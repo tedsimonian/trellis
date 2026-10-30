@@ -23,21 +23,31 @@ const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml'])
 assert.ok(bed);
 const [firstPlanting] = bed.plantings;
 assert.ok(firstPlanting);
-const space: GardenSpace = {
-  ...bed,
-  plantings: [
-    {
-      ...firstPlanting,
-      crop_slug: 'bush-bean',
-      cultivar: undefined,
-      quantity: positiveInt(12),
-      current_stage_key: 'vegetative',
-      stage_entered_on: calendarDay('2027-06-15'),
-      started_on: calendarDay('2027-06-01'),
-      last_watered_on: calendarDay('2027-06-10'),
-    },
-  ],
-};
+function bushBeansStartedOn(
+  startedOn: string,
+  stage: GardenSpace['plantings'][number]['current_stage_key'],
+  stageEnteredOn: string,
+): GardenSpace {
+  assert.ok(bed);
+  assert.ok(firstPlanting);
+  return {
+    ...bed,
+    plantings: [
+      {
+        ...firstPlanting,
+        crop_slug: 'bush-bean',
+        cultivar: undefined,
+        quantity: positiveInt(12),
+        current_stage_key: stage,
+        stage_entered_on: calendarDay(stageEnteredOn),
+        started_on: calendarDay(startedOn),
+        last_watered_on: calendarDay(stageEnteredOn),
+      },
+    ],
+  };
+}
+const sownLastJune = bushBeansStartedOn('2027-06-01', 'vegetative', '2027-06-15');
+const startedIndoorsInApril = bushBeansStartedOn('2027-04-10', 'seedling', '2027-04-20');
 const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
@@ -46,7 +56,11 @@ const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
-function successionCardsFrom(first: string, dayCount: number): readonly string[] {
+function successionCardsFrom(
+  space: GardenSpace,
+  first: string,
+  dayCount: number,
+): readonly string[] {
   const cards: string[] = [];
   for (let index = 0; index < dayCount; index += 1) {
     const today = calendarDay(formatIsoDate(addDays(parseIsoDate(calendarDay(first)), index)));
@@ -72,9 +86,14 @@ function successionCardsFrom(first: string, dayCount: number): readonly string[]
 }
 
 void test('no another-batch sowing card anchors on a sowing from last year, before or after the spring window opens', () => {
-  assert.deepEqual(successionCardsFrom('2027-12-20', 240), []);
+  assert.deepEqual(successionCardsFrom(sownLastJune, '2027-12-20', 240), []);
 });
 
 void test('the next batch is offered once it falls due inside the open window', () => {
-  assert.notDeepEqual(successionCardsFrom(calendarDay('2027-06-15'), 45), []);
+  assert.notDeepEqual(successionCardsFrom(sownLastJune, calendarDay('2027-06-15'), 45), []);
+});
+
+void test('a sowing started indoors before the outdoor window opens still anchors the next batch', () => {
+  const cards = successionCardsFrom(startedIndoorsInApril, '2027-04-10', 90);
+  assert.notDeepEqual(cards, []);
 });

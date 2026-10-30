@@ -707,6 +707,7 @@ interface SuccessionFacts {
   readonly frost: Date;
   readonly maturesInTime: Date;
   readonly opens: Date;
+  readonly lastSeasonClosed: Date;
   readonly closes: Date;
   readonly intervalDays: number;
 }
@@ -745,6 +746,8 @@ function successionFacts(
     frost,
     maturesInTime,
     opens: firstOutdoorSowingWindow(crop, context.climate, year, weeks, context.space).opens,
+    lastSeasonClosed: lastOutdoorSowingWindow(crop, context.climate, year - 1, weeks, context.space)
+      .closes,
     closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
   };
@@ -760,8 +763,11 @@ function successionWindowHold(context: GenerationContext, facts: SuccessionFacts
   if (lastDayHasPassed(facts.closes, passDay(context))) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
-  if (facts.sownOn.getTime() < facts.opens.getTime()) {
-    return `the last sowing went in before this year's outdoor sowing window opened on ${formatIsoDate(facts.opens)}`;
+  if (passDay(context).getTime() < facts.opens.getTime()) {
+    return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
+  }
+  if (facts.sownOn.getTime() <= facts.lastSeasonClosed.getTime()) {
+    return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
   }
   return null;
 }
