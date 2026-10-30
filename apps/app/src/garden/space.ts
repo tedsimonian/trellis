@@ -131,7 +131,7 @@ function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
 
 function planterFigures(plan: ContainerPlan): Readonly<Record<string, number>> {
   if (isPlot(plan.kind) || plan.planterSize === null) return {};
-  return planterSides(plan.planterSize);
+  return planterSides(plan.planterSize, plan.type);
 }
 
 function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {

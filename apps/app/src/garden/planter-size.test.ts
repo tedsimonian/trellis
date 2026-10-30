@@ -8,11 +8,14 @@ import {
   planterSides,
   planterSizeOf,
   type Container,
+  type Planting,
 } from '@trellis/domain';
 import { plantsPerContainerFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import type { WireSeededSeason } from '../generated/seeded-season';
 import type { ContainerPlan } from '../model/answers';
+import { withContainerSize } from '../model/season';
 import { containerAsk, containerSizeAfter } from './containers';
 import { plansFor, plantRowsOf } from './recommend';
 import { plantCountIn } from './space';
@@ -47,9 +50,10 @@ void test('a bigger planter holds more radishes and lettuces', () => {
     const medium = countOf('medium', slug);
     const large = countOf('large', slug);
     assert.ok(small >= 1);
-    assert.ok(medium > 1, `${slug} medium ${String(medium)}`);
+    assert.ok(medium >= small, `${slug} medium ${String(medium)} small ${String(small)}`);
     assert.ok(large > medium, `${slug} large ${String(large)} medium ${String(medium)}`);
   }
+  assert.ok(countOf('medium', 'radish') > 1);
 });
 
 void test('a planter nobody sized still holds one plant', () => {
@@ -81,7 +85,7 @@ void test('the setup count, the stored count and the engine count agree', () => 
     type: 'pot',
     label: 'Pot',
     depth_cm: 25,
-    ...planterSides('medium'),
+    ...planterSides('medium', 'pot'),
     quantity: 1,
   });
   const crop = CROP_CATALOGUE['radish'];
@@ -105,14 +109,74 @@ void test('changing the size of a stored planter changes what it holds, and neve
   assert.ok(ask);
   assert.equal(ask.answered.kind, 'list');
   const size = containerSizeAfter(stored, 'planterSize', 'large', units);
-  assert.equal(size.lengthCm, planterAcrossCm('large'));
-  assert.equal(size.widthCm, planterAcrossCm('large'));
+  assert.equal(size.lengthCm, planterSides('large', 'pot').length_cm);
+  assert.equal(size.widthCm, planterSides('large', 'pot').width_cm);
   assert.equal(size.volumeL, null);
-  const bigger = containerSchema.parse({ ...stored, ...planterSides('large') });
+  const bigger = containerSchema.parse({ ...stored, ...planterSides('large', 'pot') });
   assert.equal(planterSizeOf(bigger), 'large');
   const deeper = containerSizeAfter(bigger, 'depth', '12in-24in', units);
   assert.equal(deeper.volumeL, null);
   const crop = CROP_CATALOGUE['lettuce'];
   assert.ok(plantsPerContainerFor({ container: bigger, crop, sharing: 1 }) > 1);
   assert.equal(plantsPerContainerFor({ container: stored, crop, sharing: 1 }), 1);
+});
+
+void test('a round planter holds what its circle holds, and a tray what its square holds', () => {
+  const across = planterAcrossCm('medium');
+  const pot = planterSides('medium', 'pot');
+  assert.ok(Math.abs(pot.length_cm * pot.width_cm - (Math.PI * across * across) / 4) < across);
+  assert.deepEqual(planterSides('medium', 'tray'), { length_cm: across, width_cm: across });
+  const crop = CROP_CATALOGUE['lettuce'];
+  const sized = (type: 'pot' | 'tray'): Container =>
+    containerSchema.parse({
+      id: 'c1',
+      kind: 'container',
+      type,
+      label: 'Planter',
+      depth_cm: 25,
+      ...planterSides('medium', type),
+      quantity: 1,
+    });
+  assert.equal(planterSizeOf(sized('pot')), 'medium');
+  assert.equal(planterSizeOf(sized('tray')), 'medium');
+  assert.ok(
+    plantsPerContainerFor({ container: sized('pot'), crop, sharing: 1 }) <
+      plantsPerContainerFor({ container: sized('tray'), crop, sharing: 1 }),
+  );
+});
+
+void test('sizing a stored planter recounts the plants not yet sown in it', () => {
+  const pot = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 25,
+    quantity: 1,
+  });
+  const planting = (id: string, status: Planting['status']): Planting =>
+    ({ id, container_id: 'c1', crop_slug: 'radish', quantity: 1, status }) as unknown as Planting;
+  const wire = {
+    spaces: [
+      {
+        id: 's1',
+        containers: [pot],
+        plantings: [planting('p1', 'planned'), planting('p2', 'active')],
+      },
+    ],
+    crops: { radish: CROP_CATALOGUE['radish'] },
+  } as unknown as WireSeededSeason;
+  const size = containerSizeAfter(pot, 'planterSize', 'large', units);
+  const [space] = withContainerSize(wire, 's1', 'c1', size).spaces;
+  assert.ok(space);
+  const [planned, sown] = space.plantings;
+  assert.ok(planned && sown);
+  const room = plantsPerContainerFor({
+    container: containerSchema.parse({ ...pot, ...planterSides('large', 'pot') }),
+    crop: CROP_CATALOGUE['radish'],
+    sharing: 2,
+  });
+  assert.ok(room > 1);
+  assert.equal(planned.quantity, room);
+  assert.equal(sown.quantity, 1);
 });

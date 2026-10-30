@@ -14,6 +14,7 @@ import {
   type Location,
   type GrowLight,
   type Planting,
+  type PlantingStatus,
   type PositiveInt,
   type ReadinessMark,
   redrawn,
@@ -29,7 +30,7 @@ import {
   withResting,
   withSupplyMark,
 } from '@trellis/domain';
-import { TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
+import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import { logFailure } from '../crash/log';
 import { dayOfYear } from './calendar';
@@ -182,7 +183,7 @@ export function withContainerSize(
   containerId: string,
   size: ContainerSize,
 ): WireSeededSeason {
-  return withContainerAnswer(wire, spaceId, containerId, {
+  const sized = withContainerAnswer(wire, spaceId, containerId, {
     ...depthAnswered(size.depthCm),
     ...(size.depthBand === null ? {} : { depth_band: size.depthBand }),
     ...(size.lengthCm === null ? {} : { length_cm: size.lengthCm }),
@@ -191,6 +192,32 @@ export function withContainerSize(
     ...(size.widthBand === null ? {} : { width_band: size.widthBand }),
     ...(size.volumeL === null ? {} : { volume_l: size.volumeL }),
   });
+  return withSpaceRemade(sized, spaceId, (space) => recounted(space, containerId, wire.crops));
+}
+
+const OVER: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
+
+function recounted(
+  space: GardenSpace,
+  containerId: string,
+  crops: Readonly<Record<string, CropRecord>>,
+): GardenSpace {
+  const container = space.containers.find((one) => one.id === containerId);
+  if (container === undefined) return space;
+  const sharing = space.plantings.filter(
+    (planting) => planting.container_id === containerId && !OVER.includes(planting.status),
+  ).length;
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) =>
+      planting.container_id === containerId && planting.status === 'planned'
+        ? {
+            ...planting,
+            quantity: plantCountFor({ container, crop: crops[planting.crop_slug], sharing }),
+          }
+        : planting,
+    ),
+  };
 }
 
 export function withContainerQuantity(

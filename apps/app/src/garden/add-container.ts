@@ -132,15 +132,16 @@ export function containerFrom(
     ...filledAnswered(containerKind, answers.alreadyFilled),
     ...depth,
     ...sidesOf(containerKind, answers, depthCm, units),
-    ...planterOf(containerKind, answers.planterSize),
+    ...planterOf(containerKind, answers.containerType, answers.planterSize),
   });
 }
 
 function planterOf(
   kind: ContainerKind,
+  type: ContainerType | null,
   size: PlanterSize | null,
 ): Readonly<Record<string, number>> {
-  return isPlot(kind) || size === null ? {} : planterSides(size);
+  return isPlot(kind) || size === null ? {} : planterSides(size, type);
 }
 
 function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {

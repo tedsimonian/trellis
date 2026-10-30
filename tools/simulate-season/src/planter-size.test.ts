@@ -51,7 +51,7 @@ function pot(size: PlanterSize | null): Container {
     label: 'Pot',
     depth_cm: 25,
     quantity: 1,
-    ...(size === null ? {} : planterSides(size)),
+    ...(size === null ? {} : planterSides(size, 'pot')),
   } as Container;
 }
 

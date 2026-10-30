@@ -1,4 +1,4 @@
-import { PLANTER_SIZES, type UnitPreferences } from '@trellis/domain';
+import { PLANTER_SIZES, type PlanterSize, type UnitPreferences } from '@trellis/domain';
 
 import { bandLabel, depthBands, lengthBands } from './bands';
 import {
@@ -26,7 +26,9 @@ export function bandOptionsFor(
   }));
 }
 
-export function planterSizeOptions(units: UnitPreferences): readonly ChoiceOption[] {
+export function planterSizeOptions(
+  units: UnitPreferences,
+): readonly { readonly value: PlanterSize; readonly label: string }[] {
   return PLANTER_SIZES.map((size) => ({ value: size, label: planterSizeLabel(size, units) }));
 }
 

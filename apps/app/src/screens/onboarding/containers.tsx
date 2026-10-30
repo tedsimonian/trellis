@@ -69,6 +69,7 @@ import {
 } from '../../model/answers';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { useClock } from '../../device/use-clock';
+import { ChoiceList } from '../../ui/answers';
 import { QuietButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
 import { PickGroup, type PickRowProps } from '../../ui/pick-row';
@@ -88,6 +89,9 @@ const styles = StyleSheet.create({
   },
   name: {
     marginTop: tokens.space.md,
+  },
+  size: {
+    paddingVertical: tokens.space.sm,
   },
   struggles: {
     gap: tokens.space.sm,
@@ -164,7 +168,7 @@ const PLOT_FIELDS: readonly PlanField[] = ['lengthBandId', 'widthBandId', 'alrea
 
 function fieldsOf(plan: ContainerPlan): readonly PlanField[] {
   if (isPlot(plan.kind)) return ['kind', 'type', 'depthBandId', ...PLOT_FIELDS];
-  return ['kind', 'type', 'planterSize', 'depthBandId', 'material'];
+  return ['kind', 'type', 'depthBandId', 'material'];
 }
 
 interface Editing {
@@ -252,6 +256,7 @@ function PlanCard({
         }));
   return (
     <Card heading={containerSentenceFor(plan, units)}>
+      <PlanterSizeChoice flow={flow} plan={plan} units={units} />
       {open ? (
         <>
           <View style={styles.count}>
@@ -276,6 +281,30 @@ function PlanCard({
       ) : null}
       <QuietButton label={open ? DONE_WITH_IT : SAY_MORE_ABOUT_IT} onPress={onToggle} />
     </Card>
+  );
+}
+
+function PlanterSizeChoice({
+  flow,
+  plan,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly units: UnitPreferences;
+}): React.JSX.Element | null {
+  if (isPlot(plan.kind)) return null;
+  return (
+    <View style={styles.size}>
+      <Note>{HOW_BIG_IS_IT}</Note>
+      <ChoiceList
+        onPick={(size) => {
+          flow.editContainer(plan.key, { planterSize: size });
+        }}
+        options={planterSizeOptions(units)}
+        standing={plan.planterSize}
+      />
+    </View>
   );
 }
 

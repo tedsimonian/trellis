@@ -480,7 +480,7 @@ export function containerSizeAfter(
   units: UnitPreferences,
 ): ContainerSize {
   const held = sizeOfContainer(container);
-  if (question === 'planterSize') return planterSizeAfter(held, bandId as PlanterSize);
+  if (question === 'planterSize') return planterSizeAfter(container, held, bandId as PlanterSize);
   if (question === 'depth') return depthAfter(container, held, bandId, units);
   const band = bandById(lengthBands(units.length), bandId);
   const cm = figureOf(band);
@@ -491,8 +491,12 @@ export function containerSizeAfter(
   );
 }
 
-function planterSizeAfter(held: ContainerSize, size: PlanterSize): ContainerSize {
-  const { length_cm, width_cm } = planterSides(size);
+function planterSizeAfter(
+  container: Container,
+  held: ContainerSize,
+  size: PlanterSize,
+): ContainerSize {
+  const { length_cm, width_cm } = planterSides(size, container.type);
   return { ...held, lengthCm: length_cm, lengthBand: null, widthCm: width_cm, widthBand: null };
 }
 
