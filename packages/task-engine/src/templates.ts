@@ -1994,6 +1994,30 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'harvest.round',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_names', 'planting_ids', 'ripeness_details'],
+    measurement_slots: {},
+    headline: 'Harvest the {plant_names}',
+    card_body: "Take what's ready and leave the rest to keep growing.",
+    instructions: [
+      'What to look for:',
+      '{ripeness_details}',
+      "Take what's ready and leave the rest to keep growing.",
+    ].join('\n'),
+    diary: {
+      headline: 'Harvested the {plant_names}',
+      note: 'What was ready.',
+    },
+    success_criterion:
+      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
+    technique: JUDGING_RIPENESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'observe.confirm.missed_job',
     family: 'observe.confirm',
     work_group: 'observe.confirm.missed_job',
@@ -2090,6 +2114,8 @@ export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory,
 };
 
 export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
+
+export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
 
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(
   TEMPLATES.map((template) => [template.id, template]),

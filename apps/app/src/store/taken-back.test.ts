@@ -64,7 +64,9 @@ const FLOWERING = card('s1:p1:flowering', 'observe', 'observe.confirm.flowering'
 const wire = {
   spaces: [{ id: 's1', plantings: [planting] }],
   crops: { tomato },
-  days: [{ date: TODAY, released: [WATERING, FLOWERING], held: [], withdrawn: [] }],
+  days: [
+    { date: TODAY, released: [WATERING, FLOWERING], held: [], heldByBudget: [], withdrawn: [] },
+  ],
 } as unknown as WireSeededSeason;
 
 const season = {

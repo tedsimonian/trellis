@@ -9,6 +9,7 @@ import {
   endOfLastDay,
   type Exposure,
   facesTheOutdoorNight,
+  HEADLINE_MAX_CHARS,
   type ForecastDay,
   type ForecastSpan,
   formatIsoDate,
@@ -141,6 +142,7 @@ import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
   familyOf,
+  HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
   HEAT_TEMPLATE_BY_RESPONSE,
   heatReliefSteps,
@@ -2509,11 +2511,63 @@ function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
   };
 }
 
-function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
+function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return context.openTasks.some(
+    (task) =>
+      familyOf(task.template_id) === 'harvest' &&
+      lastUsableDate(task) >= context.today &&
+      plantingIdsWateredBy(task).includes(item.planting.id),
+  );
+}
+
+const HARVEST_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Harvest the '.length;
+
+function harvestNames(crops: readonly CropRecord[]): string {
+  const phrase = namePhrase(crops.map((crop) => crop.common_name.toLowerCase()));
+  return phrase.length <= HARVEST_NAMES_MAX_CHARS ? phrase : 'ripe plants';
+}
+
+function harvestDetails(crops: readonly CropRecord[]): string {
+  return crops.map((crop) => `${crop.common_name}\n${ripenessDetail(crop)}`).join('\n');
+}
+
+function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  const [first] = ready;
+  if (first === undefined) return;
+  const crops = [...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()];
+  const windows = crops.map(harvestWindow);
+  const bounds = windowFor('harvest', passDay(context), Math.min(...windows.map((w) => w.days)));
+  push(builder, {
+    planting_id: first.planting.id,
+    family: 'harvest',
+    rule_id: HARVEST_ROUND_TEMPLATE,
+    template_id: HARVEST_ROUND_TEMPLATE,
+    slot_values: {
+      plant_names: harvestNames(crops),
+      [PLANTING_IDS_SLOT]: ready.map(({ planting }) => planting.id).join(','),
+      ripeness_details: harvestDetails(crops),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [
+        'harvest.ripeness_cues',
+        'harvest.harvest_method',
+        ...(windows.every((w) => w.citable) ? ['harvest.harvest_window_days'] : []),
+      ],
+      crop_version: first.crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the crops are at a usable size',
+    },
+  });
+}
+
+function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (stageWanting(crop, planting, 'harvest') === null) return;
-
   const window = harvestWindow(crop);
   const bounds = windowFor('harvest', passDay(context), window.days);
   const template = HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
@@ -2542,6 +2596,16 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
       precondition: 'the crop is at a usable size',
     },
   });
+}
+
+function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const ready = items
+    .filter(({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null)
+    .filter((item) => !onAnOpenHarvestCard(builder.context, item));
+  const [only, ...others] = ready;
+  if (only === undefined) return;
+  if (others.length === 0) pushHarvestOf(builder, only);
+  else pushHarvestRound(builder, ready);
 }
 
 function supplyLabel(need: SupplyNeed): string {
@@ -3060,7 +3124,6 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSupport,
   rulePinch,
   rulePollinate,
-  ruleHarvest,
   unlessTooLate('harden_off', ruleHardenOff),
   ruleSowSuccession,
 ];
@@ -3272,6 +3335,7 @@ function ruleWaterPlanters(builder: Builder): void {
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
   ruleWaterPlanters,
   ruleGreenhouseVent,
+  ruleHarvest,
   ruleAcquire,
   ruleObserveStage,
   (builder) => {

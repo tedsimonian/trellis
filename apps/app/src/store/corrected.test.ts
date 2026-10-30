@@ -51,6 +51,7 @@ const wire = {
         card('other-plant', false, 'p2'),
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
   ],

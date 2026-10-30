@@ -108,6 +108,15 @@ export interface WireSeededDay {
    */
   readonly held: readonly HeldNote[];
   /**
+   * The jobs the weekly budget held back on this day and had not released by
+   * its end, each named by its hold key.
+   *
+   * Never drawn. A rebuild hands the days behind today back to the engine, and
+   * this is how it learns how long each job has already waited, so a job held a
+   * week jumps the budget on the day it would have without the rebuild.
+   */
+  readonly heldByBudget: readonly string[];
+  /**
    * What this day released and a later rebuild took back.
    *
    * A weather card the fresh generator no longer proposes, or one a sharper
@@ -2745,6 +2754,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [
         {
           planting_id: 'planting-radish-first',
@@ -2890,6 +2900,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -2956,6 +2967,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3000,6 +3012,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3066,6 +3079,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3102,6 +3116,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3164,6 +3179,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3198,6 +3214,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3286,6 +3303,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3346,6 +3364,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3380,6 +3399,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3442,6 +3462,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3486,6 +3507,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
       ],
       held: [],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3536,6 +3558,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3638,6 +3661,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3660,6 +3684,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3791,6 +3816,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3867,6 +3893,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3919,6 +3946,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -3995,6 +4023,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4073,6 +4102,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4095,6 +4125,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4200,6 +4231,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4252,6 +4284,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4380,6 +4413,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4459,6 +4493,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4537,6 +4572,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4615,6 +4651,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4694,6 +4731,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4772,6 +4810,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4824,6 +4863,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -4903,6 +4943,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5057,6 +5098,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5109,6 +5151,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5188,6 +5231,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5292,6 +5336,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5344,6 +5389,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5423,6 +5469,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5501,6 +5548,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5553,6 +5601,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5710,6 +5759,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5786,6 +5836,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5864,6 +5915,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -5940,6 +5992,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6042,6 +6095,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6064,6 +6118,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6143,6 +6198,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6195,6 +6251,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6299,6 +6356,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6378,6 +6436,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6454,6 +6513,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6532,6 +6592,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6611,6 +6672,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6689,6 +6751,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6741,6 +6804,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6820,6 +6884,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -6950,6 +7015,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
     {
@@ -7002,6 +7068,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
         },
       ],
+      heldByBudget: [],
       withdrawn: [],
     },
   ],

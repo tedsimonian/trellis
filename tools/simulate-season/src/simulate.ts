@@ -40,6 +40,10 @@ import {
   plantingsCoveredBy,
   plantingsHardeningOff,
   runDay,
+  heldAfter,
+  heldEventsOf,
+  NOTHING_HELD,
+  type HeldSince,
   settledSpace,
   spaceAfterSuccessionSowing,
   stageObservedBy,
@@ -223,16 +227,42 @@ function afterDoingIt(
   );
 }
 
+function cropOfTheTask(
+  run: SeasonRun,
+  space: GardenSpace,
+  entry: Resolution,
+): CropRecord | undefined {
+  const named = space.plantings.find((one) => one.id === entry.task.planting_id);
+  return named === undefined ? undefined : run.crops.get(named.crop_slug);
+}
+
 function workedOn(
   run: SeasonRun,
   space: GardenSpace,
   entry: Resolution,
   date: CalendarDay,
 ): GardenSpace {
-  const named = space.plantings.find((one) => one.id === entry.task.planting_id);
-  const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
-  if (named === undefined || crop === undefined) return space;
-  return settledBy(space, crop, entry, date);
+  if (entry.family === 'harvest') return pickedOver(run, space, entry, date);
+  const crop = cropOfTheTask(run, space, entry);
+  return crop === undefined ? space : settledBy(space, crop, entry, date);
+}
+
+function pickedOver(
+  run: SeasonRun,
+  space: GardenSpace,
+  entry: Resolution,
+  date: CalendarDay,
+): GardenSpace {
+  const picked = plantingIdsWateredBy(entry.task);
+  return {
+    ...space,
+    plantings: space.plantings.map((one) => {
+      const crop = run.crops.get(one.crop_slug);
+      return crop !== undefined && picked.includes(one.id)
+        ? finishedWork(crop, one, entry.family, date)
+        : one;
+    }),
+  };
 }
 
 function settledBy(
@@ -438,6 +468,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
   let candidates = 0;
 
   let spaces = run.spaces;
+  let heldSince: HeldSince = NOTHING_HELD;
   const season = { climate: run.climate, weather: recording.days, awaySince: null };
 
   for (const date of dates) {
@@ -463,7 +494,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
+        heldSince,
       });
+      heldSince = heldAfter(heldSince, heldEventsOf(outcome.judged), date);
 
       candidates += outcome.judged.length;
       held.push(...outcome.held);

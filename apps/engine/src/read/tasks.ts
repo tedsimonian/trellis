@@ -5,8 +5,21 @@ import {
   isWatering,
   type Task,
 } from '@trellis/domain';
-import { TEMPLATES_BY_ID, releasedAgainstTheWeek } from '@trellis/task-engine';
+import {
+  DAYS_HELD_BEFORE_JUMPING,
+  NOTHING_HELD,
+  TEMPLATES_BY_ID,
+  WEEKLY_BUDGET_REFUSAL,
+  heldAfter,
+  heldKeysOf,
+  releasedAgainstTheWeek,
+  type HeldEvent,
+  type HeldSince,
+} from '@trellis/task-engine';
 
+import type { z } from 'zod';
+
+import { calendarDayIn } from '../timezone.js';
 import { taskRowSchema, type TaskRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
@@ -152,4 +165,68 @@ export async function readOpenTasksAcross(
     taskRowSchema,
   );
   return tasksFrom(rows);
+}
+
+const HELD_LOOKBACK_DAYS = 3 * DAYS_HELD_BEFORE_JUMPING;
+
+const heldRowSchema = taskRowSchema.pick({
+  template_id: true,
+  planting_id: true,
+  slot_values: true,
+  created_at: true,
+});
+
+type HeldRow = z.infer<typeof heldRowSchema>;
+
+function heldEventOf(
+  row: HeldRow,
+  outcome: HeldEvent['outcome'],
+): { on: string; event: HeldEvent } | null {
+  const family = TEMPLATES_BY_ID.get(row.template_id)?.family;
+  if (family === undefined) return null;
+  const keys = heldKeysOf(row, family);
+  return { on: row.created_at, event: { keys, outcome } };
+}
+
+export async function readHeldSince(
+  client: EngineClient,
+  spaceId: string,
+  timeZone: string,
+  at: Date,
+): Promise<HeldSince> {
+  const from = addDays(at, -HELD_LOOKBACK_DAYS).toISOString();
+  const refused = await readRows(
+    'task_candidates',
+    () =>
+      client
+        .from('task_candidates')
+        .select('template_id, planting_id, slot_values, created_at')
+        .eq('garden_space_id', spaceId)
+        .eq('status', 'rejected')
+        .like('reason', `${WEEKLY_BUDGET_REFUSAL}%`)
+        .gt('created_at', from)
+        .order('created_at'),
+    heldRowSchema,
+  );
+  const released = await readRows(
+    'tasks',
+    () =>
+      client
+        .from('tasks')
+        .select('template_id, planting_id, slot_values, created_at')
+        .eq('garden_space_id', spaceId)
+        .gt('created_at', from)
+        .order('created_at'),
+    heldRowSchema,
+  );
+  const history = [
+    ...refused.map((row) => heldEventOf(row, 'held')),
+    ...released.map((row) => heldEventOf(row, 'released')),
+  ]
+    .filter((entry) => entry !== null)
+    .sort((left, right) => new Date(left.on).getTime() - new Date(right.on).getTime());
+  return history.reduce<HeldSince>(
+    (held, { on, event }) => heldAfter(held, [event], calendarDayIn(timeZone, new Date(on))),
+    NOTHING_HELD,
+  );
 }

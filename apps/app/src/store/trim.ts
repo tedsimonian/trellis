@@ -94,10 +94,11 @@ function recordOf(day: WireSeededDay, answered: ReadonlySet<string>): WireSeeded
   if (
     released.length === day.released.length &&
     day.held.length === 0 &&
+    day.heldByBudget.length === 0 &&
     day.withdrawn.length === 0
   )
     return day;
-  return { date: day.date, released, held: [], withdrawn: [] };
+  return { date: day.date, released, held: [], heldByBudget: [], withdrawn: [] };
 }
 
 function trimmedDays(
