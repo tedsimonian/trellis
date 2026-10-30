@@ -1,5 +1,5 @@
-import { JOB_SUBJECT_BY_FAMILY, type GardenSpace, type Planting, type Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import type { GardenSpace, Planting, Task, TaskFamily } from '@trellis/domain';
+import { familyOf, HARVEST_ROUND_TEMPLATE } from '@trellis/task-engine';
 
 import { batchOrdinals } from '../garden/batches';
 import { batchRowLabel } from '../garden/copy';
@@ -30,9 +30,25 @@ function labelOf(held: Held, crops: Season['crops']): string | null {
   return batchRowLabel(crop.common_name, held.planting.started_on, ordinal);
 }
 
+const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
+  'sow.direct',
+  'sow.indoor',
+  'harden_off',
+  'transplant',
+  'graft',
+  'pot_on',
+  'thin',
+  'support',
+  'prune.pinch',
+  'pollinate',
+  'harvest',
+  'observe.confirm',
+  'end_of_life',
+]);
+
 function namesOneSowing(task: Task): boolean {
-  const family = familyOf(task.template_id);
-  return family !== 'acquire' && JOB_SUBJECT_BY_FAMILY[family] === 'the_planting';
+  if (task.template_id === HARVEST_ROUND_TEMPLATE) return false;
+  return ONE_SOWING_FAMILIES.has(familyOf(task.template_id));
 }
 
 export function batchLine(task: Task, season: Planted): string | null {

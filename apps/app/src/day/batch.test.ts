@@ -67,3 +67,15 @@ void test('a watering card covers every sowing in the bed and names none', () =>
 void test('a frost card covers the whole bed and names no sowing', () => {
   assert.equal(batchLine(taskFor('a', 'frost.protect.cover'), TWO_SOWINGS), null);
 });
+
+void test('a vent card covers the whole greenhouse and names no sowing', () => {
+  assert.equal(batchLine(taskFor('a', 'greenhouse.vent.hot_day'), TWO_SOWINGS), null);
+});
+
+void test('a card to sow the next batch names no earlier sowing', () => {
+  assert.equal(batchLine(taskFor('b', 'sow.succession.next_batch'), TWO_SOWINGS), null);
+});
+
+void test('a harvest round across the bed names no sowing', () => {
+  assert.equal(batchLine(taskFor('a', 'harvest.round'), TWO_SOWINGS), null);
+});
