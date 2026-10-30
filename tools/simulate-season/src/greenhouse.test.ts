@@ -26,6 +26,7 @@ import {
 import {
   endOfTheGrowingSeason,
   nextSowWindow,
+  plantingIdsWateredBy,
   replaySeason,
   type SeededDay,
 } from '@trellis/task-engine';
@@ -277,4 +278,58 @@ await test('a vent card stays with its plant when another is planted mid-spell',
   const after = seasonFrom(joined, recording, calendarDay(middle), carried);
   assert.ok(!after.withdrawn.includes(card.id));
   assert.deepEqual(ventsAskedWithin(after, card), []);
+});
+
+await test('a frost cover card names every plant in the greenhouse container', () => {
+  const covers = released(growing).filter((candidate) => candidate.family === 'frost.protect');
+  assert.ok(covers.length > 0);
+  for (const card of covers)
+    assert.equal(card.slot_values['plant_name'], 'cherry tomato and basil');
+});
+
+await test('plants sharing a greenhouse container are watered together on every card', () => {
+  const result = simulateSeason({
+    spaces: [growing],
+    crops,
+    climate,
+    recording,
+    units: unitPreferencesFrom(bed),
+    timeBudget: 'hour_plus',
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: calendarDay('2027-05-01'),
+    to: calendarDay('2027-06-15'),
+  });
+  const waterings = result.resolutions.filter((entry) => entry.family === 'water.greenhouse');
+  assert.ok(waterings.length > 0);
+  for (const { task, releasedOn } of waterings) {
+    assert.deepEqual(
+      [...plantingIdsWateredBy(task)].sort(),
+      growing.plantings.map((planting) => planting.id).sort(),
+      releasedOn,
+    );
+  }
+});
+
+await test('a tender plant is not bought for an unheated greenhouse while the nights stay cold', () => {
+  const [first] = growing.plantings;
+  assert.ok(first);
+  const bought: GardenSpace = {
+    ...growing,
+    plantings: [
+      {
+        ...first,
+        source: 'seedling',
+        status: 'planned',
+        current_stage_key: 'sown',
+        stage_entered_on: FIRST_DAY,
+        started_on: undefined,
+        last_watered_on: undefined,
+      },
+    ],
+  };
+  const buys = released(bought).filter((candidate) => candidate.family === 'acquire');
+  const plants = buys.filter((candidate) => candidate.template_id.startsWith('acquire.plant'));
+  assert.ok(plants.length > 0);
+  for (const card of plants) assert.ok(lowestNightAhead(card.on) >= 10, card.on);
 });
