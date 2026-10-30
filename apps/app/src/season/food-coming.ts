@@ -31,7 +31,7 @@ const STARTS_AT_ANCHOR: Readonly<Record<string, PlantingSource>> = {
 
 const OVER: readonly PlantingStatus[] = ['failed', 'removed', 'harvested'];
 
-interface FoodComingInput {
+export interface FoodComingInput {
   readonly season: Season;
   readonly log: AnswerLog;
   readonly today: CalendarDay;
@@ -110,31 +110,50 @@ function readyFrom(input: FoodComingInput, planting: Planting): CalendarDay | nu
   return open || next !== null ? input.today : null;
 }
 
-function firstPickOf(
+function pickAfter(
   input: FoodComingInput,
-  planting: Planting,
+  anchor: CalendarDay,
   crop: CropRecord,
 ): CalendarDay | null {
-  const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
-  if (families === undefined || !firstPickStillToCome(input, planting)) return null;
-  const harvestOpen = openCardsFor(
-    input,
-    planting,
-    (candidate) => isHarvestCard(candidate) && candidate.window_start <= input.at,
-  );
-  if (harvestOpen.length > 0) return input.today;
-  const anchor = anchorOf(input, planting, crop, families);
-  if (anchor === null) return readyFrom(input, planting);
   const firstPick = addDays(anchor, crop.sowing.days_to_maturity.min);
   const lastPick =
     firstPick === null ? null : addDays(firstPick, crop.harvest.harvest_window_days.max);
   return lastPick === null || lastPick < input.today ? null : firstPick;
 }
 
+function harvestIsOpen(input: FoodComingInput, planting: Planting): boolean {
+  const open = openCardsFor(
+    input,
+    planting,
+    (candidate) => isHarvestCard(candidate) && candidate.window_start <= input.at,
+  );
+  return open.length > 0;
+}
+
+function firstPickOf(
+  input: FoodComingInput,
+  planting: Planting,
+  crop: CropRecord,
+): CalendarDay | null {
+  const families = ANCHOR_FAMILIES[crop.sowing.days_to_maturity_basis];
+  if (families === undefined) return null;
+  const anchor = anchorOf(input, planting, crop, families);
+  return anchor === null ? readyFrom(input, planting) : pickAfter(input, anchor, crop);
+}
+
+function pickIfComing(
+  input: FoodComingInput,
+  planting: Planting,
+  crop: CropRecord,
+): CalendarDay | null {
+  if (!firstPickStillToCome(input, planting)) return null;
+  return harvestIsOpen(input, planting) ? input.today : firstPickOf(input, planting, crop);
+}
+
 function pickOf(input: FoodComingInput, planting: Planting): FoodComing | null {
   const crop = input.season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
-  const on = firstPickOf(input, planting, crop);
+  const on = pickIfComing(input, planting, crop);
   return on === null ? null : { id: planting.crop_slug, crop: crop.common_name, on };
 }
 
