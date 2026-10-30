@@ -3188,7 +3188,8 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
       {
         value: 'heavy',
-        rationale: 'Shaded most of the day. Only the shade-tolerant end of the crop set applies.',
+        rationale:
+          'Shaded most of the day. Only the shade-tolerant end of the crop set applies. The under-a-roof answer, so rain does not reach it.',
         reserved: null,
       },
     ],
