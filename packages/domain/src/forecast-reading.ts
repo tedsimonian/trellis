@@ -1,6 +1,7 @@
 import type { CalendarDay } from './brands.js';
+import { RECENT_RAIN_DAYS } from './constants.js';
 import { addDays, differenceInDays, formatIsoDate, parseIsoDate } from './clock.js';
-import type { Forecast, ForecastDay } from './weather.js';
+import type { Forecast, ForecastDay, RecentRainDay } from './weather.js';
 
 // The source leaves out a day it has an incomplete reading for, so rows can skip a date and a row's position is never a calendar fact.
 export interface ForecastDays {
@@ -57,4 +58,23 @@ export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
 export function readForecast(forecast: Forecast): ForecastReading {
   const { days, ...rest } = forecast;
   return { ...rest, days: forecastDays(days) };
+}
+
+export function rainBefore(forecast: ForecastReading, day: CalendarDay, daysBack: number): number {
+  const from = formatIsoDate(addDays(parseIsoDate(day), -daysBack));
+  return forecast.recent_rain
+    .filter((row) => row.date >= from && row.date < day)
+    .reduce((total, row) => total + row.precipitation_mm, 0);
+}
+
+export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): RecentRainDay[] {
+  const from = formatIsoDate(addDays(parseIsoDate(day), -RECENT_RAIN_DAYS));
+  const within = (row: { readonly date: CalendarDay }): boolean =>
+    row.date >= from && row.date < day;
+  const measured = forecast.recent_rain.filter(within);
+  const held = new Set(measured.map((row) => row.date));
+  const predicted = [...forecast.days.inDateOrder()]
+    .filter((row) => within(row) && !held.has(row.date))
+    .map((row) => ({ date: row.date, precipitation_mm: row.precipitation_mm }));
+  return [...measured, ...predicted];
 }

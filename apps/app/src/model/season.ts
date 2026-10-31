@@ -488,6 +488,7 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
     ...withoutTheBand(stored),
     timeInvestment: liftedInvestment(stored),
     replan: liftedReplan(stored['replan']),
+    forecast: liftedForecast(stored['forecast']),
   } as WireSeededSeason;
   const dropped: string[] = [];
   const lifted = {
@@ -508,6 +509,11 @@ function liftedInvestment(stored: Readonly<Record<string, unknown>>): TimeInvest
 function investmentForStoredBand(band: unknown): TimeInvestment | null {
   const said = weeklyTimeBudgetSchema.safeParse(band);
   return said.success ? timeInvestmentForBand(said.data) : null;
+}
+
+function liftedForecast(stored: unknown): unknown {
+  const forecast = stored as Readonly<Record<string, unknown>>;
+  return { ...forecast, recent_rain: forecast['recent_rain'] ?? [] };
 }
 
 function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<string, unknown> {

@@ -9,7 +9,8 @@ call it; `tools/season-seed` and `tools/simulate-season` read its recordings.
 
 `fetchForecast(request, issuedAt)` asks the forecast endpoint for the aggregate daily series and the
 per-model minima together, and returns a `Forecast`: the cell, the place, the moment it was issued, a
-line of provenance, and one `ForecastDay` a day. The stated temperature is the median of the models
+line of provenance, one `ForecastDay` a day, and `recent_rain`, the rain measured on each of
+the days before today that the watering hold counts. The stated temperature is the median of the models
 that answered and the frost probability is the share of them reaching the frost threshold.
 `fetchObserved(request, retrievedAt)` returns the same shape from the reanalysis archive, where the
 probability is one or nothing because the day has happened. Hosts, the timeout and the frost provider

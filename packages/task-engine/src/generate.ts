@@ -12,6 +12,8 @@ import {
   HEADLINE_MAX_CHARS,
   type ForecastDay,
   type ForecastSpan,
+  rainBefore,
+  RECENT_RAIN_DAYS,
   formatIsoDate,
   formatMeasurement,
   COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
@@ -1530,12 +1532,24 @@ interface WaterFacts {
   readonly figureFields: readonly string[];
   readonly needOverCadence: number;
   readonly horizon: ForecastSpan;
+  readonly rainFell: RainFell;
+}
+
+interface RainFell {
+  readonly mm: number;
+  readonly days: number;
 }
 
 function wateringHorizon(context: GenerationContext, cadence: number): ForecastSpan {
   const last = formatIsoDate(addDays(passDay(context), cadence - 1));
   const span = context.forecast.days.spanning(context.today, last);
   return rainReaches(context) ? span : { ...span, rainfallMm: 0 };
+}
+
+function rainFellOverCadence(context: GenerationContext, cadence: number): RainFell {
+  const days = Math.min(cadence, RECENT_RAIN_DAYS);
+  if (!rainReaches(context)) return { mm: 0, days };
+  return { mm: rainBefore(context.forecast, context.today, days), days };
 }
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
@@ -1566,6 +1580,7 @@ function waterFacts(
     figureFields: generalBand ? [] : figureFields,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     horizon,
+    rainFell: rainFellOverCadence(context, cadence),
   };
 }
 
@@ -1620,6 +1635,21 @@ function frozenGroundHold(context: GenerationContext): HoldDecision | null {
   };
 }
 
+function rainFellHold(context: GenerationContext, facts: WaterFacts): HoldDecision {
+  const forecastDays = facts.horizon.rainfallMm > 0 ? facts.horizon.daysReached : 0;
+  const fell = `${stated(context, facts.rainFell.mm, 'mm')} of rain fell in the last ${String(facts.rainFell.days)} days`;
+  const ahead =
+    forecastDays > 0
+      ? ` and ${stated(context, facts.horizon.rainfallMm, 'mm')} is forecast over the next ${String(forecastDays)} days`
+      : '';
+  const need = stated(context, facts.needOverCadence, 'mm');
+  return {
+    reason: `${fell}${ahead}, which covers the ${need} this crop needs`,
+    said: `${fell}${ahead}, which covers the ${need} these plants need`,
+    note: { kind: 'rain_fell', days: facts.rainFell.days, forecast_days: forecastDays },
+  };
+}
+
 function waterOutdoorHold(
   context: GenerationContext,
   crop: CropRecord,
@@ -1636,6 +1666,9 @@ function waterOutdoorHold(
       said: `${stated(context, facts.horizon.rainfallMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.daysReached)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
       note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.daysReached },
     };
+  }
+  if (facts.rainFell.mm + facts.horizon.rainfallMm >= facts.needOverCadence) {
+    return rainFellHold(context, facts);
   }
   return null;
 }

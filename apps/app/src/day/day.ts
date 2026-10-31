@@ -2,6 +2,7 @@ import {
   type CalendarDay,
   type HeldNote,
   type RainCoversWateringReason,
+  type RainFellReason,
   type Task,
   type TaskCandidate,
   taskWindowState,
@@ -142,7 +143,13 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
       widest !== null && widest.forecast_days >= reason.forecast_days ? widest : reason,
     null,
   );
-  return furthest === null ? null : HELD_SENTENCE.rain_covers_watering(furthest);
+  if (furthest !== null) return HELD_SENTENCE.rain_covers_watering(furthest);
+  const fell = held.flatMap((note) => (note.reason.kind === 'rain_fell' ? [note.reason] : []));
+  const longest = fell.reduce<RainFellReason | null>(
+    (widest, reason) => (widest !== null && widest.days >= reason.days ? widest : reason),
+    null,
+  );
+  return longest === null ? null : HELD_SENTENCE.rain_fell(longest);
 }
 
 function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {

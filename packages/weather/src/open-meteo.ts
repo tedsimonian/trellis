@@ -4,6 +4,8 @@ import {
   type Forecast,
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
+  RECENT_RAIN_DAYS,
+  type RecentRainDay,
   forecastSchema,
   type TemperatureSource,
   type UnitInterval,
@@ -81,6 +83,8 @@ function buildUrl(request: ForecastRequest, path: string, params: Record<string,
   url.searchParams.set('timezone', request.timezone);
   // Open-Meteo's forecast endpoint serves up to 16 days, so the horizon is truncated at the source. https://open-meteo.com/en/docs
   url.searchParams.set('forecast_days', String(FORECAST_HORIZON_DAYS));
+  // Open-Meteo's forecast endpoint takes up to 92 past days at no charge, and they come first in every series. https://open-meteo.com/en/docs
+  url.searchParams.set('past_days', String(RECENT_RAIN_DAYS));
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   if (request.apiKey !== undefined) url.searchParams.set('apikey', request.apiKey);
   return url;
@@ -226,6 +230,30 @@ export function toForecastDays(
   return days;
 }
 
+function recentRainOf(
+  aggregate: z.infer<typeof forecastResponseSchema>,
+  pastDays: number,
+): RecentRainDay[] {
+  const { time, precipitation_sum } = aggregate.daily;
+  return time.slice(0, pastDays).flatMap((date, index) => {
+    const precipitation = precipitation_sum[index] ?? null;
+    return precipitation === null ? [] : [{ date, precipitation_mm: precipitation }];
+  });
+}
+
+function withoutPastDays<T extends { daily: Record<string, unknown> }>(
+  response: T,
+  pastDays: number,
+): T {
+  const daily = Object.fromEntries(
+    Object.entries(response.daily).map(([key, series]) => [
+      key,
+      Array.isArray(series) ? series.slice(pastDays) : series,
+    ]),
+  );
+  return { ...response, daily };
+}
+
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
     daily:
@@ -243,8 +271,9 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
     readOpenMeteo(memberUrl, request.timeoutMs),
   ]);
 
-  const aggregate = forecastResponseSchema.parse(aggregateRaw);
-  const members = memberResponseSchema.parse(memberRaw);
+  const withPast = forecastResponseSchema.parse(aggregateRaw);
+  const aggregate = withoutPastDays(withPast, RECENT_RAIN_DAYS);
+  const members = withoutPastDays(memberResponseSchema.parse(memberRaw), RECENT_RAIN_DAYS);
   const days = toForecastDays(aggregate, members, request.provider);
 
   refuseWhatTheMappingLost(request.cellKey, days.length, completeAggregateDays(aggregate));
@@ -260,5 +289,6 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
       `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
       `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`,
     days: days.slice(0, FORECAST_HORIZON_DAYS),
+    recent_rain: recentRainOf(withPast, RECENT_RAIN_DAYS),
   });
 }

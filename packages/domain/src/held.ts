@@ -4,6 +4,7 @@ export const HELD_REASON_KINDS = [
   'sowing_opens',
   'sowing_shut',
   'rain_covers_watering',
+  'rain_fell',
   'watered_recently',
   'list_opens',
   'too_late_to_crop',
@@ -28,6 +29,12 @@ export interface RainCoversWateringReason {
   readonly forecast_days: number;
 }
 
+export interface RainFellReason {
+  readonly kind: 'rain_fell';
+  readonly days: number;
+  readonly forecast_days: number;
+}
+
 export interface WateredRecentlyReason {
   readonly kind: 'watered_recently';
   readonly days_ago: number;
@@ -49,6 +56,7 @@ export type HeldReason =
   | SowingOpensReason
   | SowingShutReason
   | RainCoversWateringReason
+  | RainFellReason
   | WateredRecentlyReason
   | ListOpensReason
   | TooLateToCropReason;

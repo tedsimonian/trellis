@@ -2631,6 +2631,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
         frost_member_count: positiveInt(3),
       },
     ],
+    recent_rain: [],
   },
   timeInvestment: null,
   replan: null,

@@ -11,6 +11,7 @@ import {
   type JudgedCandidate,
   minutesAWeekOf,
   parseIsoDate,
+  recentRainAsOf,
   type Task,
   type TaskCandidate,
   type TimeInvestment,
@@ -113,11 +114,18 @@ function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
 // Open-Meteo can leave a day out, so the horizon is a span of days and never a count of rows.
 function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
   const reach = reachOn(forecast, date);
+  const recent_rain = recentRainAsOf(forecast, date);
   if (forecast.days.on(date) === undefined) {
-    return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, date) }, reach };
+    return {
+      forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, date) },
+      reach,
+    };
   }
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  return { forecast: { ...forecast, days: forecast.days.narrowedTo(date, last) }, reach };
+  return {
+    forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, last) },
+    reach,
+  };
 }
 
 function planningDays(

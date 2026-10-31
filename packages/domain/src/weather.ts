@@ -46,6 +46,12 @@ export function frostWasAnswered(day: ForecastDay): day is FrostAnsweredDay {
   return day.frost_band !== null;
 }
 
+const recentRainDaySchema = z.strictObject({
+  date: calendarDaySchema,
+  precipitation_mm: z.number().min(0),
+});
+export type RecentRainDay = z.infer<typeof recentRainDaySchema>;
+
 // Past about a week the ensemble spread stops growing, so the extra days are climatology rather than this year's weather.
 export const forecastSchema = z.strictObject({
   cell_key: z.string().min(1),
@@ -55,6 +61,8 @@ export const forecastSchema = z.strictObject({
   issued_at: z.string().min(1),
   provenance: z.string().min(1),
   days: z.array(forecastDaySchema),
+  /** Days before the first forecast day that the source measured. A day it left out is absent, never zero. */
+  recent_rain: z.array(recentRainDaySchema).default([]),
 });
 export type Forecast = z.infer<typeof forecastSchema>;
 
