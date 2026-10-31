@@ -3160,12 +3160,20 @@ const FINISHED_TEMPLATE = {
   both: 'end_of_life.is_it_finished',
   nothing_to_pick: 'end_of_life.is_it_finished.nothing_to_pick',
   picking_time_over: 'end_of_life.is_it_finished.picking_time_over',
+  long_picking: 'end_of_life.is_it_finished.long_picking',
+  after_heat: 'end_of_life.is_it_finished.after_heat',
 } as const;
 
 function finishedTemplateFor(triggers: FinishedTriggers): string {
-  if (triggers.pickingRanOutOn === null) return FINISHED_TEMPLATE.nothing_to_pick;
-  if (triggers.emptyHanded === null) return FINISHED_TEMPLATE.picking_time_over;
-  return FINISHED_TEMPLATE.both;
+  if (triggers.emptyHanded !== null) {
+    return triggers.pickingRanOutOn === null
+      ? FINISHED_TEMPLATE.nothing_to_pick
+      : FINISHED_TEMPLATE.both;
+  }
+  if (triggers.pickingRanOutOn !== null) return FINISHED_TEMPLATE.picking_time_over;
+  return triggers.pickingDays === null
+    ? FINISHED_TEMPLATE.after_heat
+    : FINISHED_TEMPLATE.long_picking;
 }
 
 function finishedSlotValues(
@@ -3177,13 +3185,31 @@ function finishedSlotValues(
   if (triggers.pickingRanOutOn !== null) {
     slots['picking_ran_out_on'] = triggers.pickingRanOutOn;
   }
+  if (triggers.pickingDays !== null) slots['picking_days'] = triggers.pickingDays;
   return slots;
+}
+
+function heatRunUnderway(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { heat } = item.crop;
+  if (heat === null || !standsInTheForecast(context, item)) return false;
+  const run = firstHeatRun(context.forecast.days, heat);
+  return run !== null && run.startsOn <= context.today;
+}
+
+function finishedCropFields(triggers: FinishedTriggers): string[] {
+  const fields: string[] = [];
+  if (triggers.pickingRanOutOn !== null) fields.push('harvest.harvest_window_days');
+  if (triggers.heatRunUnderway) fields.push('heat.response');
+  return fields;
 }
 
 function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const triggers = askIfFinished(crop, planting, context.today);
+  const triggers = askIfFinished(crop, planting, {
+    on: context.today,
+    heatRunUnderway: heatRunUnderway(context, item),
+  });
   if (triggers === null) return;
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
@@ -3196,7 +3222,7 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: triggers.pickingRanOutOn === null ? [] : ['harvest.harvest_window_days'],
+      crop_fields: finishedCropFields(triggers),
       crop_version: crop.version,
       weather_rows: [],
       observations: [],
