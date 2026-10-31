@@ -1,4 +1,4 @@
-# 0057 — The containers step is a row per container
+# 0058 — The containers step is a row per container
 
 This changes `decisions/0034`. The step no longer shows a card per plant above the containers. It
 shows one row per container, and every question about a container sits in a sheet behind a tap.
