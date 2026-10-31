@@ -114,7 +114,10 @@ await test('a shared hardening card too long to name in its headline names its c
     'month_first',
   );
   assert.match(task.headline, /the plants/);
-  assert.equal(task.instructions.split('\n')[0], 'These plants: basil, cherry tomato and cucumber.');
+  assert.equal(
+    task.instructions.split('\n')[0],
+    'These plants: basil, cherry tomato and cucumber.',
+  );
   assert.doesNotMatch(task.card_body, /These plants/);
 });
 
