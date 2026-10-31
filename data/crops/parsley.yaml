@@ -250,10 +250,11 @@ sowing:
   # from a number. The harvest is cut again and again from the same plants. See
   # the conflict note.
   succession_habit: single_sowing
-  # Colorado: "Plant parsley seeds in the spring after danger from frost is
-  # past." Purdue says as soon as the soil can be worked, which is earlier. The
-  # record takes the later and safer date.
-  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Purdue: as soon as the soil can be worked, which the curator reads as 4
+  # weeks before the last frost. Maryland: sow from mid-July for fall harvest.
+  # Wisconsin: sequential plantings through mid-summer. The closing is the
+  # curator's reading of those.
+  sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: 12 }
   # Arkansas: seed in late fall for winter harvest. Colorado: seed in the fall
   # for an early spring harvest. Wisconsin: a fall sowing may be overwintered.
   # Maryland: sow from mid-July for fall harvest and through mid-August for
@@ -358,9 +359,11 @@ sowing:
         Colorado says to sow after the danger of frost is past. Purdue says to
         sow as soon as the soil can be worked, and Arkansas and Wisconsin say
         only once the soil is warm or has warmed. No consulted source states an
-        offset in weeks. The record takes Colorado's reading, which is the
-        zero of the scale, and the plant is hardy enough that this errs on the
-        late side. That is why the group is medium.
+        offset in weeks. The opening is Purdue's reading, taken as 4 weeks
+        before the last frost for soil that can be worked. The closing is 12
+        weeks after, the curator's reading of Wisconsin's mid-summer and
+        Maryland's mid-July sowing for a fall harvest, and that half of the
+        field is unsupported by a number. That is why the group is medium.
     - field: succession_habit
       resolution: unresolved
       note: >-

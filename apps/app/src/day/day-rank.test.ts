@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { Task } from '@trellis/domain';
+
+import { compareForDay } from './day';
+
+const NOON = new Date('2028-04-20T12:00:00.000Z');
+const TOMORROW = new Date('2028-04-21T00:00:00.000Z');
+const NEXT_WEEK = new Date('2028-04-24T00:00:00.000Z');
+
+function taskOf(id: string, templateId: string, windowEnd: Date, weather: boolean): Task {
+  return {
+    id,
+    template_id: templateId,
+    window_start: new Date('2028-04-01T00:00:00.000Z'),
+    window_end: windowEnd,
+    weather_dependent: weather,
+    urgency: 'normal',
+    status: 'released',
+    slot_values: {},
+  } as unknown as Task;
+}
+
+void test('a sowing whose last day is today comes before a late job and a closing job', () => {
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false);
+  const late = taskOf(
+    'late',
+    'water.outdoor.dry_spell',
+    new Date('2028-04-19T00:00:00.000Z'),
+    false,
+  );
+  const closing = taskOf('closing', 'water.outdoor.dry_spell', NEXT_WEEK, false);
+  const sorted = [closing, late, sowing].sort((a, b) => compareForDay(a, b, NOON));
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['sow', 'late', 'closing'],
+  );
+});
+
+void test('a sowing with days left keeps its usual place', () => {
+  const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false);
+  const late = taskOf(
+    'late',
+    'water.outdoor.dry_spell',
+    new Date('2028-04-19T00:00:00.000Z'),
+    false,
+  );
+  const sorted = [sowing, late].sort((a, b) => compareForDay(a, b, NOON));
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['late', 'sow'],
+  );
+});
