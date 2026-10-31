@@ -177,8 +177,9 @@ export function useAnswering(
   };
 
   const endThePlanting = (): void => {
-    const plantingId = task?.planting_id ?? null;
-    if (task === null || plantingId === null) return;
+    if (task === null) return;
+    const plantingId = task.planting_id;
+    if (plantingId === null) return;
     const ending: Ending = {
       spaceId: task.garden_space_id,
       plantingId,

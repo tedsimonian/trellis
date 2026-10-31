@@ -235,18 +235,23 @@ export function stageWords(stage: StageKey): string | null {
   return STAGE_WORDS[stage] ?? null;
 }
 
+const ENDED_AS: Readonly<Partial<Record<PlantingStatus, string>>> = {
+  failed: "It didn't make it",
+  removed: 'You pulled it out',
+};
+
+function endedWords(status: PlantingStatus, stoppedForTheYear: boolean): string {
+  if (stoppedForTheYear) return 'Stopped for this year';
+  return ENDED_AS[status] ?? 'It was finished';
+}
+
 export function plantEndedSentence(
   status: PlantingStatus,
   on: string | null,
   stoppedForTheYear: boolean,
 ): string {
   const when = on === null ? '' : ` on ${dayAndShortMonth(on)}`;
-  if (stoppedForTheYear)
-    return `Stopped for this year${when}. I've stopped giving you tasks for it.`;
-  if (status === 'failed') return `It didn't make it${when}. I've stopped giving you tasks for it.`;
-  if (status === 'removed')
-    return `You pulled it out${when}. I've stopped giving you tasks for it.`;
-  return `It was finished${when}. I've stopped giving you tasks for it.`;
+  return `${endedWords(status, stoppedForTheYear)}${when}. I've stopped giving you tasks for it.`;
 }
 
 export const SO_FAR = 'So far';

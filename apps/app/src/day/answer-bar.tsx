@@ -114,12 +114,8 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
 function TaskAnswers({
   answering,
   asksIfFinished: finishing,
-  offersEveryDay: everyDay,
-  offersLastOfIt,
-  offersMove,
-  onMove,
-  onDone,
   onFinished,
+  ...rest
 }: Omit<AnswersProps, 'confirmation'>): React.JSX.Element {
   if (finishing) {
     return (
@@ -130,6 +126,17 @@ function TaskAnswers({
       />
     );
   }
+  return <PlainAnswers answering={answering} {...rest} />;
+}
+
+function PlainAnswers({
+  answering,
+  offersEveryDay: everyDay,
+  offersLastOfIt,
+  offersMove,
+  onMove,
+  onDone,
+}: Omit<AnswersProps, 'confirmation' | 'asksIfFinished' | 'onFinished'>): React.JSX.Element {
   return (
     <>
       <PrimaryButton label={DONE} onPress={onDone} />

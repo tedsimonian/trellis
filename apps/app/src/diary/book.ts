@@ -220,22 +220,32 @@ function endingsIn(space: GardenSpace, season: Season, today: CalendarDay): read
 
 const SAID_ENDING_KEY = ':said-ending';
 
+function saidEndingWords(
+  planting: Planting,
+  cropName: string,
+  spaceName: string,
+): { readonly headline: string | null; readonly note: string } {
+  if (planting.stopped_for_the_year === true) {
+    return { headline: stoppedForTheYear(cropName), note: TOO_LATE_THIS_YEAR };
+  }
+  return {
+    headline: saidEndingHeadline(planting.status, cropName),
+    note: saidEndingNote(planting.status, spaceName),
+  };
+}
+
 function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const on = planting.ended_said_on;
   if (crop === undefined || on === undefined) return null;
-  const cropName = crop.common_name.toLowerCase();
-  const stopped = planting.stopped_for_the_year === true;
-  const headline = stopped
-    ? stoppedForTheYear(cropName)
-    : saidEndingHeadline(planting.status, cropName);
+  const { headline, note } = saidEndingWords(planting, crop.common_name.toLowerCase(), space.name);
   if (headline === null) return null;
   return {
     entry: {
       id: `${planting.id}${SAID_ENDING_KEY}`,
       date: on,
       headline,
-      note: stopped ? TOO_LATE_THIS_YEAR : saidEndingNote(planting.status, space.name),
+      note,
       freezing: [],
       place: space.name,
       badge: null,
