@@ -89,10 +89,11 @@ void test('"I did this every day" counts each day since the last Done', () => {
   assert.equal(after.last_hardened_off_on, '2027-05-06');
 });
 
-void test('"I did this every day" with no earlier Done counts from the day the task opened', () => {
-  const card = cardOn('2027-05-01');
-  const after = afterAnswers(planting(0), [card], [done(card, '2027-05-04', true)]);
-  assert.equal(after.hardening_off_days_done, 4);
+void test('"I did this every day" with no earlier Done counts from the first hardening card', () => {
+  const opened = cardOn('2027-04-29');
+  const today = cardOn('2027-05-06');
+  const after = afterAnswers(planting(0), [opened, today], [done(today, '2027-05-06', true)]);
+  assert.equal(after.hardening_off_days_done, 8);
 });
 
 void test('"I did this every day" never counts past the days the run holds', () => {

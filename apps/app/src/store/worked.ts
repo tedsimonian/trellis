@@ -32,8 +32,21 @@ export interface WorkDone {
   readonly since: CalendarDay;
 }
 
+function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): ReadonlyMap<string, Date> {
+  const first = new Map<string, Date>();
+  for (const candidate of byId.values()) {
+    if (candidate.family !== 'harden_off' || candidate.planting_id === null) continue;
+    const held = first.get(candidate.planting_id);
+    if (held === undefined || candidate.window_start.getTime() < held.getTime()) {
+      first.set(candidate.planting_id, candidate.window_start);
+    }
+  }
+  return first;
+}
+
 function workBehind(
   candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
   on: CalendarDay,
   answer: HarvestAnswer,
   everyDay: boolean,
@@ -42,7 +55,9 @@ function workBehind(
   const { garden_space_id: spaceId, family } = candidate;
   const plantingIds =
     family === 'harvest' ? plantingIdsWateredBy(candidate) : plantingIdOf(candidate);
-  const since = formatIsoDate(candidate.window_start);
+  const opened =
+    candidate.planting_id === null ? undefined : firstHardening.get(candidate.planting_id);
+  const since = formatIsoDate(opened ?? candidate.window_start);
   return plantingIds.map((plantingId) => ({
     spaceId,
     plantingId,
@@ -60,6 +75,7 @@ function plantingIdOf(candidate: TaskCandidate): readonly string[] {
 
 export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
   const byId = candidatesById(season);
+  const firstHardening = firstHardeningCards(byId);
   const done: WorkDone[] = [];
   for (const completion of completions(log)) {
     const answer: HarvestAnswer =
@@ -67,6 +83,7 @@ export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[
     done.push(
       ...workBehind(
         byId.get(completion.taskId),
+        firstHardening,
         completion.effectiveOn,
         answer,
         completion.everyDay === true,
