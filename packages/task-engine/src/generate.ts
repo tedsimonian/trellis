@@ -2017,6 +2017,30 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
   return outside && !toleratesFrostAtStage(item.crop, item.planting);
 }
 
+const UNHEATED_GREENHOUSE_FROST_MARGIN_C = -3;
+
+function frostReaches(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  day: ForecastDay,
+): boolean {
+  if (stillUnderTheSoil(item, day.date)) return false;
+  if (!raisedInTheGreenhouse(context, item)) return true;
+  return day.temperature_min_c <= UNHEATED_GREENHOUSE_FROST_MARGIN_C;
+}
+
+function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
+  if (planting.current_stage_key !== 'sown') return false;
+  const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
+  if (earliest === undefined) return false;
+  const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
+  return parseIsoDate(night) < emerges;
+}
+
+function raisedInTheGreenhouse(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return context.space.exposure === 'greenhouse' && isUnderCover(item.crop, item.planting);
+}
+
 function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
   if (isHardenedAndWaiting(context, item)) return true;
   return context.space.exposure === 'outdoor' && growsInAPlanter(context, item.planting);
@@ -2200,8 +2224,11 @@ function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostC
 function coverCards(
   context: GenerationContext,
   covered: readonly ResolvedPlanting[],
+  day: ForecastDay,
 ): readonly FrostCard[] {
-  const needing = covered.filter((item) => needsFrostCover(context, item));
+  const needing = covered.filter(
+    (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
+  );
   const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
   return [
@@ -2237,7 +2264,7 @@ function frostCardsFor(
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return [...lastPickingCards(picking), ...coverCards(context, covered)];
+  return [...lastPickingCards(picking), ...coverCards(context, covered, night.day)];
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -2297,8 +2324,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
     return false;
   }
 
-  pushFrostCards(builder, frost, { day, band, nightsAway, bounds });
-  return true;
+  return pushFrostCards(builder, frost, { day, band, nightsAway, bounds });
 }
 
 interface FrostNight {
@@ -2308,10 +2334,10 @@ interface FrostNight {
   readonly bounds: BandedWindow;
 }
 
-function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): void {
-  for (const card of frostCardsFor(builder.context, frost, night)) {
-    pushFrostCard(builder, card, night);
-  }
+function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
+  const cards = frostCardsFor(builder.context, frost, night);
+  for (const card of cards) pushFrostCard(builder, card, night);
+  return cards.length > 0;
 }
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {
