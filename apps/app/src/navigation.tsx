@@ -118,6 +118,7 @@ import {
   type SunRun,
 } from './garden/sun';
 import { goalScreen } from './garden/goal';
+import { sayWhoNoLongerFits } from './garden/light-warnings';
 import { WHAT_TO_GROW } from './garden/onboarding-copy';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer, type PurposeAnswer } from './model/answers';
 import type { Question } from './garden/questions';
@@ -177,6 +178,7 @@ import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './ui/theme';
 import { useClock } from './device/use-clock';
 import { useSeason, useSeasonStore } from './store/season';
+import { useSnackbar } from './ui/snackbar';
 import { cityOf } from './you/city';
 import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
@@ -1106,7 +1108,9 @@ function SpaceSettingsRoute({
   const season = useSeason();
   const store = useSeasonStore();
   const openRemoval = useOpenRemoval();
-  const today = deviceDateOf(useClock());
+  const say = useSnackbar();
+  const clock = useClock();
+  const today = deviceDateOf(clock);
   const garden = gardenOf(season);
   const { spaceId } = route.params;
   const space = garden.spaces.find((held) => held.id === spaceId);
@@ -1140,7 +1144,17 @@ function SpaceSettingsRoute({
           navigation.navigate('Setup', { spaceId });
         },
         onFitting: (fitting, fitted) => {
-          store.setFitting(spaceId, fittingAfterPress(space, fitting, fitted), today);
+          const pressed = fittingAfterPress(space, fitting, fitted);
+          if ('growLight' in pressed) {
+            sayWhoNoLongerFits(say, {
+              space,
+              change: { kind: 'growLight', growLight: pressed.growLight },
+              catalogue: CROP_CATALOGUE,
+              climate: season.climate,
+              today: clock,
+            });
+          }
+          store.setFitting(spaceId, pressed, today);
         },
         onResting: () => {
           navigation.navigate('Resting', { spaceId });
@@ -1218,6 +1232,9 @@ function SunRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Sun'>): React.JSX.Element {
   const store = useSeasonStore();
+  const season = useSeason();
+  const say = useSnackbar();
+  const clock = useClock();
   const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
   // Navigating to the route a screen is already on reuses it and rewrites its parameters rather than pushing another. https://reactnavigation.org/docs/navigation-actions
@@ -1239,7 +1256,16 @@ function SunRoute({
       return;
     }
     const settled = sunAnswer(space, run);
-    if (settled !== null) store.setSun(spaceId, settled.hours, settled.shade);
+    if (settled !== null) {
+      sayWhoNoLongerFits(say, {
+        space,
+        change: { kind: 'sun', hours: settled.hours },
+        catalogue: CROP_CATALOGUE,
+        climate: season.climate,
+        today: clock,
+      });
+      store.setSun(spaceId, settled.hours, settled.shade);
+    }
     back();
   };
   return (
