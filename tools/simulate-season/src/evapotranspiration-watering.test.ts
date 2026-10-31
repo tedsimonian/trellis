@@ -51,11 +51,12 @@ function yesterday() {
   return formatIsoDate(addDays(parseIsoDate(TODAY), -1));
 }
 
-async function outdoorWaterWith(
+async function releasedWith(
   recording: typeof minneapolis,
   evapotranspirationMm: number | 'recorded',
+  exposure: GardenSpace['exposure'] = 'outdoor',
 ) {
-  const space: GardenSpace = { ...fixture, plantings: [planting] };
+  const space: GardenSpace = { ...fixture, exposure, plantings: [planting] };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
   const reading = readForecast({
     ...recording,
@@ -88,7 +89,28 @@ async function outdoorWaterWith(
     unanswered: [],
     releasedThisWeek: 0,
   });
-  return day.released.filter((one) => one.family === 'water.outdoor').length;
+  return day.released;
+}
+
+async function outdoorWaterWith(
+  recording: typeof minneapolis,
+  evapotranspirationMm: number | 'recorded',
+) {
+  const released = await releasedWith(recording, evapotranspirationMm);
+  return released.filter((one) => one.family === 'water.outdoor').length;
+}
+
+async function depthWith(
+  recording: typeof minneapolis,
+  evapotranspirationMm: number | 'recorded',
+  exposure: 'outdoor' | 'greenhouse',
+) {
+  const released = await releasedWith(recording, evapotranspirationMm, exposure);
+  const card = released.find((one) => one.family === `water.${exposure}`);
+  assert.ok(card);
+  const depth = card.slot_values.water_depth;
+  assert.equal(typeof depth, 'number');
+  return Number(depth);
 }
 
 await test('the same rain covers the plant on cool days and not on hot ones', async () => {
@@ -108,7 +130,14 @@ await test('a day with no evapotranspiration figure leaves the stated need alone
 });
 
 await test('the recorded Flagstaff July asks for more than the recorded Minneapolis one', async () => {
-  const hotter = await outdoorWaterWith(flagstaff, 'recorded');
-  const milder = await outdoorWaterWith(minneapolis, 'recorded');
-  assert.ok(hotter >= milder);
+  const hotter = await depthWith(flagstaff, 'recorded', 'outdoor');
+  const milder = await depthWith(minneapolis, 'recorded', 'outdoor');
+  assert.ok(hotter > milder);
+});
+
+await test('a greenhouse is not watered by the outdoor evapotranspiration', async () => {
+  assert.equal(
+    await depthWith(minneapolis, 8, 'greenhouse'),
+    await depthWith(minneapolis, 2, 'greenhouse'),
+  );
 });

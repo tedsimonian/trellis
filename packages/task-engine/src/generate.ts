@@ -1554,8 +1554,8 @@ function rainFellOverCadence(context: GenerationContext, cadence: number): RainF
   return { mm: rainBefore(context.forecast, context.today, days), days };
 }
 
-function evapotranspirationScale(horizon: ForecastSpan): number {
-  if (horizon.meanEvapotranspirationMm === null) return 1;
+function evapotranspirationScale(context: GenerationContext, horizon: ForecastSpan): number {
+  if (context.space.exposure !== 'outdoor' || horizon.meanEvapotranspirationMm === null) return 1;
   const { min, max } = WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE;
   const ratio = horizon.meanEvapotranspirationMm / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
   return Math.min(max, Math.max(min, ratio));
@@ -1584,7 +1584,7 @@ function waterFacts(
   const baseMm = generalBand
     ? GENERAL_VEGETABLE_WATER_MM_PER_WEEK
     : (stage.water_mm_per_week ?? crop.water.water_mm_per_week.min);
-  const needMm = baseMm * evapotranspirationScale(horizon);
+  const needMm = baseMm * evapotranspirationScale(context, horizon);
   return {
     cadence,
     figureFields: generalBand ? [] : figureFields,
