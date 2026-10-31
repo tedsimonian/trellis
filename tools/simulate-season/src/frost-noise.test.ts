@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  calendarDay,
+  type ForecastDay,
+  forecastDaySchema,
+  forecastSchema,
+  type GardenSpace,
+  positiveInt,
+  type Planting,
+  readForecast,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { replaySeason } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const FIRST_DAY = calendarDay('2027-05-15');
+const FROST_NIGHT = '2027-05-20';
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+const [house] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);
+assert.ok(bed);
+assert.ok(house?.greenhouse);
+const unheatedHouse: GardenSpace = {
+  ...house,
+  greenhouse: { ...house.greenhouse, heating: 'none', heater_set_point_c: undefined },
+};
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
+
+function nightWithLow(lowC: number): ForecastDay[] {
+  return recording.days.map((day) =>
+    forecastDaySchema.parse({
+      ...day,
+      temperature_min_c: day.date === FROST_NIGHT ? lowC : 15,
+      frost_probability: day.date === FROST_NIGHT ? 1 : 0,
+      frost_band: day.date === FROST_NIGHT ? 'high' : 'none',
+      frost_probability_resolution: 'ensemble',
+    }),
+  );
+}
+
+function plantingOf(space: GardenSpace, slug: string, change: Partial<Planting>): Planting {
+  const [first] = space.plantings;
+  assert.ok(first);
+  return {
+    ...first,
+    id: `planting-${slug}`,
+    crop_slug: slug,
+    quantity: positiveInt(3),
+    source: 'seed',
+    status: 'active',
+    current_stage_key: 'vegetative',
+    stage_entered_on: calendarDay('2027-05-01'),
+    started_on: calendarDay('2027-03-15'),
+    last_watered_on: undefined,
+    raised_under_cover: false,
+    hardening_off_days_done: 0,
+    last_hardened_off_on: undefined,
+    ...change,
+  };
+}
+
+function frostCards(space: GardenSpace, planting: Planting, lowC: number): number {
+  const season = replaySeason({
+    spaces: [{ ...space, plantings: [planting] }],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: nightWithLow(lowC) }),
+    from: FIRST_DAY,
+  });
+  return season.days
+    .flatMap((day) => day.released)
+    .filter((card) => card.family === 'frost.protect').length;
+}
+
+const BED_ID = 'back-raised-bed';
+const BENCH_ID = 'greenhouse-bench';
+
+await test('a seedling raised in an unheated greenhouse gets no frost card', () => {
+  const basil = plantingOf(unheatedHouse, 'basil', {
+    container_id: BENCH_ID,
+    current_stage_key: 'seedling',
+    raised_under_cover: true,
+  });
+  assert.equal(frostCards(unheatedHouse, basil, -3), 0);
+});
+
+await test('a tender plant growing in an unheated greenhouse still gets a frost card', () => {
+  const basil = plantingOf(unheatedHouse, 'basil', { container_id: BENCH_ID });
+  assert.ok(frostCards(unheatedHouse, basil, -3) > 0);
+});
+
+await test('seed still under the soil gets no frost card', () => {
+  const lettuce = plantingOf(bed, 'lettuce', {
+    container_id: BED_ID,
+    current_stage_key: 'sown',
+  });
+  assert.equal(frostCards(bed, lettuce, -3), 0);
+});
+
+await test('a half-hardy plant up and growing gets a frost card on a killing night', () => {
+  const lettuce = plantingOf(bed, 'lettuce', {
+    container_id: BED_ID,
+    current_stage_key: 'seedling',
+  });
+  assert.ok(frostCards(bed, lettuce, -3) > 0);
+});
+
+await test('a half-hardy plant gets no frost card when the low stays above its killing low', () => {
+  const lettuce = plantingOf(bed, 'lettuce', {
+    container_id: BED_ID,
+    current_stage_key: 'seedling',
+  });
+  assert.equal(frostCards(bed, lettuce, -1), 0);
+});
+
+await test('a tender plant gets a frost card on a light frost', () => {
+  const basil = plantingOf(bed, 'basil', { container_id: BED_ID });
+  assert.ok(frostCards(bed, basil, -1) > 0);
+});

@@ -282,7 +282,18 @@ await test('a vent card stays with its plant when another is planted mid-spell',
 });
 
 await test('a frost cover card names every plant in the greenhouse container', () => {
-  const covers = released(growing).filter((candidate) => candidate.family === 'frost.protect');
+  const grownOn: GardenSpace = {
+    ...growing,
+    plantings: growing.plantings.map((planting) => ({
+      ...planting,
+      current_stage_key: 'vegetative',
+      raised_under_cover: false,
+    })),
+  };
+  const covers = released(grownOn).filter(
+    (candidate) =>
+      candidate.template_id === 'frost.protect.cover_greenhouse' && candidate.on < '2027-06-01',
+  );
   assert.ok(covers.length > 0);
   for (const card of covers)
     assert.equal(card.slot_values['plant_name'], 'cherry tomato and basil');
