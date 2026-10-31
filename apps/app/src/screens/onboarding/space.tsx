@@ -1,14 +1,11 @@
 import { color } from '@trellis/design-tokens';
-import type { Exposure, GreenhouseStructure } from '@trellis/domain';
+import type { Exposure } from '@trellis/domain';
 
 import {
   GREENHOUSE,
   GREENHOUSE_HEATED_BODY,
   GREENHOUSE_HEATED_LABEL,
   GREENHOUSE_HEATED_QUESTION,
-  GREENHOUSE_STRUCTURE_BODY,
-  GREENHOUSE_STRUCTURE_LABEL,
-  GREENHOUSE_STRUCTURE_QUESTION,
   INDOORS,
   OUTDOORS,
   START_WITH_ONE,
@@ -58,26 +55,6 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
           />
         ))}
       </AnswerStack>
-    </>
-  );
-}
-
-const STRUCTURE_CHOICES = Object.entries(GREENHOUSE_STRUCTURE_LABEL).map(([value, label]) => ({
-  value: value as GreenhouseStructure,
-  label,
-}));
-
-export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return (
-    <>
-      <Question body={GREENHOUSE_STRUCTURE_BODY} title={GREENHOUSE_STRUCTURE_QUESTION} />
-      <ChoiceList
-        onPick={(greenhouseStructure) => {
-          flow.answer({ greenhouseStructure });
-        }}
-        options={STRUCTURE_CHOICES}
-        standing={flow.state.answers.greenhouseStructure}
-      />
     </>
   );
 }

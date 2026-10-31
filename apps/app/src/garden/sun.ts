@@ -1,30 +1,23 @@
 import type { GardenSpace, ShadeLevel } from '@trellis/domain';
 
 import {
+  coveredAnswerFor,
   shadeLevelFrom,
   sunHoursAnswerFor,
   sunHoursFrom,
-  type AboveAnswer,
-  type BesideAnswer,
+  type CoveredAnswer,
   type SunHoursAnswer,
 } from '../model/answers';
-import { questionsFor, type Question } from './questions';
+import { COVERED_QUESTION, questionsFor, type Question } from './questions';
 
 import type { Ask } from './ask';
 import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
 
-export type SunQuestion = 'sunHours' | 'beside' | 'above';
-
-const SUN_QUESTIONS: readonly SunQuestion[] = ['sunHours', 'beside', 'above'];
-
-export interface SunScreen extends Ask {
-  readonly ask: SunQuestion;
-}
+export type SunQuestion = 'sunHours' | 'covered';
 
 export interface SunRun {
   readonly hours?: SunHoursAnswer;
-  readonly beside?: BesideAnswer;
-  readonly above?: AboveAnswer;
+  readonly covered?: CoveredAnswer;
 }
 
 export interface SunAnswer {
@@ -33,29 +26,27 @@ export interface SunAnswer {
 }
 
 function sunQuestionsFor(space: GardenSpace): readonly SunQuestion[] {
-  const asked = questionsAsked(space);
-  return SUN_QUESTIONS.filter((ask) => asked.some((question) => question.id === ask));
-}
-
-function questionsAsked(space: GardenSpace): readonly Question[] {
-  const kind = space.containers[0]?.kind;
-  return kind === undefined ? [] : questionsFor(space.exposure, kind);
+  return space.exposure === 'outdoor' ? ['sunHours', 'covered'] : ['sunHours'];
 }
 
 function questionAsked(space: GardenSpace, ask: SunQuestion): Question | undefined {
-  return questionsAsked(space).find((question) => question.id === ask);
+  if (ask === 'covered') return COVERED_QUESTION;
+  const kind = space.containers[0]?.kind;
+  if (kind === undefined) return undefined;
+  return questionsFor(space.exposure, kind).find((asked) => asked.id === 'sunHours');
 }
 
 function standingOn(space: GardenSpace, ask: SunQuestion): string | null {
-  return ask === 'sunHours' ? sunHoursAnswerFor(space.sun_hours_estimate) : null;
+  return ask === 'sunHours'
+    ? sunHoursAnswerFor(space.sun_hours_estimate)
+    : coveredAnswerFor(space.shade_level);
 }
 
-export function sunScreen(space: GardenSpace, ask: SunQuestion): SunScreen | null {
+export function sunScreen(space: GardenSpace, ask: SunQuestion): Ask | null {
   if (!sunQuestionsFor(space).includes(ask)) return null;
   const question = questionAsked(space, ask);
   if (question?.answered.kind !== 'choice') return null;
   return {
-    ask,
     title: question.title,
     body: question.body,
     answered: {
@@ -63,7 +54,7 @@ export function sunScreen(space: GardenSpace, ask: SunQuestion): SunScreen | nul
       options: question.answered.options,
       standing: standingOn(space, ask),
     },
-    note: THINGS_GROW_AND_FENCES_GO_UP,
+    note: ask === 'sunHours' ? THINGS_GROW_AND_FENCES_GO_UP : null,
   };
 }
 
@@ -74,16 +65,19 @@ export function sunQuestionAfter(space: GardenSpace, ask: SunQuestion): SunQuest
 
 const RUN_AFTER: Readonly<Record<SunQuestion, (run: SunRun, value: string) => SunRun>> = {
   sunHours: (run, value) => ({ ...run, hours: value as SunHoursAnswer }),
-  beside: (run, value) => ({ ...run, beside: value as BesideAnswer }),
-  above: (run, value) => ({ ...run, above: value as AboveAnswer }),
+  covered: (run, value) => ({ ...run, covered: value as CoveredAnswer }),
 };
 
 export function sunRunAfter(run: SunRun, ask: SunQuestion, value: string): SunRun {
   return RUN_AFTER[ask](run, value);
 }
 
-export function sunAnswer(run: SunRun): SunAnswer | null {
-  const { hours, beside } = run;
-  if (hours === undefined || beside === undefined) return null;
-  return { hours: sunHoursFrom(hours), shade: shadeLevelFrom(beside, run.above ?? null) };
+export function sunAnswer(space: GardenSpace, run: SunRun): SunAnswer | null {
+  const { hours, covered } = run;
+  if (hours === undefined) return null;
+  if (covered === undefined && sunQuestionsFor(space).includes('covered')) return null;
+  return {
+    hours: sunHoursFrom(hours),
+    shade: covered === undefined ? space.shade_level : shadeLevelFrom(covered),
+  };
 }

@@ -6,7 +6,6 @@ import {
   type ContainerType,
   type Exposure,
   type GreenhouseProfile,
-  type GreenhouseStructure,
   type GrowLight,
   type Location,
   type PlanterSize,
@@ -21,12 +20,6 @@ export interface FoundPlace {
   readonly location: Location;
   readonly climate: ClimateCell;
 }
-
-export const BESIDE_ANSWERS = ['open', 'one_side', 'two_or_more', 'not_sure'] as const;
-export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
-
-export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
-export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
 
 export const PURPOSE_ANSWERS = [
   'food',
@@ -95,7 +88,6 @@ export type ContainerEdit = Partial<Omit<ContainerPlan, 'key' | 'slugs'>>;
 export interface OnboardingAnswers {
   readonly place: FoundPlace | null;
   readonly exposure: Exposure | null;
-  readonly greenhouseStructure: GreenhouseStructure | null;
   readonly greenhouseHeated: GreenhouseHeatedAnswer | null;
   readonly greenhouseThermometer: ThermometerAnswer | null;
   readonly containerEdits: Readonly<Record<string, ContainerEdit>>;
@@ -119,7 +111,6 @@ export function containerEdited(
 export const NO_ANSWERS: OnboardingAnswers = {
   place: null,
   exposure: null,
-  greenhouseStructure: null,
   greenhouseHeated: null,
   greenhouseThermometer: null,
   containerEdits: {},
@@ -149,29 +140,6 @@ export function answered<K extends keyof OnboardingAnswers>(
   return given as Given<K>;
 }
 
-const SHADE_BESIDE: Readonly<Record<BesideAnswer, ShadeLevel>> = {
-  open: 'none',
-  one_side: 'light',
-  two_or_more: 'partial',
-  not_sure: 'none',
-};
-
-const SHADE_ABOVE: Readonly<Record<AboveAnswer, ShadeLevel>> = {
-  open_sky: 'none',
-  one_end: 'light',
-  tree: 'partial',
-  roof: 'heavy',
-};
-
-const SHADE_ORDER: readonly ShadeLevel[] = ['none', 'light', 'partial', 'heavy'];
-
-export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null): ShadeLevel {
-  const fromBeside = SHADE_BESIDE[beside];
-  if (above === null) return fromBeside;
-  const fromAbove = SHADE_ABOVE[above];
-  return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
-}
-
 const HEATING_ANSWERED: Readonly<Record<GreenhouseHeatedAnswer, GreenhouseProfile['heating']>> = {
   yes: 'frost_free_heater',
   no: 'none',
@@ -185,21 +153,18 @@ const THERMOMETER_ANSWERED: Readonly<Record<ThermometerAnswer, GreenhouseProfile
 
 export function greenhouseFrom(answers: OnboardingAnswers): GreenhouseProfile | undefined {
   if (answers.exposure !== 'greenhouse') return undefined;
-  return answeredGreenhouse(
-    answers.greenhouseStructure,
-    answers.greenhouseHeated,
-    answers.greenhouseThermometer,
-  );
+  return answeredGreenhouse(answers.greenhouseHeated, answers.greenhouseThermometer);
 }
 
+const UNASKED_GREENHOUSE_STRUCTURE: GreenhouseProfile['structure'] = 'freestanding_glass';
+
 function answeredGreenhouse(
-  structure: GreenhouseProfile['structure'] | null,
   heated: GreenhouseHeatedAnswer | null,
   thermometer: ThermometerAnswer | null,
 ): GreenhouseProfile | undefined {
-  if (structure === null || heated === null || thermometer === null) return undefined;
+  if (heated === null || thermometer === null) return undefined;
   return {
-    structure,
+    structure: UNASKED_GREENHOUSE_STRUCTURE,
     heating: HEATING_ANSWERED[heated],
     ventilation: 'manual_vents_only',
     shading: 'none',
@@ -209,6 +174,22 @@ function answeredGreenhouse(
 
 export function growLightFrom(growLight: GrowLightAnswer): GrowLight {
   return growLight === 'no' ? 'none' : 'supplemental';
+}
+
+export const COVERED_ANSWERS = ['yes', 'no'] as const;
+export type CoveredAnswer = (typeof COVERED_ANSWERS)[number];
+
+const SHADE_COVERED: Readonly<Record<CoveredAnswer, ShadeLevel>> = {
+  yes: 'heavy',
+  no: 'none',
+};
+
+export function shadeLevelFrom(covered: CoveredAnswer): ShadeLevel {
+  return SHADE_COVERED[covered];
+}
+
+export function coveredAnswerFor(shade: ShadeLevel): CoveredAnswer | null {
+  return COVERED_ANSWERS.find((answer) => SHADE_COVERED[answer] === shade) ?? null;
 }
 
 export const SUN_BOUNDARY = {

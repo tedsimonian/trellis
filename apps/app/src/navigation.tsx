@@ -1238,7 +1238,7 @@ function SunRoute({
       navigation.navigate('Sun', { ...run, spaceId, ask: next });
       return;
     }
-    const settled = sunAnswer(run);
+    const settled = sunAnswer(space, run);
     if (settled !== null) store.setSun(spaceId, settled.hours, settled.shade);
     back();
   };

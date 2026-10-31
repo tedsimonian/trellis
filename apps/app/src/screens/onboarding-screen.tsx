@@ -23,7 +23,7 @@ import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
 import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
-import { GreenhouseScreen, GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
+import { GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
 import { ContainersScreen } from './onboarding/containers';
 
 interface Stage {
@@ -43,11 +43,6 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Grow: (flow) => ({
     body: <GrowScreen flow={flow} />,
     foot: null,
-    listed: false,
-  }),
-  Greenhouse: (flow) => ({
-    body: <GreenhouseScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
     listed: false,
   }),
   Heated: (flow) => ({
