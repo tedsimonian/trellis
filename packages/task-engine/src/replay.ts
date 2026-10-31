@@ -37,6 +37,7 @@ import {
   supersededWeatherTasks,
   supersessionsHonoured,
 } from './weather-supersession.js';
+import { plantingsToldTooLate } from './too-late-notice.js';
 import { theDayCanBeJudged, unjustifiedWeatherTasks } from './withdrawal.js';
 import { latestSeasonEnd } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
@@ -255,6 +256,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       openTasks: openIn(ledger, space.id, at, withdrawn),
       answered: replay.answered,
       unanswered: [],
+      toldTooLate: plantingsToldTooLate(ledger),
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       heldSince: replay.held,
     });
@@ -307,6 +309,7 @@ export interface DayInput {
   readonly openTasks: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
+  readonly toldTooLate: ReadonlySet<string>;
   readonly releasedThisWeek: number;
   readonly heldSince?: HeldSince;
   readonly draw?: DrawTask;

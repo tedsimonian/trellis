@@ -130,6 +130,7 @@ async function dayOn(
     openTasks,
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek,
   });
 }

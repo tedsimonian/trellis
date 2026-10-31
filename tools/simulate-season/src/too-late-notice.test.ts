@@ -17,7 +17,7 @@ import {
   type Task,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { runDay, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
+import { plantingsToldTooLate, runDay, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const HOT_HIGH_C = 38;
@@ -44,7 +44,11 @@ const units = defaultUnitPreferences(bed.location.country);
 function runOn(
   space: GardenSpace,
   today: CalendarDay,
-  options: { forecast?: typeof mild; openTasks?: readonly Task[] } = {},
+  options: {
+    forecast?: typeof mild;
+    openTasks?: readonly Task[];
+    toldTooLate?: readonly Task[];
+  } = {},
 ) {
   return runDay({
     at: parseIsoDate(today),
@@ -59,6 +63,7 @@ function runOn(
     openTasks: options.openTasks ?? [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: plantingsToldTooLate(options.toldTooLate ?? []),
     releasedThisWeek: 0,
   });
 }
@@ -197,6 +202,24 @@ void test('a planting taken out after its notice gets no notice again', () => {
   );
   assert.deepEqual(
     templates(runOn(removed(tomatoStillInItsTray()), calendarDay('2027-07-21'))),
+    [],
+  );
+});
+
+void test('a notice already answered is never sent again, and the planting it kept gets no cards', () => {
+  const carrot = unsown('carrot', PLANNED);
+  const carrotNotice = notices(runOn(carrot, calendarDay('2027-07-07')));
+  assert.equal(carrotNotice.length, 1);
+  assert.deepEqual(
+    templates(runOn(carrot, calendarDay('2027-07-08'), { toldTooLate: carrotNotice })),
+    [],
+  );
+
+  const tray = tomatoStillInItsTray();
+  const trayNotice = notices(runOn(tray, calendarDay('2027-07-20')));
+  assert.equal(trayNotice.length, 1);
+  assert.deepEqual(
+    templates(runOn(tray, calendarDay('2027-07-21'), { toldTooLate: trayNotice })),
     [],
   );
 });

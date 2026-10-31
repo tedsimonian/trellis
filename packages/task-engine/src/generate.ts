@@ -1391,6 +1391,7 @@ function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Da
 function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
   const { context } = builder;
   const day = passDay(context);
+  if (context.toldTooLate.has(item.planting.id)) return;
   if (differenceInDays(from, day) >= NOTICE_DAYS) return;
   const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
   push(builder, {
