@@ -76,6 +76,26 @@ export async function readOpenTasks(
   return tasksFrom(rows);
 }
 
+export async function readCompletedInWindow(
+  client: EngineClient,
+  spaceId: string,
+  at: Date,
+): Promise<readonly Task[]> {
+  const rows = await readRows(
+    'tasks',
+    () =>
+      client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('garden_space_id', spaceId)
+        .eq('status', 'completed')
+        .gte('window_end', at.toISOString())
+        .order('created_at'),
+    taskRowSchema,
+  );
+  return tasksFrom(rows);
+}
+
 export async function readUnansweredTasks(
   client: EngineClient,
   spaceId: string,

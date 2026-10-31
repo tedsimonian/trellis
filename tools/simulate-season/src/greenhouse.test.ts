@@ -13,6 +13,7 @@ import {
   type GardenSpace,
   formatIsoDate,
   type GreenhouseProfile,
+  lastUsableDate,
   parseIsoDate,
   readForecast,
   type TaskCandidate,
@@ -358,5 +359,36 @@ await test('a harvest stage with no typical length gets a 14 day greenhouse card
   assert.ok(cards.length > 0);
   for (const card of cards) {
     assert.equal(differenceInDays(card.window_start, card.window_end), 14);
+  }
+});
+
+await test('a greenhouse card ticked done is not asked again until its window ends', () => {
+  const season = simulateSeason({
+    spaces: [growing],
+    crops,
+    climate,
+    recording,
+    units: unitPreferencesFrom(growing),
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: FIRST_DAY,
+    to: calendarDay('2027-09-30'),
+  });
+  const cards = season.resolutions.filter((entry) => entry.family === 'greenhouse.condition');
+  const done = cards.filter((entry) => entry.outcome === 'completed');
+  assert.ok(done.length > 0);
+  for (const earlier of done) {
+    const sameJob = JSON.stringify(earlier.task.slot_values);
+    const repeated = cards.filter(
+      (later) =>
+        later.task.id !== earlier.task.id &&
+        later.task.planting_id === earlier.task.planting_id &&
+        later.task.template_id === earlier.task.template_id &&
+        JSON.stringify(later.task.slot_values) === sameJob &&
+        later.releasedOn > earlier.releasedOn &&
+        later.releasedOn <= lastUsableDate(earlier.task),
+    );
+    assert.deepEqual(repeated, []);
   }
 });
