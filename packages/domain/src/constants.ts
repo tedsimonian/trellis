@@ -13,6 +13,12 @@ export const FORECAST_HORIZON_DAYS = 7;
 /** How many days before today the forecast feed is asked to report, which is also the longest rain still counted as watering. */
 export const RECENT_RAIN_DAYS = 7;
 
+/** A mild temperate summer day loses about this much to the air, so a crop's stated weekly need is read at this rate. */
+export const REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY = 4;
+
+/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. */
+export const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
+
 /** Two places is roughly 1 km, which costs nothing against a 9 to 11 km reanalysis grid. */
 export const WEATHER_CELL_COORDINATE_PRECISION = 2;
 

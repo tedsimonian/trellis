@@ -17,6 +17,8 @@ export interface ForecastSpan {
   readonly daysReached: number;
   readonly datesHeld: readonly CalendarDay[];
   readonly rainfallMm: number;
+  /** The mean over the days that publish one. Null when none does, so a missing figure is never read as a still day. */
+  readonly meanEvapotranspirationMm: number | null;
 }
 
 export type ForecastReading = Omit<Forecast, 'days'> & { readonly days: ForecastDays };
@@ -42,6 +44,9 @@ export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
     spanning: (from, to) => {
       const inside = ordered.filter((row) => row.date >= from && row.date <= to);
       const furthest = inside.at(-1)?.date;
+      const evaporated = inside.flatMap((row) =>
+        row.reference_evapotranspiration_mm === null ? [] : [row.reference_evapotranspiration_mm],
+      );
       return {
         daysReached:
           furthest === undefined
@@ -49,6 +54,10 @@ export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
             : differenceInDays(parseIsoDate(from), parseIsoDate(furthest)) + 1,
         datesHeld: inside.map((row) => row.date),
         rainfallMm: inside.reduce((total, row) => total + row.precipitation_mm, 0),
+        meanEvapotranspirationMm:
+          evaporated.length === 0
+            ? null
+            : evaporated.reduce((total, mm) => total + mm, 0) / evaporated.length,
       };
     },
   };

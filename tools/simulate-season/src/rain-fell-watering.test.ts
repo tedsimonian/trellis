@@ -15,6 +15,7 @@ import {
   parseIsoDate,
   type Planting,
   readForecast,
+  REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
   recentRainAsOf,
 } from '@trellis/domain';
 import {
@@ -29,9 +30,16 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 const TODAY = calendarDay('2027-07-06');
 const HEAVY_RAIN_MM = 83;
 
-const recording = forecastSchema.parse(
+const recorded = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
+const recording = {
+  ...recorded,
+  days: recorded.days.map((one) => ({
+    ...one,
+    reference_evapotranspiration_mm: REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
+  })),
+};
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(fixture);
