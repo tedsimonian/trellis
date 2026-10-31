@@ -114,6 +114,43 @@ await test('everything ready in a space is one harvest card', async () => {
   assert.match(String(card.slot_values['plant_names']), /kale/);
 });
 
+async function bedAt(
+  stages: Readonly<Record<string, readonly [Planting['current_stage_key'], string]>>,
+): Promise<GardenSpace> {
+  const space = await bedWith(Object.keys(stages));
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => {
+      const [stage, entered] = stages[planting.crop_slug] ?? ['harvest', '2027-07-01'];
+      return {
+        ...planting,
+        current_stage_key: stage,
+        stage_entered_on: calendarDay(entered),
+      };
+    }),
+  };
+}
+
+await test('a crop ready within 3 days joins the round, one further off does not', async () => {
+  const space = await bedAt({
+    'cherry-tomato': ['harvest', '2027-07-01'],
+    lettuce: ['vegetative', '2027-07-06'],
+    kale: ['vegetative', '2027-07-19'],
+  });
+  const [card, ...rest] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
+});
+
+await test('a crop ready within 3 days alone raises no harvest card', async () => {
+  const space = await bedAt({ lettuce: ['vegetative', '2027-07-06'] });
+  assert.deepEqual(harvests(await dayOn(space, DAY)), []);
+});
+
 await test('one crop ready keeps its own harvest card', async () => {
   const day = await dayOn(await bedWith(['lettuce']), DAY);
   const [card] = harvests(day);

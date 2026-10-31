@@ -91,7 +91,7 @@ import {
 } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
-import { stageBeforePlantingOut, wasRaisedUnderCover } from './stage.js';
+import { stageBeforePlantingOut, standingOn, wasRaisedUnderCover } from './stage.js';
 import {
   firstOutdoorSowingWindow,
   hardeningOffOpens,
@@ -2749,14 +2749,33 @@ function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+const HARVEST_LOOKAHEAD_DAYS = 3;
+
+function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { crop, planting } = item;
+  if (planting.status !== 'active') return false;
+  const later = formatIsoDate(addDays(parseIsoDate(context.today), HARVEST_LOOKAHEAD_DAYS));
+  const standing = standingOn(crop, planting, later);
+  const stage = stageFor(crop, standing.stageKey);
+  if (stage?.actions.includes('harvest') === true) return true;
+  const next = crop.stages[crop.stages.findIndex((held) => held === stage) + 1];
+  const shortest = stage?.typical_duration_days?.min;
+  if (next?.actions.includes('harvest') !== true || shortest === undefined) return false;
+  return formatIsoDate(addDays(parseIsoDate(standing.enteredOn), shortest)) <= later;
+}
+
 function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const ready = items
-    .filter(({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null)
-    .filter((item) => !onAnOpenHarvestCard(builder.context, item));
+  const open = items.filter((item) => !onAnOpenHarvestCard(builder.context, item));
+  const ready = open.filter(
+    ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
+  );
   const [only, ...others] = ready;
   if (only === undefined) return;
-  if (others.length === 0) pushHarvestOf(builder, only);
-  else pushHarvestRound(builder, ready);
+  const soon = open.filter(
+    (item) => !ready.includes(item) && readyWithinTheLookahead(builder.context, item),
+  );
+  if (others.length === 0 && soon.length === 0) pushHarvestOf(builder, only);
+  else pushHarvestRound(builder, [...ready, ...soon]);
 }
 
 function supplyLabel(need: SupplyNeed): string {
