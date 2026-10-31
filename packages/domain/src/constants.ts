@@ -10,6 +10,9 @@ import type {
 /** Open-Meteo returns 16 days, but spread is flat from day 8, so those days are climatology. */
 export const FORECAST_HORIZON_DAYS = 7;
 
+/** How many days before today the forecast feed is asked to report, which is also the longest rain still counted as watering. */
+export const RECENT_RAIN_DAYS = 7;
+
 /** Two places is roughly 1 km, which costs nothing against a 9 to 11 km reanalysis grid. */
 export const WEATHER_CELL_COORDINATE_PRECISION = 2;
 

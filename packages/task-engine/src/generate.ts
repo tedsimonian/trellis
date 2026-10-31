@@ -12,6 +12,8 @@ import {
   HEADLINE_MAX_CHARS,
   type ForecastDay,
   type ForecastSpan,
+  rainBefore,
+  RECENT_RAIN_DAYS,
   formatIsoDate,
   formatMeasurement,
   COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
@@ -1530,12 +1532,18 @@ interface WaterFacts {
   readonly figureFields: readonly string[];
   readonly needOverCadence: number;
   readonly horizon: ForecastSpan;
+  readonly rainFellMm: number;
 }
 
 function wateringHorizon(context: GenerationContext, cadence: number): ForecastSpan {
   const last = formatIsoDate(addDays(passDay(context), cadence - 1));
   const span = context.forecast.days.spanning(context.today, last);
   return rainReaches(context) ? span : { ...span, rainfallMm: 0 };
+}
+
+function rainFellOverCadence(context: GenerationContext, cadence: number): number {
+  if (!rainReaches(context)) return 0;
+  return rainBefore(context.forecast, context.today, Math.min(cadence, RECENT_RAIN_DAYS));
 }
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
@@ -1566,6 +1574,7 @@ function waterFacts(
     figureFields: generalBand ? [] : figureFields,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     horizon,
+    rainFellMm: rainFellOverCadence(context, cadence),
   };
 }
 
@@ -1635,6 +1644,13 @@ function waterOutdoorHold(
       reason: `${stated(context, facts.horizon.rainfallMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.daysReached)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
       said: `${stated(context, facts.horizon.rainfallMm, 'mm')} of rain is forecast over the next ${String(facts.horizon.daysReached)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
       note: { kind: 'rain_covers_watering', forecast_days: facts.horizon.daysReached },
+    };
+  }
+  if (facts.rainFellMm >= facts.needOverCadence) {
+    return {
+      reason: `${stated(context, facts.rainFellMm, 'mm')} of rain fell in the last ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} this crop needs`,
+      said: `${stated(context, facts.rainFellMm, 'mm')} of rain fell in the last ${String(facts.cadence)} days, which covers the ${stated(context, facts.needOverCadence, 'mm')} these plants need`,
+      note: { kind: 'rain_fell', days: facts.cadence },
     };
   }
   return null;

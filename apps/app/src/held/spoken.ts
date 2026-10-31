@@ -1,6 +1,7 @@
 import type {
   HeldReasonKind,
   RainCoversWateringReason,
+  RainFellReason,
   SowingOpensReason,
   TooLateToCropReason,
   SowingShutReason,
@@ -23,6 +24,8 @@ const RAIN_HORIZON_IS_TODAY = 1;
 
 const RAIN_COVERS_WATERING_TODAY = "today's rain is enough water";
 
+const RAIN_FELL_YESTERDAY = "yesterday's rain was enough water";
+
 type HeldSentenceTable = Readonly<Record<HeldReasonKind, unknown>>;
 
 export const HELD_SENTENCE = {
@@ -35,6 +38,11 @@ export const HELD_SENTENCE = {
     reason.forecast_days === RAIN_HORIZON_IS_TODAY
       ? RAIN_COVERS_WATERING_TODAY
       : `rain in the next ${String(reason.forecast_days)} days will be enough water`,
+
+  rain_fell: (reason: RainFellReason): string =>
+    reason.days === RAIN_HORIZON_IS_TODAY
+      ? RAIN_FELL_YESTERDAY
+      : `rain in the last ${String(reason.days)} days was enough water`,
 
   watered_recently: null,
 
