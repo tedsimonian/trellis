@@ -3304,13 +3304,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-25T00:00:00.000Z',
@@ -3320,7 +3321,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-25',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -3563,13 +3564,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-28T00:00:00.000Z',
@@ -3579,7 +3581,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-28',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -3859,13 +3861,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-08-31T00:00:00.000Z',
@@ -3875,7 +3878,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-31',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -4166,13 +4169,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-03T00:00:00.000Z',
@@ -4182,7 +4186,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-03',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -4499,13 +4503,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-06T00:00:00.000Z',
@@ -4515,7 +4520,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-06',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -4780,13 +4785,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-09T00:00:00.000Z',
@@ -4796,7 +4802,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-09',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -5113,13 +5119,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-12T00:00:00.000Z',
@@ -5129,7 +5136,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-12',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -5420,13 +5427,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-15T00:00:00.000Z',
@@ -5436,7 +5444,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-15',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -5701,13 +5709,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-18T00:00:00.000Z',
@@ -5717,7 +5726,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-18',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -6034,13 +6043,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-21T00:00:00.000Z',
@@ -6050,7 +6060,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-21',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -6341,13 +6351,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-24T00:00:00.000Z',
@@ -6357,7 +6368,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-24',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -6622,13 +6633,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-27T00:00:00.000Z',
@@ -6638,7 +6650,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-27',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -6981,13 +6993,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-09-30T00:00:00.000Z',
@@ -6997,7 +7010,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-30',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -7262,13 +7275,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-03T00:00:00.000Z',
@@ -7278,7 +7292,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-03',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -7569,13 +7583,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-06T00:00:00.000Z',
@@ -7585,7 +7600,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-06',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -7902,13 +7917,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-09T00:00:00.000Z',
@@ -7918,7 +7934,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-09',
           garden_space_id: 'space-minneapolis-app-seed',
@@ -8183,13 +8199,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
         {
           planting_id: 'planting-basil',
           family: 'harvest',
-          rule_id: 'harvest.round',
-          template_id: 'harvest.round',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
           slot_values: {
-            plant_names: 'basil and cherry tomato',
-            planting_ids: 'planting-basil,planting-cherry-tomato',
-            ripeness_details:
-              'Basil\nThe plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering\nCherry tomato\nThe fruit has colored all over, right up to the shoulders, and is still firm to hold\nA fully ripe one can come off on its own, so look under the plant as well as on it',
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
           },
           weather_dependent: false,
           window_start: '2026-10-12T00:00:00.000Z',
@@ -8199,7 +8216,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             crop_version: 8,
             weather_rows: [],
             observations: [],
-            precondition: 'the crops are at a usable size',
+            precondition: 'the crop is at a usable size',
           },
           id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-12',
           garden_space_id: 'space-minneapolis-app-seed',

@@ -2818,7 +2818,8 @@ function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlant
   const next = crop.stages[crop.stages.findIndex((held) => held === stage) + 1];
   const shortest = stage?.typical_duration_days?.min;
   if (next?.actions.includes('harvest') !== true || shortest === undefined) return false;
-  return formatIsoDate(addDays(parseIsoDate(standing.enteredOn), shortest)) <= later;
+  const ripeOn = formatIsoDate(addDays(parseIsoDate(standing.enteredOn), shortest));
+  return context.today < ripeOn && ripeOn <= later;
 }
 
 function harvestedLately(context: GenerationContext): boolean {

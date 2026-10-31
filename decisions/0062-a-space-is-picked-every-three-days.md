@@ -22,6 +22,8 @@ repeat-pick crops that stay ripe, then gave a harvest card every day.
   Ticked or not, the hold is the same.
 - When a card is released, it adds every active planting that is ripe, or will be within three days
   by its stage's shortest duration.
+- A planting is added early only before that shortest duration has run. From then on the ripeness
+  question decides, and a "Not yet" answer keeps it off the round.
 - A crop harvested whole (single cut, lift whole, dig) is never added early. Completing a card marks
   every planting on it harvested, so an unripe root crop would be ended.
 
@@ -30,6 +32,7 @@ repeat-pick crops that stay ripe, then gave a harvest card every day.
 - A harvest card in a space on two days within three.
 - A per-planting harvest hold.
 - Pulling a whole-plant crop before it is ready.
+- Naming a crop on every round for weeks while the gardener says it is not ripe.
 
 ## What stays
 
