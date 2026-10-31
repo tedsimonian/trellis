@@ -1115,7 +1115,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Frost is likely {frost_night} ({frost_probability_percent}% chance), with a low of about {temperature_min}. Bring the {plant_name} in before dark.',
     instructions: [
       'Frost is likely {frost_night} ({frost_probability_percent}% chance), with a low of about {temperature_min}.',
-      "A cover won't save a tender plant from a frost like that. Carry the {plant_name} indoors or into a garage before dark.",
+      'Carry the {plant_name} indoors or into a garage before dark.',
       'Put them back outside in the morning once the air has warmed up.',
     ].join('\n'),
     diary: {

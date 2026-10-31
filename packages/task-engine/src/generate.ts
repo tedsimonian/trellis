@@ -15,6 +15,8 @@ import {
   formatIsoDate,
   formatMeasurement,
   COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
+  OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
+  OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
@@ -1378,42 +1380,47 @@ function isColdTender(crop: CropRecord, planting: Planting): boolean {
   return tolerance === 'tender' || tolerance === 'very_tender';
 }
 
-function facesTheNightBeforePlantOut(space: GardenSpace): boolean {
-  return space.exposure === 'outdoor' || isUnheated(space);
-}
-
-function tooColdToPlantOut(crop: CropRecord, planting: Planting, day: ForecastDay): boolean {
-  if (isColdTender(crop, planting))
-    return day.temperature_min_c < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C;
-  return frostToleranceAtStage(crop, planting) === 'half_hardy' && isFrostyNight(day);
-}
-
 function coldNightHold(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
 ): string | null {
-  if (!facesTheNightBeforePlantOut(context.space)) return null;
-  const week = context.forecast.days.narrowedTo(
-    context.today,
-    formatIsoDate(addDays(passDay(context), DAYS_PER_WEEK - 1)),
+  if (!isColdTender(crop, planting)) return null;
+  if (isUnheated(context.space)) {
+    const cold = firstNightIn(
+      context,
+      DAYS_PER_WEEK,
+      (low) => low < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
+    );
+    return cold === null
+      ? null
+      : `${coldNightLow(context, cold)}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
+  }
+  if (context.space.exposure !== 'outdoor') return null;
+  const frost = firstNightIn(
+    context,
+    OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
+    (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
   );
-  const cold = [...week.inDateOrder()].find((day) => tooColdToPlantOut(crop, planting, day));
-  return cold === undefined ? null : coldNightReason(context, isColdTender(crop, planting), cold);
+  return frost === null
+    ? null
+    : `${coldNightLow(context, frost)}, which is cold enough for frost to kill a tender plant set out`;
 }
 
-function coldNightReason(
+function firstNightIn(
   context: GenerationContext,
-  coldTender: boolean,
-  cold: ForecastDay,
-): string {
-  if (!coldTender) {
-    return `frost is likely on ${cold.date}, which a plant that is only half hardy would not survive outside`;
-  }
-  const where = isUnheated(context.space)
-    ? 'an unheated greenhouse stays that cold at night'
-    : 'the plant would be outside overnight';
-  return `the forecast low on ${cold.date} is ${stated(context, cold.temperature_min_c, 'C')}, and ${where}, which is too cold for a tender plant to go out`;
+  nights: number,
+  tooCold: (lowC: number) => boolean,
+): ForecastDay | null {
+  const ahead = context.forecast.days.narrowedTo(
+    context.today,
+    formatIsoDate(addDays(passDay(context), nights - 1)),
+  );
+  return [...ahead.inDateOrder()].find((day) => tooCold(day.temperature_min_c)) ?? null;
+}
+
+function coldNightLow(context: GenerationContext, day: ForecastDay): string {
+  return `the forecast low on ${day.date} is ${stated(context, day.temperature_min_c, 'C')}`;
 }
 
 function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {

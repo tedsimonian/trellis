@@ -23,6 +23,7 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-05-15');
 const FROST_NIGHT = '2027-05-20';
+const SECOND_NIGHT = '2027-05-16';
 
 const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
 assert.ok(account);
@@ -94,20 +95,33 @@ function released(
 
 const HARDENED = { hardening_off_days_done: 14, last_hardened_off_on: calendarDay('2027-05-14') };
 
-await test('a tender plant is not planted out while a night in the week ahead is below 10 C', () => {
+function withLow(date: string, lowC: number): ForecastDay[] {
+  return warmNights.map((day) =>
+    day.date === date ? forecastDaySchema.parse({ ...day, temperature_min_c: lowC }) : day,
+  );
+}
+
+function plantOutDays(cards: readonly (TaskCandidate & { readonly on: string })[]): string[] {
+  return cards.filter((card) => card.family === 'transplant').map((card) => card.on);
+}
+
+await test('a tender plant is not planted out outdoors with a frost night in the next three', () => {
   const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
-  const cards = released([basil], frostOn(FROST_NIGHT));
-  const plantOuts = cards.filter((card) => card.family === 'transplant');
-  assert.ok(plantOuts.length > 0);
-  const lastCold = parseIsoDate(FROST_NIGHT);
-  for (const card of plantOuts) {
-    const onDay = parseIsoDate(card.on);
-    const weekEnd = addDays(onDay, 6);
-    assert.ok(
-      lastCold.getTime() < onDay.getTime() || lastCold.getTime() > weekEnd.getTime(),
-      card.on,
-    );
+  const days = plantOutDays(released([basil], frostOn(SECOND_NIGHT)));
+  assert.ok(days.length > 0);
+  const frost = parseIsoDate(SECOND_NIGHT).getTime();
+  for (const on of days) {
+    const onDay = parseIsoDate(on);
+    assert.ok(frost < onDay.getTime() || frost > addDays(onDay, 2).getTime(), on);
   }
+});
+
+await test('a cool night above the frost floor does not hold an outdoor plant-out', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const warm = plantOutDays(released([basil], warmNights));
+  const cool = plantOutDays(released([basil], withLow(SECOND_NIGHT, 6)));
+  assert.ok(warm.length > 0);
+  assert.equal(cool[0], warm[0]);
 });
 
 await test('hardened plants waiting to go out are told to come in on a frost night', () => {
