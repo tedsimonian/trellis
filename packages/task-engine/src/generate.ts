@@ -29,7 +29,6 @@ import {
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   HEAT_RUN_LOOKAHEAD_DAYS,
-  KILLING_LOW_C,
   type HeldReason,
   isResting,
   keepsAnOutdoorSeason,
@@ -1970,8 +1969,11 @@ function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting)
 }
 
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { exposure } = context.space;
   if (item.planting.status !== 'active') return false;
-  if (!facesTheOutdoorNight(context.space.exposure)) return false;
+  if (!facesTheOutdoorNight(exposure)) return false;
+  // By dawn an unheated greenhouse sits close to the outdoor minimum, so a frost reaches under it.
+  if (exposure === 'greenhouse') return true;
   return !isUnderCover(item.crop, item.planting);
 }
 
@@ -2011,16 +2013,31 @@ function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting
 
 function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): boolean {
   const outside = facesTheNight(context, item) || isHardenedAndWaiting(context, item);
-  return outside && !toleratesFrostAtStage(item.crop, item.planting) && !stillUnderTheSoil(item);
+  return outside && !toleratesFrostAtStage(item.crop, item.planting);
 }
 
-function stillUnderTheSoil({ planting }: ResolvedPlanting): boolean {
-  return planting.current_stage_key === 'sown';
+const UNHEATED_GREENHOUSE_FROST_MARGIN_C = -3;
+
+function frostReaches(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  day: ForecastDay,
+): boolean {
+  if (stillUnderTheSoil(item, day.date)) return false;
+  if (!raisedInTheGreenhouse(context, item)) return true;
+  return day.temperature_min_c <= UNHEATED_GREENHOUSE_FROST_MARGIN_C;
 }
 
-function lowHurts(item: ResolvedPlanting, lowC: number): boolean {
-  const tolerance = frostToleranceAtStage(item.crop, item.planting);
-  return !killedByAHardFreeze(tolerance) || lowC <= KILLING_LOW_C[tolerance];
+function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
+  if (planting.current_stage_key !== 'sown') return false;
+  const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
+  if (earliest === undefined) return false;
+  const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
+  return parseIsoDate(night) < emerges;
+}
+
+function raisedInTheGreenhouse(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return context.space.exposure === 'greenhouse' && isUnderCover(item.crop, item.planting);
 }
 
 function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -2206,9 +2223,11 @@ function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostC
 function coverCards(
   context: GenerationContext,
   covered: readonly ResolvedPlanting[],
-  lowC: number,
+  day: ForecastDay,
 ): readonly FrostCard[] {
-  const needing = covered.filter((item) => needsFrostCover(context, item) && lowHurts(item, lowC));
+  const needing = covered.filter(
+    (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
+  );
   const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
   return [
@@ -2244,10 +2263,7 @@ function frostCardsFor(
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return [
-    ...lastPickingCards(picking),
-    ...coverCards(context, covered, night.day.temperature_min_c),
-  ];
+  return [...lastPickingCards(picking), ...coverCards(context, covered, night.day)];
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {

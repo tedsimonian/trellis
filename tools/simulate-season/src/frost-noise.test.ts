@@ -24,7 +24,7 @@ const FROST_NIGHT = '2027-05-20';
 const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
 const [house] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);
 assert.ok(bed);
-assert.ok(house?.greenhouse);
+assert.ok(house.greenhouse);
 const unheatedHouse: GardenSpace = {
   ...house,
   greenhouse: { ...house.greenhouse, heating: 'none', heater_set_point_c: undefined },
@@ -84,42 +84,49 @@ function frostCards(space: GardenSpace, planting: Planting, lowC: number): numbe
 const BED_ID = 'back-raised-bed';
 const BENCH_ID = 'greenhouse-bench';
 
-await test('a seedling raised in an unheated greenhouse gets no frost card', () => {
-  const basil = plantingOf(unheatedHouse, 'basil', {
+function benchSeedling(): Planting {
+  return plantingOf(unheatedHouse, 'basil', {
     container_id: BENCH_ID,
     current_stage_key: 'seedling',
     raised_under_cover: true,
   });
-  assert.equal(frostCards(unheatedHouse, basil, -3), 0);
+}
+
+await test('a seedling raised in an unheated greenhouse gets no frost card on a light frost', () => {
+  assert.equal(frostCards(unheatedHouse, benchSeedling(), -2), 0);
+});
+
+await test('a seedling raised in an unheated greenhouse gets a frost card on a hard freeze', () => {
+  assert.ok(frostCards(unheatedHouse, benchSeedling(), -3) > 0);
 });
 
 await test('a tender plant growing in an unheated greenhouse still gets a frost card', () => {
   const basil = plantingOf(unheatedHouse, 'basil', { container_id: BENCH_ID });
-  assert.ok(frostCards(unheatedHouse, basil, -3) > 0);
+  assert.ok(frostCards(unheatedHouse, basil, -1) > 0);
 });
 
-await test('seed still under the soil gets no frost card', () => {
-  const lettuce = plantingOf(bed, 'lettuce', {
+function sownBeans(sownOn: string): Planting {
+  return plantingOf(bed, 'bush-bean', {
     container_id: BED_ID,
     current_stage_key: 'sown',
+    stage_entered_on: calendarDay(sownOn),
   });
-  assert.equal(frostCards(bed, lettuce, -3), 0);
+}
+
+await test('seed still under the soil gets no frost card', () => {
+  assert.equal(frostCards(bed, sownBeans('2027-05-17'), -3), 0);
 });
 
-await test('a half-hardy plant up and growing gets a frost card on a killing night', () => {
+await test('seed sown long enough ago to be up gets a frost card', () => {
+  assert.ok(frostCards(bed, sownBeans('2027-05-01'), -3) > 0);
+});
+
+await test('a half-hardy plant up and growing gets a frost card on a light frost', () => {
   const lettuce = plantingOf(bed, 'lettuce', {
     container_id: BED_ID,
     current_stage_key: 'seedling',
   });
-  assert.ok(frostCards(bed, lettuce, -3) > 0);
-});
-
-await test('a half-hardy plant gets no frost card when the low stays above its killing low', () => {
-  const lettuce = plantingOf(bed, 'lettuce', {
-    container_id: BED_ID,
-    current_stage_key: 'seedling',
-  });
-  assert.equal(frostCards(bed, lettuce, -1), 0);
+  assert.ok(frostCards(bed, lettuce, -1) > 0);
 });
 
 await test('a tender plant gets a frost card on a light frost', () => {

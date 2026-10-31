@@ -92,11 +92,7 @@ function withLettuceBesideTheTomato([bed, ...rest]: Spaces): Spaces {
 }
 
 await test('a bed with something else to cover still gets its cover card on the last-picking night', async () => {
-  const season = await tomatoSeason(withLettuceBesideTheTomato, (days) =>
-    days.map((day) =>
-      day.date === RECORDED_FROST_NIGHT ? { ...day, temperature_min_c: -3 } : day,
-    ),
-  );
+  const season = await tomatoSeason(withLettuceBesideTheTomato);
   const onTheFrost = season.resolutions.filter(
     (entry) =>
       entry.family === 'frost.protect' && lastUsableDate(entry.task) === RECORDED_FROST_NIGHT,
