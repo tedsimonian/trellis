@@ -19,8 +19,8 @@ const STATUS_OF_ENDING: Readonly<Record<Ending['ending'], PlantingStatus>> = {
 
 function endedAs(planting: Planting, ended: Ending): Planting {
   const status = STATUS_OF_ENDING[ended.ending];
-  if (ended.ending === 'too-late') return { ...planting, status };
-  return { ...planting, status, ended_said_on: ended.on };
+  const ending = { ...planting, status, ended_said_on: ended.on };
+  return ended.ending === 'too-late' ? { ...ending, stopped_for_the_year: true } : ending;
 }
 
 const STILL_GOING: ReadonlySet<PlantingStatus> = new Set(['planned', 'active']);

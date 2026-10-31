@@ -56,6 +56,8 @@ import {
   nothingCameOfNote,
   saidEndingHeadline,
   saidEndingNote,
+  stoppedForTheYear,
+  TOO_LATE_THIS_YEAR,
   sowingTimeRanOut,
   sowingTimeRanOutNote,
   type ChapterPlacing,
@@ -222,14 +224,18 @@ function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): B
   const crop = season.crops.get(planting.crop_slug);
   const on = planting.ended_said_on;
   if (crop === undefined || on === undefined) return null;
-  const headline = saidEndingHeadline(planting.status, crop.common_name.toLowerCase());
+  const cropName = crop.common_name.toLowerCase();
+  const stopped = planting.stopped_for_the_year === true;
+  const headline = stopped
+    ? stoppedForTheYear(cropName)
+    : saidEndingHeadline(planting.status, cropName);
   if (headline === null) return null;
   return {
     entry: {
       id: `${planting.id}${SAID_ENDING_KEY}`,
       date: on,
       headline,
-      note: saidEndingNote(planting.status, space.name),
+      note: stopped ? TOO_LATE_THIS_YEAR : saidEndingNote(planting.status, space.name),
       freezing: [],
       place: space.name,
       badge: null,

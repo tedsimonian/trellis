@@ -50,6 +50,12 @@ export function nothingCameOfNote(sownOn: string | null): string {
 
 export const STOPPED_ASKING_FOR_TASKS = 'I stopped giving you tasks for it.';
 
+export function stoppedForTheYear(cropName: string): string {
+  return `Stopped the ${cropName} for this year`;
+}
+
+export const TOO_LATE_THIS_YEAR = 'It was too late to grow it this year.';
+
 export function saidEndingHeadline(status: PlantingStatus, cropName: string): string | null {
   if (status === 'failed') return `The ${cropName} didn't make it`;
   if (status === 'removed') return `Pulled out the ${cropName}`;
