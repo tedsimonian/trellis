@@ -127,11 +127,7 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
   return seasonYearFor(crop, context.climate, passDay(context), context.space);
 }
 
-export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
-  const { crop, planting } = item;
-  if (planting.source === 'seed' && planting.status === 'planned') {
-    return seasonYearIn(context, crop);
-  }
+function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number {
   const at = passDay(context);
   const year = at.getUTCFullYear();
   if (!keepsAnOutdoorSeason(context.space)) return year;
@@ -142,6 +138,16 @@ export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedP
     crop.suitability.frost_tolerance,
   );
   return lastDayHasPassed(frost, at) ? year + 1 : year;
+}
+
+function seedStillToSow(item: ResolvedPlanting): boolean {
+  return item.planting.source === 'seed' && item.planting.status === 'planned';
+}
+
+export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
+  return seedStillToSow(item)
+    ? seasonYearIn(context, item.crop)
+    : yearAfterTheFrost(context, item.crop);
 }
 
 export function daysFromSowingToHarvest(crop: CropRecord): number | null {

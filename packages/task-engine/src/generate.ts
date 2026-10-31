@@ -1398,18 +1398,39 @@ function lastTrayDayFor(context: GenerationContext, item: ResolvedPlanting): Dat
   return lastPlantingOutThatCrops(context, item.crop, late.plantOut.getUTCFullYear());
 }
 
-function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const { status } = item.planting;
-  if (status !== 'planned' && status !== 'active') return null;
-  if (context.toldTooLate.has(item.planting.id)) return passDay(context);
-  const closedOn = sowingOverForTheYear(context, item);
-  if (closedOn !== null && !plantsStillInTime(context, item, cropsThisYearIn(context))) {
-    return addDays(closedOn, 1);
-  }
+function heldFromTheTrayDay(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const last = lastTrayDayFor(context, item);
   if (last === null) return null;
   const from = laterOf(addDays(last, 1), plannedOn(item.planting));
   return from.getTime() > passDay(context).getTime() ? null : from;
+}
+
+function heldFromTheSowingClose(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const closedOn = sowingOverForTheYear(context, item);
+  if (closedOn === null || plantsStillInTime(context, item, cropsThisYearIn(context))) return null;
+  return addDays(closedOn, 1);
+}
+
+function isPlannedOrActive(planting: Planting): boolean {
+  return planting.status === 'planned' || planting.status === 'active';
+}
+
+function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  if (!isPlannedOrActive(item.planting)) return null;
+  if (context.toldTooLate.has(item.planting.id)) return passDay(context);
+  return heldFromTheSowingClose(context, item) ?? heldFromTheTrayDay(context, item);
+}
+
+function heldForGoodIn(
+  context: GenerationContext,
+  items: readonly ResolvedPlanting[],
+): ReadonlyMap<string, Date> {
+  const over = new Map<string, Date>();
+  for (const item of items) {
+    const from = heldForGoodFrom(context, item);
+    if (from !== null) over.set(item.planting.id, from);
+  }
+  return over;
 }
 
 function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
@@ -3032,19 +3053,24 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
   return `the ${label} had to be here by ${by}, which has already passed`;
 }
 
-function heldLikeTheSowing(builder: Builder, need: SupplyNeed): boolean {
+function heldAsTooLate(builder: Builder, need: SupplyNeed): boolean {
+  if (heldForGoodFrom(builder.context, need.item) === null) return false;
+  hold(builder, 'acquire', need.item, 'the plant is too late to crop this year');
+  return true;
+}
+
+function heldByTheSowingHeat(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
   const { item } = need;
-  const over = heldForGoodFrom(context, item);
-  if (over !== null) {
-    hold(builder, 'acquire', item, 'the plant is too late to crop this year');
-    return true;
-  }
   if (need.supply !== 'seed' || sowingRouteFor(context, item) !== 'where_it_grows') return false;
   const heat = sowingHeatHold(context, item.crop);
   if (heat === null) return false;
   hold(builder, 'acquire', item, heat.reason);
   return true;
+}
+
+function heldLikeTheSowing(builder: Builder, need: SupplyNeed): boolean {
+  return heldAsTooLate(builder, need) || heldByTheSowingHeat(builder, need);
 }
 
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
@@ -3729,6 +3755,20 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
   ruleObserveStage,
 ];
 
+function spaceRulesFor(
+  builder: Builder,
+  items: readonly ResolvedPlanting[],
+  going: readonly ResolvedPlanting[],
+): void {
+  for (const rule of SPACE_RULES) rule(builder, rule === ruleAcquire ? items : going);
+}
+
+function rulesFor(builder: Builder, item: ResolvedPlanting, heldFrom: Date | undefined): void {
+  if (heldFrom !== undefined) ruleTooLateNotice(builder, item, heldFrom);
+  const rules = heldFrom === undefined ? RULES : RULES_THAT_OUTLIVE_THE_SEASON;
+  for (const rule of rules) rule(builder, item);
+}
+
 export function generateCandidates(context: GenerationContext): GenerationResult {
   if (isResting(context.space)) return { candidates: [], held: [] };
   const builder: Builder = {
@@ -3739,21 +3779,11 @@ export function generateCandidates(context: GenerationContext): GenerationResult
     waterSlot: null,
   };
   const items = resolvePlantings(context);
-  const over = new Map<string, Date>();
-  for (const item of items) {
-    const from = heldForGoodFrom(context, item);
-    if (from !== null) over.set(item.planting.id, from);
-  }
+  const over = heldForGoodIn(context, items);
   const going = items.filter((item) => !over.has(item.planting.id));
   for (const rule of CONTAINER_RULES) rule(builder, going);
-  for (const item of items) {
-    const from = over.get(item.planting.id);
-    if (from !== undefined) ruleTooLateNotice(builder, item, from);
-    for (const rule of from === undefined ? RULES : RULES_THAT_OUTLIVE_THE_SEASON) {
-      rule(builder, item);
-    }
-  }
-  for (const rule of SPACE_RULES) rule(builder, rule === ruleAcquire ? items : going);
+  for (const item of items) rulesFor(builder, item, over.get(item.planting.id));
+  spaceRulesFor(builder, items, going);
   ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }

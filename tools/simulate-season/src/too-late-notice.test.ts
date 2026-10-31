@@ -41,16 +41,17 @@ const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
-function runOn(
-  space: GardenSpace,
-  today: CalendarDay,
-  options: {
-    forecast?: typeof mild;
-    openTasks?: readonly Task[];
-    toldTooLate?: readonly Task[];
-    unanswered?: readonly Task[];
-  } = {},
-) {
+interface DayOptions {
+  readonly forecast: typeof mild;
+  readonly openTasks: readonly Task[];
+  readonly toldTooLate: readonly Task[];
+  readonly unanswered: readonly Task[];
+}
+
+const QUIET: DayOptions = { forecast: mild, openTasks: [], toldTooLate: [], unanswered: [] };
+
+function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptions> = {}) {
+  const day = { ...QUIET, ...options };
   return runDay({
     at: parseIsoDate(today),
     today,
@@ -58,13 +59,13 @@ function runOn(
     space,
     crops,
     climate,
-    forecast: options.forecast ?? mild,
+    forecast: day.forecast,
     forecastReach: 'reaches_today',
     minutesAWeek: null,
-    openTasks: options.openTasks ?? [],
+    openTasks: day.openTasks,
     answered: new Set(),
-    unanswered: options.unanswered ?? [],
-    toldTooLate: plantingsToldTooLate(options.toldTooLate ?? [], today),
+    unanswered: day.unanswered,
+    toldTooLate: plantingsToldTooLate(day.toldTooLate, today),
     releasedThisWeek: 0,
   });
 }

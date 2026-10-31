@@ -153,14 +153,40 @@ function indoorSowingClosedOn(context: GenerationContext, item: ResolvedPlanting
   return (insistedIndoorSowWindow(context, item) ?? thisYear)?.closes ?? null;
 }
 
-function nextSowingOpensOn(
+function directSowingOpensOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  return weeks === undefined ? null : (directSowWindowFor(context, item, weeks)?.opens ?? null);
+}
+
+const SOWING_CLOSED_ON: Readonly<
+  Record<SeedRoute, (context: GenerationContext, item: ResolvedPlanting) => Date | null>
+> = { where_it_grows: directSowingClosedOn, under_cover: indoorSowingClosedOn };
+
+const SOWING_OPENS_ON: Readonly<
+  Record<SeedRoute, (context: GenerationContext, item: ResolvedPlanting) => Date | null>
+> = {
+  where_it_grows: directSowingOpensOn,
+  under_cover: (context, item) => indoorSowWindowFor(context, item)?.opens ?? null,
+};
+
+function closedWithNothingSown(
   context: GenerationContext,
   item: ResolvedPlanting,
   route: SeedRoute,
 ): Date | null {
-  if (route === 'under_cover') return indoorSowWindowFor(context, item)?.opens ?? null;
-  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  return weeks === undefined ? null : (directSowWindowFor(context, item, weeks)?.opens ?? null);
+  const closedOn = SOWING_CLOSED_ON[route](context, item);
+  if (closedOn === null || !lastDayHasPassed(closedOn, passDay(context))) return null;
+  const plannedOn = parseIsoDate(item.planting.stage_entered_on);
+  return plannedOn.getTime() > closedOn.getTime() ? null : closedOn;
+}
+
+function opensAgainThisYear(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  route: SeedRoute,
+): boolean {
+  const opensOn = SOWING_OPENS_ON[route](context, item);
+  return opensOn !== null && opensOn.getUTCFullYear() <= passDay(context).getUTCFullYear();
 }
 
 export function sowingOverForTheYear(
@@ -168,17 +194,8 @@ export function sowingOverForTheYear(
   item: ResolvedPlanting,
 ): Date | null {
   const route = sowingRouteFor(context, item);
-  if (route === null) return null;
-  const closedOn =
-    route === 'where_it_grows'
-      ? directSowingClosedOn(context, item)
-      : indoorSowingClosedOn(context, item);
-  const today = passDay(context);
-  if (closedOn === null || !lastDayHasPassed(closedOn, today)) return null;
-  if (parseIsoDate(item.planting.stage_entered_on).getTime() > closedOn.getTime()) return null;
-  const opensOn = nextSowingOpensOn(context, item, route);
-  const stillOpenThisYear = opensOn !== null && opensOn.getUTCFullYear() <= today.getUTCFullYear();
-  return stillOpenThisYear ? null : closedOn;
+  const closedOn = route === null ? null : closedWithNothingSown(context, item, route);
+  return route === null || opensAgainThisYear(context, item, route) ? null : closedOn;
 }
 
 export function sowingShutOn(context: GenerationContext, item: ResolvedPlanting): Date | null {

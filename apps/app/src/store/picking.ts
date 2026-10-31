@@ -33,9 +33,7 @@ function saysWhat(
     if (answer === 'done') return 'in_hand';
     return answer === 'declined' ? 'empty_handed' : null;
   }
-  if (family !== 'end_of_life' || templateId === TOO_LATE_TEMPLATE_ID || answer !== 'done') {
-    return null;
-  }
+  if (family !== 'end_of_life' || answer !== 'done') return null;
   return lastOfIt ? 'finished' : 'more_to_come';
 }
 
@@ -77,6 +75,7 @@ function sayingsOf(
   candidate: TaskCandidate,
   record: ReturnType<typeof standingAnswers>[number],
 ): PickingSays | null {
+  if (candidate.template_id === TOO_LATE_TEMPLATE_ID) return null;
   const lastOfIt = record.answer === 'done' && record.lastOfIt === true;
   return saysWhat(candidate.template_id, record.answer, lastOfIt);
 }
