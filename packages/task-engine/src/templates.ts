@@ -2155,17 +2155,18 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
     measurement_slots: {},
     headline: 'Get a {support_kind} for the {plant_name}',
-    card_body: 'One is enough for the whole row. Put it in when you plant.',
+    card_body: 'One covers a row. Put it in when you plant.',
     instructions: [
-      'Get one {support_kind} long enough for the {plant_count} {plant_count:plant|plants} in this space.',
-      'Have it by {needed_by}, before anything goes in the ground.',
-      'Put it in when you plant.',
+      'Get one {support_kind} for each row. You have {plant_count} {plant_count:plant|plants} to support.',
+      'Have them by {needed_by}, before anything goes in the ground.',
+      'Put each one in when you plant.',
     ].join('\n'),
     diary: {
       headline: 'Got {plant_name} supports',
       note: 'For {plant_count} {plant_count:plant|plants}, ahead of {needed_by}.',
     },
-    success_criterion: 'The support is ready on planting day instead of fetched afterwards.',
+    success_criterion:
+      'Every row has its support, ready on planting day instead of fetched afterwards.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
