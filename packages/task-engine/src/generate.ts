@@ -72,7 +72,12 @@ import { plantsPerContainerFor } from './capacity.js';
 import { sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
-import { consistencyFaultPhraseAtStage, namePhrase, ripenessDetail } from './crop-copy.js';
+import {
+  consistencyFaultPhraseAtStage,
+  consistencyFaultsAtStage,
+  namePhrase,
+  ripenessDetail,
+} from './crop-copy.js';
 import {
   passDay,
   resolvePlantings,
@@ -3319,6 +3324,21 @@ const BED_ROUND_TEMPLATES: Readonly<Record<WateringFamily, string>> = {
   'water.greenhouse': 'water.greenhouse.bed_mixed',
 };
 
+const BED_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Water '.length;
+
+function bedNames(crops: readonly string[], containerLabel: string): string {
+  const phrase = `the ${namePhrase(crops)}`;
+  return phrase.length <= BED_NAMES_MAX_CHARS ? phrase : containerLabel;
+}
+
+function bedFaultNames(family: WateringFamily, due: readonly DueWatering[]): string | null {
+  if (family !== 'water.outdoor') return null;
+  const faults = new Set(
+    due.flatMap(({ item }) => consistencyFaultsAtStage(item.crop, item.planting.current_stage_key)),
+  );
+  return faults.size === 0 ? null : namePhrase([...faults]);
+}
+
 function bedsToAsk(builder: Builder, family: WateringFamily): readonly (readonly DueWatering[])[] {
   const beds = new Map<string, DueWatering[]>();
   const due = builder.watering.filter(
@@ -3345,9 +3365,12 @@ function pushBedRound(builder: Builder, family: WateringFamily, due: readonly Du
     return;
   }
   const { context } = builder;
-  const templateId = BED_ROUND_TEMPLATES[family];
+  const faultNames = bedFaultNames(family, due);
+  const templateId =
+    faultNames === null ? BED_ROUND_TEMPLATES[family] : 'water.outdoor.bed_mixed_keep_it_even';
   const bounds = windowFor(family, passDay(context), 1);
   const names = new Map(due.map(({ item }) => [item.crop.slug, item.crop.common_name]));
+  const label = containerLabel(context, lead.item.planting.container_id);
   const depth = Number(lead.facts.needOverCadence.toFixed(1));
   const horizons = due.flatMap(({ facts }) => facts.horizon.datesHeld);
   push(builder, {
@@ -3356,16 +3379,20 @@ function pushBedRound(builder: Builder, family: WateringFamily, due: readonly Du
     rule_id: templateId,
     template_id: templateId,
     slot_values: {
-      plant_names: namePhrase([...names.values()]),
-      container_label: containerLabel(context, lead.item.planting.container_id),
+      plant_names: bedNames([...names.values()], label),
+      container_label: label,
       ...(family === 'water.indoor' ? {} : { water_depth: depth, water_per_area: depth }),
+      ...(faultNames === null ? {} : { fault_names: faultNames }),
       [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
     },
     weather_dependent: family === 'water.outdoor',
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: [...new Set(due.flatMap(({ facts }) => facts.figureFields))],
+      crop_fields: [
+        ...new Set(due.flatMap(({ facts }) => facts.figureFields)),
+        ...(faultNames === null ? [] : ['water.consistency_faults']),
+      ],
       crop_version: lead.item.crop.version,
       weather_rows:
         family === 'water.outdoor'

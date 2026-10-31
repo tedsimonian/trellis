@@ -11,6 +11,7 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
+  HEADLINE_MAX_CHARS,
   parseIsoDate,
   type Planting,
   readForecast,
@@ -79,10 +80,42 @@ await test('a bed with two crops due is watered on one card that names both', as
   assert.equal(cards.length, 1);
   const [card] = cards;
   assert.ok(card);
-  assert.equal(card.template_id, 'water.outdoor.bed_mixed');
   assert.deepEqual([...plantingIdsWateredBy(card)].sort(), ['kale', 'tomato']);
   assert.match(String(card.slot_values['plant_names']), /tomato/i);
   assert.match(String(card.slot_values['plant_names']), /kale/i);
+});
+
+await test('a fruiting tomato sharing a bed keeps the steady-watering warning', async () => {
+  const [card] = await waterCards([
+    growing('tomato', 'cherry-tomato', 'fruiting'),
+    growing('kale', 'kale', 'vegetative'),
+  ]);
+  assert.ok(card);
+  assert.equal(card.template_id, 'water.outdoor.bed_mixed_keep_it_even');
+  assert.match(String(card.slot_values['fault_names']), /blossom end rot/i);
+});
+
+await test('a mixed bed with no crop prone to uneven watering carries no warning', async () => {
+  const [card] = await waterCards([
+    growing('tomato', 'cherry-tomato', 'vegetative'),
+    growing('kale', 'kale', 'vegetative'),
+  ]);
+  assert.ok(card);
+  assert.equal(card.template_id, 'water.outdoor.bed_mixed');
+  assert.equal(card.slot_values['fault_names'], undefined);
+});
+
+await test('too many crops to name in a headline are named by their bed', async () => {
+  const [card] = await waterCards([
+    growing('tomato', 'cherry-tomato', 'vegetative'),
+    growing('chard', 'swiss-chard', 'vegetative'),
+    growing('kale', 'kale', 'vegetative'),
+    growing('bean', 'bush-bean', 'vegetative'),
+  ]);
+  assert.ok(card);
+  assert.equal(plantingIdsWateredBy(card).length, 4);
+  assert.equal(card.slot_values['plant_names'], card.slot_values['container_label']);
+  assert.ok(`Water ${String(card.slot_values['plant_names'])}`.length <= HEADLINE_MAX_CHARS);
 });
 
 await test('the card is sized for the thirstiest crop', async () => {

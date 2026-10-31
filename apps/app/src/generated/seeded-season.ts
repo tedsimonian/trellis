@@ -2842,7 +2842,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -2961,7 +2961,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -3067,7 +3067,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -3136,7 +3136,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -3205,7 +3205,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -3270,7 +3270,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 16.3,
             water_per_area: 16.3,
@@ -3362,7 +3362,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3457,7 +3457,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3526,7 +3526,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3648,7 +3648,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3717,7 +3717,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3823,7 +3823,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -3919,7 +3919,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4004,7 +4004,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4115,7 +4115,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4253,7 +4253,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4338,7 +4338,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4449,7 +4449,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4561,7 +4561,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4646,7 +4646,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4731,7 +4731,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4843,7 +4843,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -4928,7 +4928,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5065,7 +5065,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5177,7 +5177,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5288,7 +5288,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5373,7 +5373,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5485,7 +5485,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5570,7 +5570,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5655,7 +5655,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5767,7 +5767,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5878,7 +5878,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -5989,7 +5989,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6127,7 +6127,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6212,7 +6212,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6297,7 +6297,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6409,7 +6409,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6494,7 +6494,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6579,7 +6579,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6717,7 +6717,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6802,7 +6802,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -6939,7 +6939,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7051,7 +7051,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7136,7 +7136,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7221,7 +7221,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7333,7 +7333,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7418,7 +7418,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7529,7 +7529,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7641,7 +7641,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7752,7 +7752,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7863,7 +7863,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -7975,7 +7975,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -8060,7 +8060,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -8145,7 +8145,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -8257,7 +8257,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -8368,7 +8368,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
@@ -8453,7 +8453,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           rule_id: 'water.outdoor.bed_mixed',
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
-            plant_names: 'basil and radish',
+            plant_names: 'the basil and radish',
             container_label: 'your back raised bed',
             water_depth: 38.1,
             water_per_area: 38.1,
