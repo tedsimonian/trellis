@@ -48,6 +48,7 @@ import {
   spaceAfterSuccessionSowing,
   stageObservedBy,
   supplyAcquiredBy,
+  plantingsToldTooLate,
   releasedAgainstTheWeek,
   type DayOutcome,
   type ForecastReach,
@@ -517,6 +518,10 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         completedInWindow: completedInWindow(resolutions, space.id, at),
         answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
+        toldTooLate: plantingsToldTooLate(
+          resolutions.map((entry) => entry.task),
+          date,
+        ),
         releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
         heldSince,
       });

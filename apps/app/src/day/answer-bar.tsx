@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Task } from '@trellis/domain';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
-import { asksIfFinished, takingOutAfter } from './finished';
+import { asksIfFinished, endsThePlanting, takingOutAfter } from './finished';
 import { offersTheLastOfIt } from './last-of-it';
 import { moveOfferedBy } from './moving';
 import type { Season } from '../model/season';
@@ -64,6 +64,7 @@ export function AnswerBar({
         confirmation={confirmation}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
+        onDone={endsThePlanting(task) ? answering.acknowledge : answering.done}
         onFinished={() => {
           answering.sayFinished();
           const takingOut = takingOutAfter(task);
@@ -84,6 +85,7 @@ interface AnswersProps {
   readonly offersLastOfIt: boolean;
   readonly offersMove: boolean;
   readonly onMove: () => void;
+  readonly onDone: () => void;
   readonly onFinished: () => void;
 }
 
@@ -111,6 +113,7 @@ function TaskAnswers({
   offersLastOfIt,
   offersMove,
   onMove,
+  onDone,
   onFinished,
 }: Omit<AnswersProps, 'confirmation'>): React.JSX.Element {
   if (finishing) {
@@ -124,7 +127,7 @@ function TaskAnswers({
   }
   return (
     <>
-      <PrimaryButton label={DONE} onPress={answering.done} />
+      <PrimaryButton label={DONE} onPress={onDone} />
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={answering.defer} />

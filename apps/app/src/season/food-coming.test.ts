@@ -79,8 +79,8 @@ void test('a planned sowing whose window closed unsown brings no food', () => {
 });
 
 void test('a crop with a harvest card open today is ready today', () => {
-  const basil = foodOn('2026-08-25').find((item) => item.id === 'basil');
-  assert.equal(basil?.on, '2026-08-25');
+  const basil = foodOn('2026-08-26').find((item) => item.id === 'basil');
+  assert.equal(basil?.on, '2026-08-26');
 });
 
 void test('a crop stays ready once a harvest card has opened, though that card closed unanswered', () => {

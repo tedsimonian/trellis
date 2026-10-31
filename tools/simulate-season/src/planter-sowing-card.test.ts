@@ -81,6 +81,7 @@ function sowingTaskIn(label: string, seeds: number): { card_body: string; instru
       openTasks: [],
       answered: new Set(),
       unanswered: [],
+      toldTooLate: new Set(),
       releasedThisWeek: 0,
     });
     const sowing = outcome.tasks.find((task) => task.template_id.startsWith('sow.direct'));

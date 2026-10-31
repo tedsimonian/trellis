@@ -2640,36 +2640,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-08-18'),
       released: [
         {
-          planting_id: 'planting-radish-second',
-          family: 'acquire',
-          rule_id: 'acquire.seed',
-          template_id: 'acquire.seed.sowing_open.last_day',
-          slot_values: {
-            plant_name: 'radish',
-            plant_count: 40,
-            needed_by: '2026-08-30',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-18T00:00:00.000Z',
-          window_end: '2026-08-31T00:00:00.000Z',
-          window_clamped_to_band: false,
-          justification: {
-            crop_fields: [
-              'sowing.propagation_methods',
-              'sowing.sow_outdoor_weeks_relative_to_last_frost',
-            ],
-            crop_version: 4,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the radish is still planned rather than sown, and nobody has said the seed is already here',
-          },
-          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-08-18',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',
           urgency: 3,
@@ -2720,6 +2690,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
             precondition: 'less than 3/4 in of rain in the next 2 days',
           },
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:water.outdoor:2026-08-18',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-08-18T00:00:00.000Z',
+          window_end: '2026-08-25T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-08-18',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -2871,32 +2867,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
         },
         {
           planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-19T00:00:00.000Z',
-          window_end: '2026-08-26T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-08-19',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
           family: 'prune.pinch',
           rule_id: 'prune.pinch.side_shoot',
           template_id: 'prune.pinch.side_shoots',
@@ -2915,6 +2885,30 @@ export const SEEDED_SEASON: WireSeededSeason = {
             precondition: 'the plant is still growing and has not been cut back this week',
           },
           id: 'space-minneapolis-app-seed:planting-cherry-tomato:prune.pinch:2026-08-19',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
+        {
+          planting_id: 'planting-basil',
+          family: 'prune.pinch',
+          rule_id: 'prune.pinch.growing_tip',
+          template_id: 'prune.pinch.growing_tip',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+          },
+          weather_dependent: false,
+          window_start: '2026-08-19T00:00:00.000Z',
+          window_end: '2026-08-26T00:00:00.000Z',
+          justification: {
+            crop_fields: ['training.pinch_style'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the plant is still growing and has not been cut back this week',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:prune.pinch:2026-08-19',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -2996,6 +2990,36 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-08-21'),
       released: [
+        {
+          planting_id: 'planting-radish-second',
+          family: 'acquire',
+          rule_id: 'acquire.seed',
+          template_id: 'acquire.seed.sowing_open.last_day',
+          slot_values: {
+            plant_name: 'radish',
+            plant_count: 40,
+            needed_by: '2026-08-30',
+          },
+          weather_dependent: false,
+          window_start: '2026-08-21T00:00:00.000Z',
+          window_end: '2026-08-31T00:00:00.000Z',
+          window_clamped_to_band: false,
+          justification: {
+            crop_fields: [
+              'sowing.propagation_methods',
+              'sowing.sow_outdoor_weeks_relative_to_last_frost',
+            ],
+            crop_version: 4,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the radish is still planned rather than sown, and nobody has said the seed is already here',
+          },
+          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-08-21',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-radish-second',
           family: 'sow.direct',
@@ -3302,33 +3326,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-08-25'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-25T00:00:00.000Z',
-          window_end: '2026-08-28T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-25',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -3397,6 +3394,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-08-26'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-08-26T00:00:00.000Z',
+          window_end: '2026-08-29T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-26',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',
@@ -3562,33 +3586,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-08-28'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-28T00:00:00.000Z',
-          window_end: '2026-08-31T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-28',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-radish-first',
           family: 'observe.confirm',
           urgency: 3,
@@ -3683,6 +3680,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-08-29'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-08-29T00:00:00.000Z',
+          window_end: '2026-09-01T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-29',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -3859,33 +3883,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-08-31'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-31T00:00:00.000Z',
-          window_end: '2026-09-03T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-08-31',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -3971,6 +3968,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-01'),
       released: [
         {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-01T00:00:00.000Z',
+          window_end: '2026-09-04T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-01',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -4027,32 +4051,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
               '2 crops share this bed and are all due, sized for the one that needs the most',
           },
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-09-01',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-01T00:00:00.000Z',
-          window_end: '2026-09-08T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-01',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -4142,6 +4140,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-02T00:00:00.000Z',
+          window_end: '2026-09-09T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-02',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -4166,33 +4190,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-03'),
       released: [
-        {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-03T00:00:00.000Z',
-          window_end: '2026-09-06T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-03',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',
@@ -4304,6 +4301,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-04'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-04T00:00:00.000Z',
+          window_end: '2026-09-07T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-04',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -4501,33 +4525,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-06'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-06T00:00:00.000Z',
-          window_end: '2026-09-09T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-06',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -4612,6 +4609,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-07'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-07T00:00:00.000Z',
+          window_end: '2026-09-10T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-07',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -4783,33 +4807,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-09'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-09T00:00:00.000Z',
-          window_end: '2026-09-12T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-09',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -4895,6 +4892,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-10'),
       released: [
         {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-10T00:00:00.000Z',
+          window_end: '2026-09-13T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-10',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -4951,32 +4975,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
               '2 crops share this bed and are all due, sized for the one that needs the most',
           },
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-09-10',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-10T00:00:00.000Z',
-          window_end: '2026-09-17T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-10',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -5092,6 +5090,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-11T00:00:00.000Z',
+          window_end: '2026-09-18T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-11',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -5116,33 +5140,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-12'),
       released: [
-        {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-12T00:00:00.000Z',
-          window_end: '2026-09-15T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-12',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -5228,6 +5225,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-13'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-13T00:00:00.000Z',
+          window_end: '2026-09-16T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-13',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-radish-first',
           family: 'observe.confirm',
@@ -5425,33 +5449,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-15'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-15T00:00:00.000Z',
-          window_end: '2026-09-18T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-15',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -5536,6 +5533,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-16'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-16T00:00:00.000Z',
+          window_end: '2026-09-19T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-16',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -5707,33 +5731,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-18'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-18T00:00:00.000Z',
-          window_end: '2026-09-21T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-18',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -5819,6 +5816,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-19'),
       released: [
         {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-19T00:00:00.000Z',
+          window_end: '2026-09-22T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-19',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',
           urgency: 3,
@@ -5901,32 +5925,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
               '2 crops share this bed and are all due, sized for the one that needs the most',
           },
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-09-19',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-19T00:00:00.000Z',
-          window_end: '2026-09-26T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-19',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -6016,6 +6014,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-20T00:00:00.000Z',
+          window_end: '2026-09-27T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-20',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -6040,33 +6064,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-21'),
       released: [
-        {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-21T00:00:00.000Z',
-          window_end: '2026-09-24T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-21',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-radish-first',
           family: 'observe.confirm',
@@ -6178,6 +6175,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-22'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-22T00:00:00.000Z',
+          window_end: '2026-09-25T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-22',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -6349,33 +6373,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-24'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-24T00:00:00.000Z',
-          window_end: '2026-09-27T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-24',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -6460,6 +6457,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-25'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-25T00:00:00.000Z',
+          window_end: '2026-09-28T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-25',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -6631,33 +6655,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-27'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-27T00:00:00.000Z',
-          window_end: '2026-09-30T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-27',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',
           urgency: 3,
@@ -6769,6 +6766,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-09-28'),
       released: [
         {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-28T00:00:00.000Z',
+          window_end: '2026-10-01T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-28',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -6825,32 +6849,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
               '2 crops share this bed and are all due, sized for the one that needs the most',
           },
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-09-28',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-28T00:00:00.000Z',
-          window_end: '2026-10-05T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-28',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -6966,6 +6964,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-29T00:00:00.000Z',
+          window_end: '2026-10-06T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-29',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -6990,33 +7014,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-09-30'),
       released: [
-        {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-30T00:00:00.000Z',
-          window_end: '2026-10-03T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-09-30',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -7102,6 +7099,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-10-01'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-01T00:00:00.000Z',
+          window_end: '2026-10-04T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-01',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -7273,33 +7297,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-10-03'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-03T00:00:00.000Z',
-          window_end: '2026-10-06T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-03',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -7384,6 +7381,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-10-04'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-04T00:00:00.000Z',
+          window_end: '2026-10-07T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-04',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -7581,33 +7605,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-10-06'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-06T00:00:00.000Z',
-          window_end: '2026-10-09T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-06',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -7693,6 +7690,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-10-07'),
       released: [
         {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-07T00:00:00.000Z',
+          window_end: '2026-10-10T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-07',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
           planting_id: 'planting-radish-first',
           family: 'observe.confirm',
           urgency: 3,
@@ -7775,32 +7799,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
               '2 crops share this bed and are all due, sized for the one that needs the most',
           },
           id: 'space-minneapolis-app-seed:planting-basil:water.outdoor:2026-10-07',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-07T00:00:00.000Z',
-          window_end: '2026-10-14T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-10-07',
           garden_space_id: 'space-minneapolis-app-seed',
           urgency: 2,
           subject_task_id: null,
@@ -7890,6 +7888,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-08T00:00:00.000Z',
+          window_end: '2026-10-15T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-10-08',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -7914,33 +7938,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-10-09'),
       released: [
-        {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-09T00:00:00.000Z',
-          window_end: '2026-10-12T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-09',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -8026,6 +8023,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-10-10'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-10T00:00:00.000Z',
+          window_end: '2026-10-13T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-10',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -8197,33 +8221,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-10-12'),
       released: [
         {
-          planting_id: 'planting-basil',
-          family: 'harvest',
-          rule_id: 'harvest.pick',
-          template_id: 'harvest.pick',
-          slot_values: {
-            plant_name: 'basil',
-            container_label: 'your back raised bed',
-            ripeness_cue: 'The plant has six to eight leaves on it',
-            ripeness_detail:
-              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-12T00:00:00.000Z',
-          window_end: '2026-10-15T00:00:00.000Z',
-          justification: {
-            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
-            crop_version: 8,
-            weather_rows: [],
-            observations: [],
-            precondition: 'the crop is at a usable size',
-          },
-          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-12',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -8308,6 +8305,33 @@ export const SEEDED_SEASON: WireSeededSeason = {
     {
       date: calendarDay('2026-10-13'),
       released: [
+        {
+          planting_id: 'planting-basil',
+          family: 'harvest',
+          rule_id: 'harvest.pick',
+          template_id: 'harvest.pick',
+          slot_values: {
+            plant_name: 'basil',
+            container_label: 'your back raised bed',
+            ripeness_cue: 'The plant has six to eight leaves on it',
+            ripeness_detail:
+              'The plant has six to eight leaves on it\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut\nCut before the flowers open. Leaf quality falls away once the plant is flowering',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-13T00:00:00.000Z',
+          window_end: '2026-10-16T00:00:00.000Z',
+          justification: {
+            crop_fields: ['harvest.ripeness_cues', 'harvest.harvest_method'],
+            crop_version: 8,
+            weather_rows: [],
+            observations: [],
+            precondition: 'the crop is at a usable size',
+          },
+          id: 'space-minneapolis-app-seed:planting-basil:harvest:2026-10-13',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'observe.confirm',

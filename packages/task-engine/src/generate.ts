@@ -76,7 +76,7 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { capacityFor, plantsPerContainerFor } from './capacity.js';
-import { sowingShutNote, withFallbackPlants } from './fallback-plants.js';
+import { plantsStillInTime, sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
 import {
@@ -105,11 +105,13 @@ import {
   type SowWindow,
 } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
-import { tooLateToCrop, tooLateWords } from './late-planting.js';
+import { lastPlantingOutThatCrops, tooLateToCrop, tooLateWords } from './late-planting.js';
+import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import {
   directSowWindowFor,
   indoorSowWindowFor,
   sowingRouteFor,
+  sowingOverForTheYear,
   standsInAFinalPosition,
 } from './closed-sowing.js';
 import {
@@ -1378,6 +1380,60 @@ function unlessTooLate(
     }
     hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
   };
+}
+
+const NOTICE_DAYS = WINDOW_BOUNDS_BY_FAMILY.end_of_life.minHours / HOURS_PER_DAY;
+
+function laterOf(left: Date, right: Date): Date {
+  return left.getTime() > right.getTime() ? left : right;
+}
+
+function plannedOn(planting: Planting): Date {
+  return parseIsoDate(planting.stage_entered_on);
+}
+
+function lastTrayDayFor(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const late = latePlantsOf(context, item);
+  if (late === null) return null;
+  return lastPlantingOutThatCrops(context, item.crop, late.plantOut.getUTCFullYear());
+}
+
+function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const { status } = item.planting;
+  if (status !== 'planned' && status !== 'active') return null;
+  if (context.toldTooLate.has(item.planting.id)) return passDay(context);
+  const closedOn = sowingOverForTheYear(context, item);
+  if (closedOn !== null && !plantsStillInTime(context, item, cropsThisYearIn(context))) {
+    return addDays(closedOn, 1);
+  }
+  const last = lastTrayDayFor(context, item);
+  if (last === null) return null;
+  const from = laterOf(addDays(last, 1), plannedOn(item.planting));
+  return from.getTime() > passDay(context).getTime() ? null : from;
+}
+
+function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
+  const { context } = builder;
+  const day = passDay(context);
+  if (context.toldTooLate.has(item.planting.id)) return;
+  const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
+  push(builder, {
+    planting_id: item.planting.id,
+    family: 'end_of_life',
+    rule_id: TOO_LATE_TEMPLATE_ID,
+    template_id: TOO_LATE_TEMPLATE_ID,
+    slot_values: { plant_name: item.crop.common_name.toLowerCase() },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [],
+      crop_version: item.crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `nothing this plant can still be asked to do this year would let it crop, from ${formatIsoDate(from)}`,
+    },
+  });
 }
 
 function transplantHold(
@@ -2976,6 +3032,21 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
   return `the ${label} had to be here by ${by}, which has already passed`;
 }
 
+function heldLikeTheSowing(builder: Builder, need: SupplyNeed): boolean {
+  const { context } = builder;
+  const { item } = need;
+  const over = heldForGoodFrom(context, item);
+  if (over !== null) {
+    hold(builder, 'acquire', item, 'the plant is too late to crop this year');
+    return true;
+  }
+  if (need.supply !== 'seed' || sowingRouteFor(context, item) !== 'where_it_grows') return false;
+  const heat = sowingHeatHold(context, item.crop);
+  if (heat === null) return false;
+  hold(builder, 'acquire', item, heat.reason);
+  return true;
+}
+
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
   const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
@@ -2990,7 +3061,11 @@ function acquireIsHeldBack(
   dates: AcquisitionDates,
   label: string,
 ): boolean {
-  return acquireIsHeld(builder, need, dates, label) || heldByColdNights(builder, need);
+  return (
+    acquireIsHeld(builder, need, dates, label) ||
+    heldByColdNights(builder, need) ||
+    heldLikeTheSowing(builder, need)
+  );
 }
 
 function acquireIsHeld(
@@ -3318,10 +3393,19 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
 const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] =
   [ruleFrostProtect, ruleHeatProtect];
 
+const TRANSPLANT_RULE = unlessTooLate('transplant', ruleTransplant);
+
+const HARDEN_OFF_RULE = unlessTooLate('harden_off', ruleHardenOff);
+
+const RULES_THAT_OUTLIVE_THE_SEASON: readonly ((
+  builder: Builder,
+  item: ResolvedPlanting,
+) => void)[] = [ruleSowDirect, ruleSowIndoor, TRANSPLANT_RULE, HARDEN_OFF_RULE];
+
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
-  unlessTooLate('transplant', ruleTransplant),
+  TRANSPLANT_RULE,
   ruleGreenhouseCondition,
   ruleAskIfFinished,
   ruleWaterOutdoor,
@@ -3332,13 +3416,14 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSupport,
   rulePinch,
   rulePollinate,
-  unlessTooLate('harden_off', ruleHardenOff),
+  HARDEN_OFF_RULE,
   ruleSowSuccession,
 ];
 
-function ruleConfirm(builder: Builder): void {
+function ruleConfirm(builder: Builder, over: ReadonlyMap<string, Date>): void {
   const { context } = builder;
   for (const request of confirmationsDue(context)) {
+    if (request.missed.planting_id !== null && over.has(request.missed.planting_id)) continue;
     pushConfirmation(builder, request);
   }
 }
@@ -3642,9 +3727,6 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
   ruleHarvest,
   ruleAcquire,
   ruleObserveStage,
-  (builder) => {
-    ruleConfirm(builder);
-  },
 ];
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
@@ -3657,10 +3739,21 @@ export function generateCandidates(context: GenerationContext): GenerationResult
     waterSlot: null,
   };
   const items = resolvePlantings(context);
-  for (const rule of CONTAINER_RULES) rule(builder, items);
+  const over = new Map<string, Date>();
   for (const item of items) {
-    for (const rule of RULES) rule(builder, item);
+    const from = heldForGoodFrom(context, item);
+    if (from !== null) over.set(item.planting.id, from);
   }
-  for (const rule of SPACE_RULES) rule(builder, items);
+  const going = items.filter((item) => !over.has(item.planting.id));
+  for (const rule of CONTAINER_RULES) rule(builder, going);
+  for (const item of items) {
+    const from = over.get(item.planting.id);
+    if (from !== undefined) ruleTooLateNotice(builder, item, from);
+    for (const rule of from === undefined ? RULES : RULES_THAT_OUTLIVE_THE_SEASON) {
+      rule(builder, item);
+    }
+  }
+  for (const rule of SPACE_RULES) rule(builder, rule === ruleAcquire ? items : going);
+  ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }
