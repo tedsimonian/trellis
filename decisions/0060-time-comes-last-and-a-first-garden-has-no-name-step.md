@@ -1,6 +1,6 @@
 # 0060 — Time comes last and a first garden has no name step
 
-This amends `decisions/0025` and `decisions/0057`.
+This amends `decisions/0025` and `decisions/0057`, and reverses `decisions/0027`.
 
 ## Time is the last step
 
