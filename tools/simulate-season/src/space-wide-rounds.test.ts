@@ -94,6 +94,21 @@ await test('two crops on the same hardening day share one card for the space', (
   assert.equal(first.slot_values['hardening_names'], 'basil and eggplant');
 });
 
+await test('a shared hardening card too long to name in its headline names its crops in the body', () => {
+  const cards = released(
+    [
+      plantingIn('basil', 'back-raised-bed', 'basil', MIDWAY),
+      plantingIn('aubergine', 'grow-bags', 'aubergine', MIDWAY),
+      plantingIn('pepper', 'grow-bags', 'sweet-pepper', MIDWAY),
+    ],
+    warmNights,
+  ).filter((card) => card.family === 'harden_off');
+  const [first] = cards;
+  assert.ok(first);
+  assert.equal(first.slot_values['hardening_names'], 'plants');
+  assert.equal(first.slot_values['hardening_crops'], 'Basil, eggplant and bell pepper. ');
+});
+
 await test('crops on different hardening days keep their own cards', () => {
   const cards = released(
     [

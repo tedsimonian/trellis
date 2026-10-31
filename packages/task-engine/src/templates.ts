@@ -594,11 +594,11 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.first_day',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['hardening_names', 'hardening_days', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_crops', 'hardening_days', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Start hardening off the {hardening_names}',
     card_body:
-      'Put them outside for 1 hour today, in shade and out of the wind, then bring them in. Leave them out a little longer each day for {hardening_days} {hardening_days:day|days}.',
+      '{hardening_crops}1 hour outside today, in shade, out of the wind, then bring them in. A little longer each day for {hardening_days} {hardening_days:day|days}.',
     instructions: [
       '{connective_weather_clause}',
       'Put the plants outside for 1 hour today, in shade and out of the wind. Then bring them in.',
@@ -624,11 +624,17 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.sheltered',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['hardening_names', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    required_slots: [
+      'hardening_names',
+      'hardening_crops',
+      'hardening_day',
+      'outdoor_hours',
+      'planting_out_date',
+    ],
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, still in shade and out of the wind, then bring them in. They go in the ground around {planting_out_date}.',
+      '{hardening_crops}{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade, out of the wind, then bring them in. They go in the ground around {planting_out_date}.',
     instructions: [
       '{connective_weather_clause}',
       'Put the plants outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot. Then bring them in.',
@@ -652,11 +658,17 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.open_sun',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['hardening_names', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    required_slots: [
+      'hardening_names',
+      'hardening_crops',
+      'hardening_day',
+      'outdoor_hours',
+      'planting_out_date',
+    ],
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today, then bring them in for the night. They go in the ground around {planting_out_date}.',
+      '{hardening_crops}{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today, then bring them in for the night. They go in the ground around {planting_out_date}.',
     instructions: [
       '{connective_weather_clause}',
       'Put the plants outside in full sun today for {outdoor_hours} {outdoor_hours:hour|hours}.',
@@ -680,11 +692,11 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.overnight',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['hardening_names', 'hardening_day', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_crops', 'hardening_day', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Leave the {hardening_names} out overnight',
     card_body:
-      'Leave them outside tonight. This is the last step. They go in the ground around {planting_out_date}.',
+      '{hardening_crops}Leave them outside tonight. This is the last step. They go in the ground around {planting_out_date}.',
     instructions: [
       '{connective_weather_clause}',
       'Leave the plants outside tonight.',

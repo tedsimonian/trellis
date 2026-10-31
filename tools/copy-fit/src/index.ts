@@ -20,6 +20,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   frost_night: 18,
   frost_probability_percent: 3,
   hardening_day: 3,
+  hardening_crops: 30,
   hardening_names: 24,
   hardening_days: 3,
   job: 26,

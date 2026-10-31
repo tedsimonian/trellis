@@ -1193,38 +1193,48 @@ interface HardeningCopy {
 
 const HARDENING_NAMES_MAX_CHARS = 24;
 
-function hardeningNames(round: readonly HardeningDay[]): string {
+interface HardeningNames {
+  readonly hardening_names: string;
+  readonly hardening_crops: string;
+}
+
+function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   const names = new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()));
   const phrase = namePhrase([...names]);
-  return phrase.length <= HARDENING_NAMES_MAX_CHARS ? phrase : 'plants';
+  if (phrase.length <= HARDENING_NAMES_MAX_CHARS) {
+    return { hardening_names: phrase, hardening_crops: '' };
+  }
+  return {
+    hardening_names: 'plants',
+    hardening_crops: `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}. `,
+  };
 }
 
 function hardeningCopy(
-  plantNames: string,
+  names: HardeningNames,
   step: HardeningStep,
   totalDays: number,
   plantingOut: Date,
 ): HardeningCopy {
-  const hardening_names = plantNames;
   const planting_out_date = formatIsoDate(plantingOut);
   if (step.day === 1) {
     return {
       templateId: 'harden_off.first_day',
-      slots: { hardening_names, hardening_days: totalDays, planting_out_date },
+      slots: { ...names, hardening_days: totalDays, planting_out_date },
       precondition: 'the plants are still under cover and have not been outside yet',
     };
   }
   if (step.phase === 'overnight') {
     return {
       templateId: 'harden_off.overnight',
-      slots: { hardening_names, hardening_day: step.day, planting_out_date },
+      slots: { ...names, hardening_day: step.day, planting_out_date },
       precondition: 'no frost is forecast tonight',
     };
   }
   return {
     templateId: step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered',
     slots: {
-      hardening_names,
+      ...names,
       hardening_day: step.day,
       outdoor_hours: step.hours ?? 0,
       planting_out_date,
