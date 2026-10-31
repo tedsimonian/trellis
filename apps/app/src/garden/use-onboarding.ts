@@ -111,6 +111,11 @@ function startFor(
 type Action =
   | { readonly type: 'back' }
   | { readonly type: 'answer'; readonly patch: Partial<OnboardingAnswers> }
+  | {
+      readonly type: 'choose';
+      readonly patch: Partial<OnboardingAnswers>;
+      readonly from: Cursor;
+    }
   | { readonly type: 'container'; readonly key: string; readonly edit: ContainerEdit }
   | { readonly type: 'next' }
   | { readonly type: 'go'; readonly cursor: Cursor }
@@ -138,6 +143,8 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
         answers: answersAfter(state.answers, action.patch),
         phase: { kind: 'asking' },
       };
+    case 'choose':
+      return chosen(state, action.patch, action.from);
     case 'routes':
       return {
         ...state,
@@ -148,7 +155,22 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
   }
 }
 
-type Chosen = Extract<Action, { type: 'answer' | 'routes' }>;
+function chosen(
+  state: OnboardingState,
+  patch: Partial<OnboardingAnswers>,
+  from: Cursor,
+): OnboardingState {
+  if (from.route !== state.cursor.route || from.question !== state.cursor.question) return state;
+  const answers = answersAfter(state.answers, patch);
+  return {
+    ...state,
+    answers,
+    cursor: nextAfter(from, answers, state.kind) ?? from,
+    phase: { kind: 'asking' },
+  };
+}
+
+type Chosen = Extract<Action, { type: 'answer' | 'choose' | 'routes' }>;
 
 function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
   switch (action.type) {
@@ -250,6 +272,7 @@ export interface OnboardingHandle {
   readonly back: () => void;
   readonly hasWayBack: boolean;
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
+  readonly choose: (patch: Partial<OnboardingAnswers>) => void;
   readonly answered: boolean;
   readonly next: () => void;
   readonly useMyLocation: () => void;
@@ -461,6 +484,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
+    },
+    choose: (patch) => {
+      dispatch({ type: 'choose', patch, from: state.cursor });
     },
     answered: answeredAt(state.cursor, state.answers, state.kind, plans),
     next: () => {

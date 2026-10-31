@@ -62,7 +62,7 @@ function IndoorLightScreen({
       <Question body={GROW_LIGHT_QUESTION.body} title={GROW_LIGHT_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
-          flow.answer({ growLight: value as GrowLightAnswer });
+          flow.choose({ growLight: value as GrowLightAnswer });
         }}
         question={GROW_LIGHT_QUESTION}
         standing={flow.state.answers.growLight ?? ''}
@@ -87,7 +87,7 @@ export function SunScreen({
       <Question body={SUN_QUESTION.body} title={SUN_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
-          flow.answer({ sunHours: value as SunHoursAnswer });
+          flow.choose({ sunHours: value as SunHoursAnswer });
         }}
         question={SUN_QUESTION}
         standing={flow.state.answers.sunHours ?? ''}

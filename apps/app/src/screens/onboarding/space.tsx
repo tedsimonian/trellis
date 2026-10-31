@@ -55,7 +55,7 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
             key={value}
             label={label}
             onPress={() => {
-              flow.answer({ exposure: value satisfies Exposure });
+              flow.choose({ exposure: value satisfies Exposure });
             }}
             leading
             selected={flow.state.answers.exposure === value}
@@ -97,7 +97,7 @@ export function HeatedScreen({ flow }: { readonly flow: OnboardingHandle }): Rea
       <Question body={GREENHOUSE_HEATED_BODY} title={GREENHOUSE_HEATED_QUESTION} />
       <ChoiceList
         onPick={(greenhouseHeated: GreenhouseHeatedAnswer) => {
-          flow.answer({ greenhouseHeated });
+          flow.choose({ greenhouseHeated });
         }}
         options={HEATED_CHOICES}
         standing={flow.state.answers.greenhouseHeated}
@@ -121,7 +121,7 @@ export function ThermometerScreen({
       <Question body={THERMOMETER_BODY} title={THERMOMETER_QUESTION} />
       <ChoiceList
         onPick={(greenhouseThermometer: ThermometerAnswer) => {
-          flow.answer({ greenhouseThermometer });
+          flow.choose({ greenhouseThermometer });
         }}
         options={THERMOMETER_CHOICES}
         standing={flow.state.answers.greenhouseThermometer}
@@ -141,7 +141,7 @@ export function GoalScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <Question body={null} title={WHAT_TO_GROW} />
       <ChoiceList
         onPick={(purpose: PurposeAnswer) => {
-          flow.answer({ purpose });
+          flow.choose({ purpose });
         }}
         options={PURPOSE_CHOICES}
         standing={flow.state.answers.purpose}
