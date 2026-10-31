@@ -200,3 +200,13 @@ void test('only an outdoor plant is described as handling a cold night', () => {
     assert.doesNotMatch(row.reason, /cold night/);
   }
 });
+
+void test('only an outdoor plant is promised a second batch', () => {
+  assert.ok(shortlistOf('food').offered.some((row) => row.reason.includes('second batch')));
+  for (const row of shortlistOf('food', { exposure: 'indoor', growLight: 'yes' }).offered) {
+    assert.doesNotMatch(row.reason, /second batch/);
+  }
+  for (const row of shortlistOf('food', { exposure: 'greenhouse' }).offered) {
+    assert.doesNotMatch(row.reason, /second batch/);
+  }
+});
