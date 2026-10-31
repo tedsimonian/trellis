@@ -17,6 +17,7 @@ import {
   countReleasedThisWeek,
   countReleasedToday,
   readHeldSince,
+  readCompletedInWindow,
   readOpenTasks,
   readUnansweredTasks,
 } from '../read/tasks.js';
@@ -92,6 +93,7 @@ export async function assemblePass(
       forecastReach: 'reaches_today',
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
+      completedInWindow: await readCompletedInWindow(client, spaceId, at),
       answered: new Set(),
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),

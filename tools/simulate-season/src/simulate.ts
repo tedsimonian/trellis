@@ -137,6 +137,21 @@ function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): 
     .map((entry) => entry.task);
 }
 
+function completedInWindow(
+  resolutions: readonly Resolution[],
+  spaceId: string,
+  at: Date,
+): readonly Task[] {
+  return resolutions
+    .filter(
+      (entry) =>
+        entry.task.garden_space_id === spaceId &&
+        entry.outcome === 'completed' &&
+        entry.task.window_end.getTime() >= at.getTime(),
+    )
+    .map((entry) => entry.task);
+}
+
 function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
   return releasedAgainstTheWeek(
@@ -499,6 +514,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         forecastReach: weather.reach,
         minutesAWeek,
         openTasks: openIn(resolutions, space.id, at),
+        completedInWindow: completedInWindow(resolutions, space.id, at),
         answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         releasedThisWeek: releasedInTheWeekBefore(resolutions, at),

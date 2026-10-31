@@ -2607,8 +2607,25 @@ function conditionTargetFor(
   return target;
 }
 
+const UNTIMED_STAGE_DAYS = 14;
+
 function stageDaysOf(crop: CropRecord, stageKey: string): number {
-  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? 0;
+  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? UNTIMED_STAGE_DAYS;
+}
+
+function doneAndStillStanding(
+  context: GenerationContext,
+  plantingId: string,
+  templateId: string,
+  slotValues: Readonly<Record<string, SlotValue>>,
+): boolean {
+  return (context.completedInWindow ?? []).some(
+    (task) =>
+      task.planting_id === plantingId &&
+      task.template_id === templateId &&
+      lastUsableDate(task) >= context.today &&
+      Object.entries(slotValues).every(([key, value]) => task.slot_values[key] === value),
+  );
 }
 
 function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
@@ -2617,6 +2634,20 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
   const target = conditionTargetFor(builder, item);
   if (target === undefined) return;
   const unheated = isUnheated(context.space);
+  const templateId = unheated
+    ? 'greenhouse.condition.vent_above'
+    : 'greenhouse.condition.hold_band';
+  const slotValues: Record<string, SlotValue> = unheated
+    ? { day_temp_max: target.air_temp_day_c.max }
+    : {
+        plant_name: crop.common_name.toLowerCase(),
+        day_temp_min: target.air_temp_day_c.min,
+        day_temp_max: target.air_temp_day_c.max,
+        night_temp_min: target.air_temp_night_c.min,
+        night_temp_max: target.air_temp_night_c.max,
+        damage_temp_min: target.damage_temp_min_c,
+      };
+  if (doneAndStillStanding(context, planting.id, templateId, slotValues)) return;
   const stageDays = stageDaysOf(crop, planting.current_stage_key);
   const bounds = windowFor('greenhouse.condition', passDay(context), stageDays);
 
@@ -2624,17 +2655,8 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
     planting_id: planting.id,
     family: 'greenhouse.condition',
     rule_id: 'greenhouse.condition.hold_band',
-    template_id: unheated ? 'greenhouse.condition.vent_above' : 'greenhouse.condition.hold_band',
-    slot_values: unheated
-      ? { day_temp_max: target.air_temp_day_c.max }
-      : {
-          plant_name: crop.common_name.toLowerCase(),
-          day_temp_min: target.air_temp_day_c.min,
-          day_temp_max: target.air_temp_day_c.max,
-          night_temp_min: target.air_temp_night_c.min,
-          night_temp_max: target.air_temp_night_c.max,
-          damage_temp_min: target.damage_temp_min_c,
-        },
+    template_id: templateId,
+    slot_values: slotValues,
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
