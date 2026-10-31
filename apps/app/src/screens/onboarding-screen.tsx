@@ -23,12 +23,7 @@ import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
 import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
-import {
-  GreenhouseScreen,
-  GrowScreen,
-  HeatedScreen,
-  ThermometerScreen,
-} from './onboarding/space';
+import { GreenhouseScreen, GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
 import { ContainersScreen } from './onboarding/containers';
 
 interface Stage {
