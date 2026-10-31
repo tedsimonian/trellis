@@ -203,7 +203,8 @@ const CLAUSE_RULES: readonly {
   },
   {
     clause: DISTINGUISHING_CLAUSE.succession,
-    holds: (crop) => crop.sowing.succession_habit === 'interval',
+    holds: (crop, _sunniest, facts) =>
+      facts.exposure === 'outdoor' && crop.sowing.succession_habit === 'interval',
   },
   {
     clause: DISTINGUISHING_CLAUSE.sunniest,

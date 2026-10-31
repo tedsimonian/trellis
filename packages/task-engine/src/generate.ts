@@ -73,7 +73,7 @@ import {
   type AcquisitionDates,
   type SupplyNeed,
 } from './acquire.js';
-import { plantsPerContainerFor } from './capacity.js';
+import { capacityFor, plantsPerContainerFor } from './capacity.js';
 import { sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
@@ -857,6 +857,20 @@ function ruleSowSuccession(builder: Builder, item: ResolvedPlanting): void {
   offerSuccession(builder, item, chain.lastSownOn);
 }
 
+function successionRoomHold(context: GenerationContext, item: ResolvedPlanting): string | null {
+  const { crop, planting } = item;
+  const container = containerOf(context, planting);
+  if (container === undefined) return null;
+  const sharing = context.space.plantings.filter(
+    (one) => one.container_id === container.id && takesRoom(one),
+  );
+  const room = capacityFor({ container, crop, sharing: sharing.length + 1 }).count;
+  const batches = sharing.filter((one) => one.crop_slug === planting.crop_slug);
+  const biggest = Math.max(planting.quantity, ...batches.map((one) => one.quantity));
+  if (biggest <= room) return null;
+  return `another batch would leave room for ${String(room)} plants each in ${containerLabel(context, container.id)}, and a batch has ${String(biggest)}`;
+}
+
 function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date): void {
   const { context } = builder;
   const facts = successionFacts(context, item.crop, sownOn);
@@ -870,6 +884,11 @@ function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date)
   const tooHot = sowingHeatHold(context, item.crop);
   if (tooHot !== null) {
     hold(builder, 'sow.succession', item, tooHot.reason, { said: tooHot.said });
+    return;
+  }
+  const crowded = successionRoomHold(context, item);
+  if (crowded !== null) {
+    hold(builder, 'sow.succession', item, crowded);
     return;
   }
   pushSowSuccession(builder, item, facts);
