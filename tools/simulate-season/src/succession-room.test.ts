@@ -35,7 +35,7 @@ const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
 function beansIn(container: Container, batches: number, quantity: number): GardenSpace {
-  assert.ok(bed && firstPlanting);
+  assert.ok(firstPlanting);
   const plantings: Planting[] = Array.from({ length: batches }, (_, index) => ({
     ...firstPlanting,
     id: `beans-${String(index)}`,
@@ -93,4 +93,17 @@ void test('no another-batch card goes to a pot with no room for the batch', () =
 
 void test('a bed with room still gets the next batch', () => {
   assert.equal(successionOffered(beansIn(firstContainer, 1, 12)), true);
+});
+
+void test('another crop in the bed does not count against the next batch', () => {
+  const beans = beansIn(firstContainer, 1, 6);
+  const [bean] = beans.plantings;
+  assert.ok(bean);
+  const carrots: Planting = {
+    ...bean,
+    id: 'carrots',
+    crop_slug: 'carrot',
+    quantity: positiveInt(100),
+  };
+  assert.equal(successionOffered({ ...beans, plantings: [bean, carrots] }), true);
 });

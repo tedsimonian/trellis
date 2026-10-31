@@ -865,7 +865,8 @@ function successionRoomHold(context: GenerationContext, item: ResolvedPlanting):
     (one) => one.container_id === container.id && takesRoom(one),
   );
   const room = capacityFor({ container, crop, sharing: sharing.length + 1 }).count;
-  const biggest = Math.max(planting.quantity, ...sharing.map((one) => one.quantity));
+  const batches = sharing.filter((one) => one.crop_slug === planting.crop_slug);
+  const biggest = Math.max(planting.quantity, ...batches.map((one) => one.quantity));
   if (biggest <= room) return null;
   return `another batch would leave room for ${String(room)} plants each in ${containerLabel(context, container.id)}, and a batch has ${String(biggest)}`;
 }
