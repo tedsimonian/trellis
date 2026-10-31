@@ -445,7 +445,13 @@ export function SeasonProvider({
     setWire((current) =>
       current === null
         ? current
-        : rebuiltAround(current, withSpaceResting(current, spaceId, since), today, restedSeason),
+        : rebuiltAround(
+            current,
+            withSpaceResting(current, spaceId, since),
+            today,
+            restedSeason,
+            answered.current,
+          ),
     );
   };
 
@@ -463,6 +469,7 @@ export function SeasonProvider({
             withContainerResting(current, spaceId, containerId, since),
             today,
             restedSeason,
+            answered.current,
           ),
     );
   };
@@ -471,7 +478,9 @@ export function SeasonProvider({
     setWire((current) => {
       if (current === null) return current;
       const rested = withRestedWhileAway(current, spaceIds, today);
-      return rested === current ? current : rebuiltAround(current, rested, today, restedSeason);
+      return rested === current
+        ? current
+        : rebuiltAround(current, rested, today, restedSeason, answered.current);
     });
   };
 
@@ -499,7 +508,13 @@ export function SeasonProvider({
     setWire((current) =>
       current === null
         ? current
-        : rebuiltAround(current, withFitting(current, spaceId, fitted), today, refittedSeason),
+        : rebuiltAround(
+            current,
+            withFitting(current, spaceId, fitted),
+            today,
+            refittedSeason,
+            answered.current,
+          ),
     );
   };
 
@@ -517,6 +532,7 @@ export function SeasonProvider({
             withContainerSize(current, spaceId, containerId, size),
             today,
             recontainedSeason,
+            answered.current,
           ),
     );
   };
@@ -535,6 +551,7 @@ export function SeasonProvider({
             withContainerQuantity(current, spaceId, containerId, quantity),
             today,
             recontainedSeason,
+            answered.current,
           ),
     );
   };
@@ -553,6 +570,7 @@ export function SeasonProvider({
             withContainerFilled(current, spaceId, containerId, filled),
             today,
             recontainedSeason,
+            answered.current,
           ),
     );
   };
@@ -566,6 +584,7 @@ export function SeasonProvider({
             withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
             added.today,
             recontainedSeason,
+            answered.current,
           ),
     );
   };
@@ -590,6 +609,7 @@ export function SeasonProvider({
             ),
             today,
             recontainedSeason,
+            answered.current,
           ),
     );
   };
@@ -672,7 +692,13 @@ export function SeasonProvider({
     setWire((current) =>
       current === null
         ? current
-        : rebuiltAround(current, withInvestment(current, investment), today, retimedSeason),
+        : rebuiltAround(
+            current,
+            withInvestment(current, investment),
+            today,
+            retimedSeason,
+            answered.current,
+          ),
     );
   };
 
@@ -1174,6 +1200,7 @@ function rebuiltAround(
   changed: WireSeededSeason,
   today: CalendarDay,
   rebuild: (input: ReplanInput) => WireSeededSeason,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   if (changed === current || !forecastStillReaches(changed, today)) return changed;
   return rebuild({
@@ -1182,6 +1209,6 @@ function rebuiltAround(
     crops: new Map(Object.entries(changed.crops)),
     forecast: changed.forecast,
     today,
-    answered: new Set<string>(),
+    answered,
   });
 }

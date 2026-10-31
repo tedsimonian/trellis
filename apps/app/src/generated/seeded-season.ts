@@ -88,7 +88,7 @@ export interface WireReplan {
  */
 export interface WireReplanAdded {
   /** Which noun the sentence takes. */
-  readonly noun: 'space' | 'plant';
+  readonly noun: 'space' | 'plant' | 'city';
   /** How many of them, counted the way the moved jobs are. */
   readonly count: number;
 }

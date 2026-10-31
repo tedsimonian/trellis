@@ -233,7 +233,12 @@ export function retimedSeason(input: ReplanInput): WireSeededSeason {
 }
 
 export function relocatedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
+  const rebuilt = rebuiltSeason(input);
+  if (rebuilt === null) return withoutRebuilding(input);
+  return {
+    ...rebuilt.wire,
+    replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: { noun: 'city', count: 1 } },
+  };
 }
 
 export function resownSeason(input: ReplanInput): WireSeededSeason {
