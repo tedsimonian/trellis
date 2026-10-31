@@ -368,7 +368,7 @@ stages:
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
     task_cadence_days: 3
-    actions: [water, pot_on]
+    actions: [water]
     recurring: false
     year_index: 1
   - stage_key: seedling
