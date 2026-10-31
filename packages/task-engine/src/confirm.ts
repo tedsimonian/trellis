@@ -7,6 +7,7 @@ import {
 
 import { passDay, type GenerationContext } from './context.js';
 import { familyOf } from './templates.js';
+import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import { completionWordsFor } from './verbs.js';
 
 export interface ConfirmationRequest {
@@ -35,6 +36,7 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
     .filter(
       (task) =>
         task.planting_id !== null &&
+        task.template_id !== TOO_LATE_TEMPLATE_ID &&
         askableNow(task, passDay(context)) &&
         !alreadyAsked(task, context.openTasks),
     )

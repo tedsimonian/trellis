@@ -7,6 +7,8 @@ import type {
   TaskFamily,
 } from '@trellis/domain';
 
+import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
+
 export type MeasurementSlot =
   | { readonly unit: MeasurementUnit; readonly rendering: 'figure' }
   | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' };
@@ -45,6 +47,7 @@ export type WorkGroup =
   | 'harvest'
   | 'observe.confirm.missed_job'
   | 'end_of_life.is_it_finished'
+  | 'end_of_life.too_late'
   | StageObservation;
 
 export interface TaskTemplate {
@@ -256,6 +259,23 @@ function finishedTemplate(id: string): TaskTemplate {
     ].join('\n'),
     success_criterion:
       "The {plant_name} stops asking for water and picking once you say it's done.",
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
+function tooLateTemplate(): TaskTemplate {
+  return {
+    id: TOO_LATE_TEMPLATE_ID,
+    family: 'end_of_life',
+    work_group: 'end_of_life.too_late',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: "It's too late for the {plant_name}.",
+    card_body: "There's no time left to grow it this year.",
+    instructions: "Nothing to do. I won't ask about the {plant_name} again this year.",
+    success_criterion: 'The {plant_name} stays off your list this year.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -2068,6 +2088,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
+  tooLateTemplate(),
 ];
 
 type LineSwap = readonly [from: string, to: string];
