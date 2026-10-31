@@ -204,7 +204,7 @@ function outdoorSowWindows(
 function closedBeforeTooLateToEmerge(spring: SowWindow, lastEmerging: Date): SowWindow {
   if (spring.closes.getTime() <= lastEmerging.getTime()) return spring;
   const closes = lastEmerging.getTime() < spring.opens.getTime() ? spring.opens : lastEmerging;
-  return { ...spring, closes, dating: 'overwinters' };
+  return { ...spring, closes };
 }
 
 interface LateSowingEnd {
