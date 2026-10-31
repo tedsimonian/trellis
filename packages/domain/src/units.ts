@@ -303,6 +303,15 @@ export function formatMeasurement(measurement: Measurement, preferences: UnitPre
   }
 }
 
+export function formatAmountToBuy(
+  measurement: VolumeMeasurement,
+  preferences: UnitPreferences,
+): string {
+  const litres = measurement.value * LITRES_PER_VOLUME_UNIT[measurement.unit];
+  const unit: VolumeUnit = preferences.length === 'imperial' ? 'gal' : 'l';
+  return renderVolume(Math.max(1, Math.round(litres / LITRES_PER_VOLUME_UNIT[unit])), unit);
+}
+
 export function areaUnitName(preferences: UnitPreferences): string {
   return AREA_UNIT_NAME[preferences.length];
 }

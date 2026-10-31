@@ -360,7 +360,7 @@ function tooLateFor(asked: Asked): Struggle | null {
   };
 }
 
-function tooShallowLine(needs: string, has: string): string {
+export function tooShallowLine(needs: string, has: string): string {
   return needs === has ? barelyTooShallowLine(needs) : tooShallowForItLine(needs, has);
 }
 

@@ -5,11 +5,13 @@ import type {
   LengthUnit,
   MeasurementUnit,
   TaskFamily,
+  VolumeUnit,
 } from '@trellis/domain';
 
 export type MeasurementSlot =
   | { readonly unit: MeasurementUnit; readonly rendering: 'figure' }
-  | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' };
+  | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' }
+  | { readonly unit: VolumeUnit; readonly rendering: 'amount_to_buy' };
 
 export interface TaskTechnique {
   readonly question: string;
@@ -73,7 +75,7 @@ const TEMPERATURE: MeasurementSlot = { unit: 'C', rendering: 'figure' };
 
 const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_area' };
 
-const LITRES: MeasurementSlot = { unit: 'l', rendering: 'figure' };
+const LITRES_TO_BUY: MeasurementSlot = { unit: 'l', rendering: 'amount_to_buy' };
 
 const THINNING: TaskTechnique = {
   question: 'How do I thin?',
@@ -2045,7 +2047,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     family: 'acquire',
     work_group: 'acquire.growing_medium',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
-    measurement_slots: { medium_volume: LITRES },
+    measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for the {plant_name}',
     card_body:
       'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
@@ -2069,7 +2071,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     family: 'acquire',
     work_group: 'acquire.growing_medium',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
-    measurement_slots: { medium_volume: LITRES },
+    measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for the {plant_name}',
     card_body:
       'About {medium_volume} to fill {container_label}. The sowing task waits on it. If you miss this date, you can sow until {needed_by}.',
@@ -2093,7 +2095,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     family: 'acquire',
     work_group: 'acquire.growing_medium',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label'],
-    measurement_slots: { medium_volume: LITRES },
+    measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for the {plant_name}',
     card_body:
       'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and you can sow any time.',

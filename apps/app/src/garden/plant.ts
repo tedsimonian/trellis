@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { depthSuffices } from '@trellis/task-engine';
 import type {
   CalendarDay,
   GardenSpace,
@@ -13,6 +14,8 @@ import type {
 import { batchLine } from '../day/batch';
 import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
+import { tooShallowLine } from './conditions';
+import { lengthIn } from './bands';
 import { stageWords } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
@@ -50,6 +53,7 @@ export interface PlantDetail {
   readonly cropName: string;
   readonly label: string;
   readonly container: PlantContainer | null;
+  readonly tooShallow: string | null;
   readonly count: number;
   readonly status: PlantingStatus;
   readonly endedOn: CalendarDay | null;
@@ -70,6 +74,18 @@ function containerOf(
   const row = containerRowFor(space, containerId, units);
   if (label === null || row === null) return null;
   return { containerId, label, caption: row.caption };
+}
+
+function tooShallowFor(
+  space: GardenSpace,
+  planting: Planting,
+  crop: CropRecord | undefined,
+  units: UnitPreferences,
+): string | null {
+  const needsCm = crop?.suitability.container_depth_min_cm;
+  const hasCm = space.containers.find((one) => one.id === planting.container_id)?.depth_cm;
+  if (needsCm === undefined || hasCm === undefined || depthSuffices(needsCm, hasCm)) return null;
+  return tooShallowLine(lengthIn(needsCm, units), lengthIn(hasCm, units));
 }
 
 function tasksOn(tasks: readonly Task[], plantingId: string, garden: Garden): readonly PlantTask[] {
@@ -148,6 +164,9 @@ export function plantDetail(
     cropName: group.cropName,
     label: group.label,
     container: containerOf(space, group.containerId, context.units),
+    tooShallow: isOver(planting.status)
+      ? null
+      : tooShallowFor(space, planting, crop, context.units),
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,

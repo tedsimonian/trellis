@@ -1,6 +1,7 @@
 import {
   dayAndShortMonth,
   diaryLines,
+  formatAmountToBuy,
   formatMeasurement,
   formatWaterPerArea,
   renderMeasurementProse,
@@ -178,9 +179,14 @@ function writeMeasurement(slot: MeasurementSlot, value: SlotValue, units: UnitPr
   if (typeof value !== 'number') {
     throw new Error(`A measurement slot carried "${String(value)}", which is not a number.`);
   }
-  return slot.rendering === 'water_over_area'
-    ? formatWaterPerArea({ value, unit: slot.unit }, units)
-    : formatMeasurement({ value, unit: slot.unit }, units);
+  switch (slot.rendering) {
+    case 'water_over_area':
+      return formatWaterPerArea({ value, unit: slot.unit }, units);
+    case 'amount_to_buy':
+      return formatAmountToBuy({ value, unit: slot.unit }, units);
+    case 'figure':
+      return formatMeasurement({ value, unit: slot.unit }, units);
+  }
 }
 
 function clauseSlots(

@@ -244,7 +244,14 @@ export function withContainerQuantity(
   containerId: string,
   quantity: PositiveInt,
 ): WireSeededSeason {
-  return withContainerAnswer(wire, spaceId, containerId, { quantity });
+  const counted = withContainerAnswer(wire, spaceId, containerId, { quantity });
+  const before = wire.spaces
+    .find((one) => one.id === spaceId)
+    ?.containers.find((one) => one.id === containerId);
+  if (before === undefined) return counted;
+  return withSpaceRemade(counted, spaceId, (space) =>
+    recounted(space, before, containerId, wire.crops),
+  );
 }
 
 export function withContainerFilled(
