@@ -68,6 +68,7 @@ function wateringReleasedInTheYard(openTasks: readonly Task[]): number {
     openTasks,
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return outcome.released.filter(

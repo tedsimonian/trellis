@@ -77,6 +77,7 @@ async function dayOn(
     openTasks: options.openTasks ?? [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: options.releasedThisWeek ?? 0,
     cardsThisWeek: options.cardsThisWeek ?? [],
     ...(options.heldSince === undefined ? {} : { heldSince: options.heldSince }),

@@ -87,6 +87,7 @@ async function releasedWith(
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return day.released;

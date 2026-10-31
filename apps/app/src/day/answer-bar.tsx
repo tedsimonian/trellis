@@ -4,8 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Task } from '@trellis/domain';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
-import { asksIfFinished, takingOutAfter } from './finished';
 import { offersEveryDay } from './every-day';
+import { asksIfFinished, endsThePlanting, takingOutAfter } from './finished';
 import { offersTheLastOfIt } from './last-of-it';
 import { moveOfferedBy } from './moving';
 import type { Season } from '../model/season';
@@ -67,6 +67,7 @@ export function AnswerBar({
         offersEveryDay={offersEveryDay(task)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
+        onDone={endsThePlanting(task) ? answering.endThePlanting : answering.done}
         onFinished={() => {
           answering.sayFinished();
           const takingOut = takingOutAfter(task);
@@ -88,6 +89,7 @@ interface AnswersProps {
   readonly offersLastOfIt: boolean;
   readonly offersMove: boolean;
   readonly onMove: () => void;
+  readonly onDone: () => void;
   readonly onFinished: () => void;
 }
 
@@ -112,11 +114,8 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
 function TaskAnswers({
   answering,
   asksIfFinished: finishing,
-  offersEveryDay: everyDay,
-  offersLastOfIt,
-  offersMove,
-  onMove,
   onFinished,
+  ...rest
 }: Omit<AnswersProps, 'confirmation'>): React.JSX.Element {
   if (finishing) {
     return (
@@ -127,9 +126,20 @@ function TaskAnswers({
       />
     );
   }
+  return <PlainAnswers answering={answering} {...rest} />;
+}
+
+function PlainAnswers({
+  answering,
+  offersEveryDay: everyDay,
+  offersLastOfIt,
+  offersMove,
+  onMove,
+  onDone,
+}: Omit<AnswersProps, 'confirmation' | 'asksIfFinished' | 'onFinished'>): React.JSX.Element {
   return (
     <>
-      <PrimaryButton label={DONE} onPress={answering.done} />
+      <PrimaryButton label={DONE} onPress={onDone} />
       {everyDay ? <OutlineButton label={EVERY_DAY} onPress={answering.everyDay} /> : null}
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}

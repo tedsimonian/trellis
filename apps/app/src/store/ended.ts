@@ -16,10 +16,12 @@ const STATUS_OF_ENDING: Readonly<Record<PlantEnding, PlantingStatus>> = {
   finished: 'harvested',
 };
 
+const STILL_GOING: ReadonlySet<PlantingStatus> = new Set(['planned', 'active']);
+
 function endedSpace(space: GardenSpace, ended: Ending): GardenSpace {
   if (space.id !== ended.spaceId) return space;
   const plantings = space.plantings.map((planting) =>
-    planting.id === ended.plantingId && planting.status === 'active'
+    planting.id === ended.plantingId && STILL_GOING.has(planting.status)
       ? { ...planting, status: STATUS_OF_ENDING[ended.ending], ended_said_on: ended.on }
       : planting,
   );
