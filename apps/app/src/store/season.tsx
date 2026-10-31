@@ -978,6 +978,10 @@ export function useSeason(): Season {
   return handle.shown;
 }
 
+export function useSeasonStoreIfAny(): SeasonHandle | null {
+  return useContext(SeasonContext);
+}
+
 export function useSeasonStore(): SeasonHandle {
   const handle = useContext(SeasonContext);
   if (handle === null) throw new Error('useSeasonStore outside SeasonProvider.');

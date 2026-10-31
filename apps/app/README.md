@@ -1,6 +1,6 @@
 # @trellis/app
 
-The phone app a gardener holds. It signs them in, asks the questions that make a garden, and draws
+The phone app a gardener holds. It asks the questions that make a garden, signs them in to keep it, and draws
 the day the task engine decided. It declares Android and iOS, and only Android is built.
 
 ## What it does

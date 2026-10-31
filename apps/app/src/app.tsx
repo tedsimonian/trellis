@@ -1,6 +1,7 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
+import type { UnitPreferences } from '@trellis/domain';
 import type { Session } from '@supabase/supabase-js';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account/account';
@@ -9,10 +10,15 @@ import { BundledFontGate } from './ui/bundled-fonts';
 import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
-import { useGardenRestore } from './garden/use-restore';
+import { useGardenRestore, type GardenRestoreState } from './garden/use-restore';
 import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './account/google-auth';
+import { deviceUnitPreferences } from './account/unit-preferences';
+import { clearSetupDraft } from './garden/setup-draft-store';
+import { releaseSetup, setupWasHeldBack } from './garden/setup-handoff';
+import { KEPT_YOUR_GARDEN } from './sign-in/copy';
+import { useSnackbar } from './ui/snackbar';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './store/answers';
@@ -76,20 +82,63 @@ function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
   );
 }
 
-function SignIn(): React.JSX.Element {
+function SignedOutSetup(): React.JSX.Element {
   const [returning] = useState(hasSignedInBefore);
-  const [landingNote] = useState(takeLandingNote);
+  const [notice] = useState(takeLandingNote);
+  const [units] = useState(deviceUnitPreferences);
+  const [signingIn, setSigningIn] = useState(false);
+  if (signingIn) {
+    return (
+      <SignInScreen
+        onBack={() => {
+          setSigningIn(false);
+        }}
+        onSignIn={signInWithGoogle}
+        returning={returning}
+      />
+    );
+  }
   return (
-    <SignInScreen landingNote={landingNote} onSignIn={signInWithGoogle} returning={returning} />
+    <OnboardingScreen
+      access={{
+        kind: 'signed-out',
+        signIn: signInWithGoogle,
+        welcomeBack: () => {
+          setSigningIn(true);
+        },
+        notice,
+      }}
+      units={units}
+    />
   );
+}
+
+function SettledGarden(): React.JSX.Element {
+  const say = useSnackbar();
+  useEffect(() => {
+    if (setupWasHeldBack()) say(KEPT_YOUR_GARDEN);
+    releaseSetup();
+    void clearSetupDraft();
+  }, [say]);
+  return <TabShell />;
 }
 
 export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const store = useSeasonStore();
   const { units } = useAccount();
   const garden = useGardenRestore();
   if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
+  return <ReadGarden garden={garden} units={units.preferences} />;
+}
+
+function ReadGarden({
+  garden,
+  units,
+}: {
+  readonly garden: GardenRestoreState;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const store = useSeasonStore();
   if (garden.status === 'out-of-reach') {
     return (
       <HeadStrip>
@@ -105,11 +154,11 @@ export function Garden(): React.JSX.Element {
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen units={units.preferences} />
+        <OnboardingScreen access={{ kind: 'signed-in' }} units={units} />
       </HeadStrip>
     );
   }
-  return <TabShell />;
+  return <SettledGarden />;
 }
 
 function PushRegistration(): null {
@@ -199,7 +248,7 @@ function Root(): React.JSX.Element {
   if (state.status === 'signed-in') return <SignedIn session={state.session} />;
   return (
     <HeadStrip>
-      <SignIn />
+      <SignedOutSetup />
     </HeadStrip>
   );
 }

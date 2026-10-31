@@ -1,0 +1,79 @@
+import { color, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text } from 'react-native';
+
+import type { SignInOutcome } from '../../account/google-auth';
+import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/onboarding-copy';
+import { Question } from '../../garden/onboarding';
+import type { Phase } from '../../garden/use-onboarding';
+import {
+  SAVE_NOTE,
+  SAVE_YOUR_GARDEN,
+  SAVE_YOUR_GARDEN_BODY,
+  SAVING_YOUR_GARDEN,
+  SIGNING_YOU_IN,
+  TRY_AGAIN,
+} from '../../sign-in/copy';
+import { FailureCard } from '../../message/statements';
+import { PrimaryButton } from '../../ui/controls';
+import { textStyle, useThemed } from '../../ui/theme';
+import { SignInButton } from '../sign-in-button';
+import { StepFoot } from './step-foot';
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    note: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+      textAlign: 'center',
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+export function SaveBody(): React.JSX.Element {
+  return <Question body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />;
+}
+
+export function SignInFoot({
+  onSignIn,
+}: {
+  readonly onSignIn: () => Promise<SignInOutcome>;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <StepFoot>
+      <SignInButton onSignIn={onSignIn} />
+      <Text style={styles.note}>{SAVE_NOTE}</Text>
+    </StepFoot>
+  );
+}
+
+export function SavingFoot({
+  phase,
+  signingIn,
+  onRetry,
+}: {
+  readonly phase: Phase;
+  readonly signingIn: boolean;
+  readonly onRetry: () => void;
+}): React.JSX.Element {
+  if (phase.kind === 'failed') {
+    return (
+      <StepFoot>
+        <FailureCard heading={COULD_NOT_PLANT_YOUR_GARDEN} sentence={phase.message} />
+        <PrimaryButton label={TRY_AGAIN} onPress={onRetry} />
+      </StepFoot>
+    );
+  }
+  return (
+    <StepFoot>
+      <PrimaryButton
+        disabled
+        label={signingIn ? SIGNING_YOU_IN : SAVING_YOUR_GARDEN}
+        onPress={onRetry}
+        working
+      />
+    </StepFoot>
+  );
+}
