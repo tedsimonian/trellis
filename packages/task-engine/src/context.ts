@@ -30,6 +30,7 @@ export interface GenerationContext {
   readonly unanswered: readonly Task[];
   readonly releasedToday: number;
   readonly releasedThisWeek: number;
+  readonly cardsThisWeek?: readonly Task[];
   readonly heldSince?: HeldSince;
 }
 

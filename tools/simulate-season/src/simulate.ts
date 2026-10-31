@@ -152,6 +152,17 @@ function completedInWindow(
     .map((entry) => entry.task);
 }
 
+function cardsInTheWeekBefore(
+  resolutions: readonly Resolution[],
+  spaceId: string,
+  at: Date,
+): readonly Task[] {
+  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
+  return resolutions
+    .map((entry) => entry.task)
+    .filter((task) => task.garden_space_id === spaceId && task.created_at.getTime() > from);
+}
+
 function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
   return releasedAgainstTheWeek(
@@ -531,6 +542,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
+        cardsThisWeek: cardsInTheWeekBefore(resolutions, space.id, at),
         heldSince,
       });
       heldSince = heldAfter(heldSince, heldEventsOf(outcome.judged), date);

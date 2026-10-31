@@ -16,6 +16,7 @@ import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/spac
 import {
   countReleasedThisWeek,
   countReleasedToday,
+  readCardsThisWeek,
   readHeldSince,
   readCompletedInWindow,
   readOpenTasks,
@@ -98,6 +99,7 @@ export async function assemblePass(
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),
       releasedThisWeek: await countReleasedThisWeek(client, ownedSpaceIds, at),
+      cardsThisWeek: await readCardsThisWeek(client, spaceId, at),
       heldSince: await readHeldSince(client, spaceId, timezone, at),
     },
   };
