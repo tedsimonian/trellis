@@ -56,10 +56,6 @@ export function AnswerBar({
   onTakeOut,
 }: AnswerBarProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const takeOut = (): void => {
-    const takingOut = takingOutAfter(task);
-    if (takingOut !== null) onTakeOut(takingOut);
-  };
   return (
     <View style={styles.bar}>
       <Answers
@@ -68,17 +64,11 @@ export function AnswerBar({
         confirmation={confirmation}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
-        onDone={
-          endsThePlanting(task)
-            ? () => {
-                answering.acknowledge();
-                takeOut();
-              }
-            : answering.done
-        }
+        onDone={endsThePlanting(task) ? answering.acknowledge : answering.done}
         onFinished={() => {
           answering.sayFinished();
-          takeOut();
+          const takingOut = takingOutAfter(task);
+          if (takingOut !== null) onTakeOut(takingOut);
         }}
         onMove={() => {
           onMovePlant(task.id);

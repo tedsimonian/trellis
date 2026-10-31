@@ -275,7 +275,7 @@ function tooLateTemplate(): TaskTemplate {
     measurement_slots: {},
     headline: "It's too late for the {plant_name}.",
     card_body: "There's no time left to grow it this year.",
-    instructions: "Nothing to do. I won't ask about the {plant_name} again this year.",
+    instructions: "Nothing to do. I'll stop planning the {plant_name} this year.",
     success_criterion: 'The {plant_name} stays off your list this year.',
     model_writable_slots: [],
     safety_critical: false,

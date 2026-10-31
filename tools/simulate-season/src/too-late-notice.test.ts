@@ -125,7 +125,11 @@ void test('a direct sowing that shut with nothing sown gets one notice and then 
 
   const open = notices(first);
   assert.deepEqual(notices(runOn(space, calendarDay('2027-07-08'), { openTasks: open })), []);
-  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-20'))), []);
+});
+
+void test('a planting held for good weeks ago and never told still gets its notice', () => {
+  const outcome = runOn(unsown('carrot', PLANNED), calendarDay('2027-08-20'));
+  assert.equal(notices(outcome).length, 1);
 });
 
 void test('a plant chosen after the sowing shut gets no notice', () => {
@@ -183,7 +187,10 @@ void test('a tray plant past its last day to go out gets one notice and stops as
 
   const first = runOn(space, calendarDay('2027-07-20'));
   assert.deepEqual(templates(first), [TOO_LATE_TEMPLATE_ID]);
-  assert.deepEqual(templates(runOn(space, calendarDay('2027-08-10'))), []);
+  assert.deepEqual(
+    templates(runOn(space, calendarDay('2027-08-10'), { toldTooLate: notices(first) })),
+    [],
+  );
 });
 
 void test('a tray plant started in time is not told it is too late', () => {

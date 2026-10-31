@@ -1393,7 +1393,6 @@ function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date)
   const { context } = builder;
   const day = passDay(context);
   if (context.toldTooLate.has(item.planting.id)) return;
-  if (differenceInDays(from, day) >= NOTICE_DAYS) return;
   const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
   push(builder, {
     planting_id: item.planting.id,
