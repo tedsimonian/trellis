@@ -11,6 +11,10 @@ export function asksIfFinished(task: Task | null): boolean {
   );
 }
 
+export function endsThePlanting(task: Task): boolean {
+  return task.template_id === TOO_LATE_TEMPLATE_ID;
+}
+
 export function takingOutAfter(task: Task): Removal | null {
   if (task.planting_id === null) return null;
   return { kind: 'planting', spaceId: task.garden_space_id, plantingId: task.planting_id };

@@ -185,3 +185,18 @@ void test('a tray plant started in time is not told it is too late', () => {
   const outcome = runOn(tomatoStillInItsTray(), calendarDay('2027-05-25'));
   assert.deepEqual(notices(outcome), []);
 });
+
+void test('a planting taken out after its notice gets no notice again', () => {
+  const removed = (space: GardenSpace): GardenSpace => ({
+    ...space,
+    plantings: space.plantings.map((planting) => ({ ...planting, status: 'removed' as const })),
+  });
+  assert.deepEqual(
+    notices(runOn(removed(unsown('carrot', PLANNED)), calendarDay('2027-07-08'))),
+    [],
+  );
+  assert.deepEqual(
+    templates(runOn(removed(tomatoStillInItsTray()), calendarDay('2027-07-21'))),
+    [],
+  );
+});
