@@ -124,7 +124,7 @@ export function spacesStayAndNewSpacesJoin(spaces: number, kept: string): string
 
 export function moveSpacesQuestion(spaces: number, city: string): string {
   const yours = spaces === 1 ? 'your space' : `your ${String(spaces)} spaces`;
-  return `Move ${yours} to ${city} too?`;
+  return `Move ${yours} to ${city}?`;
 }
 
 export function moveSpacesBody(spaces: number): string {
@@ -149,7 +149,7 @@ export function couldNotGetWeather(city: string): string {
 }
 
 export function takeCity(city: string): string {
-  return `Use ${city} from now on`;
+  return `Move to ${city}`;
 }
 
 export function keepCity(city: string): string {
