@@ -1,17 +1,29 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { HowFarAlong } from '../../model/answers';
 import {
+  alreadyGrowingAt,
   CHANGE_SOMETHING,
   CHOSEN_FOR_YOU,
   HOW_FAR_ALONG,
+  HOW_FAR_ALONG_SHORT,
   HOW_TO_START_EACH_PLANT,
   NO_RECORD_FOR_THAT_CROP_HEADING,
   NO_RECORD_FOR_THAT_CROP_SENTENCE,
 } from '../../garden/onboarding-copy';
-import type { AlongChoice, RouteAsk, StartingChoice } from '../../garden/route';
+import {
+  ALREADY_GROWING,
+  type AlongChoice,
+  type RouteAsk,
+  type StartingChoice,
+} from '../../garden/route';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
+import { CLOSE } from '../../ui/copy';
+import { cardSurface } from '../../ui/card-surface';
+import { PickRow } from '../../ui/pick-row';
+import { SheetHead, SheetSurface } from '../../ui/sheet';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton } from '../../ui/controls';
 import { Card, MissingAnswer, Question } from '../../garden/onboarding';
@@ -21,6 +33,9 @@ const styles = StyleSheet.create({
     gap: tokens.space.xs,
     marginTop: tokens.space.sm,
   },
+  sheetBody: {
+    flexShrink: 1,
+  },
   cards: {
     gap: tokens.space.md,
     marginTop: tokens.space.md,
@@ -29,6 +44,12 @@ const styles = StyleSheet.create({
 
 function createLabelStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    rows: {
+      ...cardSurface(scheme),
+      paddingBottom: tokens.space['2xs'],
+      paddingHorizontal: tokens.space['2xs'],
+      paddingTop: tokens.space['2xs'],
+    },
     label: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -86,14 +107,109 @@ export function RouteScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
       />
     );
   }
+  return <StartRows asked={asked} onAlong={flow.chooseAlong} onChoose={flow.chooseRoute} />;
+}
+
+const ROWS_BEFORE_THE_LIST_SCROLLS = 6;
+
+const LIST_MAX_HEIGHT = tokens.touch.control * ROWS_BEFORE_THE_LIST_SCROLLS;
+
+function rowCaption(one: RouteAsk): string {
+  if (one.along !== null) {
+    const stage = one.alongChoices.find((choice) => choice.along === one.along);
+    return alreadyGrowingAt(stage?.label ?? '');
+  }
+  return one.choices.find((choice) => choice.route === one.standing)?.label ?? '';
+}
+
+function StartRows({
+  asked,
+  onChoose,
+  onAlong,
+}: {
+  readonly asked: readonly RouteAsk[];
+  readonly onChoose: (slug: string, route: StartingChoice) => void;
+  readonly onAlong: (slug: string, along: HowFarAlong) => void;
+}): React.JSX.Element {
+  const labels = useThemed(LABEL_THEMES);
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = asked.find((one) => one.slug === open) ?? null;
   return (
-    <RoutesBody
-      asked={asked}
-      body={CHOSEN_FOR_YOU}
-      onAlong={flow.chooseAlong}
-      onChoose={flow.chooseRoute}
-      title={HOW_TO_START_EACH_PLANT}
-    />
+    <>
+      <Question body={CHOSEN_FOR_YOU} title={HOW_TO_START_EACH_PLANT} />
+      <View style={[labels.rows, styles.cards, { maxHeight: LIST_MAX_HEIGHT }]}>
+        <ScrollView nestedScrollEnabled>
+          {asked.map((one, index) => (
+            <PickRow
+              caption={rowCaption(one)}
+              divided={index > 0}
+              key={one.slug}
+              label={one.name}
+              onOpen={() => {
+                setOpen(one.slug);
+              }}
+            />
+          ))}
+        </ScrollView>
+      </View>
+      {opened === null ? null : (
+        <StartSheet
+          ask={opened}
+          onAlong={(along) => {
+            onAlong(opened.slug, along);
+            setOpen(null);
+          }}
+          onChoose={(route) => {
+            onChoose(opened.slug, route);
+            if (route !== ALREADY_GROWING) setOpen(null);
+          }}
+          onDismiss={() => {
+            setOpen(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function StartSheet({
+  ask,
+  onChoose,
+  onAlong,
+  onDismiss,
+}: {
+  readonly ask: RouteAsk;
+  readonly onChoose: (route: StartingChoice) => void;
+  readonly onAlong: (along: HowFarAlong) => void;
+  readonly onDismiss: () => void;
+}): React.JSX.Element {
+  return (
+    <SheetSurface dismissLabel={CLOSE} onDismiss={onDismiss}>
+      <SheetHead heading={ask.name} />
+      <ScrollView style={styles.sheetBody}>
+        <View style={styles.answers}>
+          {ask.choices.map((choice) => (
+            <ChoiceButton
+              key={choice.route}
+              label={choice.label}
+              leading
+              onPress={() => {
+                onChoose(choice.route);
+              }}
+              selected={ask.standing === choice.route}
+            />
+          ))}
+        </View>
+        {ask.along === null ? null : (
+          <AlongChoices
+            choices={ask.alongChoices}
+            label={HOW_FAR_ALONG_SHORT}
+            onChoose={onAlong}
+            standing={ask.along}
+          />
+        )}
+      </ScrollView>
+    </SheetSurface>
   );
 }
 
