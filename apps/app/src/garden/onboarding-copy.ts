@@ -8,8 +8,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { countWordCapitalised } from '../day/copy';
-import { andList, sentenceCase } from '../model/words';
+import { sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
 import { SUN_BOUNDARY, type GrowLightAnswer, type SunHoursAnswer } from '../model/answers';
@@ -169,44 +168,52 @@ export const ANYTHING_OVER_BODY = 'Look straight up from where the plants will b
 
 export const CHANGE_SOMETHING = 'Edit answers';
 
-export function containerPhrase(count: number, kind: string): string {
-  return `${countWordCapitalised(count)} ${kind}`;
-}
-
 export const MY_GARDEN = 'My garden';
 
-export const WHERE_YOUR_PLANTS_WILL_GROW = 'Where your plants will grow';
+export const WHAT_WILL_THEY_GROW_IN = 'What will they grow in?';
 
 export const FILLED_IN_FROM_YOUR_PICKS =
   'I picked these to suit your plants. Tap one to change it.';
 
-export const WHAT_THEY_GROW_IN = 'What they grow in';
-
-export const SAY_MORE_ABOUT_IT = 'Edit';
-
 export const DONE_WITH_IT = 'Done';
 
-export function plantTotalHeading(name: string, total: number): string {
-  return `${sentenceCase(name)} · ${String(total)} ${total === 1 ? 'plant' : 'plants'}`;
+export const WHAT_IS_IT = 'What is it?';
+
+export const HOW_BIG_IS_EACH_ONE = 'How big is each one?';
+
+export const NAME_ROW_LABEL = 'Name';
+
+export const KIND_CHOICE_LABEL = {
+  container: 'Planters',
+  plot: 'A bed',
+} as const;
+
+export function containerRowTitle(count: number, noun: string, size: PlanterSize | null): string {
+  const counted = `${String(count)} ${noun}`;
+  return size === null ? counted : `${counted} · ${PLANTER_SIZE_NAME[size]}`;
 }
 
-export function plantPlaceLine(
-  count: number,
-  noun: string,
-  oneInEach: boolean,
-  sharedWith: readonly string[],
+export function containerRowDetail(
+  deep: string | null,
+  plants: readonly { readonly name: string; readonly count: number }[],
 ): string {
-  const each = oneInEach ? ', one in each' : '';
-  const shared = sharedWith.length === 0 ? '' : `, shared with ${andList(sharedWith)}`;
-  return `${String(count)} in the ${noun}${each}${shared}`;
+  const grown = plants.map((plant) => `${sentenceCase(plant.name)} ${String(plant.count)}`);
+  return [...(deep === null ? [] : [deep]), grown.join(', ')].join(' · ');
+}
+
+export function deepLine(depth: string): string {
+  return `${depth} deep`;
+}
+
+export function planterAcrossNote(size: PlanterSize, units: UnitPreferences): string {
+  return `${PLANTER_SIZE_NAME[size]} is about ${formatMeasurement(
+    { value: planterAcrossCm(size), unit: 'cm' },
+    units,
+  )} across.`;
 }
 
 export function aboutDeep(depth: string): string {
   return `about ${depth} deep`;
-}
-
-export function containerSentence(count: number, noun: string, said: readonly string[]): string {
-  return `${[containerPhrase(count, noun), ...said].join(', ')}.`;
 }
 
 export const CONTAINER_ROW_LABEL = {
@@ -218,8 +225,6 @@ export const CONTAINER_ROW_LABEL = {
   widthBandId: 'Width',
   alreadyFilled: 'Soil in it already',
 } as const;
-
-export const KEEP_WHAT_IS_THERE = 'Done';
 
 export const SOME_WILL_STRUGGLE_NOW = "Some plants won't do well in this";
 
@@ -756,4 +761,8 @@ export function planterSizeLabel(size: PlanterSize, units: UnitPreferences): str
     { value: planterAcrossCm(size), unit: 'cm' },
     units,
   )} across`;
+}
+
+export function orBigger(size: string): string {
+  return `${size} planter or bigger`;
 }

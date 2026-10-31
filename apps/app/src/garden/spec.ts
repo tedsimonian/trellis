@@ -6,16 +6,19 @@ import {
   figureOf,
   formatMeasurement,
   mediaForContainer,
+  PLANTER_SIZES,
+  planterAcrossCm,
   readinessMarkFor,
   type Container,
   type GardenSpace,
+  type PlanterSize,
   type Planting,
   type ReadinessMark,
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, holding, orList, spacingLine } from './copy';
-import { aboutDeep } from './onboarding-copy';
+import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from './copy';
+import { aboutDeep, orBigger, PLANTER_SIZE_NAME } from './onboarding-copy';
 import { andList, sentenceCase } from '../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
@@ -45,14 +48,34 @@ function depthLine(floorCm: number | undefined, units: UnitPreferences): string 
   return aboutDeep(formatMeasurement({ value: setupDepthCm(floorCm, units), unit: 'cm' }, units));
 }
 
+const LITRES_PER_CUBIC_CM = 0.001;
+
+const DEPTH_WHEN_NOT_STATED_CM = 20;
+
+function planterSizeHolding(volumeL: number, depthCm: number): PlanterSize {
+  const fits = PLANTER_SIZES.find((size) => {
+    const radiusCm = planterAcrossCm(size) / 2;
+    return Math.PI * radiusCm * radiusCm * depthCm * LITRES_PER_CUBIC_CM >= volumeL;
+  });
+  return fits ?? PLANTER_SIZES[PLANTER_SIZES.length - 1] ?? 'large';
+}
+
+function sizeLine(crop: CropRecord, units: UnitPreferences): string | null {
+  const volume = crop.suitability.container_volume_min_l;
+  if (volume === undefined) return null;
+  const floor = crop.suitability.container_depth_min_cm;
+  const depth = floor === undefined ? DEPTH_WHEN_NOT_STATED_CM : setupDepthCm(floor, units);
+  const size = planterSizeHolding(volume, depth);
+  return size === 'large' ? PLANTER_SIZE_NAME[size] : orBigger(PLANTER_SIZE_NAME[size]);
+}
+
 function summaryOf(crop: CropRecord, units: UnitPreferences): string {
   const kinds = crop.suitability.container_kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
-  const volume = crop.suitability.container_volume_min_l;
   const floors = [
     depthLine(crop.suitability.container_depth_min_cm, units),
-    volume === undefined ? null : holding({ value: volume, unit: 'l' }, units),
+    sizeLine(crop, units),
   ].filter((part) => part !== null);
   return [sentenceCase(orList(kinds)), ...floors].join(', ') + '.';
 }

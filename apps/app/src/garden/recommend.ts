@@ -178,6 +178,16 @@ function nameOf(slug: string): string {
   return recordFor(slug)?.common_name ?? slug;
 }
 
+export function plantAmountsIn(
+  plan: ContainerPlan,
+  units: UnitPreferences,
+): readonly { readonly name: string; readonly count: number }[] {
+  return plan.slugs.map((slug) => ({
+    name: nameOf(slug),
+    count: plantCountIn(plan, recordFor(slug), units),
+  }));
+}
+
 export function plantRowsOf(
   plans: readonly ContainerPlan[],
   units: UnitPreferences,

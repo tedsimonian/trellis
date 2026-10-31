@@ -40,12 +40,11 @@ import {
 } from '../model/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands, lengthIn } from './bands';
 import {
-  aboutDeep,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINER_TYPE_NOUN,
   MY_GARDEN,
-  containerSentence,
+  deepLine,
   EITHER_KIND,
 } from './onboarding-copy';
 import { sentenceCase } from '../model/words';
@@ -152,10 +151,9 @@ export function objectNoun(kind: ContainerKind, type: ContainerType | null, coun
   return count === 1 ? noun.one : noun.many;
 }
 
-export function containerSentenceFor(plan: ContainerPlan, units: UnitPreferences): string {
+export function containerDepthLine(plan: ContainerPlan, units: UnitPreferences): string | null {
   const depth = depthOf(plan, units);
-  const said = depth === null ? [] : [aboutDeep(lengthIn(depth.cm, units))];
-  return containerSentence(plan.count, objectNoun(plan.kind, plan.type, plan.count), said);
+  return depth === null ? null : deepLine(lengthIn(depth.cm, units));
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
