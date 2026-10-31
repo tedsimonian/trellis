@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import type { UnitPreferences } from '@trellis/domain';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
 import type { FlowRoom } from '../entitlement/caps';
@@ -9,7 +9,21 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/flow';
+import type { SignInOutcome } from '../account/google-auth';
+import { ALREADY_HAVE_AN_ACCOUNT } from '../sign-in/copy';
+import {
+  holdSetupForSignIn,
+  releaseSetup,
+  setupMayBeSaved,
+  setupSignInRefused,
+  startSavingSetup,
+  useSetupHandoff,
+  type Handoff,
+} from '../garden/setup-handoff';
 import type { OnboardingRoute } from '../model/steps';
+import { Band } from '../ui/band';
+import { QuietButton } from '../ui/controls';
+import { DONE } from '../garden/onboarding-copy';
 import type { SetupDraft } from '../garden/setup-draft';
 import { readSetupDraft } from '../garden/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
@@ -25,6 +39,7 @@ import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
 import { GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
 import { ContainersScreen } from './onboarding/containers';
+import { SaveBody, SavingFoot, SignInFoot } from './onboarding/save';
 
 interface Stage {
   readonly body: React.JSX.Element;
@@ -32,12 +47,23 @@ interface Stage {
   readonly listed: boolean;
 }
 
-type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
+type Draw = (
+  flow: OnboardingHandle,
+  units: UnitPreferences,
+  welcomeBack: (() => void) | null,
+) => Stage;
 
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
-  Place: (flow) => ({
+  Place: (flow, _units, welcomeBack) => ({
     body: <PlaceScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: (
+      <>
+        <NextFoot flow={flow} />
+        {welcomeBack === null ? null : (
+          <QuietButton label={ALREADY_HAVE_AN_ACCOUNT} onPress={welcomeBack} />
+        )}
+      </>
+    ),
     listed: false,
   }),
   Grow: (flow) => ({
@@ -116,34 +142,37 @@ function endingStateOf(flow: OnboardingHandle): EndingState {
   };
 }
 
-function useHardwareBack(flow: OnboardingHandle, focused: boolean): void {
-  const { hasWayBack, back } = flow;
+function useHardwareBack(onBack: (() => void) | null, focused: boolean, consume = false): void {
   useEffect(() => {
     const watch = focused
       ? BackHandler.addEventListener('hardwareBackPress', () => {
-          if (!hasWayBack) return false;
-          back();
+          if (onBack === null) return consume;
+          onBack();
           return true;
         })
       : null;
     return () => {
       watch?.remove();
     };
-  }, [focused, hasWayBack, back]);
+  }, [focused, onBack, consume]);
 }
 
 function FlowScreen({
   flow,
   focused,
   units,
+  welcomeBack = null,
+  notice = null,
 }: {
   readonly flow: OnboardingHandle;
   readonly focused: boolean;
   readonly units: UnitPreferences;
+  readonly welcomeBack?: (() => void) | null;
+  readonly notice?: string | null;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
-  const { body, foot, listed } = DRAWN[cursor.route](flow, units);
-  useHardwareBack(flow, focused);
+  const { body, foot, listed } = DRAWN[cursor.route](flow, units, welcomeBack);
+  useHardwareBack(backOf(flow), focused);
   return (
     <OnboardingFrame
       foot={foot}
@@ -152,43 +181,227 @@ function FlowScreen({
       preview={<GardenPreview flow={flow} slim={!flow.routeEndsTheFlow} />}
       steps={stepProgress(cursor, answers, kind)}
     >
+      {notice !== null && cursor.route === 'Place' && answers.place === null ? (
+        <Band hue="rest" mark="question" sentence={notice} />
+      ) : null}
       {body}
     </OnboardingFrame>
   );
 }
 
+function SaveStep({
+  flow,
+  foot,
+  onBack,
+  holding,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly foot: React.ReactNode;
+  readonly onBack: (() => void) | null;
+  readonly holding: boolean;
+}): React.JSX.Element {
+  const { answers, kind, cursor } = flow.state;
+  const reached = stepProgress(cursor, answers, kind);
+  useHardwareBack(onBack, true, holding);
+  return (
+    <OnboardingFrame
+      foot={foot}
+      onBack={onBack}
+      preview={<GardenPreview flow={flow} slim />}
+      steps={{ ...reached, count: DONE, filled: reached.total }}
+    >
+      <SaveBody />
+    </OnboardingFrame>
+  );
+}
+
+export type SetupAccess =
+  | {
+      readonly kind: 'signed-out';
+      readonly signIn: () => Promise<SignInOutcome>;
+      readonly welcomeBack: () => void;
+      readonly notice: string | null;
+    }
+  | { readonly kind: 'signed-in'; readonly keepUnits: (units: UnitPreferences) => void };
+
 export function OnboardingScreen({
   units,
+  access,
 }: {
   readonly units: UnitPreferences;
+  readonly access: SetupAccess;
 }): React.JSX.Element | null {
   const [draft, setDraft] = useState<SetupDraft | null | undefined>(undefined);
   useEffect(() => {
     void readSetupDraft().then(setDraft);
   }, []);
   if (draft === undefined) return null;
-  return <FirstGardenScreen draft={draft} units={units} />;
+  return <FirstGardenScreen access={access} draft={draft} units={units} />;
+}
+
+function saveOrLetGo(flow: OnboardingHandle): void {
+  if (!flow.complete) {
+    releaseSetup();
+    return;
+  }
+  startSavingSetup();
+  flow.finish();
+}
+
+function useSavingTheGarden(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): void {
+  const started = useRef(false);
+  const mayStart = !signedOut && handoff.kind === 'ready';
+  useEffect(() => {
+    if (!mayStart || started.current) return;
+    started.current = true;
+    saveOrLetGo(flow);
+  }, [mayStart, flow]);
+}
+
+interface SaveStepState {
+  readonly atSave: boolean;
+  readonly toTheSave: () => void;
+  readonly leave: () => void;
+}
+
+function useSaveStep(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): SaveStepState {
+  const [askedToSave, setAskedToSave] = useState(() => handoff.kind !== 'none');
+  const [left, setLeft] = useState(false);
+  const held = handoff.kind !== 'none' && handoff.kind !== 'refused';
+  return {
+    atSave: signedOut ? askedToSave : held && !left,
+    toTheSave: () => {
+      if (flow.complete) setAskedToSave(true);
+    },
+    leave: () => {
+      if (!signedOut) {
+        setLeft(true);
+        return;
+      }
+      releaseSetup();
+      setAskedToSave(false);
+    },
+  };
+}
+
+function keepingUnits(
+  flow: OnboardingHandle,
+  keepUnits: (units: UnitPreferences) => void,
+  units: UnitPreferences,
+): OnboardingHandle {
+  return {
+    ...flow,
+    finish: () => {
+      if (flow.complete) keepUnits(units);
+      flow.finish();
+    },
+  };
 }
 
 function FirstGardenScreen({
   draft,
   units,
+  access,
 }: {
   readonly draft: SetupDraft | null;
   readonly units: UnitPreferences;
+  readonly access: SetupAccess;
 }): React.JSX.Element {
-  const flow = useOnboarding({
-    units,
+  const handoff = useSetupHandoff();
+  const answeredIn = draft?.units ?? units;
+  const asked = useOnboarding({
+    units: answeredIn,
     kind: 'first-garden',
     carried: null,
     draft,
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
   });
+  const flow =
+    access.kind === 'signed-in' ? keepingUnits(asked, access.keepUnits, answeredIn) : asked;
+  const signedOut = access.kind === 'signed-out';
+  const { atSave, toTheSave, leave } = useSaveStep(flow, handoff, signedOut);
+  useSavingTheGarden(flow, handoff, signedOut);
   return (
     <StandingScreen surface="setting-up">
-      <FlowScreen flow={flow} focused units={units} />
+      {atSave ? (
+        <SavingStep access={access} flow={flow} handoff={handoff} leave={leave} />
+      ) : (
+        <Questions access={access} flow={flow} toTheSave={toTheSave} units={answeredIn} />
+      )}
     </StandingScreen>
+  );
+}
+
+function Questions({
+  access,
+  flow,
+  toTheSave,
+  units,
+}: {
+  readonly access: SetupAccess;
+  readonly flow: OnboardingHandle;
+  readonly toTheSave: () => void;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  if (access.kind === 'signed-in') return <FlowScreen flow={flow} focused units={units} />;
+  return (
+    <FlowScreen
+      flow={{ ...flow, finish: toTheSave }}
+      focused
+      notice={access.notice}
+      units={units}
+      welcomeBack={access.welcomeBack}
+    />
+  );
+}
+
+function SavingStep({
+  access,
+  flow,
+  handoff,
+  leave,
+}: {
+  readonly access: SetupAccess;
+  readonly flow: OnboardingHandle;
+  readonly handoff: Handoff;
+  readonly leave: () => void;
+}): React.JSX.Element {
+  const { phase } = flow.state;
+  if (access.kind === 'signed-out') {
+    const signIn = async (): Promise<SignInOutcome> => {
+      holdSetupForSignIn();
+      const outcome = await access.signIn();
+      if (outcome.kind === 'signed-in') setupMayBeSaved();
+      else if (outcome.kind === 'failed') setupSignInRefused(outcome.message);
+      else releaseSetup();
+      return outcome;
+    };
+    const signingIn = handoff.kind === 'signing-in';
+    return (
+      <SaveStep
+        flow={flow}
+        foot={
+          <SignInFoot
+            onProblemGone={releaseSetup}
+            onSignIn={signIn}
+            problem={handoff.kind === 'refused' ? handoff.message : null}
+          />
+        }
+        holding={signingIn}
+        onBack={signingIn ? null : leave}
+      />
+    );
+  }
+  const signingIn = handoff.kind === 'signing-in';
+  const holding = signingIn || phase.kind === 'working';
+  return (
+    <SaveStep
+      flow={flow}
+      foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={signingIn} />}
+      holding={holding}
+      onBack={holding ? null : leave}
+    />
   );
 }
 

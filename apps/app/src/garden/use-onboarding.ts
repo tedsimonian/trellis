@@ -19,7 +19,7 @@ import { deviceDateOf } from '../model/calendar';
 import { logFailure } from '../crash/log';
 import { refusesPick, type FlowRoom } from '../entitlement/caps';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../store/season';
+import { useSeasonStoreIfAny } from '../store/season';
 import { wireOf } from '../season/wire';
 import {
   NO_ANSWERS,
@@ -102,7 +102,8 @@ function startFor(
   draft: SetupDraft | null,
 ): OnboardingState {
   if (draft !== null) {
-    return { ...draft, kind, phase: { kind: 'asking' }, matches: [] };
+    const { cursor, answers, town } = draft;
+    return { cursor, answers, town, kind, phase: { kind: 'asking' }, matches: [] };
   }
   return {
     kind,
@@ -310,6 +311,7 @@ export interface OnboardingHandle {
   readonly routeEndsTheFlow: boolean;
   readonly chooseRoute: (slug: string, route: StartingChoice) => void;
   readonly chooseAlong: (slug: string, along: HowFarAlong) => void;
+  readonly complete: boolean;
   readonly finish: () => void;
 }
 
@@ -344,12 +346,12 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
   }, [kind, route]);
 }
 
-function useSavedDraft(state: OnboardingState): void {
+function useSavedDraft(state: OnboardingState, units: UnitPreferences): void {
   const { kind, cursor, answers, town, phase } = state;
   const saving = kind === 'first-garden' && phase.kind !== 'working';
   useEffect(() => {
-    if (saving) void saveSetupDraft({ cursor, answers, town });
-  }, [saving, cursor, answers, town]);
+    if (saving) void saveSetupDraft({ cursor, answers, town, units });
+  }, [saving, cursor, answers, town, units]);
 }
 
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
@@ -357,9 +359,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   const [state, dispatch] = useReducer(reduce, startFor(kind, carried, draft));
   const writing = useRef(false);
   const clock = useClock();
-  const store = useSeasonStore();
+  const store = useSeasonStoreIfAny();
   useStepsReached(state.kind, state.cursor.route);
-  useSavedDraft(state);
+  useSavedDraft(state, units);
 
   const finder = placeFinder(
     {
@@ -431,6 +433,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       timeInvestment: answers.timeInvestment,
       today: deviceDateOf(at),
     });
+    if (store === null) throw new Error('A garden cannot be planted before an account holds it.');
     store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
 
@@ -440,6 +443,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     at: Date,
   ): Promise<void> => {
     const forecast = await forecastFor(answers.place.location, at);
+    if (store === null) throw new Error('A space cannot be added before an account holds it.');
     store.addSpace({ space, crops: plantedCrops(space), forecast, today: deviceDateOf(at) });
     onFinished?.();
   };
@@ -594,6 +598,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     chooseAlong: (slug, along) => {
       dispatch({ type: 'routes', change: (held) => alongChosen(held, slug, along) });
     },
+    complete: isComplete(state.answers, plans),
     finish: () => {
       void finish();
     },

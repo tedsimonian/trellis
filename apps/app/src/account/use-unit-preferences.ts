@@ -20,6 +20,7 @@ export interface UnitPreferencesHandle {
   readonly ready: boolean;
   readonly setLength: (value: UnitSystem) => void;
   readonly setTemperature: (value: TemperatureUnit) => void;
+  readonly choose: (value: UnitPreferences) => void;
   readonly saveFailed: boolean;
 }
 
@@ -268,6 +269,9 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     },
     setTemperature: (value) => {
       press({ temperature: value });
+    },
+    choose: (value) => {
+      if (!sameUnits(value, preferences)) press(value);
     },
   };
 }
