@@ -108,7 +108,7 @@ async function depthWith(
   const released = await releasedWith(recording, evapotranspirationMm, exposure);
   const card = released.find((one) => one.family === `water.${exposure}`);
   assert.ok(card);
-  const depth = card.slot_values.water_depth;
+  const depth = card.slot_values['water_depth'];
   assert.equal(typeof depth, 'number');
   return Number(depth);
 }
