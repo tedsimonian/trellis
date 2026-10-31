@@ -10,6 +10,10 @@ const COUNTED_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {
   removed: false,
 };
 
+export function takesRoom(planting: Planting): boolean {
+  return COUNTED_BY_STATUS[planting.status];
+}
+
 function countWhere(plantings: readonly Planting[], counted: boolean): number {
   return plantings.reduce(
     (total, planting) =>
