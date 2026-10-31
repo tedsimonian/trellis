@@ -378,7 +378,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
     location: answers.place.location,
     ...(answers.exposure === 'indoor' ? {} : sunAnswered(answers.sunHours)),
-    ...(purpose === null ? {} : { purpose }),
+    purpose,
     shade_level: 'none',
     ...lightAnswered(answers),
     greenhouse: greenhouseFrom(answers),

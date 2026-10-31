@@ -28,7 +28,6 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Heated: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Thermometer: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
-  Goal: (answers) => (answers.exposure === 'indoor' ? 0 : 1),
   Plants: () => 0,
 };
 
@@ -143,7 +142,6 @@ const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Time: ({ answers }) => answers.timeInvestment !== null,
   Sun: sunAnswered,
   Plants: () => true,
-  Goal: ({ answers }) => answers.purpose !== null,
   Shortlist: ({ answers, kind }) => kind === 'another-space' || answers.picks.length > 0,
   Route: () => true,
   Name: () => true,

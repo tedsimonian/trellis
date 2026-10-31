@@ -8,7 +8,6 @@ export type OnboardingRoute =
   | 'Time'
   | 'Sun'
   | 'Plants'
-  | 'Goal'
   | 'Shortlist'
   | 'Route'
   | 'Name';
@@ -26,13 +25,13 @@ const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
     { routes: ['Place'] },
     { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
     { routes: ['Sun'] },
-    { routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
+    { routes: ['Shortlist', 'Plants', 'Route'] },
     { routes: ['Containers'] },
     { routes: ['Time'] },
   ],
   'another-space': [
     { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
-    { routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
+    { routes: ['Shortlist', 'Plants', 'Route'] },
     { routes: ['Containers', 'Sun'] },
     { routes: ['Name'] },
   ],

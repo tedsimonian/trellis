@@ -11,9 +11,7 @@ import {
   GREENHOUSE_STRUCTURE_QUESTION,
   INDOORS,
   OUTDOORS,
-  PURPOSE_LABEL,
   START_WITH_ONE,
-  WHAT_TO_GROW,
   THERMOMETER_BODY,
   THERMOMETER_LABEL,
   THERMOMETER_QUESTION,
@@ -21,10 +19,8 @@ import {
 } from '../../garden/onboarding-copy';
 import {
   GREENHOUSE_HEATED_ANSWERS,
-  PURPOSE_ANSWERS,
   THERMOMETER_ANSWERS,
   type GreenhouseHeatedAnswer,
-  type PurposeAnswer,
   type ThermometerAnswer,
 } from '../../model/answers';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
@@ -125,26 +121,6 @@ export function ThermometerScreen({
         }}
         options={THERMOMETER_CHOICES}
         standing={flow.state.answers.greenhouseThermometer}
-      />
-    </>
-  );
-}
-
-const PURPOSE_CHOICES = PURPOSE_ANSWERS.map((value) => ({
-  value,
-  label: PURPOSE_LABEL[value],
-}));
-
-export function GoalScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return (
-    <>
-      <Question body={null} title={WHAT_TO_GROW} />
-      <ChoiceList
-        onPick={(purpose: PurposeAnswer) => {
-          flow.choose({ purpose });
-        }}
-        options={PURPOSE_CHOICES}
-        standing={flow.state.answers.purpose}
       />
     </>
   );

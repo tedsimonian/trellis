@@ -55,6 +55,9 @@ import {
   SEARCH_PLANTS_PLACEHOLDER,
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
+  PICK_THREE_FOR_ME,
+  PURPOSE_LABEL,
+  WHAT_TO_GROW,
   WILL_STRUGGLE_HERE,
   CHANGE_SOMETHING,
   groupHeading,
@@ -85,6 +88,7 @@ import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
+import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/answers';
 import { Card, MissingAnswer, Note, Question, type CardRule } from '../../garden/onboarding';
 import { StandingFailure } from '../../message/statements';
 import { TextField } from '../../ui/text-field';
@@ -154,6 +158,14 @@ function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.J
   );
 }
 
+const PICK_COUNT = 3;
+
+export interface GoalChips {
+  readonly standing: PurposeAnswer;
+  readonly onChoose: (purpose: PurposeAnswer) => void;
+  readonly onPickThree: () => void;
+}
+
 export interface NarrowingProps {
   readonly shortlist: Shortlist;
   readonly climate: ClimateCell;
@@ -164,6 +176,7 @@ export interface NarrowingProps {
   readonly onToggle: (slug: string) => void;
   readonly onSeeEverything: () => void;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
+  readonly goal?: GoalChips;
   readonly growing?: React.ReactNode;
   readonly room?: ReadonlyMap<string, string>;
   readonly noRoom?: boolean;
@@ -187,6 +200,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   return (
     <View style={styles.screen}>
       {props.growing}
+      {props.goal === undefined ? null : <GoalRow goal={props.goal} />}
       <View style={styles.suggestion}>
         <Narrowing
           climate={props.climate}
@@ -206,7 +220,28 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           rows={shortlistRows(props.shortlist, props.picks)}
         />
       </View>
+      {props.goal === undefined || props.shortlist.offered.length === 0 ? null : (
+        <QuietButton label={PICK_THREE_FOR_ME} onPress={props.goal.onPickThree} />
+      )}
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
+    </View>
+  );
+}
+
+function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View accessibilityLabel={WHAT_TO_GROW} style={styles.filters}>
+      {PURPOSE_ANSWERS.map((each) => (
+        <ChoiceButton
+          key={each}
+          label={PURPOSE_LABEL[each]}
+          onPress={() => {
+            goal.onChoose(each);
+          }}
+          selected={each === goal.standing}
+        />
+      ))}
     </View>
   );
 }
@@ -226,6 +261,13 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     onToggle: flow.toggle,
     onSeeEverything: flow.seeEverything,
     onGrow: flow.grow,
+    goal: {
+      standing: purposeOf(flow.state.answers),
+      onChoose: flow.chooseGoal,
+      onPickThree: () => {
+        flow.pickOnly(shortlist.offered.slice(0, PICK_COUNT).map((row) => row.crop.slug));
+      },
+    },
   };
 }
 
