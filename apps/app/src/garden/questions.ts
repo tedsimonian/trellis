@@ -13,14 +13,17 @@ import {
   ALREADY_GROWING_LABEL,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_TYPE_LABEL,
+  COVERED_LABEL,
   DO_YOU_HAVE_A_GROW_LIGHT,
   GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
   HOW_BIG_IS_IT,
   HOW_MANY,
+  IF_IT_IS_COVERED,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
+  IS_IT_COVERED,
   IS_THERE_SOIL_IN_IT_ALREADY,
   NEAR_ENOUGH_IS_FINE,
   SOIL_DEPTH,
@@ -33,6 +36,7 @@ import {
 import {
   ALREADY_FILLED_ANSWERS,
   ALREADY_GROWING_ANSWERS,
+  COVERED_ANSWERS,
   GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
 } from '../model/answers';
@@ -48,7 +52,8 @@ export type QuestionId =
   | 'alreadyFilled'
   | 'alreadyGrowing'
   | 'sunHours'
-  | 'growLight';
+  | 'growLight'
+  | 'covered';
 
 export interface ChoiceOption {
   readonly value: string;
@@ -131,6 +136,17 @@ export const GROW_LIGHT_QUESTION: Question = {
   answered: {
     kind: 'choice',
     options: GROW_LIGHT_ANSWERS.map((value) => ({ value, label: GROW_LIGHT_LABEL[value] })),
+  },
+};
+
+export const COVERED_QUESTION: Question = {
+  id: 'covered',
+  question: 3,
+  title: IS_IT_COVERED,
+  body: IF_IT_IS_COVERED,
+  answered: {
+    kind: 'choice',
+    options: COVERED_ANSWERS.map((value) => ({ value, label: COVERED_LABEL[value] })),
   },
 };
 

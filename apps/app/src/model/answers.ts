@@ -9,6 +9,7 @@ import {
   type GrowLight,
   type Location,
   type PlanterSize,
+  type ShadeLevel,
   type SpacePurpose,
   type TimeInvestment,
   type UnitPreferences,
@@ -171,6 +172,22 @@ function answeredGreenhouse(
 
 export function growLightFrom(growLight: GrowLightAnswer): GrowLight {
   return growLight === 'no' ? 'none' : 'supplemental';
+}
+
+export const COVERED_ANSWERS = ['yes', 'no'] as const;
+export type CoveredAnswer = (typeof COVERED_ANSWERS)[number];
+
+const SHADE_COVERED: Readonly<Record<CoveredAnswer, ShadeLevel>> = {
+  yes: 'heavy',
+  no: 'none',
+};
+
+export function shadeLevelFrom(covered: CoveredAnswer): ShadeLevel {
+  return SHADE_COVERED[covered];
+}
+
+export function coveredAnswerFor(shade: ShadeLevel): CoveredAnswer | null {
+  return COVERED_ANSWERS.find((answer) => SHADE_COVERED[answer] === shade) ?? null;
 }
 
 export const SUN_BOUNDARY = {

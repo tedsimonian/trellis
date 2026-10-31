@@ -109,7 +109,14 @@ import {
   spaceAfterRestAnswer,
 } from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
-import { sunHoursOf, sunScreen } from './garden/sun';
+import {
+  sunAnswer,
+  sunQuestionAfter,
+  sunRunAfter,
+  sunScreen,
+  type SunQuestion,
+  type SunRun,
+} from './garden/sun';
 import { goalScreen } from './garden/goal';
 import { WHAT_TO_GROW } from './garden/onboarding-copy';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer, type PurposeAnswer } from './model/answers';
@@ -558,7 +565,7 @@ interface GardenStackParamList extends Record<string, object | undefined> {
     said?: AddContainerAnswers;
     naming?: boolean;
   };
-  Sun: { spaceId: string };
+  Sun: { spaceId: string; ask: SunQuestion } & SunRun;
   Goal: { spaceId: string };
 }
 
@@ -1121,7 +1128,7 @@ function SpaceSettingsRoute({
     <SpaceSettingsScreen
       acts={{
         onSun: () => {
-          navigation.navigate('Sun', { spaceId });
+          navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
         onGoal: () => {
           navigation.navigate('Goal', { spaceId });
@@ -1211,12 +1218,13 @@ function SunRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Sun'>): React.JSX.Element {
   const store = useSeasonStore();
-  const { spaceId } = route.params;
+  const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
+  // Navigating to the route a screen is already on reuses it and rewrites its parameters rather than pushing another. https://reactnavigation.org/docs/navigation-actions
   const back = (): void => {
     navigation.goBack();
   };
-  const screen = space === undefined ? null : sunScreen(space);
+  const screen = space === undefined ? null : sunScreen(space, ask);
 
   if (space === undefined || screen === null) {
     return (
@@ -1224,7 +1232,14 @@ function SunRoute({
     );
   }
   const answered = (value: string): void => {
-    store.setSun(spaceId, sunHoursOf(value), space.shade_level);
+    const run = sunRunAfter(held, ask, value);
+    const next = sunQuestionAfter(space, ask);
+    if (next !== null) {
+      navigation.navigate('Sun', { ...run, spaceId, ask: next });
+      return;
+    }
+    const settled = sunAnswer(space, run);
+    if (settled !== null) store.setSun(spaceId, settled.hours, settled.shade);
     back();
   };
   return (

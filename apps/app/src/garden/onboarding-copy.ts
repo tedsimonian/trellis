@@ -11,7 +11,12 @@ import {
 import { sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
-import { SUN_BOUNDARY, type GrowLightAnswer, type SunHoursAnswer } from '../model/answers';
+import {
+  SUN_BOUNDARY,
+  type CoveredAnswer,
+  type GrowLightAnswer,
+  type SunHoursAnswer,
+} from '../model/answers';
 import type { CatalogueFilter, CropStatus, GrowingCondition } from './verdicts';
 
 export function stepCount(step: number, total: number): string {
@@ -604,6 +609,14 @@ export const WHAT_A_GROW_LIGHT_IS =
 export const GROW_LIGHT_LABEL: Readonly<Record<GrowLightAnswer, string>> = {
   yes: 'Yes, I have one',
   no: "No, I don't",
+};
+
+export const IS_IT_COVERED = 'Does a roof or balcony cover it?';
+export const IF_IT_IS_COVERED = "If it does, I won't count rain as watering.";
+
+export const COVERED_LABEL: Readonly<Record<CoveredAnswer, string>> = {
+  yes: 'Yes, it does',
+  no: "No, it doesn't",
 };
 
 export const GREENHOUSE_HEATED_QUESTION = 'Is it heated?';
