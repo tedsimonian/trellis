@@ -206,6 +206,13 @@ sowing:
   # nothing about this crop from the day its spring band shut. The enumeration
   # now carries the third habit and this record is the first to use it.
   late_sowing_habit: overwinters_from_autumn_sowing
+  # No consulted source states a hardiness zone for the fall sowing. Zone 7 is
+  # the coldest zone in Georgia and South Carolina, the two states whose
+  # publications list the fall sowing, and Iowa State's list is for cool-season
+  # annuals as a group and says nothing of sweet pea in an Iowa winter. Below it
+  # the engine offers no autumn window, so a zone 5a gardener is not told to
+  # sow in September.
+  autumn_sowing_overwinters_from_zone: 7
   # Oregon State: "Sow seeds 3/4-1 inch deep and 2 inches apart." Three quarters
   # of an inch is 19.1 mm and an inch is 25.4 mm. The deepest sowing in the
   # catalogue, which is what a seed this size wants.
@@ -234,6 +241,7 @@ sowing:
   confidence: medium
   field_confidence:
     days_to_maturity: low
+    autumn_sowing_overwinters_from_zone: low
   sources:
     - tier: 1
       publisher: Oregon State University Extension Service

@@ -210,3 +210,34 @@ void test('only an outdoor plant is promised a second batch', () => {
     assert.doesNotMatch(row.reason, /second batch/);
   }
 });
+
+const SOWING_WINDOW =
+  /You can sow it from ([A-Za-z]+ \d+(?:, \d{4})?) to ([A-Za-z]+ \d+(?:, \d{4})?)\./u;
+
+const MILLISECONDS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+
+function allRows(
+  shortlist: Shortlist,
+): readonly { readonly slug: string; readonly reason: string }[] {
+  return [...shortlist.offered, ...shortlist.fits].map((row) => ({
+    slug: row.crop.slug,
+    reason: row.reason,
+  }));
+}
+
+void test('a sowing window shorter than a week is not shown as a date range', () => {
+  const windows = allRows(shortlistOf('both')).map((row) => SOWING_WINDOW.exec(row.reason));
+  const spans = windows.flatMap((window) =>
+    window === null
+      ? []
+      : [Date.parse(`${window[2] ?? ''} 2027`) - Date.parse(`${window[1] ?? ''} 2027`)],
+  );
+  assert.ok(spans.length > 0);
+  assert.ok(spans.every((span) => span >= MILLISECONDS_PER_WEEK));
+});
+
+void test('a zone 5a garden is not told to sow sweet pea in autumn', () => {
+  const sweetPea = allRows(shortlistOf('flowers')).filter((row) => row.slug === 'sweet-pea');
+  assert.ok(sweetPea.length > 0);
+  for (const row of sweetPea) assert.doesNotMatch(row.reason, /September/);
+});

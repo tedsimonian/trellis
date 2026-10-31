@@ -18921,6 +18921,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: -3,
       },
       late_sowing_habit: 'overwinters_from_autumn_sowing',
+      autumn_sowing_overwinters_from_zone: 7,
       soil_temp_germination_optimal_c: {
         min: 15.6,
         max: 23.9,
@@ -18953,6 +18954,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       confidence: 'medium',
       field_confidence: {
         days_to_maturity: 'low',
+        autumn_sowing_overwinters_from_zone: 'low',
       },
       sources: [
         {

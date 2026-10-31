@@ -1,4 +1,5 @@
 import type {
+  CalendarDay,
   HeldReasonKind,
   RainCoversWateringReason,
   RainFellReason,
@@ -7,10 +8,22 @@ import type {
   SowingShutReason,
 } from '@trellis/domain';
 
-import { dayAndMonth } from '../model/calendar';
+import { crossesAYear, dayAndMonth, dayMonthAndYear, daysBetween } from '../model/calendar';
 
-export function notSownUntilLine(opensOn: string, lastDay: string): string {
-  return `You can sow it from ${opensOn} to ${lastDay}.`;
+const SHORTEST_WINDOW_DAYS = 7;
+
+export function sowingWindowLine(opensOn: CalendarDay, lastDay: CalendarDay): string | null {
+  const span = daysBetween(opensOn, lastDay);
+  if (span === null || span < SHORTEST_WINDOW_DAYS) return null;
+  const spoken = crossesAYear([opensOn, lastDay]) ? dayMonthAndYear : dayAndMonth;
+  return `You can sow it from ${spoken(opensOn)} to ${spoken(lastDay)}.`;
+}
+
+function sowingOpensLine(reason: SowingOpensReason): string {
+  return (
+    sowingWindowLine(reason.opens_on, reason.last_sowing_on) ??
+    `The time to sow it starts on ${dayAndMonth(reason.opens_on)}.`
+  );
 }
 
 function sowingShutLine(reason: SowingShutReason): string {
@@ -31,8 +44,7 @@ const RAIN_TODAY = "today's rain";
 type HeldSentenceTable = Readonly<Record<HeldReasonKind, unknown>>;
 
 export const HELD_SENTENCE = {
-  sowing_opens: (reason: SowingOpensReason): string =>
-    notSownUntilLine(dayAndMonth(reason.opens_on), dayAndMonth(reason.last_sowing_on)),
+  sowing_opens: sowingOpensLine,
 
   sowing_shut: sowingShutLine,
 

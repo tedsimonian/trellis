@@ -172,6 +172,7 @@ export const sowingSchema = withProvenance({
   succession_interval_days: rangeSchema.optional(),
   sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
   late_sowing_habit: lateSowingHabitSchema,
+  autumn_sowing_overwinters_from_zone: z.number().int().optional(),
   sow_indoor_weeks_before_transplant: rangeSchema.optional(),
   transplant_weeks_relative_to_last_frost: rangeSchema.optional(),
   soil_temp_germination_min_c: z.number().optional(),
