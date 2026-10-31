@@ -140,6 +140,47 @@ function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
   return lastDayHasPassed(window.closes, passDay(context)) ? window.closes : null;
 }
 
+function directSowingClosedOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) return null;
+  const year = passDay(context).getUTCFullYear();
+  return lastOutdoorSowingWindow(item.crop, context.climate, year, weeks, context.space).closes;
+}
+
+function indoorSowingClosedOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const year = passDay(context).getUTCFullYear();
+  const thisYear = indoorSowWindow(item.crop, context.climate, year, context.space);
+  return (insistedIndoorSowWindow(context, item) ?? thisYear)?.closes ?? null;
+}
+
+function nextSowingOpensOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  route: SeedRoute,
+): Date | null {
+  if (route === 'under_cover') return indoorSowWindowFor(context, item)?.opens ?? null;
+  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  return weeks === undefined ? null : (directSowWindowFor(context, item, weeks)?.opens ?? null);
+}
+
+export function sowingOverForTheYear(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+): Date | null {
+  const route = sowingRouteFor(context, item);
+  if (route === null) return null;
+  const closedOn =
+    route === 'where_it_grows'
+      ? directSowingClosedOn(context, item)
+      : indoorSowingClosedOn(context, item);
+  const today = passDay(context);
+  if (closedOn === null || !lastDayHasPassed(closedOn, today)) return null;
+  if (parseIsoDate(item.planting.stage_entered_on).getTime() > closedOn.getTime()) return null;
+  const opensOn = nextSowingOpensOn(context, item, route);
+  const stillOpenThisYear = opensOn !== null && opensOn.getUTCFullYear() <= today.getUTCFullYear();
+  return stillOpenThisYear ? null : closedOn;
+}
+
 export function sowingShutOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const route = sowingRouteFor(context, item);
   if (route === 'where_it_grows') return directSowingShutOn(context, item);

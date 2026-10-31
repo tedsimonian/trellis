@@ -77,6 +77,7 @@ await test('the seed card for broccoli in Minneapolis names the last sowing of a
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   const seedCards = outcome.tasks.filter((task) => task.template_id === 'acquire.seed.sowing_open');

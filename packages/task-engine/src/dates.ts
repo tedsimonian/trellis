@@ -51,6 +51,22 @@ function frostAnchoredWindow(
   };
 }
 
+function lastDayOfTheSeason(
+  crop: CropRecord,
+  climate: ClimateCell,
+  place: GrowingPlace,
+  year: number,
+): Date {
+  const frost = dateOfFirstAutumnFrost(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+  const spent = lastDayWithSomethingToMature(crop, climate, place, year);
+  return spent !== null && spent.getTime() < frost.getTime() ? spent : frost;
+}
+
 export function seasonYearFor(
   crop: CropRecord,
   climate: ClimateCell,
@@ -59,24 +75,21 @@ export function seasonYearFor(
 ): number {
   const year = at.getUTCFullYear();
   if (!keepsAnOutdoorSeason(place)) return year;
-  const calendar = calendarOf(place);
-  const frost = dateOfFirstAutumnFrost(climate, calendar, year, crop.suitability.frost_tolerance);
-  if (lastDayHasPassed(frost, at)) return year + 1;
-  return nothingLeftToMature(crop, climate, place, year, at) ? year + 1 : year;
+  return lastDayHasPassed(lastDayOfTheSeason(crop, climate, place, year), at) ? year + 1 : year;
 }
 
-function nothingLeftToMature(
+function lastDayWithSomethingToMature(
   crop: CropRecord,
   climate: ClimateCell,
   place: GrowingPlace,
   year: number,
-  at: Date,
-): boolean {
+): Date | null {
   const last = lastMaturingSowing(crop, climate, calendarOf(place), year);
-  if (last === null || !lastDayHasPassed(last, at)) return false;
+  if (last === null) return null;
   const days = daysOfTheYearFor(crop, climate, place, year);
   const opens = Math.min(...days.opens.map((day) => day.getTime()));
-  return opens <= last.getTime() && days.closes.every((day) => lastDayHasPassed(day, at));
+  if (opens > last.getTime()) return null;
+  return new Date(Math.max(last.getTime(), ...days.closes.map((day) => day.getTime())));
 }
 
 function daysOfTheYearFor(
@@ -116,7 +129,9 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
 
 export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
   const { crop, planting } = item;
-  if (planting.source === 'seed') return seasonYearIn(context, crop);
+  if (planting.source === 'seed' && planting.status === 'planned') {
+    return seasonYearIn(context, crop);
+  }
   const at = passDay(context);
   const year = at.getUTCFullYear();
   if (!keepsAnOutdoorSeason(context.space)) return year;

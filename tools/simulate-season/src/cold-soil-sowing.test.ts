@@ -59,6 +59,7 @@ function heldReasonsOn(slug: string, today: ReturnType<typeof calendarDay>): rea
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return outcome.held.filter((held) => held.family === 'sow.direct').map((held) => held.reason);

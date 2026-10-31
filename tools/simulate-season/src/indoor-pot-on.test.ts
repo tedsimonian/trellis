@@ -83,6 +83,7 @@ function releasedOn(space: GardenSpace, offset: number): readonly Task[] {
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   }).tasks;
 }

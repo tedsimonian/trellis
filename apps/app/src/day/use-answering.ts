@@ -30,6 +30,7 @@ export interface Answering {
   readonly finish: () => void;
   readonly sayFinished: () => void;
   readonly sayMoreToCome: () => void;
+  readonly acknowledge: () => void;
   readonly defer: () => void;
   readonly answerWhen: (answer: CompletionDay) => void;
   readonly pickADay: () => void;
@@ -221,6 +222,9 @@ export function useAnswering(
       answerAboutThePlant(true);
     },
     sayMoreToCome: () => {
+      answerAboutThePlant(false);
+    },
+    acknowledge: () => {
       answerAboutThePlant(false);
     },
     defer: () => {

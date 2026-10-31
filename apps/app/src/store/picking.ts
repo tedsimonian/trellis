@@ -6,6 +6,7 @@ import {
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
   plantingIdsWateredBy,
+  TOO_LATE_TEMPLATE_ID,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
@@ -32,7 +33,9 @@ function saysWhat(
     if (answer === 'done') return 'in_hand';
     return answer === 'declined' ? 'empty_handed' : null;
   }
-  if (family !== 'end_of_life' || answer !== 'done') return null;
+  if (family !== 'end_of_life' || templateId === TOO_LATE_TEMPLATE_ID || answer !== 'done') {
+    return null;
+  }
   return lastOfIt ? 'finished' : 'more_to_come';
 }
 

@@ -100,7 +100,7 @@ export function withFallbackPlants(
   return [...seedNeeds(context, stillSown), ...kept, ...fallbacks];
 }
 
-function plantsStillInTime(
+export function plantsStillInTime(
   context: GenerationContext,
   item: ResolvedPlanting,
   cropsThisYear: CropsThisYear,
