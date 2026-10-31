@@ -293,6 +293,7 @@ export const plantingSchema = z.strictObject({
   empty_handed_pickings: z.number().int().nonnegative().default(0),
   still_picking_said_on: calendarDaySchema.optional(),
   ended_said_on: calendarDaySchema.optional(),
+  stopped_for_the_year: z.literal(true).optional(),
   ended_on: calendarDaySchema.optional(),
   last_clear_night: calendarDaySchema.optional(),
   planting_year_index: positiveIntSchema.default(positiveInt(1)),

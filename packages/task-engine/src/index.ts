@@ -20,6 +20,7 @@ export * from './phone-answer.js';
 export * from './plant-count.js';
 export * from './planting-out.js';
 export * from './templates.js';
+export * from './too-late-notice.js';
 export * from './verbs.js';
 export * from './watering.js';
 export * from './withdrawal.js';

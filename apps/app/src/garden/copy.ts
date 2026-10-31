@@ -235,8 +235,14 @@ export function stageWords(stage: StageKey): string | null {
   return STAGE_WORDS[stage] ?? null;
 }
 
-export function plantEndedSentence(status: PlantingStatus, on: string | null): string {
+export function plantEndedSentence(
+  status: PlantingStatus,
+  on: string | null,
+  stoppedForTheYear: boolean,
+): string {
   const when = on === null ? '' : ` on ${dayAndShortMonth(on)}`;
+  if (stoppedForTheYear)
+    return `Stopped for this year${when}. I've stopped giving you tasks for it.`;
   if (status === 'failed') return `It didn't make it${when}. I've stopped giving you tasks for it.`;
   if (status === 'removed')
     return `You pulled it out${when}. I've stopped giving you tasks for it.`;

@@ -6,6 +6,7 @@ import {
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
   plantingIdsWateredBy,
+  TOO_LATE_TEMPLATE_ID,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
@@ -74,6 +75,7 @@ function sayingsOf(
   candidate: TaskCandidate,
   record: ReturnType<typeof standingAnswers>[number],
 ): PickingSays | null {
+  if (candidate.template_id === TOO_LATE_TEMPLATE_ID) return null;
   const lastOfIt = record.answer === 'done' && record.lastOfIt === true;
   return saysWhat(candidate.template_id, record.answer, lastOfIt);
 }

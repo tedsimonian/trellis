@@ -53,6 +53,7 @@ export interface PlantDetail {
   readonly count: number;
   readonly status: PlantingStatus;
   readonly endedOn: CalendarDay | null;
+  readonly stoppedForTheYear: boolean;
   readonly actions: readonly PlantAction[];
   readonly stages: readonly StageChoice[];
   readonly comingUp: readonly ComingUp[];
@@ -151,6 +152,7 @@ export function plantDetail(
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
+    stoppedForTheYear: planting.stopped_for_the_year === true,
     actions: plantActionsFor(planting.status, stages.length),
     stages,
     comingUp: context.comingUp,

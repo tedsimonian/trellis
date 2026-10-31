@@ -146,6 +146,7 @@ export type GardenEdit =
       readonly status: PlantingStatus;
       readonly on: CalendarDay;
       readonly said: boolean;
+      readonly stoppedForTheYear: boolean;
       readonly frostNight: CalendarDay | null;
       readonly lastClearNight: CalendarDay | null;
     }
@@ -653,6 +654,7 @@ function endedOwed(
     status: planting.status,
     on: planting.ended_said_on ?? planting.stage_entered_on,
     said: planting.ended_said_on !== undefined,
+    stoppedForTheYear: planting.stopped_for_the_year === true,
     frostNight: orNull(planting.ended_on),
     lastClearNight: orNull(planting.last_clear_night),
   };

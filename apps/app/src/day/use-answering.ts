@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answers';
+import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
@@ -31,6 +32,7 @@ export interface Answering {
   readonly everyDay: () => void;
   readonly sayFinished: () => void;
   readonly sayMoreToCome: () => void;
+  readonly endThePlanting: () => void;
   readonly defer: () => void;
   readonly answerWhen: (answer: CompletionDay) => void;
   readonly pickADay: () => void;
@@ -87,7 +89,10 @@ export function useAnswering(
   const season = useSeasonStore();
   const plan = useSeason();
   const say = useSnackbar();
-  const record = (drafts: readonly [AnswerDraft, ...AnswerDraft[]]): void => {
+  const record = (
+    drafts: readonly [AnswerDraft, ...AnswerDraft[]],
+    afterWrite?: () => void,
+  ): void => {
     const [first] = drafts;
     const held = store.hold(drafts);
     const done = drafts.filter((draft) => draft.answer === 'done').map((draft) => draft.taskId);
@@ -96,6 +101,7 @@ export function useAnswering(
         store.keepCards(cardsOf(plan, done));
         season.keepBefore(done, today);
         held.write();
+        afterWrite?.();
       },
       undo: held.undo,
     });
@@ -150,21 +156,38 @@ export function useAnswering(
     report(effectiveOn === today ? null : effectiveOn);
   };
 
-  const answerAboutThePlant = (finished: boolean): void => {
+  const answerAboutThePlant = (finished: boolean, afterWrite?: () => void): void => {
     if (task === null) return;
-    record([
-      {
-        answer: 'done',
-        taskId: task.id,
-        effectiveOn: today,
-        answeredOn: today,
-        source: 'just-now',
-        ...(finished ? { lastOfIt: true } : {}),
-      },
-      ...confirmed(),
-    ]);
+    record(
+      [
+        {
+          answer: 'done',
+          taskId: task.id,
+          effectiveOn: today,
+          answeredOn: today,
+          source: 'just-now',
+          ...(finished ? { lastOfIt: true } : {}),
+        },
+        ...confirmed(),
+      ],
+      afterWrite,
+    );
     settle();
     report(null);
+  };
+
+  const endThePlanting = (): void => {
+    const plantingId = task?.planting_id ?? null;
+    if (task === null || plantingId === null) return;
+    const ending: Ending = {
+      spaceId: task.garden_space_id,
+      plantingId,
+      ending: 'too-late',
+      on: today,
+    };
+    answerAboutThePlant(false, () => {
+      season.end(ending, today);
+    });
   };
 
   const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
@@ -248,6 +271,7 @@ export function useAnswering(
     sayMoreToCome: () => {
       answerAboutThePlant(false);
     },
+    endThePlanting,
     defer: () => {
       if (task === null) return;
       record([{ answer: 'not-today', taskId: task.id, answeredOn: today }]);

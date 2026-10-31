@@ -64,6 +64,7 @@ async function questionsOn(day: string): Promise<readonly string[]> {
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return outcome.tasks
