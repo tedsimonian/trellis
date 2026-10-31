@@ -130,6 +130,8 @@ export const HOURS_PER_DAY = 24;
 
 export const SOWING_LOOKAHEAD_DAYS = 14;
 
+export const ACQUISITION_LEAD_DAYS = 2 * SOWING_LOOKAHEAD_DAYS;
+
 /** The database repeats this in `trellis_approaching_window()`, so moving it also takes a migration; `pnpm generate:check` fails until there is one. */
 export const APPROACHING_WINDOW_HOURS = 24;
 
@@ -153,7 +155,7 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
   'sow.indoor': { minHours: 10 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   'sow.succession': { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
-  acquire: { minHours: 3 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
+  acquire: { minHours: 3 * HOURS_PER_DAY, maxHours: (ACQUISITION_LEAD_DAYS + 1) * HOURS_PER_DAY },
   thin: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   pot_on: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
   support: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },

@@ -3953,7 +3953,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4064,7 +4068,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4149,7 +4157,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4287,7 +4299,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4372,7 +4388,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4483,7 +4503,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4595,7 +4619,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4680,7 +4708,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4765,7 +4797,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4877,7 +4913,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -4988,7 +5028,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5099,7 +5143,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5211,7 +5259,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5322,7 +5374,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5407,7 +5463,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5519,7 +5579,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5604,7 +5668,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5689,7 +5757,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5801,7 +5873,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -5938,7 +6014,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6023,7 +6103,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6161,7 +6245,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6246,7 +6334,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6331,7 +6423,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6443,7 +6539,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6528,7 +6628,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6613,7 +6717,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6751,7 +6859,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6862,7 +6974,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -6973,7 +7089,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7085,7 +7205,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7170,7 +7294,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7255,7 +7383,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7367,7 +7499,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7452,7 +7588,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7563,7 +7703,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7675,7 +7819,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7812,7 +7960,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -7897,7 +8049,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8009,7 +8165,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8094,7 +8254,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8179,7 +8343,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8291,7 +8459,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8402,7 +8574,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
@@ -8487,7 +8663,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {

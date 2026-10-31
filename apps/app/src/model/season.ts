@@ -11,6 +11,7 @@ import {
   type GreenhouseHeating,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
+  type HeldNote,
   type Location,
   type GrowLight,
   type Planting,
@@ -546,8 +547,19 @@ function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
   const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
   return {
     ...day,
+    held: day.held.map(liftedHeld),
     released: stillInTheCatalogue(day.released, dropped),
     withdrawn: stillInTheCatalogue(withdrawn, dropped),
+  };
+}
+
+function liftedHeld(note: HeldNote): HeldNote {
+  const reason = note.reason as HeldNote['reason'] & { readonly last_sowing_on?: CalendarDay };
+  if (reason.kind !== 'sowing_opens' || reason.last_sowing_on === undefined) return note;
+  const { last_sowing_on, ...rest } = reason;
+  return {
+    ...note,
+    reason: { ...rest, indoors: null, outdoors: { opens_on: reason.opens_on, last_sowing_on } },
   };
 }
 

@@ -3,6 +3,7 @@ import {
   type HeldNote,
   type RainCoversWateringReason,
   type RainFellReason,
+  type SowingOpensReason,
   type Task,
   type TaskCandidate,
   taskWindowState,
@@ -10,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { familyOf, type SeededDay } from '@trellis/task-engine';
 
-import { HELD_SENTENCE } from '../held/spoken';
+import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayAndMonth, dayBounds } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
@@ -193,8 +194,39 @@ function closedSowingLine(season: Season, note: HeldNote): string[] {
   return name === null ? [] : [`${name}: ${HELD_SENTENCE.sowing_shut(note.reason)}`];
 }
 
-function closedSowingsFor(season: Season, held: readonly HeldNote[]): string | null {
-  const lines = held.flatMap((note) => closedSowingLine(season, note));
+function nextYearSowingLine(
+  season: Season,
+  date: CalendarDay,
+  reason: SowingOpensReason,
+  plantingId: string,
+): [string, string][] {
+  const name = cropNameOf(season, plantingId);
+  if (name === null || !isNextYear(reason.opens_on, date)) return [];
+  return [[name, `${name}: ${HELD_SENTENCE.sowing_opens(reason, date)}`]];
+}
+
+function nextYearSowingLines(
+  season: Season,
+  date: CalendarDay,
+  held: readonly HeldNote[],
+): string[] {
+  const pairs = held.flatMap((note) =>
+    note.reason.kind === 'sowing_opens'
+      ? nextYearSowingLine(season, date, note.reason, note.planting_id)
+      : [],
+  );
+  return [...new Map(pairs.reverse()).values()].reverse();
+}
+
+function closedSowingsFor(
+  season: Season,
+  date: CalendarDay,
+  held: readonly HeldNote[],
+): string | null {
+  const lines = [
+    ...held.flatMap((note) => closedSowingLine(season, note)),
+    ...nextYearSowingLines(season, date, held),
+  ];
   return lines.length === 0 ? null : lines.join(' ');
 }
 
@@ -237,6 +269,6 @@ export function buildDay(
     ordered,
     next,
     restReason: restReasonFor(season, date, day.held, next),
-    closedSowings: closedSowingsFor(season, day.held),
+    closedSowings: closedSowingsFor(season, date, day.held),
   };
 }

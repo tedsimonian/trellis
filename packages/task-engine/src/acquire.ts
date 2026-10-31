@@ -1,6 +1,6 @@
 import {
+  ACQUISITION_LEAD_DAYS,
   SOWING_LOOKAHEAD_DAYS,
-  WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   calendarOf,
   keepsAnOutdoorSeason,
@@ -35,13 +35,13 @@ import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 
-const HOURS_PER_DAY = 24;
-
-const ACQUISITION_WINDOW_DAYS = WINDOW_BOUNDS_BY_FAMILY.acquire.maxHours / HOURS_PER_DAY;
-
 export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
-export const ACQUISITION_LEAD_DAYS = IN_HAND_LEAD_DAYS + ACQUISITION_WINDOW_DAYS;
+const SOWING_DAY_LEAD_DAYS = 0;
+
+function inHandLeadDays(supply: SupplyNeed['supply']): number {
+  return supply === 'seed' ? SOWING_DAY_LEAD_DAYS : IN_HAND_LEAD_DAYS;
+}
 
 export type SupplyNeed =
   | {
@@ -445,7 +445,7 @@ export interface AcquisitionDates {
 
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   const opens = addDays(need.neededOn, -ACQUISITION_LEAD_DAYS);
-  const beforeTheJobAppears = addDays(need.neededOn, -IN_HAND_LEAD_DAYS);
+  const beforeTheJobAppears = addDays(need.neededOn, -inHandLeadDays(need.supply));
   if (at.getTime() <= beforeTheJobAppears.getTime()) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
   }

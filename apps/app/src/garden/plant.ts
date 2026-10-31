@@ -155,7 +155,7 @@ export function plantDetail(
     stages,
     comingUp: context.comingUp,
     tasks: tasksOn(tasks, plantingId, garden),
-    waiting: waitingToSow(space, garden.crops, context.held, plantingId),
+    waiting: waitingToSow(space, garden.crops, context.held, plantingId, context.shown),
     timeline: timelineOf(planting, crop, context),
   };
 }

@@ -17,6 +17,8 @@ export type SowingOutlook =
       readonly kind: 'available';
       readonly opens: Date | null;
       readonly closes: Date | null;
+      readonly indoors: SowingSpan | null;
+      readonly outdoors: SowingSpan | null;
     }
   | { readonly kind: 'silenced' }
   | {
@@ -25,6 +27,11 @@ export type SowingOutlook =
     }
   | { readonly kind: 'needs_outdoors' }
   | { readonly kind: 'never_reaches_the_ground' };
+
+export interface SowingSpan {
+  readonly opens: Date;
+  readonly closes: Date;
+}
 
 /** Empty means no container has been answered yet, which decisions/0016 reads as a space that can hold one. */
 export type SowingContainers = readonly { readonly kind: ContainerKind }[];
@@ -120,6 +127,12 @@ function lastDayTaken(ways: readonly SowingWay[]): Date | null {
   return last === null ? null : last.closes;
 }
 
+function spanOf(ways: readonly SowingWay[]): SowingSpan | null {
+  const opens = earliestOpening(ways);
+  const closes = lastDayTaken(ways);
+  return opens === null || closes === null ? null : { opens, closes };
+}
+
 function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOutlook {
   const real = ahead.filter((way) => way.blocked === null);
   const opens = earliestOpening(real);
@@ -128,6 +141,8 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOut
     kind: 'available',
     opens: opens.getTime() > at.getTime() ? opens : null,
     closes: lastDayTaken(real),
+    indoors: spanOf(real.filter((way) => way.underCover)),
+    outdoors: spanOf(real.filter((way) => !way.underCover)),
   };
 }
 
@@ -139,7 +154,8 @@ export function sowingOutlookFor(
   containers: SowingContainers = [],
 ): SowingOutlook {
   const stated = sowingWaysFor(crop, climate, at, place, containers);
-  if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
+  if (stated.length === 0)
+    return { kind: 'available', opens: null, closes: null, indoors: null, outdoors: null };
 
   const here = stated.filter((way) => way.blocked !== 'no_final_position_here');
   if (here.length === 0) return { kind: 'needs_outdoors' };

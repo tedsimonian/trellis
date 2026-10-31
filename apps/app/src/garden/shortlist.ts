@@ -1,7 +1,19 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { alongTheCurve } from '@trellis/domain';
-import type { CropCategory, Curve, GrowingPlace, SpacePurpose } from '@trellis/domain';
-import { seasonYearFor, sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
+import type {
+  CalendarDay,
+  CropCategory,
+  Curve,
+  GrowingPlace,
+  SowingRange,
+  SpacePurpose,
+} from '@trellis/domain';
+import {
+  seasonYearFor,
+  sowingOutlookFor,
+  type SowingOutlook,
+  type SowingSpan,
+} from '@trellis/task-engine';
 
 import { windowDateOf } from '../model/calendar';
 import {
@@ -166,8 +178,24 @@ function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
 function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
   const outlook = outlookFor(crop, facts);
   if (outlook.kind !== 'available') return null;
+  return windowLineOf(outlook, windowDateOf(facts.today));
+}
+
+function windowLineOf(
+  outlook: Extract<SowingOutlook, { readonly kind: 'available' }>,
+  today: CalendarDay,
+): string | null {
   if (outlook.opens === null || outlook.closes === null) return null;
-  return sowingWindowLine(windowDateOf(outlook.opens), windowDateOf(outlook.closes));
+  return sowingWindowLine(
+    { indoors: rangeOf(outlook.indoors), outdoors: rangeOf(outlook.outdoors) },
+    today,
+  );
+}
+
+function rangeOf(span: SowingSpan | null): SowingRange | null {
+  return span === null
+    ? null
+    : { opens_on: windowDateOf(span.opens), last_sowing_on: windowDateOf(span.closes) };
 }
 
 function orderFor(purpose: SpacePurpose): (a: CatalogueRow, b: CatalogueRow) => number {
