@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
+  defaultUnitPreferences,
   type ForecastDay,
   forecastDaySchema,
   forecastSchema,
@@ -17,7 +18,7 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { plantingIdsWateredBy, replaySeason } from '@trellis/task-engine';
+import { plantingIdsWateredBy, replaySeason, synthesise } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-05-15');
@@ -94,7 +95,7 @@ await test('two crops on the same hardening day share one card for the space', (
   assert.equal(first.slot_values['hardening_names'], 'basil and eggplant');
 });
 
-await test('a shared hardening card too long to name in its headline names its crops in the body', () => {
+await test('a shared hardening card too long to name in its headline names its crops in the instructions', () => {
   const cards = released(
     [
       plantingIn('basil', 'back-raised-bed', 'basil', MIDWAY),
@@ -106,7 +107,15 @@ await test('a shared hardening card too long to name in its headline names its c
   const [first] = cards;
   assert.ok(first);
   assert.equal(first.slot_values['hardening_names'], 'plants');
-  assert.equal(first.slot_values['hardening_crops'], 'Basil, eggplant and bell pepper. ');
+  const task = synthesise(
+    first,
+    new Date(`${first.on}T08:00:00Z`),
+    defaultUnitPreferences('US'),
+    'month_first',
+  );
+  assert.match(task.headline, /the plants/);
+  assert.equal(task.instructions.split('\n')[0], 'These plants: basil, eggplant and bell pepper.');
+  assert.doesNotMatch(task.card_body, /These plants/);
 });
 
 await test('crops on different hardening days keep their own cards', () => {

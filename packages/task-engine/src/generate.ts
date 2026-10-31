@@ -1206,7 +1206,7 @@ function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   }
   return {
     hardening_names: 'plants',
-    hardening_crops: `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}. `,
+    hardening_crops: `These plants: ${phrase}.`,
   };
 }
 

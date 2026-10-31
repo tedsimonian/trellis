@@ -598,8 +598,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Start hardening off the {hardening_names}',
     card_body:
-      '{hardening_crops}1 hour outside today, in shade, out of the wind, then bring them in. A little longer each day for {hardening_days} {hardening_days:day|days}.',
+      'Put them outside for 1 hour today, in shade and out of the wind, then bring them in. Leave them out a little longer each day for {hardening_days} {hardening_days:day|days}.',
     instructions: [
+      '{hardening_crops}',
       '{connective_weather_clause}',
       'Put the plants outside for 1 hour today, in shade and out of the wind. Then bring them in.',
       'Leave them out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
@@ -634,8 +635,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{hardening_crops}{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade, out of the wind, then bring them in. They go in the ground around {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, still in shade and out of the wind, then bring them in. They go in the ground around {planting_out_date}.',
     instructions: [
+      '{hardening_crops}',
       '{connective_weather_clause}',
       'Put the plants outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot. Then bring them in.',
       'Full sun comes later. Right now the leaves would burn.',
@@ -668,8 +670,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{hardening_crops}{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today, then bring them in for the night. They go in the ground around {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today, then bring them in for the night. They go in the ground around {planting_out_date}.',
     instructions: [
+      '{hardening_crops}',
       '{connective_weather_clause}',
       'Put the plants outside in full sun today for {outdoor_hours} {outdoor_hours:hour|hours}.',
       'Bring them in for the night. Nights outside come at the end.',
@@ -696,8 +699,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Leave the {hardening_names} out overnight',
     card_body:
-      '{hardening_crops}Leave them outside tonight. This is the last step. They go in the ground around {planting_out_date}.',
+      'Leave them outside tonight. This is the last step. They go in the ground around {planting_out_date}.',
     instructions: [
+      '{hardening_crops}',
       '{connective_weather_clause}',
       'Leave the plants outside tonight.',
       "This is the last step. A plant that's stood out overnight is ready for the ground.",
