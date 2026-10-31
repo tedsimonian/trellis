@@ -125,9 +125,15 @@ function sidesOf(plan: ContainerPlan, units: UnitPreferences): BedSides | null {
   };
 }
 
-function planterFigures(plan: ContainerPlan): Readonly<Record<string, number>> {
+function planterFigures(
+  plan: ContainerPlan,
+  depth: Depth | null,
+): Readonly<Record<string, number>> {
   if (isPlot(plan.kind) || plan.planterSize === null) return {};
-  return planterSides(plan.planterSize, plan.type);
+  const sides = planterSides(plan.planterSize, plan.type);
+  return depth === null
+    ? sides
+    : { ...sides, volume_l: bedVolumeLitres(sides.length_cm, sides.width_cm, depth.cm) };
 }
 
 function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
@@ -346,7 +352,7 @@ function containerFrom(
     label: containerName(plan, derived),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
-    ...planterFigures(plan),
+    ...planterFigures(plan, depth),
     quantity: positiveInt(plan.count),
   };
 }

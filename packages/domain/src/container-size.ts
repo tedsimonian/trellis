@@ -220,7 +220,7 @@ export function figuresFrom(container: Container): ContainerFigures {
   const depthCm = statedFigure(container, 'depth');
   const lengthCm = statedFigure(container, 'length');
   const widthCm = statedFigure(container, 'width');
-  const volumeL = isPlot(container.kind) ? volumeOf(lengthCm, widthCm, depthCm) : null;
+  const volumeL = volumeOf(lengthCm, widthCm, depthCm);
   return { depthCm, lengthCm, widthCm, volumeL };
 }
 

@@ -467,7 +467,7 @@ export function containerSizeAfter(
 ): ContainerSize {
   const held = sizeOfContainer(container);
   if (question === 'planterSize') return planterSizeAfter(container, held, bandId as PlanterSize);
-  if (question === 'depth') return depthAfter(container, held, bandId, units);
+  if (question === 'depth') return depthAfter(held, bandId, units);
   const band = bandById(lengthBands(units.length), bandId);
   const cm = figureOf(band);
   return withVolume(
@@ -483,18 +483,19 @@ function planterSizeAfter(
   size: PlanterSize,
 ): ContainerSize {
   const { length_cm, width_cm } = planterSides(size, container.type);
-  return { ...held, lengthCm: length_cm, lengthBand: null, widthCm: width_cm, widthBand: null };
+  return withVolume({
+    ...held,
+    lengthCm: length_cm,
+    lengthBand: null,
+    widthCm: width_cm,
+    widthBand: null,
+  });
 }
 
-function depthAfter(
-  container: Container,
-  held: ContainerSize,
-  bandId: string,
-  units: UnitPreferences,
-): ContainerSize {
+function depthAfter(held: ContainerSize, bandId: string, units: UnitPreferences): ContainerSize {
   const band = bandById(depthBands(units.length), bandId);
   const deeper = { ...held, depthCm: figureOf(band), depthBand: band.id };
-  return isPlot(container.kind) ? withVolume(deeper) : deeper;
+  return withVolume(deeper);
 }
 
 function withVolume(size: ContainerSize): ContainerSize {

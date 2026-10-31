@@ -217,6 +217,12 @@ function StandsView({ plant }: { readonly plant: PlantDetail }): React.JSX.Eleme
   );
 }
 
+function ShallowView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (plant.tooShallow === null) return null;
+  return <Text style={styles.sentence}>{plant.tooShallow}</Text>;
+}
+
 function EndedView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return <Text style={styles.sentence}>{plantEndedSentence(plant.status, plant.endedOn)}</Text>;
@@ -278,6 +284,7 @@ function PlantBody({
       <TimelineView plant={plant} />
       {ended ? <EndedView plant={plant} /> : <StandingView at={at} plant={plant} units={units} />}
       <PlantsView onAddMore={ended ? null : onAddMore} plant={plant} />
+      <ShallowView plant={plant} />
       <ContainerView onOpenContainer={onOpenContainer} plant={plant} />
     </View>
   );

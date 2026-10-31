@@ -126,7 +126,7 @@ export function containerFrom(
     ...filledAnswered(containerKind, answers.alreadyFilled),
     ...depth,
     ...sidesOf(containerKind, answers, depthCm, units),
-    ...planterOf(containerKind, answers.containerType, answers.planterSize),
+    ...planterOf(containerKind, answers.containerType, answers.planterSize, depthCm),
   });
 }
 
@@ -134,8 +134,13 @@ function planterOf(
   kind: ContainerKind,
   type: ContainerType | null,
   size: PlanterSize | null,
+  depthCm: number | null,
 ): Readonly<Record<string, number>> {
-  return isPlot(kind) || size === null ? {} : planterSides(size, type);
+  if (isPlot(kind) || size === null) return {};
+  const sides = planterSides(size, type);
+  return depthCm === null
+    ? sides
+    : { ...sides, volume_l: bedVolumeLitres(sides.length_cm, sides.width_cm, depthCm) };
 }
 
 function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {

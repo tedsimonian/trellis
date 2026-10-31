@@ -10,12 +10,12 @@ import {
   type Container,
   type Planting,
 } from '@trellis/domain';
-import { plantsPerContainerFor } from '@trellis/task-engine';
+import { plantCountFor, plantsPerContainerFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import type { ContainerPlan } from '../model/answers';
-import { withContainerSize } from '../model/season';
+import { withContainerQuantity, withContainerSize } from '../model/season';
 import { containerAsk, containerSizeAfter } from './containers';
 import { plansFor, plantRowsOf } from './recommend';
 import { plantCountIn } from './space';
@@ -94,7 +94,7 @@ void test('the setup count, the stored count and the engine count agree', () => 
   );
 });
 
-void test('changing the size of a stored planter changes what it holds, and never its volume', () => {
+void test('changing the size of a stored planter changes what it holds and its volume', () => {
   const stored: Container = containerSchema.parse({
     id: 'c1',
     kind: 'container',
@@ -110,11 +110,12 @@ void test('changing the size of a stored planter changes what it holds, and neve
   const size = containerSizeAfter(stored, 'planterSize', 'large', units);
   assert.equal(size.lengthCm, planterSides('large', 'pot').length_cm);
   assert.equal(size.widthCm, planterSides('large', 'pot').width_cm);
-  assert.equal(size.volumeL, null);
+  const { length_cm: side } = planterSides('large', 'pot');
+  assert.equal(size.volumeL, (side * side * 25) / 1000);
   const bigger = containerSchema.parse({ ...stored, ...planterSides('large', 'pot') });
   assert.equal(planterSizeOf(bigger), 'large');
   const deeper = containerSizeAfter(bigger, 'depth', '12in-24in', units);
-  assert.equal(deeper.volumeL, null);
+  assert.equal(deeper.volumeL, (side * side * (deeper.depthCm ?? 0)) / 1000);
   const crop = CROP_CATALOGUE['lettuce'];
   assert.ok(plantsPerContainerFor({ container: bigger, crop, sharing: 1 }) > 1);
   assert.equal(plantsPerContainerFor({ container: stored, crop, sharing: 1 }), 1);
@@ -209,4 +210,48 @@ void test('a size edit that leaves the room alone keeps a count the gardener set
   const [space] = withContainerSize(wire, 's1', 'c1', size).spaces;
   assert.equal(space?.containers[0]?.depth_cm === pot.depth_cm, false);
   assert.equal(space?.plantings[0]?.quantity, 3);
+});
+
+void test('raising a planter count recounts the plants not yet sown in it', () => {
+  const pot = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 25,
+    ...planterSides('large', 'pot'),
+    quantity: 1,
+  });
+  const planting = {
+    id: 'p1',
+    container_id: 'c1',
+    crop_slug: 'radish',
+    quantity: 1,
+    status: 'planned',
+  } as unknown as Planting;
+  const wire = {
+    spaces: [{ id: 's1', containers: [pot], plantings: [planting] }],
+    crops: { radish: CROP_CATALOGUE['radish'] },
+  } as unknown as WireSeededSeason;
+  const [space] = withContainerQuantity(wire, 's1', 'c1', 3 as never).spaces;
+  const room = plantCountFor({
+    container: containerSchema.parse({ ...pot, quantity: 3 }),
+    crop: CROP_CATALOGUE['radish'],
+    sharing: 1,
+  });
+  assert.equal(space?.plantings[0]?.quantity, room);
+});
+
+void test('a sized planter holds a volume so an unfilled one needs potting mix', () => {
+  const pot = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 25,
+    quantity: 1,
+  });
+  const size = containerSizeAfter(pot, 'planterSize', 'large', units);
+  const { length_cm, width_cm } = planterSides('large', 'pot');
+  assert.equal(size.volumeL, (length_cm * width_cm * 25) / 1000);
 });
