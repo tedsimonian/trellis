@@ -16,6 +16,7 @@ import {
   parseIsoDate,
   type Planting,
   readForecast,
+  type Task,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -32,7 +33,12 @@ const recording = forecastSchema.parse(
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
 
-async function questionsOn(space: GardenSpace, date: CalendarDay, edits: Partial<Planting> = {}) {
+async function questionsOn(
+  space: GardenSpace,
+  date: CalendarDay,
+  edits: Partial<Planting> = {},
+  answeredCards: readonly Task[] = [],
+) {
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
@@ -46,8 +52,8 @@ async function questionsOn(space: GardenSpace, date: CalendarDay, edits: Partial
     forecast: { ...reading, days: reading.days.narrowedTo(date, last) },
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
-    openTasks: [],
-    answered: new Set(),
+    openTasks: answeredCards,
+    answered: new Set(answeredCards.map((card) => card.id)),
     unanswered: [],
     releasedThisWeek: 0,
   });
@@ -168,4 +174,18 @@ await test('an answer given before the top of the range does not stop the questi
 await test('a heat run that runs past the forecast is not asked about yet', async () => {
   const asked = await questionsOn(await bedOf('lettuce', '2027-07-15'), calendarDay('2027-07-22'));
   assert.deepEqual(asked, []);
+});
+
+await test('an answered long-range card does not hold back the question after a heat run', async () => {
+  const space = await bedOf('lettuce', '2027-05-07');
+  const answeredOn = calendarDay('2027-06-18');
+  const [longRange] = await questionsOn(space, answeredOn);
+  assert.ok(longRange);
+  assert.equal(longRange.template_id, 'end_of_life.is_it_finished.long_picking');
+  const card = synthesise(longRange, parseIsoDate(answeredOn), unitPreferencesFrom(space), 'month_first');
+  const [afterHeat] = await questionsOn(space, HOT_DAY, { still_picking_said_on: answeredOn }, [
+    card,
+  ]);
+  assert.ok(afterHeat);
+  assert.equal(afterHeat.template_id, 'end_of_life.is_it_finished.after_heat');
 });
