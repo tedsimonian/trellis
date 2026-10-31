@@ -103,3 +103,12 @@ await test('a gardener who said there is more to come is not asked again', async
   });
   assert.deepEqual(asked, []);
 });
+
+await test('an answer given before the top of the range does not stop the question there', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const [card] = await questionsOn(space, COOL_DAY, {
+    still_picking_said_on: calendarDay('2027-05-01'),
+  });
+  assert.ok(card);
+  assert.equal(card.template_id, 'end_of_life.is_it_finished.long_picking');
+});

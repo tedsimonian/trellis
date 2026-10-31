@@ -67,8 +67,9 @@ export function askIfFinished(
   if (carriesOverBetweenSeasons(crop)) return null;
   if (!standingAtItsPicking(crop, planting)) return null;
   const ranOut = pickingPeriodEndsOn(crop, planting);
-  const unasked = planting.still_picking_said_on === undefined;
-  const pastItsRange = ranOut <= on && unasked;
+  const said = planting.still_picking_said_on;
+  const unasked = said === undefined;
+  const pastItsRange = ranOut <= on && (unasked || said < ranOut);
   const stated = pickingPeriodIsStated(crop);
   const bolts = crop.heat?.response === 'bolt';
   const triggers: FinishedTriggers = {
