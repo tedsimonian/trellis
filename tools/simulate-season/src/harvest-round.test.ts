@@ -209,6 +209,26 @@ await test('a crop picked from a ticked card waits 3 days for the next one', asy
   assert.equal((await after(3)).length, 1);
 });
 
+await test('a crop ripe the day after a picked card waits for the next round with the rest', async () => {
+  const picked = (await dayOn(await bedWith(['cherry-tomato']), DAY)).tasks;
+  const space = await bedWith(['cherry-tomato', 'lettuce']);
+  const after = async (days: number) =>
+    harvests(
+      await dayOn(space, calendarDay(formatIsoDate(addDays(parseIsoDate(DAY), days))), {
+        cardsThisWeek: picked,
+      }),
+    );
+  assert.deepEqual(await after(1), []);
+  assert.deepEqual(await after(2), []);
+  const [card, ...rest] = await after(3);
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
+});
+
 await test('a harvest round counts as one job against the week', async () => {
   const space = await bedWith(['cherry-tomato', 'lettuce', 'kale']);
   const day = await dayOn(space, DAY, { releasedThisWeek: CAP - 1 });
