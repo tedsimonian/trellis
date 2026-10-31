@@ -358,7 +358,8 @@ CREATE TYPE heat_relief AS ENUM (
 CREATE TYPE heat_stress_response AS ENUM (
   'bolt',
   'flower_drop',
-  'poor_fruit_set'
+  'poor_fruit_set',
+  'poor_pod_set'
 );
 
 -- The relative-humidity band a crop wants under cover, as a band rather than a percentage. A

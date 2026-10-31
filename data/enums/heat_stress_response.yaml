@@ -27,3 +27,8 @@ values:
       fruit. Kept apart from `flower_drop` because nothing drops: a cucurbit
       opens male flower after male flower and the gardener counts flowers and
       waits for a courgette that is not coming.
+  - value: poor_pod_set
+    rationale: >-
+      Heat cuts the pods a legume sets: fewer fill and the ones that do are
+      poorer. Kept apart from `poor_fruit_set` because a pea carries one kind of
+      flower, so nothing shifts towards flowers that were never going to fruit.
