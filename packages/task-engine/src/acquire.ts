@@ -5,6 +5,7 @@ import {
   calendarOf,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
+  containerBaseName,
   containerInASentence,
   isPlot,
   mediaForContainer,
@@ -373,6 +374,12 @@ function fillVolume(container: Container): number | null {
   return container.volume_l * container.quantity;
 }
 
+function allOf(container: Container): string {
+  return container.quantity === 1
+    ? containerInASentence(container)
+    : `your ${String(container.quantity)} ${containerBaseName(container)}s`;
+}
+
 function mediumNeedFor(
   context: GenerationContext,
   container: Container,
@@ -395,7 +402,7 @@ function mediumNeedFor(
       citedField: start.field,
       litres,
       medium,
-      containerLabel: containerInASentence(container),
+      containerLabel: allOf(container),
     };
   }
   return need;

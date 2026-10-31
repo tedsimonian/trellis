@@ -89,3 +89,36 @@ await test('a sized planter gets a seed card for every plant it holds', () => {
   assert.ok(unsized.every((count) => count === 1));
   assert.ok(medium.every((count) => count > 1));
 });
+
+await test('the potting-mix card names every pot it fills, in a whole amount', () => {
+  const pots: Container = {
+    ...pot('medium'),
+    volume_l: 31.4,
+    growing_medium: undefined,
+    already_filled: false,
+    quantity: 2,
+  } as Container;
+  const planting: Planting = {
+    ...base,
+    id: 'radish-in-pots',
+    container_id: pots.id,
+    crop_slug: 'radish',
+  };
+  const result = simulateSeason({
+    spaces: [{ ...fixture, containers: [pots], plantings: [planting] }],
+    crops,
+    climate,
+    recording,
+    units: { length: 'imperial', temperature: 'fahrenheit' },
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: FIRST,
+    to: LAST,
+  });
+  const card = result.resolutions.find((entry) =>
+    entry.task.template_id.startsWith('acquire.growing_medium'),
+  );
+  assert.ok(card, 'no potting-mix card was made');
+  assert.match(card.task.card_body, /^About 17 gallons of .+ to fill your 2 pots\./);
+});
