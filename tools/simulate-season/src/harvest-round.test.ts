@@ -54,7 +54,12 @@ const DAY = calendarDay('2027-07-20');
 async function dayOn(
   space: GardenSpace,
   date: CalendarDay,
-  options: { openTasks?: readonly Task[]; releasedThisWeek?: number; heldSince?: HeldSince } = {},
+  options: {
+    openTasks?: readonly Task[];
+    cardsThisWeek?: readonly Task[];
+    releasedThisWeek?: number;
+    heldSince?: HeldSince;
+  } = {},
 ) {
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
@@ -73,6 +78,7 @@ async function dayOn(
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: options.releasedThisWeek ?? 0,
+    cardsThisWeek: options.cardsThisWeek ?? [],
     ...(options.heldSince === undefined ? {} : { heldSince: options.heldSince }),
   });
 }
@@ -187,6 +193,20 @@ await test('a crop already on an open harvest card is not asked again, one that 
     { openTasks: first.tasks },
   );
   assert.deepEqual(harvests(third), []);
+});
+
+await test('a crop picked from a ticked card waits 3 days for the next one', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce']);
+  const picked = (await dayOn(space, DAY)).tasks;
+  const after = async (days: number) =>
+    harvests(
+      await dayOn(space, calendarDay(formatIsoDate(addDays(parseIsoDate(DAY), days))), {
+        cardsThisWeek: picked,
+      }),
+    );
+  assert.deepEqual(await after(1), []);
+  assert.deepEqual(await after(2), []);
+  assert.equal((await after(3)).length, 1);
 });
 
 await test('a harvest round counts as one job against the week', async () => {

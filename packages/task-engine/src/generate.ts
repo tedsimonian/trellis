@@ -2769,8 +2769,21 @@ function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlant
   return formatIsoDate(addDays(parseIsoDate(standing.enteredOn), shortest)) <= later;
 }
 
+function onARecentHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
+  return (context.cardsThisWeek ?? []).some(
+    (task) =>
+      familyOf(task.template_id) === 'harvest' &&
+      formatIsoDate(task.window_start) > since &&
+      plantingIdsWateredBy(task).includes(item.planting.id),
+  );
+}
+
 function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const open = items.filter((item) => !onAnOpenHarvestCard(builder.context, item));
+  const open = items.filter(
+    (item) =>
+      !onAnOpenHarvestCard(builder.context, item) && !onARecentHarvestCard(builder.context, item),
+  );
   const ready = open.filter(
     ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
   );

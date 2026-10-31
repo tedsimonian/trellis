@@ -96,6 +96,13 @@ function openIn(
   );
 }
 
+function cardsInTheWeekBefore(tasks: readonly Task[], spaceId: string, at: Date): readonly Task[] {
+  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
+  return tasks.filter(
+    (task) => task.garden_space_id === spaceId && task.created_at.getTime() > from,
+  );
+}
+
 function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
   return releasedAgainstTheWeek(tasks.filter((task) => task.created_at.getTime() > from));
@@ -264,6 +271,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       answered: replay.answered,
       unanswered: [],
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+      cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
       heldSince: replay.held,
     });
     const events = heldEventsOf(outcome.judged);
@@ -316,6 +324,7 @@ export interface DayInput {
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedThisWeek: number;
+  readonly cardsThisWeek?: readonly Task[];
   readonly heldSince?: HeldSince;
   readonly draw?: DrawTask;
 }
