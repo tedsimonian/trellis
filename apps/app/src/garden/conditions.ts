@@ -100,6 +100,8 @@ interface Asked extends ConditionInput {
 
 type Answer = Struggle | 'met' | 'not_said';
 
+type LightAsked = Pick<ConditionInput, 'crop' | 'facts'>;
+
 const CAN_BE_OVERRULED: Readonly<Record<StruggleKind, boolean>> = {
   runs_past_your_season: true,
   too_late_this_year: true,
@@ -289,7 +291,7 @@ function growingMediumMet(asked: Asked): Answer {
 }
 
 // Why a gardener who does not know their sun is never narrowed on it: decisions/0028
-function sunlightMet(asked: Asked): Answer {
+function sunlightMet(asked: LightAsked): Answer {
   if (asked.facts.exposure === 'indoor') return indoorLightMet(asked);
   const counted = asked.facts.sunHours;
   if (counted === undefined) return 'not_said';
@@ -299,7 +301,7 @@ function sunlightMet(asked: Asked): Answer {
 }
 
 // Which crops a window alone can light: decisions/0041
-function indoorLightMet(asked: Asked): Answer {
+function indoorLightMet(asked: LightAsked): Answer {
   const { light } = asked.facts;
   if (light === undefined) return 'not_said';
   if (
@@ -309,6 +311,11 @@ function indoorLightMet(asked: Asked): Answer {
     return 'met';
   }
   return { kind: 'needs_a_grow_light', reason: needsAGrowLightLine() };
+}
+
+export function lightStruggleFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
+  const answer = sunlightMet({ crop, facts });
+  return answer === 'met' || answer === 'not_said' ? null : answer;
 }
 
 function sowingWindowMet(asked: Asked): Answer {

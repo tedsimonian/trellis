@@ -509,6 +509,14 @@ export function notEnoughSunLine(needs: number, has: number): string {
   return `Not enough sun. It needs ${String(needs)} hours a day, and this spot gets about ${String(has)}.`;
 }
 
+export function plantNeedsSunLine(name: string, needs: number): string {
+  return `${name} needs ${String(needs)}+ hours of sun.`;
+}
+
+export function plantNeedsAGrowLightLine(name: string): string {
+  return `${name} needs a grow light.`;
+}
+
 export function wrongContainerLine(kind: string): string {
   return `Can't grow in ${kind}.`;
 }
