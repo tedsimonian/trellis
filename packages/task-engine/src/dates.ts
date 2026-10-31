@@ -192,10 +192,19 @@ function outdoorSowWindows(
   year: number,
   weeks: CuratedRange,
 ): readonly SowWindow[] {
-  const spring = frostAnchoredWindow(crop, climate, calendar, year, weeks);
+  const spring = closedBeforeTooLateToEmerge(
+    frostAnchoredWindow(crop, climate, calendar, year, weeks),
+    lastSowingThatEmergesBeforeFrost(crop, climate, calendar, year),
+  );
   const late = lastLateSowing(crop, climate, calendar, year);
   if (late === null || late.on.getTime() <= spring.closes.getTime()) return [spring];
   return [spring, lateWindowEndingOn(crop, spring, late)];
+}
+
+function closedBeforeTooLateToEmerge(spring: SowWindow, lastEmerging: Date): SowWindow {
+  if (spring.closes.getTime() <= lastEmerging.getTime()) return spring;
+  const closes = lastEmerging.getTime() < spring.opens.getTime() ? spring.opens : lastEmerging;
+  return { ...spring, closes };
 }
 
 interface LateSowingEnd {

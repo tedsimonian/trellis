@@ -14317,8 +14317,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       propagation_methods: ['direct_sow'],
       succession_habit: 'single_sowing',
       sow_outdoor_weeks_relative_to_last_frost: {
-        min: 0,
-        max: 0,
+        min: -4,
+        max: 12,
       },
       late_sowing_habit: 'overwinters_from_autumn_sowing',
       soil_temp_germination_min_c: 4.4,
@@ -14435,7 +14435,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
           resolution: 'unresolved',
-          note: "Colorado says to sow after the danger of frost is past. Purdue says to sow as soon as the soil can be worked, and Arkansas and Wisconsin say only once the soil is warm or has warmed. No consulted source states an offset in weeks. The record takes Colorado's reading, which is the zero of the scale, and the plant is hardy enough that this errs on the late side. That is why the group is medium.",
+          note: "Colorado says to sow after the danger of frost is past. Purdue says to sow as soon as the soil can be worked, and Arkansas and Wisconsin say only once the soil is warm or has warmed. No consulted source states an offset in weeks. The opening is Purdue's reading, taken as 4 weeks before the last frost for soil that can be worked. The closing is 12 weeks after, the curator's reading of Wisconsin's mid-summer and Maryland's mid-July sowing for a fall harvest, and that half of the field is unsupported by a number. That is why the group is medium.",
         },
         {
           field: 'succession_habit',

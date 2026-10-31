@@ -8,7 +8,7 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { type SeededDay } from '@trellis/task-engine';
+import { familyOf, type SeededDay } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
@@ -22,10 +22,22 @@ export const DAY_MAX_CARDS = 4;
 
 const CLOSING_WITHIN_DAYS = 7;
 
-const RANK = { weather: 0, late: 1, closing: 2, open: 3, unwritable: 4 } as const;
+const RANK = {
+  weather: 0,
+  lastSowingDay: 1,
+  late: 2,
+  closing: 3,
+  open: 4,
+  unwritable: 5,
+} as const;
+
+function closesTodayAsSowing(task: Task, at: Date): boolean {
+  return familyOf(task.template_id).startsWith('sow.') && daysLeft(task, at) === 0;
+}
 
 function writableRank(task: Task, at: Date): number {
   if (task.weather_dependent) return RANK.weather;
+  if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
   return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
 }
@@ -34,7 +46,7 @@ function rankOf(task: Task, at: Date): number {
   return couldNotBeWritten(task) ? RANK.unwritable : writableRank(task, at);
 }
 
-function compareForDay(left: Task, right: Task, at: Date): number {
+export function compareForDay(left: Task, right: Task, at: Date): number {
   const byRank = rankOf(left, at) - rankOf(right, at);
   if (byRank !== 0) return byRank;
   const byDeadline = left.window_end.getTime() - right.window_end.getTime();

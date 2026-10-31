@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import { calendarDay, forecastSchema, formatIsoDate } from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { sowWindowsWhereItGrows } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import { simulateSeason } from './simulate.js';
+
+const MAY_25 = 145;
+const SEPTEMBER_1 = 244;
+
+await test('a short season shuts the parsley sowing on the last day it can still come up before frost', async () => {
+  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(account);
+  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const climate = {
+    ...cell,
+    last_spring_frost: { p10_day_of_year: 135, p50_day_of_year: MAY_25, p90_day_of_year: 155 },
+    first_autumn_frost: {
+      p10_day_of_year: 234,
+      p50_day_of_year: SEPTEMBER_1,
+      p90_day_of_year: 254,
+    },
+  };
+  const parsley = indexCropsBySlug(await loadValidatedCrops()).get('parsley');
+  assert.ok(parsley);
+  const weeks = parsley.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  assert.ok(weeks);
+  const windows = sowWindowsWhereItGrows(parsley, climate, 2027, weeks, { exposure: 'outdoor' });
+  assert.deepEqual(
+    windows.map((window) => [formatIsoDate(window.opens), formatIsoDate(window.closes)]),
+    [['2027-04-27', '2027-08-04']],
+  );
+});
+
+await test('a Flagstaff gardener who plans parsley is still asked to sow it', async () => {
+  const [flagstaff] = await loadSpaceFiles(['fixtures/flagstaff-direct-sown.yaml']);
+  assert.ok(flagstaff);
+  const [planting] = flagstaff.plantings;
+  assert.ok(planting);
+  const space = {
+    ...flagstaff,
+    plantings: [
+      {
+        ...planting,
+        id: 'planting-parsley',
+        crop_slug: 'parsley',
+        cultivar: undefined,
+        status: 'planned' as const,
+        current_stage_key: 'sown' as const,
+      },
+    ],
+  };
+  const from = calendarDay('2027-03-01');
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '35.14_-111.67_2027-03-01.json'), 'utf8'),
+    ),
+  );
+  const { cell: climate } = await loadGuardedCell(space, from);
+  const result = simulateSeason({
+    spaces: [space],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate,
+    recording,
+    units: unitPreferencesFrom(space),
+    timeBudget: 'hour_plus',
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from,
+    to: calendarDay('2027-10-31'),
+  });
+  assert.ok(result.resolutions.some((entry) => entry.task.template_id.startsWith('sow.direct')));
+});
