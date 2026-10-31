@@ -49,7 +49,7 @@ export function NextFoot({
   readonly picked?: number;
 }): React.JSX.Element {
   return (
-    <StepFoot onBack={backOf(flow)}>
+    <StepFoot onBack={null}>
       <PrimaryButton
         disabled={!flow.answered}
         label={pickedAnd(picked, NEXT)}

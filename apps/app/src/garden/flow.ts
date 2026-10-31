@@ -1,13 +1,6 @@
 import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
 import { stepCount } from './onboarding-copy';
-import {
-  lineOf,
-  phasesOf,
-  stepOf,
-  type FlowKind,
-  type OnboardingRoute,
-  type StepPhase,
-} from '../model/steps';
+import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
 
 export interface Cursor {
   readonly route: OnboardingRoute;
@@ -48,41 +41,24 @@ function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): numb
   return SCREENS[route]?.(answers) ?? 1;
 }
 
-export interface PhaseSegment {
-  readonly name: string;
-  readonly weight: number;
-  readonly fill: number;
-}
-
 export interface StepProgress {
-  readonly name: string;
+  readonly name: string | null;
   readonly count: string;
-  readonly segments: readonly PhaseSegment[];
+  readonly filled: number;
+  readonly total: number;
 }
 
-function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAnswers): number {
-  return routes.reduce((sum, route) => sum + screensInLine(route, answers), 0);
-}
-
-function nameOf(phase: StepPhase, answers: OnboardingAnswers): string {
-  return answers.exposure === 'indoor' ? (phase.indoorName ?? phase.name) : phase.name;
-}
-
-function segmentOf(
-  phase: StepPhase,
-  at: number,
-  here: number,
-  cursor: Cursor,
+function screensAcross(
+  routes: readonly OnboardingRoute[],
   answers: OnboardingAnswers,
-): PhaseSegment {
-  const screens = screensAcross(phase.routes, answers);
-  const name = nameOf(phase, answers);
-  if (at !== here) return { name, weight: screens, fill: at < here ? 1 : 0 };
-  const before = screensAcross(phase.routes.slice(0, phase.routes.indexOf(cursor.route)), answers);
-  const done =
-    screensInLine(cursor.route, answers) === 0 ? Math.max(before - 1, 0) : before + cursor.question;
-  const weight = Math.max(screens, done + 1);
-  return { name, weight, fill: done / weight };
+  kind: FlowKind,
+): number {
+  return routes.reduce((sum, route) => sum + screensDrawn(route, answers, kind), 0);
+}
+
+function screensDrawn(route: OnboardingRoute, answers: OnboardingAnswers, kind: FlowKind): number {
+  if (route === 'Route' && kind === 'first-garden') return 1;
+  return screensInLine(route, answers);
 }
 
 export function stepProgress(
@@ -90,15 +66,17 @@ export function stepProgress(
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): StepProgress {
-  const phases = phasesOf(kind);
-  const here = stepOf(kind, cursor.route) - 1;
-  const phase = phases[here];
-  if (phase === undefined) throw new Error(`The ${kind} flow has no phase ${String(here)}.`);
-  return {
-    name: nameOf(phase, answers),
-    count: stepCount(here + 1, phases.length),
-    segments: phases.map((one, at) => segmentOf(one, at, here, cursor, answers)),
-  };
+  const line = lineOf(kind);
+  const before = screensAcross(
+    line.slice(0, Math.max(line.indexOf(cursor.route), 0)),
+    answers,
+    kind,
+  );
+  const total = screensAcross(line, answers, kind);
+  const standing =
+    screensInLine(cursor.route, answers) === 0 ? before : before + cursor.question + 1;
+  const at = Math.min(Math.max(standing, 1), total);
+  return { name: null, count: stepCount(at, total), filled: at, total };
 }
 
 function walked(from: OnboardingRoute, kind: FlowKind, by: 1 | -1): readonly OnboardingRoute[] {

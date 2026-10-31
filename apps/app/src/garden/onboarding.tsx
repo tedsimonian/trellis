@@ -2,6 +2,9 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { StepProgress } from './flow';
+import { GlyphControl } from '../ui/app-bar';
+import { BackIcon } from '../ui/icons';
+import { BACK } from '../ui/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { cardSurface } from '../ui/card-surface';
 import { elevation } from '../ui/elevation';
@@ -13,6 +16,8 @@ import { StandingFailure } from '../message/statements';
 import { PROSE_MEASURE } from '../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
+
+const SEGMENT_WEIGHT = 1;
 
 export const WIZARD_GUTTER = tokens.space.lg;
 
@@ -101,6 +106,14 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: WIZARD_GUTTER,
       paddingTop: tokens.space.xs,
     },
+    stepsLine: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    stepsLineTrack: {
+      flex: 1,
+    },
     stepsHead: {
       alignItems: 'baseline',
       flexDirection: 'row',
@@ -143,27 +156,50 @@ export function share(fraction: number): `${number}%` {
   return `${fraction * AS_PERCENT}%`;
 }
 
+function Segments({ steps }: { readonly steps: StepProgress }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.stepsSegments}>
+      {Array.from({ length: steps.total }, (_, index) => (
+        <View key={index} style={[styles.track, { flexGrow: SEGMENT_WEIGHT }]}>
+          <View style={[styles.trackFill, { width: share(index < steps.filled ? 1 : 0) }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function StepBar({
   steps,
   gutter = WIZARD_GUTTER,
+  onBack = null,
 }: {
   readonly steps: StepProgress;
   readonly gutter?: number;
+  readonly onBack?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  if (steps.name === null) {
+    return (
+      <View
+        accessibilityRole="progressbar"
+        style={[styles.steps, styles.stepsLine, { paddingHorizontal: gutter }]}
+      >
+        {onBack === null ? null : <GlyphControl glyph={BackIcon} label={BACK} onPress={onBack} />}
+        <View style={styles.stepsLineTrack}>
+          <Segments steps={steps} />
+        </View>
+        <Text style={styles.stepsCount}>{steps.count}</Text>
+      </View>
+    );
+  }
   return (
     <View accessibilityRole="progressbar" style={[styles.steps, { paddingHorizontal: gutter }]}>
       <View style={styles.stepsHead}>
         <Text style={styles.stepsPhase}>{steps.name}</Text>
         <Text style={styles.stepsCount}>{steps.count}</Text>
       </View>
-      <View style={styles.stepsSegments}>
-        {steps.segments.map((segment) => (
-          <View key={segment.name} style={[styles.track, { flexGrow: segment.weight }]}>
-            <View style={[styles.trackFill, { width: share(segment.fill) }]} />
-          </View>
-        ))}
-      </View>
+      <Segments steps={steps} />
     </View>
   );
 }
@@ -178,8 +214,10 @@ export function OnboardingFrame({
   children,
   listed = false,
   preview = null,
+  onBack = null,
 }: {
   readonly steps: StepProgress;
+  readonly onBack?: (() => void) | null;
   readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
   readonly listed?: boolean;
@@ -192,7 +230,7 @@ export function OnboardingFrame({
     <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
-          <StepBar steps={steps} />
+          <StepBar onBack={onBack} steps={steps} />
           {preview}
           <ScrollView
             contentContainerStyle={listed ? styles.stageList : styles.stage}

@@ -833,7 +833,6 @@ export default tseslint.config(
       'apps/app/src/garden/screen.ts',
       'apps/app/src/held/spoken.ts',
       'apps/app/src/model/drawn.ts',
-      'apps/app/src/model/steps.ts',
       'apps/app/src/model/words.ts',
       'apps/app/src/notify/copy.ts',
       'apps/app/src/removal/copy.ts',

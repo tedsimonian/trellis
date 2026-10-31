@@ -142,7 +142,7 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   return (
     <View style={styles.strip}>
       <Plants size={STRIP_PLANT_SIZE} slugs={stripPlantsOf(sketch)} />
-      <Text numberOfLines={2} style={styles.stripText}>
+      <Text numberOfLines={1} style={styles.stripText}>
         {sketch.summary}
       </Text>
     </View>
