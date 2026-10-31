@@ -28,7 +28,7 @@ export interface GenerationContext {
   readonly completedInWindow?: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
-  readonly toldTooLate: ReadonlySet<string>;
+  readonly toldTooLate: ReadonlyMap<string, Date>;
   readonly releasedToday: number;
   readonly releasedThisWeek: number;
   readonly heldSince?: HeldSince;

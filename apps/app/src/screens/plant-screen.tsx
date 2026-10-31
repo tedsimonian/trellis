@@ -219,11 +219,7 @@ function StandsView({ plant }: { readonly plant: PlantDetail }): React.JSX.Eleme
 
 function EndedView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  return (
-    <Text style={styles.sentence}>
-      {plantEndedSentence(plant.status, plant.endedOn, plant.stoppedForTheYear)}
-    </Text>
-  );
+  return <Text style={styles.sentence}>{plantEndedSentence(plant.status, plant.endedOn)}</Text>;
 }
 
 function MenuControl({

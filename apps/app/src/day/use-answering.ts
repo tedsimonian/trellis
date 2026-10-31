@@ -183,7 +183,7 @@ export function useAnswering(
     const ending: Ending = {
       spaceId: task.garden_space_id,
       plantingId,
-      ending: 'too-late',
+      ending: 'pulled-out',
       on: today,
     };
     answerAboutThePlant(false, () => {

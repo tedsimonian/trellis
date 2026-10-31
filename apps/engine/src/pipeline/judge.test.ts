@@ -132,7 +132,7 @@ function serverDay(
       openTasks: open,
       answered: new Set(),
       unanswered: [],
-      toldTooLate: new Set(),
+      toldTooLate: new Map(),
       releasedToday: 0,
       releasedThisWeek: 0,
     },
@@ -284,7 +284,7 @@ await test('answered tasks do not count toward the open task cap', () => {
       openTasks: filler.map((task) => ({ ...task, window_end: addDays(parseIsoDate(date), 30) })),
       answered,
       unanswered: [],
-      toldTooLate: new Set(),
+      toldTooLate: new Map(),
       releasedThisWeek: 0,
     });
   const allAnswered = new Set(filler.map((task) => task.id));
@@ -322,7 +322,7 @@ await test('tasks answered on the phone do not count toward the server open task
         openTasks: filler,
         answered: new Set(),
         unanswered: [],
-        toldTooLate: new Set(),
+        toldTooLate: new Map(),
         releasedToday: 0,
         releasedThisWeek: 0,
       },

@@ -264,7 +264,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       openTasks: openIn(ledger, space.id, at, withdrawn),
       answered: replay.answered,
       unanswered: [],
-      toldTooLate: plantingsToldTooLate(ledger, date),
+      toldTooLate: plantingsToldTooLate(ledger),
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       heldSince: replay.held,
     });
@@ -318,7 +318,7 @@ export interface DayInput {
   readonly completedInWindow?: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
-  readonly toldTooLate: ReadonlySet<string>;
+  readonly toldTooLate: ReadonlyMap<string, Date>;
   readonly releasedThisWeek: number;
   readonly heldSince?: HeldSince;
   readonly draw?: DrawTask;

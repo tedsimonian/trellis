@@ -61,7 +61,7 @@ function potOnOn(day: CalendarDay): 'released' | 'held' | 'absent' {
     openTasks: [],
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Set(),
+    toldTooLate: new Map(),
     releasedThisWeek: 0,
   });
   if (outcome.released.some((one) => one.family === 'pot_on')) return 'released';

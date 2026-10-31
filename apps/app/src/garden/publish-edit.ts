@@ -401,12 +401,10 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   emptyHanded: (steps, planting, edit) => steps.setEmptyHanded(planting, edit.run),
   stillPicking: (steps, planting, edit) => steps.setStillPicking(planting, edit.on),
   ended: (steps, planting, edit) =>
-    edit.stoppedForTheYear
-      ? steps.removePlanting(planting, instantFor(edit.on))
-      : steps.setEnded(planting, edit.status, instantFor(edit.on), edit.said, {
-          frostNight: edit.frostNight,
-          lastClearNight: edit.lastClearNight,
-        }),
+    steps.setEnded(planting, edit.status, instantFor(edit.on), edit.said, {
+      frostNight: edit.frostNight,
+      lastClearNight: edit.lastClearNight,
+    }),
 };
 
 function callFor(steps: EditWriteSteps, planting: string, edit: PlantEdit): CallAnswer {

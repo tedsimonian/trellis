@@ -39,6 +39,7 @@ await test('a held sowing names only the dates of the way that planting is sown'
     openTasks: [],
     answered: new Set(),
     unanswered: [],
+    toldTooLate: new Map(),
     releasedThisWeek: 0,
   });
   const notes = outcome.held.flatMap((entry) =>

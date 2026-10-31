@@ -69,7 +69,7 @@ function successionOffered(space: GardenSpace): boolean {
       openTasks: [],
       answered: new Set(),
       unanswered: [],
-      toldTooLate: new Set(),
+      toldTooLate: new Map(),
       releasedThisWeek: 0,
     });
     if (outcome.tasks.some((task) => task.template_id.startsWith('sow.succession'))) return true;

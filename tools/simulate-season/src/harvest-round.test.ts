@@ -72,7 +72,7 @@ async function dayOn(
     openTasks: options.openTasks ?? [],
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Set(),
+    toldTooLate: new Map(),
     releasedThisWeek: options.releasedThisWeek ?? 0,
     ...(options.heldSince === undefined ? {} : { heldSince: options.heldSince }),
   });

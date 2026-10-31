@@ -108,7 +108,7 @@ import {
 } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
 import { lastPlantingOutThatCrops, tooLateToCrop, tooLateWords } from './late-planting.js';
-import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
+import { stillToldTooLate, TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import {
   directSowWindowFor,
   indoorSowWindowFor,
@@ -1491,7 +1491,7 @@ function isPlannedOrActive(planting: Planting): boolean {
 
 function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
   if (!isPlannedOrActive(item.planting)) return null;
-  if (context.toldTooLate.has(item.planting.id)) return passDay(context);
+  if (stillToldTooLate(context.toldTooLate, item.planting)) return passDay(context);
   return heldFromTheSowingClose(context, item) ?? heldFromTheTrayDay(context, item);
 }
 
@@ -1510,7 +1510,7 @@ function heldForGoodIn(
 function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
   const { context } = builder;
   const day = passDay(context);
-  if (context.toldTooLate.has(item.planting.id)) return;
+  if (stillToldTooLate(context.toldTooLate, item.planting)) return;
   const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
   push(builder, {
     planting_id: item.planting.id,

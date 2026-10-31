@@ -99,7 +99,7 @@ async function outdoorWaterOn(
     openTasks: [],
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Set(),
+    toldTooLate: new Map(),
     releasedThisWeek: 0,
   });
   return {

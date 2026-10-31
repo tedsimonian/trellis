@@ -1,7 +1,6 @@
 import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   addDays,
-  type CalendarDay,
   diaryLines,
   isWatering,
   type Task,
@@ -128,8 +127,7 @@ const noticeSchema = taskRowSchema.pick({
 export async function readPlantingsToldTooLate(
   client: EngineClient,
   spaceId: string,
-  today: CalendarDay,
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlyMap<string, Date>> {
   const rows = await readRows(
     'tasks',
     () =>
@@ -142,7 +140,6 @@ export async function readPlantingsToldTooLate(
   );
   return plantingsToldTooLate(
     rows.map((row) => ({ ...row, window_start: new Date(row.window_start) })),
-    today,
   );
 }
 
