@@ -6,12 +6,8 @@ import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
   FIND_THIS_PLACE,
-  FOUND_YOU,
   LOCATION_PROMISE,
   LOOKING,
-  NO_PLACE_HEADING,
-  NO_PLACE_SENTENCE,
-  TELL_ME_THE_TOWN,
   TOWN_FIELD_LABEL,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
@@ -19,17 +15,19 @@ import {
   WHICH_TOWN,
   WHICH_TOWN_BODY,
   WHY_LOCATION,
-  WRONG_CITY,
+  WHERE_IS_YOUR_GARDEN,
+  WHY_PLACE,
+  WRONG_PLACE,
 } from '../../garden/onboarding-copy';
 import { recordLines } from '../../garden/give-back';
 import type { PlaceQuestionHandle } from '../../garden/place-question';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
-import { PrimaryButton, QuietButton } from '../../ui/controls';
+import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
 import { PinIcon, SunIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
-import { Card, MissingAnswer, Question } from '../../garden/onboarding';
+import { Card, Question } from '../../garden/onboarding';
 import { StepFoot } from './step-foot';
 import { TextField } from '../../ui/text-field';
 import { FailureCard } from '../../message/statements';
@@ -182,28 +180,58 @@ export function TownFoot({ flow }: { readonly flow: PlaceQuestionHandle }): Reac
   );
 }
 
-export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   const today = deviceDateOf(useClock());
-  const place = flow.state.answers.place;
-  if (place === null) {
+  const { place } = flow.state.answers;
+  const { town, matches, phase } = flow.state;
+  const working = phase.kind === 'working';
+  if (place !== null) {
     return (
-      <MissingAnswer
-        action={TELL_ME_THE_TOWN}
-        heading={NO_PLACE_HEADING}
-        onAction={flow.typeATown}
-        sentence={NO_PLACE_SENTENCE}
-      />
+      <>
+        <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+        <Text style={styles.place}>{place.location.label}</Text>
+        <Card {...recordLines(place.climate, today)} rule="growth" />
+        <View style={styles.wrong}>
+          <QuietButton label={WRONG_PLACE} onPress={flow.changePlace} />
+        </View>
+      </>
     );
   }
-  const { climate } = place;
   return (
     <>
-      <Text style={styles.kicker}>{FOUND_YOU}</Text>
-      <Text style={styles.place}>{place.location.label}</Text>
-      <Card {...recordLines(climate, today)} rule="growth" />
+      <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+      <View style={styles.controls}>
+        <TextField
+          label={TOWN_FIELD_LABEL}
+          labelled={false}
+          onChange={flow.setTown}
+          onSubmit={flow.findTown}
+          searchPlaceholder={TOWN_FIELD_LABEL}
+          value={town}
+        />
+        <Aside flow={flow} />
+      </View>
+      <View style={styles.results}>
+        {matches.map((match) => (
+          <TownRow
+            key={`${match.label}-${String(match.latitude)}-${String(match.longitude)}`}
+            label={match.label}
+            onPress={() => {
+              flow.takeMatch(match);
+            }}
+          />
+        ))}
+      </View>
       <View style={styles.wrong}>
-        <QuietButton label={WRONG_CITY} onPress={flow.typeATown} />
+        <ChoiceButton
+          icon={<PinIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+          label={working ? FINDING_YOU : USE_MY_LOCATION}
+          onPress={flow.useMyLocation}
+          working={working}
+        />
+        <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
       </View>
     </>
   );
