@@ -17,6 +17,7 @@ import {
   type Planting,
   positiveInt,
   type SpacePurpose,
+  takesRoom,
   type TimeInvestment,
   uniformContainerKind,
   type UnitPreferences,
@@ -60,7 +61,11 @@ function roomOrder(space: GardenSpace, a: Container, b: Container): number {
 }
 
 function plantsIn(space: GardenSpace, container: Container): number {
-  return plantCount(space.plantings.filter((planting) => planting.container_id === container.id));
+  return plantCount(space.plantings.filter((planting) => holdsRoomIn(planting, container)));
+}
+
+function holdsRoomIn(planting: Planting, container: Container): boolean {
+  return planting.container_id === container.id && takesRoom(planting);
 }
 
 function heldBy(container: Container): number {
@@ -130,8 +135,8 @@ interface NewPlantingInput {
 }
 
 function sharingFor(input: NewPlantingInput, container: Container): number {
-  const standing = input.space.plantings.filter(
-    (planting) => planting.container_id === container.id,
+  const standing = input.space.plantings.filter((planting) =>
+    holdsRoomIn(planting, container),
   ).length;
   return standing + (input.othersArriving ?? 0) + 1;
 }
@@ -179,7 +184,7 @@ function everyRowOf(shortlist: Shortlist): readonly ShortlistRow[] {
 }
 
 function cropsIn(space: GardenSpace, container: Container): number {
-  return space.plantings.filter((planting) => planting.container_id === container.id).length;
+  return space.plantings.filter((planting) => holdsRoomIn(planting, container)).length;
 }
 
 interface PlacedPick {

@@ -32,6 +32,7 @@ import {
   type Exposure,
   type GreenhouseHeating,
   type GrowingMedium,
+  type PlantingStatus,
   type ReadinessMark,
   type SupplyKind,
 } from './generated/enums.js';
@@ -299,6 +300,20 @@ export const plantingSchema = z.strictObject({
   jobs_done: z.array(jobDoneSchema).default([]),
 });
 export type Planting = z.infer<typeof plantingSchema>;
+
+const TAKES_ROOM_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {
+  planned: true,
+  active: true,
+  overwintering: true,
+  dormant: true,
+  harvested: false,
+  failed: false,
+  removed: false,
+};
+
+export function takesRoom(planting: Pick<Planting, 'status'>): boolean {
+  return TAKES_ROOM_BY_STATUS[planting.status];
+}
 
 export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
   return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';

@@ -29,6 +29,7 @@ import {
   withRestedWhileAway as restedWhileAway,
   withResting,
   withSupplyMark,
+  takesRoom,
 } from '@trellis/domain';
 import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
@@ -222,7 +223,7 @@ function recounted(
   const after = space.containers.find((one) => one.id === containerId);
   if (after === undefined) return space;
   const sharing = space.plantings.filter(
-    (planting) => planting.container_id === containerId,
+    (planting) => planting.container_id === containerId && takesRoom(planting),
   ).length;
   return {
     ...space,
