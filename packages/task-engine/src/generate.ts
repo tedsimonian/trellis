@@ -2754,6 +2754,7 @@ function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
+// How often a space is picked, and which crops join a round early: decisions/0061.
 const HARVEST_LOOKAHEAD_DAYS = 3;
 
 function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -2772,8 +2773,7 @@ function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlant
 function harvestedLately(context: GenerationContext): boolean {
   const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
   return (context.cardsThisWeek ?? []).some(
-    (task) =>
-      familyOf(task.template_id) === 'harvest' && formatIsoDate(task.window_start) > since,
+    (task) => familyOf(task.template_id) === 'harvest' && formatIsoDate(task.window_start) > since,
   );
 }
 
