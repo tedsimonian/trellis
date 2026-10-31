@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { HIDE_EXACT_TIME, LESS_TIME, MORE_TIME, SET_EXACT_TIME } from './copy';
 import { timeInvestmentView } from './time-investment-view';
 import { AnswerStack } from '../ui/answers';
-import { ChoiceButton, DisclosureButton } from '../ui/controls';
+import { ChoiceButton, ChoiceRow, DisclosureButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
 import { textStyle, useThemed } from '../ui/theme';
 
@@ -24,14 +24,26 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function Choices({
+  inRows,
+  children,
+}: {
+  readonly inRows: boolean;
+  readonly children: readonly React.ReactNode[];
+}): React.JSX.Element {
+  return inRows ? <ChoiceRow>{children}</ChoiceRow> : <AnswerStack flush>{children}</AnswerStack>;
+}
+
 export function ExactAmount({
   investment,
   onChange,
   periods,
+  inRows = false,
 }: {
   readonly investment: TimeInvestment;
   readonly onChange: (value: TimeInvestment) => void;
   readonly periods?: readonly TimePeriod[];
+  readonly inRows?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
@@ -52,34 +64,34 @@ export function ExactAmount({
         }}
         value={view.dial.value}
       />
-      <AnswerStack flush>
+      <Choices inRows={inRows}>
         {view.units.map((unit) => (
           <ChoiceButton
             key={unit.value}
             label={unit.label}
-            leading
+            leading={!inRows}
             onPress={() => {
               onChange(withUnit(investment, unit.value));
             }}
             selected={unit.selected}
           />
         ))}
-      </AnswerStack>
-      <AnswerStack flush>
+      </Choices>
+      <Choices inRows={inRows}>
         {view.periods
           .filter((period) => periods === undefined || periods.includes(period.value))
           .map((period) => (
             <ChoiceButton
               key={period.value}
               label={period.label}
-              leading
+              leading={!inRows}
               onPress={() => {
                 onChange({ ...investment, period: period.value });
               }}
               selected={period.selected}
             />
           ))}
-      </AnswerStack>
+      </Choices>
     </View>
   );
 }

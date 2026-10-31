@@ -26,10 +26,9 @@ const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
     { routes: ['Place'] },
     { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
     { routes: ['Sun'] },
-    { routes: ['Time'] },
     { routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
     { routes: ['Containers'] },
-    { routes: ['Name'] },
+    { routes: ['Time'] },
   ],
   'another-space': [
     { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },

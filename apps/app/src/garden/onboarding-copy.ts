@@ -672,8 +672,6 @@ export function askWhatYouCall(noun: string): string {
 
 export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
 
-export const NAME_SHOWS_IN_YOUR_GARDEN = 'You will see this name in your garden.';
-
 export const ADD_THIS_SPACE = 'Add this space';
 
 export const ADDING_THIS_SPACE = 'Adding…';

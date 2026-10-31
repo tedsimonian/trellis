@@ -73,7 +73,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Time: (flow) => ({
     body: <TimeScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: <LastFoot flow={flow} />,
     listed: false,
   }),
   Sun: (flow, units) => ({
