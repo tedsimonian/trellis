@@ -55,7 +55,7 @@ await test('a Flagstaff gardener who plans parsley is still asked to sow it', as
         ...planting,
         id: 'planting-parsley',
         crop_slug: 'parsley',
-        cultivar: null,
+        cultivar: undefined,
         status: 'planned' as const,
         current_stage_key: 'sown' as const,
       },
