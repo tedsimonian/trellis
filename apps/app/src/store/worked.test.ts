@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import { calendarDay, type Planting } from '@trellis/domain';
+import { hardeningRunLength } from '@trellis/task-engine';
+
+import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season';
+import type { AnswerLog, AnswerRecord } from '../model/answer-log';
+import { revivedCard } from '../model/answered-cards';
+import type { Season } from '../model/season';
+import { workDoneFrom, withWorkDone } from './worked';
+
+const basil = {
+  slug: 'basil',
+  stages: [{ stage_key: 'hardening', actions: ['harden_off'] }],
+  sowing: { propagation_methods: ['start_indoors'], hardening_off_days: { min: 7, max: 14 } },
+} as unknown as CropRecord;
+
+const RUN = hardeningRunLength(basil);
+
+const planting = (done: number, last?: string): Planting =>
+  ({
+    id: 'p1',
+    container_id: 'c1',
+    crop_slug: 'basil',
+    quantity: 1,
+    status: 'active',
+    current_stage_key: 'hardening',
+    stage_entered_on: '2027-04-01',
+    started_on: '2027-04-01',
+    hardening_off_days_done: done,
+    ...(last === undefined ? {} : { last_hardened_off_on: last }),
+    jobs_done: [],
+    supply_marks: [],
+  }) as unknown as Planting;
+
+const cardOn = (day: string): WireCandidate =>
+  ({
+    id: `s1:p1:harden_off:${day}`,
+    garden_space_id: 's1',
+    planting_id: 'p1',
+    family: 'harden_off',
+    template_id: 'harden_off.open_sun',
+    slot_values: {},
+    window_start: `${day}T00:00:00.000Z`,
+    window_end: `${day}T23:59:59.000Z`,
+  }) as unknown as WireCandidate;
+
+const wireWith = (held: Planting): WireSeededSeason =>
+  ({
+    spaces: [{ id: 's1', plantings: [held] }],
+    crops: { basil },
+    days: [],
+  }) as unknown as WireSeededSeason;
+
+const seasonWith = (cards: readonly WireCandidate[]): Season =>
+  ({
+    days: [{ date: calendarDay('2027-05-06'), released: cards.map(revivedCard) }],
+  }) as unknown as Season;
+
+const done = (card: WireCandidate, on: string, everyDay: boolean): AnswerRecord => ({
+  answer: 'done',
+  taskId: card.id,
+  effectiveOn: calendarDay(on),
+  answeredOn: calendarDay(on),
+  occurredAt: `${on}T08:00:00.000Z`,
+  source: 'just-now',
+  ...(everyDay ? { everyDay: true } : {}),
+});
+
+function afterAnswers(held: Planting, cards: readonly WireCandidate[], log: AnswerLog): Planting {
+  const worked = withWorkDone(wireWith(held), workDoneFrom(seasonWith(cards), log));
+  const found = worked.spaces[0]?.plantings[0];
+  assert.ok(found);
+  return found;
+}
+
+void test('a plain Done after a week away counts one day of hardening off', () => {
+  const card = cardOn('2027-05-06');
+  const after = afterAnswers(planting(2, '2027-04-28'), [card], [done(card, '2027-05-06', false)]);
+  assert.equal(after.hardening_off_days_done, 3);
+});
+
+void test('"I did this every day" counts each day since the last Done', () => {
+  const card = cardOn('2027-05-06');
+  const after = afterAnswers(planting(2, '2027-04-28'), [card], [done(card, '2027-05-06', true)]);
+  assert.equal(after.hardening_off_days_done, 2 + 8);
+  assert.equal(after.last_hardened_off_on, '2027-05-06');
+});
+
+void test('"I did this every day" with no earlier Done counts from the day the task opened', () => {
+  const card = cardOn('2027-05-01');
+  const after = afterAnswers(planting(0), [card], [done(card, '2027-05-04', true)]);
+  assert.equal(after.hardening_off_days_done, 4);
+});
+
+void test('"I did this every day" never counts past the days the run holds', () => {
+  const card = cardOn('2027-05-06');
+  const after = afterAnswers(planting(1, '2027-03-01'), [card], [done(card, '2027-05-06', true)]);
+  assert.equal(after.hardening_off_days_done, RUN);
+});
+
+void test('"I did this every day" on a day already counted changes nothing', () => {
+  const card = cardOn('2027-05-06');
+  const held = planting(5, '2027-05-06');
+  assert.equal(afterAnswers(held, [card], [done(card, '2027-05-06', true)]), held);
+});

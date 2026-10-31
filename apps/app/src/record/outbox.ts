@@ -20,6 +20,7 @@ export interface Sendable {
   readonly effective_on: string | null;
   readonly source: string | null;
   readonly last_of_it: boolean | null;
+  readonly every_day: boolean | null;
   readonly card: WireCandidate | null;
   readonly sow_again: SowAgain | null;
 }
@@ -37,9 +38,14 @@ export function awaitsTheAccount(record: AnswerRecord, ground: SendingGround): b
   return ground.nameableSpaces.has(space) || ground.nameablePlantings.has(planting);
 }
 
-type DoneFields = Pick<Sendable, 'effective_on' | 'source' | 'last_of_it'>;
+type DoneFields = Pick<Sendable, 'effective_on' | 'source' | 'last_of_it' | 'every_day'>;
 
-const NOT_DONE: DoneFields = { effective_on: null, source: null, last_of_it: null };
+const NOT_DONE: DoneFields = {
+  effective_on: null,
+  source: null,
+  last_of_it: null,
+  every_day: null,
+};
 
 function doneFields(record: AnswerRecord): DoneFields {
   if (record.answer !== 'done') return NOT_DONE;
@@ -47,6 +53,7 @@ function doneFields(record: AnswerRecord): DoneFields {
     effective_on: record.effectiveOn,
     source: record.source,
     last_of_it: record.lastOfIt ?? null,
+    every_day: record.everyDay ?? null,
   };
 }
 

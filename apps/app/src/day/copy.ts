@@ -207,6 +207,8 @@ export const DONE = 'Done';
 
 export const LAST_OF_IT = 'That was the last pick';
 
+export const EVERY_DAY = 'I did this every day';
+
 export const PUT_IT_SOMEWHERE_ELSE = 'I moved it';
 
 export const NOT_TODAY = 'Not today';

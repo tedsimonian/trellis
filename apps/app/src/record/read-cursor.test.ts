@@ -17,6 +17,7 @@ function rowOf(task: string, occurredAt: string, receivedAt: string): unknown {
     effective_on: null,
     source: null,
     last_of_it: null,
+    every_day: null,
     card: null,
     sow_again: null,
     received_at: receivedAt,
