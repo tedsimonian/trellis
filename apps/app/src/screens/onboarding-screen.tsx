@@ -10,11 +10,9 @@ import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/flow';
 import type { OnboardingRoute } from '../model/steps';
-import { fixedQuestionLine } from '../garden/what-is-fixed';
 import type { SetupDraft } from '../garden/setup-draft';
 import { readSetupDraft } from '../garden/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
-import { Band } from '../ui/band';
 import { OnboardingFrame } from '../garden/onboarding';
 import { StandingScreen } from './way-out';
 import { FoundScreen, LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
@@ -45,12 +43,12 @@ type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Live: (flow) => ({
     body: <LiveScreen flow={flow} />,
-    foot: <LiveFoot flow={flow} onBack={backOf(flow)} />,
+    foot: <LiveFoot flow={flow} />,
     listed: false,
   }),
   Town: (flow) => ({
     body: <TownScreen flow={flow} />,
-    foot: <TownFoot flow={flow} onBack={backOf(flow)} />,
+    foot: <TownFoot flow={flow} />,
     listed: false,
   }),
   Found: (flow) => ({
@@ -121,7 +119,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
 };
 
 function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return <FlowFoot onBack={backOf(flow)} onFinish={flow.finish} state={endingStateOf(flow)} />;
+  return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
 }
 
 function LastFoot({
@@ -171,18 +169,13 @@ function FlowScreen({
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units);
-  const stays = fixedQuestionLine(cursor.route);
   useHardwareBack(flow, focused);
   return (
     <OnboardingFrame
-      foot={
-        <>
-          {stays === null ? null : <Band hue="rest" mark="question" sentence={stays} />}
-          {foot}
-        </>
-      }
+      foot={foot}
       listed={listed}
-      preview={<GardenPreview flow={flow} slim={listed} />}
+      onBack={backOf(flow)}
+      preview={<GardenPreview flow={flow} slim={!flow.routeEndsTheFlow} />}
       steps={stepProgress(cursor, answers, kind)}
     >
       {body}

@@ -20,32 +20,26 @@ export const FLOW_KINDS = ['first-garden', 'another-space'] as const;
 export type FlowKind = (typeof FLOW_KINDS)[number];
 
 export interface StepPhase {
-  readonly name: string;
-  readonly indoorName?: string;
   readonly routes: readonly OnboardingRoute[];
 }
 
 const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   'first-garden': [
-    { name: 'Where you are', routes: ['Live', 'Town', 'Found'] },
-    { name: 'Your space', routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
-    { name: 'Sunlight', indoorName: 'Light', routes: ['Sun'] },
-    { name: 'Your time', routes: ['Time'] },
-    { name: 'Your plants', routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
-    { name: 'Your containers', routes: ['Containers'] },
-    { name: 'Name', routes: ['Name'] },
+    { routes: ['Live', 'Town', 'Found'] },
+    { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
+    { routes: ['Sun'] },
+    { routes: ['Time'] },
+    { routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
+    { routes: ['Containers'] },
+    { routes: ['Name'] },
   ],
   'another-space': [
-    { name: 'Your space', routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
-    { name: 'Your plants', routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
-    { name: 'Your containers', routes: ['Containers', 'Sun'] },
-    { name: 'Name', routes: ['Name'] },
+    { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
+    { routes: ['Goal', 'Shortlist', 'Plants', 'Route'] },
+    { routes: ['Containers', 'Sun'] },
+    { routes: ['Name'] },
   ],
 };
-
-export function phasesOf(kind: FlowKind): readonly StepPhase[] {
-  return STEPS[kind];
-}
 
 export function totalSteps(kind: FlowKind): number {
   return STEPS[kind].length;

@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { DONE, NEXT, pickedAnd } from '../../garden/onboarding-copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { BACK } from '../../ui/copy';
-import { PrimaryButton, QuietButton } from '../../ui/controls';
+import { PrimaryButton } from '../../ui/controls';
 
 const styles = StyleSheet.create({
   main: {
@@ -18,20 +17,9 @@ const styles = StyleSheet.create({
   },
 });
 
-export function StepFoot({
-  onBack,
-  children,
-}: {
-  readonly onBack: (() => void) | null;
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
+export function StepFoot({ children }: { readonly children: React.ReactNode }): React.JSX.Element {
   return (
     <View style={styles.row}>
-      {onBack === null ? null : (
-        <View>
-          <QuietButton label={BACK} onPress={onBack} />
-        </View>
-      )}
       <View style={styles.main}>{children}</View>
     </View>
   );
@@ -49,7 +37,7 @@ export function NextFoot({
   readonly picked?: number;
 }): React.JSX.Element {
   return (
-    <StepFoot onBack={backOf(flow)}>
+    <StepFoot>
       <PrimaryButton
         disabled={!flow.answered}
         label={pickedAnd(picked, NEXT)}
@@ -67,7 +55,7 @@ export function DoneFoot({
   readonly picked: number;
 }): React.JSX.Element {
   return (
-    <StepFoot onBack={null}>
+    <StepFoot>
       <PrimaryButton label={pickedAnd(picked, DONE)} onPress={flow.next} />
     </StepFoot>
   );

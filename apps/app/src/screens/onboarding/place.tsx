@@ -102,16 +102,10 @@ export function LiveScreen({ flow }: { readonly flow: PlaceQuestionHandle }): Re
   );
 }
 
-export function LiveFoot({
-  flow,
-  onBack = null,
-}: {
-  readonly flow: PlaceQuestionHandle;
-  readonly onBack?: (() => void) | null;
-}): React.JSX.Element {
+export function LiveFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const working = flow.state.phase.kind === 'working';
   return (
-    <StepFoot onBack={onBack}>
+    <StepFoot>
       <PrimaryButton
         label={working ? FINDING_YOU : USE_MY_LOCATION}
         onPress={flow.useMyLocation}
@@ -173,17 +167,11 @@ export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): Re
   );
 }
 
-export function TownFoot({
-  flow,
-  onBack = null,
-}: {
-  readonly flow: PlaceQuestionHandle;
-  readonly onBack?: (() => void) | null;
-}): React.JSX.Element {
+export function TownFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const { town, phase } = flow.state;
   const working = phase.kind === 'working';
   return (
-    <StepFoot onBack={onBack}>
+    <StepFoot>
       <PrimaryButton
         disabled={town.length === 0}
         label={working ? LOOKING : FIND_THIS_PLACE}

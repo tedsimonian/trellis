@@ -689,8 +689,6 @@ const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
   plant: 'plant',
 };
 
-export const THIS_ONE_STAYS = 'This one stays as you set it.';
-
 export function howShouldIStartIt(plant: string): string {
   return `How do you want to start the ${plant}?`;
 }

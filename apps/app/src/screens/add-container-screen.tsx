@@ -42,11 +42,8 @@ function stepsOf(
   return {
     name: sentenceCase(QUESTION_LABEL[question.question - 1] ?? ''),
     count: stepCount(at + 1, CONTAINERS_ASK),
-    segments: Array.from({ length: CONTAINERS_ASK }, (_, index) => ({
-      name: String(index + 1),
-      weight: 1,
-      fill: index < at ? 1 : 0,
-    })),
+    filled: at,
+    total: CONTAINERS_ASK,
   };
 }
 

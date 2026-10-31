@@ -46,8 +46,9 @@ function summaryOf(answers: OnboardingAnswers, plans: readonly ContainerPlan[]):
 
 export function sketchOf(
   answers: OnboardingAnswers,
-  plans: readonly ContainerPlan[],
+  allPlans: readonly ContainerPlan[],
 ): GardenSketch {
+  const plans = allPlans.filter((plan) => plan.slugs.length > 0);
   const tiles = plans.map((plan) => ({
     key: plan.key,
     kind: plan.kind,
