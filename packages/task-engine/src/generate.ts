@@ -1110,8 +1110,20 @@ function hardeningDayOf(builder: Builder, item: ResolvedPlanting): HardeningDay 
   return facts.step === undefined ? null : { item, facts, step: facts.step };
 }
 
-function hardeningRoundKey({ facts, step }: HardeningDay): string {
-  return [facts.schedule.length, step.day, step.phase, step.hours].join('|');
+function hardeningPlantingOut(context: GenerationContext, { facts, step }: HardeningDay): Date {
+  const stepsLeft = facts.schedule.length - step.day + 1;
+  return projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
+}
+
+function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
+  const { facts, step } = day;
+  return [
+    facts.schedule.length,
+    step.day,
+    step.phase,
+    step.hours,
+    formatIsoDate(hardeningPlantingOut(context, day)),
+  ].join('|');
 }
 
 function ruleHardenOff(builder: Builder, items: readonly ResolvedPlanting[]): void {
@@ -1119,7 +1131,7 @@ function ruleHardenOff(builder: Builder, items: readonly ResolvedPlanting[]): vo
   for (const item of items) {
     const day = hardeningDayOf(builder, item);
     if (day === null) continue;
-    const key = hardeningRoundKey(day);
+    const key = hardeningRoundKey(builder.context, day);
     rounds.set(key, [...(rounds.get(key) ?? []), day]);
   }
   for (const round of rounds.values()) pushHardenOff(builder, round);
@@ -1243,15 +1255,6 @@ function hardeningCopy(
   };
 }
 
-function latestPlantingOut(context: GenerationContext, round: readonly HardeningDay[]): Date {
-  const today = passDay(context);
-  return round.reduce((latest, { facts, step }) => {
-    const stepsLeft = facts.schedule.length - step.day + 1;
-    const out = projectedPlantingOut(facts.plantOut, today, stepsLeft);
-    return out.getTime() > latest.getTime() ? out : latest;
-  }, today);
-}
-
 function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
   const [first] = round;
@@ -1261,7 +1264,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
     hardeningNames(round),
     first.step,
     first.facts.schedule.length,
-    latestPlantingOut(context, round),
+    hardeningPlantingOut(context, first),
   );
   const bounds = windowFor('harden_off', passDay(context), 1);
 

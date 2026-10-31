@@ -82,25 +82,25 @@ await test('two crops on the same hardening day share one card for the space', (
   const cards = released(
     [
       plantingIn('basil', 'back-raised-bed', 'basil', MIDWAY),
-      plantingIn('aubergine', 'grow-bags', 'aubergine', MIDWAY),
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', MIDWAY),
     ],
     warmNights,
-  ).filter((card) => card.family === 'harden_off');
+  ).filter((card) => card.family === 'harden_off' && card.on < '2027-05-22');
   const days = new Set(cards.map((card) => card.on));
   assert.ok(days.size > 0);
   assert.equal(cards.length, days.size);
   const [first] = cards;
   assert.ok(first);
-  assert.deepEqual([...plantingIdsWateredBy(first)].sort(), ['aubergine', 'basil']);
-  assert.equal(first.slot_values['hardening_names'], 'basil and eggplant');
+  assert.deepEqual([...plantingIdsWateredBy(first)].sort(), ['basil', 'tomato']);
+  assert.equal(first.slot_values['hardening_names'], 'basil and cherry tomato');
 });
 
 await test('a shared hardening card too long to name in its headline names its crops in the instructions', () => {
   const cards = released(
     [
       plantingIn('basil', 'back-raised-bed', 'basil', MIDWAY),
-      plantingIn('aubergine', 'grow-bags', 'aubergine', MIDWAY),
-      plantingIn('pepper', 'grow-bags', 'sweet-pepper', MIDWAY),
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', MIDWAY),
+      plantingIn('cucumber', 'grow-bags', 'cucumber', MIDWAY),
     ],
     warmNights,
   ).filter((card) => card.family === 'harden_off');
@@ -114,7 +114,7 @@ await test('a shared hardening card too long to name in its headline names its c
     'month_first',
   );
   assert.match(task.headline, /the plants/);
-  assert.equal(task.instructions.split('\n')[0], 'These plants: basil, eggplant and bell pepper.');
+  assert.equal(task.instructions.split('\n')[0], 'These plants: basil, cherry tomato and cucumber.');
   assert.doesNotMatch(task.card_body, /These plants/);
 });
 
@@ -164,5 +164,26 @@ await test('the last picking before a frost is one card for every container', ()
   for (const card of cards) {
     assert.equal(lastUsableDate(card), FROST_NIGHT);
     assert.equal(card.slot_values['container_label'], 'your containers');
+  }
+});
+
+await test('a shared hardening card gives each crop its own planting-out date', () => {
+  const plantings = [
+    plantingIn('basil', 'back-raised-bed', 'basil', MIDWAY),
+    plantingIn('aubergine', 'grow-bags', 'aubergine', MIDWAY),
+  ];
+  const aloneOn = (planting: Planting) =>
+    new Map(
+      released([planting], warmNights)
+        .filter((card) => card.family === 'harden_off')
+        .map((card) => [card.on, card.slot_values['planting_out_date']]),
+    );
+  const alone = new Map(plantings.map((planting) => [planting.id, aloneOn(planting)]));
+  const together = released(plantings, warmNights).filter((card) => card.family === 'harden_off');
+  assert.ok(together.length > 0);
+  for (const card of together) {
+    for (const id of plantingIdsWateredBy(card)) {
+      assert.equal(card.slot_values['planting_out_date'], alone.get(id)?.get(card.on));
+    }
   }
 });
