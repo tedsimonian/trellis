@@ -1,3 +1,4 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
   CalendarDay,
   GardenSpace,
@@ -60,17 +61,24 @@ interface Got {
   readonly on: CalendarDay;
 }
 
-function stockedPlanting(planting: Planting, got: readonly Got[]): Planting {
-  return got.reduce(
-    (one, each) =>
-      plantingAfterAcquiring(withSupplyMark(one, each.supply, 'have_it'), each.supply, each.on),
-    planting,
-  );
+function stockedPlanting(
+  crop: CropRecord | undefined,
+  planting: Planting,
+  got: readonly Got[],
+): Planting {
+  return got.reduce((one, each) => {
+    const marked = withSupplyMark(one, each.supply, 'have_it');
+    return crop === undefined ? marked : plantingAfterAcquiring(crop, marked, each.supply, each.on);
+  }, planting);
 }
 
-function stockedSpace(space: GardenSpace, named: ReadonlyMap<string, Got[]>): GardenSpace {
+function stockedSpace(
+  space: GardenSpace,
+  named: ReadonlyMap<string, Got[]>,
+  crops: WireSeededSeason['crops'],
+): GardenSpace {
   const plantings = space.plantings.map((planting) =>
-    stockedPlanting(planting, named.get(planting.id) ?? []),
+    stockedPlanting(crops[planting.crop_slug], planting, named.get(planting.id) ?? []),
   );
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space
@@ -95,6 +103,6 @@ export function withStockings(
 ): WireSeededSeason {
   if (stockings.length === 0) return wire;
   const named = suppliesByPlanting(stockings);
-  const spaces = wire.spaces.map((space) => stockedSpace(space, named));
+  const spaces = wire.spaces.map((space) => stockedSpace(space, named, wire.crops));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
