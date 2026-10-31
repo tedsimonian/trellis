@@ -250,6 +250,7 @@ export interface OnboardingHandle {
   readonly back: () => void;
   readonly hasWayBack: boolean;
   readonly answer: (patch: Partial<OnboardingAnswers>) => void;
+  readonly choose: (patch: Partial<OnboardingAnswers>) => void;
   readonly answered: boolean;
   readonly next: () => void;
   readonly useMyLocation: () => void;
@@ -461,6 +462,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     answer: (patch) => {
       dispatch({ type: 'answer', patch });
+    },
+    choose: (patch) => {
+      dispatch({ type: 'answer', patch });
+      dispatch({ type: 'next' });
     },
     answered: answeredAt(state.cursor, state.answers, state.kind, plans),
     next: () => {

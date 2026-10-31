@@ -58,7 +58,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Grow: (flow) => ({
     body: <GrowScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: null,
     listed: false,
   }),
   Greenhouse: (flow) => ({
@@ -68,12 +68,12 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Heated: (flow) => ({
     body: <HeatedScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: null,
     listed: false,
   }),
   Thermometer: (flow) => ({
     body: <ThermometerScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: null,
     listed: false,
   }),
   Containers: (flow, units) => ({
@@ -88,7 +88,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Sun: (flow, units) => ({
     body: <SunScreen flow={flow} units={units} />,
-    foot: <NextFoot flow={flow} />,
+    foot: null,
     listed: false,
   }),
   Plants: (flow, units) => ({
@@ -98,7 +98,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Goal: (flow) => ({
     body: <GoalScreen flow={flow} />,
-    foot: <NextFoot flow={flow} />,
+    foot: null,
     listed: false,
   }),
   Shortlist: (flow, units) => ({
