@@ -663,6 +663,7 @@ export const PLANTING_IT = 'Adding…';
 
 export function planMovedLine(moved: number, added: WireReplanAdded): string {
   const tasks = moved === 1 ? '1 task' : `${String(moved)} tasks`;
+  if (added.noun === 'city') return `I moved ${tasks} because you changed your city.`;
   const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
   return `I moved ${tasks} to make room for your new ${thing}. Your weekly time covers your whole garden.`;
 }
@@ -670,6 +671,7 @@ export function planMovedLine(moved: number, added: WireReplanAdded): string {
 const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
   space: 'space',
   plant: 'plant',
+  city: 'city',
 };
 
 export function howShouldIStartIt(plant: string): string {

@@ -106,22 +106,23 @@ export interface WireReplan {
   readonly saidOn: CalendarDay | null;
   /** How many jobs already promised changed the day or the window they sat on. */
   readonly movedJobs: number;
-  /** What the gardener added, which the sentence names in its second slot. */
+  /** What the gardener added or moved, which the sentence names. */
   readonly added: WireReplanAdded;
 }
 
 /**
- * What the gardener had just added when the plan was rebuilt.
+ * What the gardener had just added, or the city they moved to, when the plan was rebuilt.
  *
  * The sentence on the day was written for a space and says the same thing about
  * a plant, so its noun is a counted slot rather than a second sentence: "I have
- * moved two jobs to fit your new plants in." Recorded here rather than worked
+ * moved two jobs to fit your new plants in." A city takes its own sentence.
+ * Recorded here rather than worked
  * out later, because by the morning the gardener reads it the only thing that
  * still knows what they did is the plan.
  */
 export interface WireReplanAdded {
   /** Which noun the sentence takes. */
-  readonly noun: 'space' | 'plant';
+  readonly noun: 'space' | 'plant' | 'city';
   /** How many of them, counted the way the moved jobs are. */
   readonly count: number;
 }
