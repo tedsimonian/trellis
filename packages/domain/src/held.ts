@@ -32,6 +32,7 @@ export interface RainCoversWateringReason {
 export interface RainFellReason {
   readonly kind: 'rain_fell';
   readonly days: number;
+  readonly forecast_days: number;
 }
 
 export interface WateredRecentlyReason {

@@ -69,10 +69,12 @@ export function rainBefore(forecast: ForecastReading, day: CalendarDay, daysBack
 
 export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): RecentRainDay[] {
   const from = formatIsoDate(addDays(parseIsoDate(day), -RECENT_RAIN_DAYS));
-  const earlier = [...forecast.days.inDateOrder()]
-    .filter((row) => row.date >= from && row.date < day)
+  const within = (row: { readonly date: CalendarDay }): boolean =>
+    row.date >= from && row.date < day;
+  const measured = forecast.recent_rain.filter(within);
+  const held = new Set(measured.map((row) => row.date));
+  const predicted = [...forecast.days.inDateOrder()]
+    .filter((row) => within(row) && !held.has(row.date))
     .map((row) => ({ date: row.date, precipitation_mm: row.precipitation_mm }));
-  const held = new Set(earlier.map((row) => row.date));
-  const before = forecast.recent_rain.filter((row) => row.date >= from && !held.has(row.date));
-  return [...before, ...earlier];
+  return [...measured, ...predicted];
 }
