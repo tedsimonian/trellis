@@ -350,6 +350,24 @@ function unwithholdableIn(
   return unwithholdable;
 }
 
+function rejectForPassCaps(
+  context: GenerationContext,
+  accepted: readonly TaskCandidate[],
+): string | null {
+  const acceptedNotWatering = accepted.filter((one) => !isWatering(one.family)).length;
+  if (acceptedNotWatering >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
+    return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
+  }
+  if (context.releasedToday + acceptedNotWatering >= TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay) {
+    return `this space has already had ${String(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay)} tasks released today`;
+  }
+  const unansweredOpen = context.openTasks.filter((task) => !context.answered.has(task.id));
+  if (unansweredOpen.length + accepted.length >= TASK_VOLUME_CAPS.maxOpenPerSpace) {
+    return `this space already has ${String(TASK_VOLUME_CAPS.maxOpenPerSpace)} open tasks`;
+  }
+  return null;
+}
+
 function rejectForVolume(
   context: GenerationContext,
   candidate: TaskCandidate,
@@ -358,20 +376,7 @@ function rejectForVolume(
 ): string | null {
   const weekly = weeklyBudgetReason(context, candidate, accepted, unwithholdable);
   if (weekly !== null) return weekly;
-  if (!isWatering(candidate.family)) {
-    const acceptedNotWatering = accepted.filter((one) => !isWatering(one.family)).length;
-    if (acceptedNotWatering >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
-      return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
-    }
-    if (context.releasedToday + acceptedNotWatering >= TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay) {
-      return `this space has already had ${String(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay)} tasks released today`;
-    }
-  }
-  const unansweredOpen = context.openTasks.filter((task) => !context.answered.has(task.id));
-  if (unansweredOpen.length + accepted.length >= TASK_VOLUME_CAPS.maxOpenPerSpace) {
-    return `this space already has ${String(TASK_VOLUME_CAPS.maxOpenPerSpace)} open tasks`;
-  }
-  return null;
+  return isWatering(candidate.family) ? null : rejectForPassCaps(context, accepted);
 }
 
 function emitInto(

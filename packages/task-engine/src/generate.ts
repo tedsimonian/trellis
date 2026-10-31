@@ -108,7 +108,7 @@ import {
 } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId, standsInForSlot } from './supply.js';
-import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
+import { containerKey, cropInContainerKey, plantingsInTheContainer } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
 import {
   lastWateredAcross,
@@ -203,14 +203,15 @@ interface Builder {
   readonly context: GenerationContext;
   readonly candidates: TaskCandidate[];
   readonly held: HeldCandidate[];
-  readonly planters: PlanterWatering[];
-  planterSlot: number | null;
+  readonly watering: DueWatering[];
+  waterSlot: number | null;
 }
 
-interface PlanterWatering {
+interface DueWatering {
   readonly item: ResolvedPlanting;
   readonly family: WateringFamily;
   readonly facts: WaterFacts;
+  readonly inAPlanter: boolean;
   readonly resting?: true;
 }
 
@@ -1560,7 +1561,7 @@ function daysSinceWatering(
 ): number | null {
   const byHand = isWateredByHand(context, crop, planting);
   const on = lastWateredAcross(
-    plantingsOfTheCropInTheContainer(context.space, planting.id).filter(
+    plantingsInTheContainer(context.space, planting.id).filter(
       (one) => isWateredByHand(context, crop, one) === byHand,
     ),
   );
@@ -1681,12 +1682,13 @@ function giveWater(
   family: WateringFamily,
   facts: WaterFacts,
 ): void {
-  if (growsInAPlanter(builder.context, item.planting)) {
-    builder.planterSlot ??= builder.candidates.length;
-    builder.planters.push({ item, family, facts });
-    return;
-  }
-  SINGLE_PUSH[family](builder, item, facts);
+  builder.watering.push({
+    item,
+    family,
+    facts,
+    inAPlanter: growsInAPlanter(builder.context, item.planting),
+  });
+  builder.waterSlot ??= builder.candidates.length;
 }
 
 function holdWatering(
@@ -1698,7 +1700,7 @@ function holdWatering(
 ): void {
   hold(builder, family, item, held.reason, { note: held.note, said: held.said });
   if (growsInAPlanter(builder.context, item.planting)) {
-    builder.planters.push({ item, family, facts, resting: true });
+    builder.watering.push({ item, family, facts, inAPlanter: true, resting: true });
   }
 }
 
@@ -3277,7 +3279,7 @@ const SINGLE_PUSH: Readonly<
 function pushPlanterRound(
   builder: Builder,
   family: WateringFamily,
-  due: readonly PlanterWatering[],
+  due: readonly DueWatering[],
 ): void {
   const { context } = builder;
   const [first] = due;
@@ -3311,7 +3313,71 @@ function pushPlanterRound(
   });
 }
 
-function onAnOpenCard(context: GenerationContext, planter: PlanterWatering): boolean {
+const BED_ROUND_TEMPLATES: Readonly<Record<WateringFamily, string>> = {
+  'water.outdoor': 'water.outdoor.bed_mixed',
+  'water.indoor': 'water.indoor.bed_mixed',
+  'water.greenhouse': 'water.greenhouse.bed_mixed',
+};
+
+function bedsToAsk(builder: Builder, family: WateringFamily): readonly (readonly DueWatering[])[] {
+  const beds = new Map<string, DueWatering[]>();
+  const due = builder.watering.filter(
+    (one) => one.family === family && !one.inAPlanter && one.resting !== true,
+  );
+  for (const one of due) {
+    const key = containerKey(one.item.planting);
+    beds.set(key, [...(beds.get(key) ?? []), one]);
+  }
+  return [...beds.values()];
+}
+
+function thirstiest(due: readonly DueWatering[]): DueWatering {
+  return due.reduce((most, one) =>
+    one.facts.needOverCadence > most.facts.needOverCadence ? one : most,
+  );
+}
+
+function pushBedRound(builder: Builder, family: WateringFamily, due: readonly DueWatering[]): void {
+  const lead = thirstiest(due);
+  const crops = new Set(due.map(({ item }) => item.crop.slug));
+  if (crops.size === 1) {
+    SINGLE_PUSH[family](builder, lead.item, lead.facts);
+    return;
+  }
+  const { context } = builder;
+  const templateId = BED_ROUND_TEMPLATES[family];
+  const bounds = windowFor(family, passDay(context), 1);
+  const names = new Map(due.map(({ item }) => [item.crop.slug, item.crop.common_name]));
+  const depth = Number(lead.facts.needOverCadence.toFixed(1));
+  const horizons = due.flatMap(({ facts }) => facts.horizon.datesHeld);
+  push(builder, {
+    planting_id: lead.item.planting.id,
+    family,
+    rule_id: templateId,
+    template_id: templateId,
+    slot_values: {
+      plant_names: namePhrase([...names.values()]),
+      container_label: containerLabel(context, lead.item.planting.container_id),
+      ...(family === 'water.indoor' ? {} : { water_depth: depth, water_per_area: depth }),
+      [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
+    },
+    weather_dependent: family === 'water.outdoor',
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [...new Set(due.flatMap(({ facts }) => facts.figureFields))],
+      crop_version: lead.item.crop.version,
+      weather_rows:
+        family === 'water.outdoor'
+          ? [...new Set(horizons)].map((date) => weatherRowKey(context, date))
+          : [],
+      observations: [],
+      precondition: `${String(crops.size)} crops share this bed and are all due, sized for the one that needs the most`,
+    },
+  });
+}
+
+function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean {
   return context.openTasks.some(
     (task) =>
       familyOf(task.template_id) === planter.family &&
@@ -3320,8 +3386,10 @@ function onAnOpenCard(context: GenerationContext, planter: PlanterWatering): boo
   );
 }
 
-function plantersToAsk(builder: Builder, family: WateringFamily): readonly PlanterWatering[] {
-  const due = builder.planters.filter((one) => one.family === family && one.resting !== true);
+function plantersToAsk(builder: Builder, family: WateringFamily): readonly DueWatering[] {
+  const due = builder.watering.filter(
+    (one) => one.family === family && one.inAPlanter && one.resting !== true,
+  );
   const fresh = due.filter((one) => !onAnOpenCard(builder.context, one));
   const asked = fresh.length === 0 ? due.slice(0, 1) : fresh;
   return withPlantsSharingThePlanter(builder, family, asked);
@@ -3330,12 +3398,12 @@ function plantersToAsk(builder: Builder, family: WateringFamily): readonly Plant
 function withPlantsSharingThePlanter(
   builder: Builder,
   family: WateringFamily,
-  due: readonly PlanterWatering[],
-): readonly PlanterWatering[] {
+  due: readonly DueWatering[],
+): readonly DueWatering[] {
   if (family === 'water.outdoor' || due.length === 0) return due;
   const containers = new Set(due.map(({ item }) => containerKey(item.planting)));
   const asked = new Set(due.map(({ item }) => item.planting.id));
-  const sharing = builder.planters.filter(
+  const sharing = builder.watering.filter(
     (one) =>
       one.resting === true &&
       one.family === family &&
@@ -3351,26 +3419,31 @@ function withPlantsSharingThePlanter(
   return [...due, ...sharing];
 }
 
-function ruleWaterPlanters(builder: Builder): void {
+function askForPlanters(builder: Builder, family: WateringFamily): void {
+  const due = plantersToAsk(builder, family);
+  const [first] = due;
+  if (first === undefined) return;
+  const places = new Set(due.map(({ item }) => cropInContainerKey(item.planting)));
+  if (places.size === 1) {
+    SINGLE_PUSH[family](builder, first.item, first.facts);
+  } else {
+    pushPlanterRound(builder, family, due);
+  }
+}
+
+function ruleWaterRounds(builder: Builder): void {
   const before = builder.candidates.length;
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
-    const due = plantersToAsk(builder, family);
-    const [first] = due;
-    if (first === undefined) continue;
-    const places = new Set(due.map(({ item }) => cropInContainerKey(item.planting)));
-    if (places.size === 1) {
-      SINGLE_PUSH[family](builder, first.item, first.facts);
-    } else {
-      pushPlanterRound(builder, family, due);
-    }
+    askForPlanters(builder, family);
+    for (const due of bedsToAsk(builder, family)) pushBedRound(builder, family, due);
   }
-  if (builder.planterSlot === null) return;
+  if (builder.waterSlot === null) return;
   const rounds = builder.candidates.splice(before);
-  builder.candidates.splice(builder.planterSlot, 0, ...rounds);
+  builder.candidates.splice(builder.waterSlot, 0, ...rounds);
 }
 
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
-  ruleWaterPlanters,
+  ruleWaterRounds,
   ruleGreenhouseVent,
   ruleHarvest,
   ruleAcquire,
@@ -3386,8 +3459,8 @@ export function generateCandidates(context: GenerationContext): GenerationResult
     context,
     candidates: [],
     held: [],
-    planters: [],
-    planterSlot: null,
+    watering: [],
+    waterSlot: null,
   };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);
