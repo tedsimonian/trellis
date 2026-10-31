@@ -52,7 +52,7 @@ function runOn(space: GardenSpace, today: CalendarDay, forecast: typeof mild) {
     openTasks: [],
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Map(),
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
 }

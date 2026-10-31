@@ -318,7 +318,7 @@ export interface DayInput {
   readonly completedInWindow?: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
-  readonly toldTooLate: ReadonlyMap<string, Date>;
+  readonly toldTooLate: ReadonlySet<string>;
   readonly releasedThisWeek: number;
   readonly heldSince?: HeldSince;
   readonly draw?: DrawTask;

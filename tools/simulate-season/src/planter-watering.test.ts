@@ -179,7 +179,7 @@ function dayInput(
     openTasks,
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Map(),
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   };
 }

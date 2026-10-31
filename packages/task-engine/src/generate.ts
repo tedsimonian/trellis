@@ -108,7 +108,7 @@ import {
 } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
 import { lastPlantingOutThatCrops, tooLateToCrop, tooLateWords } from './late-planting.js';
-import { stillToldTooLate, TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
+import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import {
   directSowWindowFor,
   indoorSowWindowFor,
@@ -1466,9 +1466,17 @@ function plannedOn(planting: Planting): Date {
   return parseIsoDate(planting.stage_entered_on);
 }
 
+function lastTrayDayOfItsStart(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const { crop, planting } = item;
+  if (planting.status !== 'active' || !isUnderCover(crop, planting)) return null;
+  const started = parseIsoDate(planting.started_on ?? planting.stage_entered_on);
+  const last = lastPlantingOutThatCrops(context, crop, started.getUTCFullYear());
+  return last === null || started.getTime() > last.getTime() ? null : last;
+}
+
 function lastTrayDayFor(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const late = latePlantsOf(context, item);
-  if (late === null) return null;
+  if (late === null) return lastTrayDayOfItsStart(context, item);
   return lastPlantingOutThatCrops(context, item.crop, late.plantOut.getUTCFullYear());
 }
 
@@ -1491,7 +1499,6 @@ function isPlannedOrActive(planting: Planting): boolean {
 
 function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
   if (!isPlannedOrActive(item.planting)) return null;
-  if (stillToldTooLate(context.toldTooLate, item.planting)) return passDay(context);
   return heldFromTheSowingClose(context, item) ?? heldFromTheTrayDay(context, item);
 }
 
@@ -1510,7 +1517,7 @@ function heldForGoodIn(
 function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
   const { context } = builder;
   const day = passDay(context);
-  if (stillToldTooLate(context.toldTooLate, item.planting)) return;
+  if (context.toldTooLate.has(item.planting.id)) return;
   const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
   push(builder, {
     planting_id: item.planting.id,

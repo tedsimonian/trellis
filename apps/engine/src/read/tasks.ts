@@ -121,26 +121,23 @@ export async function readUnansweredTasks(
 const noticeSchema = taskRowSchema.pick({
   template_id: true,
   planting_id: true,
-  window_start: true,
 });
 
 export async function readPlantingsToldTooLate(
   client: EngineClient,
   spaceId: string,
-): Promise<ReadonlyMap<string, Date>> {
+): Promise<ReadonlySet<string>> {
   const rows = await readRows(
     'tasks',
     () =>
       client
         .from('tasks')
-        .select('template_id,planting_id,window_start')
+        .select('template_id,planting_id')
         .eq('garden_space_id', spaceId)
         .eq('template_id', TOO_LATE_TEMPLATE_ID),
     noticeSchema,
   );
-  return plantingsToldTooLate(
-    rows.map((row) => ({ ...row, window_start: new Date(row.window_start) })),
-  );
+  return plantingsToldTooLate(rows);
 }
 
 const templateOnlySchema = taskRowSchema.pick({ template_id: true });

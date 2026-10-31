@@ -233,7 +233,7 @@ void test('a notice already answered is never sent again, and the planting it ke
   );
 });
 
-void test('a tray plant told it is too late gets no cards while nothing changes', () => {
+void test('a tray plant told it is too late gets no cards for the rest of the year', () => {
   const tray = tomatoStillInItsTray();
   const trayNotice = notices(runOn(tray, calendarDay('2027-07-20')));
   assert.equal(trayNotice.length, 1);

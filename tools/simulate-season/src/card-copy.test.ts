@@ -100,7 +100,7 @@ function cardsOver(space: GardenSpace, from: string, length: number): readonly T
       openTasks: [],
       answered: new Set(),
       unanswered: [],
-      toldTooLate: new Map(),
+      toldTooLate: new Set(),
       releasedThisWeek: 0,
     });
     cards.push(...outcome.tasks);

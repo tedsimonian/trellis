@@ -62,7 +62,7 @@ async function supportCardsFor(
     openTasks,
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Map(),
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return outcome.tasks.filter((task) => task.template_id.startsWith('support.'));

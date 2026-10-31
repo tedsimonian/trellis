@@ -129,7 +129,7 @@ async function dayOn(
     openTasks,
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Map(),
+    toldTooLate: new Set(),
     releasedThisWeek,
   });
 }

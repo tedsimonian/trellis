@@ -67,7 +67,7 @@ async function waterCards(plantings: readonly Planting[]) {
     openTasks: [],
     answered: new Set(),
     unanswered: [],
-    toldTooLate: new Map(),
+    toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
   return day.released.filter((one) => one.family.startsWith('water.'));

@@ -77,7 +77,7 @@ function successionCardsFrom(
       openTasks: [],
       answered: new Set(),
       unanswered: [],
-      toldTooLate: new Map(),
+      toldTooLate: new Set(),
       releasedThisWeek: 0,
     });
     if (outcome.tasks.some((task) => task.template_id.startsWith('sow.succession')))
