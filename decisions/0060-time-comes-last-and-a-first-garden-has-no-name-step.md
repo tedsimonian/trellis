@@ -29,8 +29,10 @@ renames it in the space's settings. Adding another space still asks for a name.
 
 ## A saved draft
 
-A half-finished setup saved at the old name step no longer reads, because that step is not on the
-first-garden line. The gardener starts setup again once.
+The step order changed, so a half-finished setup saved under the old order would resume on the
+wrong screen: one saved at the old time step would open on the last step with no plants yet. The
+draft key moves to `trellis.setup-draft.v3`, so no older draft reads. The gardener starts setup
+again once.
 
 ## What this rules out
 
