@@ -322,6 +322,8 @@ export const PLANTING_YOUR_GARDEN = 'Saving…';
 
 export const SEE_EVERYTHING_ELSE = 'See all plants';
 
+export const PICK_THREE_FOR_ME = 'Pick 3 for me';
+
 export const NO_ROOM_ANYWHERE = 'No room left here. You can plant here anyway.';
 
 export function pickedAnd(count: number, action: string): string {

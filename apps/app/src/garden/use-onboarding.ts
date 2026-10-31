@@ -26,12 +26,14 @@ import {
   answersAfter,
   containerEdited,
   greenhouseFrom,
+  purposeOf,
   togglePick,
   withPick,
   type ContainerEdit,
   type ContainerPlan,
   type HowFarAlong,
   type OnboardingAnswers,
+  type PurposeAnswer,
   type StartingAnswer,
 } from '../model/answers';
 import {
@@ -129,6 +131,7 @@ type Action =
   | { readonly type: 'town'; readonly town: string }
   | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
+  | { readonly type: 'pickOnly'; readonly slugs: readonly string[]; readonly at: Date }
   | {
       readonly type: 'routes';
       readonly change: (held: readonly StartingAnswer[]) => readonly StartingAnswer[];
@@ -196,6 +199,8 @@ function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>):
         ...state,
         answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
       };
+    case 'pickOnly':
+      return { ...state, answers: picked(state.answers, action.slugs, action.at) };
     default:
       return reduceMoving(state, action);
   }
@@ -225,7 +230,7 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
   };
 }
 
-type Picking = Extract<Action, { type: 'toggle' | 'grow' | 'container' }>;
+type Picking = Extract<Action, { type: 'toggle' | 'grow' | 'pickOnly' | 'container' }>;
 
 function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
   return to === null ? state : { ...state, cursor: to, phase: { kind: 'asking' } };
@@ -298,6 +303,8 @@ export interface OnboardingHandle {
   readonly takeMatch: (place: GardenLocation) => void;
   readonly room: FlowRoom;
   readonly toggle: (slug: string) => void;
+  readonly chooseGoal: (purpose: PurposeAnswer) => void;
+  readonly pickOnly: (slugs: readonly string[]) => void;
   readonly grow: (asked: GrowRequest) => GrowOutcome;
   readonly routesAsked: readonly RouteAsk[] | null;
   readonly routeEndsTheFlow: boolean;
@@ -559,6 +566,18 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     toggle: (slug) => {
       if (refusesPick(state.answers.picks, slug, room.plantings)) return;
       dispatch({ type: 'toggle', slug, at: clock });
+    },
+    chooseGoal: (purpose) => {
+      if (purposeOf(state.answers) === purpose) return;
+      dispatch({ type: 'answer', patch: { purpose, picks: [], routes: [] } });
+    },
+    pickOnly: (slugs) => {
+      const left = room.plantings;
+      dispatch({
+        type: 'pickOnly',
+        slugs: left === null ? slugs : slugs.slice(0, Math.max(left, 0)),
+        at: clock,
+      });
     },
     grow: (asked) => {
       if (refusesGrowAnyway(asked.struggle)) return 'no_route';

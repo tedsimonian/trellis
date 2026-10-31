@@ -23,13 +23,7 @@ import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
 import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
-import {
-  GoalScreen,
-  GreenhouseScreen,
-  GrowScreen,
-  HeatedScreen,
-  ThermometerScreen,
-} from './onboarding/space';
+import { GreenhouseScreen, GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
 import { ContainersScreen } from './onboarding/containers';
 
 interface Stage {
@@ -85,11 +79,6 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     body: <PlantsScreen flow={flow} units={units} />,
     foot: <DoneFoot flow={flow} picked={flow.state.answers.picks.length} />,
     listed: true,
-  }),
-  Goal: (flow) => ({
-    body: <GoalScreen flow={flow} />,
-    foot: null,
-    listed: false,
   }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
