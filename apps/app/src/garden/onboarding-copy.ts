@@ -18,6 +18,12 @@ export function stepCount(step: number, total: number): string {
   return `${String(step)} of ${String(total)}`;
 }
 
+export const WHERE_IS_YOUR_GARDEN = 'Where is your garden?';
+
+export const WHY_PLACE = 'I use it to find your frost dates.';
+
+export const WRONG_PLACE = 'Wrong place? Change it';
+
 export const WHERE_DO_YOU_LIVE = 'Where do you live?';
 
 export const WHY_LOCATION = 'Your location tells me your frost dates and what grows well near you.';
@@ -75,8 +81,6 @@ export const NOT_ENOUGH_YET_HEADING = 'I need one more answer';
 export const NOT_ENOUGH_YET_SENTENCE =
   'Go back a step and finish the questions about this space. Then I can suggest plants.';
 
-export const FOUND_YOU = 'Found you';
-
 export function frostDatesLine(lastFrost: string, firstFrost: string): string {
   return `Last spring frost: about ${lastFrost}. First fall frost: about ${firstFrost}.`;
 }
@@ -84,8 +88,6 @@ export function frostDatesLine(lastFrost: string, firstFrost: string): string {
 export function seasonLengthLine(days: number): string {
   return `That gives you ${String(days)} growing days.`;
 }
-
-export const WRONG_CITY = 'Wrong place? Change it';
 
 export const NEXT = 'Next';
 export const DONE = 'Done';

@@ -25,6 +25,7 @@ export interface PlaceFinder {
   readonly useMyLocation: () => Promise<void>;
   readonly findTown: (town: string) => Promise<void>;
   readonly takeMatch: (place: GardenLocation) => Promise<void>;
+  readonly suggest: (town: string, stillWanted: () => boolean) => Promise<void>;
 }
 
 // `expo-location` reports the town as `city` on most devices and as `subregion` on the ones that
@@ -101,5 +102,12 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       }
     },
     takeMatch: settle,
+    suggest: async (town, stillWanted) => {
+      const found = await searchPlaces(town).catch(() => null);
+      if (!stillWanted()) return;
+      if (found === null) steps.failed(COULD_NOT_LOOK);
+      else if (found.length === 0) steps.failed(NO_SUCH_PLACE);
+      else steps.matched(found);
+    },
   };
 }

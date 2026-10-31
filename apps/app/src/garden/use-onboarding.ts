@@ -54,7 +54,7 @@ import {
   firstCursor,
   nextAfter,
   SHORTLIST_CURSOR,
-  TOWN_CURSOR,
+  PLACE_CURSOR,
   type Cursor,
 } from './flow';
 import { plansFor } from './recommend';
@@ -73,6 +73,10 @@ import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
 import { stepOf, totalSteps } from '../model/steps';
+
+const SEARCH_FROM = 2;
+
+const SEARCH_AFTER_MS = 350;
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -235,8 +239,18 @@ function reducePhase(
     case 'matches':
       return { ...state, matches: action.matches, phase: { kind: 'asking' } };
     default:
-      return { ...state, town: action.town };
+      return { ...state, town: action.town, ...afterTyping(state, action.town) };
   }
+}
+
+function afterTyping(
+  state: OnboardingState,
+  town: string,
+): Pick<OnboardingState, 'matches' | 'phase'> {
+  return {
+    matches: town.trim().length < SEARCH_FROM ? [] : state.matches,
+    phase: state.phase.kind === 'failed' ? { kind: 'asking' } : state.phase,
+  };
 }
 
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
@@ -254,6 +268,7 @@ export interface OnboardingHandle {
   readonly next: () => void;
   readonly useMyLocation: () => void;
   readonly typeATown: () => void;
+  readonly changePlace: () => void;
   readonly seeEverything: () => void;
   readonly setTown: (town: string) => void;
   readonly findTown: () => void;
@@ -326,7 +341,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       },
       found: (place) => {
         dispatch({ type: 'answer', patch: { place } });
-        dispatch({ type: 'next' });
+        dispatch({ type: 'matches', matches: [] });
       },
       matched: (matches) => {
         dispatch({ type: 'matches', matches });
@@ -334,6 +349,25 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     clock,
   );
+
+  const suggestion = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wanted = useRef<string | null>(null);
+  const cancelSuggestion = (): void => {
+    if (suggestion.current !== null) clearTimeout(suggestion.current);
+    suggestion.current = null;
+    wanted.current = null;
+  };
+  useEffect(() => cancelSuggestion, []);
+  const suggestLater = (town: string): void => {
+    cancelSuggestion();
+    const asked = town.trim();
+    if (asked.length < SEARCH_FROM) return;
+    wanted.current = asked;
+    suggestion.current = setTimeout(() => {
+      suggestion.current = null;
+      void finder.suggest(asked, () => wanted.current === asked);
+    }, SEARCH_AFTER_MS);
+  };
 
   const plans = plansFor(state.answers, units, room.containers);
 
@@ -467,21 +501,30 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       dispatch({ type: 'next' });
     },
     useMyLocation: () => {
+      cancelSuggestion();
       void finder.useMyLocation();
     },
     typeATown: () => {
-      dispatch({ type: 'go', cursor: TOWN_CURSOR });
+      dispatch({ type: 'go', cursor: PLACE_CURSOR });
+    },
+    changePlace: () => {
+      cancelSuggestion();
+      dispatch({ type: 'answer', patch: { place: null } });
+      dispatch({ type: 'town', town: '' });
     },
     seeEverything: () => {
       dispatch({ type: 'go', cursor: CATALOGUE_CURSOR });
     },
     setTown: (town) => {
       dispatch({ type: 'town', town });
+      suggestLater(town);
     },
     findTown: () => {
+      cancelSuggestion();
       void finder.findTown(state.town);
     },
     takeMatch: (place) => {
+      cancelSuggestion();
       void finder.takeMatch(place);
     },
     room,

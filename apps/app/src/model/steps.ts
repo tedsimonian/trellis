@@ -1,7 +1,5 @@
 export type OnboardingRoute =
-  | 'Live'
-  | 'Town'
-  | 'Found'
+  | 'Place'
   | 'Grow'
   | 'Greenhouse'
   | 'Heated'
@@ -25,7 +23,7 @@ export interface StepPhase {
 
 const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   'first-garden': [
-    { routes: ['Live', 'Town', 'Found'] },
+    { routes: ['Place'] },
     { routes: ['Grow', 'Greenhouse', 'Heated', 'Thermometer'] },
     { routes: ['Sun'] },
     { routes: ['Time'] },

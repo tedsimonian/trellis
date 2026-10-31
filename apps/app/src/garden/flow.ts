@@ -7,15 +7,11 @@ export interface Cursor {
   readonly question: number;
 }
 
-export const TOWN_CURSOR: Cursor = { route: 'Town', question: 0 };
+export const PLACE_CURSOR: Cursor = { route: 'Place', question: 0 };
 
 const CATALOGUE_ROUTE: OnboardingRoute = 'Plants';
 
 export const CATALOGUE_CURSOR: Cursor = { route: CATALOGUE_ROUTE, question: 0 };
-
-const LIVE_CURSOR: Cursor = { route: 'Live', question: 0 };
-
-const FOUND_CURSOR: Cursor = { route: 'Found', question: 0 };
 
 export const SHORTLIST_CURSOR: Cursor = { route: 'Shortlist', question: 0 };
 
@@ -34,7 +30,6 @@ const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Thermometer: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Goal: (answers) => (answers.exposure === 'indoor' ? 0 : 1),
   Plants: () => 0,
-  Town: () => 0,
 };
 
 function screensInLine(route: OnboardingRoute, answers: OnboardingAnswers): number {
@@ -96,19 +91,12 @@ function along(
   return { route, question: by === 1 ? 0 : screensInLine(route, answers) - 1 };
 }
 
-const ASKING_THE_PLACE: readonly OnboardingRoute[] = ['Live', 'Town'];
-
-function afterThePlace(answers: OnboardingAnswers): Cursor {
-  return answers.place === null ? TOWN_CURSOR : FOUND_CURSOR;
-}
-
 export function nextAfter(
   cursor: Cursor,
   answers: OnboardingAnswers,
   kind: FlowKind,
 ): Cursor | null {
   const { route, question } = cursor;
-  if (ASKING_THE_PLACE.includes(route)) return afterThePlace(answers);
   if (route === CATALOGUE_ROUTE) return SHORTLIST_CURSOR;
   const next = question + 1;
   return next < screensInLine(route, answers)
@@ -117,10 +105,6 @@ export function nextAfter(
 }
 
 const BACK: Readonly<Partial<Record<OnboardingRoute, (kind: FlowKind) => Cursor | null>>> = {
-  Live: () => null,
-  Town: () => LIVE_CURSOR,
-  Found: () => LIVE_CURSOR,
-  Grow: (kind) => (kind === 'another-space' ? null : FOUND_CURSOR),
   Plants: () => SHORTLIST_CURSOR,
 };
 
@@ -149,9 +133,7 @@ function sunAnswered({ answers }: Asked): boolean {
 type Answered = (asked: Asked) => boolean;
 
 const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
-  Live: ({ answers }) => answers.place !== null,
-  Town: ({ answers }) => answers.place !== null,
-  Found: ({ answers }) => answers.place !== null,
+  Place: ({ answers }) => answers.place !== null,
   Grow: ({ answers }) => answers.exposure !== null,
   Greenhouse: ({ answers }) => answers.greenhouseStructure !== null,
   Heated: ({ answers }) => answers.greenhouseHeated !== null,

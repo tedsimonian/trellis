@@ -15,7 +15,7 @@ import { readSetupDraft } from '../garden/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
 import { OnboardingFrame } from '../garden/onboarding';
 import { StandingScreen } from './way-out';
-import { FoundScreen, LiveFoot, LiveScreen, TownFoot, TownScreen } from './onboarding/place';
+import { PlaceScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { GardenPreview } from './onboarding/garden-preview';
 import { FlowFoot } from './onboarding/flow-foot';
@@ -41,18 +41,8 @@ interface Stage {
 type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
 
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
-  Live: (flow) => ({
-    body: <LiveScreen flow={flow} />,
-    foot: <LiveFoot flow={flow} />,
-    listed: false,
-  }),
-  Town: (flow) => ({
-    body: <TownScreen flow={flow} />,
-    foot: <TownFoot flow={flow} />,
-    listed: false,
-  }),
-  Found: (flow) => ({
-    body: <FoundScreen flow={flow} />,
+  Place: (flow) => ({
+    body: <PlaceScreen flow={flow} />,
     foot: <NextFoot flow={flow} />,
     listed: false,
   }),
