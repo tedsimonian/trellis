@@ -8,29 +8,24 @@ import {
 import { LENGTH, SUN, WIDTH } from './copy';
 
 import {
-  ABOVE_LABEL,
   ACROSS_THE_TOP,
   ALREADY_FILLED_LABEL,
   ALREADY_GROWING_LABEL,
-  ANYTHING_OVER_BODY,
-  ANYTHING_OVER_THE_TOP,
-  ANYTHING_TALL_BESIDE_IT,
-  ANYTHING_TALL_BODY,
-  BESIDE_LABEL,
   CONTAINER_CHOICE_LABEL,
   CONTAINER_TYPE_LABEL,
+  COVERED_LABEL,
   DO_YOU_HAVE_A_GROW_LIGHT,
   GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
   HOW_BIG_IS_IT,
   HOW_MANY,
+  IF_IT_IS_COVERED,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
+  IS_IT_COVERED,
   IS_THERE_SOIL_IN_IT_ALREADY,
   NEAR_ENOUGH_IS_FINE,
-  SHADED_FROM_OUTSIDE,
-  SHADED_FROM_OUTSIDE_BODY,
   SOIL_DEPTH,
   SUN_HOURS_LABEL,
   WHAT_A_GROW_LIGHT_IS,
@@ -39,10 +34,9 @@ import {
   WHAT_IT_SITS_IN,
 } from './onboarding-copy';
 import {
-  ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,
   ALREADY_GROWING_ANSWERS,
-  BESIDE_ANSWERS,
+  COVERED_ANSWERS,
   GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
 } from '../model/answers';
@@ -59,8 +53,7 @@ export type QuestionId =
   | 'alreadyGrowing'
   | 'sunHours'
   | 'growLight'
-  | 'beside'
-  | 'above';
+  | 'covered';
 
 export interface ChoiceOption {
   readonly value: string;
@@ -92,10 +85,6 @@ export const KINDS_BY_EXPOSURE: Readonly<
   indoor: ['container'],
 };
 
-function isUnderCover(exposure: Exposure): boolean {
-  return exposure !== 'outdoor';
-}
-
 const FEWEST_CONTAINERS = 1;
 
 export const COUNT_OPENS_AT = FEWEST_CONTAINERS;
@@ -107,7 +96,7 @@ const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.m
 
 const FILLED_QUESTION: Question = {
   id: 'alreadyFilled',
-  question: 6,
+  question: 4,
   title: IS_THERE_SOIL_IN_IT_ALREADY,
   body: IF_IT_NEEDS_FILLING,
   answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
@@ -120,7 +109,7 @@ const ALREADY_GROWING_OPTIONS: readonly ChoiceOption[] = ALREADY_GROWING_ANSWERS
 
 const GROWING_QUESTION: Question = {
   id: 'alreadyGrowing',
-  question: 6,
+  question: 4,
   title: IS_ANYTHING_GROWING_IN_IT,
   body: IF_SOMETHING_IS_GROWING,
   answered: { kind: 'choice', options: ALREADY_GROWING_OPTIONS },
@@ -150,15 +139,16 @@ export const GROW_LIGHT_QUESTION: Question = {
   },
 };
 
-const BESIDE_OPTIONS: readonly ChoiceOption[] = BESIDE_ANSWERS.map((value) => ({
-  value,
-  label: BESIDE_LABEL[value],
-}));
-
-const ABOVE_OPTIONS: readonly ChoiceOption[] = ABOVE_ANSWERS.map((value) => ({
-  value,
-  label: ABOVE_LABEL[value],
-}));
+export const COVERED_QUESTION: Question = {
+  id: 'covered',
+  question: 3,
+  title: IS_IT_COVERED,
+  body: IF_IT_IS_COVERED,
+  answered: {
+    kind: 'choice',
+    options: COVERED_ANSWERS.map((value) => ({ value, label: COVERED_LABEL[value] })),
+  },
+};
 
 function containerQuestion(exposure: Exposure): Question {
   return {
@@ -239,40 +229,16 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
   ];
 }
 
-function besideQuestion(exposure: Exposure): Question {
-  const underCover = isUnderCover(exposure);
-  return {
-    id: 'beside',
-    question: 4,
-    title: underCover ? SHADED_FROM_OUTSIDE : ANYTHING_TALL_BESIDE_IT,
-    body: underCover ? SHADED_FROM_OUTSIDE_BODY : ANYTHING_TALL_BODY,
-    answered: { kind: 'choice', options: BESIDE_OPTIONS },
-  };
-}
-
 export function questionsFor(
   exposure: Exposure,
   containerKind: ContainerKind | null,
 ): readonly Question[] {
   if (containerKind === null) return [containerQuestion(exposure), COUNT_QUESTION];
-  const closing: readonly Question[] = isUnderCover(exposure)
-    ? [besideQuestion(exposure)]
-    : [
-        besideQuestion(exposure),
-        {
-          id: 'above',
-          question: 5,
-          title: ANYTHING_OVER_THE_TOP,
-          body: ANYTHING_OVER_BODY,
-          answered: { kind: 'choice', options: ABOVE_OPTIONS },
-        },
-      ];
   return [
     containerQuestion(exposure),
     COUNT_QUESTION,
     ...sizeQuestions(containerKind),
     SUN_QUESTION,
-    ...closing,
     FILLED_QUESTION,
     GROWING_QUESTION,
   ];

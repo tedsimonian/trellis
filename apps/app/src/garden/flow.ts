@@ -25,7 +25,6 @@ type Screens = (answers: OnboardingAnswers) => number;
 
 const SCREENS: Readonly<Partial<Record<OnboardingRoute, Screens>>> = {
   Route: (answers) => (answers.routes.length > 0 ? 1 : 0),
-  Greenhouse: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Heated: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Thermometer: (answers) => (answers.exposure === 'greenhouse' ? 1 : 0),
   Plants: () => 0,
@@ -134,7 +133,6 @@ type Answered = (asked: Asked) => boolean;
 const ANSWERED: Readonly<Record<OnboardingRoute, Answered>> = {
   Place: ({ answers }) => answers.place !== null,
   Grow: ({ answers }) => answers.exposure !== null,
-  Greenhouse: ({ answers }) => answers.greenhouseStructure !== null,
   Heated: ({ answers }) => answers.greenhouseHeated !== null,
   Thermometer: ({ answers }) => answers.greenhouseThermometer !== null,
   // What a gardener must say about a container before setup can finish: decisions/0033.
