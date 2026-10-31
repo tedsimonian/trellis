@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { withAmountStep, withUnit, type TimeInvestment } from '@trellis/domain';
+import { withAmountStep, withUnit, type TimeInvestment, type TimePeriod } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -27,9 +27,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export function ExactAmount({
   investment,
   onChange,
+  periods,
 }: {
   readonly investment: TimeInvestment;
   readonly onChange: (value: TimeInvestment) => void;
+  readonly periods?: readonly TimePeriod[];
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
@@ -64,17 +66,19 @@ export function ExactAmount({
         ))}
       </AnswerStack>
       <AnswerStack flush>
-        {view.periods.map((period) => (
-          <ChoiceButton
-            key={period.value}
-            label={period.label}
-            leading
-            onPress={() => {
-              onChange({ ...investment, period: period.value });
-            }}
-            selected={period.selected}
-          />
-        ))}
+        {view.periods
+          .filter((period) => periods === undefined || periods.includes(period.value))
+          .map((period) => (
+            <ChoiceButton
+              key={period.value}
+              label={period.label}
+              leading
+              onPress={() => {
+                onChange({ ...investment, period: period.value });
+              }}
+              selected={period.selected}
+            />
+          ))}
       </AnswerStack>
     </View>
   );
