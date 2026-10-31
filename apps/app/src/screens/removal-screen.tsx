@@ -148,6 +148,7 @@ function TypingStep({
                   onSubmit={dismissesTheKeyboard}
                   returnKeyType="done"
                   value={removal.typed}
+                  verbatim
                 />
               </View>
               <View style={styles.goes}>

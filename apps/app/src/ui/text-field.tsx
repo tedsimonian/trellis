@@ -134,6 +134,7 @@ export function TextField({
   onSubmit,
   returnKeyType = 'search',
   cap = null,
+  verbatim = false,
   counted = null,
   searchPlaceholder = null,
 }: {
@@ -145,6 +146,7 @@ export function TextField({
   readonly onSubmit: () => void;
   readonly returnKeyType?: 'search' | 'done';
   readonly cap?: number | null;
+  readonly verbatim?: boolean;
   readonly counted?: string | null;
   readonly searchPlaceholder?: string | null;
 }): React.JSX.Element {
@@ -157,7 +159,8 @@ export function TextField({
         <Entry
           input={{
             accessibilityLabel: label,
-            autoCapitalize: 'words',
+            autoCapitalize: verbatim ? 'none' : 'words',
+            autoComplete: verbatim ? 'off' : undefined,
             autoCorrect: false,
             maxLength: cap ?? undefined,
             onChangeText: onChange,
@@ -165,6 +168,7 @@ export function TextField({
             placeholder: searchPlaceholder ?? undefined,
             placeholderTextColor: color('text.muted', scheme),
             returnKeyType,
+            spellCheck: verbatim ? false : undefined,
             value,
           }}
           searching={searchPlaceholder !== null}
