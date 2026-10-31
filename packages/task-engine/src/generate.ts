@@ -1399,8 +1399,15 @@ function coldNightHold(
     formatIsoDate(addDays(passDay(context), DAYS_PER_WEEK - 1)),
   );
   const cold = [...week.inDateOrder()].find((day) => tooColdToPlantOut(crop, planting, day));
-  if (cold === undefined) return null;
-  if (!isColdTender(crop, planting)) {
+  return cold === undefined ? null : coldNightReason(context, isColdTender(crop, planting), cold);
+}
+
+function coldNightReason(
+  context: GenerationContext,
+  coldTender: boolean,
+  cold: ForecastDay,
+): string {
+  if (!coldTender) {
     return `frost is likely on ${cold.date}, which a plant that is only half hardy would not survive outside`;
   }
   const where = isUnheated(context.space)
@@ -1421,8 +1428,7 @@ function hardeningRunHold(
   planting: Planting,
 ): string | null {
   if (!hardensOffHere(context)) return null;
-  const days = crop.sowing.hardening_off_days;
-  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
+  const schedule = hardeningRunOf(crop);
   if (schedule === null) return null;
   const remaining = schedule.length - planting.hardening_off_days_done;
   if (remaining <= 0) return null;
@@ -1978,13 +1984,24 @@ function groupedBy(
   return [...groups.values()];
 }
 
+function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
+  const days = crop.sowing.hardening_off_days;
+  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
+}
+
+function hardeningIsDone(crop: CropRecord, planting: Planting): boolean {
+  const run = hardeningRunOf(crop);
+  return run !== null && planting.hardening_off_days_done >= run.length;
+}
+
 function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { crop, planting } = item;
-  if (planting.status !== 'active' || !hardensOffHere(context)) return false;
-  if (!isUnderCover(crop, planting)) return false;
-  const days = crop.sowing.hardening_off_days;
-  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
-  return schedule !== null && planting.hardening_off_days_done >= schedule.length;
+  return (
+    planting.status === 'active' &&
+    hardensOffHere(context) &&
+    isUnderCover(crop, planting) &&
+    hardeningIsDone(crop, planting)
+  );
 }
 
 function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): boolean {
