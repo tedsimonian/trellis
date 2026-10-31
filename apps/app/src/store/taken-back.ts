@@ -73,11 +73,12 @@ function plantingsTouched(
   wire: WireSeededSeason,
   card: WireCandidate,
   space: GardenSpace,
+  answeredOn: CalendarDay,
 ): readonly Planting[] {
   const supply = supplyAcquiredBy(card);
   const touched = new Set([
     card.planting_id,
-    ...(supply === null ? [] : plantingsCoveredBy(space, card, supply)).map((one) => one.id),
+    ...(supply === null ? [] : plantingsCoveredBy(space, card, supply, answeredOn)).map((one) => one.id),
     ...hardeningBeside(wire, card, space).map((one) => one.id),
   ]);
   return space.plantings.filter((planting) => touched.has(planting.id));
@@ -94,7 +95,7 @@ export function answerBefore(
   if (space === undefined) return null;
   return {
     answeredOn,
-    plantings: plantingsTouched(wire, card, space),
+    plantings: plantingsTouched(wire, card, space, answeredOn),
     after: [],
     sown: batchSownBy(card, space),
   };

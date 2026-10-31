@@ -96,6 +96,7 @@ export function plantingsCoveredBy(
   space: GardenSpace,
   card: Pick<TaskCandidate, 'planting_id' | 'slot_values'>,
   supply: SupplyKind,
+  answeredOn: CalendarDay | null,
 ): readonly Planting[] {
   const named = space.plantings.find((one) => one.id === card.planting_id);
   if (named === undefined) return [];
@@ -104,6 +105,7 @@ export function plantingsCoveredBy(
   return space.plantings.filter(
     (one) =>
       one.status === 'planned' &&
+      (answeredOn === null || one.stage_entered_on <= answeredOn) &&
       (standing === null
         ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
         : standing.includes(one.id)),
@@ -160,5 +162,5 @@ export function fundsJob(
   const supply = supplyAcquiredBy(funder);
   if (supply === null || funder.planting_id === null) return false;
   if (!FAMILIES_FUNDED_BY_SUPPLY[supply].includes(job.family)) return false;
-  return plantingsCoveredBy(space, funder, supply).some((one) => one.id === job.planting_id);
+  return plantingsCoveredBy(space, funder, supply, null).some((one) => one.id === job.planting_id);
 }
