@@ -8,6 +8,7 @@ import {
 } from '@trellis/domain';
 import {
   batchPlantingId,
+  plantingIdsWateredBy,
   plantingsCoveredBy,
   plantingsHardeningOff,
   supplyAcquiredBy,
@@ -64,9 +65,11 @@ function hardeningBeside(
   space: GardenSpace,
 ): readonly Planting[] {
   if (card.family !== 'harden_off') return [];
-  const named = space.plantings.find((planting) => planting.id === card.planting_id);
-  const crop = named === undefined ? undefined : wire.crops[named.crop_slug];
-  return crop === undefined ? [] : plantingsHardeningOff(space, crop);
+  return plantingIdsWateredBy(card).flatMap((plantingId) => {
+    const named = space.plantings.find((planting) => planting.id === plantingId);
+    const crop = named === undefined ? undefined : wire.crops[named.crop_slug];
+    return crop === undefined ? [] : plantingsHardeningOff(space, crop);
+  });
 }
 
 function plantingsTouched(
