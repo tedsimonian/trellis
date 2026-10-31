@@ -126,8 +126,6 @@ export const QUESTION_LABEL = [
   'what and how many',
   'how big',
   'how much sun',
-  'what is beside it',
-  'what is above it',
   'what is in it',
 ] as const;
 
@@ -160,13 +158,6 @@ export const ALREADY_NAMED = 'Added';
 export const IT_IS_NOT_IN_HERE = 'Not here';
 
 export const NEAR_ENOUGH_IS_FINE = 'A rough guess is fine.';
-
-export const ANYTHING_TALL_BESIDE_IT = 'Is anything tall right next to it?';
-export const ANYTHING_TALL_BODY =
-  'A fence, a wall or a hedge on the sunny side takes hours off the day.';
-
-export const ANYTHING_OVER_THE_TOP = 'Is anything above it?';
-export const ANYTHING_OVER_BODY = 'Look straight up from where the plants will be.';
 
 export const CHANGE_SOMETHING = 'Edit answers';
 
@@ -595,7 +586,7 @@ export const DEEPER_THAN = 'Deeper than';
 export const BAND_JOINER = 'to';
 
 export const HOURS_OF_SUN_ON_A_SUNNY_DAY =
-  'How many hours of direct sun does it get on a sunny day? A guess is fine.';
+  "How many hours of direct sun does it get on a sunny day? Count what's left after walls, fences and trees. A guess is fine.";
 
 export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,
@@ -615,24 +606,6 @@ export const GROW_LIGHT_LABEL: Readonly<Record<GrowLightAnswer, string>> = {
   no: "No, I don't",
 };
 
-export const BESIDE_LABEL = {
-  open: "Nothing, it's open on all sides",
-  one_side: 'Something on one side',
-  two_or_more: 'Something on two or more sides',
-  not_sure: 'Not sure',
-} as const;
-
-export const ABOVE_LABEL = {
-  open_sky: 'Open sky',
-  tree: 'Under a tree',
-  roof: 'Under a roof or balcony',
-  one_end: 'Partly, at one end',
-} as const;
-
-export const GREENHOUSE_STRUCTURE_QUESTION = 'What kind of greenhouse is it?';
-export const GREENHOUSE_STRUCTURE_BODY =
-  'This changes how warm it gets by day and how much heat it keeps at night.';
-
 export const GREENHOUSE_HEATED_QUESTION = 'Is it heated?';
 export const GREENHOUSE_HEATED_BODY =
   "If a heater keeps the frost out, I'll plan it like indoors, any time of year. If not, I'll give it about 2 more weeks at each end of the outdoor season.";
@@ -650,19 +623,6 @@ export const THERMOMETER_LABEL = {
   yes: 'Yes, there is',
   no: "No, there isn't",
 } as const;
-
-export const GREENHOUSE_STRUCTURE_LABEL = {
-  freestanding_glass: 'Glass, freestanding',
-  freestanding_polycarbonate: 'Plastic panels, freestanding',
-  polytunnel: 'A hoop house',
-  lean_to: 'Built against a house wall',
-  cold_frame: 'A cold frame with a lid',
-  window_greenhouse: 'A mini greenhouse on a windowsill',
-} as const;
-
-export const SHADED_FROM_OUTSIDE = 'Is anything shading it from outside?';
-export const SHADED_FROM_OUTSIDE_BODY =
-  'A wall, a fence or a tree outside the glass takes hours off the day inside it.';
 
 export const SPACE_NOUN = 'space';
 

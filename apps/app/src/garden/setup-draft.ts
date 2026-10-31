@@ -3,7 +3,6 @@ import {
   containerKindSchema,
   containerTypeSchema,
   exposureSchema,
-  greenhouseStructureSchema,
   locationSchema,
   PLANTER_SIZES,
   positiveIntSchema,
@@ -25,10 +24,10 @@ import {
 import { lineOf } from '../model/steps';
 import type { Cursor } from './flow';
 
-function without(key: string): (value: unknown) => unknown {
+function without(...keys: readonly string[]): (value: unknown) => unknown {
   return (value) =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).filter(([name]) => name !== key))
+      ? Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)))
       : value;
 }
 
@@ -60,11 +59,10 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
   }),
   town: z.string(),
   answers: z.preprocess(
-    without('window'),
+    without('window', 'greenhouseStructure'),
     z.strictObject({
       place: z.strictObject({ location: locationSchema, climate: climateCellSchema }).nullable(),
       exposure: exposureSchema.nullable(),
-      greenhouseStructure: greenhouseStructureSchema.nullable(),
       greenhouseHeated: z.enum(GREENHOUSE_HEATED_ANSWERS).nullable().default(null),
       greenhouseThermometer: z.enum(THERMOMETER_ANSWERS).nullable().default(null),
       containerEdits: z.record(z.string(), containerEditSchema),
