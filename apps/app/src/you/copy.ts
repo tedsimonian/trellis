@@ -115,13 +115,15 @@ export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
 }
 
 export function couldNotSaveCity(city: string): string {
-  return `Couldn't save. New spaces still use ${city}.`;
+  return `Couldn't save. Your city is still ${city}.`;
 }
 
-export function spacesKeepAndNewSpacesUse(spaces: number, kept: string, taken: string): string {
-  const keeping =
-    spaces === 1 ? `Your space keeps ${kept}.` : `Your ${String(spaces)} spaces keep ${kept}.`;
-  return `${keeping} New spaces will use ${taken}.`;
+export function spacesStayAndNewSpacesJoin(spaces: number, kept: string): string {
+  const staying =
+    spaces === 1
+      ? `Your space stays in ${kept}.`
+      : `Your ${String(spaces)} spaces stay in ${kept}.`;
+  return `${staying} New spaces join your garden in ${kept}.`;
 }
 
 export function moveSpacesQuestion(spaces: number, city: string): string {

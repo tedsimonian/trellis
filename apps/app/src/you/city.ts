@@ -25,8 +25,7 @@ export function accountCityFrom(raw: unknown): AccountCity | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function cityOf(season: Season, stored: AccountCity | null): AccountCity {
-  if (stored !== null) return stored;
+export function gardenCity(season: Season): AccountCity {
   return {
     location: season.spaces[0].location,
     climate: season.climate,

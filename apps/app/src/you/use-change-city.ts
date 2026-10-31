@@ -20,7 +20,6 @@ export interface ChangeCityHandle extends PlaceQuestionHandle {
   readonly keep: () => void;
   readonly take: () => void;
   readonly moveBeds: () => void;
-  readonly keepBeds: () => void;
 }
 
 export function useChangeCity(
@@ -94,12 +93,6 @@ export function useChangeCity(
     take: () => {
       if (state.found === null) return;
       dispatch({ type: 'askToMove' });
-    },
-    keepBeds: () => {
-      if (state.found === null) return;
-      move.current = null;
-      city.change(state.found);
-      onLeave();
     },
     moveBeds: () => {
       const place = state.found;

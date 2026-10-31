@@ -179,7 +179,7 @@ import { textStyle, useScheme, useThemed } from './ui/theme';
 import { useClock } from './device/use-clock';
 import { useSeason, useSeasonStore } from './store/season';
 import { useSnackbar } from './ui/snackbar';
-import { cityOf } from './you/city';
+import { gardenCity } from './you/city';
 import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
@@ -934,9 +934,9 @@ function SpaceSetupRoute({
 function AddSpaceRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element {
-  const { units, city } = useAccount();
+  const { units } = useAccount();
   const season = useSeason();
-  const carried = carriedFrom(season, cityOf(season, city.stored));
+  const carried = carriedFrom(season, gardenCity(season));
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingASpace(caps);
   const back = (): void => {
@@ -1698,7 +1698,7 @@ function YouScreenRoute({
   const season = useSeason();
   return (
     <YouScreen
-      city={cityOf(season, city.stored)}
+      city={gardenCity(season)}
       citySaveFailed={city.saveFailed}
       onOpenAccount={() => {
         navigation.navigate('Account');
@@ -1728,13 +1728,7 @@ function ChangeCityRoute({
   const flow = useChangeCity(city, moveBeds, () => {
     navigation.popTo('You');
   });
-  return (
-    <ChangeCityScreen
-      beds={season.spaces.length}
-      flow={flow}
-      standing={cityOf(season, city.stored)}
-    />
-  );
+  return <ChangeCityScreen beds={season.spaces.length} flow={flow} standing={gardenCity(season)} />;
 }
 
 function TimeInvestmentRoute({

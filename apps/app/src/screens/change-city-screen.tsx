@@ -20,7 +20,7 @@ import type { AccountCity } from '../you/city';
 import {
   A_LONGER_SEASON,
   BACK_TO_YOU,
-  spacesKeepAndNewSpacesUse,
+  spacesStayAndNewSpacesJoin,
   COULD_NOT_MOVE_SPACES,
   keepCity,
   keepThem,
@@ -131,7 +131,7 @@ function MoveQuestion({
       <Band
         hue="rest"
         mark="clock"
-        sentence={spacesKeepAndNewSpacesUse(beds, standing.location.label, found.location.label)}
+        sentence={spacesStayAndNewSpacesJoin(beds, standing.location.label)}
       />
       {phase.kind === 'failed' ? (
         <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />
@@ -174,7 +174,7 @@ function MoveFoot({ flow, standing, beds }: StepProps): React.JSX.Element | null
       <QuietButton
         disabled={working}
         label={keepThem(beds, standing.location.label)}
-        onPress={flow.keepBeds}
+        onPress={flow.keep}
       />
     </>
   );
