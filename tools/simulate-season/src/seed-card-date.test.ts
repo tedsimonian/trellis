@@ -10,6 +10,7 @@ import {
   FORECAST_HORIZON_DAYS,
   forecastSchema,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   readForecast,
   type CalendarDay,
@@ -129,20 +130,22 @@ await test('the day a seed card says to have the seed by is the day the first so
       releasedThisWeek: 0,
     });
   };
-  const early = await tasksOn(calendarDay('2027-03-18'));
+  const early = await tasksOn(calendarDay('2027-03-03'));
   const seedCards = early.tasks.filter((task) => task.template_id === 'acquire.seed');
   assert.equal(seedCards.length, 1);
   const haveItBy = calendarDay(String(seedCards[0]?.slot_values['needed_by']));
+  assert.ok(seedCards[0]);
+  assert.equal(lastUsableDate(seedCards[0]), haveItBy);
   const broccoli = crops.get('broccoli');
   assert.ok(broccoli);
-  const { cell: climate } = await loadGuardedCell(space, calendarDay('2027-03-18'));
+  const { cell: climate } = await loadGuardedCell(space, calendarDay('2027-03-03'));
   const outlook = sowingOutlookFor(
     broccoli,
     climate,
-    parseIsoDate(calendarDay('2027-03-18')),
+    parseIsoDate(calendarDay('2027-03-03')),
     space,
   );
   assert.equal(outlook.kind, 'available');
-  assert.ok(outlook.kind === 'available' && outlook.opens !== null);
+  assert.ok(outlook.opens !== null);
   assert.equal(formatIsoDate(outlook.opens), haveItBy);
 });

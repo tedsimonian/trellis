@@ -45,6 +45,7 @@ import {
   type SlotValue,
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
+  ACQUISITION_LEAD_DAYS,
   type SowingOpensReason,
   type SowingRange,
   type StageAction,
@@ -71,7 +72,6 @@ import {
 } from '@trellis/crop-schema/pure';
 
 import {
-  ACQUISITION_LEAD_DAYS,
   acquisitionDates,
   collectSupplyNeeds,
   type AcquisitionDates,
@@ -451,13 +451,15 @@ function sowingOpensNote(opens: Date, ranges: SowingRanges | null): HeldReason |
   return { kind: 'sowing_opens', opens_on: formatIsoDate(opens), ...ranges };
 }
 
-function rangeOf(span: SowingSpan | null): SowingRange | null {
-  return span === null
-    ? null
-    : { opens_on: formatIsoDate(span.opens), last_sowing_on: formatIsoDate(span.closes) };
+function rangeOf(span: SowingSpan): SowingRange {
+  return { opens_on: formatIsoDate(span.opens), last_sowing_on: formatIsoDate(span.closes) };
 }
 
-function sowingRangesFor(context: GenerationContext, crop: CropRecord): SowingRanges | null {
+function sowingRangesFor(
+  context: GenerationContext,
+  crop: CropRecord,
+  way: keyof SowingRanges,
+): SowingRanges | null {
   const outlook = sowingOutlookFor(
     crop,
     context.climate,
@@ -465,8 +467,13 @@ function sowingRangesFor(context: GenerationContext, crop: CropRecord): SowingRa
     context.space,
     context.space.containers,
   );
-  if (outlook.kind !== 'available' || outlook.closes === null) return null;
-  return { indoors: rangeOf(outlook.indoors), outdoors: rangeOf(outlook.outdoors) };
+  if (outlook.kind !== 'available') return null;
+  const span = outlook[way];
+  if (span === null) return null;
+  const range = rangeOf(span);
+  return way === 'indoors'
+    ? { indoors: range, outdoors: null }
+    : { indoors: null, outdoors: range };
 }
 
 function containerOf(context: GenerationContext, planting: Planting): Container | undefined {
@@ -570,7 +577,7 @@ function sowDirectHeld(
       facts.window,
       facts.today?.soil_temperature_c ?? null,
       facts.minimum,
-      sowingRangesFor(context, crop),
+      sowingRangesFor(context, crop, 'outdoors'),
     ) ?? sowingHeatHold(context, crop)
   );
 }
@@ -967,7 +974,7 @@ function sowIndoorHold(
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {
       reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
-      note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop)),
+      note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
       said: null,
     };
   }
