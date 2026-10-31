@@ -129,6 +129,18 @@ await test('a crop that bolts is asked on the first pass after the heat run', as
   assert.equal(formatIsoDate(card.window_start), DAY_AFTER_THE_RUN);
 });
 
+await test('a heat run over before the picking began is not asked about', async () => {
+  const space = await bedOf('lettuce', '2027-06-10');
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const asked = await questionsOn(
+    space,
+    DAY_AFTER_THE_RUN,
+    { stage_entered_on: DAY_AFTER_THE_RUN },
+    { recentlyReleased: heat },
+  );
+  assert.deepEqual(asked, []);
+});
+
 await test('a cool day with no heat run remembered is not asked about', async () => {
   const asked = await questionsOn(await bedOf('lettuce', '2027-06-10'), DAY_AFTER_THE_RUN);
   assert.deepEqual(asked, []);

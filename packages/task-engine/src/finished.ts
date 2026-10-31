@@ -86,7 +86,12 @@ export function askIfFinished(
         ? differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on))
         : null,
     heatRunOverOn:
-      bolts && heatRunOverOn !== null && !answeredSince(said, heatRunOverOn) ? heatRunOverOn : null,
+      bolts &&
+      heatRunOverOn !== null &&
+      heatRunOverOn > planting.stage_entered_on &&
+      !answeredSince(said, heatRunOverOn)
+        ? heatRunOverOn
+        : null,
   };
   if (
     triggers.emptyHanded === null &&
