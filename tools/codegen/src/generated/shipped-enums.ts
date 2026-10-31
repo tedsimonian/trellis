@@ -118,7 +118,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   growth_habit: ['indeterminate', 'determinate'],
   harvest_method: ['single_cut', 'cut_and_come_again', 'successive_pick', 'lift_whole', 'dig'],
   heat_relief: ['shade', 'water_timing', 'harvest_early'],
-  heat_stress_response: ['bolt', 'flower_drop', 'poor_fruit_set'],
+  heat_stress_response: ['bolt', 'flower_drop', 'poor_fruit_set', 'poor_pod_set'],
   humidity_band: ['dry', 'moderate', 'humid', 'avoid_high'],
   indoor_viable: ['no', 'yes', 'yes_with_grow_light'],
   late_sowing_habit: [

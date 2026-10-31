@@ -338,8 +338,8 @@ heat:
   # Utah State: "Peas do poorly when temperatures exceed 80ºF" and "Hot
   # temperatures and water stress will reduce yields and pod quality." 80 F is
   # 26.7 C. The loss shows up as pods that do not fill, which is why the response
-  # is poor fruit set rather than bolting.
-  response: poor_fruit_set
+  # is poor pod set rather than bolting.
+  response: poor_pod_set
   day_max_temp_c: { min: 26.7, max: 26.7 }
   relief: [water_timing, harvest_early]
   stages_at_risk: [flowering, fruiting, harvest]

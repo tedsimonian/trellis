@@ -353,12 +353,13 @@ CREATE TYPE heat_relief AS ENUM (
 
 -- What a run of hot days does to a crop. A closed vocabulary because each value is a different
 -- sentence the product says and a different thing the gardener does about it, so a crop that fails
--- a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
--- heat response carries no `heat` group at all, which is why there is no `none` value here.
+-- a new way needs a new template rather than the nearest existing one. A crop with no curated heat
+-- response carries no `heat` group at all, which is why there is no `none` value here.
 CREATE TYPE heat_stress_response AS ENUM (
   'bolt',
   'flower_drop',
-  'poor_fruit_set'
+  'poor_fruit_set',
+  'poor_pod_set'
 );
 
 -- The relative-humidity band a crop wants under cover, as a band rather than a percentage. A

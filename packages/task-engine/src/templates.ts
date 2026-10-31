@@ -1249,6 +1249,36 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'heat.protect.poor_pod_set',
+    family: 'heat.protect',
+    work_group: 'heat.protect',
+    required_slots: [
+      'plant_name',
+      'container_label',
+      'run_days',
+      'peak_temperature',
+      'onset_temperature',
+      'relief_steps',
+    ],
+    measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
+    headline: 'Protect the {plant_name} from the heat',
+    card_body:
+      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in {container_label} will set fewer, poorer pods.',
+    instructions: [
+      'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
+      'Heat cuts the pods this plant sets. Fewer fill, and the ones that do are poorer.',
+      '{relief_steps}',
+    ].join('\n'),
+    diary: {
+      headline: 'Protected the {plant_name} from the heat',
+      note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which cuts its pods.',
+    },
+    success_criterion: 'Pods keep filling through the heat.',
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
     id: 'heat.protect.mixed',
     family: 'heat.protect',
     work_group: 'heat.protect',
@@ -2272,6 +2302,7 @@ export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, stri
   bolt: 'heat.protect.bolt',
   flower_drop: 'heat.protect.flower_drop',
   poor_fruit_set: 'heat.protect.poor_fruit_set',
+  poor_pod_set: 'heat.protect.poor_pod_set',
 };
 
 export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory, string>>> = {

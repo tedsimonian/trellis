@@ -536,10 +536,15 @@ export const heatReliefSchema = z.enum(HEAT_RELIEF_VALUES);
 /**
  * What a run of hot days does to a crop. A closed vocabulary because each value is a different
  * sentence the product says and a different thing the gardener does about it, so a crop that fails
- * a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
- * heat response carries no `heat` group at all, which is why there is no `none` value here.
+ * a new way needs a new template rather than the nearest existing one. A crop with no curated heat
+ * response carries no `heat` group at all, which is why there is no `none` value here.
  */
-export const HEAT_STRESS_RESPONSE_VALUES = ['bolt', 'flower_drop', 'poor_fruit_set'] as const;
+export const HEAT_STRESS_RESPONSE_VALUES = [
+  'bolt',
+  'flower_drop',
+  'poor_fruit_set',
+  'poor_pod_set',
+] as const;
 
 export type HeatStressResponse = (typeof HEAT_STRESS_RESPONSE_VALUES)[number];
 
@@ -2534,7 +2539,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'heat_stress_response',
     ordered: false,
     summary:
-      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a new way needs a new template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
     values: [
       {
         value: 'bolt',
@@ -2552,6 +2557,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'poor_fruit_set',
         rationale:
           'Heat shifts the plant towards flowers that were never going to become fruit. Kept apart from `flower_drop` because nothing drops: a cucurbit opens male flower after male flower and the gardener counts flowers and waits for a courgette that is not coming.',
+        reserved: null,
+      },
+      {
+        value: 'poor_pod_set',
+        rationale:
+          'Heat cuts the pods a legume sets: fewer fill and the ones that do are poorer. Kept apart from `poor_fruit_set` because a pea carries one kind of flower, so nothing shifts towards flowers that were never going to fruit.',
         reserved: null,
       },
     ],

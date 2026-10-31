@@ -15562,7 +15562,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     },
     training: null,
     heat: {
-      response: 'poor_fruit_set',
+      response: 'poor_pod_set',
       day_max_temp_c: {
         min: 26.7,
         max: 26.7,
