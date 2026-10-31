@@ -261,13 +261,17 @@ function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): Narrowing
     onToggle: flow.toggle,
     onSeeEverything: flow.seeEverything,
     onGrow: flow.grow,
-    goal: {
-      standing: purposeOf(flow.state.answers),
-      onChoose: flow.chooseGoal,
-      onPickThree: () => {
-        flow.pickOnly(shortlist.offered.slice(0, PICK_COUNT).map((row) => row.crop.slug));
-      },
-    },
+    ...(flow.state.answers.exposure === 'indoor'
+      ? {}
+      : {
+          goal: {
+            standing: purposeOf(flow.state.answers),
+            onChoose: flow.chooseGoal,
+            onPickThree: () => {
+              flow.pickOnly(shortlist.offered.slice(0, PICK_COUNT).map((row) => row.crop.slug));
+            },
+          },
+        }),
   };
 }
 
