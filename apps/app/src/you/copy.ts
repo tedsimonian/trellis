@@ -114,19 +114,17 @@ export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
   return `Couldn't save. Your time is still ${investmentPhrase(stored)}.`;
 }
 
-export function couldNotSaveCity(city: string): string {
-  return `Couldn't save. New spaces still use ${city}.`;
-}
-
-export function spacesKeepAndNewSpacesUse(spaces: number, kept: string, taken: string): string {
-  const keeping =
-    spaces === 1 ? `Your space keeps ${kept}.` : `Your ${String(spaces)} spaces keep ${kept}.`;
-  return `${keeping} New spaces will use ${taken}.`;
+export function spacesStayAndNewSpacesJoin(spaces: number, kept: string): string {
+  const staying =
+    spaces === 1
+      ? `Your space stays in ${kept}.`
+      : `Your ${String(spaces)} spaces stay in ${kept}.`;
+  return `${staying} New spaces join your garden in ${kept}.`;
 }
 
 export function moveSpacesQuestion(spaces: number, city: string): string {
   const yours = spaces === 1 ? 'your space' : `your ${String(spaces)} spaces`;
-  return `Move ${yours} to ${city} too?`;
+  return `Move ${yours} to ${city}?`;
 }
 
 export function moveSpacesBody(spaces: number): string {
@@ -151,7 +149,7 @@ export function couldNotGetWeather(city: string): string {
 }
 
 export function takeCity(city: string): string {
-  return `Use ${city} from now on`;
+  return `Move to ${city}`;
 }
 
 export function keepCity(city: string): string {
