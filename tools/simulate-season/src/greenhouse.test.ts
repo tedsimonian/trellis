@@ -342,3 +342,19 @@ await test('a tender plant for an unheated greenhouse is bought no earlier than 
     );
   }
 });
+
+await test('a harvest stage with no typical length gets a 14 day greenhouse card', () => {
+  const [planting] = growing.plantings;
+  assert.ok(planting);
+  const harvesting: GardenSpace = {
+    ...growing,
+    plantings: [{ ...planting, current_stage_key: 'harvest', stage_entered_on: '2027-05-01' }],
+  };
+  const cards = released(harvesting).filter(
+    (candidate) => candidate.family === 'greenhouse.condition',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.equal(differenceInDays(card.window_start, card.window_end), 14);
+  }
+});

@@ -2548,8 +2548,10 @@ function conditionTargetFor(
   return target;
 }
 
+const UNTIMED_STAGE_DAYS = 14;
+
 function stageDaysOf(crop: CropRecord, stageKey: string): number {
-  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? 0;
+  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? UNTIMED_STAGE_DAYS;
 }
 
 function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
