@@ -1,7 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, UnitPreferences } from '@trellis/domain';
 
-import { SAY_WHAT_YOU_HAVE, SEE_WHAT_YOU_NEED, WHAT_YOU_NEED_TO_GET } from './copy';
+import {
+  DO_YOU_HAVE_PLANTERS,
+  SAY_WHAT_YOU_HAVE,
+  SEE_WHAT_YOU_NEED,
+  WHAT_YOU_NEED_TO_GET,
+  planterQuestionLine,
+} from './copy';
 import type { Garden } from './garden';
 import { containerSpecs, outstandingCount, unansweredCount, type ContainerSpec } from './spec';
 
@@ -34,20 +40,40 @@ export function setupCallFor(
   };
 }
 
-export function setupCall(garden: Garden, units: UnitPreferences): SetupCall | null {
-  for (const space of garden.spaces) {
-    const call = setupCallFor(space, garden.crops, units);
-    if (call !== null) return call;
-  }
-  return null;
+export interface UnansweredMark {
+  readonly spaceId: string;
+  readonly plantingId: string;
 }
 
-export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): readonly string[] {
+export function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
   return garden.spaces.flatMap((space) =>
     containerSpecs(space, garden.crops, units)
       .filter((spec) => spec.mark === 'not_said')
-      .map((spec) => spec.plantingId),
+      .map((spec) => ({ spaceId: space.id, plantingId: spec.plantingId })),
   );
+}
+
+export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): readonly string[] {
+  return unansweredMarks(garden, units).map((unanswered) => unanswered.plantingId);
+}
+
+export interface PlanterQuestion {
+  readonly spaceId: string;
+  readonly heading: string;
+  readonly line: string;
+  readonly unanswered: readonly UnansweredMark[];
+}
+
+export function planterQuestion(garden: Garden, units: UnitPreferences): PlanterQuestion | null {
+  const unanswered = unansweredMarks(garden, units);
+  const first = unanswered[0];
+  if (first === undefined) return null;
+  return {
+    spaceId: first.spaceId,
+    heading: DO_YOU_HAVE_PLANTERS,
+    line: planterQuestionLine(unanswered.length),
+    unanswered,
+  };
 }
 
 export interface SetupScreen {
