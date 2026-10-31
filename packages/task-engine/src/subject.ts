@@ -79,12 +79,14 @@ export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: Wate
   return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }
 
-export function plantingsOfTheCropInTheContainer(
+export function plantingsWateredWith(
   space: GardenSpace,
   plantingId: string,
+  family: TaskFamily,
 ): readonly Planting[] {
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return [];
-  const key = cropInContainerKey(named);
-  return space.plantings.filter((one) => cropInContainerKey(one) === key);
+  const keyOf = KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]];
+  const key = keyOf(named);
+  return space.plantings.filter((one) => keyOf(one) === key);
 }

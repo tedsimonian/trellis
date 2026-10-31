@@ -18,7 +18,6 @@ import {
   parseIsoDate,
   type Planting,
   readForecast,
-  TASK_VOLUME_CAPS,
   type Task,
   type TaskFamily,
   type WeeklyTimeBudget,
@@ -157,23 +156,11 @@ async function twelveDryBeds(): Promise<GardenSpace> {
   return { ...fixture, containers: beds, plantings };
 }
 
-await test('watering past the weekly budget and the daily cap still keeps to the open-card cap', async () => {
+await test('watering past the weekly budget, the daily cap and the open-card cap is still asked', async () => {
   const space = await twelveDryBeds();
-  const open: Task[] = [];
-  for (let offset = 0; offset < 4; offset += 1) {
-    const date = calendarDay(formatIsoDate(addDays(parseIsoDate('2027-07-06'), offset)));
-    const day = await dayOn(space, date, open, 50);
-    assert.ok(
-      day.released.every((one) => WATERING.includes(one.family)),
-      date,
-    );
-    if (offset === 0) {
-      assert.equal(day.released.length, TASK_VOLUME_CAPS.maxOpenPerSpace);
-    }
-    open.push(...day.tasks);
-    assert.ok(open.length <= TASK_VOLUME_CAPS.maxOpenPerSpace, date);
-  }
-  assert.equal(open.length, TASK_VOLUME_CAPS.maxOpenPerSpace);
+  const day = await dayOn(space, calendarDay('2027-07-06'), [], 50);
+  assert.equal(day.released.length, 12);
+  assert.ok(day.released.every((one) => WATERING.includes(one.family)));
 });
 
 await test('a seed card that pays for a sowing does not use up the week', async () => {

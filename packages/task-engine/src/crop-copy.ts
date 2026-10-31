@@ -16,12 +16,16 @@ export function ripenessDetail(crop: CropRecord): string {
   return lines.join(CUE_SEPARATOR);
 }
 
-export function consistencyFaultPhraseAtStage(crop: CropRecord, stageKey: string): string | null {
-  const applicable = crop.water.consistency_faults.filter((name) =>
+export function consistencyFaultsAtStage(crop: CropRecord, stageKey: string): readonly string[] {
+  return crop.water.consistency_faults.filter((name) =>
     crop.problems.some(
       (problem) =>
         problem.name === name && problem.stages_affected.some((affected) => affected === stageKey),
     ),
   );
+}
+
+export function consistencyFaultPhraseAtStage(crop: CropRecord, stageKey: string): string | null {
+  const applicable = consistencyFaultsAtStage(crop, stageKey);
   return applicable.length === 0 ? null : namePhrase(applicable);
 }

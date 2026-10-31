@@ -1448,6 +1448,98 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'water.outdoor.bed_mixed',
+    family: 'water.outdoor',
+    work_group: 'water.outdoor',
+    required_slots: [
+      'plant_names',
+      'planting_ids',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+    ],
+    measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
+    headline: 'Water {plant_names}',
+    card_body:
+      'Give {container_label} about {water_depth} of water. Water the soil at the base of the plants, not the leaves.',
+    instructions: [
+      'Give {container_label} about {water_depth} of water.',
+      "In a bed, that's {water_per_area}.",
+      'Water the soil at the base of the plants, not the leaves.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered {plant_names}',
+      note: 'About {water_depth} over {container_label}, at the base of the plants.',
+    },
+    success_criterion:
+      'The soil is damp well below the surface rather than only on top, and the plants that wilted in the afternoon are standing up again by evening.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.outdoor.bed_mixed_keep_it_even',
+    family: 'water.outdoor',
+    work_group: 'water.outdoor',
+    required_slots: [
+      'plant_names',
+      'planting_ids',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+      'fault_names',
+    ],
+    measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
+    headline: 'Water {plant_names}',
+    card_body:
+      'Give {container_label} about {water_depth} of water. Steady watering prevents {fault_names}.',
+    instructions: [
+      'Give {container_label} about {water_depth} of water.',
+      "In a bed, that's {water_per_area}.",
+      'Water the soil at the base of the plants, not the leaves.',
+      "Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}. It looks like a disease, but it isn't.",
+    ].join('\n'),
+    diary: {
+      headline: 'Watered {plant_names}',
+      note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
+    },
+    success_criterion:
+      'The soil stays evenly damp between waterings instead of swinging from dry to soaked. That helps prevent {fault_names}.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.greenhouse.bed_mixed',
+    family: 'water.greenhouse',
+    work_group: 'water.greenhouse',
+    required_slots: [
+      'plant_names',
+      'planting_ids',
+      'container_label',
+      'water_depth',
+      'water_per_area',
+    ],
+    measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
+    headline: 'Water {plant_names}',
+    card_body: 'Give {container_label} about {water_depth} of water.',
+    instructions: [
+      'Give {container_label} about {water_depth} of water.',
+      "In a bed, that's {water_per_area}.",
+      "Rain outside can't reach these plants, so a wet week outdoors doesn't water them.",
+      'Water the soil at the base of the plants. Do it in the morning so the leaves dry by night.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered {plant_names}',
+      note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
+    },
+    success_criterion:
+      'The soil is damp right through rather than only on top, and the plants stand up by evening.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'water.outdoor.planters',
     family: 'water.outdoor',
     work_group: 'water.outdoor',

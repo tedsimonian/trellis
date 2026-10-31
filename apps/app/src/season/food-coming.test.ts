@@ -71,7 +71,7 @@ void test('no food is coming once the growing season is over', () => {
 });
 
 void test('a planned sowing whose window closed unsown brings no food', () => {
-  const food = foodOn('2026-09-21');
+  const food = foodOn('2026-09-20');
   assert.equal(
     food.find((item) => item.id === 'radish'),
     undefined,
@@ -89,8 +89,8 @@ void test('a crop stays ready once a harvest card has opened, though that card c
 });
 
 void test('a crop with a check-ready card open today stays listed after its expected last pick', () => {
-  const radish = foodOn('2026-09-20').find((item) => item.id === 'radish');
-  assert.equal(radish?.on, '2026-09-20');
+  const radish = foodOn('2026-09-21').find((item) => item.id === 'radish');
+  assert.equal(radish?.on, '2026-09-21');
 });
 
 function seasonWith(change: (planting: Planting) => Planting | null): Season {
