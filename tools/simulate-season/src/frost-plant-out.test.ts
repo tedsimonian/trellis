@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  type ForecastDay,
+  forecastDaySchema,
+  forecastSchema,
+  type GardenSpace,
+  parseIsoDate,
+  positiveInt,
+  type Planting,
+  readForecast,
+  type TaskCandidate,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { replaySeason } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const FIRST_DAY = calendarDay('2027-05-15');
+const FROST_NIGHT = '2027-05-20';
+const SECOND_NIGHT = '2027-05-16';
+
+const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+assert.ok(account);
+const garden: GardenSpace = account;
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+
+const warmNights: ForecastDay[] = recording.days.map((day) =>
+  forecastDaySchema.parse({
+    ...day,
+    temperature_min_c: 15,
+    frost_probability: 0,
+    frost_band: 'none',
+  }),
+);
+
+function frostOn(date: string): ForecastDay[] {
+  return warmNights.map((day) =>
+    day.date === date
+      ? forecastDaySchema.parse({
+          ...day,
+          temperature_min_c: -3,
+          frost_probability: 1,
+          frost_band: 'high',
+          frost_probability_resolution: 'ensemble',
+        })
+      : day,
+  );
+}
+
+function plantingOf(slug: string, change: Partial<Planting>): Planting {
+  const [first] = garden.plantings;
+  assert.ok(first);
+  return {
+    ...first,
+    id: `planting-${slug}`,
+    crop_slug: slug,
+    quantity: positiveInt(3),
+    source: 'seed',
+    status: 'active',
+    current_stage_key: 'seedling',
+    stage_entered_on: calendarDay('2027-05-01'),
+    started_on: calendarDay('2027-03-15'),
+    last_watered_on: undefined,
+    raised_under_cover: true,
+    ...change,
+  };
+}
+
+function released(
+  plantings: readonly Planting[],
+  days: readonly ForecastDay[],
+): readonly (TaskCandidate & { readonly on: string })[] {
+  const space: GardenSpace = { ...garden, plantings: [...plantings] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: [...days] }),
+    from: FIRST_DAY,
+  });
+  return season.days.flatMap((day) =>
+    day.released.map((candidate) => ({ ...candidate, on: day.date })),
+  );
+}
+
+const HARDENED = { hardening_off_days_done: 14, last_hardened_off_on: calendarDay('2027-05-14') };
+
+function withLow(date: string, lowC: number): ForecastDay[] {
+  return warmNights.map((day) =>
+    day.date === date ? forecastDaySchema.parse({ ...day, temperature_min_c: lowC }) : day,
+  );
+}
+
+function plantOutDays(cards: readonly (TaskCandidate & { readonly on: string })[]): string[] {
+  return cards.filter((card) => card.family === 'transplant').map((card) => card.on);
+}
+
+await test('a tender plant is not planted out outdoors with a frost night in the next three', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const days = plantOutDays(released([basil], frostOn(SECOND_NIGHT)));
+  assert.ok(days.length > 0);
+  const frost = parseIsoDate(SECOND_NIGHT).getTime();
+  for (const on of days) {
+    const onDay = parseIsoDate(on);
+    assert.ok(frost < onDay.getTime() || frost > addDays(onDay, 2).getTime(), on);
+  }
+});
+
+await test('a cool night above the frost floor does not hold an outdoor plant-out', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const warm = plantOutDays(released([basil], warmNights));
+  const cool = plantOutDays(released([basil], withLow(SECOND_NIGHT, 6)));
+  assert.ok(warm.length > 0);
+  assert.equal(cool[0], warm[0]);
+});
+
+await test('hardened plants waiting to go out are told to come in on a frost night', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const cards = released([basil], frostOn(FROST_NIGHT)).filter(
+    (card) => card.family === 'frost.protect',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    assert.equal(card.template_id, 'frost.protect.bring_in');
+    assert.equal(card.slot_values['plant_name'], 'basil');
+  }
+});
+
+await test('a plant still being hardened is not asked to come in', () => {
+  const basil = plantingOf('basil', {
+    container_id: 'back-raised-bed',
+    hardening_off_days_done: 3,
+    last_hardened_off_on: calendarDay('2027-05-14'),
+  });
+  const cards = released([basil], frostOn(FROST_NIGHT)).filter(
+    (card) => card.template_id === 'frost.protect.bring_in',
+  );
+  assert.deepEqual(cards, []);
+});
+
+await test('a hardy plant waiting to go out gets no frost card', () => {
+  const kale = plantingOf('kale', { container_id: 'back-raised-bed', ...HARDENED });
+  const cards = released([kale], frostOn(FROST_NIGHT)).filter(
+    (card) => card.family === 'frost.protect',
+  );
+  assert.deepEqual(cards, []);
+});
+
+await test('a tender plant in an outdoor planter is told to come in, not to be covered', () => {
+  const basil = plantingOf('basil', {
+    container_id: 'grow-bags',
+    current_stage_key: 'vegetative',
+    raised_under_cover: false,
+    hardening_off_days_done: 0,
+    last_hardened_off_on: undefined,
+  });
+  const cards = released([basil], frostOn(FROST_NIGHT)).filter(
+    (card) => card.family === 'frost.protect',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.equal(card.template_id, 'frost.protect.bring_in');
+});
+
+await test('a tender plant in an outdoor bed is still covered', () => {
+  const basil = plantingOf('basil', {
+    container_id: 'back-raised-bed',
+    current_stage_key: 'vegetative',
+    raised_under_cover: false,
+    hardening_off_days_done: 0,
+    last_hardened_off_on: undefined,
+  });
+  const cards = released([basil], frostOn(FROST_NIGHT)).filter(
+    (card) => card.family === 'frost.protect',
+  );
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.equal(card.template_id, 'frost.protect.cover');
+});

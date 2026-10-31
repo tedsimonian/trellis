@@ -33,6 +33,7 @@ export type WorkGroup =
   | 'prune.pinch.growing_tip'
   | 'pollinate.by_insects'
   | 'frost.protect.cover'
+  | 'frost.protect.bring_in'
   | 'frost.protect.last_picking'
   | 'heat.protect'
   | 'greenhouse.condition.hold_band'
@@ -1099,6 +1100,29 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     },
     success_criterion:
       "The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or didn't reach the ground.",
+    model_writable_slots: [],
+    safety_critical: true,
+    fallback_clauses: {},
+  },
+  {
+    id: 'frost.protect.bring_in',
+    family: 'frost.protect',
+    work_group: 'frost.protect.bring_in',
+    required_slots: ['plant_name', 'frost_night', 'frost_probability_percent', 'temperature_min'],
+    measurement_slots: { temperature_min: TEMPERATURE },
+    headline: 'Bring {plant_name} in {frost_night}',
+    card_body:
+      'Frost is likely {frost_night} ({frost_probability_percent}% chance), with a low of about {temperature_min}. Bring the {plant_name} in before dark.',
+    instructions: [
+      'Frost is likely {frost_night} ({frost_probability_percent}% chance), with a low of about {temperature_min}.',
+      'Carry the {plant_name} indoors or into a garage before dark.',
+      'Put them back outside in the morning once the air has warmed up.',
+    ].join('\n'),
+    diary: {
+      headline: 'Brought the {plant_name} in against frost',
+      note: 'Brought the {plant_name} in before dark, with a low of about {temperature_min} forecast.',
+    },
+    success_criterion: 'The plants look the same in the morning as they did at dusk.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

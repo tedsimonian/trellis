@@ -15,6 +15,8 @@ import {
   formatIsoDate,
   formatMeasurement,
   COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
+  OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
+  OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
@@ -1374,16 +1376,42 @@ function coldNightHold(
   crop: CropRecord,
   planting: Planting,
 ): string | null {
-  if (!isUnheated(context.space) || !isColdTender(crop, planting)) return null;
-  const week = context.forecast.days.narrowedTo(
+  if (!isColdTender(crop, planting)) return null;
+  if (isUnheated(context.space)) {
+    const cold = firstNightIn(
+      context,
+      DAYS_PER_WEEK,
+      (low) => low < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
+    );
+    return cold === null
+      ? null
+      : `${coldNightLow(context, cold)}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
+  }
+  if (context.space.exposure !== 'outdoor') return null;
+  const frost = firstNightIn(
+    context,
+    OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
+    (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
+  );
+  return frost === null
+    ? null
+    : `${coldNightLow(context, frost)}, which is cold enough for frost to kill a tender plant set out`;
+}
+
+function firstNightIn(
+  context: GenerationContext,
+  nights: number,
+  tooCold: (lowC: number) => boolean,
+): ForecastDay | null {
+  const ahead = context.forecast.days.narrowedTo(
     context.today,
-    formatIsoDate(addDays(passDay(context), DAYS_PER_WEEK - 1)),
+    formatIsoDate(addDays(passDay(context), nights - 1)),
   );
-  const cold = [...week.inDateOrder()].find(
-    (day) => day.temperature_min_c < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
-  );
-  if (cold === undefined) return null;
-  return `the forecast low on ${cold.date} is ${stated(context, cold.temperature_min_c, 'C')}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
+  return [...ahead.inDateOrder()].find((day) => tooCold(day.temperature_min_c)) ?? null;
+}
+
+function coldNightLow(context: GenerationContext, day: ForecastDay): string {
+  return `the forecast low on ${day.date} is ${stated(context, day.temperature_min_c, 'C')}`;
 }
 
 function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
@@ -1398,8 +1426,7 @@ function hardeningRunHold(
   planting: Planting,
 ): string | null {
   if (!hardensOffHere(context)) return null;
-  const days = crop.sowing.hardening_off_days;
-  const schedule = days === undefined ? null : hardeningSchedule(Math.round(days.max));
+  const schedule = hardeningRunOf(crop);
   if (schedule === null) return null;
   const remaining = schedule.length - planting.hardening_off_days_done;
   if (remaining <= 0) return null;
@@ -1955,8 +1982,34 @@ function groupedBy(
   return [...groups.values()];
 }
 
+function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
+  const days = crop.sowing.hardening_off_days;
+  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
+}
+
+function hardeningIsDone(crop: CropRecord, planting: Planting): boolean {
+  const run = hardeningRunOf(crop);
+  return run !== null && planting.hardening_off_days_done >= run.length;
+}
+
+function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const { crop, planting } = item;
+  return (
+    planting.status === 'active' &&
+    hardensOffHere(context) &&
+    isUnderCover(crop, planting) &&
+    hardeningIsDone(crop, planting)
+  );
+}
+
 function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): boolean {
-  return facesTheNight(context, item) && !toleratesFrostAtStage(item.crop, item.planting);
+  const outside = facesTheNight(context, item) || isHardenedAndWaiting(context, item);
+  return outside && !toleratesFrostAtStage(item.crop, item.planting);
+}
+
+function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
+  if (isHardenedAndWaiting(context, item)) return true;
+  return context.space.exposure === 'outdoor' && growsInAPlanter(context, item.planting);
 }
 
 function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
@@ -2136,24 +2189,34 @@ function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostC
 
 function coverCards(
   context: GenerationContext,
-  speaker: ResolvedPlanting | null,
   covered: readonly ResolvedPlanting[],
 ): readonly FrostCard[] {
-  if (speaker === null) return [];
-  const names = new Set(
-    covered
-      .filter((item) => needsFrostCover(context, item))
-      .map(({ crop }) => crop.common_name.toLowerCase()),
-  );
+  const needing = covered.filter((item) => needsFrostCover(context, item));
+  const carried = needing.filter((item) => isCarriedIn(context, item));
+  const staying = needing.filter((item) => !isCarriedIn(context, item));
   return [
-    {
-      item: speaker,
+    ...coverCardFor(context, staying, {
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
-      named: { plant_name: namePhrase([...names]) },
       variant: '',
-    },
+    }),
+    ...coverCardFor(context, carried, {
+      ruleId: 'frost.protect.bring_in',
+      templateId: 'frost.protect.bring_in',
+      variant: ':bring_in',
+    }),
   ];
+}
+
+function coverCardFor(
+  context: GenerationContext,
+  plants: readonly ResolvedPlanting[],
+  card: Pick<FrostCard, 'ruleId' | 'templateId' | 'variant'>,
+): readonly FrostCard[] {
+  const speaker = frostSpeakerIn(context, plants);
+  if (speaker === null) return [];
+  const names = new Set(plants.map(({ crop }) => crop.common_name.toLowerCase()));
+  return [{ ...card, item: speaker, named: { plant_name: namePhrase([...names]) } }];
 }
 
 function frostCardsFor(
@@ -2164,10 +2227,7 @@ function frostCardsFor(
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return [
-    ...lastPickingCards(picking),
-    ...coverCards(context, frostSpeakerIn(context, covered), covered),
-  ];
+  return [...lastPickingCards(picking), ...coverCards(context, covered)];
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -2797,7 +2857,7 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
 }
 
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
-  if (need.supply !== 'plant') return false;
+  if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
   const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
   if (cold === null) return false;
   hold(builder, 'acquire', need.item, cold);

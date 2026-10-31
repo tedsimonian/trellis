@@ -72,6 +72,10 @@ export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 // The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
 export const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 
+// The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059.
+export const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
+export const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
+
 export const GREENHOUSE_SUNNY_DAY_FRACTION = unitInterval(0.5);
 
 /** Extension guidance puts tomato flower drop at 50 hour hot spells, which two days and the night between cover. */

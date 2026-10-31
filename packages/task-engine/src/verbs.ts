@@ -34,6 +34,7 @@ const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionWords>> 
 };
 
 const COMPLETION_WORDS_BY_TEMPLATE: ReadonlyMap<string, CompletionWords> = new Map([
+  ['frost.protect.bring_in', { asked: 'bring them in' }],
   ['frost.protect.last_picking', { asked: 'pick them' }],
 ]);
 
