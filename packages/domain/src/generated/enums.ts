@@ -536,8 +536,8 @@ export const heatReliefSchema = z.enum(HEAT_RELIEF_VALUES);
 /**
  * What a run of hot days does to a crop. A closed vocabulary because each value is a different
  * sentence the product says and a different thing the gardener does about it, so a crop that fails
- * a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated
- * heat response carries no `heat` group at all, which is why there is no `none` value here.
+ * a new way needs a new template rather than the nearest existing one. A crop with no curated heat
+ * response carries no `heat` group at all, which is why there is no `none` value here.
  */
 export const HEAT_STRESS_RESPONSE_VALUES = [
   'bolt',
@@ -2539,7 +2539,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'heat_stress_response',
     ordered: false,
     summary:
-      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a new way needs a new template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
     values: [
       {
         value: 'bolt',

@@ -283,7 +283,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   heat_stress_response: {
     description:
-      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a fourth way needs a fourth template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
+      'What a run of hot days does to a crop. A closed vocabulary because each value is a different sentence the product says and a different thing the gardener does about it, so a crop that fails a new way needs a new template rather than the nearest existing one. A crop with no curated heat response carries no `heat` group at all, which is why there is no `none` value here.',
     type: 'string',
     enum: ['bolt', 'flower_drop', 'poor_fruit_set', 'poor_pod_set'],
   },
