@@ -53,10 +53,16 @@ export interface SetupDraft {
 }
 
 const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
-  cursor: z.strictObject({
-    route: z.enum(lineOf('first-garden')),
-    question: z.number().int().nonnegative(),
-  }),
+  cursor: z.preprocess(
+    (value) =>
+      typeof value === 'object' && value !== null && 'route' in value && value.route === 'Greenhouse'
+        ? { route: 'Heated', question: 0 }
+        : value,
+    z.strictObject({
+      route: z.enum(lineOf('first-garden')),
+      question: z.number().int().nonnegative(),
+    }),
+  ),
   town: z.string(),
   answers: z.preprocess(
     without('window', 'greenhouseStructure'),
