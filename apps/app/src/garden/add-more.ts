@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
+import { takesRoom } from '../model/plant-count';
 import type { BandAppearance } from '../ui/band-appearance';
 import {
   crowdedHereLine,
@@ -31,7 +32,9 @@ export interface AddMoreForm {
 }
 
 function sharingOf(space: GardenSpace, containerId: string): number {
-  return space.plantings.filter((planting) => planting.container_id === containerId).length;
+  return space.plantings.filter(
+    (planting) => planting.container_id === containerId && takesRoom(planting),
+  ).length;
 }
 
 function gateNote(capacity: Capacity, cropName: string): AddMoreNote | null {
