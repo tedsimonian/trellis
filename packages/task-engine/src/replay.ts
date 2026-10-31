@@ -20,7 +20,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import type { ForecastReach } from './context.js';
+import { type ForecastReach, RECENT_RELEASE_DAYS } from './context.js';
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
 import {
@@ -92,6 +92,21 @@ function openIn(
     (task) =>
       task.garden_space_id === spaceId &&
       task.window_end.getTime() >= at.getTime() &&
+      !withdrawn.has(task.id),
+  );
+}
+
+function releasedRecentlyIn(
+  tasks: readonly Task[],
+  spaceId: string,
+  at: Date,
+  withdrawn: ReadonlySet<string>,
+): readonly Task[] {
+  const from = addDays(at, -RECENT_RELEASE_DAYS).getTime();
+  return tasks.filter(
+    (task) =>
+      task.garden_space_id === spaceId &&
+      task.created_at.getTime() > from &&
       !withdrawn.has(task.id),
   );
 }
@@ -261,6 +276,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       forecastReach: weather.reach,
       minutesAWeek: replay.minutesAWeek,
       openTasks: openIn(ledger, space.id, at, withdrawn),
+      recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
       answered: replay.answered,
       unanswered: [],
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
@@ -314,6 +330,7 @@ export interface DayInput {
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];
+  readonly recentlyReleased: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedThisWeek: number;

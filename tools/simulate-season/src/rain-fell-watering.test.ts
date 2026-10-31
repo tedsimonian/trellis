@@ -97,6 +97,7 @@ async function outdoorWaterOn(
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: 0,

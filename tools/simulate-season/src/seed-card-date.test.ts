@@ -75,6 +75,7 @@ await test('the seed card for broccoli in Minneapolis names the last sowing of a
     forecastReach: 'stops_short_of_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: 0,

@@ -26,6 +26,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  RECENT_RELEASE_DAYS,
   confirmationOpportunityDays,
   plantingAfterAcquiring,
   plantingAfterCompletedTask,
@@ -148,6 +149,23 @@ function completedInWindow(
         entry.task.garden_space_id === spaceId &&
         entry.outcome === 'completed' &&
         entry.task.window_end.getTime() >= at.getTime(),
+    )
+    .map((entry) => entry.task);
+}
+
+function releasedRecentlyIn(
+  resolutions: readonly Resolution[],
+  spaceId: string,
+  at: Date,
+): readonly Task[] {
+  const from = addDays(at, -RECENT_RELEASE_DAYS).getTime();
+  return resolutions
+    .filter(
+      (entry) =>
+        entry.task.garden_space_id === spaceId &&
+        entry.task.created_at.getTime() > from &&
+        entry.outcome !== 'superseded' &&
+        entry.outcome !== 'withdrawn',
     )
     .map((entry) => entry.task);
 }
@@ -515,6 +533,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         minutesAWeek,
         openTasks: openIn(resolutions, space.id, at),
         completedInWindow: completedInWindow(resolutions, space.id, at),
+        recentlyReleased: releasedRecentlyIn(resolutions, space.id, at),
         answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         releasedThisWeek: releasedInTheWeekBefore(resolutions, at),

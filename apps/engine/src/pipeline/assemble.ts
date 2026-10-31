@@ -19,6 +19,7 @@ import {
   readHeldSince,
   readCompletedInWindow,
   readOpenTasks,
+  readRecentlyReleasedTasks,
   readUnansweredTasks,
 } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -94,6 +95,7 @@ export async function assemblePass(
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
       completedInWindow: await readCompletedInWindow(client, spaceId, at),
+      recentlyReleased: await readRecentlyReleasedTasks(client, spaceId, at),
       answered: new Set(),
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),

@@ -13,6 +13,8 @@ import type { HeldSince } from './held.js';
 
 export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 
+export const RECENT_RELEASE_DAYS = 14;
+
 export interface GenerationContext {
   readonly at: Date;
   /** Hermes does not ship Intl everywhere, so the garden's own day arrives already answered. */
@@ -26,6 +28,8 @@ export interface GenerationContext {
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];
+  /** Released in the last RECENT_RELEASE_DAYS and never withdrawn or superseded, answered or not. */
+  readonly recentlyReleased: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly releasedToday: number;

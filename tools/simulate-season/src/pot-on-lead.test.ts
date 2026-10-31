@@ -59,6 +59,7 @@ function potOnOn(day: CalendarDay): 'released' | 'held' | 'absent' {
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: 0,
