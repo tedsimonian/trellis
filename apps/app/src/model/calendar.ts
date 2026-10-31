@@ -160,6 +160,14 @@ export function dayAndMonth(date: CalendarDay): string {
   return inDeviceOrder(parts.day, MONTH_NAMES[parts.month - 1] ?? '');
 }
 
+export function dayMonthAndYear(date: CalendarDay): string {
+  const year = yearOf(date);
+  if (year === null) return date;
+  return DEVICE_DATE_ORDER === 'month_first'
+    ? `${dayAndMonth(date)}, ${year}`
+    : `${dayAndMonth(date)} ${year}`;
+}
+
 export function dayAndShortMonth(date: string): string {
   return dayAndShortMonthIn(date, DEVICE_DATE_ORDER);
 }

@@ -3,7 +3,7 @@ import { alongTheCurve } from '@trellis/domain';
 import type { CropCategory, Curve, GrowingPlace, SpacePurpose } from '@trellis/domain';
 import { seasonYearFor, sowingOutlookFor, type SowingOutlook } from '@trellis/task-engine';
 
-import { dayAndMonth, windowDateOf } from '../model/calendar';
+import { windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
@@ -25,7 +25,7 @@ import {
   shortlistFullLine,
   shortlistReason,
 } from './onboarding-copy';
-import { notSownUntilLine } from '../held/spoken';
+import { sowingWindowLine } from '../held/spoken';
 
 const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
   vegetable_leaf: 'eating',
@@ -167,10 +167,7 @@ function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
   const outlook = outlookFor(crop, facts);
   if (outlook.kind !== 'available') return null;
   if (outlook.opens === null || outlook.closes === null) return null;
-  return notSownUntilLine(
-    dayAndMonth(windowDateOf(outlook.opens)),
-    dayAndMonth(windowDateOf(outlook.closes)),
-  );
+  return sowingWindowLine(windowDateOf(outlook.opens), windowDateOf(outlook.closes));
 }
 
 function orderFor(purpose: SpacePurpose): (a: CatalogueRow, b: CatalogueRow) => number {

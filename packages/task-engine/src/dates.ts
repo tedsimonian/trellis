@@ -212,13 +212,30 @@ function lastLateSowing(
   const habit = crop.sowing.late_sowing_habit;
   if (habit === 'none') return null;
   if (habit === 'overwinters_from_autumn_sowing') {
-    return {
-      on: lastSowingThatEmergesBeforeFrost(crop, climate, calendar, year),
-      dating: 'overwinters',
-    };
+    return lastOverwinteringSowing(crop, climate, calendar, year);
   }
   const matures = lastMaturingSowing(crop, climate, calendar, year);
   return matures === null ? null : { on: matures, dating: 'matures_before_frost' };
+}
+
+function lastOverwinteringSowing(
+  crop: CropRecord,
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+): LateSowingEnd | null {
+  if (!overwintersIn(crop, climate)) return null;
+  return {
+    on: lastSowingThatEmergesBeforeFrost(crop, climate, calendar, year),
+    dating: 'overwinters',
+  };
+}
+
+function overwintersIn(crop: CropRecord, climate: ClimateCell): boolean {
+  const from = crop.sowing.autumn_sowing_overwinters_from_zone;
+  if (from === undefined) return true;
+  const zone = Number.parseInt(climate.hardiness_zone, 10);
+  return Number.isNaN(zone) || zone >= from;
 }
 
 function lastSowingThatEmergesBeforeFrost(
