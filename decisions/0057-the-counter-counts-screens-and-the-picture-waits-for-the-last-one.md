@@ -23,8 +23,7 @@ bar; with a segment per screen, the title of the screen says where the gardener 
 ## Back is an arrow in the frame
 
 The back arrow sits at the left of the counter, on every step that has a way back. The foot holds
-only the button that moves on. The foot's Back button stays on the screens that draw their own
-foot: adding a plant, and changing the city.
+only the button that moves on. No foot carries a Back button.
 
 ## The note is gone
 

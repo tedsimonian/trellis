@@ -57,7 +57,7 @@ function screensAcross(
 }
 
 function screensDrawn(route: OnboardingRoute, answers: OnboardingAnswers, kind: FlowKind): number {
-  if (route === 'Route' && kind === 'first-garden') return 1;
+  if (route === 'Route' && kind === 'first-garden' && answers.picks.length === 0) return 1;
   return screensInLine(route, answers);
 }
 
