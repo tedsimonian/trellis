@@ -1,4 +1,4 @@
-import type { CalendarDay, GardenSpace, PlantingStatus } from '@trellis/domain';
+import type { CalendarDay, GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
 
 import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
 import type { PlantEnding } from '../model/what-goes';
@@ -6,15 +6,22 @@ import type { PlantEnding } from '../model/what-goes';
 export interface Ending {
   readonly spaceId: string;
   readonly plantingId: string;
-  readonly ending: PlantEnding;
+  readonly ending: PlantEnding | 'too-late';
   readonly on: CalendarDay;
 }
 
-const STATUS_OF_ENDING: Readonly<Record<PlantEnding, PlantingStatus>> = {
+const STATUS_OF_ENDING: Readonly<Record<Ending['ending'], PlantingStatus>> = {
   died: 'failed',
   'pulled-out': 'removed',
   finished: 'harvested',
+  'too-late': 'removed',
 };
+
+function endedAs(planting: Planting, ended: Ending): Planting {
+  const status = STATUS_OF_ENDING[ended.ending];
+  if (ended.ending === 'too-late') return { ...planting, status };
+  return { ...planting, status, ended_said_on: ended.on };
+}
 
 const STILL_GOING: ReadonlySet<PlantingStatus> = new Set(['planned', 'active']);
 
@@ -22,7 +29,7 @@ function endedSpace(space: GardenSpace, ended: Ending): GardenSpace {
   if (space.id !== ended.spaceId) return space;
   const plantings = space.plantings.map((planting) =>
     planting.id === ended.plantingId && STILL_GOING.has(planting.status)
-      ? { ...planting, status: STATUS_OF_ENDING[ended.ending], ended_said_on: ended.on }
+      ? endedAs(planting, ended)
       : planting,
   );
   return plantings.every((planting, at) => planting === space.plantings[at])

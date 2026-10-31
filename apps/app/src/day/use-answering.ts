@@ -178,7 +178,7 @@ export function useAnswering(
     const ending: Ending = {
       spaceId: task.garden_space_id,
       plantingId,
-      ending: 'died',
+      ending: 'too-late',
       on: today,
     };
     answerAboutThePlant(false, () => {
