@@ -19,6 +19,7 @@ const heldAnswerSchema = z.object({
   effective_on: z.string().nullable(),
   source: z.string().nullable(),
   last_of_it: z.boolean().nullable(),
+  every_day: z.boolean().nullable(),
   card: z.unknown(),
   sow_again: sowAgainSchema.nullable(),
 });
@@ -43,6 +44,7 @@ function doneFieldsOf(held: HeldAnswer): object {
     effectiveOn: held.effective_on,
     source: held.source,
     ...(held.last_of_it === null ? {} : { lastOfIt: held.last_of_it }),
+    ...(held.every_day === null ? {} : { everyDay: held.every_day }),
   };
 }
 

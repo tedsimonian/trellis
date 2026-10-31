@@ -1,6 +1,8 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type CalendarDay,
+  differenceInDays,
   HARDENING_FIRST_DAY_HOURS,
   HARDENING_FULL_DAY_HOURS,
   HARDENING_OVERNIGHT_DAYS,
@@ -81,6 +83,28 @@ export function plantingAfterHardeningDay(planting: Planting, on: CalendarDay): 
     hardening_off_days_done: planting.hardening_off_days_done + 1,
     last_hardened_off_on: on,
   };
+}
+
+export function plantingAfterHardeningDays(
+  planting: Planting,
+  on: CalendarDay,
+  since: CalendarDay,
+  runLength: number,
+): Planting {
+  if (planting.status !== 'active') return planting;
+  const first =
+    planting.last_hardened_off_on === undefined
+      ? parseIsoDate(since)
+      : addDays(parseIsoDate(planting.last_hardened_off_on), 1);
+  const days = differenceInDays(first, parseIsoDate(on)) + 1;
+  const done = Math.min(planting.hardening_off_days_done + days, runLength);
+  if (days < 1 || done <= planting.hardening_off_days_done) return planting;
+  return { ...planting, hardening_off_days_done: done, last_hardened_off_on: on };
+}
+
+export function hardeningRunLength(crop: CropRecord): number {
+  const days = crop.sowing.hardening_off_days;
+  return days === undefined ? 0 : (hardeningSchedule(Math.round(days.max))?.length ?? 0);
 }
 
 export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number): Date {

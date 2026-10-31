@@ -5,12 +5,14 @@ import type { Task } from '@trellis/domain';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { asksIfFinished, takingOutAfter } from './finished';
+import { offersEveryDay } from './every-day';
 import { offersTheLastOfIt } from './last-of-it';
 import { moveOfferedBy } from './moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
 import {
   DONE,
+  EVERY_DAY,
   FINISHED_ANSWERS,
   LAST_OF_IT,
   NOT_TODAY,
@@ -62,6 +64,7 @@ export function AnswerBar({
         answering={answering}
         asksIfFinished={asksIfFinished(task)}
         confirmation={confirmation}
+        offersEveryDay={offersEveryDay(task)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
         onFinished={() => {
@@ -81,6 +84,7 @@ interface AnswersProps {
   readonly answering: Answering;
   readonly confirmation: Confirmation | null;
   readonly asksIfFinished: boolean;
+  readonly offersEveryDay: boolean;
   readonly offersLastOfIt: boolean;
   readonly offersMove: boolean;
   readonly onMove: () => void;
@@ -108,6 +112,7 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
 function TaskAnswers({
   answering,
   asksIfFinished: finishing,
+  offersEveryDay: everyDay,
   offersLastOfIt,
   offersMove,
   onMove,
@@ -125,6 +130,7 @@ function TaskAnswers({
   return (
     <>
       <PrimaryButton label={DONE} onPress={answering.done} />
+      {everyDay ? <OutlineButton label={EVERY_DAY} onPress={answering.everyDay} /> : null}
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={answering.defer} />

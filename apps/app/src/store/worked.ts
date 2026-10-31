@@ -1,14 +1,17 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  GardenSpace,
-  Planting,
-  TaskCandidate,
-  TaskFamily,
+import {
+  formatIsoDate,
+  type CalendarDay,
+  type GardenSpace,
+  type Planting,
+  type TaskCandidate,
+  type TaskFamily,
 } from '@trellis/domain';
 import {
+  hardeningRunLength,
   plantingAfterCompletedTask,
   plantingAfterHardeningDay,
+  plantingAfterHardeningDays,
   plantingAfterHarvest,
   plantingIdsWateredBy,
   plantingsHardeningOff,
@@ -25,18 +28,45 @@ export interface WorkDone {
   readonly family: TaskFamily;
   readonly on: CalendarDay;
   readonly answer: HarvestAnswer;
+  readonly everyDay: boolean;
+  readonly since: CalendarDay;
+}
+
+function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): ReadonlyMap<string, Date> {
+  const first = new Map<string, Date>();
+  for (const candidate of byId.values()) {
+    if (candidate.family !== 'harden_off' || candidate.planting_id === null) continue;
+    const held = first.get(candidate.planting_id);
+    if (held === undefined || candidate.window_start.getTime() < held.getTime()) {
+      first.set(candidate.planting_id, candidate.window_start);
+    }
+  }
+  return first;
 }
 
 function workBehind(
   candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
   on: CalendarDay,
   answer: HarvestAnswer,
+  everyDay: boolean,
 ): readonly WorkDone[] {
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
   const plantingIds =
     family === 'harvest' ? plantingIdsWateredBy(candidate) : plantingIdOf(candidate);
-  return plantingIds.map((plantingId) => ({ spaceId, plantingId, family, on, answer }));
+  const opened =
+    candidate.planting_id === null ? undefined : firstHardening.get(candidate.planting_id);
+  const since = formatIsoDate(opened ?? candidate.window_start);
+  return plantingIds.map((plantingId) => ({
+    spaceId,
+    plantingId,
+    family,
+    on,
+    answer,
+    everyDay,
+    since,
+  }));
 }
 
 function plantingIdOf(candidate: TaskCandidate): readonly string[] {
@@ -45,19 +75,35 @@ function plantingIdOf(candidate: TaskCandidate): readonly string[] {
 
 export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
   const byId = candidatesById(season);
+  const firstHardening = firstHardeningCards(byId);
   const done: WorkDone[] = [];
   for (const completion of completions(log)) {
     const answer: HarvestAnswer =
       completion.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
-    done.push(...workBehind(byId.get(completion.taskId), completion.effectiveOn, answer));
+    done.push(
+      ...workBehind(
+        byId.get(completion.taskId),
+        firstHardening,
+        completion.effectiveOn,
+        answer,
+        completion.everyDay === true,
+      ),
+    );
   }
   return done;
 }
 
-function hardenedSpace(space: GardenSpace, crop: CropRecord, on: CalendarDay): GardenSpace {
+function hardenedPlanting(planting: Planting, work: WorkDone, runLength: number): Planting {
+  return work.everyDay
+    ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
+    : plantingAfterHardeningDay(planting, work.on);
+}
+
+function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): GardenSpace {
+  const runLength = hardeningRunLength(crop);
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
   const plantings = space.plantings.map((planting) =>
-    group.has(planting.id) ? plantingAfterHardeningDay(planting, on) : planting,
+    group.has(planting.id) ? hardenedPlanting(planting, work, runLength) : planting,
   );
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space
@@ -79,7 +125,7 @@ function workedSpace(
   const named = space.plantings.find((planting) => planting.id === work.plantingId);
   const crop = named === undefined ? undefined : crops.get(named.crop_slug);
   if (crop === undefined) return space;
-  if (work.family === 'harden_off') return hardenedSpace(space, crop, work.on);
+  if (work.family === 'harden_off') return hardenedSpace(space, crop, work);
   const plantings = space.plantings.map((planting) => movedPlanting(planting, crop, work));
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space
