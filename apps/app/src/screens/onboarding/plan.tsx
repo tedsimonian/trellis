@@ -1,4 +1,4 @@
-import { color, tokens } from '@trellis/design-tokens';
+import { tokens } from '@trellis/design-tokens';
 import {
   TIME_INVESTMENT_UNTIL_ASKED,
   type TimePeriod,
@@ -11,8 +11,6 @@ import { TIME_BODY, TIME_NOTE, TIME_YOU_HAVE } from '../../garden/onboarding-cop
 import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { useScheme } from '../../ui/theme';
-import { ClockIcon } from '../../ui/icons';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
 import { ExactAmount } from '../../you/time-investment-control';
@@ -26,7 +24,6 @@ const styles = StyleSheet.create({
 const DAY_OR_WEEK: readonly TimePeriod[] = ['day', 'week'];
 
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const scheme = useScheme();
   const { timeInvestment } = flow.state.answers;
   const { answer } = flow;
   useEffect(() => {
@@ -34,14 +31,14 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
   }, [timeInvestment, answer]);
   return (
     <>
-      <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
-      <Question above="glyph" body={TIME_BODY} title={TIME_YOU_HAVE} />
+      <Question body={TIME_BODY} title={TIME_YOU_HAVE} />
       <View style={styles.control}>
         <ExactAmount
           investment={timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED}
           onChange={(next) => {
             answer({ timeInvestment: next });
           }}
+          inRows
           periods={DAY_OR_WEEK}
         />
       </View>

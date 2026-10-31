@@ -9,9 +9,9 @@ export const SEASON_KEY = 'trellis.season.v5';
 
 export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 
-export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v2';
+export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v3';
 
-const LEGACY_SETUP_DRAFT_KEY = 'trellis.setup-draft.v1';
+const LEGACY_SETUP_DRAFT_KEYS = ['trellis.setup-draft.v1', 'trellis.setup-draft.v2'];
 
 export const ANSWERED_CARDS_KEY = 'trellis.answered-cards.v1';
 
@@ -48,7 +48,7 @@ const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },
   { key: SETUP_DRAFT_KEY, owner: 'gardener' },
-  { key: LEGACY_SETUP_DRAFT_KEY, owner: 'gardener' },
+  ...LEGACY_SETUP_DRAFT_KEYS.map((key): DeviceKey => ({ key, owner: 'gardener' })),
   { key: ANSWERED_CARDS_KEY, owner: 'gardener' },
   { key: ANSWER_BEFORE_KEY, owner: 'gardener' },
   { key: ANSWER_REVERSALS_KEY, owner: 'gardener' },
