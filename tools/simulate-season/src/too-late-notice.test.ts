@@ -48,6 +48,7 @@ function runOn(
     forecast?: typeof mild;
     openTasks?: readonly Task[];
     toldTooLate?: readonly Task[];
+    unanswered?: readonly Task[];
   } = {},
 ) {
   return runDay({
@@ -62,7 +63,7 @@ function runOn(
     minutesAWeek: null,
     openTasks: options.openTasks ?? [],
     answered: new Set(),
-    unanswered: [],
+    unanswered: options.unanswered ?? [],
     toldTooLate: plantingsToldTooLate(options.toldTooLate ?? [], today),
     releasedThisWeek: 0,
   });
@@ -256,4 +257,18 @@ void test("a planting kept after last year's notice gets its cards again this ye
   const outcome = runOn(growing, calendarDay('2028-06-15'), { toldTooLate: carrotNotice });
   assert.ok(templates(outcome).length > 0);
   assert.deepEqual(notices(outcome), []);
+});
+
+void test('a planting told it is too late is not asked about the jobs it missed', () => {
+  const space = unsown('carrot', PLANNED);
+  const missed = runOn(space, calendarDay('2027-06-22')).tasks.filter((task) =>
+    task.template_id.startsWith('sow.'),
+  );
+  assert.ok(missed.length > 0);
+  const notice = notices(runOn(space, calendarDay('2027-07-07')));
+  assert.equal(notice.length, 1);
+  for (const day of ['2027-07-07', '2027-07-08', '2027-07-10', '2027-07-14'] as const) {
+    const outcome = runOn(space, calendarDay(day), { unanswered: missed, toldTooLate: notice });
+    assert.deepEqual(templates(outcome), [], day);
+  }
 });

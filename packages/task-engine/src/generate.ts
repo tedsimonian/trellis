@@ -3336,9 +3336,10 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowSuccession,
 ];
 
-function ruleConfirm(builder: Builder): void {
+function ruleConfirm(builder: Builder, over: ReadonlyMap<string, Date>): void {
   const { context } = builder;
   for (const request of confirmationsDue(context)) {
+    if (request.missed.planting_id !== null && over.has(request.missed.planting_id)) continue;
     pushConfirmation(builder, request);
   }
 }
@@ -3642,9 +3643,6 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
   ruleHarvest,
   ruleAcquire,
   ruleObserveStage,
-  (builder) => {
-    ruleConfirm(builder);
-  },
 ];
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
@@ -3672,5 +3670,6 @@ export function generateCandidates(context: GenerationContext): GenerationResult
     }
   }
   for (const rule of SPACE_RULES) rule(builder, rule === ruleAcquire ? items : going);
+  ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }
