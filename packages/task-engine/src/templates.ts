@@ -1837,7 +1837,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body:
-      'Enough for {plant_count} {plant_count:plant|plants}. Sowing starts soon after, so order early if they come by mail.',
+      'Enough for {plant_count} {plant_count:plant|plants}. Order early if they come by mail.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
       'Have it by {needed_by}, the first day you can sow.',
@@ -2035,7 +2035,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
-      'Have it by {needed_by}, the first day you can sow.',
+      'Have it by {needed_by}, before the first sowing.',
       "Don't use garden soil in a container. It packs down and the roots can't breathe.",
     ].join('\n'),
     diary: {

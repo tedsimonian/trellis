@@ -3953,14 +3953,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4064,14 +4068,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4149,14 +4157,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4287,14 +4299,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4372,14 +4388,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4483,14 +4503,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4595,14 +4619,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4680,14 +4708,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4765,14 +4797,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4877,14 +4913,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -4988,14 +5028,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5099,14 +5143,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5211,14 +5259,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5322,14 +5374,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5407,14 +5463,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5519,14 +5579,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5604,14 +5668,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5689,14 +5757,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5801,14 +5873,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -5938,14 +6014,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6023,14 +6103,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6161,14 +6245,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6246,14 +6334,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6331,14 +6423,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6443,14 +6539,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6528,14 +6628,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6613,14 +6717,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6751,14 +6859,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6862,14 +6974,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -6973,14 +7089,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7085,14 +7205,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7170,14 +7294,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7255,14 +7383,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7367,14 +7499,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7452,14 +7588,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7563,14 +7703,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7675,14 +7819,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7812,14 +7960,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -7897,14 +8049,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8009,14 +8165,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8094,14 +8254,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8179,14 +8343,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8291,14 +8459,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8402,14 +8574,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],
@@ -8487,14 +8663,18 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'sowing_opens',
             opens_on: calendarDay('2027-03-24'),
-            last_sowing_on: calendarDay('2027-08-30'),
+            indoors: null,
+            outdoors: {
+              opens_on: calendarDay('2027-03-24'),
+              last_sowing_on: calendarDay('2027-08-30'),
+            },
           },
         },
         {
           planting_id: 'planting-radish-second',
           reason: {
             kind: 'list_opens',
-            opens_on: calendarDay('2027-03-10'),
+            opens_on: calendarDay('2027-02-24'),
           },
         },
       ],

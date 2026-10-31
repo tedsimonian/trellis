@@ -4,6 +4,7 @@ import type {
   RainCoversWateringReason,
   RainFellReason,
   SowingOpensReason,
+  SowingRange,
   TooLateToCropReason,
   SowingShutReason,
 } from '@trellis/domain';
@@ -13,42 +14,48 @@ import { sentenceCase } from '../model/words';
 
 const SHORTEST_WINDOW_DAYS = 7;
 
-export type SowingWay = 'outdoors' | 'indoors';
-
 export function isNextYear(day: CalendarDay, today: CalendarDay): boolean {
   const year = yearOf(day);
   const thisYear = yearOf(today);
   return year !== null && thisYear !== null && year > thisYear;
 }
 
-const SOWING_VERB: Readonly<Record<SowingWay, string>> = {
-  outdoors: 'sow it',
-  indoors: 'start the seeds indoors',
-};
+type SowingRanges = Pick<SowingOpensReason, 'indoors' | 'outdoors'>;
 
-function rangeOf(opensOn: CalendarDay, lastDay: CalendarDay): string {
-  const spoken = crossesAYear([opensOn, lastDay]) ? dayMonthAndYear : dayAndMonth;
-  return `from ${spoken(opensOn)} to ${spoken(lastDay)}`;
+function longEnough(range: SowingRange | null): SowingRange | null {
+  if (range === null) return null;
+  const span = daysBetween(range.opens_on, range.last_sowing_on);
+  return span === null || span < SHORTEST_WINDOW_DAYS ? null : range;
 }
 
 function inTheYear(sentence: string, opensOn: CalendarDay, today: CalendarDay): string {
   return isNextYear(opensOn, today) ? `Next year, ${sentence}` : sentenceCase(sentence);
 }
 
-export function sowingWindowLine(
-  opensOn: CalendarDay,
-  lastDay: CalendarDay,
-  today: CalendarDay,
-  way: SowingWay = 'outdoors',
-): string | null {
-  const span = daysBetween(opensOn, lastDay);
-  if (span === null || span < SHORTEST_WINDOW_DAYS) return null;
-  const window = `you can ${SOWING_VERB[way]} ${rangeOf(opensOn, lastDay)}.`;
-  return inTheYear(window, opensOn, today);
+export function sowingWindowLine(ranges: SowingRanges, today: CalendarDay): string | null {
+  const indoors = longEnough(ranges.indoors);
+  const outdoors = longEnough(ranges.outdoors);
+  const days = [indoors, outdoors].flatMap((range) =>
+    range === null ? [] : [range.opens_on, range.last_sowing_on],
+  );
+  const spoken = crossesAYear(days) ? dayMonthAndYear : dayAndMonth;
+  const span = (range: SowingRange): string =>
+    `from ${spoken(range.opens_on)} to ${spoken(range.last_sowing_on)}`;
+  if (indoors !== null && outdoors !== null) {
+    const start = inTheYear(`start the seeds indoors ${span(indoors)}.`, indoors.opens_on, today);
+    return `${start} Sow it outdoors ${span(outdoors)}.`;
+  }
+  if (indoors !== null) {
+    return inTheYear(`you can start the seeds indoors ${span(indoors)}.`, indoors.opens_on, today);
+  }
+  if (outdoors !== null) {
+    return inTheYear(`you can sow it ${span(outdoors)}.`, outdoors.opens_on, today);
+  }
+  return null;
 }
 
 function sowingOpensLine(reason: SowingOpensReason, today: CalendarDay): string {
-  const range = sowingWindowLine(reason.opens_on, reason.last_sowing_on, today);
+  const range = sowingWindowLine(reason, today);
   if (range !== null) return range;
   const starts = `the time to sow it starts on ${dayAndMonth(reason.opens_on)}.`;
   return inTheYear(starts, reason.opens_on, today);

@@ -12,10 +12,16 @@ export const HELD_REASON_KINDS = [
 
 export type HeldReasonKind = (typeof HELD_REASON_KINDS)[number];
 
+export interface SowingRange {
+  readonly opens_on: CalendarDay;
+  readonly last_sowing_on: CalendarDay;
+}
+
 export interface SowingOpensReason {
   readonly kind: 'sowing_opens';
   readonly opens_on: CalendarDay;
-  readonly last_sowing_on: CalendarDay;
+  readonly indoors: SowingRange | null;
+  readonly outdoors: SowingRange | null;
 }
 
 export interface SowingShutReason {

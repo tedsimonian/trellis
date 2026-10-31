@@ -246,7 +246,10 @@ void test('a window that has closed for the year is shown as next year', () => {
   const july = allRows(shortlistOf('food', FULL_SUN, calendarDay('2027-07-10')));
   const basil = july.find((row) => row.slug === 'basil');
   assert.ok(basil);
-  assert.match(basil.reason, /Next year, you can sow it from March \d+ to July \d+\./u);
+  assert.match(
+    basil.reason,
+    /Next year, start the seeds indoors from March \d+ to April \d+\. Sow it outdoors from May \d+ to July \d+\./u,
+  );
   const spring = allRows(shortlistOf('food'));
   for (const row of spring) assert.doesNotMatch(row.reason, /Next year/);
 });
@@ -257,4 +260,15 @@ void test('seeds that can only be started indoors are told to start indoors', ()
   );
   assert.ok(kale);
   assert.match(kale.reason, /You can start the seeds indoors from February 3 to February 17\./u);
+});
+
+void test('a crop started indoors or sown outdoors gives each way its own dates', () => {
+  const broccoli = allRows(shortlistOf('food', FULL_SUN, calendarDay('2027-01-15'))).find(
+    (row) => row.slug === 'broccoli',
+  );
+  assert.ok(broccoli);
+  assert.match(
+    broccoli.reason,
+    /Start the seeds indoors from February 10 to February 24\. Sow it outdoors from March 31 to May 28\./u,
+  );
 });
