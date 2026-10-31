@@ -3189,21 +3189,27 @@ function finishedSlotValues(
   return slots;
 }
 
+function heatCardEndedOn(context: GenerationContext, containerId: string): CalendarDay | null {
+  let latest: CalendarDay | null = null;
+  for (const task of context.recentlyReleased) {
+    if (familyOf(task.template_id) !== 'heat.protect') continue;
+    const spoken = context.space.plantings.find((one) => one.id === task.planting_id);
+    if (spoken?.container_id !== containerId) continue;
+    const ended = formatIsoDate(task.window_end);
+    if (ended <= context.today && (latest === null || ended > latest)) latest = ended;
+  }
+  return latest;
+}
+
 function heatRunOverOn(context: GenerationContext, item: ResolvedPlanting): CalendarDay | null {
   const { heat } = item.crop;
   if (heat === null || !standsInTheForecast(context, item)) return null;
-  const { days } = context.forecast;
-  const run = firstHeatRun(days, heat);
-  if (run === null || run.startsOn > context.today) return null;
-  const after = days.dayAfter(run.endsOn);
-  return after === undefined ? null : after.date;
-}
-
-function finishedQuestionOpens(context: GenerationContext, triggers: FinishedTriggers): Date {
-  const { heatRunOverOn } = triggers;
-  return finishedTemplateFor(triggers) === FINISHED_TEMPLATE.after_heat && heatRunOverOn !== null
-    ? parseIsoDate(heatRunOverOn)
-    : passDay(context);
+  const run = firstHeatRun(context.forecast.days, heat);
+  if (run !== null && run.startsOn <= context.today) return null;
+  const ended = heatCardEndedOn(context, item.planting.container_id);
+  if (ended === null) return null;
+  const sinceEnded = differenceInDays(parseIsoDate(ended), parseIsoDate(context.today));
+  return sinceEnded < FINISHED_QUESTION_DAYS ? ended : null;
 }
 
 function finishedCropFields(triggers: FinishedTriggers): string[] {
@@ -3221,11 +3227,7 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
     heatRunOverOn: heatRunOverOn(context, item),
   });
   if (triggers === null) return;
-  const bounds = windowFor(
-    'end_of_life',
-    finishedQuestionOpens(context, triggers),
-    FINISHED_QUESTION_DAYS,
-  );
+  const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
     planting_id: planting.id,
     family: 'end_of_life',

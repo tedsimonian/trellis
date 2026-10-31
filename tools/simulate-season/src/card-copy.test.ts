@@ -98,6 +98,7 @@ function cardsOver(space: GardenSpace, from: string, length: number): readonly T
       forecastReach: 'reaches_today',
       minutesAWeek: null,
       openTasks: [],
+      recentlyReleased: [],
       answered: new Set(),
       unanswered: [],
       releasedThisWeek: 0,

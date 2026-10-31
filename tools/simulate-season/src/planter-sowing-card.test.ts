@@ -79,6 +79,7 @@ function sowingTaskIn(label: string, seeds: number): { card_body: string; instru
       forecastReach: 'reaches_today',
       minutesAWeek: null,
       openTasks: [],
+      recentlyReleased: [],
       answered: new Set(),
       unanswered: [],
       releasedThisWeek: 0,

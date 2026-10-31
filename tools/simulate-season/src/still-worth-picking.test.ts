@@ -33,16 +33,18 @@ const recording = forecastSchema.parse(
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
 
-async function questionsOn(
-  space: GardenSpace,
-  date: CalendarDay,
-  edits: Partial<Planting> = {},
-  answeredCards: readonly Task[] = [],
-) {
+interface Remembered {
+  readonly edits?: Partial<Planting>;
+  readonly answeredCards?: readonly Task[];
+  readonly recentlyReleased?: readonly Task[];
+}
+
+async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembered = {}) {
+  const { edits = {}, answeredCards = [], recentlyReleased = [] } = remembered;
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  const day = runDay({
+  return runDay({
     at: parseIsoDate(date),
     today: date,
     units: unitPreferencesFrom(space),
@@ -53,10 +55,20 @@ async function questionsOn(
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
     openTasks: answeredCards,
+    recentlyReleased: [...recentlyReleased, ...answeredCards],
     answered: new Set(answeredCards.map((card) => card.id)),
     unanswered: [],
     releasedThisWeek: 0,
   });
+}
+
+async function questionsOn(
+  space: GardenSpace,
+  date: CalendarDay,
+  edits: Partial<Planting> = {},
+  remembered: Omit<Remembered, 'edits'> = {},
+) {
+  const day = await passOn(space, date, { ...remembered, edits });
   return day.released.filter((one) => one.family === 'end_of_life');
 }
 
@@ -91,61 +103,74 @@ await test('a crop inside the top of its range is not asked', async () => {
   assert.deepEqual(asked, []);
 });
 
-const LETTUCE_BOLTS_FROM_C = 26.7;
+const DAY_AFTER_THE_RUN = calendarDay('2027-06-24');
 
-function hotFor(date: string): boolean {
-  const day = recording.days.find((one) => one.date === date);
-  assert.ok(day, `the recording holds ${date}`);
-  return day.temperature_max_c >= LETTUCE_BOLTS_FROM_C;
+async function heatCardsOn(space: GardenSpace, date: CalendarDay) {
+  const day = await passOn(space, date);
+  return day.tasks.filter((task) => task.template_id.startsWith('heat.protect'));
 }
 
-await test('a crop that bolts is asked on the first day after the heat run, not during it', async () => {
+await test('a crop that bolts is not asked while a heat run is under way', async () => {
   const space = await bedOf('lettuce', '2027-06-10');
-  const [card] = await questionsOn(space, HOT_DAY);
+  const day = await passOn(space, HOT_DAY);
+  assert.deepEqual(
+    day.released.filter((one) => one.family === 'end_of_life'),
+    [],
+  );
+  assert.ok(day.tasks.some((task) => task.template_id.startsWith('heat.protect')));
+});
+
+await test('a crop that bolts is asked on the first pass after the heat run', async () => {
+  const space = await bedOf('lettuce', '2027-06-10');
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const [card] = await questionsOn(space, DAY_AFTER_THE_RUN, {}, { recentlyReleased: heat });
   assert.ok(card);
   assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
-  const opens = formatIsoDate(card.window_start);
-  const lastHotDay = formatIsoDate(addDays(card.window_start, -1));
-  assert.ok(opens > HOT_DAY);
-  assert.equal(hotFor(lastHotDay), true);
-  assert.equal(hotFor(opens), false);
-  for (let day = parseIsoDate(HOT_DAY); formatIsoDate(day) <= lastHotDay; day = addDays(day, 1)) {
-    assert.equal(hotFor(formatIsoDate(day)), true);
-  }
+  assert.equal(formatIsoDate(card.window_start), DAY_AFTER_THE_RUN);
+});
+
+await test('a cool day with no heat run remembered is not asked about', async () => {
+  const asked = await questionsOn(await bedOf('lettuce', '2027-06-10'), DAY_AFTER_THE_RUN);
+  assert.deepEqual(asked, []);
 });
 
 await test('the question after a heat run is its headline alone', async () => {
   const space = await bedOf('lettuce', '2027-06-10');
-  const [card] = await questionsOn(space, HOT_DAY);
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const [card] = await questionsOn(space, DAY_AFTER_THE_RUN, {}, { recentlyReleased: heat });
   assert.ok(card);
-  const task = synthesise(card, parseIsoDate(HOT_DAY), unitPreferencesFrom(space), 'month_first');
+  const task = synthesise(
+    card,
+    parseIsoDate(DAY_AFTER_THE_RUN),
+    unitPreferencesFrom(space),
+    'month_first',
+  );
   assert.equal(task.headline, 'Is the lettuce still worth picking?');
   assert.equal(task.card_body, '');
 });
 
 await test('an answer to the long-range question does not stop the question after a heat run', async () => {
-  const [card] = await questionsOn(await bedOf('lettuce', '2027-06-10'), HOT_DAY, {
-    still_picking_said_on: calendarDay('2027-06-18'),
-  });
-  assert.ok(card);
-  assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
-});
-
-await test('an answer after an earlier heat run does not stop the question after the next', async () => {
-  const [card] = await questionsOn(await bedOf('lettuce', '2027-06-01'), HOT_DAY, {
-    still_picking_said_on: calendarDay('2027-06-03'),
-  });
+  const space = await bedOf('lettuce', '2027-06-10');
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const [card] = await questionsOn(
+    space,
+    DAY_AFTER_THE_RUN,
+    { still_picking_said_on: calendarDay('2027-06-18') },
+    { recentlyReleased: heat },
+  );
   assert.ok(card);
   assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
 });
 
 await test('an answer given once the heat run is over is the one ask for that run', async () => {
   const space = await bedOf('lettuce', '2027-06-10');
-  const [card] = await questionsOn(space, HOT_DAY);
-  assert.ok(card);
-  const asked = await questionsOn(space, HOT_DAY, {
-    still_picking_said_on: calendarDay(formatIsoDate(card.window_start)),
-  });
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const asked = await questionsOn(
+    space,
+    calendarDay('2027-06-25'),
+    { still_picking_said_on: DAY_AFTER_THE_RUN },
+    { recentlyReleased: heat },
+  );
   assert.deepEqual(asked, []);
 });
 
@@ -183,9 +208,13 @@ await test('an answered long-range card does not hold back the question after a 
   assert.ok(longRange);
   assert.equal(longRange.template_id, 'end_of_life.is_it_finished.long_picking');
   const card = synthesise(longRange, parseIsoDate(answeredOn), unitPreferencesFrom(space), 'month_first');
-  const [afterHeat] = await questionsOn(space, HOT_DAY, { still_picking_said_on: answeredOn }, [
-    card,
-  ]);
+  const heat = await heatCardsOn(space, HOT_DAY);
+  const [afterHeat] = await questionsOn(
+    space,
+    DAY_AFTER_THE_RUN,
+    { still_picking_said_on: answeredOn },
+    { answeredCards: [card], recentlyReleased: heat },
+  );
   assert.ok(afterHeat);
   assert.equal(afterHeat.template_id, 'end_of_life.is_it_finished.after_heat');
 });

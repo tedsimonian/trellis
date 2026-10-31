@@ -18,6 +18,7 @@ import {
   countReleasedToday,
   readHeldSince,
   readOpenTasks,
+  readRecentlyReleasedTasks,
   readUnansweredTasks,
 } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
@@ -92,6 +93,7 @@ export async function assemblePass(
       forecastReach: 'reaches_today',
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
+      recentlyReleased: await readRecentlyReleasedTasks(client, spaceId, at),
       answered: new Set(),
       unanswered: await readUnansweredTasks(client, spaceId, at),
       releasedToday: await countReleasedToday(client, spaceId, day.start, day.end),

@@ -127,6 +127,7 @@ async function dayOn(
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
     openTasks,
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     releasedThisWeek,
