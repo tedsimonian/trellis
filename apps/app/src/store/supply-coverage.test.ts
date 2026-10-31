@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { calendarDay, type GardenSpace, type Planting } from '@trellis/domain';
-
-import { acquireRuleId, plantingsCoveredBy } from './supply.js';
+import { acquireRuleId, plantingsCoveredBy } from '@trellis/task-engine';
 
 const planting = (id: string, enteredOn: string): Planting =>
   ({
@@ -27,7 +26,7 @@ const space = {
 
 const card = { planting_id: 'last-year', slot_values: {}, rule_id: acquireRuleId('plant') };
 
-test('a Buy answer covers only the plantings planned when it was answered', () => {
+void test('a Buy answer covers only the plantings planned when it was answered', () => {
   const covered = plantingsCoveredBy(space, card, 'plant', calendarDay('2026-11-20'));
   assert.deepEqual(
     covered.map((one) => one.id),
@@ -35,7 +34,7 @@ test('a Buy answer covers only the plantings planned when it was answered', () =
   );
 });
 
-test('a Buy card not yet answered covers every matching planting', () => {
+void test('a Buy card not yet answered covers every matching planting', () => {
   const covered = plantingsCoveredBy(space, card, 'plant', null);
   assert.equal(covered.length, 2);
 });

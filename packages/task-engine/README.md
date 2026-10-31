@@ -42,5 +42,5 @@ the rule in `generate.ts` and put it in the rule list it belongs in. Give it a t
 budgeted.
 
 Check a change by running `pnpm simulate:season --space <garden> --recording <recorded season>`
-and reading the season it produces. `pnpm test` runs the tests in `src/`. `data/fixtures/` is fixed input, not sample data: the
+and reading the season it produces. `data/fixtures/` is fixed input, not sample data: the
 simulator and the seeded season both read it, so editing a fixture changes what they mean.
