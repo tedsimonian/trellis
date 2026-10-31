@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, ReadinessMark, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -26,8 +26,10 @@ import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
 import { useSetupCard } from '../day/use-setup-card';
-import { setupCall, unansweredPlantingIds, type SetupCall } from '../garden/setup';
+import { PlanterCard } from '../garden/planter-card';
+import { planterQuestion, unansweredPlantingIds, type PlanterQuestion } from '../garden/setup';
 import { SetupCard } from '../garden/setup-card';
+import { useSeasonStore } from '../store/season';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
 import { useRestOffered } from '../day/use-rest-offered';
@@ -230,10 +232,11 @@ function DayList({
 }
 
 interface SetupCards {
-  readonly setup: SetupCall | null;
+  readonly planters: PlanterQuestion | null;
   readonly planYear: PlanYearCall | null;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
+  readonly onAnswerPlanters: (mark: ReadinessMark) => void;
   readonly onHideSetup: () => void;
 }
 
@@ -252,16 +255,22 @@ interface DayViewProps {
 }
 
 function SetupCardsView({
-  setup,
+  planters,
   planYear,
   onOpenSetup,
   onPlanYear,
+  onAnswerPlanters,
   onHideSetup,
 }: SetupCards): React.JSX.Element {
   return (
     <>
-      {setup === null ? null : (
-        <SetupCard onHide={onHideSetup} onOpenSetup={onOpenSetup} setup={setup} />
+      {planters === null ? null : (
+        <PlanterCard
+          onAnswerAll={onAnswerPlanters}
+          onHide={onHideSetup}
+          onOpenList={onOpenSetup}
+          question={planters}
+        />
       )}
       {planYear === null ? null : <SetupCard onOpenSetup={onPlanYear} setup={planYear} />}
     </>
@@ -463,7 +472,8 @@ function TasksDay({
   const sheet = useSeasonSheet(units);
   const screen = day.screen;
   const askAnswers = useRestAskAnswers(onResume);
-  const setupOnHand = setupCall(gardenOf(day.season), units);
+  const store = useSeasonStore();
+  const planters = planterQuestion(gardenOf(day.season), units);
   const setupCard = useSetupCard(day.today, unansweredPlantingIds(gardenOf(day.season), units));
   usePlanMoved(noticeOn(screen), day.today, showing);
   useRestOffered(askOn(screen), day.today, showing);
@@ -477,10 +487,15 @@ function TasksDay({
       day={day}
       key={screen.date}
       cards={{
-        setup: setupCard.onTasks ? setupOnHand : null,
+        planters: setupCard.onTasks ? planters : null,
         planYear: planYearCall(gardenOf(day.season), day.today),
         onOpenSetup: waysOut.onOpenSetup,
         onPlanYear: waysOut.onPlanYear,
+        onAnswerPlanters: (mark) => {
+          for (const unanswered of planters?.unanswered ?? []) {
+            store.setSupplyMark(unanswered.spaceId, unanswered.plantingId, 'container', mark);
+          }
+        },
         onHideSetup: setupCard.hide,
       }}
       screen={screen}

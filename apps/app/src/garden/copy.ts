@@ -355,6 +355,18 @@ export const SEE_WHAT_YOU_NEED = 'See the list';
 
 export const HIDE_THE_LIST = 'Hide';
 
+export const DO_YOU_HAVE_PLANTERS = 'Do you have planters for these?';
+
+export const I_HAVE_THEM = 'I have them';
+
+export const I_NEED_THEM = 'I need them';
+
+export const I_HAVE_SOME_OF_THEM = 'I have some of them';
+
+export function planterQuestionLine(count: number): string {
+  return `${plantCountLabel(count)} to plant. If you need planters, I'll add getting them to your tasks.`;
+}
+
 export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
 export const PLAN_THIS_YEAR = 'Plan this year';
