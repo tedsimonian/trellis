@@ -207,7 +207,12 @@ await test('an answered long-range card does not hold back the question after a 
   const [longRange] = await questionsOn(space, answeredOn);
   assert.ok(longRange);
   assert.equal(longRange.template_id, 'end_of_life.is_it_finished.long_picking');
-  const card = synthesise(longRange, parseIsoDate(answeredOn), unitPreferencesFrom(space), 'month_first');
+  const card = synthesise(
+    longRange,
+    parseIsoDate(answeredOn),
+    unitPreferencesFrom(space),
+    'month_first',
+  );
   const heat = await heatCardsOn(space, HOT_DAY);
   const [afterHeat] = await questionsOn(
     space,
