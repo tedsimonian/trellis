@@ -38,6 +38,16 @@ void test('a sowing whose last day is today comes before a late job and a closin
   );
 });
 
+void test('a weather card still comes before a sowing whose last day is today', () => {
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false);
+  const frost = taskOf('frost', 'frost.protect.cover', NEXT_WEEK, true);
+  const sorted = [sowing, frost].sort((a, b) => compareForDay(a, b, NOON));
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['frost', 'sow'],
+  );
+});
+
 void test('a sowing with days left keeps its usual place', () => {
   const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false);
   const late = taskOf(

@@ -23,8 +23,8 @@ export const DAY_MAX_CARDS = 4;
 const CLOSING_WITHIN_DAYS = 7;
 
 const RANK = {
-  lastSowingDay: 0,
-  weather: 1,
+  weather: 0,
+  lastSowingDay: 1,
   late: 2,
   closing: 3,
   open: 4,
@@ -32,16 +32,12 @@ const RANK = {
 } as const;
 
 function closesTodayAsSowing(task: Task, at: Date): boolean {
-  return (
-    !task.weather_dependent &&
-    familyOf(task.template_id).startsWith('sow.') &&
-    daysLeft(task, at) === 0
-  );
+  return familyOf(task.template_id).startsWith('sow.') && daysLeft(task, at) === 0;
 }
 
 function writableRank(task: Task, at: Date): number {
-  if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
   if (task.weather_dependent) return RANK.weather;
+  if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
   return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
 }
