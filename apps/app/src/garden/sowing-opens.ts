@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
+  CalendarDay,
   GardenSpace,
   HeldNote,
   SowingOpensReason,
@@ -72,11 +73,15 @@ function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShut
   return null;
 }
 
-function sentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
+function sentenceFor(
+  notes: readonly HeldNote[],
+  plantingId: string,
+  today: CalendarDay,
+): string | null {
   const late = tooLateFactFor(notes, plantingId);
   if (late !== null) return HELD_SENTENCE.too_late_to_crop(late);
   const opens = sowingFactFor(notes, plantingId);
-  if (opens !== null) return HELD_SENTENCE.sowing_opens(opens);
+  if (opens !== null) return HELD_SENTENCE.sowing_opens(opens, today);
   const shut = shutFactFor(notes, plantingId);
   return shut === null ? null : HELD_SENTENCE.sowing_shut(shut);
 }
@@ -86,8 +91,9 @@ export function waitingToSow(
   crops: ReadonlyMap<string, CropRecord>,
   notes: readonly HeldNote[],
   plantingId: string,
+  today: CalendarDay,
 ): WaitingToSow | null {
-  const sentence = sentenceFor(notes, plantingId);
+  const sentence = sentenceFor(notes, plantingId, today);
   if (sentence === null) return null;
   const crop = cropOfPlanting(space, crops, plantingId);
   if (crop === null) return null;

@@ -241,3 +241,20 @@ void test('a zone 5a garden is not told to sow sweet pea in autumn', () => {
   assert.ok(sweetPea.length > 0);
   for (const row of sweetPea) assert.doesNotMatch(row.reason, /September/);
 });
+
+void test('a window that has closed for the year is shown as next year', () => {
+  const july = allRows(shortlistOf('food', FULL_SUN, calendarDay('2027-07-10')));
+  const basil = july.find((row) => row.slug === 'basil');
+  assert.ok(basil);
+  assert.match(basil.reason, /Next year, you can sow it from March \d+ to July \d+\./u);
+  const spring = allRows(shortlistOf('food'));
+  for (const row of spring) assert.doesNotMatch(row.reason, /Next year/);
+});
+
+void test('seeds that can only be started indoors are told to start indoors', () => {
+  const kale = allRows(shortlistOf('food', FULL_SUN, calendarDay('2027-01-15'))).find(
+    (row) => row.slug === 'kale',
+  );
+  assert.ok(kale);
+  assert.match(kale.reason, /You can start the seeds indoors from February 3 to February 17\./u);
+});

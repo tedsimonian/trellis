@@ -1840,15 +1840,14 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'Enough for {plant_count} {plant_count:plant|plants}. Sowing starts soon after, so order early if they come by mail.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
-      "Have it by {needed_by}. That's not the sowing date. It's when the sowing task appears, and from then on you can sow.",
+      'Have it by {needed_by}, the first day you can sow.',
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
       headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
     },
-    success_criterion:
-      'You have the seed before the sowing task appears, so you can sow the day it opens.',
+    success_criterion: 'You have the seed by the first day you can sow, so you can sow that day.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -2036,7 +2035,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
-      'Have it by {needed_by}, before the first sowing.',
+      'Have it by {needed_by}, the first day you can sow.',
       "Don't use garden soil in a container. It packs down and the roots can't breathe.",
     ].join('\n'),
     diary: {

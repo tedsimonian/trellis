@@ -8,22 +8,50 @@ import type {
   SowingShutReason,
 } from '@trellis/domain';
 
-import { crossesAYear, dayAndMonth, dayMonthAndYear, daysBetween } from '../model/calendar';
+import { crossesAYear, dayAndMonth, dayMonthAndYear, daysBetween, yearOf } from '../model/calendar';
+import { sentenceCase } from '../model/words';
 
 const SHORTEST_WINDOW_DAYS = 7;
 
-export function sowingWindowLine(opensOn: CalendarDay, lastDay: CalendarDay): string | null {
-  const span = daysBetween(opensOn, lastDay);
-  if (span === null || span < SHORTEST_WINDOW_DAYS) return null;
-  const spoken = crossesAYear([opensOn, lastDay]) ? dayMonthAndYear : dayAndMonth;
-  return `You can sow it from ${spoken(opensOn)} to ${spoken(lastDay)}.`;
+export type SowingWay = 'outdoors' | 'indoors';
+
+export function isNextYear(day: CalendarDay, today: CalendarDay): boolean {
+  const year = yearOf(day);
+  const thisYear = yearOf(today);
+  return year !== null && thisYear !== null && year > thisYear;
 }
 
-function sowingOpensLine(reason: SowingOpensReason): string {
-  return (
-    sowingWindowLine(reason.opens_on, reason.last_sowing_on) ??
-    `The time to sow it starts on ${dayAndMonth(reason.opens_on)}.`
-  );
+const SOWING_VERB: Readonly<Record<SowingWay, string>> = {
+  outdoors: 'sow it',
+  indoors: 'start the seeds indoors',
+};
+
+function rangeOf(opensOn: CalendarDay, lastDay: CalendarDay): string {
+  const spoken = crossesAYear([opensOn, lastDay]) ? dayMonthAndYear : dayAndMonth;
+  return `from ${spoken(opensOn)} to ${spoken(lastDay)}`;
+}
+
+function inTheYear(sentence: string, opensOn: CalendarDay, today: CalendarDay): string {
+  return isNextYear(opensOn, today) ? `Next year, ${sentence}` : sentenceCase(sentence);
+}
+
+export function sowingWindowLine(
+  opensOn: CalendarDay,
+  lastDay: CalendarDay,
+  today: CalendarDay,
+  way: SowingWay = 'outdoors',
+): string | null {
+  const span = daysBetween(opensOn, lastDay);
+  if (span === null || span < SHORTEST_WINDOW_DAYS) return null;
+  const window = `you can ${SOWING_VERB[way]} ${rangeOf(opensOn, lastDay)}.`;
+  return inTheYear(window, opensOn, today);
+}
+
+function sowingOpensLine(reason: SowingOpensReason, today: CalendarDay): string {
+  const range = sowingWindowLine(reason.opens_on, reason.last_sowing_on, today);
+  if (range !== null) return range;
+  const starts = `the time to sow it starts on ${dayAndMonth(reason.opens_on)}.`;
+  return inTheYear(starts, reason.opens_on, today);
 }
 
 function sowingShutLine(reason: SowingShutReason): string {

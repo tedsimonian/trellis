@@ -69,7 +69,6 @@ import {
 } from '@trellis/crop-schema/pure';
 
 import {
-  ACQUISITION_LEAD_DAYS,
   acquisitionDates,
   collectSupplyNeeds,
   type AcquisitionDates,
@@ -3025,7 +3024,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const label = supplyLabel(need);
 
   if (differenceInDays(passDay(context), opens) > 0) {
-    const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(ACQUISITION_LEAD_DAYS)} days before that on ${formatIsoDate(opens)}`;
+    const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(differenceInDays(opens, need.neededOn))} days before that on ${formatIsoDate(opens)}`;
     hold(builder, 'acquire', need.item, reason, {
       note: { kind: 'list_opens', opens_on: formatIsoDate(opens) },
     });

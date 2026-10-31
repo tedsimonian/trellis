@@ -207,7 +207,7 @@ async function broccoliAlone(): Promise<GardenSpace> {
 await test('a seed card for a sowing still weeks away waits for the weekly budget', async () => {
   const space = await broccoliAlone();
   const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
-  const early = await dayOn(space, calendarDay('2027-03-10'), [], cap);
+  const early = await dayOn(space, calendarDay('2027-03-18'), [], cap);
   assert.deepEqual(early.released, []);
   assert.ok(
     early.judged.some(

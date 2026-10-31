@@ -17,6 +17,7 @@ export type SowingOutlook =
       readonly kind: 'available';
       readonly opens: Date | null;
       readonly closes: Date | null;
+      readonly indoorsOnly: boolean;
     }
   | { readonly kind: 'silenced' }
   | {
@@ -128,6 +129,7 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOut
     kind: 'available',
     opens: opens.getTime() > at.getTime() ? opens : null,
     closes: lastDayTaken(real),
+    indoorsOnly: real.every((way) => way.underCover),
   };
 }
 
@@ -139,7 +141,8 @@ export function sowingOutlookFor(
   containers: SowingContainers = [],
 ): SowingOutlook {
   const stated = sowingWaysFor(crop, climate, at, place, containers);
-  if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
+  if (stated.length === 0)
+    return { kind: 'available', opens: null, closes: null, indoorsOnly: false };
 
   const here = stated.filter((way) => way.blocked !== 'no_final_position_here');
   if (here.length === 0) return { kind: 'needs_outdoors' };

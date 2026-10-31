@@ -4,14 +4,23 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, parseIsoDate, readForecast } from '@trellis/domain';
+import {
+  addDays,
+  calendarDay,
+  FORECAST_HORIZON_DAYS,
+  forecastSchema,
+  formatIsoDate,
+  parseIsoDate,
+  readForecast,
+  type CalendarDay,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { runDay, sowingOutlookFor } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -83,4 +92,57 @@ await test('the seed card for broccoli in Minneapolis names the last sowing of a
   assert.equal(seedCards.length, 1);
   const lastDay = String(seedCards[0]?.slot_values['needed_by']);
   assert.ok(lastDay > '2027-04-30', `the card says ${lastDay}`);
+});
+
+await test('the day a seed card says to have the seed by is the day the first sowing opens', async () => {
+  const [space] = await loadSpaceFiles(['fixtures/minneapolis-broccoli-alone.yaml']);
+  assert.ok(space);
+  const recording = readForecast(
+    forecastSchema.parse(
+      JSON.parse(
+        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+      ),
+    ),
+  );
+  const crops = indexCropsBySlug(await loadValidatedCrops());
+  const tasksOn = async (today: CalendarDay) => {
+    const { cell: climate } = await loadGuardedCell(space, today);
+    return runDay({
+      at: parseIsoDate(today),
+      today,
+      units: unitPreferencesFrom(space),
+      space: space,
+      crops,
+      climate,
+      forecast: {
+        ...recording,
+        days: recording.days.narrowedTo(
+          today,
+          formatIsoDate(addDays(parseIsoDate(today), FORECAST_HORIZON_DAYS - 1)),
+        ),
+      },
+      forecastReach: 'reaches_today',
+      minutesAWeek: null,
+      openTasks: [],
+      answered: new Set(),
+      unanswered: [],
+      releasedThisWeek: 0,
+    });
+  };
+  const early = await tasksOn(calendarDay('2027-03-18'));
+  const seedCards = early.tasks.filter((task) => task.template_id === 'acquire.seed');
+  assert.equal(seedCards.length, 1);
+  const haveItBy = calendarDay(String(seedCards[0]?.slot_values['needed_by']));
+  const broccoli = crops.get('broccoli');
+  assert.ok(broccoli);
+  const { cell: climate } = await loadGuardedCell(space, calendarDay('2027-03-18'));
+  const outlook = sowingOutlookFor(
+    broccoli,
+    climate,
+    parseIsoDate(calendarDay('2027-03-18')),
+    space,
+  );
+  assert.equal(outlook.kind, 'available');
+  assert.ok(outlook.kind === 'available' && outlook.opens !== null);
+  assert.equal(formatIsoDate(outlook.opens), haveItBy);
 });
