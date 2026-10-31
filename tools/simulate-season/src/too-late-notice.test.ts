@@ -139,17 +139,17 @@ void test('a plant chosen after the sowing shut gets no notice', () => {
   assert.deepEqual(notices(runOn(space, calendarDay('2027-12-10'))), []);
 });
 
-void test('a seed is not bought while the heat holds its sowing', () => {
-  const day = calendarDay('2027-05-10');
-  const space = unsown('carrot', PLANNED);
-  assert.ok(templates(runOn(space, day)).some((id) => id.startsWith('acquire.seed')));
+void test('a few hot days do not hold back the seed the sowing will need', () => {
+  const outcome = runOn(unsown('carrot', PLANNED), calendarDay('2027-05-10'), { forecast: hot });
+  assert.ok(templates(outcome).some((id) => id.startsWith('acquire.seed')));
+});
 
-  const outcome = runOn(space, day, { forecast: hot });
+void test('a seed is not bought for a sowing held for good', () => {
+  const outcome = runOn(unsown('carrot', PLANNED), calendarDay('2027-07-07'));
   assert.equal(
     templates(outcome).some((id) => id.startsWith('acquire.')),
     false,
   );
-  assert.ok(outcome.held.some((held) => held.family === 'acquire'));
 });
 
 void test('a plant bought too late to crop gets a notice and nothing else', () => {

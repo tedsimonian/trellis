@@ -64,7 +64,7 @@ export function AnswerBar({
         confirmation={confirmation}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
-        onDone={endsThePlanting(task) ? answering.acknowledge : answering.done}
+        onDone={endsThePlanting(task) ? answering.endThePlanting : answering.done}
         onFinished={() => {
           answering.sayFinished();
           const takingOut = takingOutAfter(task);

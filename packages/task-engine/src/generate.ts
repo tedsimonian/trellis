@@ -3059,20 +3059,6 @@ function heldAsTooLate(builder: Builder, need: SupplyNeed): boolean {
   return true;
 }
 
-function heldByTheSowingHeat(builder: Builder, need: SupplyNeed): boolean {
-  const { context } = builder;
-  const { item } = need;
-  if (need.supply !== 'seed' || sowingRouteFor(context, item) !== 'where_it_grows') return false;
-  const heat = sowingHeatHold(context, item.crop);
-  if (heat === null) return false;
-  hold(builder, 'acquire', item, heat.reason);
-  return true;
-}
-
-function heldLikeTheSowing(builder: Builder, need: SupplyNeed): boolean {
-  return heldAsTooLate(builder, need) || heldByTheSowingHeat(builder, need);
-}
-
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
   const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
@@ -3090,7 +3076,7 @@ function acquireIsHeldBack(
   return (
     acquireIsHeld(builder, need, dates, label) ||
     heldByColdNights(builder, need) ||
-    heldLikeTheSowing(builder, need)
+    heldAsTooLate(builder, need)
   );
 }
 
