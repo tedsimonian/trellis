@@ -6,7 +6,6 @@ import {
   type ClimateCell,
   formatIsoDate,
   type GardenSpace,
-  type HarvestMethod,
   parseIsoDate,
   type Planting,
   type PlantingStatus,
@@ -20,19 +19,7 @@ import {
   type SeasonWeather,
 } from './frost-anchor.js';
 import { endsAtTheAutumnFrost, hardFreezeToleranceOf } from './generate.js';
-import { advancedPlanting } from './stage.js';
-
-const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
-  single_cut: true,
-  lift_whole: true,
-  dig: true,
-  cut_and_come_again: false,
-  successive_pick: false,
-};
-
-export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
-  return HARVEST_TAKES_THE_WHOLE_PLANT[crop.harvest.harvest_method];
-}
+import { advancedPlanting, harvestTakesTheWholePlant } from './stage.js';
 
 export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';
 

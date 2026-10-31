@@ -91,7 +91,12 @@ import {
 } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
-import { stageBeforePlantingOut, standingOn, wasRaisedUnderCover } from './stage.js';
+import {
+  harvestTakesTheWholePlant,
+  stageBeforePlantingOut,
+  standingOn,
+  wasRaisedUnderCover,
+} from './stage.js';
 import {
   firstOutdoorSowingWindow,
   hardeningOffOpens,
@@ -2753,7 +2758,7 @@ const HARVEST_LOOKAHEAD_DAYS = 3;
 
 function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { crop, planting } = item;
-  if (planting.status !== 'active') return false;
+  if (planting.status !== 'active' || harvestTakesTheWholePlant(crop)) return false;
   const later = formatIsoDate(addDays(parseIsoDate(context.today), HARVEST_LOOKAHEAD_DAYS));
   const standing = standingOn(crop, planting, later);
   const stage = stageFor(crop, standing.stageKey);

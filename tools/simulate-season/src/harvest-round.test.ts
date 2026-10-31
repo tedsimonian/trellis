@@ -146,6 +146,17 @@ await test('a crop ready within 3 days joins the round, one further off does not
   ]);
 });
 
+await test('a crop lifted whole stays off the round until it is ready', async () => {
+  const space = await bedAt({
+    'cherry-tomato': ['harvest', '2027-07-01'],
+    radish: ['vegetative', '2027-07-12'],
+  });
+  const [card, ...rest] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)], ['planting-cherry-tomato']);
+});
+
 await test('a crop ready within 3 days alone raises no harvest card', async () => {
   const space = await bedAt({ lettuce: ['vegetative', '2027-07-06'] });
   assert.deepEqual(harvests(await dayOn(space, DAY)), []);

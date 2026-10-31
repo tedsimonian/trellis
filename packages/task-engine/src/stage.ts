@@ -3,12 +3,25 @@ import {
   formatIsoDate,
   parseIsoDate,
   type CalendarDay,
+  type HarvestMethod,
   type Planting,
   type StageEntryConditionKind,
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
 import type { CropRecord, CropStage, StageEntryCondition } from '@trellis/crop-schema/pure';
+
+const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
+  single_cut: true,
+  lift_whole: true,
+  dig: true,
+  cut_and_come_again: false,
+  successive_pick: false,
+};
+
+export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
+  return HARVEST_TAKES_THE_WHOLE_PLANT[crop.harvest.harvest_method];
+}
 
 export interface StageStanding {
   readonly stageKey: StageKey;
