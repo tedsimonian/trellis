@@ -697,7 +697,8 @@ export function howShouldIStartIt(plant: string): string {
 
 export const HOW_TO_START_EACH_PLANT = 'How to start each plant';
 
-export const CHOSEN_FOR_YOU = 'I picked the way I recommend. Tap another to change it.';
+export const CHOSEN_FOR_YOU =
+  "I picked the easiest way. Tap a plant to change it, or if it's already growing.";
 
 export const TAP_THE_WAY_YOU_WANT = 'Tap the way you want to start it.';
 
@@ -710,6 +711,12 @@ export const STARTING_ROUTE_LABEL = {
 export const IT_IS_ALREADY_GROWING = 'It is already growing';
 
 export const HOW_FAR_ALONG = 'How far along is it?';
+
+export const HOW_FAR_ALONG_SHORT = 'How far along?';
+
+export function alreadyGrowingAt(along: string): string {
+  return `Already growing · ${along}`;
+}
 
 export const HOW_FAR_ALONG_EACH = 'How far along is each one?';
 
