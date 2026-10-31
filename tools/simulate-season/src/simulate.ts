@@ -258,8 +258,30 @@ function workedOn(
   date: CalendarDay,
 ): GardenSpace {
   if (entry.family === 'harvest') return pickedOver(run, space, entry, date);
+  if (entry.family === 'harden_off') return hardenedOver(run, space, entry, date);
   const crop = cropOfTheTask(run, space, entry);
   return crop === undefined ? space : settledBy(space, crop, entry, date);
+}
+
+function hardenedOver(
+  run: SeasonRun,
+  space: GardenSpace,
+  entry: Resolution,
+  date: CalendarDay,
+): GardenSpace {
+  const group = new Set(
+    plantingIdsWateredBy(entry.task).flatMap((id) => {
+      const named = space.plantings.find((one) => one.id === id);
+      const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
+      return crop === undefined ? [] : plantingsHardeningOff(space, crop).map((one) => one.id);
+    }),
+  );
+  return {
+    ...space,
+    plantings: space.plantings.map((one) =>
+      group.has(one.id) ? plantingAfterHardeningDay(one, date) : one,
+    ),
+  };
 }
 
 function pickedOver(
@@ -292,15 +314,6 @@ function settledBy(
       afterPlantingId: entry.task.planting_id ?? '',
       on: date,
     });
-  }
-  if (entry.family === 'harden_off') {
-    const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
-    return {
-      ...space,
-      plantings: space.plantings.map((one) =>
-        group.has(one.id) ? plantingAfterHardeningDay(one, date) : one,
-      ),
-    };
   }
   return {
     ...space,

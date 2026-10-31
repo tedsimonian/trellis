@@ -1063,20 +1063,20 @@ interface HardeningFacts {
   readonly plantOut: Date;
 }
 
-function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
+function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFacts | null {
   const { context } = builder;
   const { crop, planting } = item;
-  if (!hardensOffHere(context)) return;
-  if (!wasRaisedUnderCover(crop, planting)) return;
-  if (stageWanting(crop, planting, 'harden_off') === null) return;
+  if (!hardensOffHere(context)) return null;
+  if (!wasRaisedUnderCover(crop, planting)) return null;
+  if (stageWanting(crop, planting, 'harden_off') === null) return null;
 
   const days = crop.sowing.hardening_off_days;
   const plantOut = plantOutDate(context, item);
   const opens = hardeningOffOpens(context, item);
-  if (days === undefined || plantOut === null || opens === null) return;
+  if (days === undefined || plantOut === null || opens === null) return null;
 
   const chain = hardeningChain(plantingsHardeningOff(context.space, crop));
-  if (chain.speaker !== planting.id) return;
+  if (chain.speaker !== planting.id) return null;
 
   const schedule = hardeningSchedule(Math.round(days.max));
   if (schedule === null) {
@@ -1086,16 +1086,43 @@ function ruleHardenOff(builder: Builder, item: ResolvedPlanting): void {
       item,
       `this crop states ${String(Math.round(days.max))} days of hardening off, which is too few for the plants to reach a full day outside at any rate a source publishes`,
     );
-    return;
+    return null;
   }
 
-  offerHardeningDay(builder, item, {
-    schedule,
-    chain,
-    step: schedule[chain.daysDone],
-    opens,
-    plantOut,
-  });
+  return { schedule, chain, step: schedule[chain.daysDone], opens, plantOut };
+}
+
+interface HardeningDay {
+  readonly item: ResolvedPlanting;
+  readonly facts: HardeningFacts;
+  readonly step: HardeningStep;
+}
+
+function hardeningDayOf(builder: Builder, item: ResolvedPlanting): HardeningDay | null {
+  if (heldAsTooLate(builder, 'harden_off', item)) return null;
+  const facts = hardeningFactsOf(builder, item);
+  if (facts === null) return null;
+  const words = hardeningHold(builder.context, facts);
+  if (words !== null) {
+    hold(builder, 'harden_off', item, words.reason, { said: words.said });
+    return null;
+  }
+  return facts.step === undefined ? null : { item, facts, step: facts.step };
+}
+
+function hardeningRoundKey({ facts, step }: HardeningDay): string {
+  return [facts.schedule.length, step.day, step.phase, step.hours].join('|');
+}
+
+function ruleHardenOff(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const rounds = new Map<string, HardeningDay[]>();
+  for (const item of items) {
+    const day = hardeningDayOf(builder, item);
+    if (day === null) continue;
+    const key = hardeningRoundKey(day);
+    rounds.set(key, [...(rounds.get(key) ?? []), day]);
+  }
+  for (const round of rounds.values()) pushHardenOff(builder, round);
 }
 
 function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldWords | null {
@@ -1158,47 +1185,46 @@ function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): 
   return null;
 }
 
-function offerHardeningDay(builder: Builder, item: ResolvedPlanting, facts: HardeningFacts): void {
-  const words = hardeningHold(builder.context, facts);
-  if (words !== null) {
-    hold(builder, 'harden_off', item, words.reason, { said: words.said });
-    return;
-  }
-  if (facts.step !== undefined) pushHardenOff(builder, item, facts, facts.step);
-}
-
 interface HardeningCopy {
   readonly templateId: string;
   readonly slots: Record<string, SlotValue>;
   readonly precondition: string;
 }
 
+const HARDENING_NAMES_MAX_CHARS = 24;
+
+function hardeningNames(round: readonly HardeningDay[]): string {
+  const names = new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const phrase = namePhrase([...names]);
+  return phrase.length <= HARDENING_NAMES_MAX_CHARS ? phrase : 'plants';
+}
+
 function hardeningCopy(
-  crop: CropRecord,
+  plantNames: string,
   step: HardeningStep,
   totalDays: number,
   plantingOut: Date,
 ): HardeningCopy {
-  const plant_name = crop.common_name.toLowerCase();
+  const hardening_names = plantNames;
   const planting_out_date = formatIsoDate(plantingOut);
   if (step.day === 1) {
     return {
       templateId: 'harden_off.first_day',
-      slots: { plant_name, hardening_days: totalDays, planting_out_date },
+      slots: { hardening_names, hardening_days: totalDays, planting_out_date },
       precondition: 'the plants are still under cover and have not been outside yet',
     };
   }
   if (step.phase === 'overnight') {
     return {
       templateId: 'harden_off.overnight',
-      slots: { plant_name, hardening_day: step.day, planting_out_date },
+      slots: { hardening_names, hardening_day: step.day, planting_out_date },
       precondition: 'no frost is forecast tonight',
     };
   }
   return {
     templateId: step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered',
     slots: {
-      plant_name,
+      hardening_names,
       hardening_day: step.day,
       outdoor_hours: step.hours ?? 0,
       planting_out_date,
@@ -1207,25 +1233,37 @@ function hardeningCopy(
   };
 }
 
-function pushHardenOff(
-  builder: Builder,
-  item: ResolvedPlanting,
-  facts: HardeningFacts,
-  step: HardeningStep,
-): void {
+function latestPlantingOut(context: GenerationContext, round: readonly HardeningDay[]): Date {
+  const today = passDay(context);
+  return round.reduce((latest, { facts, step }) => {
+    const stepsLeft = facts.schedule.length - step.day + 1;
+    const out = projectedPlantingOut(facts.plantOut, today, stepsLeft);
+    return out.getTime() > latest.getTime() ? out : latest;
+  }, today);
+}
+
+function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const stepsLeft = facts.schedule.length - step.day + 1;
-  const plantingOut = projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
-  const copy = hardeningCopy(crop, step, facts.schedule.length, plantingOut);
+  const [first] = round;
+  if (first === undefined) return;
+  const { crop, planting } = first.item;
+  const copy = hardeningCopy(
+    hardeningNames(round),
+    first.step,
+    first.facts.schedule.length,
+    latestPlantingOut(context, round),
+  );
   const bounds = windowFor('harden_off', passDay(context), 1);
 
   push(builder, {
     planting_id: planting.id,
     family: 'harden_off',
-    rule_id: `harden_off.${step.phase}`,
+    rule_id: `harden_off.${first.step.phase}`,
     template_id: copy.templateId,
-    slot_values: copy.slots,
+    slot_values: {
+      ...copy.slots,
+      [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
+    },
     weather_dependent: true,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -1366,17 +1404,23 @@ function cropsThisYearIn(context: GenerationContext): (item: ResolvedPlanting) =
   return (item) => latePlantsOf(context, item) === null;
 }
 
-function unlessTooLate(
+function heldAsTooLate(
+  builder: Builder,
   family: 'transplant' | 'harden_off',
+  item: ResolvedPlanting,
+): boolean {
+  const late = latePlantsOf(builder.context, item);
+  if (late === null) return false;
+  hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+  return true;
+}
+
+function unlessTooLate(
+  family: 'transplant',
   rule: (builder: Builder, item: ResolvedPlanting) => void,
 ): (builder: Builder, item: ResolvedPlanting) => void {
   return (builder, item) => {
-    const late = latePlantsOf(builder.context, item);
-    if (late === null) {
-      rule(builder, item);
-      return;
-    }
-    hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+    if (!heldAsTooLate(builder, family, item)) rule(builder, item);
   };
 }
 
@@ -2109,9 +2153,14 @@ function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolea
 }
 
 function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const lastPickings = new Map<string, LastPicking>();
   for (const group of groupedBy(items, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
-    if (speaker !== null) coverFirstFrostyNight(builder, { speaker, group });
+    if (speaker !== null) coverFirstFrostyNight(builder, { speaker, group, lastPickings });
+  }
+  for (const { night, picking } of lastPickings.values()) {
+    const card = lastPickingCard(builder.context, picking);
+    if (card !== null) pushFrostCard(builder, card, night);
   }
 }
 
@@ -2253,9 +2302,15 @@ function pickedBeforeTheFrost(
   );
 }
 
+interface LastPicking {
+  readonly night: FrostNight;
+  readonly picking: ResolvedPlanting[];
+}
+
 interface FrostGroup {
   readonly speaker: ResolvedPlanting;
   readonly group: readonly ResolvedPlanting[];
+  readonly lastPickings: Map<string, LastPicking>;
 }
 
 interface FrostCard {
@@ -2268,19 +2323,31 @@ interface FrostCard {
 
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
 
-function lastPickingCards(picking: readonly ResolvedPlanting[]): readonly FrostCard[] {
-  const first = picking[0];
-  if (first === undefined) return [];
+function pickedFromLabel(context: GenerationContext, picking: readonly ResolvedPlanting[]): string {
+  const containerIds = new Set(picking.map(({ planting }) => planting.container_id));
+  const [only] = [...containerIds];
+  return containerIds.size === 1 && only !== undefined
+    ? containerLabel(context, only)
+    : 'your containers';
+}
+
+function lastPickingCard(
+  context: GenerationContext,
+  picking: readonly ResolvedPlanting[],
+): FrostCard | null {
+  const [lead] = picking;
+  if (lead === undefined) return null;
   const names = new Set(picking.map(({ crop }) => crop.common_name.toLowerCase()));
-  return [
-    {
-      item: first,
-      ruleId: LAST_PICKING_TEMPLATE,
-      templateId: LAST_PICKING_TEMPLATE,
-      named: { plant_names: namePhrase([...names]) },
-      variant: ':last_picking',
+  return {
+    item: lead,
+    ruleId: LAST_PICKING_TEMPLATE,
+    templateId: LAST_PICKING_TEMPLATE,
+    named: {
+      plant_names: namePhrase([...names]),
+      container_label: pickedFromLabel(context, picking),
     },
-  ];
+    variant: ':last_picking',
+  };
 }
 
 function coverCards(
@@ -2322,11 +2389,11 @@ function frostCardsFor(
   context: GenerationContext,
   frost: FrostGroup,
   night: FrostNight,
-): readonly FrostCard[] {
+): { readonly picking: readonly ResolvedPlanting[]; readonly cards: readonly FrostCard[] } {
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return [...lastPickingCards(picking), ...coverCards(context, covered, night.day)];
+  return { picking, cards: coverCards(context, covered, night.day) };
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -2397,9 +2464,15 @@ interface FrostNight {
 }
 
 function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
-  const cards = frostCardsFor(builder.context, frost, night);
+  const { picking, cards } = frostCardsFor(builder.context, frost, night);
   for (const card of cards) pushFrostCard(builder, card, night);
-  return cards.length > 0;
+  if (picking.length > 0) {
+    const held = frost.lastPickings.get(night.day.date);
+    if (held === undefined)
+      frost.lastPickings.set(night.day.date, { night, picking: [...picking] });
+    else held.picking.push(...picking);
+  }
+  return cards.length > 0 || picking.length > 0;
 }
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {
@@ -2414,8 +2487,8 @@ function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): vo
       rule_id: card.ruleId,
       template_id: card.templateId,
       slot_values: {
-        ...card.named,
         container_label: containerLabel(context, planting.container_id),
+        ...card.named,
         frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
         frost_probability_percent: Math.round(day.frost_probability * 100),
         temperature_min: day.temperature_min_c,
@@ -3332,7 +3405,6 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSupport,
   rulePinch,
   rulePollinate,
-  unlessTooLate('harden_off', ruleHardenOff),
   ruleSowSuccession,
 ];
 
@@ -3638,6 +3710,7 @@ function ruleWaterRounds(builder: Builder): void {
 
 const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
   ruleWaterRounds,
+  ruleHardenOff,
   ruleGreenhouseVent,
   ruleHarvest,
   ruleAcquire,

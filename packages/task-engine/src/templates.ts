@@ -594,9 +594,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.first_day',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_days', 'planting_out_date'],
     measurement_slots: {},
-    headline: 'Start hardening off the {plant_name}',
+    headline: 'Start hardening off the {hardening_names}',
     card_body:
       'Put them outside for 1 hour today, in shade and out of the wind, then bring them in. Leave them out a little longer each day for {hardening_days} {hardening_days:day|days}.',
     instructions: [
@@ -607,7 +607,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'They go in the ground around {planting_out_date}.',
     ].join('\n'),
     diary: {
-      headline: 'Started hardening off the {plant_name}',
+      headline: 'Started hardening off the {hardening_names}',
       note: '1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before they go in the ground.',
     },
     success_criterion:
@@ -624,9 +624,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.sheltered',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
     measurement_slots: {},
-    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
       '{outdoor_hours} {outdoor_hours:hour|hours} outside today, still in shade and out of the wind, then bring them in. They go in the ground around {planting_out_date}.',
     instructions: [
@@ -636,7 +636,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       "If you can't get to it today, do this day tomorrow instead. You'll pick up where you left off.",
     ].join('\n'),
     diary: {
-      headline: 'Hardened off the {plant_name}, day {hardening_day}',
+      headline: 'Hardened off the {hardening_names}, day {hardening_day}',
       note: '{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. They go in the ground around {planting_out_date}.',
     },
     success_criterion:
@@ -652,9 +652,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.open_sun',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
     measurement_slots: {},
-    headline: 'Harden off the {plant_name}, day {hardening_day}',
+    headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
       '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today, then bring them in for the night. They go in the ground around {planting_out_date}.',
     instructions: [
@@ -664,7 +664,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       "Keep the potting mix just damp. They'll dry out faster outside than they did indoors.",
     ].join('\n'),
     diary: {
-      headline: 'Hardened off the {plant_name}, day {hardening_day}',
+      headline: 'Hardened off the {hardening_names}, day {hardening_day}',
       note: '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. They go in the ground around {planting_out_date}.',
     },
     success_criterion:
@@ -680,9 +680,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'harden_off.overnight',
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: ['plant_name', 'hardening_day', 'planting_out_date'],
+    required_slots: ['hardening_names', 'hardening_day', 'planting_out_date'],
     measurement_slots: {},
-    headline: 'Leave the {plant_name} out overnight',
+    headline: 'Leave the {hardening_names} out overnight',
     card_body:
       'Leave them outside tonight. This is the last step. They go in the ground around {planting_out_date}.',
     instructions: [
@@ -692,7 +692,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       'They go in the ground around {planting_out_date}.',
     ].join('\n'),
     diary: {
-      headline: 'Left the {plant_name} out overnight',
+      headline: 'Left the {hardening_names} out overnight',
       note: 'Day {hardening_day}, the last step. They go in the ground around {planting_out_date}.',
     },
     success_criterion:

@@ -35,10 +35,12 @@ export interface WorkDone {
 function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): ReadonlyMap<string, Date> {
   const first = new Map<string, Date>();
   for (const candidate of byId.values()) {
-    if (candidate.family !== 'harden_off' || candidate.planting_id === null) continue;
-    const held = first.get(candidate.planting_id);
-    if (held === undefined || candidate.window_start.getTime() < held.getTime()) {
-      first.set(candidate.planting_id, candidate.window_start);
+    if (candidate.family !== 'harden_off') continue;
+    for (const plantingId of plantingIdsWateredBy(candidate)) {
+      const held = first.get(plantingId);
+      if (held === undefined || candidate.window_start.getTime() < held.getTime()) {
+        first.set(plantingId, candidate.window_start);
+      }
     }
   }
   return first;
@@ -54,10 +56,9 @@ function workBehind(
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
   const plantingIds =
-    family === 'harvest' ? plantingIdsWateredBy(candidate) : plantingIdOf(candidate);
-  const opened =
-    candidate.planting_id === null ? undefined : firstHardening.get(candidate.planting_id);
-  const since = formatIsoDate(opened ?? candidate.window_start);
+    family === 'harvest' || family === 'harden_off'
+      ? plantingIdsWateredBy(candidate)
+      : plantingIdOf(candidate);
   return plantingIds.map((plantingId) => ({
     spaceId,
     plantingId,
@@ -65,7 +66,7 @@ function workBehind(
     on,
     answer,
     everyDay,
-    since,
+    since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
   }));
 }
 
