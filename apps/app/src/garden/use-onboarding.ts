@@ -521,7 +521,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     findTown: () => {
       cancelSuggestion();
-      void finder.findTown(state.town);
+      const asked = state.town.trim();
+      if (asked.length < SEARCH_FROM) return;
+      void finder.findTown(asked);
     },
     takeMatch: (place) => {
       cancelSuggestion();

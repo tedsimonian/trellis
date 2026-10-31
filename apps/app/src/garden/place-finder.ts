@@ -104,10 +104,7 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
     takeMatch: settle,
     suggest: async (town, stillWanted) => {
       const found = await searchPlaces(town).catch(() => null);
-      if (!stillWanted()) return;
-      if (found === null) steps.failed(COULD_NOT_LOOK);
-      else if (found.length === 0) steps.failed(NO_SUCH_PLACE);
-      else steps.matched(found);
+      if (stillWanted()) steps.matched(found ?? []);
     },
   };
 }
