@@ -50,26 +50,29 @@ export interface FinishedTriggers {
   readonly emptyHanded: number | null;
   readonly pickingRanOutOn: string | null;
   readonly pickingDays: number | null;
-  readonly heatRunUnderway: boolean;
+  readonly heatRunOverOn: CalendarDay | null;
 }
 
 export interface FinishedContext {
   readonly on: CalendarDay;
-  readonly heatRunUnderway: boolean;
+  readonly heatRunOverOn: CalendarDay | null;
+}
+
+function answeredSince(said: CalendarDay | undefined, since: string): boolean {
+  return said !== undefined && said >= since;
 }
 
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  { on, heatRunUnderway }: FinishedContext,
+  { on, heatRunOverOn }: FinishedContext,
 ): FinishedTriggers | null {
   if (planting.status !== 'active') return null;
   if (carriesOverBetweenSeasons(crop)) return null;
   if (!standingAtItsPicking(crop, planting)) return null;
   const ranOut = pickingPeriodEndsOn(crop, planting);
   const said = planting.still_picking_said_on;
-  const unasked = said === undefined;
-  const pastItsRange = ranOut <= on && (unasked || said < ranOut);
+  const pastItsRange = ranOut <= on && !answeredSince(said, ranOut);
   const stated = pickingPeriodIsStated(crop);
   const bolts = crop.heat?.response === 'bolt';
   const triggers: FinishedTriggers = {
@@ -82,13 +85,16 @@ export function askIfFinished(
       !stated && pastItsRange
         ? differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on))
         : null,
-    heatRunUnderway: bolts && heatRunUnderway && unasked,
+    heatRunOverOn:
+      bolts && heatRunOverOn !== null && !answeredSince(said, heatRunOverOn)
+        ? heatRunOverOn
+        : null,
   };
   if (
     triggers.emptyHanded === null &&
     triggers.pickingRanOutOn === null &&
     triggers.pickingDays === null &&
-    !triggers.heatRunUnderway
+    triggers.heatRunOverOn === null
   ) {
     return null;
   }

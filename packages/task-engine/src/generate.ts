@@ -3189,17 +3189,27 @@ function finishedSlotValues(
   return slots;
 }
 
-function heatRunUnderway(context: GenerationContext, item: ResolvedPlanting): boolean {
+function heatRunOverOn(context: GenerationContext, item: ResolvedPlanting): CalendarDay | null {
   const { heat } = item.crop;
-  if (heat === null || !standsInTheForecast(context, item)) return false;
-  const run = firstHeatRun(context.forecast.days, heat);
-  return run !== null && run.startsOn <= context.today;
+  if (heat === null || !standsInTheForecast(context, item)) return null;
+  const { days } = context.forecast;
+  const run = firstHeatRun(days, heat);
+  if (run === null || run.startsOn > context.today) return null;
+  const after = days.dayAfter(run.endsOn);
+  return after === undefined ? null : after.date;
+}
+
+function finishedQuestionOpens(context: GenerationContext, triggers: FinishedTriggers): Date {
+  const { heatRunOverOn } = triggers;
+  return finishedTemplateFor(triggers) === FINISHED_TEMPLATE.after_heat && heatRunOverOn !== null
+    ? parseIsoDate(heatRunOverOn)
+    : passDay(context);
 }
 
 function finishedCropFields(triggers: FinishedTriggers): string[] {
   const fields: string[] = [];
   if (triggers.pickingRanOutOn !== null) fields.push('harvest.harvest_window_days');
-  if (triggers.heatRunUnderway) fields.push('heat.response');
+  if (triggers.heatRunOverOn !== null) fields.push('heat.response');
   return fields;
 }
 
@@ -3208,10 +3218,14 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   const { crop, planting } = item;
   const triggers = askIfFinished(crop, planting, {
     on: context.today,
-    heatRunUnderway: heatRunUnderway(context, item),
+    heatRunOverOn: heatRunOverOn(context, item),
   });
   if (triggers === null) return;
-  const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
+  const bounds = windowFor(
+    'end_of_life',
+    finishedQuestionOpens(context, triggers),
+    FINISHED_QUESTION_DAYS,
+  );
   push(builder, {
     planting_id: planting.id,
     family: 'end_of_life',

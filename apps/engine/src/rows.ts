@@ -183,7 +183,7 @@ export const taskRowSchema = z.object({
   slot_values: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
   crop_version: z.number().int().nullable(),
   headline: z.string().min(1),
-  card_body: z.string().min(1),
+  card_body: z.string(),
   instructions: z.string().min(1),
   diary_headline: z.string().min(1).nullable(),
   diary_note: z.string().min(1).nullable(),

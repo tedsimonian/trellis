@@ -23,7 +23,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { runDay, synthesise } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const recording = forecastSchema.parse(
@@ -70,7 +70,7 @@ async function bedOf(slug: string, pickingSince: string): Promise<GardenSpace> {
   return { ...fixture, plantings: [planting] };
 }
 
-const HOT_DAY = calendarDay('2027-07-22');
+const HOT_DAY = calendarDay('2027-06-19');
 const COOL_DAY = calendarDay('2027-05-20');
 
 await test('a crop with no trusted picking window is asked at the top of its range', async () => {
@@ -85,14 +85,66 @@ await test('a crop inside the top of its range is not asked', async () => {
   assert.deepEqual(asked, []);
 });
 
-await test('a crop that bolts is asked while a heat run is under way', async () => {
-  const [card] = await questionsOn(await bedOf('lettuce', '2027-07-15'), HOT_DAY);
+const LETTUCE_BOLTS_FROM_C = 26.7;
+
+function hotFor(date: string): boolean {
+  const day = recording.days.find((one) => one.date === date);
+  assert.ok(day, `the recording holds ${date}`);
+  return day.temperature_max_c >= LETTUCE_BOLTS_FROM_C;
+}
+
+await test('a crop that bolts is asked on the first day after the heat run, not during it', async () => {
+  const space = await bedOf('lettuce', '2027-06-10');
+  const [card] = await questionsOn(space, HOT_DAY);
+  assert.ok(card);
+  assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
+  const opens = formatIsoDate(card.window_start);
+  const lastHotDay = formatIsoDate(addDays(card.window_start, -1));
+  assert.ok(opens > HOT_DAY);
+  assert.equal(hotFor(lastHotDay), true);
+  assert.equal(hotFor(opens), false);
+  for (let day = parseIsoDate(HOT_DAY); formatIsoDate(day) <= lastHotDay; day = addDays(day, 1)) {
+    assert.equal(hotFor(formatIsoDate(day)), true);
+  }
+});
+
+await test('the question after a heat run is its headline alone', async () => {
+  const space = await bedOf('lettuce', '2027-06-10');
+  const [card] = await questionsOn(space, HOT_DAY);
+  assert.ok(card);
+  const task = synthesise(card, parseIsoDate(HOT_DAY), unitPreferencesFrom(space), 'month_first');
+  assert.equal(task.headline, 'Is the lettuce still worth picking?');
+  assert.equal(task.card_body, '');
+});
+
+await test('an answer to the long-range question does not stop the question after a heat run', async () => {
+  const [card] = await questionsOn(await bedOf('lettuce', '2027-06-10'), HOT_DAY, {
+    still_picking_said_on: calendarDay('2027-06-18'),
+  });
   assert.ok(card);
   assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
 });
 
+await test('an answer after an earlier heat run does not stop the question after the next', async () => {
+  const [card] = await questionsOn(await bedOf('lettuce', '2027-06-01'), HOT_DAY, {
+    still_picking_said_on: calendarDay('2027-06-03'),
+  });
+  assert.ok(card);
+  assert.equal(card.template_id, 'end_of_life.is_it_finished.after_heat');
+});
+
+await test('an answer given once the heat run is over is the one ask for that run', async () => {
+  const space = await bedOf('lettuce', '2027-06-10');
+  const [card] = await questionsOn(space, HOT_DAY);
+  assert.ok(card);
+  const asked = await questionsOn(space, HOT_DAY, {
+    still_picking_said_on: calendarDay(formatIsoDate(card.window_start)),
+  });
+  assert.deepEqual(asked, []);
+});
+
 await test('a crop that does not bolt is not asked in a heat run', async () => {
-  const asked = await questionsOn(await bedOf('cherry-tomato', '2027-07-15'), HOT_DAY);
+  const asked = await questionsOn(await bedOf('cherry-tomato', '2027-06-10'), HOT_DAY);
   assert.deepEqual(asked, []);
 });
 
@@ -111,4 +163,9 @@ await test('an answer given before the top of the range does not stop the questi
   });
   assert.ok(card);
   assert.equal(card.template_id, 'end_of_life.is_it_finished.long_picking');
+});
+
+await test('a heat run that runs past the forecast is not asked about yet', async () => {
+  const asked = await questionsOn(await bedOf('lettuce', '2027-07-15'), calendarDay('2027-07-22'));
+  assert.deepEqual(asked, []);
 });
