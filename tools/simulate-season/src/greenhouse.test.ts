@@ -348,7 +348,9 @@ await test('a harvest stage with no typical length gets a 14 day greenhouse card
   assert.ok(planting);
   const harvesting: GardenSpace = {
     ...growing,
-    plantings: [{ ...planting, current_stage_key: 'harvest', stage_entered_on: '2027-05-01' }],
+    plantings: [
+      { ...planting, current_stage_key: 'harvest', stage_entered_on: calendarDay('2027-05-01') },
+    ],
   };
   const cards = released(harvesting).filter(
     (candidate) => candidate.family === 'greenhouse.condition',
