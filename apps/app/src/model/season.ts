@@ -29,13 +29,13 @@ import {
   withRestedWhileAway as restedWhileAway,
   withResting,
   withSupplyMark,
+  takesRoom,
 } from '@trellis/domain';
 import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-engine';
 
 import { logFailure } from '../crash/log';
 import { wireCard, type AnsweredCards } from './answered-cards';
 import { dayOfYear } from './calendar';
-import { takesRoom } from './plant-count';
 import {
   type WireCandidate,
   type WireReplan,

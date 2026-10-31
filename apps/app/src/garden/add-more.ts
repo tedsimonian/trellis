@@ -1,8 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { Container, GardenSpace, Planting } from '@trellis/domain';
+import { takesRoom, type Container, type GardenSpace, type Planting } from '@trellis/domain';
 import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
-import { takesRoom } from '../model/plant-count';
 import type { BandAppearance } from '../ui/band-appearance';
 import {
   crowdedHereLine,

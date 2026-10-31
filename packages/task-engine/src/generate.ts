@@ -51,6 +51,7 @@ import {
   type TooLateToCropReason,
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
+  takesRoom,
 } from '@trellis/domain';
 import {
   fieldConfidence,
@@ -463,7 +464,7 @@ function spacingSlots(
   const container = containerOf(context, planting);
   if (container?.kind === 'container') {
     const sharing = context.space.plantings.filter(
-      (one) => one.container_id === container.id,
+      (one) => one.container_id === container.id && takesRoom(one),
     ).length;
     const room = plantsPerContainerFor({ container, crop, sharing });
     const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);

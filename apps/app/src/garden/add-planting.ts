@@ -17,13 +17,14 @@ import {
   type Planting,
   positiveInt,
   type SpacePurpose,
+  takesRoom,
   type TimeInvestment,
   uniformContainerKind,
   type UnitPreferences,
 } from '@trellis/domain';
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
-import { plantCount, takesRoom } from '../model/plant-count';
+import { plantCount } from '../model/plant-count';
 import { lengthIn } from './bands';
 import { indoorLightOf } from './light';
 import {
