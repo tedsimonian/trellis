@@ -57,6 +57,15 @@ export function stageEnteredByCompleting(
   });
 }
 
+export function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
+  const index = crop.stages.findIndex(
+    (stage) =>
+      stage.entry_condition.kind === 'task_completed' &&
+      stage.entry_condition.family === 'transplant',
+  );
+  return index <= 0 ? undefined : crop.stages[index - 1];
+}
+
 export const SOWING_FAMILIES: readonly TaskFamily[] = ['sow.direct', 'sow.indoor'];
 
 function entersOnASowing(stage: CropStage): boolean {

@@ -165,7 +165,7 @@ function applyAnswers(
     resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: when.date };
     settleSubject(resolutions, entry.task, when.date);
     grown = afterALook(run, grown, entry.task, when.date);
-    grown = afterGettingIt(grown, entry, when.date);
+    grown = afterGettingIt(run, grown, entry, when.date);
     grown = afterDoingIt(run, grown, entry, when.date);
     grown = afterFinishingItForGood(grown, entry, when.date);
     grown = afterWatering(grown, entry, when.date);
@@ -317,6 +317,7 @@ function afterFinishingItForGood(
 }
 
 function afterGettingIt(
+  run: SeasonRun,
   spaces: readonly GardenSpace[],
   entry: Resolution,
   date: CalendarDay,
@@ -324,11 +325,14 @@ function afterGettingIt(
   const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
   if (supply === null || entry.task.planting_id === null) return spaces;
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id ? stocked(space, entry.task, supply, date) : space,
+    space.id === entry.task.garden_space_id
+      ? stocked(run.crops, space, entry.task, supply, date)
+      : space,
   );
 }
 
 function stocked(
+  crops: ReadonlyMap<string, CropRecord>,
   space: GardenSpace,
   task: Task,
   supply: SupplyKind,
@@ -337,11 +341,15 @@ function stocked(
   const covered = new Set(plantingsCoveredBy(space, task, supply).map((one) => one.id));
   return {
     ...space,
-    plantings: space.plantings.map((planting) =>
-      covered.has(planting.id)
-        ? plantingAfterAcquiring(withSupplyMark(planting, supply, 'have_it'), supply, date)
-        : planting,
-    ),
+    plantings: space.plantings.map((planting) => {
+      const crop = crops.get(planting.crop_slug);
+      const marked = withSupplyMark(planting, supply, 'have_it');
+      return covered.has(planting.id) && crop !== undefined
+        ? plantingAfterAcquiring(crop, marked, supply, date)
+        : covered.has(planting.id)
+          ? marked
+          : planting;
+    }),
   };
 }
 

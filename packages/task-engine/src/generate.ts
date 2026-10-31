@@ -81,7 +81,7 @@ import {
 } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
-import { wasRaisedUnderCover } from './stage.js';
+import { stageBeforePlantingOut, wasRaisedUnderCover } from './stage.js';
 import {
   firstOutdoorSowingWindow,
   hardeningOffOpens,
@@ -1205,15 +1205,6 @@ function pushHardenOff(
       precondition: copy.precondition,
     },
   });
-}
-
-function stageBeforePlantingOut(crop: CropRecord): CropStage | undefined {
-  const index = crop.stages.findIndex(
-    (stage) =>
-      stage.entry_condition.kind === 'task_completed' &&
-      stage.entry_condition.family === 'transplant',
-  );
-  return index <= 0 ? undefined : crop.stages[index - 1];
 }
 
 function isWaitingToBePlantedOut(

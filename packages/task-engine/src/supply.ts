@@ -1,3 +1,4 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
   type GardenSpace,
@@ -12,6 +13,7 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 
+import { stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 const ACQUIRE_RULE_STEM = 'acquire';
@@ -59,12 +61,19 @@ export function acquiringStarts(planting: Planting, supply: SupplyKind): boolean
 }
 
 export function plantingAfterAcquiring(
+  crop: CropRecord,
   planting: Planting,
   supply: SupplyKind,
   on: CalendarDay,
 ): Planting {
   if (!acquiringStarts(planting, supply)) return planting;
-  const started: Planting = { ...planting, status: 'active', started_on: on, stage_entered_on: on };
+  const started: Planting = {
+    ...planting,
+    status: 'active',
+    current_stage_key: stageBeforePlantingOut(crop)?.stage_key ?? planting.current_stage_key,
+    started_on: on,
+    stage_entered_on: on,
+  };
   return standsInForASowing(planting, supply)
     ? { ...started, source: 'seedling', raised_under_cover: true }
     : started;
