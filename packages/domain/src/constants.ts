@@ -210,13 +210,13 @@ export function countsTowardTheWeeklyBudget(family: TaskFamily): boolean {
   return WITHHOLDING_COST_BY_FAMILY[family] === 'a_day';
 }
 
-export type JobSubject = 'the_planting' | 'the_container';
+export type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_container';
 
 export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
   'frost.protect': 'the_container',
   'heat.protect': 'the_container',
   'water.outdoor': 'the_container',
-  'water.indoor': 'the_container',
+  'water.indoor': 'the_crop_in_the_container',
   'water.greenhouse': 'the_container',
   'sow.indoor': 'the_planting',
   'sow.direct': 'the_planting',

@@ -113,7 +113,7 @@ import {
 } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId, standsInForSlot } from './supply.js';
-import { containerKey, cropInContainerKey, plantingsInTheContainer } from './subject.js';
+import { containerKey, cropInContainerKey, plantingsWateredWith } from './subject.js';
 import { shadeStandingUntil } from './shade.js';
 import {
   lastWateredAcross,
@@ -1561,12 +1561,13 @@ function waterFactsWanted(
 
 function daysSinceWatering(
   context: GenerationContext,
+  family: WateringFamily,
   crop: CropRecord,
   planting: Planting,
 ): number | null {
   const byHand = isWateredByHand(context, crop, planting);
   const on = lastWateredAcross(
-    plantingsInTheContainer(context.space, planting.id).filter(
+    plantingsWateredWith(context.space, planting.id, family).filter(
       (one) => isWateredByHand(context, crop, one) === byHand,
     ),
   );
@@ -1576,11 +1577,12 @@ function daysSinceWatering(
 
 function wateredRecentlyHold(
   context: GenerationContext,
+  family: WateringFamily,
   crop: CropRecord,
   planting: Planting,
   facts: WaterFacts,
 ): HoldDecision | null {
-  const since = daysSinceWatering(context, crop, planting);
+  const since = daysSinceWatering(context, family, crop, planting);
   if (since === null || since >= facts.cadence) return null;
   return {
     reason: `these plants were watered ${String(since)} days ago and this stage wants water every ${String(facts.cadence)} days`,
@@ -1607,7 +1609,7 @@ function waterOutdoorHold(
 ): HoldDecision | null {
   const frozen = frozenGroundHold(context);
   if (frozen !== null) return frozen;
-  const recently = wateredRecentlyHold(context, crop, planting, facts);
+  const recently = wateredRecentlyHold(context, 'water.outdoor', crop, planting, facts);
   if (recently !== null) return recently;
   if (facts.horizon.rainfallMm >= facts.needOverCadence) {
     return {
@@ -1725,7 +1727,7 @@ function ruleWaterIndoor(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFactsWanted(context, crop, planting);
   if (facts === null) return;
 
-  const held = wateredRecentlyHold(context, crop, planting, facts);
+  const held = wateredRecentlyHold(context, 'water.indoor', crop, planting, facts);
   if (held !== null) {
     holdWatering(builder, 'water.indoor', item, facts, held);
     return;
@@ -2927,7 +2929,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
   const facts = waterFacts(context, crop, stage, planting);
   if (facts === null) return;
 
-  const held = wateredRecentlyHold(context, crop, planting, facts);
+  const held = wateredRecentlyHold(context, 'water.greenhouse', crop, planting, facts);
   if (held !== null) {
     holdWatering(builder, 'water.greenhouse', item, facts, held);
     return;
@@ -3318,9 +3320,8 @@ function pushPlanterRound(
   });
 }
 
-const BED_ROUND_TEMPLATES: Readonly<Record<WateringFamily, string>> = {
+const BED_ROUND_TEMPLATES: Readonly<Record<Exclude<WateringFamily, 'water.indoor'>, string>> = {
   'water.outdoor': 'water.outdoor.bed_mixed',
-  'water.indoor': 'water.indoor.bed_mixed',
   'water.greenhouse': 'water.greenhouse.bed_mixed',
 };
 
@@ -3345,7 +3346,10 @@ function bedsToAsk(builder: Builder, family: WateringFamily): readonly (readonly
     (one) => one.family === family && !one.inAPlanter && one.resting !== true,
   );
   for (const one of due) {
-    const key = containerKey(one.item.planting);
+    const key =
+      family === 'water.indoor'
+        ? cropInContainerKey(one.item.planting)
+        : containerKey(one.item.planting);
     beds.set(key, [...(beds.get(key) ?? []), one]);
   }
   return [...beds.values()];
@@ -3360,7 +3364,7 @@ function thirstiest(due: readonly DueWatering[]): DueWatering {
 function pushBedRound(builder: Builder, family: WateringFamily, due: readonly DueWatering[]): void {
   const lead = thirstiest(due);
   const crops = new Set(due.map(({ item }) => item.crop.slug));
-  if (crops.size === 1) {
+  if (crops.size === 1 || family === 'water.indoor') {
     SINGLE_PUSH[family](builder, lead.item, lead.facts);
     return;
   }
@@ -3381,7 +3385,8 @@ function pushBedRound(builder: Builder, family: WateringFamily, due: readonly Du
     slot_values: {
       plant_names: bedNames([...names.values()], label),
       container_label: label,
-      ...(family === 'water.indoor' ? {} : { water_depth: depth, water_per_area: depth }),
+      water_depth: depth,
+      water_per_area: depth,
       ...(faultNames === null ? {} : { fault_names: faultNames }),
       [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
     },

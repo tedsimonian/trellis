@@ -1516,29 +1516,6 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
-    id: 'water.indoor.bed_mixed',
-    family: 'water.indoor',
-    work_group: 'water.indoor',
-    required_slots: ['plant_names', 'planting_ids', 'container_label'],
-    measurement_slots: {},
-    headline: 'Water {plant_names}',
-    card_body: 'Water {container_label} until water runs from the bottom.',
-    instructions: [
-      'Water the potting mix at the base of the plants until water runs out of the drainage holes.',
-      "Empty the saucer after a few minutes so the roots don't sit in water.",
-      'Feel the mix first. If it still feels damp, wait a day and water then.',
-    ].join('\n'),
-    diary: {
-      headline: 'Watered {plant_names}',
-      note: 'Until water ran from the bottom of {container_label}.',
-    },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
-    model_writable_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
-  },
-  {
     id: 'water.outdoor.planters',
     family: 'water.outdoor',
     work_group: 'water.outdoor',

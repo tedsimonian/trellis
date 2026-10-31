@@ -30,6 +30,7 @@ export function containerKey(planting: Pick<Planting, 'container_id'>): string {
 
 const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: PlantingOfAJob) => string>> = {
   the_planting: (planting) => planting.id,
+  the_crop_in_the_container: cropInContainerKey,
   the_container: containerKey,
 };
 
@@ -78,12 +79,14 @@ export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: Wate
   return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }
 
-export function plantingsInTheContainer(
+export function plantingsWateredWith(
   space: GardenSpace,
   plantingId: string,
+  family: TaskFamily,
 ): readonly Planting[] {
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return [];
-  const key = containerKey(named);
-  return space.plantings.filter((one) => containerKey(one) === key);
+  const keyOf = KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]];
+  const key = keyOf(named);
+  return space.plantings.filter((one) => keyOf(one) === key);
 }

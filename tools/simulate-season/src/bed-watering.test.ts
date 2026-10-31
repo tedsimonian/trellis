@@ -150,3 +150,15 @@ await test('only the crops that are due are named', async () => {
   assert.deepEqual(plantingIdsWateredBy(card), ['tomato']);
   assert.notEqual(card.template_id, 'water.outdoor.bed_mixed');
 });
+
+await test('seedlings indoors for a mixed bed are watered in their trays, not the bed', async () => {
+  const cards = await waterCards([
+    { ...growing('tomato', 'cherry-tomato', 'seedling'), raised_under_cover: true },
+    { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true },
+  ]);
+  assert.equal(cards.length, 2);
+  for (const card of cards) {
+    assert.equal(card.family, 'water.indoor');
+    assert.equal(card.slot_values['container_label'], undefined);
+  }
+});
