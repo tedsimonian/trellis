@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { calendarDay, type Planting } from '@trellis/domain';
 
-import { plantingAfterAcquiring } from './supply.js';
+import { plantingAfterAcquiring } from '@trellis/task-engine';
 
 const ON = calendarDay('2027-05-10');
 
@@ -35,20 +35,20 @@ const planned = (source: Planting['source']): Planting =>
     supply_marks: [],
   }) as unknown as Planting;
 
-test('bought plants start at the stage a plant goes out from', () => {
+void test('bought plants start at the stage a plant goes out from', () => {
   const started = plantingAfterAcquiring(kale, planned('seedling'), 'plant', ON);
   assert.equal(started.status, 'active');
   assert.equal(started.current_stage_key, 'transplant_ready');
   assert.equal(started.stage_entered_on, ON);
 });
 
-test('bought plants standing in for a sowing start at that stage too', () => {
+void test('bought plants standing in for a sowing start at that stage too', () => {
   const started = plantingAfterAcquiring(kale, planned('seed'), 'plant', ON);
   assert.equal(started.source, 'seedling');
   assert.equal(started.current_stage_key, 'transplant_ready');
 });
 
-test('a crop with no planting-out stage keeps its stage', () => {
+void test('a crop with no planting-out stage keeps its stage', () => {
   const direct = { slug: 'kale', stages: [stage('sown', { kind: 'elapsed_days', days: 5 })] };
   const started = plantingAfterAcquiring(
     direct as unknown as CropRecord,
