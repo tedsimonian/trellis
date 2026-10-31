@@ -9,9 +9,13 @@ export const SEASON_KEY = 'trellis.season.v5';
 
 export const ANSWER_LOG_KEY = 'trellis.answers.v2';
 
-export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v3';
+export const SETUP_DRAFT_KEY = 'trellis.setup-draft.v4';
 
-const LEGACY_SETUP_DRAFT_KEYS = ['trellis.setup-draft.v1', 'trellis.setup-draft.v2'];
+const LEGACY_SETUP_DRAFT_KEYS = [
+  'trellis.setup-draft.v1',
+  'trellis.setup-draft.v2',
+  'trellis.setup-draft.v3',
+];
 
 export const ANSWERED_CARDS_KEY = 'trellis.answered-cards.v1';
 

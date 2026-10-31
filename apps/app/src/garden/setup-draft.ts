@@ -7,8 +7,11 @@ import {
   locationSchema,
   PLANTER_SIZES,
   positiveIntSchema,
+  temperatureUnitSchema,
   timePeriodSchema,
   timeUnitSchema,
+  unitSystemSchema,
+  type UnitPreferences,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -51,6 +54,7 @@ export interface SetupDraft {
   readonly cursor: Cursor;
   readonly town: string;
   readonly answers: OnboardingAnswers;
+  readonly units: UnitPreferences;
 }
 
 const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
@@ -89,6 +93,7 @@ const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
       ),
     }),
   ),
+  units: z.strictObject({ length: unitSystemSchema, temperature: temperatureUnitSchema }),
 });
 
 export function draftFrom(stored: unknown): SetupDraft | null {

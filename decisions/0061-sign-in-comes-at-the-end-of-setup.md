@@ -11,7 +11,11 @@ task list comes after it. `apps/app/src/screens/onboarding-screen.tsx` draws bot
 - Town search and the climate archive call Open-Meteo directly, so setup needs no account.
 - The setup draft is already kept on the phone (`decisions/0060`), so the answers wait there until
   sign-in.
-- Units come from the phone's region while signed out. The account takes them over once it exists.
+- Units come from the phone's region while signed out. The draft records the units it was answered
+  in, and the garden is built in those units. An account with no garden takes them over when setup
+  finishes.
+- A sign-in that fails after the tree swap returns the gardener to "Save your garden" with the
+  failure shown.
 - The first step carries "Already have an account? Sign in" for a gardener who has a garden
   already. It opens a Welcome back screen with Continue with Google.
 

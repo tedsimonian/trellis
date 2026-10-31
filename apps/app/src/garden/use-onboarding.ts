@@ -102,7 +102,8 @@ function startFor(
   draft: SetupDraft | null,
 ): OnboardingState {
   if (draft !== null) {
-    return { ...draft, kind, phase: { kind: 'asking' }, matches: [] };
+    const { cursor, answers, town } = draft;
+    return { cursor, answers, town, kind, phase: { kind: 'asking' }, matches: [] };
   }
   return {
     kind,
@@ -345,12 +346,12 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
   }, [kind, route]);
 }
 
-function useSavedDraft(state: OnboardingState): void {
+function useSavedDraft(state: OnboardingState, units: UnitPreferences): void {
   const { kind, cursor, answers, town, phase } = state;
   const saving = kind === 'first-garden' && phase.kind !== 'working';
   useEffect(() => {
-    if (saving) void saveSetupDraft({ cursor, answers, town });
-  }, [saving, cursor, answers, town]);
+    if (saving) void saveSetupDraft({ cursor, answers, town, units });
+  }, [saving, cursor, answers, town, units]);
 }
 
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
@@ -360,7 +361,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   const clock = useClock();
   const store = useSeasonStoreIfAny();
   useStepsReached(state.kind, state.cursor.route);
-  useSavedDraft(state);
+  useSavedDraft(state, units);
 
   const finder = placeFinder(
     {

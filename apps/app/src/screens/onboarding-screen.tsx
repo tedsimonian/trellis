@@ -15,6 +15,7 @@ import {
   holdSetupForSignIn,
   releaseSetup,
   setupMayBeSaved,
+  setupSignInRefused,
   startSavingSetup,
   useSetupHandoff,
   type Handoff,
@@ -226,7 +227,7 @@ export type SetupAccess =
       readonly welcomeBack: () => void;
       readonly notice: string | null;
     }
-  | { readonly kind: 'signed-in' };
+  | { readonly kind: 'signed-in'; readonly keepUnits: (units: UnitPreferences) => void };
 
 export function OnboardingScreen({
   units,
@@ -254,7 +255,7 @@ function saveOrLetGo(flow: OnboardingHandle): void {
 
 function useSavingTheGarden(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): void {
   const started = useRef(false);
-  const mayStart = !signedOut && handoff === 'ready';
+  const mayStart = !signedOut && handoff.kind === 'ready';
   useEffect(() => {
     if (!mayStart || started.current) return;
     started.current = true;
@@ -269,16 +270,35 @@ interface SaveStepState {
 }
 
 function useSaveStep(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): SaveStepState {
-  const [askedToSave, setAskedToSave] = useState(false);
+  const [askedToSave, setAskedToSave] = useState(() => handoff.kind !== 'none');
   const [left, setLeft] = useState(false);
+  const held = handoff.kind !== 'none' && handoff.kind !== 'refused';
   return {
-    atSave: signedOut ? askedToSave : handoff !== 'none' && !left,
+    atSave: signedOut ? askedToSave : held && !left,
     toTheSave: () => {
       if (flow.complete) setAskedToSave(true);
     },
     leave: () => {
-      if (signedOut) setAskedToSave(false);
-      else setLeft(true);
+      if (!signedOut) {
+        setLeft(true);
+        return;
+      }
+      releaseSetup();
+      setAskedToSave(false);
+    },
+  };
+}
+
+function keepingUnits(
+  flow: OnboardingHandle,
+  keepUnits: (units: UnitPreferences) => void,
+  units: UnitPreferences,
+): OnboardingHandle {
+  return {
+    ...flow,
+    finish: () => {
+      if (flow.complete) keepUnits(units);
+      flow.finish();
     },
   };
 }
@@ -293,14 +313,17 @@ function FirstGardenScreen({
   readonly access: SetupAccess;
 }): React.JSX.Element {
   const handoff = useSetupHandoff();
-  const flow = useOnboarding({
-    units,
+  const answeredIn = draft?.units ?? units;
+  const asked = useOnboarding({
+    units: answeredIn,
     kind: 'first-garden',
     carried: null,
     draft,
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
   });
+  const flow =
+    access.kind === 'signed-in' ? keepingUnits(asked, access.keepUnits, answeredIn) : asked;
   const signedOut = access.kind === 'signed-out';
   const { atSave, toTheSave, leave } = useSaveStep(flow, handoff, signedOut);
   useSavingTheGarden(flow, handoff, signedOut);
@@ -309,7 +332,7 @@ function FirstGardenScreen({
       {atSave ? (
         <SavingStep access={access} flow={flow} handoff={handoff} leave={leave} />
       ) : (
-        <Questions access={access} flow={flow} toTheSave={toTheSave} units={units} />
+        <Questions access={access} flow={flow} toTheSave={toTheSave} units={answeredIn} />
       )}
     </StandingScreen>
   );
@@ -355,23 +378,32 @@ function SavingStep({
       holdSetupForSignIn();
       const outcome = await access.signIn();
       if (outcome.kind === 'signed-in') setupMayBeSaved();
+      else if (outcome.kind === 'failed') setupSignInRefused(outcome.message);
       else releaseSetup();
       return outcome;
     };
+    const signingIn = handoff.kind === 'signing-in';
     return (
       <SaveStep
         flow={flow}
-        foot={<SignInFoot onSignIn={signIn} />}
-        holding={false}
-        onBack={leave}
+        foot={
+          <SignInFoot
+            onProblemGone={releaseSetup}
+            onSignIn={signIn}
+            problem={handoff.kind === 'refused' ? handoff.message : null}
+          />
+        }
+        holding={signingIn}
+        onBack={signingIn ? null : leave}
       />
     );
   }
-  const holding = handoff === 'signing-in' || phase.kind === 'working';
+  const signingIn = handoff.kind === 'signing-in';
+  const holding = signingIn || phase.kind === 'working';
   return (
     <SaveStep
       flow={flow}
-      foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={handoff === 'signing-in'} />}
+      foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={signingIn} />}
       holding={holding}
       onBack={holding ? null : leave}
     />

@@ -37,13 +37,17 @@ export function SaveBody(): React.JSX.Element {
 
 export function SignInFoot({
   onSignIn,
+  problem,
+  onProblemGone,
 }: {
   readonly onSignIn: () => Promise<SignInOutcome>;
+  readonly problem: string | null;
+  readonly onProblemGone: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <StepFoot>
-      <SignInButton onSignIn={onSignIn} />
+      <SignInButton onProblemGone={onProblemGone} onSignIn={onSignIn} problem={problem} />
       <Text style={styles.note}>{SAVE_NOTE}</Text>
     </StepFoot>
   );

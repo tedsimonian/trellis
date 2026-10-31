@@ -128,15 +128,17 @@ export function Garden(): React.JSX.Element {
   const { units } = useAccount();
   const garden = useGardenRestore();
   if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
-  return <ReadGarden garden={garden} units={units.preferences} />;
+  return <ReadGarden garden={garden} keepUnits={units.choose} units={units.preferences} />;
 }
 
 function ReadGarden({
   garden,
   units,
+  keepUnits,
 }: {
   readonly garden: GardenRestoreState;
   readonly units: UnitPreferences;
+  readonly keepUnits: (units: UnitPreferences) => void;
 }): React.JSX.Element {
   const store = useSeasonStore();
   if (garden.status === 'out-of-reach') {
@@ -154,7 +156,7 @@ function ReadGarden({
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen access={{ kind: 'signed-in' }} units={units} />
+        <OnboardingScreen access={{ kind: 'signed-in', keepUnits }} units={units} />
       </HeadStrip>
     );
   }

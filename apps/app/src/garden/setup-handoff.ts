@@ -1,8 +1,21 @@
 import { useSyncExternalStore } from 'react';
 
-export type Handoff = 'none' | 'signing-in' | 'ready' | 'saving';
+export type Handoff =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'signing-in' }
+  | { readonly kind: 'ready' }
+  | { readonly kind: 'saving' }
+  | { readonly kind: 'refused'; readonly message: string };
 
-let held: Handoff = 'none';
+const NONE: Handoff = { kind: 'none' };
+
+const SIGNING_IN: Handoff = { kind: 'signing-in' };
+
+const READY: Handoff = { kind: 'ready' };
+
+const SAVING: Handoff = { kind: 'saving' };
+
+let held: Handoff = NONE;
 
 const listeners = new Set<() => void>();
 
@@ -15,23 +28,27 @@ function move(next: Handoff): void {
 }
 
 export function holdSetupForSignIn(): void {
-  move('signing-in');
+  move(SIGNING_IN);
 }
 
 export function setupMayBeSaved(): void {
-  if (held === 'signing-in') move('ready');
+  if (held.kind === 'signing-in') move(READY);
+}
+
+export function setupSignInRefused(message: string): void {
+  move({ kind: 'refused', message });
 }
 
 export function startSavingSetup(): void {
-  move('saving');
+  move(SAVING);
 }
 
 export function releaseSetup(): void {
-  move('none');
+  move(NONE);
 }
 
 export function setupWasHeldBack(): boolean {
-  return held === 'signing-in' || held === 'ready';
+  return held.kind === 'signing-in' || held.kind === 'ready';
 }
 
 function subscribe(listen: () => void): () => void {

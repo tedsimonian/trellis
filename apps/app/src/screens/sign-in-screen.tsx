@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { SignInOutcome } from '../account/google-auth';
@@ -57,6 +57,13 @@ export function SignInScreen({
   onBack,
 }: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const signIn = async (): Promise<SignInOutcome> => {
+    const outcome = await onSignIn();
+    setProblem(outcome.kind === 'failed' ? outcome.message : null);
+    return outcome;
+  };
 
   // Android gesture navigation and three-button navigation reserve different amounts on one device, so a fixed number is wrong on half of them.
   const footPadding = useFootPadding(tokens.space.md);
@@ -88,7 +95,13 @@ export function SignInScreen({
             {returning ? (
               <Band hue="rest" mark="question" sentence={RETURNING_PROVIDER_LINE} />
             ) : null}
-            <SignInButton onSignIn={onSignIn} />
+            <SignInButton
+              onProblemGone={() => {
+                setProblem(null);
+              }}
+              onSignIn={signIn}
+              problem={problem}
+            />
           </View>
         </ContentBlock>
       </View>
