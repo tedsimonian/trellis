@@ -96,6 +96,26 @@ export async function readCompletedInWindow(
   return tasksFrom(rows);
 }
 
+export async function readCardsThisWeek(
+  client: EngineClient,
+  spaceId: string,
+  at: Date,
+): Promise<readonly Task[]> {
+  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS);
+  const rows = await readRows(
+    'tasks',
+    () =>
+      client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('garden_space_id', spaceId)
+        .gt('created_at', from.toISOString())
+        .order('created_at'),
+    taskRowSchema,
+  );
+  return tasksFrom(rows);
+}
+
 export async function readUnansweredTasks(
   client: EngineClient,
   spaceId: string,

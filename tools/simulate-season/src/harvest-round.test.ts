@@ -54,7 +54,12 @@ const DAY = calendarDay('2027-07-20');
 async function dayOn(
   space: GardenSpace,
   date: CalendarDay,
-  options: { openTasks?: readonly Task[]; releasedThisWeek?: number; heldSince?: HeldSince } = {},
+  options: {
+    openTasks?: readonly Task[];
+    cardsThisWeek?: readonly Task[];
+    releasedThisWeek?: number;
+    heldSince?: HeldSince;
+  } = {},
 ) {
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
@@ -73,6 +78,7 @@ async function dayOn(
     answered: new Set(),
     unanswered: [],
     releasedThisWeek: options.releasedThisWeek ?? 0,
+    cardsThisWeek: options.cardsThisWeek ?? [],
     ...(options.heldSince === undefined ? {} : { heldSince: options.heldSince }),
   });
 }
@@ -114,6 +120,54 @@ await test('everything ready in a space is one harvest card', async () => {
   assert.match(String(card.slot_values['plant_names']), /kale/);
 });
 
+async function bedAt(
+  stages: Readonly<Record<string, readonly [Planting['current_stage_key'], string]>>,
+): Promise<GardenSpace> {
+  const space = await bedWith(Object.keys(stages));
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => {
+      const [stage, entered] = stages[planting.crop_slug] ?? ['harvest', '2027-07-01'];
+      return {
+        ...planting,
+        current_stage_key: stage,
+        stage_entered_on: calendarDay(entered),
+      };
+    }),
+  };
+}
+
+await test('a crop ready within 3 days joins the round, one further off does not', async () => {
+  const space = await bedAt({
+    'cherry-tomato': ['harvest', '2027-07-01'],
+    lettuce: ['vegetative', '2027-07-06'],
+    kale: ['vegetative', '2027-07-19'],
+  });
+  const [card, ...rest] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
+});
+
+await test('a crop lifted whole stays off the round until it is ready', async () => {
+  const space = await bedAt({
+    'cherry-tomato': ['harvest', '2027-07-01'],
+    radish: ['vegetative', '2027-07-12'],
+  });
+  const [card, ...rest] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)], ['planting-cherry-tomato']);
+});
+
+await test('a crop ready within 3 days alone raises no harvest card', async () => {
+  const space = await bedAt({ lettuce: ['vegetative', '2027-07-06'] });
+  assert.deepEqual(harvests(await dayOn(space, DAY)), []);
+});
+
 await test('one crop ready keeps its own harvest card', async () => {
   const day = await dayOn(await bedWith(['lettuce']), DAY);
   const [card] = harvests(day);
@@ -139,6 +193,40 @@ await test('a crop already on an open harvest card is not asked again, one that 
     { openTasks: first.tasks },
   );
   assert.deepEqual(harvests(third), []);
+});
+
+await test('a crop picked from a ticked card waits 3 days for the next one', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce']);
+  const picked = (await dayOn(space, DAY)).tasks;
+  const after = async (days: number) =>
+    harvests(
+      await dayOn(space, calendarDay(formatIsoDate(addDays(parseIsoDate(DAY), days))), {
+        cardsThisWeek: picked,
+      }),
+    );
+  assert.deepEqual(await after(1), []);
+  assert.deepEqual(await after(2), []);
+  assert.equal((await after(3)).length, 1);
+});
+
+await test('a crop ripe the day after a picked card waits for the next round with the rest', async () => {
+  const picked = (await dayOn(await bedWith(['cherry-tomato']), DAY)).tasks;
+  const space = await bedWith(['cherry-tomato', 'lettuce']);
+  const after = async (days: number) =>
+    harvests(
+      await dayOn(space, calendarDay(formatIsoDate(addDays(parseIsoDate(DAY), days))), {
+        cardsThisWeek: picked,
+      }),
+    );
+  assert.deepEqual(await after(1), []);
+  assert.deepEqual(await after(2), []);
+  const [card, ...rest] = await after(3);
+  assert.ok(card);
+  assert.deepEqual(rest, []);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
 });
 
 await test('a harvest round counts as one job against the week', async () => {
