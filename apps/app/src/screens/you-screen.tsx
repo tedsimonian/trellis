@@ -34,7 +34,6 @@ import {
   THEME,
   TIME_INVESTMENT,
   YOU_TITLE,
-  couldNotSaveCity,
   couldNotSaveTimeInvestment,
   investmentPhrase,
 } from '../you/copy';
@@ -233,7 +232,6 @@ function DisplayGroup({
 export function YouScreen({
   session,
   city,
-  citySaveFailed,
   units,
   time,
   onOpenCity,
@@ -243,7 +241,6 @@ export function YouScreen({
 }: {
   readonly session: Session;
   readonly city: AccountCity;
-  readonly citySaveFailed: boolean;
   readonly units: UnitPreferencesHandle;
   readonly time: TimeInvestmentHandle;
   readonly onOpenCity: () => void;
@@ -263,7 +260,6 @@ export function YouScreen({
           </Text>
         </View>
         <ScrollView contentContainerStyle={styles.list}>
-          <SaveFailure sentence={couldNotSaveCity(city.location.label)} shown={citySaveFailed} />
           <SaveFailure
             sentence={couldNotSaveTimeInvestment(time.investment)}
             shown={time.saveFailed}

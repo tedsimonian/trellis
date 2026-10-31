@@ -114,10 +114,6 @@ export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
   return `Couldn't save. Your time is still ${investmentPhrase(stored)}.`;
 }
 
-export function couldNotSaveCity(city: string): string {
-  return `Couldn't save. Your city is still ${city}.`;
-}
-
 export function spacesStayAndNewSpacesJoin(spaces: number, kept: string): string {
   const staying =
     spaces === 1

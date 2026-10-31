@@ -11,7 +11,6 @@ import { useClock } from '../device/use-clock';
 import type { AccountCity } from './city';
 import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityStep } from './change-city';
 import { couldNotGetWeather } from './copy';
-import type { CityHandle } from './use-city';
 
 export interface ChangeCityHandle extends PlaceQuestionHandle {
   readonly step: ChangeCityStep;
@@ -23,7 +22,6 @@ export interface ChangeCityHandle extends PlaceQuestionHandle {
 }
 
 export function useChangeCity(
-  city: CityHandle,
   moveBeds: (moved: MovedBeds) => void,
   onLeave: () => void,
 ): ChangeCityHandle {
@@ -104,7 +102,6 @@ export function useChangeCity(
         (forecast) => {
           if (move.current !== attempt) return;
           move.current = null;
-          city.change(place);
           moveBeds({
             location: place.location,
             climate: place.climate,

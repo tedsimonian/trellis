@@ -27,7 +27,7 @@ export const ANSWER_READ_CURSOR_KEY = 'trellis.answer-read-cursor.v1';
 
 export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 
-export const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
+const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
 
 export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 

@@ -1694,12 +1694,11 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, timeInvestment, city } = useAccount();
+  const { session, units, timeInvestment } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
       city={gardenCity(season)}
-      citySaveFailed={city.saveFailed}
       onOpenAccount={() => {
         navigation.navigate('Account');
       }}
@@ -1722,10 +1721,9 @@ function YouScreenRoute({
 function ChangeCityRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'City'>): React.JSX.Element {
-  const { city } = useAccount();
   const season = useSeason();
   const { moveBeds } = useSeasonStore();
-  const flow = useChangeCity(city, moveBeds, () => {
+  const flow = useChangeCity(moveBeds, () => {
     navigation.popTo('You');
   });
   return <ChangeCityScreen beds={season.spaces.length} flow={flow} standing={gardenCity(season)} />;
