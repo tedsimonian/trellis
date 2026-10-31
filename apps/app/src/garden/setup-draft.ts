@@ -55,7 +55,10 @@ export interface SetupDraft {
 const draftSchema: z.ZodType<SetupDraft> = z.strictObject({
   cursor: z.preprocess(
     (value) =>
-      typeof value === 'object' && value !== null && 'route' in value && value.route === 'Greenhouse'
+      typeof value === 'object' &&
+      value !== null &&
+      'route' in value &&
+      value.route === 'Greenhouse'
         ? { route: 'Heated', question: 0 }
         : value,
     z.strictObject({
