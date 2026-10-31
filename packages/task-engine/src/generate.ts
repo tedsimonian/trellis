@@ -1378,6 +1378,7 @@ function lastTrayDayFor(context: GenerationContext, item: ResolvedPlanting): Dat
 function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const { status } = item.planting;
   if (status !== 'planned' && status !== 'active') return null;
+  if (context.toldTooLate.has(item.planting.id)) return passDay(context);
   const closedOn = sowingOverForTheYear(context, item);
   if (closedOn !== null && !plantsStillInTime(context, item, cropsThisYearIn(context))) {
     return addDays(closedOn, 1);

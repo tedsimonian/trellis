@@ -223,3 +223,12 @@ void test('a notice already answered is never sent again, and the planting it ke
     [],
   );
 });
+
+void test('a tray plant told it is too late gets no cards for the rest of the year', () => {
+  const tray = tomatoStillInItsTray();
+  const trayNotice = notices(runOn(tray, calendarDay('2027-07-20')));
+  assert.equal(trayNotice.length, 1);
+  for (const day of ['2027-09-30', '2027-10-15', '2027-10-30'] as const) {
+    assert.deepEqual(templates(runOn(tray, calendarDay(day), { toldTooLate: trayNotice })), []);
+  }
+});
