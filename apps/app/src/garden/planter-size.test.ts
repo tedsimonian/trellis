@@ -177,7 +177,7 @@ void test('sizing a stored planter recounts the plants not yet sown in it', () =
   const room = plantsPerContainerFor({
     container: containerSchema.parse({ ...pot, ...planterSides('large', 'pot') }),
     crop: CROP_CATALOGUE['radish'],
-    sharing: 3,
+    sharing: 2,
   });
   assert.ok(room > 1);
   assert.equal(planned.quantity, room);
