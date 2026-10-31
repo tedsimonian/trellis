@@ -9,11 +9,20 @@ export function namePhrase(names: readonly string[]): string {
   return `${lowered.slice(0, -1).join(', ')} and ${last}`;
 }
 
+export function endWithStop(line: string): string {
+  return /[.!?]$/.test(line) ? line : `${line}.`;
+}
+
+export function firstRipenessCue(crop: CropRecord): string {
+  const [cue] = crop.harvest.ripeness_cues;
+  return cue === undefined ? '' : endWithStop(cue);
+}
+
 export function ripenessDetail(crop: CropRecord): string {
   const lines = [...crop.harvest.ripeness_cues];
   const cost = crop.harvest.overripe_cost;
   if (cost !== undefined) lines.push(cost);
-  return lines.join(CUE_SEPARATOR);
+  return lines.map(endWithStop).join(CUE_SEPARATOR);
 }
 
 export function consistencyFaultsAtStage(crop: CropRecord, stageKey: string): readonly string[] {

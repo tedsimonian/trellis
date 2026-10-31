@@ -53,6 +53,7 @@ import {
   containerInASentence,
   hasAPlainName,
   type StageKey,
+  type SupportRequired,
   standsInTheOutdoorForecast,
   type Task,
   type TaskCandidate,
@@ -84,6 +85,7 @@ import { frostNightPhrase } from './frost-night.js';
 import {
   consistencyFaultPhraseAtStage,
   consistencyFaultsAtStage,
+  firstRipenessCue,
   namePhrase,
   ripenessDetail,
 } from './crop-copy.js';
@@ -2900,7 +2902,7 @@ function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
 
 function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
   return {
-    ripeness_cue: crop.harvest.ripeness_cues[0] ?? '',
+    ripeness_cue: firstRipenessCue(crop),
     ripeness_detail: ripenessDetail(crop),
   };
 }
@@ -2922,7 +2924,7 @@ function harvestNames(crops: readonly CropRecord[]): string {
 }
 
 function harvestDetails(crops: readonly CropRecord[]): string {
-  return crops.map((crop) => `${crop.common_name}\n${ripenessDetail(crop)}`).join('\n');
+  return crops.map((crop) => `${crop.common_name}: ${firstRipenessCue(crop)}`).join('\n');
 }
 
 function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]): void {
@@ -3114,10 +3116,14 @@ function plantCopy(need: NeedFor<'plant'>, terms: AcquisitionTerms): Acquisition
   };
 }
 
+const SHARED_SUPPORTS: readonly SupportRequired[] = ['trellis', 'netting', 'wires'];
+
 function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): AcquisitionCopy {
   const { plantName } = terms;
   return {
-    templateId: 'acquire.support',
+    templateId: SHARED_SUPPORTS.includes(need.supportKind)
+      ? 'acquire.support.shared'
+      : 'acquire.support',
     slots: {
       plant_name: plantName,
       support_kind: need.supportKind,
