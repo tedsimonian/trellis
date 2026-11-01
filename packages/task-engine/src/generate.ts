@@ -32,6 +32,7 @@ import {
   type GreenhouseProfile,
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  FORECAST_HORIZON_DAYS,
   HEAT_RUN_LOOKAHEAD_DAYS,
   type HeldReason,
   isResting,
@@ -3228,6 +3229,62 @@ function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   return true;
 }
 
+function forecastRun(context: GenerationContext, days: number): (ForecastDay | undefined)[] {
+  const run: (ForecastDay | undefined)[] = [];
+  let day = todaysForecast(context);
+  for (let at = 0; at < days; at += 1) {
+    run.push(day);
+    day = day === undefined ? undefined : context.forecast.days.dayAfter(day.date);
+  }
+  return run;
+}
+
+function heatHoldsEachDay(context: GenerationContext, limit: number, daysLeft: number): boolean {
+  const run = forecastRun(context, daysLeft + 1 + HEAT_RUN_LOOKAHEAD_DAYS);
+  for (let from = 0; from <= daysLeft; from += 1) {
+    const ahead = run.slice(from, from + HEAT_RUN_LOOKAHEAD_DAYS + 1);
+    if (!ahead.some((day) => day !== undefined && day.temperature_max_c >= limit)) return false;
+  }
+  return true;
+}
+
+function sowingDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
+  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) return null;
+  const window = directSowWindowFor(context, item, weeks);
+  if (window === null) return null;
+  const left = differenceInDays(passDay(context), window.closes);
+  return left < FORECAST_HORIZON_DAYS ? left : null;
+}
+
+function heatOutlastsTheWindow(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const limit = item.crop.sowing.soil_temp_germination_max_c;
+  const daysLeft = sowingDaysLeft(context, item);
+  return limit !== undefined && daysLeft !== null && heatHoldsEachDay(context, limit, daysLeft);
+}
+
+function seedsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
+  return (
+    need.supply === 'seed' &&
+    differenceInDays(passDay(context), need.neededOn) <= 0 &&
+    wantsDirectSowing(context, need.item)
+  );
+}
+
+function heldByHeatOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
+  const { context } = builder;
+  if (!seedsADirectSowing(context, need)) return false;
+  const heat = sowingHeatHold(context, need.item.crop);
+  if (heat === null || !heatOutlastsTheWindow(context, need.item)) return false;
+  hold(
+    builder,
+    'acquire',
+    need.item,
+    `${heat.reason}, and the heat holds every day left in the sowing window`,
+  );
+  return true;
+}
+
 function acquireIsHeldBack(
   builder: Builder,
   need: SupplyNeed,
@@ -3237,6 +3294,7 @@ function acquireIsHeldBack(
   return (
     acquireIsHeld(builder, need, dates, label) ||
     heldByColdNights(builder, need) ||
+    heldByHeatOnTheSowing(builder, need) ||
     boughtTooLate(builder, need)
   );
 }
