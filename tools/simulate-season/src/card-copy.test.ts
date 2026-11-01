@@ -169,3 +169,13 @@ void test('a greenhouse watering card says only how to water', () => {
   const card = cardFor(cardsOver(greenhouse, '2027-06-01', 10), 'water.greenhouse');
   assert.doesNotMatch(card.card_body, /Rain/);
 });
+
+void test('one plant hardened off is it, not them', () => {
+  const hardening = cardsOver(spaceWith(pots(1), 'seedling', 1, true), FIRST_DAY, 120).filter(
+    (task) => task.template_id.startsWith('harden_off.'),
+  );
+  assert.ok(hardening.length > 0);
+  for (const task of hardening) {
+    assert.doesNotMatch(textOf(task), /\bthem\b|\bthey\b|the plants/i);
+  }
+});
