@@ -61,6 +61,7 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
 
 function moreTodayBody(headline: string, cardBody: string, others: number): string {
   const more = moreTodayLine(others);
+  if (cardBody === '') return more;
   return bodyIfItFits(headline, `${cardBody} ${more}`) ?? more;
 }
 
@@ -77,7 +78,9 @@ function activeDigest(
     body:
       others > 0
         ? moreTodayBody(words.headline, words.card_body, others)
-        : bodyIfItFits(words.headline, words.card_body),
+        : words.card_body === ''
+          ? null
+          : bodyIfItFits(words.headline, words.card_body),
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
   };

@@ -3576,12 +3576,20 @@ const FINISHED_TEMPLATE = {
   both: 'end_of_life.is_it_finished',
   nothing_to_pick: 'end_of_life.is_it_finished.nothing_to_pick',
   picking_time_over: 'end_of_life.is_it_finished.picking_time_over',
+  long_picking: 'end_of_life.is_it_finished.long_picking',
+  after_heat: 'end_of_life.is_it_finished.after_heat',
 } as const;
 
 function finishedTemplateFor(triggers: FinishedTriggers): string {
-  if (triggers.pickingRanOutOn === null) return FINISHED_TEMPLATE.nothing_to_pick;
-  if (triggers.emptyHanded === null) return FINISHED_TEMPLATE.picking_time_over;
-  return FINISHED_TEMPLATE.both;
+  if (triggers.emptyHanded !== null) {
+    return triggers.pickingRanOutOn === null
+      ? FINISHED_TEMPLATE.nothing_to_pick
+      : FINISHED_TEMPLATE.both;
+  }
+  if (triggers.pickingRanOutOn !== null) return FINISHED_TEMPLATE.picking_time_over;
+  return triggers.pickingDays === null
+    ? FINISHED_TEMPLATE.after_heat
+    : FINISHED_TEMPLATE.long_picking;
 }
 
 function finishedSlotValues(
@@ -3593,13 +3601,47 @@ function finishedSlotValues(
   if (triggers.pickingRanOutOn !== null) {
     slots['picking_ran_out_on'] = triggers.pickingRanOutOn;
   }
+  if (triggers.pickingDays !== null) slots['picking_days'] = triggers.pickingDays;
   return slots;
+}
+
+function heatCardEndedOn(context: GenerationContext, containerId: string): CalendarDay | null {
+  let latest: CalendarDay | null = null;
+  for (const task of context.recentlyReleased) {
+    if (familyOf(task.template_id) !== 'heat.protect') continue;
+    const spoken = context.space.plantings.find((one) => one.id === task.planting_id);
+    if (spoken?.container_id !== containerId) continue;
+    const ended = formatIsoDate(task.window_end);
+    if (ended <= context.today && (latest === null || ended > latest)) latest = ended;
+  }
+  return latest;
+}
+
+function heatRunOverOn(context: GenerationContext, item: ResolvedPlanting): CalendarDay | null {
+  const { heat } = item.crop;
+  if (heat === null || !standsInTheForecast(context, item)) return null;
+  const run = firstHeatRun(context.forecast.days, heat);
+  if (run !== null && run.startsOn <= context.today) return null;
+  const ended = heatCardEndedOn(context, item.planting.container_id);
+  if (ended === null) return null;
+  const sinceEnded = differenceInDays(parseIsoDate(ended), parseIsoDate(context.today));
+  return sinceEnded < FINISHED_QUESTION_DAYS ? ended : null;
+}
+
+function finishedCropFields(triggers: FinishedTriggers): string[] {
+  const fields: string[] = [];
+  if (triggers.pickingRanOutOn !== null) fields.push('harvest.harvest_window_days');
+  if (triggers.heatRunOverOn !== null) fields.push('heat.response');
+  return fields;
 }
 
 function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const triggers = askIfFinished(crop, planting, context.today);
+  const triggers = askIfFinished(crop, planting, {
+    on: context.today,
+    heatRunOverOn: heatRunOverOn(context, item),
+  });
   if (triggers === null) return;
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
@@ -3612,7 +3654,7 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: triggers.pickingRanOutOn === null ? [] : ['harvest.harvest_window_days'],
+      crop_fields: finishedCropFields(triggers),
       crop_version: crop.version,
       weather_rows: [],
       observations: [],

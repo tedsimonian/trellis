@@ -37,6 +37,7 @@ await test('a held sowing names only the dates of the way that planting is sown'
     forecastReach: 'stops_short_of_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),

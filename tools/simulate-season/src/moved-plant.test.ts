@@ -66,6 +66,7 @@ function wateringReleasedInTheYard(openTasks: readonly Task[]): number {
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks,
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),

@@ -3,6 +3,7 @@ import {
   addDays,
   type CalendarDay,
   formatIsoDate,
+  differenceInDays,
   type Lifecycle,
   parseIsoDate,
   type Planting,
@@ -36,37 +37,65 @@ function standingAtItsPicking(crop: CropRecord, planting: Planting): boolean {
 }
 
 // No published source states a picking window in days, so most curated records mark the figure low.
-export function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string | null {
-  if (fieldConfidence(crop.harvest, 'harvest_window_days') === 'low') return null;
+export function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
   const days = crop.harvest.harvest_window_days[PICKING_PERIOD_END];
   return formatIsoDate(addDays(parseIsoDate(planting.stage_entered_on), days));
+}
+
+function pickingPeriodIsStated(crop: CropRecord): boolean {
+  return fieldConfidence(crop.harvest, 'harvest_window_days') !== 'low';
 }
 
 export interface FinishedTriggers {
   readonly emptyHanded: number | null;
   readonly pickingRanOutOn: string | null;
+  readonly pickingDays: number | null;
+  readonly heatRunOverOn: CalendarDay | null;
+}
+
+export interface FinishedContext {
+  readonly on: CalendarDay;
+  readonly heatRunOverOn: CalendarDay | null;
+}
+
+function answeredSince(said: CalendarDay | undefined, since: string): boolean {
+  return said !== undefined && said >= since;
 }
 
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  on: CalendarDay,
+  { on, heatRunOverOn }: FinishedContext,
 ): FinishedTriggers | null {
   if (planting.status !== 'active') return null;
   if (carriesOverBetweenSeasons(crop)) return null;
   if (!standingAtItsPicking(crop, planting)) return null;
   const ranOut = pickingPeriodEndsOn(crop, planting);
+  const said = planting.still_picking_said_on;
+  const pastItsRange = ranOut <= on && !answeredSince(said, ranOut);
+  const stated = pickingPeriodIsStated(crop);
+  const bolts = crop.heat?.response === 'bolt';
   const triggers: FinishedTriggers = {
     emptyHanded:
       planting.empty_handed_pickings >= EMPTY_HANDED_PICKINGS_BEFORE_ASKING
         ? planting.empty_handed_pickings
         : null,
-    pickingRanOutOn:
-      ranOut !== null && ranOut <= on && planting.still_picking_said_on === undefined
-        ? ranOut
+    pickingRanOutOn: stated && pastItsRange ? ranOut : null,
+    pickingDays:
+      !stated && pastItsRange
+        ? differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on))
         : null,
+    heatRunOverOn:
+      bolts && heatRunOverOn !== null && !answeredSince(said, heatRunOverOn) ? heatRunOverOn : null,
   };
-  if (triggers.emptyHanded === null && triggers.pickingRanOutOn === null) return null;
+  if (
+    triggers.emptyHanded === null &&
+    triggers.pickingRanOutOn === null &&
+    triggers.pickingDays === null &&
+    triggers.heatRunOverOn === null
+  ) {
+    return null;
+  }
   return triggers;
 }
 

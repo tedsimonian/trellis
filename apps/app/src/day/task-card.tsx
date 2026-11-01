@@ -169,10 +169,12 @@ function CardContent({
       <CardKicker at={at} onTheDay={onTheDay} task={task} />
       <Text style={onTheDay ? styles.headlineOnTheDay : styles.headline}>{task.headline}</Text>
       {batch === null ? null : <Text style={styles.batch}>{batch}</Text>}
-      <FrostMarkedText
-        runs={markFreezing(task.card_body, freezingFigures(task, units))}
-        style={styles.body}
-      />
+      {task.card_body === '' ? null : (
+        <FrostMarkedText
+          runs={markFreezing(task.card_body, freezingFigures(task, units))}
+          style={styles.body}
+        />
+      )}
       {done ? null : <CardFoot at={at} onTheDay={onTheDay} task={task} />}
     </>
   );

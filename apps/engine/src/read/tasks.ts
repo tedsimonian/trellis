@@ -8,6 +8,7 @@ import {
 import {
   DAYS_HELD_BEFORE_JUMPING,
   NOTHING_HELD,
+  RECENT_RELEASE_DAYS,
   TEMPLATES_BY_ID,
   WEEKLY_BUDGET_REFUSAL,
   heldAfter,
@@ -112,6 +113,26 @@ export async function readCardsThisWeek(
         .select(TASK_COLUMNS)
         .eq('garden_space_id', spaceId)
         .gt('created_at', from.toISOString())
+        .order('created_at'),
+    taskRowSchema,
+  );
+  return tasksFrom(rows);
+}
+
+export async function readRecentlyReleasedTasks(
+  client: EngineClient,
+  spaceId: string,
+  at: Date,
+): Promise<readonly Task[]> {
+  const rows = await readRows(
+    'tasks',
+    () =>
+      client
+        .from('tasks')
+        .select(TASK_COLUMNS)
+        .eq('garden_space_id', spaceId)
+        .in('status', ['released', 'completed', 'expired'])
+        .gt('created_at', addDays(at, -RECENT_RELEASE_DAYS).toISOString())
         .order('created_at'),
     taskRowSchema,
   );

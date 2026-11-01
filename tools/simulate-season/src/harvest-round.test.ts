@@ -75,6 +75,7 @@ async function dayOn(
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
     openTasks: options.openTasks ?? [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),
