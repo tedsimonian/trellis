@@ -3263,9 +3263,9 @@ function heatOutlastsTheWindow(context: GenerationContext, item: ResolvedPlantin
   return limit !== undefined && daysLeft !== null && heatHoldsEachDay(context, limit, daysLeft);
 }
 
-function fundsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
+function seedsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
   return (
-    (need.supply === 'seed' || need.supply === 'growing_medium') &&
+    need.supply === 'seed' &&
     differenceInDays(passDay(context), need.neededOn) <= 0 &&
     wantsDirectSowing(context, need.item)
   );
@@ -3273,7 +3273,7 @@ function fundsADirectSowing(context: GenerationContext, need: SupplyNeed): boole
 
 function heldByHeatOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
-  if (!fundsADirectSowing(context, need)) return false;
+  if (!seedsADirectSowing(context, need)) return false;
   const heat = sowingHeatHold(context, need.item.crop);
   if (heat === null || !heatOutlastsTheWindow(context, need.item)) return false;
   hold(
