@@ -419,11 +419,11 @@ harvest:
   # it in their own units.
   ripeness_cues:
     - The top of the root is pushing up out of the soil and is about {{2.5 cm}} across
-    - Pull one to check. A radish is ready far sooner than a beginner expects
+    - Pull one to check
   # Utah State: "Old radishes will generally split, so harvest them when they
   # are younger," and radishes that are very old "are often hot". Maryland warns
   # of the same three faults.
-  overripe_cost: Left in the ground past that, the root splits, goes woolly inside and turns fierce to eat
+  overripe_cost: Left in the ground past that, the root splits, goes woolly inside and turns hot
   confidence: medium
   field_confidence:
     harvest_window_days: low

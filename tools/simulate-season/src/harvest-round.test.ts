@@ -433,3 +433,18 @@ await test('a rebuild partway through a hold still jumps the job on the same day
   });
   assert.ok(releasesOn(rebuilt.days, jump.on, jump.key));
 });
+
+await test('a long harvest round names its first crops in the headline', async () => {
+  const space = await bedWith([
+    'cherry-tomato',
+    'lettuce',
+    'kale',
+    'swiss-chard',
+    'spinach',
+    'parsley',
+    'basil',
+  ]);
+  const [card] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  assert.match(String(card.slot_values['plant_names']), /^cherry tomato, .+ and \d+ more$/);
+});

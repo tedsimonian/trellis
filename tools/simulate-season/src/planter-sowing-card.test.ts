@@ -110,7 +110,7 @@ void test('a planter the gardener named keeps its name', () => {
 void test('seeds sown across several planters are thinned in each one', () => {
   const several = sowingTaskIn('Pot', 6);
   assert.match(several.card_body, /thin to 2 seedlings in each\.$/);
-  assert.match(several.instructions, /thin to the strongest 2 seedlings in each\./);
+  assert.match(several.instructions, /thin to 2 seedlings in each\./);
   const one = sowingTaskIn('Pot', 1);
   assert.match(one.card_body, /thin to 1 seedling\.$/);
   assert.doesNotMatch(one.instructions, /in each/);
