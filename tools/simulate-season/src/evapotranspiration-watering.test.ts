@@ -85,6 +85,7 @@ async function releasedWith(
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),

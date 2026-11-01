@@ -238,13 +238,27 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
   return `the gardener has already done the ${candidate.family} job for this planting, and it only happens once`;
 }
 
+function answersAnotherQuestion(
+  context: GenerationContext,
+  open: Task,
+  candidate: TaskCandidate,
+): boolean {
+  return (
+    candidate.family === 'end_of_life' &&
+    context.answered.has(open.id) &&
+    open.template_id !== candidate.template_id
+  );
+}
+
 function rejectForDuplicate(
   context: GenerationContext,
   candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
 ): string | null {
-  const openMatch = openCardsThisWouldRepeat(context, candidate).find((task) =>
-    speaksForTheCandidatesDay(task, candidate, context.forecast),
+  const openMatch = openCardsThisWouldRepeat(context, candidate).find(
+    (task) =>
+      !answersAnotherQuestion(context, task, candidate) &&
+      speaksForTheCandidatesDay(task, candidate, context.forecast),
   );
   if (openMatch !== undefined) {
     return `a ${candidate.family} task for this planting is already open in an overlapping window`;

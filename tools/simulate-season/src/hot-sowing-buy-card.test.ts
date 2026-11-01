@@ -86,6 +86,7 @@ function runDayFor(at: Date, toldTooLate: ReadonlySet<string>) {
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate,

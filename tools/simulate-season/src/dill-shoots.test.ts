@@ -62,6 +62,7 @@ async function questionsOn(day: string): Promise<readonly string[]> {
     forecastReach: 'stops_short_of_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),

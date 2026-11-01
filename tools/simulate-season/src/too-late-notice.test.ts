@@ -63,6 +63,7 @@ function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptio
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: day.openTasks,
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: day.unanswered,
     toldTooLate: plantingsToldTooLate(day.toldTooLate),

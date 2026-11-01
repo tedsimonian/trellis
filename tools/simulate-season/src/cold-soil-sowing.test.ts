@@ -57,6 +57,7 @@ function heldReasonsOn(slug: string, today: ReturnType<typeof calendarDay>): rea
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [],
+    recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),
