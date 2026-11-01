@@ -32,6 +32,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   outdoor_hours: 3,
   outdoor_max: 5,
   peak_temperature: 5,
+  picking_days: 3,
   picking_ran_out_on: 6,
   plant_count: 3,
   plant_name: 18,

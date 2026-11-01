@@ -36,12 +36,12 @@ function standingAtItsPicking(crop: CropRecord, planting: Planting): boolean {
   return stage?.actions.includes('harvest') === true;
 }
 
-// No published source states a picking window in days, so most curated records mark the figure low.
 export function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
   const days = crop.harvest.harvest_window_days[PICKING_PERIOD_END];
   return formatIsoDate(addDays(parseIsoDate(planting.stage_entered_on), days));
 }
 
+// No published source states a picking window in days, so most curated records mark the figure low.
 function pickingPeriodIsStated(crop: CropRecord): boolean {
   return fieldConfidence(crop.harvest, 'harvest_window_days') !== 'low';
 }
