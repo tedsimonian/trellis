@@ -1317,7 +1317,7 @@ function hardeningCheckInCopy(
       missed_days: chain.missedDays,
       ...(slid ? { planting_out_date: formatIsoDate(plantOut) } : {}),
     },
-    precondition: `${String(chain.missedDays)} days have passed since the last day of hardening off was confirmed, and nothing says whether the plants kept going outside`,
+    precondition: `${String(chain.missedDays)} days have gone by since the last confirmed day of hardening off, and nothing says whether the plants kept going outside`,
   };
 }
 

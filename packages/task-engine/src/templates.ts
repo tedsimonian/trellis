@@ -629,10 +629,10 @@ function hardeningCheckInTemplate(place: HardeningPlace, slid: boolean): TaskTem
     measurement_slots: {},
     headline: 'Have you kept putting {plant_count:it|them} outside?',
     card_body:
-      "It's been {missed_days} {missed_days:day|days} since the {hardening_names} went out. If you kept going, I'll count those days. If not, I'll start again at day 1.",
+      "I haven't heard about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}. If you kept going, I'll count those days. If not, I'll start again at day 1.",
     instructions: [
       '{hardening_crops}',
-      "It's been {missed_days} {missed_days:day|days} since you last told me about hardening off the {hardening_names}.",
+      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}.",
       "If you kept putting {plant_count:it|them} outside, say so and I'll count those days.",
       "If you didn't, say so and I'll start again at day 1, so the plants get used to the sun and wind a little at a time.",
       ...(slid
