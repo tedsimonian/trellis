@@ -113,8 +113,15 @@ function jobsOfSeason(
   return byJob;
 }
 
-function isObservation(task: Task): boolean {
-  return familyOf(task.template_id) === 'observe.confirm';
+function isOpenObservation(task: Task, at: Date): boolean {
+  return familyOf(task.template_id) === 'observe.confirm' && daysLeft(task, at) >= 0;
+}
+
+function dueOf(task: Task, at: Date): CalendarDay {
+  if (!isOpenObservation(task, at)) return lastUsableDate(task);
+  const today = windowDateOf(at);
+  const opens = windowDateOf(task.window_start);
+  return opens > today ? opens : today;
 }
 
 interface Job {
@@ -137,9 +144,7 @@ function jobFrom(
   return {
     key,
     governing,
-    due: isObservation(governing)
-      ? windowDateOf(governing.window_start)
-      : lastUsableDate(governing),
+    due: dueOf(governing, at),
     done: outstanding.length === 0,
   };
 }
@@ -157,7 +162,7 @@ function observationLabel(job: Job, at: Date): string {
 
 function whenLabel(job: Job, at: Date): string {
   if (job.done) return WHEN_DONE;
-  if (isObservation(job.governing)) return observationLabel(job, at);
+  if (isOpenObservation(job.governing, at)) return observationLabel(job, at);
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
