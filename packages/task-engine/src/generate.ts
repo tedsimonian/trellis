@@ -3618,6 +3618,11 @@ function finishedTemplateFor(triggers: FinishedTriggers): string {
     : FINISHED_TEMPLATE.long_picking;
 }
 
+const ASKS_IF_STILL_WORTH_PICKING: ReadonlySet<string> = new Set([
+  FINISHED_TEMPLATE.long_picking,
+  FINISHED_TEMPLATE.after_heat,
+]);
+
 function finishedSlotValues(
   crop: CropRecord,
   triggers: FinishedTriggers,
@@ -3669,12 +3674,17 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
     heatRunOverOn: heatRunOverOn(context, item),
   });
   if (triggers === null) return;
+  const template_id = finishedTemplateFor(triggers);
+  if (ASKS_IF_STILL_WORTH_PICKING.has(template_id) && onAnOpenHarvestCard(context, item)) {
+    hold(builder, 'end_of_life', item, 'a harvest card for this plant is still open');
+    return;
+  }
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
     planting_id: planting.id,
     family: 'end_of_life',
     rule_id: 'end_of_life.is_it_finished',
-    template_id: finishedTemplateFor(triggers),
+    template_id,
     slot_values: finishedSlotValues(crop, triggers),
     weather_dependent: false,
     window_start: bounds.start,

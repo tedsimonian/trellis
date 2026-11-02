@@ -37,10 +37,11 @@ interface Remembered {
   readonly edits?: Partial<Planting>;
   readonly answeredCards?: readonly Task[];
   readonly recentlyReleased?: readonly Task[];
+  readonly openCards?: readonly Task[];
 }
 
 async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembered = {}) {
-  const { edits = {}, answeredCards = [], recentlyReleased = [] } = remembered;
+  const { edits = {}, answeredCards = [], recentlyReleased = [], openCards = [] } = remembered;
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
@@ -54,7 +55,7 @@ async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembe
     forecast: { ...reading, days: reading.days.narrowedTo(date, last) },
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
-    openTasks: answeredCards,
+    openTasks: [...answeredCards, ...openCards],
     recentlyReleased: [...recentlyReleased, ...answeredCards],
     answered: new Set(answeredCards.map((card) => card.id)),
     unanswered: [],
@@ -223,4 +224,15 @@ await test('an answered long-range card does not hold back the question after a 
   );
   assert.ok(afterHeat);
   assert.equal(afterHeat.template_id, 'end_of_life.is_it_finished.after_heat');
+});
+
+await test('the long-range question waits while a harvest card for the plant is open', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const first = await passOn(space, COOL_DAY);
+  const harvest = first.tasks.filter((task) => task.template_id.startsWith('harvest.'));
+  assert.ok(harvest.length > 0);
+  const waiting = await questionsOn(space, COOL_DAY, {}, { openCards: harvest });
+  assert.deepEqual(waiting, []);
+  const asked = await questionsOn(space, COOL_DAY);
+  assert.equal(asked.length, 1);
 });
