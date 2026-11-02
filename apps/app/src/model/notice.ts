@@ -2,7 +2,7 @@ import type { CalendarDay } from '@trellis/domain';
 import type { Away } from './away';
 import type { ComingBack } from './coming-back';
 import type { RestOffer } from './rest-offer';
-import type { WireReplan, WireReplanAdded } from '../generated/seeded-season';
+import type { WireReplan, WireReplanAdded } from './wire-season';
 
 export type WeatherNotice =
   | { readonly kind: 'neverKnown' }
