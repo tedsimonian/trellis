@@ -9,8 +9,9 @@ Builds `supabase/FUNCTIONS.md`, the index of the database functions, from the mi
 
 A migration redefines a function rather than editing it, so the live body of `add_space` is in
 the last migration that creates it. The index has one row per function the database still holds:
-its name, the migration with its live body, and how many migrations created it. A function a
-later migration drops is left out.
+its name, the migration with its live body, and how many migrations created it. Overloads are
+told apart by their input argument types, so each live overload gets its own row. A function a
+later migration drops is left out, and a drop with no argument list drops every overload.
 
 ## Contributing
 
