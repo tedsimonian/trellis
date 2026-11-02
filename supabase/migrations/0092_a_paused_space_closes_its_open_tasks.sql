@@ -6,7 +6,7 @@
 -- cards released before the pause stayed `released` for ever. This file makes
 -- the account say what the phone says.
 --
--- `0090_enum_catchup.sql` adds `space_rested` to `status_reason`. A new label
+-- `0091_enum_catchup.sql` adds `space_rested` to `status_reason`. A new label
 -- cannot be used in the transaction that adds it, which is why this is a second
 -- file and not part of that one.
 --
@@ -28,10 +28,6 @@
 --
 -- Starting again closes nothing and restores nothing. The engine proposes for
 -- the space again from its next pass.
---
--- Tasks already open on a space that was paused before this file are not closed
--- here. The phone hides them, and a backfill would need the new label in the
--- transaction that adds it.
 --
 -- `record_rest_while_away` is not changed. The product, not the gardener, chose
 -- that rest, and a gardener who has not opened the app for a whole season holds
@@ -151,3 +147,33 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- What was paused before this file.
+-- ---------------------------------------------------------------------------
+--
+-- Closed once here, the same way a pause now closes them. A rest the product
+-- recorded while the gardener was away is left alone, as above.
+
+DO $migration$
+DECLARE
+  v_rested record;
+BEGIN
+  FOR v_rested IN
+    SELECT s.id AS space_id, NULL::uuid AS container_id
+      FROM garden_spaces s
+     WHERE s.resting_since IS NOT NULL
+       AND s.rested_while_away_on IS NULL
+       AND s.archived_at IS NULL
+    UNION ALL
+    SELECT c.garden_space_id, c.id
+      FROM containers c
+      JOIN garden_spaces s ON s.id = c.garden_space_id
+     WHERE c.resting_since IS NOT NULL
+       AND c.archived_at IS NULL
+       AND s.archived_at IS NULL
+  LOOP
+    PERFORM close_open_tasks_of_rested(v_rested.space_id, v_rested.container_id);
+  END LOOP;
+END;
+$migration$;
