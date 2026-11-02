@@ -81,6 +81,21 @@ generator rewrites in place; its new labels reach an already migrated project th
 the numbered `_enum_catchup.sql` migrations beside it, which are written once and never
 rewritten.
 
+## Writing a migration
+
+A new migration opens with one line saying what it changes. Where a decision record
+covers it, the next line is `-- decisions/00NN`. Anything longer belongs in that record,
+not in the file.
+
+```
+-- Adds the sun_hours column to spaces.
+-- decisions/0031
+```
+
+The generated `_enum_catchup.sql` migrations open with three lines of their own and point
+at `tools/codegen/README.md` for what a catch-up is. Applied migrations keep the headers
+they have.
+
 ## Checking a hosted project for drift
 
 1. Compare the ledgers:
