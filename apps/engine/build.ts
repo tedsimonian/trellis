@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 // Vercel's Node builder compiles the entry it is given and not TypeScript reached through
 // `node_modules`. https://vercel.com/docs/functions/runtimes/node-js
 // Nothing belongs in `vercel.json`'s `includeFiles`: a glob reaching outside the project root lands
-// in the function's `filePathMap` without copying the files, leaving it without `data/models`.
+// in the function's `filePathMap` without copying the files, leaving it without `.env`.
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
   { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
@@ -37,7 +37,7 @@ function checkRootResolution(outfile: string): void {
   if (anchor === emitted) return;
   throw new Error(
     `The bundle would sit ${emitted} directories below the repository root and @trellis/config resolves that root from ${anchor}. ` +
-      'Every path the deployed function derives from the root, data/models among them, would move with it. ' +
+      'Every path the deployed function derives from the root, .env among them, would move with it. ' +
       'Put the bundle back at that depth, or change how the root is resolved; do not adjust one of the two on its own.',
   );
 }

@@ -26,9 +26,8 @@ Anything but that word or `check` prints `usage` and returns 2. Otherwise it cal
 `produce`, formats every artefact, and then either writes them all and returns 0,
 or compares and returns 1 after naming each stale path.
 
-Both paths format before touching the disk, so the check is an exact string
-comparison between a file prettier already wrote and a fresh artefact formatted the
-same way. Without it the check would report drift on whitespace `pnpm format` rewrites.
+Both paths format before touching the disk, so the check compares a file prettier already wrote with
+a fresh artefact formatted the same way, and never reports drift on whitespace `pnpm format` rewrites.
 
 ## Contributing
 
@@ -36,6 +35,6 @@ The comparison and the formatting live in `tools/artefacts/src/artefact.ts`, the
 command shape in `tools/artefacts/src/command.ts`. A change to either moves every
 generated file, so run `pnpm generate` and commit the result. `generate:check` is a
 gate step, but it checks the climate cells by their own hash first and then runs
-`tools/codegen`, `tools/season-seed` and `tools/tiers` through this command, so a
-hand edit to what `tools/model-registry/src/cli.ts` wrote is not caught. A new
-generator hands `runArtefactCommand` an `ArtefactCommand` and a `produce`, as `tools/codegen/src/run.ts` does.
+`tools/codegen`, `tools/season-seed` and `tools/tiers` through this command, so a hand edit to what
+`tools/model-registry/src/cli.ts` wrote is not caught. A new generator hands `runArtefactCommand` an
+`ArtefactCommand` and a `produce`, as `tools/codegen/src/run.ts` does.

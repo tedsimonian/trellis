@@ -29,9 +29,8 @@ roles, so a role is never missing from one. `TypeToken` is a key of `tokens.type
 
 ## Contributing
 
-Add or change a value in `packages/design-tokens/src/index.ts`. It is the only source file in the
-package. A figure that belongs to one component lives beside that component instead, as a named
-constant: `apps/app/src/ui/google-button.tsx` states Google's fixed figures that way.
+Add or change a value in `packages/design-tokens/src/index.ts`. A figure that belongs to one
+component lives beside it as a named constant, as in `apps/app/src/ui/google-button.tsx`.
 
 Two rules in `eslint.config.mjs` hold the line, so `pnpm lint` is the check. `no-restricted-syntax`
 over `apps/app/**/*.tsx` refuses a hex colour, a raw number on a size property such as `fontSize`,

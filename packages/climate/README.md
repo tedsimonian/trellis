@@ -20,14 +20,13 @@ Open-Meteo's free plan is non-commercial use only.
 | `--today`                  | Required. An ISO date. It sets the window and `computed_at`           |
 | `--zone` `--zone-source`   | Optional pair. The source must be `usda_phzm` or `nrcan`, or it drops |
 
-`pnpm climate:derive --latitude <lat> --longitude <lon> --timezone <IANA> --today <YYYY-MM-DD>`
-fails on a missing flag before any request goes out.
+A missing flag fails before any request goes out.
 
-`@trellis/climate/pure` is the derivation and the guard: `deriveClimateCell(input)`
-returns a `ClimateCell`, and `guardFrostDates(cell)` returns it with its frost dates
-pulled in and a warning, or unchanged and a `null` warning. `deriveClimateCell` throws `PlaceNotCoveredError` for a southern
-latitude or a half-year with no frost. `@trellis/climate` adds `packages/climate/src/store.ts`,
-which reads and writes `data/climate/`.
+`@trellis/climate/pure` is the derivation and the guard: `deriveClimateCell(input)` returns a
+`ClimateCell`, and `guardFrostDates(cell)` returns it with its frost dates pulled in and a warning,
+or unchanged and a `null` warning. `deriveClimateCell` throws `PlaceNotCoveredError` for a southern
+latitude or a half-year with no frost. `@trellis/climate` adds `packages/climate/src/store.ts`, which
+reads and writes `data/climate/`.
 
 ## Contributing
 

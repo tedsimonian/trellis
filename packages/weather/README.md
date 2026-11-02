@@ -25,17 +25,15 @@ come from `packages/config/src/env.ts`. `pnpm weather:record` records one to `da
 | `--replay-as`                             | Relabel the dates from this day onward. The numbers do not change            |
 
 Two entry points. `@trellis/weather/pure` is `packages/weather/src/frost.ts` and
-`packages/weather/src/open-meteo.ts` alone, because Metro bundles it into the phone app and no file
-it reaches may import a Node builtin, which `pnpm lint` refuses. `@trellis/weather` adds
-`packages/weather/src/source.ts`, which reads and writes the recordings and whose
-`resolveForecast(request, options)` answers a day from the live forecast or from a recording, and
-`packages/weather/src/observed.ts`, which asks the reanalysis archive.
+`packages/weather/src/open-meteo.ts` alone: Metro bundles it into the phone app, so no file it
+reaches may import a Node builtin. `@trellis/weather` adds `packages/weather/src/source.ts`, which
+reads and writes the recordings and whose `resolveForecast(request, options)` answers a day from the
+live forecast or a recording, and `packages/weather/src/observed.ts`, which asks the archive.
 
 ## Contributing
 
-The frost model is `packages/weather/src/frost.ts`, but the bands it reads are
-`FROST_BAND_THRESHOLDS` in `packages/domain/src/constants.ts`, so a band moves there. The variables
-asked for are two lists, `packages/weather/src/open-meteo.ts` for the forecast and
+The frost model is `packages/weather/src/frost.ts`, but its bands are `FROST_BAND_THRESHOLDS` in
+`packages/domain/src/constants.ts`, so a band moves there. The variables asked for are two lists, `packages/weather/src/open-meteo.ts` for the forecast and
 `packages/weather/src/observed.ts` for the archive, so a field added to a forecast day is added in
 both and in the strict `forecastSchema` in `packages/domain/src/weather.ts`. Open-Meteo's name for
 each series is in `packages/open-meteo/src/daily-variables.ts`.

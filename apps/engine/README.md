@@ -1,8 +1,7 @@
 # @trellis/engine
 
 Runs the task pipeline on a schedule and sends what comes out of it. It is the only thing that
-decides when a gardener is asked something and the only thing that writes a task row. One route is
-not a schedule: it deletes a sign-in identity.
+decides when a gardener is asked something and the only thing that writes a task row.
 
 ## What it does
 
