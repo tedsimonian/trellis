@@ -50,7 +50,10 @@ function dialFor(investment: TimeInvestment): Dial {
   };
 }
 
-export function timeInvestmentView(investment: TimeInvestment): TimeInvestmentView {
+export function timeInvestmentView(
+  investment: TimeInvestment,
+  periodLabel: Readonly<Record<TimePeriod, string>> = PERIOD_LABEL,
+): TimeInvestmentView {
   const choices = WEEKLY_TIME_BUDGET_VALUES.map((band) => ({
     value: band,
     label: TIME_CHOICE_LABEL[band],
@@ -69,7 +72,7 @@ export function timeInvestmentView(investment: TimeInvestment): TimeInvestmentVi
     })),
     periods: TIME_PERIOD_VALUES.map((period) => ({
       value: period,
-      label: PERIOD_LABEL[period],
+      label: periodLabel[period],
       selected: period === investment.period,
     })),
   };

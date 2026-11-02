@@ -1,9 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
-import { TIME_INVESTMENT_UNTIL_ASKED, type UnitPreferences } from '@trellis/domain';
-import { useEffect } from 'react';
+import { TIME_INVESTMENT_UNTIL_ASKED, sameInvestment, type UnitPreferences } from '@trellis/domain';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { TIME_BODY, TIME_NOTE, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/onboarding-copy';
+import { TIME_NOTE, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/onboarding-copy';
 import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
@@ -20,23 +20,28 @@ const styles = StyleSheet.create({
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const { timeInvestment } = flow.state.answers;
   const { answer } = flow;
+  const [amountChanged, setAmountChanged] = useState(
+    timeInvestment !== null && !sameInvestment(timeInvestment, TIME_INVESTMENT_UNTIL_ASKED),
+  );
   useEffect(() => {
     if (timeInvestment === null) answer({ timeInvestment: TIME_INVESTMENT_UNTIL_ASKED });
   }, [timeInvestment, answer]);
   return (
     <>
-      <Question body={TIME_BODY} title={HOW_MUCH_TIME_DO_YOU_HAVE} />
+      <Question title={HOW_MUCH_TIME_DO_YOU_HAVE} />
       <View style={styles.control}>
         <ExactAmount
           investment={timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED}
           onChange={(next) => {
+            if (next.amount !== timeInvestment?.amount) setAmountChanged(true);
             answer({ timeInvestment: next });
           }}
           inRows
           periods={DAY_OR_WEEK}
+          showFigure={false}
         />
       </View>
-      <Note>{TIME_NOTE}</Note>
+      {amountChanged ? null : <Note>{TIME_NOTE}</Note>}
     </>
   );
 }

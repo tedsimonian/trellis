@@ -96,6 +96,14 @@ export const PERIOD_LABEL: Readonly<Record<TimePeriod, string>> = {
   year: 'Every year',
 };
 
+export const PERIOD_UNDER_DIAL_LABEL: Readonly<Record<TimePeriod, string>> = {
+  day: 'A day',
+  week: 'A week',
+  every_two_weeks: 'Every 2 weeks',
+  month: 'A month',
+  year: 'A year',
+};
+
 export const UNIT_LABEL: Readonly<Record<TimeUnit, string>> = {
   minute: 'Minutes',
   hour: 'Hours',
