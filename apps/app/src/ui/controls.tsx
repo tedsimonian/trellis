@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Children, useState } from 'react';
+import { Children, createContext, useCallback, useContext, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
@@ -122,6 +122,12 @@ function createStyles(scheme: ColorScheme) {
       flexBasis: 0,
       flexGrow: 1,
       flexShrink: 1,
+    },
+    choiceRowStacked: {
+      flexDirection: 'column',
+    },
+    choiceRowItemStacked: {
+      flexBasis: 'auto',
     },
     primary: {
       alignItems: 'center',
@@ -393,6 +399,7 @@ function ChoiceFace({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const reportWrapped = useContext(ChoiceWrapContext);
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
   return (
     <View
@@ -404,6 +411,9 @@ function ChoiceFace({
     >
       {drawing.ticked ? tick : icon}
       <Text
+        onTextLayout={(event) => {
+          if (event.nativeEvent.lines.length > 1) reportWrapped?.();
+        }}
         style={[
           styles.choiceLabel,
           drawing.shut && styles.choiceShutLabel,
@@ -417,18 +427,37 @@ function ChoiceFace({
   );
 }
 
+const ChoiceWrapContext = createContext<(() => void) | null>(null);
+
 export function ChoiceRow({
   children,
 }: {
   readonly children: readonly React.ReactNode[];
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [stacked, setStacked] = useState(false);
+  const [width, setWidth] = useState(0);
+  const stack = useCallback(() => {
+    setStacked(true);
+  }, []);
   return (
-    <View style={styles.choiceRow}>
-      {/* `Children.map` carries each control's own key onto the box drawn around it, where a plain map would key the boxes by position. */}
-      {Children.map(children, (child) => (
-        <View style={styles.choiceRowItem}>{child}</View>
-      ))}
+    <View
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width;
+        if (next === width) return;
+        setWidth(next);
+        if (width !== 0 && stacked) setStacked(false);
+      }}
+      style={[styles.choiceRow, stacked && styles.choiceRowStacked]}
+    >
+      <ChoiceWrapContext.Provider value={stack}>
+        {/* `Children.map` carries each control's own key onto the box drawn around it, where a plain map would key the boxes by position. */}
+        {Children.map(children, (child) => (
+          <View style={[styles.choiceRowItem, stacked && styles.choiceRowItemStacked]}>
+            {child}
+          </View>
+        ))}
+      </ChoiceWrapContext.Provider>
     </View>
   );
 }

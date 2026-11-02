@@ -26,6 +26,7 @@ function createStyles(scheme: ColorScheme) {
     bar: {
       alignItems: 'center',
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: DAY_BAR_GAP,
       minHeight: DAY_BAR_MIN_HEIGHT,
       paddingVertical: tokens.space.sm,
@@ -42,7 +43,7 @@ function createStyles(scheme: ColorScheme) {
     date: {
       ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
     },
     header: {
       paddingHorizontal: tokens.layout.screenGutter,

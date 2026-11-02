@@ -252,6 +252,7 @@ function createStyles(scheme: ColorScheme) {
     },
     label: {
       ...textStyle('legend'),
+      textAlign: 'center',
     },
     tab: {
       alignItems: 'center',
