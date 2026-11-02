@@ -2,11 +2,7 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Everything below overrides the repository base for one reason: Metro is a
-    // bundler, not Node, so the module settings the rest of the workspace needs
-    // are the wrong ones here. The strictness flags are inherited rather than
-    // restated, so there is still one place where this repository's TypeScript
-    // bar is set. These values match `expo/tsconfig.base`.
+    // Module settings for a bundler, not Node: decisions/0068.
     "jsx": "react-jsx",
     "module": "preserve",
     "moduleResolution": "bundler",
@@ -14,36 +10,22 @@
     "customConditions": ["react-native"],
     "esModuleInterop": true,
     "allowJs": true,
-    // Only `app.config.ts` uses it, and it has to: Expo transpiles that one
-    // file and hands the rest to Node, which resolves a path exactly as
-    // written. Safe here because nothing in this project emits JavaScript.
+    // Only `app.config.ts` and `build-env.ts` use it: decisions/0068.
     "allowImportingTsExtensions": true,
     "lib": ["ESNext", "DOM"],
     "target": "ESNext",
-    // `app.config.ts` and the EAS environment sync run in Node at build time,
-    // which is the only reason Node's types are here.
+    // For the build-time files, which run in Node.
     "types": ["node"]
   },
   "include": [
     "index.ts",
     "app.config.ts",
-    // Reached transitively through `app.config.ts` anyway. Named so the
-    // type-aware lint rules have it in a program.
+    // Named so the type-aware lint rules have it in a program.
     "build-env.ts",
     "babel-caller.d.ts",
-    // What a bundled font file is. Declared by hand because Expo's own types do
-    // not cover an asset, and the generated `expo-env.d.ts` is not in git.
     "fonts.d.ts",
-    // The same, for the one picture file the app draws: Google's own mark on
-    // Google's own button.
     "images.d.ts",
-    // `expo-env.d.ts` is deliberately absent, and adding it back costs every
-    // comment in this file. Typed routes are off, so `expo start` deletes that
-    // file on every run and strips its two names out of this list; the strip is
-    // a write through `@expo/json-file`, which reformats the whole file and
-    // drops every comment with it. Naming a file the tooling guarantees is gone
-    // buys nothing and leaves this file dirty after every dev-server start. Set
-    // `EXPO_NO_TYPESCRIPT_SETUP=1` if a future Expo starts writing anyway.
+    // `expo-env.d.ts` is deliberately absent; naming it costs these comments: decisions/0068.
     "src/**/*.ts",
     "src/**/*.tsx",
     "scripts/**/*.ts"

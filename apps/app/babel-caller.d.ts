@@ -1,17 +1,6 @@
 import '@babel/core';
 
-/**
- * The Babel caller fields Expo reads, which `@types/babel__core` does not
- * declare.
- *
- * `TransformCaller` there lists only the four `supports*` flags Babel itself
- * defines, and its own comment says to augment the module when a toolchain adds
- * more. Expo adds these: `babel-preset-expo` reads every one of them off the
- * caller to decide which transforms a bundle gets.
- *
- * Only the fields something here reads are declared. Adding one means this
- * project reads it, not that Expo happens to support it.
- */
+// The caller fields Expo reads, which `@types/babel__core` does not declare: decisions/0068.
 declare module '@babel/core' {
   interface TransformCaller {
     /** Which bundler is asking. `metro` for a device bundle. */

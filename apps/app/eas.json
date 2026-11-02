@@ -4,14 +4,7 @@
     "appVersionSource": "remote"
   },
   "build": {
-    // Three profiles, and only one of them ships. `production` is the store
-    // shape and the one thing this product releases; `development` is the dev
-    // client a maintainer installs to attach to Metro; `internal` is the real
-    // app as an APK a maintainer installs by hand.
-    //
-    // `internal` is the only route from this repository to an installable copy
-    // of the real app: `development` is a dev client that needs Metro on the
-    // same network, and `production` is an app bundle a phone cannot sideload.
+    // Only `production` ships; the others are for a maintainer: decisions/0068.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -21,37 +14,7 @@
         "buildType": "apk"
       }
     },
-    // The real app, on a phone, without Metro. Every key here is load bearing
-    // and each one is a refusal of the profile above it.
-    //
-    // It reads the EAS environment called `preview`, which is the one name in
-    // this file that names no build. An EAS environment is a store of the app's
-    // public values rather than a build shape, EAS gives every project
-    // `development`, `preview` and `production`, and naming a fourth is an
-    // Enterprise or Production plan feature this project does not use.
-    // `scripts/push-eas-env.ts` is what fills it, from the same `.env` the
-    // `development` environment is filled from.
-    //
-    // No `developmentClient`, so this is the app itself rather than a shell
-    // that fetches a bundle off somebody's laptop. No `withoutCredentials`,
-    // so EAS signs it with the project keystore, which is the certificate the
-    // Android OAuth client names, and without which sign-in cannot work.
-    // `internal` distribution and an APK rather than an app bundle, because a
-    // phone installs an APK from a link and cannot install a bundle at all.
-    //
-    // Its own channel, because a channel is baked into the binary and each one
-    // is linked to the update branch of its own name. Sharing `production`'s
-    // would cross-deliver: a store release would land on a maintainer's test
-    // build, and a fix published for a maintainer would reach every gardener.
-    //
-    // `autoIncrement` for the same reason `production` carries it, and both
-    // draw the one remote counter that `appVersionSource: remote` puts on EAS.
-    // EAS holds and advances that counter, and this file does not track where
-    // it stands: Android refuses to install a version code at or under the one
-    // already on the handset, and a reused code makes a crash report ambiguous
-    // about which code produced it.
-    //
-    // Nothing starts this automatically.
+    // The real app as an APK, signed with the project keystore: decisions/0068.
     "internal": {
       "distribution": "internal",
       "environment": "preview",
