@@ -4,7 +4,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: spring-onion
-version: 4
+version: 5
 common_name: Green onion
 regional_names:
   GB: Spring onion

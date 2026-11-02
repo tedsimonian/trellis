@@ -5,7 +5,7 @@
 # last frost date.
 
 slug: dill
-version: 1
+version: 2
 common_name: Dill
 scientific_name: Anethum graveolens
 crop_family: apiaceae

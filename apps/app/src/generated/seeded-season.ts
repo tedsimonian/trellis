@@ -1828,7 +1828,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
     },
     radish: {
       slug: 'radish',
-      version: 4,
+      version: 5,
       common_name: 'Radish',
       scientific_name: 'Raphanus sativus',
       gbif_usage_key: 3042782,
@@ -2659,7 +2659,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.propagation_methods',
               'sowing.sow_outdoor_weeks_relative_to_last_frost',
             ],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition:
@@ -2766,7 +2766,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-22T00:00:00.000Z',
           justification: {
             crop_fields: ['heat.day_max_temp_c', 'heat.response', 'heat.relief'],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: ['cell:44.98,-93.26:2026-08-20', 'cell:44.98,-93.26:2026-08-21'],
             observations: [],
             precondition: 'the forecast still holds 2 days at or above 80°F from 2026-08-20',
@@ -2800,7 +2800,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-08-22T00:00:00.000Z',
           justification: {
             crop_fields: ['heat.day_max_temp_c', 'heat.response', 'heat.relief'],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: ['cell:44.98,-93.26:2026-08-20', 'cell:44.98,-93.26:2026-08-21'],
             observations: [],
             precondition: 'the forecast still holds 2 days at or above 80°F from 2026-08-20',
@@ -3024,7 +3024,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.late_sowing_habit',
               'sowing.succession_habit',
             ],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: ['cell:44.98,-93.26:2026-08-21'],
             observations: [],
             precondition: 'soil at 2 1/2 in is at or above 40°F',
@@ -3606,7 +3606,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-04T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',
@@ -3780,7 +3780,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
               'sowing.late_sowing_habit',
               'sowing.succession_habit',
             ],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'soil at 2 1/2 in is at or above 40°F',
@@ -4427,7 +4427,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-12T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',
@@ -5298,7 +5298,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-20T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',
@@ -6169,7 +6169,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-09-28T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',
@@ -7013,7 +7013,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-06T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',
@@ -7858,7 +7858,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_end: '2026-10-14T00:00:00.000Z',
           justification: {
             crop_fields: [],
-            crop_version: 4,
+            crop_version: 5,
             weather_rows: [],
             observations: [],
             precondition: 'the radish is still standing on vegetative',

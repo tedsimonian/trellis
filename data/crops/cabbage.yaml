@@ -5,7 +5,7 @@
 # the average (p50) last frost date.
 
 slug: cabbage
-version: 5
+version: 6
 common_name: Cabbage
 scientific_name: Brassica oleracea var. capitata
 crop_family: brassica

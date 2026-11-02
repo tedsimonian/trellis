@@ -5,7 +5,7 @@
 # to 60 days for the seed to come up and up to 180 days to the lifting.
 
 slug: parsnip
-version: 2
+version: 3
 common_name: Parsnip
 scientific_name: Pastinaca sativa
 crop_family: apiaceae

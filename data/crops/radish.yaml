@@ -6,7 +6,7 @@
 # every source that gives a number uses.
 
 slug: radish
-version: 4
+version: 5
 common_name: Radish
 scientific_name: Raphanus sativus
 gbif_usage_key: 3042782
