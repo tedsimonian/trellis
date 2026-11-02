@@ -28,3 +28,10 @@ export const climateCellSchema = z.strictObject({
   computed_at: z.string().min(1),
 });
 export type ClimateCell = z.infer<typeof climateCellSchema>;
+
+const HARDINESS_ZONE_LABEL = /^(?<number>\d{1,2})[ab]$/u;
+
+export function hardinessZoneNumber(label: string): number | null {
+  const number = HARDINESS_ZONE_LABEL.exec(label)?.groups?.['number'];
+  return number === undefined ? null : Number(number);
+}

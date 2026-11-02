@@ -2,6 +2,7 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   calendarOf,
+  hardinessZoneNumber,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   parseIsoDate,
@@ -262,8 +263,8 @@ function lastOverwinteringSowing(
 function overwintersIn(crop: CropRecord, climate: ClimateCell): boolean {
   const from = crop.sowing.autumn_sowing_overwinters_from_zone;
   if (from === undefined) return true;
-  const zone = Number.parseInt(climate.hardiness_zone, 10);
-  return Number.isNaN(zone) || zone >= from;
+  const zone = hardinessZoneNumber(climate.hardiness_zone);
+  return zone === null || zone >= from;
 }
 
 function lastSowingThatEmergesBeforeFrost(
