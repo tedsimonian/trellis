@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden';
+import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden-write';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
 import {

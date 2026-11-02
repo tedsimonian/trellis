@@ -1,4 +1,4 @@
-import type { MintedGarden } from '@trellis/db/garden';
+import type { MintedGarden } from '@trellis/db/garden-write';
 
 import { GARDEN_IDENTITIES_KEY } from '../device/device-keys';
 import { readStoredJson, writeStoredJson } from '../device/stored-json';

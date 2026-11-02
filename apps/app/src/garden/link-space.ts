@@ -1,4 +1,5 @@
-import { storedSpaceIdentityRowSchema, type MintedGarden } from '@trellis/db/garden';
+import type { MintedGarden } from '@trellis/db/garden-write';
+import { storedSpaceIdentityRowSchema } from '@trellis/db/garden-read';
 import type { Container, GardenSpace } from '@trellis/domain';
 
 export type SpaceToRecognise = Pick<

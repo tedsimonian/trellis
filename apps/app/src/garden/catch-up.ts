@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { MintedGarden } from '@trellis/db/garden';
+import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { logFailure } from '../crash/log';

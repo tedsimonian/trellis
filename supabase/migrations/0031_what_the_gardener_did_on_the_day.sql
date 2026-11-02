@@ -4,7 +4,7 @@
 -- the three fields `plantingSchema` states and no column held. Each is an answer
 -- the gardener gives standing over the plant, each is folded into the season on
 -- the device the moment it is given, and each died with the handset:
--- `packages/db/src/garden.ts` said so in as many words, and a read after a real
+-- `packages/db/src/garden-write.ts` said so in as many words, and a read after a real
 -- reinstall came back `last_watered_on: [null]` and
 -- `hardening_off_days_done: [0]` however much work had been done.
 --

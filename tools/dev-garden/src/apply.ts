@@ -6,7 +6,7 @@ import {
   plantingColumns,
   spaceColumns,
   type ClimateCellColumns,
-} from '@trellis/db/garden';
+} from '@trellis/db/garden-write';
 import { send, type ColumnValues, type LooseDatabase } from '@trellis/db/postgrest';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';

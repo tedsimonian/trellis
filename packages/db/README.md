@@ -7,12 +7,13 @@ at the repository root, and the client belongs to the caller. `apps/app`,
 
 ## What it does
 
-Two entry points, and no root one. There is no command.
+Three entry points, and no root one. There is no command.
 
-| Import                  | What it takes back                                                     |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `@trellis/db/garden`    | A garden, either as columns to write or as a domain record read back   |
-| `@trellis/db/postgrest` | A PostgREST response, or a thrown error naming the table that answered |
+| Import                     | What it takes back                                                     |
+| -------------------------- | ---------------------------------------------------------------------- |
+| `@trellis/db/garden-write` | A garden as columns to write                                           |
+| `@trellis/db/garden-read`  | The columns to select, and the domain record a selected row turns into |
+| `@trellis/db/postgrest`    | A PostgREST response, or a thrown error naming the table that answered |
 
 Going out, `newGarden(input)` returns a `NewGarden`: the climate cell, the location,
 the space, its greenhouse or `null`, and the containers and plantings, each already
@@ -20,9 +21,11 @@ carrying the key the caller gave it. `newSpace(input)` is the same without the c
 and the location, and `newPlanting(input)` is one planting in a space that exists.
 The `*Columns` functions under them build one row apiece and are exported on their own.
 
-Coming back, the `stored*RowSchema` exports in `packages/db/src/garden.ts` parse a selected row,
-and `gardenSpaceFrom(space, greenhouse)` and `climateCellFrom(row)` turn what they
+Coming back, the `HELD_*_COLUMNS` exports in `packages/db/src/garden-read.ts` are the selects,
+the `stored*RowSchema` exports parse what they return, and
+`gardenSpaceFrom(space, greenhouse, readings)` and `climateCellFrom(row)` turn what they
 parsed into a `GardenSpace` and a `ClimateCell` through the domain's own schemas.
+The app and the engine both read a space this way, so a column is described once.
 
 `send(table, request)` builds the request, runs it, retries while the error code comes
 back empty, and throws naming the table when an error is left. `raise(table, error)`
@@ -31,7 +34,8 @@ throws that same error on its own.
 ## Contributing
 
 A column added to a migration is added to the interface and the function beside it in
-`packages/db/src/garden.ts`, and to the matching `stored*RowSchema` as well when it is read back.
+`packages/db/src/garden-write.ts`, and to the matching `HELD_*_COLUMNS` and `stored*RowSchema`
+in `packages/db/src/garden-read.ts` as well when it is read back.
 `pnpm typecheck` names the callers that no longer match. `packages/db/**/*.ts` is in
 the lint scope, so `pnpm lint` covers it too.
 

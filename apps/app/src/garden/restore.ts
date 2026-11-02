@@ -8,8 +8,8 @@ import {
   storedSpaceRowSchema,
   type StoredGreenhouseRow,
   type StoredSpaceRow,
-  type MintedGarden,
-} from '@trellis/db/garden';
+} from '@trellis/db/garden-read';
+import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { z } from 'zod';
 
