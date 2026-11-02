@@ -806,6 +806,9 @@ function StageRoute({
   );
 }
 
+const SCREENS_OPENED_TO_CHOOSE_CONTAINER = 2;
+const SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER = 3;
+
 function MovePlantToSpaceRoute({
   navigation,
   route,
@@ -822,7 +825,10 @@ function MovePlantToSpaceRoute({
   const open = from === null ? [] : openSpacesFor(garden.spaces, from);
   const onlyOpen = open.length === 1 ? open[0] : undefined;
   const destination = toSpaceId === undefined ? (onlyOpen ?? null) : spaceNamed(garden, toSpaceId);
-  const screensOpened = toSpaceId === undefined ? 2 : 3;
+  const screensOpened =
+    toSpaceId === undefined
+      ? SCREENS_OPENED_TO_CHOOSE_CONTAINER
+      : SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER;
   const back = (): void => {
     navigation.goBack();
   };

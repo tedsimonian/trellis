@@ -386,6 +386,10 @@ export const tokens = {
     usage:
       'The dimmed surface behind a sheet or a moment. Ink in both palettes, so it darkens the screen rather than washing it out, and it is also how a sheet is dismissed without a control that competes with the answers.',
   },
+  opacity: {
+    pressed: 0.6,
+    planned: 0.55,
+  },
   motion: {
     duration: {
       feedback: 120,

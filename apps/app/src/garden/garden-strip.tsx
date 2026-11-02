@@ -29,10 +29,10 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.min,
     },
     potPressed: {
-      opacity: 0.6,
+      opacity: tokens.opacity.pressed,
     },
     planned: {
-      opacity: 0.55,
+      opacity: tokens.opacity.planned,
     },
     name: {
       ...textStyle('legend'),

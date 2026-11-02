@@ -56,8 +56,10 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
   return GROWN_FOR[crop.crop_category] === (purpose === 'food' ? 'eating' : 'looking');
 }
 
+const SIZE_FOR_TWO_FLOWER_PLACES = 6;
+
 function flowerPlacesIn(size: number): number {
-  return size >= 6 ? 2 : 1;
+  return size >= SIZE_FOR_TWO_FLOWER_PLACES ? 2 : 1;
 }
 
 function offeredFrom(
