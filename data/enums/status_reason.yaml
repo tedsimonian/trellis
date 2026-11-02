@@ -34,5 +34,7 @@ values:
     rationale: The plant the task referred to is gone.
   - value: space_archived
     rationale: The garden space was archived.
+  - value: space_rested
+    rationale: The gardener rested the garden space, or a container in it, so its open tasks were closed.
   - value: account_purged
     rationale: Account deletion. The only reason written with `actor = system` in normal operation.

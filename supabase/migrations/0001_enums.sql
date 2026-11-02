@@ -662,6 +662,7 @@ CREATE TYPE status_reason AS ENUM (
   'agent_vetoed',
   'planting_removed',
   'space_archived',
+  'space_rested',
   'account_purged'
 );
 

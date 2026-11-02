@@ -947,6 +947,7 @@ export const STATUS_REASON_VALUES = [
   'agent_vetoed',
   'planting_removed',
   'space_archived',
+  'space_rested',
   'account_purged',
 ] as const;
 
@@ -3648,6 +3649,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         reserved: null,
       },
       { value: 'space_archived', rationale: 'The garden space was archived.', reserved: null },
+      {
+        value: 'space_rested',
+        rationale:
+          'The gardener rested the garden space, or a container in it, so its open tasks were closed.',
+        reserved: null,
+      },
       {
         value: 'account_purged',
         rationale:

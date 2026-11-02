@@ -17,6 +17,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `append_only`                        | [0026_what_a_plant_looks_like.sql](migrations/0026_what_a_plant_looks_like.sql)                                               | 3           |
 | `archive_container`                  | [0071_the_last_container_can_go.sql](migrations/0071_the_last_container_can_go.sql)                                           | 2           |
 | `archive_garden_space`               | [0037_before_something_is_gone.sql](migrations/0037_before_something_is_gone.sql)                                             | 1           |
+| `close_open_tasks_of_rested`         | [0091_a_paused_space_closes_its_open_tasks.sql](migrations/0091_a_paused_space_closes_its_open_tasks.sql)                     | 1           |
 | `containers_label_is_a_name`         | [0061_a_name_a_caption_can_hold.sql](migrations/0061_a_name_a_caption_can_hold.sql)                                           | 1           |
 | `create_garden`                      | [0053_how_much_time_a_gardener_will_give.sql](migrations/0053_how_much_time_a_gardener_will_give.sql)                         | 5           |
 | `crop_revisions_append_only`         | [0062_a_published_revision_is_never_rewritten.sql](migrations/0062_a_published_revision_is_never_rewritten.sql)               | 1           |
@@ -35,7 +36,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_container_already_filled`       | [0036_whether_a_container_is_already_filled.sql](migrations/0036_whether_a_container_is_already_filled.sql)                   | 1           |
 | `set_container_label`                | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
 | `set_container_quantity`             | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
-| `set_container_resting`              | [0044_resting_one_container_and_coming_back.sql](migrations/0044_resting_one_container_and_coming_back.sql)                   | 1           |
+| `set_container_resting`              | [0091_a_paused_space_closes_its_open_tasks.sql](migrations/0091_a_paused_space_closes_its_open_tasks.sql)                     | 2           |
 | `set_container_size`                 | [0068_a_container_nobody_has_measured.sql](migrations/0068_a_container_nobody_has_measured.sql)                               | 3           |
 | `set_digest_preference`              | [0016_notifications.sql](migrations/0016_notifications.sql)                                                                   | 1           |
 | `set_greenhouse_heating`             | [0079_a_greenhouse_says_whether_it_is_heated.sql](migrations/0079_a_greenhouse_says_whether_it_is_heated.sql)                 | 1           |
@@ -58,7 +59,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_space_name`                     | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
 | `set_space_place`                    | [0074_a_bed_can_move_house.sql](migrations/0074_a_bed_can_move_house.sql)                                                     | 1           |
 | `set_space_purpose`                  | [0022_changing_a_bed_and_its_plants.sql](migrations/0022_changing_a_bed_and_its_plants.sql)                                   | 1           |
-| `set_space_resting`                  | [0044_resting_one_container_and_coming_back.sql](migrations/0044_resting_one_container_and_coming_back.sql)                   | 2           |
+| `set_space_resting`                  | [0091_a_paused_space_closes_its_open_tasks.sql](migrations/0091_a_paused_space_closes_its_open_tasks.sql)                     | 3           |
 | `set_space_sun`                      | [0054_a_bed_nobody_has_watched.sql](migrations/0054_a_bed_nobody_has_watched.sql)                                             | 2           |
 | `set_still_tending`                  | [0039_a_bed_can_rest.sql](migrations/0039_a_bed_can_rest.sql)                                                                 | 1           |
 | `set_supply_mark`                    | [0028_what_the_gardener_already_has.sql](migrations/0028_what_the_gardener_already_has.sql)                                   | 1           |

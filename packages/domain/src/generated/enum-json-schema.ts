@@ -530,6 +530,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'agent_vetoed',
       'planting_removed',
       'space_archived',
+      'space_rested',
       'account_purged',
     ],
   },

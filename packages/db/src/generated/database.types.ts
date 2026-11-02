@@ -2423,6 +2423,7 @@ export type Database = {
         | 'agent_vetoed'
         | 'planting_removed'
         | 'space_archived'
+        | 'space_rested'
         | 'account_purged';
       succession_habit: 'interval' | 'single_sowing';
       sun_requirement: 'full_sun' | 'partial_sun' | 'partial_shade' | 'full_shade';
@@ -2803,6 +2804,7 @@ export const Constants = {
         'agent_vetoed',
         'planting_removed',
         'space_archived',
+        'space_rested',
         'account_purged',
       ],
       succession_habit: ['interval', 'single_sowing'],
