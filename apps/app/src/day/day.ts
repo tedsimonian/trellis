@@ -239,8 +239,10 @@ function closedSowingsFor(
   held: readonly HeldNote[],
 ): readonly string[] {
   return [
-    ...held.flatMap((note) => closedSowingLine(season, note)),
-    ...nextYearSowingLines(season, date, held),
+    ...new Set([
+      ...held.flatMap((note) => closedSowingLine(season, note)),
+      ...nextYearSowingLines(season, date, held),
+    ]),
   ];
 }
 
