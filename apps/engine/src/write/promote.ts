@@ -1,4 +1,5 @@
-import { send } from '@trellis/db/postgrest';
+import type { InsertRow } from '@trellis/db/database';
+import { asJson, send } from '@trellis/db/postgrest';
 import type {
   DateOrder,
   JudgedCandidate,
@@ -12,7 +13,7 @@ import { z } from 'zod';
 import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import type { EngineClient } from '../supabase.js';
 
-function candidateRow(judged: JudgedCandidate, at: Date): Record<string, unknown> {
+function candidateRow(judged: JudgedCandidate, at: Date): InsertRow<'task_candidates'> {
   const candidate = judged.candidate;
   return {
     candidate_key: candidateKey(candidate, at),
@@ -25,7 +26,7 @@ function candidateRow(judged: JudgedCandidate, at: Date): Record<string, unknown
     weather_dependent: candidate.weather_dependent,
     window_start: candidate.window_start.toISOString(),
     window_end: candidate.window_end.toISOString(),
-    justification: candidate.justification,
+    justification: asJson(candidate.justification),
     subject_task_id: candidate.subject_task_id,
     status: judged.status,
     reason: judged.reason,

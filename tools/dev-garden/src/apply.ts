@@ -7,18 +7,24 @@ import {
   spaceColumns,
   type ClimateCellColumns,
 } from '@trellis/db/garden-write';
-import { send, type ColumnValues, type LooseDatabase } from '@trellis/db/postgrest';
+import type { Database, TableName } from '@trellis/db/database';
+import { send, type ColumnValues, type Responded } from '@trellis/db/postgrest';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-export type DevGardenClient = SupabaseClient<LooseDatabase>;
+type InsertableTable = Extract<
+  TableName,
+  'locations' | 'garden_spaces' | 'containers' | 'plantings'
+>;
+
+export type DevGardenClient = SupabaseClient<Database>;
 
 // Supabase's secret key bypasses row level security, so a terminal run has no session to
 // persist. https://supabase.com/docs/guides/api/api-keys
 export function createDevGardenClient(url: string, secretKey: string): DevGardenClient {
-  return createClient<LooseDatabase>(url, secretKey, {
+  return createClient<Database>(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
@@ -68,12 +74,11 @@ async function readCrops(
   return bySlug;
 }
 
-async function insertOne(
-  client: DevGardenClient,
-  table: string,
-  row: Record<string, unknown>,
+async function idOf(
+  table: InsertableTable,
+  insert: () => PromiseLike<Responded & { readonly data: unknown }>,
 ): Promise<string> {
-  const { data } = await send(table, () => client.from(table).insert(row).select('id').single());
+  const { data } = await send(table, insert);
   return identitySchema.parse(data).id;
 }
 
@@ -98,10 +103,16 @@ async function writeContainers(
 ): Promise<ReadonlyMap<string, string>> {
   const written = new Map<string, string>();
   for (const container of space.containers) {
-    const id = await insertOne(client, 'containers', {
-      ...containerColumns(container),
-      garden_space_id: spaceId,
-    });
+    const id = await idOf('containers', () =>
+      client
+        .from('containers')
+        .insert({
+          ...containerColumns(container),
+          garden_space_id: spaceId,
+        })
+        .select('id')
+        .single(),
+    );
     written.set(container.id, id);
   }
   return written;
@@ -125,13 +136,19 @@ async function writePlanting(
   if (containerId === undefined || crop === undefined || record === undefined) {
     throw new Error(`Planting ${planting.id} names something the fixture does not declare.`);
   }
-  await insertOne(client, 'plantings', {
-    ...plantingColumns(planting, record),
-    crop_version: crop.published_version,
-    garden_space_id: context.spaceId,
-    container_id: containerId,
-    crop_id: crop.id,
-  });
+  await idOf('plantings', () =>
+    client
+      .from('plantings')
+      .insert({
+        ...plantingColumns(planting, record),
+        crop_version: crop.published_version,
+        garden_space_id: context.spaceId,
+        container_id: containerId,
+        crop_id: crop.id,
+      })
+      .select('id')
+      .single(),
+  );
 }
 
 export async function loadGarden(
@@ -145,16 +162,28 @@ export async function loadGarden(
   const slugs = [...new Set(space.plantings.map((planting) => planting.crop_slug))];
   const crops = await readCrops(client, slugs);
 
-  const locationId = await insertOne(client, 'locations', {
-    ...locationColumns(space),
-    profile_id: profileId,
-    climate_cell_key: cell.cell_key,
-  });
-  const spaceId = await insertOne(client, 'garden_spaces', {
-    ...spaceColumns(space),
-    profile_id: profileId,
-    location_id: locationId,
-  });
+  const locationId = await idOf('locations', () =>
+    client
+      .from('locations')
+      .insert({
+        ...locationColumns(space),
+        profile_id: profileId,
+        climate_cell_key: cell.cell_key,
+      })
+      .select('id')
+      .single(),
+  );
+  const spaceId = await idOf('garden_spaces', () =>
+    client
+      .from('garden_spaces')
+      .insert({
+        ...spaceColumns(space),
+        profile_id: profileId,
+        location_id: locationId,
+      })
+      .select('id')
+      .single(),
+  );
   await writeGreenhouse(client, spaceId, space);
 
   const containerIds = await writeContainers(client, spaceId, space);

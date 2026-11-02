@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
+import type { Database } from '@trellis/db/database';
 import { createClient } from '@supabase/supabase-js';
 
 import { env } from '../device/env';
@@ -9,7 +10,7 @@ import { sessionStore } from './session-store';
 // No `lock`: the auth client serialises refreshes itself and the `processLock` option older React Native examples pass is deprecated.
 // The type is inferred rather than annotated: `createClient` carries five generic parameters describing the database schema, and a bare `SupabaseClient` annotation silently widens them.
 // Supabase's publishable key reads under row level security, which rather than key secrecy is what keeps one gardener out of another's garden. https://supabase.com/docs/guides/api/api-keys
-export const supabase = createClient(
+export const supabase = createClient<Database>(
   env.EXPO_PUBLIC_SUPABASE_URL,
   env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   {

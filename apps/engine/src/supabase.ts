@@ -1,4 +1,5 @@
-import { send, type LooseDatabase, type Responded } from '@trellis/db/postgrest';
+import type { Database } from '@trellis/db/database';
+import { send, type Responded } from '@trellis/db/postgrest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { z } from 'zod';
 
@@ -6,10 +7,10 @@ import { loadEngineEnv, type EngineEnv } from './env.js';
 
 // PostgREST rather than a Postgres connection, because `db.<ref>.supabase.co` resolves to IPv6
 // only. https://supabase.com/docs/guides/database/connecting-to-postgres
-export type EngineClient = SupabaseClient<LooseDatabase>;
+export type EngineClient = SupabaseClient<Database>;
 
 export function createEngineClient(env: EngineEnv = loadEngineEnv()): EngineClient {
-  return createClient<LooseDatabase>(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+  return createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

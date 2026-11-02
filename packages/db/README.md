@@ -7,10 +7,11 @@ at the repository root, and the client belongs to the caller. `apps/app`,
 
 ## What it does
 
-Three entry points, and no root one. There is no command.
+Four entry points, and no root one. There is no command.
 
 | Import                     | What it takes back                                                     |
 | -------------------------- | ---------------------------------------------------------------------- |
+| `@trellis/db/database`     | The `Database` type every Supabase client is created with              |
 | `@trellis/db/garden-write` | A garden as columns to write                                           |
 | `@trellis/db/garden-read`  | The columns to select, and the domain record a selected row turns into |
 | `@trellis/db/postgrest`    | A PostgREST response, or a thrown error naming the table that answered |
@@ -32,6 +33,10 @@ back empty, and throws naming the table when an error is left. `raise(table, err
 throws that same error on its own.
 
 ## Contributing
+
+A migration that reaches the hosted project is followed by `pnpm db:types`, which rewrites
+`packages/db/src/generated/database.types.ts` (`tools/db-types/README.md`). A function argument
+that accepts null is added to `packages/db/src/database.ts`.
 
 A column added to a migration is added to the interface and the function beside it in
 `packages/db/src/garden-write.ts`, and to the matching `HELD_*_COLUMNS` and `stored*RowSchema`

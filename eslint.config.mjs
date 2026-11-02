@@ -339,6 +339,8 @@ export default tseslint.config(
       // The generated native projects: ESLint reads no `.gitignore`.
       'apps/app/android/**',
       'apps/app/ios/**',
+      // Written by `supabase gen types`: `pnpm db:types`.
+      'packages/db/src/generated/**',
     ],
   },
   js.configs.recommended,

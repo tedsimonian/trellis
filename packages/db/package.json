@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./database": "./src/database.ts",
     "./garden-read": "./src/garden-read.ts",
     "./garden-write": "./src/garden-write.ts",
     "./postgrest": "./src/postgrest.ts"

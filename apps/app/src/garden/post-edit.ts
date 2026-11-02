@@ -1,4 +1,5 @@
 import { climateCellColumns } from '@trellis/db/garden-write';
+import { asJson } from '@trellis/db/postgrest';
 import type {
   CalendarDay,
   ClimateCell,
@@ -83,7 +84,7 @@ export const postSpacePlace: SetSpacePlaceCall = async (
         admin1: place.admin1 ?? null,
         source: place.source,
       },
-      p_climate_cell: climateCellColumns(cell),
+      p_climate_cell: asJson(climateCellColumns(cell)),
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

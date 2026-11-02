@@ -1,3 +1,4 @@
+import { asJson } from '@trellis/db/postgrest';
 import { supabase } from '../backend/supabase';
 
 import type { AddContainerCall } from './publish-container';
@@ -14,7 +15,7 @@ const HELD_SPACE_COLUMNS =
 // function that takes the profile from the session.
 export const postPlanting: AddPlantingCall = async (planting) => {
   const response = await supabase
-    .rpc('add_planting', { p_planting: planting })
+    .rpc('add_planting', { p_planting: asJson(planting) })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   const minted: unknown = response.data;
   return { data: minted, error: response.error };
