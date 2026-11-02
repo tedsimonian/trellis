@@ -1,5 +1,5 @@
-import type { CropRecord } from '@trellis/crop-schema';
-import { send, type ColumnValues, type LooseDatabase } from '@trellis/db/postgrest';
+import type { Database, Json, TableName } from '@trellis/db/database';
+import { send, type ColumnValues } from '@trellis/db/postgrest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
@@ -9,11 +9,16 @@ import type { PublishTarget } from './target.js';
 // A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
 const PAGE_SIZE = 1000;
 
-export type PublishClient = SupabaseClient<LooseDatabase>;
+export type ChildTableName = Extract<
+  TableName,
+  `crop_${'stages' | 'greenhouse_targets' | 'problems' | 'sources' | 'conflicts'}`
+>;
+
+export type PublishClient = SupabaseClient<Database>;
 
 // The secret key bypasses row level security and carries no user session, so there is nothing to persist or refresh.
 export function createPublishClient(target: PublishTarget): PublishClient {
-  return createClient<LooseDatabase>(target.url, target.secretKey, {
+  return createClient<Database>(target.url, target.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
@@ -21,7 +26,7 @@ export function createPublishClient(target: PublishTarget): PublishClient {
 // Paging a PostgREST query that is not ordered can return one row twice and miss another.
 async function readAll<TRow>(
   client: PublishClient,
-  table: string,
+  table: TableName,
   columns: string,
   orderBy: string,
   rowSchema: z.ZodType<TRow>,
@@ -41,7 +46,7 @@ async function readAll<TRow>(
   }
 }
 
-export async function countRows(client: PublishClient, table: string): Promise<number> {
+export async function countRows(client: PublishClient, table: TableName): Promise<number> {
   const { count } = await send(table, () =>
     client.from(table).select('*', { count: 'exact', head: true }),
   );
@@ -73,7 +78,7 @@ export async function readPublishedCrops(client: PublishClient): Promise<Publish
 
 export async function countChildRowsByCrop(
   client: PublishClient,
-  table: string,
+  table: ChildTableName,
 ): Promise<ReadonlyMap<string, number>> {
   const rows = await readAll(client, table, 'crop_id', 'crop_id', childRowSchema);
   const counts = new Map<string, number>();
@@ -112,17 +117,15 @@ export async function upsertCrop(
 // An upsert leaves behind rows the record no longer has, so the old rows are deleted first.
 export async function replaceChildRows(
   client: PublishClient,
-  table: string,
+  table: ChildTableName,
   cropId: string,
-  rows: readonly ColumnValues<CropChildRow>[],
+  rows: readonly CropChildRow[],
 ): Promise<void> {
-  await send(table, () => client.from(table).delete().eq('crop_id', cropId));
+  await send(table, () => client.from(table).delete().filter('crop_id', 'eq', cropId));
   if (rows.length === 0) return;
 
   await send(table, () =>
-    client
-      .from(table)
-      .insert(rows.map((row): Record<string, unknown> => ({ ...row, crop_id: cropId }))),
+    client.from(table).insert(rows.map((row) => ({ ...row, crop_id: cropId }))),
   );
 }
 
@@ -131,7 +134,7 @@ export async function insertRevision(
   client: PublishClient,
   cropId: string,
   version: number,
-  document: ColumnValues<CropRecord>,
+  document: Json,
 ): Promise<void> {
   await send('crop_revisions', () =>
     client

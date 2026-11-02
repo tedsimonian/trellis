@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { type AuthProvider, authProviderSchema } from '@trellis/domain';
 
 import { logFailure } from '../crash/log';
 
@@ -8,7 +9,7 @@ export type ProfileOutcome =
 export interface EnsureProfileArgs {
   readonly p_timezone: string;
   readonly p_locale: string;
-  readonly p_provider: string;
+  readonly p_provider: AuthProvider;
 }
 
 export type EnsureProfileCall = (
@@ -37,14 +38,18 @@ export async function ensureProfile(
   call: EnsureProfileCall,
   session: Session,
 ): Promise<ProfileOutcome> {
-  const provider = session.user.app_metadata.provider;
-  if (provider === undefined || provider === '') {
+  const provider = authProviderSchema.safeParse(session.user.app_metadata.provider);
+  if (!provider.success) {
     logFailure('profile', 'The session does not say which provider it came from.');
     return { kind: 'failed', message: SOMETHING_WENT_WRONG };
   }
 
   const { timezone, locale } = readDeviceRegion();
-  const { error } = await call({ p_timezone: timezone, p_locale: locale, p_provider: provider });
+  const { error } = await call({
+    p_timezone: timezone,
+    p_locale: locale,
+    p_provider: provider.data,
+  });
 
   if (error === null) {
     return { kind: 'ready' };

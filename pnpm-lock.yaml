@@ -418,6 +418,15 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  tools/db-types:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   tools/dead-exports: {}
 
   tools/dead-pointers: {}

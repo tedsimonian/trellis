@@ -1,3 +1,5 @@
+import type { InsertRow } from '@trellis/db/database';
+import { asJson } from '@trellis/db/postgrest';
 import type { CropRecord, CropSource, CuratedRange } from '@trellis/crop-schema';
 
 type CropConflict = CropRecord['suitability']['conflicts'][number];
@@ -6,114 +8,17 @@ const NOT_CURATED = null;
 
 const FIRST_STAGE_ORDINAL = 1;
 
-export interface CropRow {
-  readonly slug: string;
-  readonly published_version: number;
-  readonly common_name: string;
-  readonly scientific_name: string;
-  readonly gbif_usage_key: number | null;
-  readonly crop_family: string;
-  readonly crop_category: string;
-  readonly lifecycle: string;
-  readonly difficulty: number;
-  readonly sun_requirement: string;
-  readonly sun_hours_min: number;
-  readonly frost_tolerance: string;
-  readonly container_suitable: boolean;
-  readonly container_depth_min_cm: number | null;
-  readonly container_kinds: readonly string[];
-  readonly indoor_viable: string;
-  readonly daylength_sensitivity: string;
-  readonly support_required: string;
-  readonly suitability_confidence: string;
-  readonly propagation_methods: readonly string[];
-  readonly sow_outdoor_weeks_rel_last_frost_min: number | null;
-  readonly sow_outdoor_weeks_rel_last_frost_max: number | null;
-  readonly sow_indoor_weeks_before_last_frost_min: number | null;
-  readonly sow_indoor_weeks_before_last_frost_max: number | null;
-  readonly soil_temp_germination_min_c: number | null;
-  readonly soil_temp_germination_optimal_c: number | null;
-  readonly sow_depth_mm_min: number | null;
-  readonly sow_depth_mm_max: number | null;
-  readonly germination_days_min: number | null;
-  readonly germination_days_max: number | null;
-  readonly hardening_off_days_min: number | null;
-  readonly hardening_off_days_max: number | null;
-  readonly days_to_maturity_min: number | null;
-  readonly days_to_maturity_max: number | null;
-  readonly days_to_maturity_basis: string;
-  readonly sow_spacing_cm_min: number | null;
-  readonly sow_spacing_cm_max: number | null;
-  readonly spacing_in_row_cm_min: number | null;
-  readonly spacing_in_row_cm_max: number | null;
-  readonly sowing_confidence: string;
-  readonly water_need: string;
-  readonly water_mm_per_week: number | null;
-  readonly water_l_per_plant_per_watering: number | null;
-  readonly water_confidence: string;
-  readonly harvest_method: string;
-  readonly harvest_window_days_min: number | null;
-  readonly harvest_window_days_max: number | null;
-  readonly harvest_confidence: string;
-  readonly document: CropRecord;
-  readonly last_reviewed: string;
-}
+export type CropRow = InsertRow<'crops'>;
 
-export interface CropStageRow {
-  readonly ordinal: number;
-  readonly stage_key: string;
-  readonly duration_days_min: number | null;
-  readonly duration_days_max: number | null;
-  readonly water_mm_per_week: number | null;
-  readonly frost_tolerance_at_stage: string;
-  readonly task_cadence_days: number | null;
-  readonly actions: readonly string[];
-  readonly recurring: boolean;
-  readonly year_index: number | null;
-}
+export type CropStageRow = Omit<InsertRow<'crop_stages'>, 'crop_id'>;
 
-export interface CropGreenhouseTargetRow {
-  readonly stage_key: string;
-  readonly air_temp_day_min_c: number;
-  readonly air_temp_day_max_c: number;
-  readonly air_temp_night_min_c: number;
-  readonly air_temp_night_max_c: number;
-  readonly damage_temp_min_c: number;
-  readonly humidity_band: string;
-  readonly light_requirement: string;
-  readonly daily_light_hours_min: number;
-  readonly ventilation_trigger_temp_c: number;
-  readonly confidence: string;
-}
+export type CropGreenhouseTargetRow = Omit<InsertRow<'crop_greenhouse_targets'>, 'crop_id'>;
 
-export interface CropProblemRow {
-  readonly kind: string;
-  readonly name: string;
-  readonly eppo_code: string | null;
-  readonly symptoms: readonly string[];
-  readonly stages_affected: readonly string[];
-  readonly conditions_that_favour_it: string | null;
-  readonly response_template_id: string | null;
-  readonly severity: string;
-}
+export type CropProblemRow = Omit<InsertRow<'crop_problems'>, 'crop_id'>;
 
-export interface CropSourceRow {
-  readonly field_group: string;
-  readonly tier: number;
-  readonly publisher: string;
-  readonly title: string;
-  readonly url: string;
-  readonly read_on: string;
-  readonly curator: string;
-  readonly locator: string;
-}
+export type CropSourceRow = Omit<InsertRow<'crop_sources'>, 'crop_id'>;
 
-export interface CropConflictRow {
-  readonly field_group: string;
-  readonly field: string;
-  readonly resolution: string;
-  readonly note: string;
-}
+export type CropConflictRow = Omit<InsertRow<'crop_conflicts'>, 'crop_id'>;
 
 export type CropChildRow =
   CropStageRow | CropGreenhouseTargetRow | CropProblemRow | CropSourceRow | CropConflictRow;
@@ -239,7 +144,7 @@ export function rowsForCrop(record: CropRecord): CropRowSet {
     harvest_window_days_max: maximumOf(harvest.harvest_window_days),
     harvest_confidence: harvest.confidence,
 
-    document: record,
+    document: asJson(record),
     last_reviewed: record.last_reviewed,
   };
 

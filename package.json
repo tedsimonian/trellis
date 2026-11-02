@@ -33,6 +33,7 @@
     "eas": "tsx apps/app/scripts/eas.ts",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
     "simulate:season": "tsx tools/simulate-season/src/cli.ts",
+    "db:types": "tsx tools/db-types/src/cli.ts",
     "models:pull": "tsx tools/model-registry/src/cli.ts pull",
     "climate:derive": "tsx packages/climate/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts"

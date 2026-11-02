@@ -1,3 +1,4 @@
+import { asJson } from '@trellis/db/postgrest';
 import { supabase } from '../backend/supabase';
 
 import type { PostAnswer, SendOutcome } from './send';
@@ -12,7 +13,7 @@ function isRefusal(code: string): boolean {
 
 export const postAnswer: PostAnswer = async (sendable): Promise<SendOutcome> => {
   const response = await supabase
-    .rpc('record_answer', { p_answer: sendable })
+    .rpc('record_answer', { p_answer: asJson(sendable) })
     .abortSignal(AbortSignal.timeout(POST_TIMEOUT_MS));
 
   if (response.error !== null) {

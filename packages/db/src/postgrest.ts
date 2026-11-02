@@ -1,3 +1,4 @@
+import type { Json } from './database.js';
 import type { PostgrestError } from '@supabase/supabase-js';
 
 // `db.<ref>.supabase.co` resolves to IPv6 only, so callers reach the database over PostgREST.
@@ -43,26 +44,9 @@ export async function send<TResponse extends Responded>(
   return response;
 }
 
-export interface LooseTable {
-  Row: Record<string, unknown>;
-  Insert: Record<string, unknown>;
-  Update: Record<string, unknown>;
-  Relationships: [];
-}
-
-export interface LooseFunction {
-  Args: Record<string, unknown>;
-  Returns: unknown;
-}
-
-export interface LooseDatabase {
-  public: {
-    Tables: Record<string, LooseTable>;
-    Views: Record<string, LooseTable>;
-    Functions: Record<string, LooseFunction>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
+// A domain record is JSON by construction, but an interface has no index signature, so TypeScript will not call it `Json`.
+export function asJson(value: object): Json {
+  return value as Json;
 }
 
 export type ColumnValues<TRow> = { readonly [Key in keyof TRow]: TRow[Key] };
