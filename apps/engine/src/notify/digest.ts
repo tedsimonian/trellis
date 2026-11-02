@@ -10,8 +10,8 @@ import {
 } from '@trellis/domain';
 import {
   answeredOnThePhone,
-  compareForDay,
   DAY_MAX_CARDS,
+  orderForDay,
   retell,
   type JobGround,
   type PhoneAnswer,
@@ -122,11 +122,11 @@ function stillAsked(input: DigestInput): readonly Task[] {
 
 export function composeDigest(input: DigestInput): Notification {
   const tasks = stillAsked(input);
-  const named = firstBy(
+  const [named] = orderForDay(
     tasks.filter((task) => isAskingNow(task, input.at)),
-    (left, right) => compareForDay(left, right, input.at),
+    input.at,
   );
-  if (named !== null) {
+  if (named !== undefined) {
     const openToday = tasks.filter((task) => isOpenToday(task, input.at)).length;
     const listed = Math.min(openToday, DAY_MAX_CARDS);
     return activeDigest(named, listed - 1, input.units, input.dateOrder);

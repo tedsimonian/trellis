@@ -152,6 +152,33 @@ await test('the daily message names the task the day screen puts first', () => {
   assert.equal(digestWith([], [sowing, water]).title, headlineOf(water));
 });
 
+await test('the daily message names the seeds before the sowing they serve', () => {
+  const quiet = { weather_dependent: false };
+  const sowing = {
+    ...released({
+      id: 'sowing',
+      planting_id: 'basil',
+      template_id: 'sow.direct.open_window',
+      headline: 'Sow the basil',
+      urgency: 3,
+      days: 1,
+    }),
+    ...quiet,
+  };
+  const seeds = {
+    ...released({
+      id: 'seeds',
+      planting_id: 'basil',
+      template_id: 'acquire.seed.sowing_open',
+      headline: 'Buy basil seed',
+      urgency: 3,
+      days: 3,
+    }),
+    ...quiet,
+  };
+  assert.equal(digestWith([], [sowing, seeds]).title, headlineOf(seeds));
+});
+
 await test('the quiet message says tomorrow when the next task opens tomorrow', () => {
   const later = {
     ...water,
