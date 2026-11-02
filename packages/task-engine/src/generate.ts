@@ -1,9 +1,4 @@
-import {
-  type CropHeat,
-  type CropRecord,
-  type CuratedRange,
-  type GreenhouseTarget,
-} from '@trellis/crop-schema/pure';
+import { type CropHeat, type CropRecord, type GreenhouseTarget } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type CalendarDay,
@@ -22,7 +17,6 @@ import {
   type GardenSpace,
   type GreenhouseProfile,
   HEAT_RUN_LOOKAHEAD_DAYS,
-  HOURS_PER_DAY,
   isResting,
   keepsAnOutdoorSeason,
   lastUsableDate,
@@ -38,12 +32,11 @@ import {
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
-import { heldForGoodFrom } from './too-late-plants.js';
 import { ruleAcquire } from './rules/acquire.js';
-import { coldNightHold, frostToleranceAtStage } from './rules/cold-night.js';
+import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
+import { frostToleranceAtStage } from './rules/cold-night.js';
 import { isUnderCover } from './stage.js';
 
-import { standsInAFinalPosition } from './closed-sowing.js';
 import { type ConfirmationRequest, confirmationsDue } from './confirm.js';
 import {
   type GenerationContext,
@@ -52,7 +45,7 @@ import {
   resolvePlantings,
 } from './context.js';
 import { namePhrase } from './crop-copy.js';
-import { plantOutDate, readyToMoveIndoorsOn } from './dates.js';
+import { plantOutDate } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
 import { isAnAutumnNight, isFrostyNight } from './frost-anchor.js';
 import { frostNightPhrase } from './frost-night.js';
@@ -68,10 +61,8 @@ import {
   type VentCeiling,
   ventingIsManual,
 } from './greenhouse.js';
-import { hardeningSchedule, type HardeningStep } from './hardening.js';
 import { firstHeatRun, type HeatRun } from './heat-run.js';
 import { type ObservationRequest, observationsDue } from './observe.js';
-import { plantOutFields } from './planting-out.js';
 import {
   type Builder,
   containerLabel,
@@ -89,8 +80,14 @@ import {
   todaysForecast,
   weatherRowKey,
 } from './rules/builder.js';
-import { hardensOffHere, plantingsHardeningOff, ruleHardenOff } from './rules/harden-off.js';
+import {
+  hardeningRunOf,
+  hardensOffHere,
+  plantingsHardeningOff,
+  ruleHardenOff,
+} from './rules/harden-off.js';
 import { onAnOpenHarvestCard, ruleHarvest } from './rules/harvest.js';
+import { TRANSPLANT_RULE } from './rules/transplant.js';
 import { ruleSowDirect } from './rules/sow-direct.js';
 import { ruleSowIndoor } from './rules/sow-indoor.js';
 import { ruleSowSuccession } from './rules/sow-succession.js';
@@ -101,10 +98,9 @@ import {
   ruleWaterRounds,
 } from './rules/water.js';
 import { shadeStandingUntil } from './shade.js';
-import { stageBeforePlantingOut, wasRaisedUnderCover } from './stage.js';
+import { wasRaisedUnderCover } from './stage.js';
 import { containerKey, cropInContainerKey } from './subject.js';
 import { familyOf, HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates.js';
-import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import { plantingIdsWateredBy } from './watering.js';
 import { type BandedWindow, windowFor, windowWithinBand } from './window-band.js';
 
@@ -137,224 +133,6 @@ export interface GenerationResult {
 
 function greenhouseTargetFor(crop: CropRecord, stageKey: string): GreenhouseTarget | undefined {
   return crop.greenhouse.targets.find((target) => target.stage_key === stageKey);
-}
-
-function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  if (!isAwaitingTransplant(context, item)) return;
-
-  const spacing = item.crop.sowing.spacing_in_row_cm;
-  if (spacing === undefined) return;
-  const transplant = keepsAnOutdoorSeason(context.space) ? plantOutAfterTheFrost : moveWhenGrown;
-  transplant(builder, item, spacing);
-}
-
-function isAwaitingTransplant(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
-  return (
-    standsInAFinalPosition(context, planting) &&
-    planting.status === 'active' &&
-    isUnderCover(crop, planting)
-  );
-}
-
-function plantOutAfterTheFrost(
-  builder: Builder,
-  item: ResolvedPlanting,
-  spacing: CuratedRange,
-): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const plantOut = plantOutDate(context, item);
-  if (plantOut === null) return;
-
-  const reason = transplantHold(context, crop, planting, plantOut);
-  if (reason !== null) {
-    hold(builder, 'transplant', item, reason);
-    return;
-  }
-  pushTransplant(builder, item, spacing, transplantCopyFor(context, planting, plantOut));
-}
-
-function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: CuratedRange): void {
-  const { crop, planting } = item;
-  const ready = readyToMoveIndoorsOn(crop, planting);
-  const reason = notYetGrownHold(crop, planting) ?? stillGrowingOnHold(builder.context, ready);
-  if (reason !== null) {
-    hold(builder, 'transplant', item, reason);
-    return;
-  }
-  pushTransplant(builder, item, spacing, {
-    templateId: grownMoveTemplate(builder.context, planting),
-    cropFields:
-      ready === null
-        ? ['sowing.spacing_in_row_cm']
-        : ['sowing.spacing_in_row_cm', 'sowing.sow_indoor_weeks_before_transplant'],
-    precondition:
-      'the plants are big enough to move, and where they grow there is no frost for them to wait out',
-  });
-}
-
-const GROWN_MOVE_TEMPLATES = {
-  greenhouse: {
-    bed: 'transplant.heated_greenhouse',
-    planter: 'transplant.heated_greenhouse_planter',
-  },
-  indoors: { bed: 'transplant.indoors', planter: 'transplant.indoors_planter' },
-} as const;
-
-function grownMoveTemplate(context: GenerationContext, planting: Planting): string {
-  const templates =
-    GROWN_MOVE_TEMPLATES[context.space.exposure === 'greenhouse' ? 'greenhouse' : 'indoors'];
-  return growsInAPlanter(context, planting) ? templates.planter : templates.bed;
-}
-
-function stillGrowingOnHold(context: GenerationContext, ready: Date | null): string | null {
-  if (ready === null || passDay(context).getTime() >= ready.getTime()) return null;
-  return `the seedlings grow on under cover until ${formatIsoDate(ready)}, which is as long after sowing as this crop's record says they need before they move`;
-}
-
-function unlessTooLate(
-  family: 'transplant',
-  rule: (builder: Builder, item: ResolvedPlanting) => void,
-): (builder: Builder, item: ResolvedPlanting) => void {
-  return (builder, item) => {
-    if (!heldAsTooLate(builder, family, item)) rule(builder, item);
-  };
-}
-
-const NOTICE_DAYS = WINDOW_BOUNDS_BY_FAMILY.end_of_life.minHours / HOURS_PER_DAY;
-
-function heldForGoodIn(
-  context: GenerationContext,
-  items: readonly ResolvedPlanting[],
-): ReadonlyMap<string, Date> {
-  const over = new Map<string, Date>();
-  for (const item of items) {
-    const from = heldForGoodFrom(context, item);
-    if (from !== null) over.set(item.planting.id, from);
-  }
-  return over;
-}
-
-function ruleTooLateNotice(builder: Builder, item: ResolvedPlanting, from: Date): void {
-  const { context } = builder;
-  const day = passDay(context);
-  if (context.toldTooLate.has(item.planting.id)) return;
-  const bounds = windowFor('end_of_life', day, NOTICE_DAYS);
-  push(builder, {
-    planting_id: item.planting.id,
-    family: 'end_of_life',
-    rule_id: TOO_LATE_TEMPLATE_ID,
-    template_id: TOO_LATE_TEMPLATE_ID,
-    slot_values: { plant_name: item.crop.common_name.toLowerCase() },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [],
-      crop_version: item.crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: `nothing this plant can still be asked to do this year would let it crop, from ${formatIsoDate(from)}`,
-    },
-  });
-}
-
-function transplantHold(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-  plantOut: Date,
-): string | null {
-  const notGrown = notYetGrownHold(crop, planting);
-  if (notGrown !== null) return notGrown;
-  const reason = hardeningRunHold(context, crop, planting);
-  if (reason !== null) return reason;
-  if (passDay(context).getTime() < plantOut.getTime()) {
-    return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
-  }
-  return coldNightHold(context, crop, planting);
-}
-
-function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
-  const waiting = stageBeforePlantingOut(crop);
-  if (waiting === undefined || planting.current_stage_key === waiting.stage_key) return null;
-  return `the plants are still at ${planting.current_stage_key} and a plant goes into the ground from ${waiting.stage_key}`;
-}
-
-function hardeningRunHold(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): string | null {
-  if (!hardensOffHere(context)) return null;
-  const schedule = hardeningRunOf(crop);
-  if (schedule === null) return null;
-  const remaining = schedule.length - planting.hardening_off_days_done;
-  if (remaining <= 0) return null;
-  return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
-}
-
-interface TransplantCopy {
-  readonly templateId: string;
-  readonly cropFields: readonly string[];
-  readonly precondition: string;
-}
-
-function transplantCopyFor(
-  context: GenerationContext,
-  planting: Planting,
-  plantOut: Date,
-): TransplantCopy {
-  const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
-  const inAPlanter = growsInAPlanter(context, planting);
-  if (!hardensOffHere(context)) {
-    return {
-      templateId: inAPlanter
-        ? 'transplant.plant_out_greenhouse_planter'
-        : 'transplant.plant_out_greenhouse',
-      cropFields: plantOutFields(false),
-      precondition: frostHasPassed,
-    };
-  }
-  return {
-    templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
-    cropFields: plantOutFields(true),
-    precondition: `the hardening-off run is finished and ${frostHasPassed}`,
-  };
-}
-
-function pushTransplant(
-  builder: Builder,
-  item: ResolvedPlanting,
-  spacing: CuratedRange,
-  copy: TransplantCopy,
-): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const bounds = windowFor('transplant', passDay(context), DAYS_PER_WEEK);
-  push(builder, {
-    planting_id: planting.id,
-    family: 'transplant',
-    rule_id: 'transplant.plant_out',
-    template_id: copy.templateId,
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
-      ...spacingSlots(context, item, spacing),
-    },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: copy.cropFields,
-      crop_version: crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: copy.precondition,
-    },
-  });
 }
 
 function ruleThin(builder: Builder, item: ResolvedPlanting): void {
@@ -567,11 +345,6 @@ function groupedBy(
     groups.set(key, group);
   }
   return [...groups.values()];
-}
-
-function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
-  const days = crop.sowing.hardening_off_days;
-  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
 }
 
 function hardeningIsDone(crop: CropRecord, planting: Planting): boolean {
@@ -1481,8 +1254,6 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
 
 const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] =
   [ruleFrostProtect, ruleHeatProtect];
-
-const TRANSPLANT_RULE = unlessTooLate('transplant', ruleTransplant);
 
 function reportHardeningTooLate(builder: Builder, item: ResolvedPlanting): void {
   heldAsTooLate(builder, 'harden_off', item);
