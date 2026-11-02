@@ -8,7 +8,7 @@ It is for someone who wants to grow food and does not know where to start. It ta
 
 A phone app and a server, over a set of shared packages and a body of curated data, in one pnpm workspace. Everything is private; nothing is published.
 
-`apps/app` is the phone app, Expo and Android only. `apps/engine` runs the daily pass: once a day, for each garden, it decides what to ask and sends one message. The judgment it runs lives in `packages/task-engine` and the shared vocabulary in `packages/domain`; the rest of `packages/` holds the crop records, the long-run climate, the forecast, the model layer and the database. Nothing under `tools/` reaches a phone — those are the generators, the offline simulator and the publisher. `data/` holds the curated crops, the closed vocabularies, the climate cells and the fixtures, and `supabase/migrations` is the schema.
+`apps/app` is the phone app, Expo and Android only. `apps/engine` runs the daily pass: once a day, for each garden, it decides what to ask and sends one message. The judgment it runs lives in `packages/task-engine` and the shared vocabulary in `packages/domain`; the rest of `packages/` holds the crop records, the long-run climate, the forecast and the database. Nothing under `tools/` reaches a phone — those are the generators, the offline simulator and the publisher. `data/` holds the curated crops, the closed vocabularies, the climate cells and the fixtures, and `supabase/migrations` is the schema.
 
 `pnpm-workspace.yaml` has the globs the workspaces come from, and each workspace has its own README saying what it holds and how to run it. Read the workspace README before the workspace.
 
@@ -22,7 +22,6 @@ A new machine needs these before anything here runs:
 - Android platform-tools, for `adb`, and an Android phone to install the build on.
 - A Supabase project and the [Supabase CLI](https://supabase.com/docs/guides/cli), for the database and sign-in.
 - `fallow`, the audit tool the gate's first step runs. CI pins version 3.10.0 in `.github/workflows/ci.yml`, so a local install should be that version too.
-- A Vercel AI Gateway key, for the model layer and its probes. The daily pass does not call a model (`decisions/0052`).
 - An Inngest account, for the daily pass over each garden.
 - A Google Cloud project with a web sign-in client, and later an Android one keyed to the app's signing fingerprint.
 
@@ -74,4 +73,3 @@ The outside tools Trellis leans on are:
 - [Expo](https://expo.dev/) for the phone app
 - [Supabase](https://supabase.com/) for the database and sign-in
 - [Inngest](https://www.inngest.com/) for the daily pass over each garden
-- [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code

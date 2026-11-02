@@ -28,7 +28,6 @@ other.
 
 ## L2
 
-- `@trellis/agent` (packages/agent) → `@trellis/config`, `@trellis/crop-schema`, `@trellis/domain`
 - `@trellis/db` (packages/db) → `@trellis/crop-schema`, `@trellis/domain`
 - `@trellis/task-engine` (packages/task-engine) → `@trellis/crop-schema`, `@trellis/domain`
 - `@trellis/weather` (packages/weather) → `@trellis/climate`, `@trellis/config`, `@trellis/domain`, `@trellis/open-meteo`

@@ -27,8 +27,6 @@ export const WEATHER_CLAUSE_MAX_CHARS = 140;
 
 export const NAME_MAX_CHARS = 28;
 
-export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
-
 export interface TaskCandidate {
   readonly id: string;
   readonly garden_space_id: string;

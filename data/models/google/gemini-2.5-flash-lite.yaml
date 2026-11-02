@@ -1,5 +1,0 @@
-id: google/gemini-2.5-flash-lite
-key_owner: platform
-min_cacheable_prefix_tokens: null
-note: >-
-  0.10 and 0.40 per million with a million-token window. Google's cheapest current model, and a fourth vendor on the shortlist so the result is not one house's schema layer.

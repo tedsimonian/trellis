@@ -587,50 +587,6 @@
     "cyclomatic": 7,
     "cognitive": 6
   },
-  "packages/agent/src/catalogue.ts::catalogueFromListing": {
-    "cyclomatic": 9,
-    "cognitive": 7
-  },
-  "packages/agent/src/load.ts::entryFiles": {
-    "cyclomatic": 5,
-    "cognitive": 8
-  },
-  "packages/agent/src/probe.ts::judgeOneBatch": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "packages/agent/src/registry.ts::describeModel": {
-    "cyclomatic": 6,
-    "cognitive": 3
-  },
-  "packages/agent/src/review.ts::batchMismatch": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
-  "packages/agent/src/router.ts::judgementRejection": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/agent/src/usage.ts::costUsd": {
-    "cyclomatic": 7,
-    "cognitive": 6
-  },
-  "packages/agent/src/weather-clause.ts::clauseChoice": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/agent/src/weather-clause.ts::proseRejection": {
-    "cyclomatic": 5,
-    "cognitive": 3
-  },
-  "packages/agent/src/weather-clause.ts::structuralRejection": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "packages/agent/src/weather-clause.ts::write": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
   "packages/climate/src/derive.ts::deriveClimateCell": {
     "cyclomatic": 12,
     "cognitive": 13

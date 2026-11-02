@@ -18,8 +18,8 @@ rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts
 `orderForDay` in `day-order.ts` puts the open tasks in the order the day screen lists them, so the
 app and the daily digest name the same first task.
 
-`establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what the model layer's weather
-clause step reads, kept for when it comes back (`decisions/0052`).
+`establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what a weather clause step would
+read. No model layer reads them today (`decisions/0076`).
 
 There is no command. `pnpm simulate:season` drives it over a recorded season.
 
