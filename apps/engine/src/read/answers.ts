@@ -1,5 +1,5 @@
 import { calendarDaySchema, type Task } from '@trellis/domain';
-import type { JobGround, PhoneAnswer } from '@trellis/task-engine';
+import { PHONE_ANSWER_KINDS, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { containerRowSchema, plantingRowSchema } from '../rows.js';
@@ -8,7 +8,7 @@ import { readRows, type EngineClient } from '../supabase.js';
 const answerRowSchema = z.object({
   profile_id: z.uuid(),
   task_key: z.string().min(1),
-  answer: z.enum(['done', 'declined', 'not-today', 'not-yet']),
+  answer: z.enum(PHONE_ANSWER_KINDS),
   answered_on: calendarDaySchema,
   occurred_at: z.string().min(1),
   garden_space_id: z.string().min(1),
