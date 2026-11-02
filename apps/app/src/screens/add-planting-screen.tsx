@@ -24,7 +24,7 @@ import { PlantsList } from '../garden/plants-list';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
-import { RoutesBody } from './onboarding/route';
+import { RoutesBody } from './onboarding/starting-route';
 
 export interface AddPlantingScreenProps {
   readonly space: GardenSpace;

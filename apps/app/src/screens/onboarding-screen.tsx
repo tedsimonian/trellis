@@ -34,7 +34,7 @@ import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { GardenPreview } from './onboarding/garden-preview';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
-import { RouteScreen } from './onboarding/route';
+import { RouteScreen } from './onboarding/starting-route';
 import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
 import { SunScreen, TimeScreen } from './onboarding/plan';
 import { GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';

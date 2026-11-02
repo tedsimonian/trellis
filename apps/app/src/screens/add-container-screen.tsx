@@ -18,7 +18,7 @@ import {
   SKIP_THIS_FOR_NOW,
   TELL_ME_HOW_FAR_ALONG,
 } from '../garden/onboarding-copy';
-import { alongChoicesFor } from '../garden/route';
+import { alongChoicesFor } from '../garden/starting-route';
 import { JUST_STARTED, type GrowingAnswer, type HowFarAlong } from '../model/answers';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import type { StepProgress } from '../garden/flow';
@@ -29,7 +29,7 @@ import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/count-answer';
 import { Card, Question as QuestionHeading, StepBar } from '../garden/onboarding';
 import { GrowingBody } from './onboarding/crops';
-import { AlongChoices } from './onboarding/route';
+import { AlongChoices } from './onboarding/starting-route';
 import type { Shortlist } from '../garden/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 

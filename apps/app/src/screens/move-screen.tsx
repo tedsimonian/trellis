@@ -1,8 +1,5 @@
 import { BACK_FROM_MOVE } from '../garden/copy';
-import type {
-  MoveScreen as MoveScreenState,
-  MoveSpaceScreen as MoveSpaceScreenState,
-} from '../garden/move';
+import type { MoveScreenModel, MoveSpaceScreenModel } from '../garden/move';
 import { AskedScreen } from '../garden/asked-screen';
 
 export function MoveScreen({
@@ -12,7 +9,7 @@ export function MoveScreen({
   onBack,
 }: {
   readonly title: string;
-  readonly state: MoveScreenState;
+  readonly state: MoveScreenModel;
   readonly onAnswer: (containerId: string) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
@@ -43,7 +40,7 @@ export function MoveSpaceScreen({
   onBack,
 }: {
   readonly title: string;
-  readonly state: MoveSpaceScreenState;
+  readonly state: MoveSpaceScreenModel;
   readonly onAnswer: (spaceId: string) => void;
   readonly onAdd: () => void;
   readonly onBack: () => void;

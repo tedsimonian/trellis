@@ -9,10 +9,10 @@ import { useRecord } from '../store/answers';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { gardenOf } from './garden';
-import { gardenScreen, type GardenScreen } from './screen';
+import { gardenScreen, type GardenScreenModel } from './screen';
 
 export interface GardenHandle {
-  readonly screen: GardenScreen | null;
+  readonly screen: GardenScreenModel | null;
   readonly plants: number;
   readonly openIndex: () => void;
   readonly find: (typed: string) => void;

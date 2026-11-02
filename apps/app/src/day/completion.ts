@@ -1,12 +1,12 @@
 import { type CalendarDay, lastUsableDate, type Task, taskWindowState } from '@trellis/domain';
 
 import {
-  addDays,
+  addCalendarDays,
   dayAndMonth,
   daysBetween,
   ordinalDay,
   weekdayAndDate,
-  weekdayName,
+  calendarWeekdayName,
   windowDateOf,
 } from '../model/calendar';
 import {
@@ -55,13 +55,13 @@ export function asksWhen(task: Task, answeringAt: Date): boolean {
 
 export function filedOn(answer: CompletionDay, today: CalendarDay): CalendarDay {
   if (answer.kind === 'picked') return answer.date;
-  if (answer.kind === 'yesterday') return addDays(today, -1) ?? today;
+  if (answer.kind === 'yesterday') return addCalendarDays(today, -1) ?? today;
   return today;
 }
 
 function earliestOffered(task: Task, today: CalendarDay): CalendarDay {
   const given = windowDateOf(task.window_start);
-  const backstop = addDays(today, -COMPLETION_BACKSTOP_DAYS) ?? given;
+  const backstop = addCalendarDays(today, -COMPLETION_BACKSTOP_DAYS) ?? given;
   return given > backstop ? given : backstop;
 }
 
@@ -81,11 +81,11 @@ function pickerRows(task: Task, bounds: PickerBounds, span: number): readonly Pi
   const { yesterday } = bounds;
   const rows: PickerRow[] = [];
   for (let back = 0; back <= span; back += 1) {
-    const date = addDays(yesterday, -back);
+    const date = addCalendarDays(yesterday, -back);
     if (date === null) break;
     rows.push({
       date,
-      label: date === yesterday ? YESTERDAY : weekdayName(date),
+      label: date === yesterday ? YESTERDAY : calendarWeekdayName(date),
       detail: detailFor(date, task, bounds),
     });
   }
@@ -93,7 +93,7 @@ function pickerRows(task: Task, bounds: PickerBounds, span: number): readonly Pi
 }
 
 export function completionPicker(task: Task, today: CalendarDay): CompletionPicker {
-  const yesterday = addDays(today, -1) ?? today;
+  const yesterday = addCalendarDays(today, -1) ?? today;
   const earliest = earliestOffered(task, today);
   const boundedByTask = earliest === windowDateOf(task.window_start);
   const bounds: PickerBounds = { yesterday, givenOn: boundedByTask ? earliest : null };
@@ -103,7 +103,7 @@ export function completionPicker(task: Task, today: CalendarDay): CompletionPick
     question: whichDayQuestion(task.template_id),
     rows: pickerRows(task, bounds, span),
     boundary: backstopSentence(
-      `${weekdayName(earliest)} the ${ordinalDay(earliest)}`,
+      `${calendarWeekdayName(earliest)} the ${ordinalDay(earliest)}`,
       boundedByTask,
     ),
   };

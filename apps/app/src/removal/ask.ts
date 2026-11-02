@@ -1,6 +1,6 @@
 import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis/domain';
 
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import { pastPlantCount, plantCount } from '../model/plant-count';
 import { jobKey } from '../model/job-key';
 import { spaceIn, type Season } from '../model/season';
@@ -168,7 +168,7 @@ function plantingSubject(
 }
 
 function sownRow(sown: string): TableFigure {
-  return { name: ROW_NAME.sown, answer: [measured(dayAndShortMonth(sown))] };
+  return { name: ROW_NAME.sown, answer: [measured(calendarDayAndShortMonth(sown))] };
 }
 
 function failureFor(name: string): RemovalCardWords {

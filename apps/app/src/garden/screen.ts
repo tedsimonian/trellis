@@ -5,7 +5,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { dayAndShortMonth, instantOn } from '../model/calendar';
+import { calendarDayAndShortMonth, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
 import type { Season } from '../model/season';
 import type { AnswerLog } from '../model/answer-log';
@@ -62,7 +62,7 @@ export interface SpaceView {
   readonly setup: SetupCall | null;
 }
 
-export interface GardenScreen {
+export interface GardenScreenModel {
   readonly at: Date;
   readonly rung: SpaceRung;
   readonly index: GardenIndex | null;
@@ -127,7 +127,7 @@ function readyWord(
   if (bar === null) return null;
   if (isReadyToPick(bar)) return READY_NOW;
   const on = readyAbout(context.season, plantingId, context.shown);
-  return on === null ? null : readyOnDay(dayAndShortMonth(on));
+  return on === null ? null : readyOnDay(calendarDayAndShortMonth(on));
 }
 
 function captionFor(held: number, count: number): string {
@@ -187,7 +187,7 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
   return input.atIndex || input.openSpaceId === null;
 }
 
-export function gardenScreen(input: GardenInput): GardenScreen {
+export function gardenScreen(input: GardenInput): GardenScreenModel {
   const shown = input.today;
   const at = instantOn(shown, input.clock);
   const jobs = jobsOn({

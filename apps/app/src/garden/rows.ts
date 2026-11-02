@@ -10,7 +10,7 @@ import {
   uniformContainerKind,
 } from '@trellis/domain';
 
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import { plantCount } from '../model/plant-count';
 import { drawnTextWidth } from '../layout/text-advance';
 import { andList, sentenceCase } from '../model/words';
@@ -151,7 +151,7 @@ function rowOf(
 
 function restingNext(resting: boolean, nextDate: CalendarDay | null): string | null {
   if (resting) return RESTING;
-  return nextDate === null ? null : nextOn(dayAndShortMonth(nextDate));
+  return nextDate === null ? null : nextOn(calendarDayAndShortMonth(nextDate));
 }
 
 function compareAsking(left: SpaceRow, right: SpaceRow): number {

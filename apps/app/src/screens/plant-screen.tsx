@@ -22,7 +22,7 @@ import {
   TASKS,
   THIS_PLANT,
 } from '../garden/copy';
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
 import type { PlantAction } from '../garden/plant-actions';
 import type { TimelineRow } from '../garden/timeline';
@@ -109,7 +109,7 @@ function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
         <PickGroup
           rows={plant.comingUp.map((row) => ({
             label: row.headline,
-            value: dayAndShortMonth(row.on),
+            value: calendarDayAndShortMonth(row.on),
           }))}
         />
       )}
@@ -129,7 +129,7 @@ function TimelineView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
 
 function dated(row: TimelineRow): { readonly value?: string } {
   if (row.on === null) return {};
-  return { value: `${row.about ? 'About ' : ''}${dayAndShortMonth(row.on)}` };
+  return { value: `${row.about ? 'About ' : ''}${calendarDayAndShortMonth(row.on)}` };
 }
 
 function TimelineGroup({

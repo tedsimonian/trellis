@@ -45,7 +45,7 @@ import {
   type RouteJudgement,
   type RouteAsk,
   type StartingChoice,
-} from './route';
+} from './starting-route';
 import { clearSetupDraft, saveSetupDraft } from './setup-draft-store';
 import type { SetupDraft } from './setup-draft';
 import { COULD_NOT_FINISH } from './onboarding-copy';

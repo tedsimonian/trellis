@@ -1,6 +1,6 @@
 import type { PlantingStatus } from '@trellis/domain';
 
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import { ANSWERED_LABELS, capitalised } from '../day/copy';
 import type { Answer } from '../model/job-answer';
 import { growingLeft } from '../season/copy';
@@ -45,7 +45,7 @@ const SEASON_ENDED_FIRST = 'The season ended before it was ready.';
 
 export function nothingCameOfNote(sownOn: string | null): string {
   if (sownOn === null) return SEASON_ENDED_FIRST;
-  return `Planted on ${dayAndShortMonth(sownOn)}. The season ended before it was ready.`;
+  return `Planted on ${calendarDayAndShortMonth(sownOn)}. The season ended before it was ready.`;
 }
 
 export const STOPPED_ASKING_FOR_TASKS = 'I stopped giving you tasks for it.';
@@ -64,7 +64,7 @@ export function saidEndingNote(status: PlantingStatus, placeName: string): strin
 }
 
 export function endedUnseenNote(lastClearNight: string): string {
-  return `It ended some time after ${dayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
+  return `It ended some time after ${calendarDayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
 }
 
 export function sowingTimeRanOut(cropName: string): string {
@@ -72,7 +72,7 @@ export function sowingTimeRanOut(cropName: string): string {
 }
 
 export function sowingTimeRanOutNote(on: string): string {
-  return `The last sowing day was ${dayAndShortMonth(on)}, and it wasn't sown.`;
+  return `The last sowing day was ${calendarDayAndShortMonth(on)}, and it wasn't sown.`;
 }
 
 export const STOPPED_PLANNING_A_SOWING = 'I stopped planning a sowing for it.';

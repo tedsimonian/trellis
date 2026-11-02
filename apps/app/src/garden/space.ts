@@ -53,7 +53,7 @@ import {
 import { sentenceCase } from '../model/words';
 import { struggleFrom } from './facts';
 import { indoorLightAnswered } from './light';
-import { alongFor, routeFor } from './route';
+import { alongFor, routeFor } from './starting-route';
 import { alreadyGrowingFields } from './already-growing';
 import type { Struggle, StruggleKind } from './shortlist';
 

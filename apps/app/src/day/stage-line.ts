@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 import { stageObservedBy, type SeededDay } from '@trellis/task-engine';
 
-import { addDays, dayAndShortMonth, daysBetween } from '../model/calendar';
+import { addCalendarDays, calendarDayAndShortMonth, daysBetween } from '../model/calendar';
 import {
   daysFromSeed,
   firstPickAbout,
@@ -64,10 +64,10 @@ function foodAfterPlantingOut(
   plantedOut: CalendarDay | null,
 ): CalendarDay | null {
   const { min } = crop.sowing.days_to_maturity;
-  if (plantedOut !== null) return addDays(plantedOut, min);
+  if (plantedOut !== null) return addCalendarDays(plantedOut, min);
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;
   if (sown === null || lead === undefined) return null;
-  return addDays(sown, Math.round(lead.min * DAYS_PER_WEEK) + min);
+  return addCalendarDays(sown, Math.round(lead.min * DAYS_PER_WEEK) + min);
 }
 
 export function firstFoodOn(
@@ -78,7 +78,7 @@ export function firstFoodOn(
   const basis = crop.sowing.days_to_maturity_basis;
   if (basis === 'transplant') return foodAfterPlantingOut(crop, sown, plantedOut);
   if (basis !== 'sowing' || sown === null) return null;
-  return addDays(sown, crop.sowing.days_to_maturity.min);
+  return addCalendarDays(sown, crop.sowing.days_to_maturity.min);
 }
 
 const STEP_FAMILIES: ReadonlySet<string> = new Set(['thin', 'transplant', 'harden_off', 'pot_on']);
@@ -127,10 +127,10 @@ function movedLine({ moment, crop, sown, on, next }: MovedInput): StageLine {
   const words = MOVED_WORDS[moment];
   const food = firstFoodOn(crop, sown, moment === 'planted-out' ? on : null);
   const sentences = [
-    written(sown, (day) => sownOn(dayAndShortMonth(day))),
-    words.happened(dayAndShortMonth(on)),
-    written(next, (step) => nextStep(step.headline, dayAndShortMonth(step.by))),
-    written(food, (day) => firstPickAbout(dayAndShortMonth(day))),
+    written(sown, (day) => sownOn(calendarDayAndShortMonth(day))),
+    words.happened(calendarDayAndShortMonth(on)),
+    written(next, (step) => nextStep(step.headline, calendarDayAndShortMonth(step.by))),
+    written(food, (day) => firstPickAbout(calendarDayAndShortMonth(day))),
   ];
   return {
     title: words.title(crop.common_name.toLowerCase()),

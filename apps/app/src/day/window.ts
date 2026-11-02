@@ -10,10 +10,10 @@ import {
 } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 import {
-  dayAndShortMonth,
+  calendarDayAndShortMonth,
   daysBetween,
   longDate,
-  weekdayName,
+  calendarWeekdayName,
   windowDateOf,
 } from '../model/calendar';
 import {
@@ -65,7 +65,7 @@ export function deadlinePhrase(task: Task, at: Date): string {
   const last = lastUsableDate(task);
   const tag = weatherTag(task);
   return deadlineKicker(
-    { days: daysLeft(task, at), weekday: weekdayName(last), date: longDate(last) },
+    { days: daysLeft(task, at), weekday: calendarWeekdayName(last), date: longDate(last) },
     tag === null ? null : tag.word,
     familyOf(task.template_id),
   );
@@ -74,11 +74,11 @@ export function deadlinePhrase(task: Task, at: Date): string {
 function windowStartLabel(task: Task, at: Date): string {
   const start = windowDateOf(task.window_start);
   if (start === windowDateOf(at)) return WINDOW_OPENS_TODAY;
-  return windowFromLabel(dayAndShortMonth(start));
+  return windowFromLabel(calendarDayAndShortMonth(start));
 }
 
 function windowEndLabel(task: Task): string {
-  return windowLastDayLabel(dayAndShortMonth(lastUsableDate(task)));
+  return windowLastDayLabel(calendarDayAndShortMonth(lastUsableDate(task)));
 }
 
 export function windowBar(task: Task, at: Date): WindowBar | null {

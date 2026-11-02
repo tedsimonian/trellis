@@ -3,7 +3,7 @@ import { useSeasonStore } from '../store/season';
 
 import { oneTimeJobsFrom } from '../store/once';
 
-export function useSettledJobs(): void {
+export function useSettleOneTimeJobs(): void {
   const { settle } = useSeasonStore();
 
   useNewAnswers((season, log, today) => {
