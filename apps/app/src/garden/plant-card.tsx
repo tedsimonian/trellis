@@ -152,7 +152,11 @@ export function PlantCard({
       accessibilityHint={hint}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, ended && styles.cardEnded, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        ended && styles.cardEnded,
+        pressed && styles.cardPressed,
+      ]}
     >
       {({ pressed }: { readonly pressed: boolean }) => body(pressed)}
     </Pressable>
