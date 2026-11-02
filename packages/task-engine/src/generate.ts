@@ -117,6 +117,8 @@ import {
   plantOutDate,
   readyToMoveIndoorsOn,
   type SowWindow,
+  seasonQueryIn,
+  sowingQueryIn,
 } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
 import { lastPlantingOutThatCrops, tooLateToCrop, tooLateWords } from './late-planting.js';
@@ -567,7 +569,7 @@ function sowingIsOverReason(
   weeks: CuratedRange,
 ): string {
   const year = passDay(context).getUTCFullYear();
-  const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks, context.space);
+  const last = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year);
   const closed = formatIsoDate(last.closes);
   if (last.dating === 'curated_band') {
     return `the last ${sowingWindowName(context)} this crop's record states shut on ${closed}`;
@@ -769,16 +771,10 @@ function successionFacts(
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
   const year = passDay(context).getUTCFullYear();
-  const maturesInTime = lastSowingThatMatures(crop, context.climate, year, context.space);
+  const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
-  const windowCloses = lastOutdoorSowingWindow(
-    crop,
-    context.climate,
-    year,
-    weeks,
-    context.space,
-  ).closes;
+  const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
   const frost = dateOfFirstAutumnFrost(
     context.climate,
     calendarOf(context.space),
@@ -790,9 +786,8 @@ function successionFacts(
     due: addDays(sownOn, interval.max),
     frost,
     maturesInTime,
-    opens: firstOutdoorSowingWindow(crop, context.climate, year, weeks, context.space).opens,
-    lastSeasonClosed: lastOutdoorSowingWindow(crop, context.climate, year - 1, weeks, context.space)
-      .closes,
+    opens: firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).opens,
+    lastSeasonClosed: lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year - 1).closes,
     closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
   };

@@ -30,6 +30,8 @@ import {
   seasonYearIn,
   type SowWindow,
   plantingSeasonYearIn,
+  seasonQueryIn,
+  sowingQueryIn,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
@@ -124,7 +126,7 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
   const { crop } = item;
   const weeks = directSowingWeeks(crop);
   if (weeks === undefined) return null;
-  const next = nextSowWindow(crop, context.climate, passDay(context), weeks, context.space);
+  const next = nextSowWindow(sowingQueryIn(context, crop, weeks), passDay(context));
   if (next !== null) return outdoorStartOf(next, lastOutdoorChance(context, crop, weeks));
   const insisted = insistedSowWindow(context, item, weeks);
   return insisted === null ? null : outdoorStartOf(insisted, insisted.closes);
@@ -145,8 +147,7 @@ function lastOutdoorChance(
   crop: CropRecord,
   weeks: CuratedRange,
 ): Date {
-  return lastSowWindowOfTheYear(crop, context.climate, passDay(context), weeks, context.space)
-    .closes;
+  return lastSowWindowOfTheYear(sowingQueryIn(context, crop, weeks), passDay(context)).closes;
 }
 
 function indoorStart(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
@@ -154,7 +155,7 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
     insistedIndoorSowWindow(context, item) ??
-    indoorSowWindow(crop, context.climate, seasonYearIn(context, crop), context.space);
+    indoorSowWindow(seasonQueryIn(context, crop), seasonYearIn(context, crop));
   if (window === null) return null;
   return {
     family: 'sow.indoor',
@@ -238,7 +239,7 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
-  const window = nextSowWindow(crop, context.climate, passDay(context), outdoor, context.space);
+  const window = nextSowWindow(sowingQueryIn(context, crop, outdoor), passDay(context));
   if (window === null) return null;
   return {
     family: 'sow.direct',

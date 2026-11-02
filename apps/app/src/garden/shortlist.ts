@@ -378,7 +378,11 @@ function seasonIsOver(offered: readonly ShortlistRow[], facts: SpaceFacts): bool
   const thisYear = facts.today.getUTCFullYear();
   return (
     offered.length > 0 &&
-    offered.every((row) => seasonYearFor(row.crop, facts.climate, facts.today, facts) > thisYear)
+    offered.every(
+      (row) =>
+        seasonYearFor({ crop: row.crop, climate: facts.climate, place: facts }, facts.today) >
+        thisYear,
+    )
   );
 }
 

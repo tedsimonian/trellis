@@ -17,6 +17,8 @@ import {
   seasonYearIn,
   type IndoorSowWindow,
   type SowWindow,
+  seasonQueryIn,
+  sowingQueryIn,
 } from './dates.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { reachesTheGround } from './planting-out.js';
@@ -102,7 +104,7 @@ export function directSowWindowFor(
   weeks: CuratedRange,
 ): SowWindow | null {
   return (
-    nextSowWindow(item.crop, context.climate, passDay(context), weeks, context.space) ??
+    nextSowWindow(sowingQueryIn(context, item.crop, weeks), passDay(context)) ??
     insistedSowWindow(context, item, weeks)
   );
 }
@@ -112,10 +114,8 @@ export function indoorSowWindowFor(
   item: ResolvedPlanting,
 ): IndoorSowWindow | null {
   const stated = indoorSowWindow(
-    item.crop,
-    context.climate,
+    seasonQueryIn(context, item.crop),
     seasonYearIn(context, item.crop),
-    context.space,
   );
   if (stated === null) return null;
   return insistedIndoorSowWindow(context, item) ?? stated;
@@ -125,15 +125,13 @@ function directSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
   const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || directSowWindowFor(context, item, weeks) !== null) return null;
   const year = passDay(context).getUTCFullYear();
-  return lastOutdoorSowingWindow(item.crop, context.climate, year, weeks, context.space).closes;
+  return lastOutdoorSowingWindow(sowingQueryIn(context, item.crop, weeks), year).closes;
 }
 
 function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const thisYear = indoorSowWindow(
-    item.crop,
-    context.climate,
+    seasonQueryIn(context, item.crop),
     passDay(context).getUTCFullYear(),
-    context.space,
   );
   const window = insistedIndoorSowWindow(context, item) ?? thisYear;
   if (window === null) return null;
@@ -144,12 +142,12 @@ function directSowingClosedOn(context: GenerationContext, item: ResolvedPlanting
   const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return null;
   const year = passDay(context).getUTCFullYear();
-  return lastOutdoorSowingWindow(item.crop, context.climate, year, weeks, context.space).closes;
+  return lastOutdoorSowingWindow(sowingQueryIn(context, item.crop, weeks), year).closes;
 }
 
 function indoorSowingClosedOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const year = passDay(context).getUTCFullYear();
-  const thisYear = indoorSowWindow(item.crop, context.climate, year, context.space);
+  const thisYear = indoorSowWindow(seasonQueryIn(context, item.crop), year);
   return (insistedIndoorSowWindow(context, item) ?? thisYear)?.closes ?? null;
 }
 

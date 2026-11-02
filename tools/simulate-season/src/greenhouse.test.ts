@@ -70,7 +70,10 @@ function lettuceSownIn(space: GardenSpace): GardenSpace {
 
 function lettuceOpensIn(space: GardenSpace): Date {
   assert.ok(lettuce && lettuceWeeks);
-  const window = nextSowWindow(lettuce, climate, parseIsoDate(FIRST_DAY), lettuceWeeks, space);
+  const window = nextSowWindow(
+    { crop: lettuce, climate, place: space, weeks: lettuceWeeks },
+    parseIsoDate(FIRST_DAY),
+  );
   assert.ok(window);
   return window.opens;
 }

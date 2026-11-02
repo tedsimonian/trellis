@@ -68,8 +68,8 @@ function nextOpeningFor(
 ): Date | null {
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined)
-    return goesInOn(crop, climate, place, seasonYearFor(crop, climate, at, place));
-  return nextSowWindow(crop, climate, at, outdoor, place)?.opens ?? null;
+    return goesInOn(crop, climate, place, seasonYearFor({ crop, climate, place }, at));
+  return nextSowWindow({ crop, climate, place, weeks: outdoor }, at)?.opens ?? null;
 }
 
 export type ShortlistOpening = Date | 'any_time' | null;
@@ -119,7 +119,7 @@ export function seasonSpanFor(
   const goesIn = nextGoesInOn(crop, climate, at, place);
   if (goesIn === null) return null;
   const calendar = calendarOf(place);
-  const opens = averageLastFrost(climate, calendar, seasonYearFor(crop, climate, at, place));
+  const opens = averageLastFrost(climate, calendar, seasonYearFor({ crop, climate, place }, at));
   const season = growingSeasonDays(climate, calendar);
   const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);
   const start = clampToUnitInterval(differenceInDays(opens, goesIn) / season);

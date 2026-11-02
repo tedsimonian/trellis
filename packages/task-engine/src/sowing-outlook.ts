@@ -54,7 +54,7 @@ function directWays(
 ): readonly SowingWay[] {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return [];
-  return sowWindowsWhereItGrows(crop, climate, year, weeks, place).map((window) => ({
+  return sowWindowsWhereItGrows({ crop, climate, place, weeks }, year).map((window) => ({
     opens: window.opens,
     closes: window.closes,
     blocked:
@@ -70,7 +70,7 @@ function indoorWay(
   place: GrowingPlace,
 ): SowingWay | null {
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
-  const window = indoorSowWindow(crop, climate, year, place);
+  const window = indoorSowWindow({ crop, climate, place }, year);
   if (window === null) return null;
   return {
     opens: window.opens,
@@ -97,7 +97,7 @@ export function sowingWaysFor(
   place: GrowingPlace,
   containers: SowingContainers = [],
 ): readonly SowingWay[] {
-  const year = seasonYearFor(crop, climate, at, place);
+  const year = seasonYearFor({ crop, climate, place }, at);
   const indoor = indoorWay(crop, climate, year, place);
   const stated =
     indoor === null
