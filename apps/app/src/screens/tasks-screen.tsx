@@ -406,7 +406,8 @@ function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   readonly onOpenLayout: (event: LayoutChangeEvent) => void;
 } {
-  const clearance = useSnackbarClearance();
+  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
+  const clearance = useSnackbarClearance(edgeInWindow);
   const [bottom, setBottom] = useState(0);
   const [viewport, setViewport] = useState(0);
   const scrolled = useRef(0);
@@ -416,9 +417,15 @@ function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
     if (target !== null) scroll.current?.scrollTo({ y: target, animated: true });
   }, [bottom, viewport, clearance, scroll]);
 
-  const onViewport = useCallback((event: LayoutChangeEvent) => {
-    setViewport(event.nativeEvent.layout.height);
-  }, []);
+  const onViewport = useCallback(
+    (event: LayoutChangeEvent) => {
+      setViewport(event.nativeEvent.layout.height);
+      scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
+        setEdgeInWindow(y + height);
+      });
+    },
+    [scroll],
+  );
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrolled.current = event.nativeEvent.contentOffset.y;
   }, []);
