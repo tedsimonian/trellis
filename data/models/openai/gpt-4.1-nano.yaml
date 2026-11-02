@@ -1,5 +1,0 @@
-id: openai/gpt-4.1-nano
-key_owner: platform
-min_cacheable_prefix_tokens: null
-note: >-
-  0.10 and 0.40 per million, and no reasoning stage, so it answers a review batch in one pass. On the shortlist to see what the reasoning stage is actually worth here.

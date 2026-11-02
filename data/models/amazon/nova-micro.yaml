@@ -1,5 +1,0 @@
-id: amazon/nova-micro
-key_owner: platform
-min_cacheable_prefix_tokens: null
-note: >-
-  0.035 and 0.14 per million, and the only shortlisted model with no reasoning tag, so it is the control on whether a plain instruction-following model can judge a batch.

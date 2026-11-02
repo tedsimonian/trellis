@@ -1,5 +1,0 @@
-id: anthropic/claude-sonnet-5
-key_owner: platform
-min_cacheable_prefix_tokens: null
-note: >-
-  2.00 and 10.00 per million, which is cheaper than sonnet-4, 4.5 and 4.6 at 3.00 and 15.00, so the newest Sonnet is also the cheapest one. A million-token window.

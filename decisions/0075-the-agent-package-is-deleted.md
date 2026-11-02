@@ -1,0 +1,23 @@
+# 0075 — The agent package is deleted
+
+`packages/agent`, `tools/model-registry` and `data/models/` are gone, and so is the `models:pull`
+command. Nothing called them after `decisions/0052`, and a newcomer paid a read for each.
+
+## Why
+
+- No workspace depended on `@trellis/agent`. About 1,700 lines were built, linted and typechecked
+  for nothing.
+- Git keeps them. The last commit that holds them is tagged `agent-package-last`.
+
+## What it rules out
+
+- A model SDK imported anywhere in the repository. The lint ban stays and its one carve-out is gone.
+- Reading `AI_GATEWAY_API_KEY`. `.env.example` no longer lists it.
+
+## What stays
+
+The `agent_runs` table, which is no longer written. `establishedWeatherClauses`, `jobWeather` and
+`renderedSlots` in `packages/task-engine`.
+
+This replaces the "What stays" section of `decisions/0052`. To bring the review back, check out the
+tag, restore the three paths, and give it the urgency floor 0052 asks for.

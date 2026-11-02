@@ -7,7 +7,7 @@ what the environment may say, and how a command line starts and stops.
 
 `REPO_ROOT` comes from this module's own URL, three directories up from `packages/config/src/`.
 Joined onto it are `DATA_DIR` (`data`), `ENUM_SOURCE_DIR` (`data/enums`), `CROP_DIR`
-(`data/crops`), `CLIMATE_DIR` (`data/climate`), `MODEL_REGISTRY_DIR` (`data/models`),
+(`data/crops`), `CLIMATE_DIR` (`data/climate`),
 `WEATHER_FIXTURE_DIR` (`data/fixtures/weather`) and `MIGRATIONS_DIR` (`supabase/migrations`).
 
 `loadEnv()` reads `process.env`. Every variable below has a default or is optional, so a missing
