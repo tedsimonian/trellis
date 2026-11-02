@@ -24,8 +24,6 @@ const ENSEMBLE_IS_NOT_WIRED =
   'that reading on the ensemble bands, where one model in four falls short of elevated and ' +
   'no frost card is raised. See decisions/0006.';
 
-export const weatherSourceSchema = z.enum(['auto', 'live', 'archive', 'fixture']);
-
 const envSchema = z.object({
   TRELLIS_FORECAST_HOST: z.url().default(DEFAULT_FORECAST_HOST),
   TRELLIS_ARCHIVE_HOST: z.url().default(DEFAULT_ARCHIVE_HOST),
@@ -33,7 +31,6 @@ const envSchema = z.object({
   TRELLIS_FROST_PROVIDER: frostProviderSchema
     .default('multi_model')
     .refine((provider) => provider !== 'ensemble', ENSEMBLE_IS_NOT_WIRED),
-  TRELLIS_WEATHER_SOURCE: weatherSourceSchema.default('auto'),
   TRELLIS_REQUEST_TIMEOUT_MS: z.coerce
     .number()
     .int()
