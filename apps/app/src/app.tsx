@@ -38,6 +38,7 @@ import { ThemeProvider, useScheme, useThemed } from './ui/theme';
 import { useHeadPadding } from './ui/screen-edges';
 import { useSeasonStore, SeasonProvider } from './store/season';
 import { useSession } from './account/use-session';
+import { useSignedOutHere } from './account/use-signed-out-here';
 import { useAccount } from './account/account';
 
 function createStyles(scheme: ColorScheme) {
@@ -75,15 +76,36 @@ function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
 }
 
 function SignedOutSetup(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const signedOutHere = useSignedOutHere();
   const [returning] = useState(hasSignedInBefore);
   const [notice] = useState(takeLandingNote);
   const [units] = useState(deviceUnitPreferences);
   const [signingIn, setSigningIn] = useState(false);
+  const [startedNew, setStartedNew] = useState(false);
+  if (signedOutHere === null) return <View style={styles.page} />;
+  if (signedOutHere && !startedNew) {
+    return (
+      <SignInScreen
+        exit={{
+          kind: 'start-new',
+          onStart: () => {
+            setStartedNew(true);
+          },
+        }}
+        onSignIn={signInWithGoogle}
+        returning
+      />
+    );
+  }
   if (signingIn) {
     return (
       <SignInScreen
-        onBack={() => {
-          setSigningIn(false);
+        exit={{
+          kind: 'back',
+          onBack: () => {
+            setSigningIn(false);
+          },
         }}
         onSignIn={signInWithGoogle}
         returning={returning}

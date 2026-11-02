@@ -13,6 +13,7 @@ import { env } from '../device/env';
 import { ensureProfile } from './profile';
 import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
+import { markSignedOutHere, unmarkSignedOutHere } from './signed-out-here';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from '../backend/supabase';
 
@@ -67,6 +68,7 @@ function describeFailure(error: unknown): SignInOutcome {
 async function claimProfile(session: Session): Promise<SignInOutcome> {
   const outcome = await ensureProfile((args) => supabase.rpc('ensure_profile', args), session);
   if (outcome.kind === 'ready') {
+    await unmarkSignedOutHere();
     return { kind: 'signed-in' };
   }
 
@@ -115,6 +117,7 @@ export async function signOut(): Promise<SignOutOutcome> {
     () => GoogleSignin.signOut(),
     forgetGardener,
     openLandingNote(),
+    { mark: markSignedOutHere, unmark: unmarkSignedOutHere },
   );
 }
 
