@@ -20,7 +20,7 @@ import {
   SPAN_END_LEGEND,
   SPAN_START_LEGEND,
 } from './setup/onboarding-copy';
-import type { SeasonSpan } from './span';
+import type { SeasonSpan } from './timeline/season-span';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
 

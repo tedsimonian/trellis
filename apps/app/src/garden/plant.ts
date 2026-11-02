@@ -22,9 +22,9 @@ import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { plantActionsFor, type PlantAction } from './plant-actions';
-import { waitingToSow, type WaitingToSow } from './sowing-opens';
+import { waitingToSow, type WaitingToSow } from './timeline/sowing-opens';
 import type { DoneJob } from '../model/planting-jobs';
-import { plantTimeline, type Timeline } from './timeline';
+import { plantTimeline, type Timeline } from './timeline/plant-timeline';
 
 export interface PlantContainer {
   readonly containerId: string;

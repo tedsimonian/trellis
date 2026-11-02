@@ -1,10 +1,10 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 import { TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 
-import { couldNotBeWritten, drawn } from '../model/drawn';
-import { jobKey } from '../model/job-key';
-import type { Season } from '../model/season';
-import type { ComingUp } from './plant';
+import { couldNotBeWritten, drawn } from '../../model/drawn';
+import { jobKey } from '../../model/job-key';
+import type { Season } from '../../model/season';
+import type { ComingUp } from '../plant';
 
 function nextDayBy(
   season: Season,

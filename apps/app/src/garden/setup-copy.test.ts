@@ -5,7 +5,7 @@ import { calendarDay, type ClimateCell } from '@trellis/domain';
 
 import { gardenSoFar, verdictLine } from './setup/onboarding-copy';
 import { recordLines } from './give-back';
-import { monthMarks } from './span';
+import { monthMarks } from './timeline/season-span';
 
 const MINNEAPOLIS: ClimateCell = {
   cell_key: '44.98,-93.26',
