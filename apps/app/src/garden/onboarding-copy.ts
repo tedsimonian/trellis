@@ -29,28 +29,14 @@ export const WHY_PLACE = 'I use it to find your frost dates.';
 
 export const WRONG_PLACE = 'Wrong place? Change it';
 
-export const WHERE_DO_YOU_LIVE = 'Where do you live?';
-
-export const WHY_LOCATION = 'Your location tells me your frost dates and what grows well near you.';
-
 export const LOCATION_PROMISE =
   'I check it once, when you tap the button. I never track where you go.';
 
 export const USE_MY_LOCATION = 'Use my location';
 
-export const TYPE_A_POSTCODE = 'Type your town or ZIP code';
-
 export const FINDING_YOU = 'Finding you…';
 
-export const WHICH_TOWN = 'Which town are you in?';
-
-export const WHICH_TOWN_BODY = 'Your town or ZIP code is enough to find your frost dates.';
-
 export const TOWN_FIELD_LABEL = 'Town or ZIP code';
-
-export const FIND_THIS_PLACE = 'Search';
-
-export const LOOKING = 'Searching…';
 
 export const TRY_A_ZIP_CODE = 'Try a ZIP code.';
 

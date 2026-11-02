@@ -6,20 +6,13 @@ import {
   CLEAR_TOWN,
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
-  FIND_THIS_PLACE,
   FROST_SEASON_ONLY,
   LOCATION_PROMISE,
-  LOOKING,
   NORTHERN_HALF_ONLY,
   TOWN_FIELD_LABEL,
   TRY_A_ZIP_CODE,
-  TYPE_A_POSTCODE,
   TYPE_YOUR_TOWN_INSTEAD,
   USE_MY_LOCATION,
-  WHERE_DO_YOU_LIVE,
-  WHICH_TOWN,
-  WHICH_TOWN_BODY,
-  WHY_LOCATION,
   WHERE_IS_YOUR_GARDEN,
   WHY_PLACE,
   WRONG_PLACE,
@@ -27,15 +20,14 @@ import {
 } from '../../garden/onboarding-copy';
 import { recordLines } from '../../garden/give-back';
 import type { WorkingOn } from '../../garden/place-finder';
-import { placeKey, type PlaceQuestionHandle } from '../../garden/place-question';
+import { placeKey, type PlaceSearchHandle } from '../../garden/place-question';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
-import { ChoiceButton, PrimaryButton, QuietButton, WorkingMark } from '../../ui/controls';
-import { PinIcon, SunIcon } from '../../ui/icons';
+import { ChoiceButton, QuietButton, WorkingMark } from '../../ui/controls';
+import { PinIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
 import { Card, Question } from '../../garden/onboarding';
-import { StepFoot } from './step-foot';
 import { TextField } from '../../ui/text-field';
 import { FailureCard, type FailureHue } from '../../message/statements';
 
@@ -95,12 +87,12 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 const WORKING_MARK_INSET = tokens.space.sm;
 
-function workingKind(flow: PlaceQuestionHandle): WorkingOn['kind'] | null {
+function workingKind(flow: PlaceSearchHandle): WorkingOn['kind'] | null {
   const { phase } = flow.state;
   return phase.kind === 'working' ? phase.on.kind : null;
 }
 
-function workingPlaceKey(flow: PlaceQuestionHandle): string | null {
+function workingPlaceKey(flow: PlaceSearchHandle): string | null {
   const { phase } = flow.state;
   return phase.kind === 'working' && phase.on.kind === 'place' ? phase.on.key : null;
 }
@@ -110,7 +102,7 @@ interface FailureShape {
   readonly hue: FailureHue;
 }
 
-function failureShape(flow: PlaceQuestionHandle): FailureShape | null {
+function failureShape(flow: PlaceSearchHandle): FailureShape | null {
   const { phase, town } = flow.state;
   if (phase.kind !== 'failed') return null;
   switch (phase.cause) {
@@ -127,14 +119,14 @@ function failureShape(flow: PlaceQuestionHandle): FailureShape | null {
   }
 }
 
-function Aside({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element | null {
+function Aside({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element | null {
   const { phase } = flow.state;
   const shape = failureShape(flow);
   if (shape === null || phase.kind !== 'failed') return null;
   return <FailureCard heading={shape.heading} hue={shape.hue} sentence={phase.message} />;
 }
 
-function Unmatched({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element | null {
+function Unmatched({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   const { phase, unmatched } = flow.state;
   if (unmatched === null || phase.kind === 'failed') return null;
@@ -142,33 +134,6 @@ function Unmatched({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.
     <Text accessibilityLiveRegion="polite" style={styles.hint}>
       {`${noTownCalled(unmatched)}. ${TRY_A_ZIP_CODE}`}
     </Text>
-  );
-}
-
-export function LiveScreen({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <>
-      <SunIcon color={color('status.cold.base', scheme)} size={tokens.icon.size.xl} />
-      <Question above="glyph" body={WHY_LOCATION} title={WHERE_DO_YOU_LIVE} />
-      <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
-      <Aside flow={flow} />
-    </>
-  );
-}
-
-export function LiveFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
-  const working = workingKind(flow) === 'location';
-  return (
-    <StepFoot>
-      <PrimaryButton
-        label={working ? FINDING_YOU : USE_MY_LOCATION}
-        onPress={flow.useMyLocation}
-        working={working}
-      />
-      <QuietButton label={TYPE_A_POSTCODE} onPress={flow.typeATown} />
-    </StepFoot>
   );
 }
 
@@ -202,7 +167,7 @@ function TownRow({
   );
 }
 
-function TownResults({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
+function TownResults({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const takingKey = workingPlaceKey(flow);
   const busy = flow.state.phase.kind === 'working';
@@ -226,62 +191,11 @@ function TownResults({ flow }: { readonly flow: PlaceQuestionHandle }): React.JS
   );
 }
 
-export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const { town } = flow.state;
-  return (
-    <>
-      <Question body={WHICH_TOWN_BODY} title={WHICH_TOWN} />
-      <View style={styles.controls}>
-        <TextField
-          clearLabel={CLEAR_TOWN}
-          label={TOWN_FIELD_LABEL}
-          onChange={flow.setTown}
-          onSubmit={flow.findTown}
-          value={town}
-        />
-        <Unmatched flow={flow} />
-        <Aside flow={flow} />
-      </View>
-      <TownResults flow={flow} />
-    </>
-  );
-}
-
-export function TownFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
-  const { town } = flow.state;
-  const working = workingKind(flow) === 'search';
-  return (
-    <StepFoot>
-      <PrimaryButton
-        disabled={town.length === 0}
-        label={working ? LOOKING : FIND_THIS_PLACE}
-        onPress={flow.findTown}
-        working={working}
-      />
-    </StepFoot>
-  );
-}
-
-export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function PlaceSearch({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const today = deviceDateOf(useClock());
-  const { place } = flow.state.answers;
   const { town } = flow.state;
   const working = workingKind(flow) === 'location';
-  if (place !== null) {
-    return (
-      <>
-        <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
-        <Text style={styles.place}>{place.location.label}</Text>
-        <Card {...recordLines(place.climate, today)} rule="growth" />
-        <View style={styles.wrong}>
-          <QuietButton label={WRONG_PLACE} onPress={flow.changePlace} />
-        </View>
-      </>
-    );
-  }
   return (
     <>
       <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
@@ -310,4 +224,23 @@ export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
       </View>
     </>
   );
+}
+
+export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const today = deviceDateOf(useClock());
+  const { place } = flow.state.answers;
+  if (place !== null) {
+    return (
+      <>
+        <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+        <Text style={styles.place}>{place.location.label}</Text>
+        <Card {...recordLines(place.climate, today)} rule="growth" />
+        <View style={styles.wrong}>
+          <QuietButton label={WRONG_PLACE} onPress={flow.changePlace} />
+        </View>
+      </>
+    );
+  }
+  return <PlaceSearch flow={flow} />;
 }

@@ -5,7 +5,7 @@ import type { PlacePhase } from '../garden/use-onboarding';
 
 import type { AccountCity } from './city';
 
-export type ChangeCityStep = 'live' | 'town' | 'found' | 'move';
+export type ChangeCityStep = 'place' | 'move';
 
 export interface ChangeCityState {
   readonly step: ChangeCityStep;
@@ -17,7 +17,7 @@ export interface ChangeCityState {
 }
 
 export const NO_CHANGE: ChangeCityState = {
-  step: 'live',
+  step: 'place',
   phase: { kind: 'asking' },
   town: '',
   matches: [],
@@ -34,14 +34,11 @@ export type ChangeCityAction =
       readonly unmatched: string | null;
     }
   | { readonly type: 'found'; readonly city: AccountCity }
-  | { readonly type: 'askToMove' }
-  | { readonly type: 'typeATown' }
   | { readonly type: 'setTown'; readonly town: string }
   | { readonly type: 'back' };
 
 export function backFromStep(step: ChangeCityStep): ChangeCityStep | null {
-  if (step === 'live') return null;
-  return step === 'move' ? 'found' : 'live';
+  return step === 'move' ? 'place' : null;
 }
 
 export function reduceChangeCity(
@@ -59,7 +56,6 @@ export function reduceChangeCity(
         phase: { kind: 'asking' },
         matches: action.matches,
         unmatched: action.unmatched,
-        step: 'town',
       };
     case 'found':
       return {
@@ -67,12 +63,8 @@ export function reduceChangeCity(
         phase: { kind: 'asking' },
         matches: [],
         found: action.city,
-        step: 'found',
+        step: 'move',
       };
-    case 'askToMove':
-      return { ...state, phase: { kind: 'asking' }, step: 'move' };
-    case 'typeATown':
-      return { ...state, phase: { kind: 'asking' }, step: 'town' };
     case 'setTown':
       return { ...state, town: action.town, unmatched: null };
     case 'back':
@@ -87,6 +79,6 @@ function backOneStep(state: ChangeCityState): ChangeCityState {
     ...state,
     phase: { kind: 'asking' },
     step: behind,
-    found: behind === 'found' ? state.found : null,
+    found: null,
   };
 }

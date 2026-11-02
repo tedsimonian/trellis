@@ -183,6 +183,7 @@ import { useClock } from './device/use-clock';
 import { useSeason, useSeasonStore } from './store/season';
 import { useSnackbar } from './ui/snackbar';
 import { gardenCity } from './you/city';
+import { movedTo } from './you/copy';
 import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
@@ -1738,10 +1739,17 @@ function ChangeCityRoute({
 }: NativeStackScreenProps<YouStackParamList, 'City'>): React.JSX.Element {
   const season = useSeason();
   const { moveBeds } = useSeasonStore();
-  const flow = useChangeCity(moveBeds, () => {
-    navigation.popTo('You');
-  });
-  return <ChangeCityScreen beds={season.spaces.length} flow={flow} standing={gardenCity(season)} />;
+  const say = useSnackbar();
+  const flow = useChangeCity(
+    (moved) => {
+      moveBeds(moved);
+      say(movedTo(moved.location.label));
+    },
+    () => {
+      navigation.popTo('You');
+    },
+  );
+  return <ChangeCityScreen flow={flow} standing={gardenCity(season)} />;
 }
 
 function TimeInvestmentRoute({

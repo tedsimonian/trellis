@@ -123,31 +123,14 @@ export function couldNotSaveTimeInvestment(stored: TimeInvestment): string {
   return `Couldn't save. Your time is still ${investmentPhrase(stored)}.`;
 }
 
-export function spacesStayAndNewSpacesJoin(spaces: number, kept: string): string {
-  const staying =
-    spaces === 1
-      ? `Your space stays in ${kept}.`
-      : `Your ${String(spaces)} spaces stay in ${kept}.`;
-  return `${staying} New spaces join your garden in ${kept}.`;
+export function moveGardenQuestion(city: string): string {
+  return `Move your garden to ${city}?`;
 }
 
-export function moveSpacesQuestion(spaces: number, city: string): string {
-  const yours = spaces === 1 ? 'your space' : `your ${String(spaces)} spaces`;
-  return `Move ${yours} to ${city}?`;
-}
+export const MOVE_BODY =
+  "I'll plan your spaces again for the new place. Your plants and answers stay.";
 
-export function moveSpacesBody(spaces: number): string {
-  const them = spaces === 1 ? 'it' : 'them';
-  return `I'll plan ${them} again for the new place. Your plants and answers stay.`;
-}
-
-export function moveThem(spaces: number, city: string): string {
-  return `Yes, move ${spaces === 1 ? 'it' : 'them'} to ${city}`;
-}
-
-export function keepThem(spaces: number, city: string): string {
-  return `No, keep ${spaces === 1 ? 'it' : 'them'} in ${city}`;
-}
+export const MOVE = 'Move';
 
 export const MOVING_YOUR_SPACES = 'Moving your spaces';
 
@@ -157,12 +140,16 @@ export function couldNotGetWeather(city: string): string {
   return `Couldn't get the weather for ${city}, so nothing moved. Check your connection and try again.`;
 }
 
-export function takeCity(city: string): string {
-  return `Move to ${city}`;
+export function keepPlace(label: string): string {
+  return `Keep ${label.split(',')[0]}`;
 }
 
-export function keepCity(city: string): string {
-  return `Keep ${city}`;
+export function nowIn(label: string): string {
+  return `Now: ${label}`;
+}
+
+export function movedTo(label: string): string {
+  return `Moved to ${label}. Your tasks are updated.`;
 }
 
 export const A_LONGER_SEASON = 'That place has a longer growing season than your current one.';
