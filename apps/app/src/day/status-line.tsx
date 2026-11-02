@@ -5,11 +5,16 @@ import { STATUS_INK_ROLE, type StatusMark, type StatusRole } from './card';
 import { textStyle, useScheme } from '../ui/theme';
 import {
   AlertIcon,
+  BagIcon,
+  BasketIcon,
   ClockIcon,
+  DropIcon,
+  EyeIcon,
   FrostIcon,
   HeatIcon,
   LeafIcon,
   QuestionIcon,
+  SeedIcon,
   type IconProps,
 } from '../ui/icons';
 
@@ -21,6 +26,11 @@ const STATUS_GLYPH: Readonly<Record<StatusMark, (props: IconProps) => React.JSX.
   heat: HeatIcon,
   clock: ClockIcon,
   leaf: LeafIcon,
+  seed: SeedIcon,
+  bag: BagIcon,
+  drop: DropIcon,
+  basket: BasketIcon,
+  eye: EyeIcon,
   question: QuestionIcon,
 };
 

@@ -1,5 +1,6 @@
 import type { ColorRole } from '@trellis/design-tokens';
-import { taskWindowState, type Task } from '@trellis/domain';
+import { taskWindowState, type Task, type TaskFamily } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 
 import { questionAbout } from './confirmation';
 import { DID_YOU_DO_THIS } from './copy';
@@ -53,7 +54,21 @@ export function statusRole(task: Task, at: Date): StatusRole {
   return STATUS_HUE[cardStatus(task, at)];
 }
 
-export type StatusMark = 'alert' | 'frost' | 'heat' | 'clock' | 'leaf' | 'question';
+type JobMark = 'leaf' | 'seed' | 'bag' | 'drop' | 'basket' | 'eye';
+
+export type StatusMark = 'alert' | 'frost' | 'heat' | 'clock' | 'question' | JobMark;
+
+const JOB_MARK: Readonly<Partial<Record<TaskFamily, JobMark>>> = {
+  'sow.direct': 'seed',
+  'sow.indoor': 'seed',
+  'sow.succession': 'seed',
+  acquire: 'bag',
+  'water.outdoor': 'drop',
+  'water.indoor': 'drop',
+  'water.greenhouse': 'drop',
+  harvest: 'basket',
+  'greenhouse.read': 'eye',
+};
 
 const STATUS_MARK: Readonly<Record<CardStatus, StatusMark>> = {
   late: 'alert',
@@ -72,7 +87,8 @@ export interface StatusKicker {
 
 export function statusKicker(task: Task, at: Date): StatusKicker {
   const status = cardStatus(task, at);
-  const mark = STATUS_MARK[status];
+  const mark =
+    status === 'routine' ? (JOB_MARK[familyOf(task.template_id)] ?? 'leaf') : STATUS_MARK[status];
   const role = STATUS_HUE[status];
   if (status === 'unconfirmed') return { phrase: DID_YOU_DO_THIS, mark, role };
   if (status === 'late') return { phrase: overdueSentence(task, at), mark, role };
