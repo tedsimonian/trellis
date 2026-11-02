@@ -377,17 +377,17 @@ function DayEnd({
   const styles = useThemed(THEMES);
   return (
     <>
-      {stage.moreCount === 0 ? null : <ChoiceButton label={MORE_FOR_TODAY} onPress={onMore} />}
       {stage.first !== null ? null : (
         <View style={styles.finished}>
           <Statement
             detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
             next={screen.next}
-            sentence={finishedSentence(stage.rows.length, stage.allDone, stage.moreCount)}
+            sentence={finishedSentence(stage.moreCount)}
             today={today}
           />
         </View>
       )}
+      {stage.moreCount === 0 ? null : <ChoiceButton label={MORE_FOR_TODAY} onPress={onMore} />}
     </>
   );
 }
