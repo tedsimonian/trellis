@@ -1,24 +1,15 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CalendarDay } from '@trellis/domain';
 
 import { AWAY_KEY } from '../device/device-keys';
+import { readStoredJson, writeStoredJson } from '../device/stored-json';
 import { awayRecordFrom, openingRecord, type AwayRecord } from './away';
 
 export async function readAwayRecord(): Promise<AwayRecord | null> {
-  try {
-    const raw = await AsyncStorage.getItem(AWAY_KEY);
-    return raw === null ? null : awayRecordFrom(JSON.parse(raw));
-  } catch {
-    return null;
-  }
+  return readStoredJson(AWAY_KEY, awayRecordFrom, null);
 }
 
 export async function writeAwayRecord(record: AwayRecord): Promise<void> {
-  try {
-    await AsyncStorage.setItem(AWAY_KEY, JSON.stringify(record));
-  } catch {
-    // Ignored.
-  }
+  await writeStoredJson(AWAY_KEY, record);
 }
 
 export async function readAwaySince(today: CalendarDay): Promise<CalendarDay | null> {
