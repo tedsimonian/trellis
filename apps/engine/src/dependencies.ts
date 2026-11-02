@@ -1,13 +1,17 @@
 import { loadEnv, type TrellisEnv } from '@trellis/config';
 
 import { loadEngineEnv, type EngineEnv } from './env.js';
+import { inngest } from './inngest.js';
+import { announcingTickets } from './notify/announce-tickets.js';
 import { createPushSender, type PushSender } from './notify/push.js';
+import { createReceiptReader, type ReceiptReader } from './notify/receipts.js';
 import { createEngineClient, type EngineClient } from './supabase.js';
 
 export interface EngineDependencies {
   readonly env: EngineEnv;
   readonly client: EngineClient;
   readonly push: PushSender;
+  readonly receipts: ReceiptReader;
   readonly settings: TrellisEnv;
 }
 
@@ -15,7 +19,10 @@ export function engineDependencies(env: EngineEnv = loadEngineEnv()): EngineDepe
   return {
     env,
     client: createEngineClient(env),
-    push: createPushSender(env.EXPO_ACCESS_TOKEN),
+    push: announcingTickets(createPushSender(env.EXPO_ACCESS_TOKEN), async (tickets) => {
+      await inngest.send({ name: 'trellis/push.sent', data: { tickets } });
+    }),
+    receipts: createReceiptReader(env.EXPO_ACCESS_TOKEN),
     settings: loadEnv(),
   };
 }
