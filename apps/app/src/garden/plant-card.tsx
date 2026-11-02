@@ -24,6 +24,9 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     card: cardSurface(scheme),
     cardPressed: pressedCardSurface(scheme),
+    cardEnded: {
+      opacity: tokens.opacity.planned,
+    },
     badge: {
       alignItems: 'center',
       backgroundColor: color('bg.sunken', scheme),
@@ -94,6 +97,7 @@ export function PlantCard({
   where,
   need,
   ready,
+  ended,
   hint,
   onPress,
 }: {
@@ -104,6 +108,7 @@ export function PlantCard({
   readonly where: string | null;
   readonly need: Need | null;
   readonly ready: string | null;
+  readonly ended: boolean;
   readonly hint: string;
   readonly onPress: (() => void) | null;
 }): React.JSX.Element {
@@ -138,14 +143,16 @@ export function PlantCard({
     </>
   );
 
-  if (onPress === null) return <View style={styles.card}>{body(false)}</View>;
+  if (onPress === null) {
+    return <View style={[styles.card, ended && styles.cardEnded]}>{body(false)}</View>;
+  }
 
   return (
     <Pressable
       accessibilityHint={hint}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, ended && styles.cardEnded, pressed && styles.cardPressed]}
     >
       {({ pressed }: { readonly pressed: boolean }) => body(pressed)}
     </Pressable>
