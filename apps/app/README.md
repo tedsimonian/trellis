@@ -7,7 +7,7 @@ the day the task engine decided. It declares Android and iOS, and only Android i
 
 `apps/app/index.ts` registers the root component and `apps/app/src/app.tsx` is the tree behind it.
 `apps/app/src/navigation.tsx` holds the four tabs a signed-in gardener moves between: Tasks, Garden,
-Diary and You, each one a stack of screens from `apps/app/src/screens/`. The Tasks and Garden stacks, the tab bar
+Diary and You, each one a stack of screens from `apps/app/src/screens/`. The Tasks, Garden and You stacks, the tab bar
 and the param lists live in `apps/app/src/screens/routes/`. The native side is
 `apps/app/app.config.ts` alone: `android` and `ios` are generated from it rather than kept in git.
 
