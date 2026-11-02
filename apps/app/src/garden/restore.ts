@@ -2,12 +2,12 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   climateCellFrom,
   gardenSpaceFrom,
-  heldCellSchema,
-  heldGreenhouseSchema,
-  heldProfileSchema,
-  heldSpaceSchema,
-  type HeldGreenhouse,
-  type HeldSpace,
+  storedCellRowSchema,
+  storedGreenhouseRowSchema,
+  storedProfileRowSchema,
+  storedSpaceRowSchema,
+  type StoredGreenhouseRow,
+  type StoredSpaceRow,
   type MintedGarden,
 } from '@trellis/db/garden';
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
@@ -61,10 +61,10 @@ export interface GardenRestoreRequest {
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 
-const heldSpacesSchema = z.array(heldSpaceSchema);
-const heldGreenhousesSchema = z.array(heldGreenhouseSchema);
-const heldCellsSchema = z.array(heldCellSchema);
-const heldProfilesSchema = z.array(heldProfileSchema);
+const heldSpacesSchema = z.array(storedSpaceRowSchema);
+const heldGreenhousesSchema = z.array(storedGreenhouseRowSchema);
+const heldCellsSchema = z.array(storedCellRowSchema);
+const heldProfilesSchema = z.array(storedProfileRowSchema);
 
 const NO_CELL = 'the place this garden sits in names no climate cell';
 
@@ -119,7 +119,7 @@ async function asked(call: () => PromiseLike<ReadAnswer>): Promise<ReadAnswer> {
 }
 
 function grownCrops(
-  spaces: readonly HeldSpace[],
+  spaces: readonly StoredSpaceRow[],
   catalogue: Readonly<Record<string, CropRecord>>,
 ): ReadonlyMap<string, CropRecord> {
   const grown = new Map<string, CropRecord>();
@@ -134,7 +134,7 @@ function grownCrops(
 
 const PULLED_OUT = 'removed';
 
-function withoutWhatIsGone(space: HeldSpace): HeldSpace {
+function withoutWhatIsGone(space: StoredSpaceRow): StoredSpaceRow {
   const containers = space.containers.filter((row) => row.archived_at === null);
   const live = new Set(containers.map((row) => row.id));
   return {
@@ -146,17 +146,20 @@ function withoutWhatIsGone(space: HeldSpace): HeldSpace {
   };
 }
 
-function withKnownCrops(space: HeldSpace, grown: ReadonlyMap<string, CropRecord>): HeldSpace {
+function withKnownCrops(
+  space: StoredSpaceRow,
+  grown: ReadonlyMap<string, CropRecord>,
+): StoredSpaceRow {
   return { ...space, plantings: space.plantings.filter((row) => grown.has(row.crops.slug)) };
 }
 
-function byCreation(left: HeldSpace, right: HeldSpace): number {
+function byCreation(left: StoredSpaceRow, right: StoredSpaceRow): number {
   return left.created_at < right.created_at ? -1 : Number(left.created_at > right.created_at);
 }
 
 function spacesFrom(
-  held: readonly HeldSpace[],
-  greenhouses: readonly HeldGreenhouse[],
+  held: readonly StoredSpaceRow[],
+  greenhouses: readonly StoredGreenhouseRow[],
   grown: ReadonlyMap<string, CropRecord>,
 ): readonly GardenSpace[] {
   const glass = new Map(greenhouses.map((row) => [row.garden_space_id, row]));
@@ -165,7 +168,7 @@ function spacesFrom(
     .map((space) => gardenSpaceFrom(withKnownCrops(space, grown), glass.get(space.id) ?? null));
 }
 
-function identitiesFor(spaces: readonly HeldSpace[]): readonly RestoredIdentity[] {
+function identitiesFor(spaces: readonly StoredSpaceRow[]): readonly RestoredIdentity[] {
   return spaces.map((space) => ({
     spaceId: space.id,
     minted: {
@@ -194,8 +197,8 @@ function onlyCell(rows: unknown): ClimateCell {
 }
 
 interface HeldGarden {
-  readonly spaces: readonly HeldSpace[];
-  readonly greenhouses: readonly HeldGreenhouse[];
+  readonly spaces: readonly StoredSpaceRow[];
+  readonly greenhouses: readonly StoredGreenhouseRow[];
   readonly place: PlaceRequest;
   readonly investment: TimeInvestment;
   readonly cell: ClimateCell;
@@ -203,7 +206,7 @@ interface HeldGarden {
 
 async function heldGardenFrom(
   steps: GardenReadSteps,
-  held: readonly HeldSpace[],
+  held: readonly StoredSpaceRow[],
 ): Promise<HeldGarden> {
   const [first] = held;
   const cellKey = first === undefined ? null : first.locations.climate_cell_key;

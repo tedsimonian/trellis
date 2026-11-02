@@ -1,4 +1,4 @@
-import { heldSpaceIdentitySchema, type MintedGarden } from '@trellis/db/garden';
+import { storedSpaceIdentityRowSchema, type MintedGarden } from '@trellis/db/garden';
 import type { Container, GardenSpace } from '@trellis/domain';
 
 export type SpaceToRecognise = Pick<
@@ -24,7 +24,7 @@ const heldPlantingSchema = z.object({
 
 export type HeldPlanting = z.infer<typeof heldPlantingSchema>;
 
-const heldSpaceSchema = heldSpaceIdentitySchema.extend({
+const heldSpaceSchema = storedSpaceIdentityRowSchema.extend({
   device_id: z.string().nullable(),
   // PostgREST hands a to-one embed over as an object rather than as an array.
   // https://docs.postgrest.org/en/v12/references/api/resource_embedding.html
