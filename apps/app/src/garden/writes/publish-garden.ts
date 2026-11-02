@@ -8,8 +8,8 @@ import {
 } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { mintedFrom } from '../model/identities';
-import { logFailure } from '../crash/log';
+import { mintedFrom } from '../../model/identities';
+import { logFailure } from '../../crash/log';
 
 export type GardenWriteOutcome =
   | {

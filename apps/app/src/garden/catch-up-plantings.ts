@@ -11,7 +11,7 @@ import {
 } from '../model/identities';
 import type { HeldSpace } from './link-space';
 import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
-import { documentFor, type AddPlantingCall } from './publish-planting';
+import { documentFor, type AddPlantingCall } from './writes/publish-planting';
 
 export interface PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;

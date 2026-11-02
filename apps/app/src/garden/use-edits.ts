@@ -47,10 +47,10 @@ import {
   postSpaceName,
   postSpacePlace,
   postStillPicking,
-} from './post-edit';
+} from './writes/post-edit';
 import { readMeasuredCell } from './measured-cell-store';
-import { readOwnSpaces } from './post-planting';
-import { publishEdits } from './publish-edit';
+import { readOwnSpaces } from './writes/post-planting';
+import { publishEdits } from './writes/publish-edit';
 import { reversalStands, type Reversal } from '../model/reversals';
 
 const STEPS = {

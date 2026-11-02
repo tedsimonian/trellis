@@ -49,8 +49,8 @@ import {
 } from './add-planting';
 import { containerStoodIn } from './naming';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
-import { postPlanting, readOwnSpaces } from './post-planting';
-import { publishPlantings } from './publish-planting';
+import { postPlanting, readOwnSpaces } from './writes/post-planting';
+import { publishPlantings } from './writes/publish-planting';
 
 function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
   readonly room: ReadonlyMap<string, string>;

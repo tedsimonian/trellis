@@ -16,9 +16,9 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import { supabase } from '../backend/supabase';
+import { supabase } from '../../backend/supabase';
 
-import type { ContainerSize } from '../model/season';
+import type { ContainerSize } from '../../model/season';
 import type {
   AdvancePlantingStageCall,
   AutumnNights,
