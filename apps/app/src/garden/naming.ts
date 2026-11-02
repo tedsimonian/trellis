@@ -46,13 +46,6 @@ export function spaceNameRow(space: GardenSpace): NameRow {
   };
 }
 
-const CONTAINERS_WORTH_NAMING = 1;
-
-export function containerNameUnder(space: GardenSpace, containerId: string): string | null {
-  if (space.containers.length <= CONTAINERS_WORTH_NAMING) return null;
-  return space.containers.find((container) => container.id === containerId)?.label ?? null;
-}
-
 export function containerStoodIn(space: GardenSpace, containerId: string): string | null {
   return space.containers.find((container) => container.id === containerId)?.label ?? null;
 }
