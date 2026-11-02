@@ -123,7 +123,7 @@ export const BACK_FROM_PLANT = 'Back';
 
 export const BACK_FROM_SETUP = 'Back';
 
-export const NEEDS_YOU_TODAY = 'Needs you today';
+export const NEEDS_YOU_THIS_WEEK = 'Needs you this week';
 export const GROWING_QUIETLY = 'No tasks today';
 
 export const NOTHING_DATED = 'No tasks planned';
@@ -132,13 +132,7 @@ export function gardenMeta(spaces: number, plants: number): string {
   return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantCountLabel(plants)}`;
 }
 
-export function cropsNotNamed(crops: number): string {
-  return `${String(crops)} more`;
-}
-
 export const CAPTION_JOINER = ' · ';
-
-export const TALLY_JOINER = ', ';
 
 export function spaceMeta(exposure: string, sunHours: number | undefined): string {
   const sun =
@@ -307,8 +301,10 @@ export function noCountForTheDepthLine(cropName: string): string {
 export function indexSummary(asking: number, quiet: number): string | null {
   if (asking === 0) return null;
   const spaces = asking === 1 ? 'space needs' : 'spaces need';
+  const needing = `${String(asking)} ${spaces} you this week.`;
+  if (quiet === 0) return needing;
   const rest = quiet === 1 ? 'other one is fine' : `other ${String(quiet)} are fine`;
-  return `${String(asking)} ${spaces} you this week. The ${rest}.`;
+  return `${needing} The ${rest}.`;
 }
 
 export const FIND_A_SPACE = 'Find a space';
@@ -321,6 +317,30 @@ export function foundSummary(shown: number, all: number): string {
 }
 
 export const LATE = 'Late';
+
+export const CHIP_VERB_BY_FAMILY: Readonly<Partial<Record<TaskFamily, string>>> = {
+  'sow.indoor': 'Sow',
+  'sow.direct': 'Sow',
+  'sow.succession': 'Sow',
+  transplant: 'Transplant',
+  harden_off: 'Harden off',
+  'water.outdoor': 'Water',
+  'water.indoor': 'Water',
+  'water.greenhouse': 'Water',
+  thin: 'Thin',
+  harvest: 'Pick',
+  acquire: 'Get',
+};
+
+export function groupCaption(size: string, plants: string): string {
+  return [size, plants].join(CAPTION_JOINER);
+}
+
+export const EXPOSURE_WORDS = {
+  outdoor: 'Outdoors',
+  greenhouse: 'Greenhouse',
+  indoor: 'Indoors',
+} as const;
 
 export function nextOn(day: string): string {
   return `Next ${day}`;

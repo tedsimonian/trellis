@@ -6,7 +6,7 @@ import {
   GROWING_QUIETLY,
   ADD_A_SPACE,
   AT_THE_INDEX,
-  NEEDS_YOU_TODAY,
+  NEEDS_YOU_THIS_WEEK,
   NOTHING_DATED,
   RESTING,
   gardenMeta,
@@ -14,9 +14,9 @@ import {
 import type { IndexSearch } from './find';
 import type { GardenIndex, SpaceRow } from './rows';
 import { textStyle, useThemed } from '../ui/theme';
-import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
+import { AppBar, BarActions, GlyphControl, UpLabel } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { GridIcon, PlusIcon } from '../ui/icons';
+import { PlusIcon } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { TextField } from '../ui/text-field';
@@ -160,13 +160,18 @@ export function SpaceIndex({
           trailing={
             <BarActions>
               <GlyphControl glyph={PlusIcon} label={ADD_A_SPACE} onPress={onAdd} />
-              <UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />
+              <UpLabel label={AT_THE_INDEX} />
             </BarActions>
           }
         />
         <ScrollView contentContainerStyle={styles.pageContent}>
           <FindField onFind={onFind} search={search} />
-          <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
+          <GroupView
+            heading={NEEDS_YOU_THIS_WEEK}
+            onOpen={onOpen}
+            quiet={false}
+            rows={index.asking}
+          />
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
           <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
           <NothingFound search={search} />

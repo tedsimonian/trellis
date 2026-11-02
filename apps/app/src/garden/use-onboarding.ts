@@ -73,7 +73,7 @@ import {
 } from './publish';
 import { placeFinder, type PlaceFailureCause, type WorkingOn } from './place-finder';
 import { forecastFor, plannedSeason } from '../season/season-for';
-import { isComplete, spaceFrom, type CompletedAnswers } from './space';
+import { isComplete, spaceFrom, spaceLabelForPlans, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
 import { stepOf, totalSteps } from '../model/steps';
 
@@ -305,6 +305,7 @@ export interface OnboardingHandle {
   readonly state: OnboardingState;
   readonly catalogue: readonly CropRecord[];
   readonly plans: readonly ContainerPlan[];
+  readonly defaultName: string;
   readonly editContainer: (key: string, edit: ContainerEdit) => void;
   readonly backToThePlants: () => void;
   readonly back: () => void;
@@ -431,6 +432,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   };
 
   const plans = plansFor(state.answers, units, room.containers);
+  const takenNames = store?.season?.spaces.map((space) => space.name) ?? [];
 
   const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
     try {
@@ -439,6 +441,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
         answers,
         plans,
         units,
+        takenNames,
         plannedOn: formatIsoDate(at),
         catalogue: CROP_CATALOGUE,
       });
@@ -546,6 +549,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     state,
     catalogue: CATALOGUE,
     plans,
+    defaultName: spaceLabelForPlans(plans, state.answers.exposure, takenNames),
     editContainer: (key, edit) => {
       dispatch({ type: 'container', key, edit });
     },

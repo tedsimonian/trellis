@@ -422,36 +422,6 @@ export function BackIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
-const GRID_CELL_SIZE = 7.4;
-const GRID_CELL_RADIUS = 1.8;
-const GRID_NEAR_EDGE = 3.2;
-const GRID_FAR_EDGE = 13.4;
-const GRID_CELLS: readonly { readonly x: number; readonly y: number }[] = [
-  { x: GRID_NEAR_EDGE, y: GRID_NEAR_EDGE },
-  { x: GRID_FAR_EDGE, y: GRID_NEAR_EDGE },
-  { x: GRID_NEAR_EDGE, y: GRID_FAR_EDGE },
-  { x: GRID_FAR_EDGE, y: GRID_FAR_EDGE },
-];
-
-export function GridIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      {GRID_CELLS.map((cell) => (
-        <Rect
-          fill="none"
-          height={GRID_CELL_SIZE}
-          key={`${String(cell.x)}:${String(cell.y)}`}
-          rx={GRID_CELL_RADIUS}
-          stroke={color}
-          strokeWidth={tokens.icon.stroke}
-          transform={`translate(${String(cell.x)} ${String(cell.y)})`}
-          width={GRID_CELL_SIZE}
-        />
-      ))}
-    </Svg>
-  );
-}
-
 const GEAR_CENTRE = 12;
 
 const GEAR_HUB_RADIUS = 3.2;

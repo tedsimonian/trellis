@@ -44,8 +44,12 @@ function weatherKicker(deadline: DeadlineDays, weather: string): string {
   return `${weather}. Do by ${dayOrDate(deadline)}`;
 }
 
-export function byDeadline(deadline: DeadlineDays): string {
+function byDeadline(deadline: DeadlineDays): string {
   return `By ${dayOrDate(deadline)}`;
+}
+
+export function deadlineChip(deadline: DeadlineDays, verb: string | undefined): string {
+  return verb === undefined ? byDeadline(deadline) : `${verb} by ${dayOrDate(deadline)}`;
 }
 
 function unweatheredKicker(deadline: DeadlineDays): string {
