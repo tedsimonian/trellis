@@ -321,12 +321,15 @@ export function defaultContainerName(
   return `${base} ${String(ordinal)}`;
 }
 
-function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
-  const bases = plans.map((plan) =>
-    sentenceCase(
-      plan.count > 1 ? objectNoun(plan.kind, plan.type, plan.count) : containerBaseName(plan),
-    ),
-  );
+function rowBaseName(plan: ContainerPlan): string {
+  return plan.count > 1 ? objectNoun(plan.kind, plan.type, plan.count) : containerBaseName(plan);
+}
+
+function defaultNamesFor(
+  plans: readonly ContainerPlan[],
+  baseOf: (plan: ContainerPlan) => string = containerBaseName,
+): readonly string[] {
+  const bases = plans.map((plan) => sentenceCase(baseOf(plan)));
   return bases.map((base, at) => {
     if (bases.filter((other) => other === base).length === 1) return base;
     return `${base} ${String(bases.slice(0, at + 1).filter((other) => other === base).length)}`;
@@ -337,7 +340,7 @@ export function derivedContainerLabel(
   plan: ContainerPlan,
   plans: readonly ContainerPlan[],
 ): string {
-  return defaultNamesFor(plans)[plans.indexOf(plan)] ?? sentenceCase(containerBaseName(plan));
+  return defaultNamesFor(plans, rowBaseName)[plans.indexOf(plan)] ?? sentenceCase(rowBaseName(plan));
 }
 
 function containerName(plan: ContainerPlan, derived: string): string {
