@@ -2,7 +2,7 @@ import { color, tokens } from '@trellis/design-tokens';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { useScheme } from '../ui/theme';
+import { useScheme } from '../../ui/theme';
 import type { StageShape } from './stage-shape';
 
 const VIEW_BOX = '0 0 24 24';

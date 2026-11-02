@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace } from '@trellis/domain';
 
-import { drawnStateOf, isInTheGround } from './stage';
+import { drawnStateOf, isInTheGround } from './stage/growth-stage';
 
 export interface PlantTally {
   readonly planted: number;

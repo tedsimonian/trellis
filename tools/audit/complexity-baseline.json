@@ -255,15 +255,15 @@
     "cyclomatic": 5,
     "cognitive": 5
   },
-  "apps/app/src/garden/stage-bar.test.ts::<arrow>": {
+  "apps/app/src/garden/stage/stage-bar.test.ts::<arrow>": {
     "cyclomatic": 6,
     "cognitive": 3
   },
-  "apps/app/src/garden/stage-bar.ts::stageBarFor": {
+  "apps/app/src/garden/stage/stage-bar.ts::stageBarFor": {
     "cyclomatic": 6,
     "cognitive": 5
   },
-  "apps/app/src/garden/stage.ts::drawnStateOf": {
+  "apps/app/src/garden/stage/growth-stage.ts::drawnStateOf": {
     "cyclomatic": 8,
     "cognitive": 1
   },

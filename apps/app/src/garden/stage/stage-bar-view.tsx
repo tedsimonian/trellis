@@ -1,9 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { stageBarLabel } from './copy';
+import { stageBarLabel } from '../copy';
 import type { StageBar } from './stage-bar';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, useThemed } from '../../ui/theme';
 import { StageDrawing } from './stage-drawing';
 
 const SEGMENT_HEIGHT = 6;

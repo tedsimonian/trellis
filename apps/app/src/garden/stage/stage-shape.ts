@@ -1,6 +1,6 @@
 import type { Planting, StageKey } from '@trellis/domain';
 
-import { drawnStateOf, PLANNED } from './stage';
+import { drawnStateOf, PLANNED } from './growth-stage';
 
 export type StageShape = 'seed' | 'sprout' | 'leafy' | 'fruit' | 'picked';
 
