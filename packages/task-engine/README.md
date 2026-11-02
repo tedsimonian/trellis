@@ -45,3 +45,5 @@ budgeted.
 Check a change by running `pnpm simulate:season --space <garden> --recording <recorded season>`
 and reading the season it produces. `data/fixtures/` is fixed input, not sample data: the
 simulator and the seeded season both read it, so editing a fixture changes what they mean.
+
+Its scenario tests are in `tools/simulate-season/src/*.test.ts`.
