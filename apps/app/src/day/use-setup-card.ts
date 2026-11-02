@@ -21,11 +21,14 @@ export function useSetupCard(today: CalendarDay, unanswered: readonly string[]):
   const unansweredKey = [...unanswered].sort().join('\n');
 
   useEffect(() => {
-    if (unansweredKey === '') return;
-    const ids = unansweredKey.split('\n');
     let live = true;
     void readSetupCard().then((stored) => {
       if (!live) return;
+      if (unansweredKey === '') {
+        setRecord(stored);
+        return;
+      }
+      const ids = unansweredKey.split('\n');
       const opened = openingSetupCard(stored, ids, today);
       if (opened !== stored) void writeSetupCard(opened);
       setRecord(opened);
