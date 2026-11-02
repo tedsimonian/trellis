@@ -40,13 +40,19 @@ function createStyles(scheme: ColorScheme) {
       paddingTop: tokens.space['2xs'],
     },
     bar: {
-      alignItems: 'center',
       backgroundColor: color('bg.canvas', scheme),
-      flexDirection: 'row',
-      gap: tokens.space.sm,
+      gap: tokens.space.xs,
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
+    },
+    barTopRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+    },
+    barSpacer: {
+      flexGrow: 1,
     },
     meta: {
       ...textStyle('bodyMedium'),
@@ -151,21 +157,20 @@ export function AppBar({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.bar}>
-      {leading}
+      <View style={styles.barTopRow}>
+        {leading}
+        <View style={styles.barSpacer} />
+        {trailing}
+      </View>
       <View style={styles.titles}>
         <View style={styles.titleLine}>
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={[styles.title, styles.titleShrinks]}
-          >
+          <Text accessibilityRole="header" style={[styles.title, styles.titleShrinks]}>
             {title}
           </Text>
           {titleControl}
         </View>
         <Text style={styles.meta}>{meta}</Text>
       </View>
-      {trailing}
     </View>
   );
 }
