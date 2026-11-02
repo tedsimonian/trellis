@@ -1,7 +1,7 @@
 import {
   clockStyleOf,
   dateOrderOf,
-  dayAndShortMonth as dayAndShortMonthIn,
+  dayAndShortMonth as dayAndShortMonthInOrder,
   shortYear,
   WEEKDAY_NAMES,
   yearOf,
@@ -166,8 +166,8 @@ export function dayMonthAndYear(date: CalendarDay): string {
     : `${dayAndMonth(date)} ${year}`;
 }
 
-export function dayAndShortMonth(date: string): string {
-  return dayAndShortMonthIn(date, DEVICE_DATE_ORDER);
+export function calendarDayAndShortMonth(date: string): string {
+  return dayAndShortMonthInOrder(date, DEVICE_DATE_ORDER);
 }
 
 const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
@@ -184,7 +184,7 @@ export function ordinalDay(date: CalendarDay): string {
   return `${String(day)}${suffix}`;
 }
 
-export function addDays(date: CalendarDay, days: number): CalendarDay | null {
+export function addCalendarDays(date: CalendarDay, days: number): CalendarDay | null {
   const start = utcMidnight(date);
   if (start === null) return null;
   return windowDateOf(new Date(start.getTime() + days * MILLISECONDS_PER_DAY));
@@ -208,19 +208,21 @@ export function longDate(date: CalendarDay): string {
   return withWeekday(WEEKDAY_SHORT[instant.getUTCDay()] ?? '', dayAndMonth(date));
 }
 
-export function weekdayName(date: CalendarDay): string {
+export function calendarWeekdayName(date: CalendarDay): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
 }
 
 export function weekdayAndDate(date: CalendarDay): string {
-  return withWeekday(weekdayName(date), dayAndMonth(date));
+  return withWeekday(calendarWeekdayName(date), dayAndMonth(date));
 }
 
 export function nearDayName(date: CalendarDay, from: CalendarDay): string {
   const days = daysBetween(date, from);
   if (days === null) return date;
-  return Math.abs(days) < DAYS_PER_WEEK ? weekdayName(date) : dayAndShortMonth(date);
+  return Math.abs(days) < DAYS_PER_WEEK
+    ? calendarWeekdayName(date)
+    : calendarDayAndShortMonth(date);
 }
 
 export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDay | null {
@@ -231,7 +233,7 @@ export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDa
   return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
 }
 
-export function dayOfYear(date: CalendarDay): number | null {
+export function calendarDayOfYear(date: CalendarDay): number | null {
   const parts = partsOf(date);
   const instant = utcMidnight(date);
   if (parts === null || instant === null) return null;

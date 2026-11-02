@@ -11,7 +11,7 @@ import { completionWordsFor } from '@trellis/task-engine';
 
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 import type { Answer } from '../model/job-answer';
-import { dayAndMonth, dayAndShortMonth, monthName } from '../model/calendar';
+import { dayAndMonth, calendarDayAndShortMonth, monthName } from '../model/calendar';
 import { andList, countWord, sentenceCase } from '../model/words';
 
 const DATE_FROM_DAYS = 7;
@@ -134,7 +134,7 @@ export function capitalised(phrase: string): string {
 
 export function batchRowLabel(label: string, sownOn: string | undefined, ordinal: number): string {
   if (sownOn === undefined) return `${label}, batch ${String(ordinal)}`;
-  return `${label}, sown ${dayAndShortMonth(sownOn)}`;
+  return `${label}, sown ${calendarDayAndShortMonth(sownOn)}`;
 }
 
 export const SEASON_CONTROL_LABEL = 'Season';

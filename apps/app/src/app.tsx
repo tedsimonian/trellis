@@ -35,7 +35,7 @@ import { useObservedPlantings } from './season/use-observed';
 import { useResownPlantings } from './season/use-resown';
 import { usePickingAnswers } from './season/use-picking';
 import { useSownPlantings } from './season/use-sown';
-import { useSettledJobs } from './season/use-once';
+import { useSettleOneTimeJobs } from './season/use-once';
 import { useStockedSupplies } from './season/use-stocked';
 import { useRetimedSeason } from './use-retimed-season';
 import { useShadedBeds } from './season/use-shaded';
@@ -208,7 +208,7 @@ function WorkedPlantings(): null {
 }
 
 function SettledJobs(): null {
-  useSettledJobs();
+  useSettleOneTimeJobs();
   return null;
 }
 

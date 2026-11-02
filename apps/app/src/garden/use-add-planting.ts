@@ -25,7 +25,7 @@ import {
   type RouteJudgement,
   type RouteAsk,
   type StartingChoice,
-} from './route';
+} from './starting-route';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist';
 import type { Phase } from './use-onboarding';

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay, type TaskCandidate } from '@trellis/domain';
 import type { SeededDay } from '@trellis/task-engine';
 
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import {
   nextStepAfter,
   sowDateOf,
@@ -14,7 +14,7 @@ import {
   type StageCandidate,
 } from './stage-line';
 
-const d = (day: string) => dayAndShortMonth(calendarDay(day));
+const d = (day: string) => calendarDayAndShortMonth(calendarDay(day));
 
 const lettuce: StageCrop = {
   common_name: 'Lettuce',

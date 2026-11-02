@@ -19,7 +19,7 @@ import {
   type AlongChoice,
   type RouteAsk,
   type StartingChoice,
-} from '../../garden/route';
+} from '../../garden/starting-route';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { CLOSE } from '../../ui/copy';
 import { cardSurface } from '../../ui/card-surface';

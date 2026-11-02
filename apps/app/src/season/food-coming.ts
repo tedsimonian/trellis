@@ -12,7 +12,7 @@ import type {
 import { firstFoodOn } from '../day/stage-line';
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
 import { settledTasks, type AnswerLog } from '../model/answer-log';
-import { addDays, windowDateOf } from '../model/calendar';
+import { addCalendarDays, windowDateOf } from '../model/calendar';
 import { seasonPosition, type Season } from '../model/season';
 
 export interface FoodComing {
@@ -122,7 +122,7 @@ function stillPickable(
   firstPick: CalendarDay,
   crop: CropRecord,
 ): CalendarDay | null {
-  const lastPick = addDays(firstPick, crop.harvest.harvest_window_days.max);
+  const lastPick = addCalendarDays(firstPick, crop.harvest.harvest_window_days.max);
   return lastPick === null || lastPick < input.today ? null : firstPick;
 }
 

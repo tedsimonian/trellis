@@ -36,7 +36,7 @@ import { plantCountFor, TEMPLATES_BY_ID, type SeededDay } from '@trellis/task-en
 
 import { logFailure } from '../crash/log';
 import { wireCard, type AnsweredCards } from './answered-cards';
-import { dayOfYear } from './calendar';
+import { calendarDayOfYear } from './calendar';
 import {
   type WireCandidate,
   type WireReplan,
@@ -649,7 +649,7 @@ export interface SeasonPosition {
 export function seasonPosition(season: Season, date: CalendarDay): SeasonPosition {
   const climate = season.climate;
   const whole = climate.growing_season_days;
-  const today = dayOfYear(date);
+  const today = calendarDayOfYear(date);
   if (today === null) return { daysLeft: whole };
   const toFrost = climate.first_autumn_frost.p50_day_of_year - today;
   return { daysLeft: Math.min(Math.max(toFrost, 0), whole) };

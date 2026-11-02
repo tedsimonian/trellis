@@ -10,7 +10,7 @@ import { batchLine } from '../day/batch';
 import { statusRole, type StatusRole } from '../day/card';
 import {
   crossesAYear,
-  dayAndShortMonth,
+  calendarDayAndShortMonth,
   daysBetween,
   monthKey,
   monthName,
@@ -139,7 +139,7 @@ function whenLabel(job: Job, at: Date): string {
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
-  return whenByDate(`${shortWeekdayName(job.due)} ${dayAndShortMonth(job.due)}`);
+  return whenByDate(`${shortWeekdayName(job.due)} ${calendarDayAndShortMonth(job.due)}`);
 }
 
 const UNDIMMED_PAST_DAYS = 7;
@@ -281,7 +281,7 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     }).map((item) => ({
       id: item.id,
       crop: item.crop,
-      when: firstPickOn(item.on, input.date, dayAndShortMonth(item.on)),
+      when: firstPickOn(item.on, input.date, calendarDayAndShortMonth(item.on)),
     })),
     groups: collapseThinMonths(monthsOf(dated, input.date)),
   };

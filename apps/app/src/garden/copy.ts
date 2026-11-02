@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import type { CapacityBasis } from '@trellis/task-engine';
 
-import { dayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import { PLANTER_SIZE_NAME, READY_TO_PICK } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
@@ -242,7 +242,7 @@ export function stageLabel(stage: StageKey): string {
 }
 
 export function plantEndedSentence(status: PlantingStatus, on: string | null): string {
-  const when = on === null ? '' : ` on ${dayAndShortMonth(on)}`;
+  const when = on === null ? '' : ` on ${calendarDayAndShortMonth(on)}`;
   if (status === 'failed') return `It didn't make it${when}. I've stopped giving you tasks for it.`;
   if (status === 'removed')
     return `You pulled it out${when}. I've stopped giving you tasks for it.`;
@@ -509,11 +509,11 @@ export const YES = 'Yes';
 export const NO = 'No';
 
 export function restingSinceLine(since: string): string {
-  return `Paused since ${dayAndShortMonth(since)}. No tasks for this space.`;
+  return `Paused since ${calendarDayAndShortMonth(since)}. No tasks for this space.`;
 }
 
 export function restedWhileAwayLine(since: string): string {
-  return `I paused this space on ${dayAndShortMonth(since)} while you were away. No tasks for it.`;
+  return `I paused this space on ${calendarDayAndShortMonth(since)} while you were away. No tasks for it.`;
 }
 
 export const START_PLANNING_AGAIN = 'Resume tasks for this space';
@@ -534,7 +534,7 @@ export function shallIRestLine(spaceName: string): string {
 }
 
 export function jobsHandedOverLine(jobs: number, since: string): string {
-  const day = dayAndShortMonth(since);
+  const day = calendarDayAndShortMonth(since);
   if (jobs === 1) return `You haven't answered its task since ${day}.`;
   return `You haven't answered any of its ${String(jobs)} tasks since ${day}.`;
 }
@@ -561,7 +561,7 @@ export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep tasks coming';
 export const NO_LET_THESE_REST = 'No, pause them';
 
 export function containerRestingClause(since: string): string {
-  return `paused since ${dayAndShortMonth(since)}`;
+  return `paused since ${calendarDayAndShortMonth(since)}`;
 }
 
 export function pickItUpLine(spaceName: string): string {

@@ -29,7 +29,7 @@ export interface MoveChoice {
   readonly standing: boolean;
 }
 
-export interface MoveScreen {
+export interface MoveScreenModel {
   readonly question: string;
   readonly body: string;
   readonly reason: string | null;
@@ -42,7 +42,7 @@ export function moveScreen(
   planting: Planting,
   crop: CropRecord,
   plantName: string,
-): MoveScreen {
+): MoveScreenModel {
   const suited = suitedBy(space, crop);
   const nothingSuits = suited.length === 0;
   return {
@@ -82,7 +82,7 @@ export interface MoveSpaceChoice {
   readonly standing: boolean;
 }
 
-export interface MoveSpaceScreen {
+export interface MoveSpaceScreenModel {
   readonly question: string;
   readonly body: string;
   readonly choices: readonly MoveSpaceChoice[];
@@ -94,7 +94,7 @@ export function moveSpaceScreen(
   spaces: readonly GardenSpace[],
   from: GardenSpace,
   plantName: string,
-): MoveSpaceScreen {
+): MoveSpaceScreenModel {
   const open = openSpacesFor(spaces, from);
   return {
     question: whereShouldItGoLine(plantName),
@@ -123,7 +123,7 @@ export function moveToScreen(
   planting: Planting,
   crop: CropRecord,
   units: UnitPreferences,
-): MoveScreen {
+): MoveScreenModel {
   const suited = suitedBy(space, crop);
   return {
     question: whichContainerLine(space.name),

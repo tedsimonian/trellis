@@ -49,7 +49,7 @@ export interface RestChoice {
   readonly label: string;
 }
 
-export interface RestingScreen {
+export interface RestingScreenModel {
   readonly question: string;
   readonly body: string;
   readonly reason: string | null;
@@ -58,7 +58,7 @@ export interface RestingScreen {
   readonly standing: RestAnswer | null;
 }
 
-export function restingScreen(space: GardenSpace): RestingScreen {
+export function restingScreen(space: GardenSpace): RestingScreenModel {
   return {
     question: AM_I_PLANNING_FOR_THIS_BED,
     body: REST_IT_AND_I_WILL_STOP,
@@ -84,7 +84,7 @@ export function containerRestingRowValue(container: Container): string {
   return isContainerResting(container) ? YES : NO;
 }
 
-export function containerRestingScreen(container: Container): RestingScreen {
+export function containerRestingScreen(container: Container): RestingScreenModel {
   return {
     question: AM_I_PLANNING_FOR_THESE,
     body: REST_THESE_AND_I_WILL_STOP,

@@ -15,7 +15,7 @@ import {
 } from '../garden/copy';
 import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
-import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
+import type { GardenScreenModel, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
@@ -175,7 +175,7 @@ function Shown({
   waysOut,
 }: {
   readonly garden: GardenHandle;
-  readonly screen: GardenScreenValue;
+  readonly screen: GardenScreenModel;
   readonly onLeave: (() => void) | null;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
@@ -208,7 +208,7 @@ export function GardenScreen({
 } & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units, openSpaceId);
-  const screen: GardenScreenValue | null = garden.screen;
+  const screen: GardenScreenModel | null = garden.screen;
   const showsSpace = screen !== null && screen.index === null && screen.space !== null;
   useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
 

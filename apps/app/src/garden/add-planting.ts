@@ -34,7 +34,7 @@ import {
   type SpaceFacts,
   type Struggle,
 } from './shortlist';
-import { alongFor, routeFor } from './route';
+import { alongFor, routeFor } from './starting-route';
 import { beginningOf } from './space';
 
 const NOT_SAID: SpacePurpose = 'trying_it';

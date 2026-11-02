@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { seasonEndedOn } from '@trellis/task-engine';
 
-import { addDays } from '../model/calendar';
+import { addCalendarDays } from '../model/calendar';
 import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
 
 const CARRIES_ON_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {
@@ -83,7 +83,7 @@ function seasonOpenedOn(wire: WireSeededSeason, today: CalendarDay): string {
 }
 
 function cutFor(wire: WireSeededSeason, today: CalendarDay): string {
-  const floor = addDays(today, -PLAN_CARRY_DAYS) ?? today;
+  const floor = addCalendarDays(today, -PLAN_CARRY_DAYS) ?? today;
   const opened = seasonOpenedOn(wire, today);
   return opened < floor ? opened : floor;
 }

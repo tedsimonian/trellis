@@ -1,5 +1,5 @@
 import { BACK_FROM_RESTING } from '../garden/copy';
-import type { RestAnswer, RestingScreen as RestingScreenState } from '../garden/resting';
+import type { RestAnswer, RestingScreenModel } from '../garden/resting';
 import { AskedScreen } from '../garden/asked-screen';
 
 export function RestingScreen({
@@ -9,7 +9,7 @@ export function RestingScreen({
   onBack,
 }: {
   readonly title: string;
-  readonly state: RestingScreenState;
+  readonly state: RestingScreenModel;
   readonly onAnswer: (answer: RestAnswer) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
