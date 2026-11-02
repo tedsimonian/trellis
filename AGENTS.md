@@ -65,6 +65,15 @@ exists: `pointers:check` fails on a document or a source file a tracked file
 names and the repository does not hold, and `decisions/0009` says which shapes
 it reads. An invariant a type can hold goes in the type.
 
+## How code is written
+
+Name things so a reader gets them at a glance. No bare numbers: use a named
+constant, or put the value in `data/` or a decision record. Keep a function
+small and single-purpose. Keep pure logic apart from I/O so it runs in plain
+Node. Name and place a file so a new developer finds it: follow the layout
+beside it and the workspace README. Use current best practice for the tools
+already in use.
+
 ## What gets a test
 
 A process gets a test only if all four hold: it runs in plain Node with no
