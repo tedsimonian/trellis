@@ -19,16 +19,31 @@ const MIGRATION_EXTENSION = '.sql';
 
 const LINE_COMMENT = /^\s*--.*$/gm;
 
-const STATEMENT =
-  /^\s*(create(?:\s+or\s+replace)?|drop)\s+function\s+(?:if\s+exists\s+)?(?:"?[a-z_][a-z0-9_]*"?\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gim;
+const QUALIFIED_NAME = String.raw`(?:"?[a-z_][a-z0-9_]*"?\.)?"?([a-z_][a-z0-9_]*)"?`;
+
+const CREATE_STATEMENT = new RegExp(
+  String.raw`^\s*create(?:\s+or\s+replace)?\s+function\s+${QUALIFIED_NAME}\s*\(`,
+  'gim',
+);
+
+const DROP_STATEMENT = /^\s*drop\s+function\s+(?:if\s+exists\s+)?([^;]*);/gim;
+
+const DROPPED_FUNCTION = new RegExp(
+  String.raw`^\s*${QUALIFIED_NAME}\s*(?:\(([\s\S]*)\))?\s*$`,
+  'i',
+);
+
+const ARGUMENT_DEFAULT = /(?:\s+default\s|\s*=)[\s\S]*$/i;
+
+const ARGUMENT_MODES = new Set(['in', 'out', 'inout', 'variadic']);
+
+const OUT_MODE = 'out';
 
 const OPEN_PAREN = '(';
 
 const CLOSE_PAREN = ')';
 
 const ARGUMENT_SEPARATOR = ',';
-
-const DROP_WORD = 'drop';
 
 export interface MigrationFile {
   readonly name: string;
@@ -41,14 +56,22 @@ export interface FunctionEntry {
   readonly definitions: number;
 }
 
-interface Statement {
-  readonly name: string;
-  readonly arity: number;
-  readonly drops: boolean;
-}
+type Statement =
+  | {
+      readonly drops: false;
+      readonly name: string;
+      readonly signature: string;
+      readonly position: number;
+    }
+  | {
+      readonly drops: true;
+      readonly name: string;
+      readonly signature: string | null;
+      readonly position: number;
+    };
 
 interface Tally {
-  readonly liveIn: Map<number, string>;
+  readonly liveIn: Map<string, string>;
   definitions: number;
 }
 
@@ -56,27 +79,87 @@ export function isMigrationFile(name: string): boolean {
   return name.endsWith(MIGRATION_EXTENSION);
 }
 
-function arityAt(text: string, start: number): number {
-  let depth = 1;
-  let separators = 0;
-  let empty = true;
-  for (const character of text.slice(start)) {
+function splitTopLevel(text: string): readonly string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let part = '';
+  for (const character of text) {
     if (character === OPEN_PAREN) depth += 1;
     if (character === CLOSE_PAREN) depth -= 1;
-    if (depth === 0) break;
-    if (depth === 1 && character === ARGUMENT_SEPARATOR) separators += 1;
-    if (character.trim() !== '') empty = false;
+    if (depth === 0 && character === ARGUMENT_SEPARATOR) {
+      parts.push(part);
+      part = '';
+    } else {
+      part += character;
+    }
   }
-  return empty ? 0 : separators + 1;
+  return [...parts, part];
+}
+
+function argumentsAt(text: string, start: number): string {
+  let depth = 1;
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === OPEN_PAREN) depth += 1;
+    if (text[index] === CLOSE_PAREN) depth -= 1;
+    if (depth === 0) return text.slice(start, index);
+  }
+  return text.slice(start);
+}
+
+function signatureOf(argumentList: string, declaresNames: boolean): string {
+  return splitTopLevel(argumentList)
+    .flatMap((argument) => {
+      const words = argument.replace(ARGUMENT_DEFAULT, '').trim().toLowerCase().split(/\s+/);
+      const mode = ARGUMENT_MODES.has(words[0] ?? '') ? words.shift() : undefined;
+      if (mode === OUT_MODE) return [];
+      if (declaresNames) words.shift();
+      const type = words.join(' ');
+      return type === '' ? [] : [type];
+    })
+    .join(ARGUMENT_SEPARATOR);
+}
+
+function createsIn(text: string): readonly Statement[] {
+  return [...text.matchAll(CREATE_STATEMENT)].map((match) => ({
+    name: match[1] ?? '',
+    signature: signatureOf(argumentsAt(text, match.index + match[0].length), true),
+    drops: false as const,
+    position: match.index,
+  }));
+}
+
+function dropsIn(text: string): readonly Statement[] {
+  return [...text.matchAll(DROP_STATEMENT)].flatMap((match) =>
+    splitTopLevel(match[1] ?? '').flatMap((item) => {
+      const dropped = DROPPED_FUNCTION.exec(item);
+      if (dropped === null) return [];
+      const argumentList = dropped[2];
+      return [
+        {
+          name: dropped[1] ?? '',
+          signature: argumentList === undefined ? null : signatureOf(argumentList, false),
+          drops: true as const,
+          position: match.index,
+        },
+      ];
+    }),
+  );
 }
 
 function statementsIn(file: MigrationFile): readonly Statement[] {
   const text = file.text.replace(LINE_COMMENT, '');
-  return [...text.matchAll(STATEMENT)].map((match) => ({
-    name: match[2] ?? '',
-    arity: arityAt(text, match.index + match[0].length),
-    drops: (match[1] ?? '').toLowerCase() === DROP_WORD,
-  }));
+  return [...createsIn(text), ...dropsIn(text)].sort((a, b) => a.position - b.position);
+}
+
+function apply(tally: Tally, statement: Statement, file: string): void {
+  if (!statement.drops) {
+    tally.liveIn.set(statement.signature, file);
+    tally.definitions += 1;
+  } else if (statement.signature === null) {
+    tally.liveIn.clear();
+  } else {
+    tally.liveIn.delete(statement.signature);
+  }
 }
 
 export function readFunctions(files: readonly MigrationFile[]): readonly FunctionEntry[] {
@@ -84,12 +167,7 @@ export function readFunctions(files: readonly MigrationFile[]): readonly Functio
   for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
     for (const statement of statementsIn(file)) {
       const tally = tallies.get(statement.name) ?? { liveIn: new Map(), definitions: 0 };
-      if (statement.drops) {
-        tally.liveIn.delete(statement.arity);
-      } else {
-        tally.liveIn.set(statement.arity, file.name);
-        tally.definitions += 1;
-      }
+      apply(tally, statement, file.name);
       tallies.set(statement.name, tally);
     }
   }
