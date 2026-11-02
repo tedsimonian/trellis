@@ -389,7 +389,7 @@ export function newPlanting(input: NewPlantingInput): NewPlantingInSpace {
   };
 }
 
-export const heldContainerSchema = z.object({
+export const storedContainerRowSchema = z.object({
   id: z.string().min(1),
   kind: containerKindSchema,
   type: containerTypeSchema.nullable(),
@@ -409,7 +409,7 @@ export const heldContainerSchema = z.object({
   archived_at: z.string().nullable(),
 });
 
-export const heldPlantingSchema = z.object({
+export const storedPlantingRowSchema = z.object({
   id: z.string().min(1),
   container_id: z.string().min(1),
   cultivar: z.string().nullable(),
@@ -440,7 +440,7 @@ export const heldPlantingSchema = z.object({
   crops: z.object({ slug: z.string().min(1) }),
 });
 
-export const heldLocationSchema = z.object({
+export const storedLocationRowSchema = z.object({
   id: z.string().min(1),
   label: z.string(),
   latitude: z.number(),
@@ -452,14 +452,14 @@ export const heldLocationSchema = z.object({
   climate_cell_key: z.string().nullable(),
 });
 
-export const heldSpaceIdentitySchema = z.object({
+export const storedSpaceIdentityRowSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   exposure: exposureSchema,
   placement: spacePlacementSchema,
 });
 
-export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
+export const storedSpaceRowSchema = storedSpaceIdentityRowSchema.extend({
   purpose: spacePurposeSchema.nullable(),
   aspect_degrees: z.number().nullable(),
   has_window: z.boolean().nullable(),
@@ -471,12 +471,12 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   rest_offered_on: z.string().nullable(),
   still_tending_said_on: z.string().nullable(),
   rested_while_away_on: z.string().nullable(),
-  locations: heldLocationSchema,
-  containers: z.array(heldContainerSchema),
-  plantings: z.array(heldPlantingSchema),
+  locations: storedLocationRowSchema,
+  containers: z.array(storedContainerRowSchema),
+  plantings: z.array(storedPlantingRowSchema),
 });
 
-export const heldGreenhouseSchema = z.object({
+export const storedGreenhouseRowSchema = z.object({
   garden_space_id: z.string().min(1),
   structure: greenhouseStructureSchema,
   heating: greenhouseHeatingSchema,
@@ -488,7 +488,7 @@ export const heldGreenhouseSchema = z.object({
   floor_area_m2: z.number().nullable(),
 });
 
-export const heldCellSchema = z.object({
+export const storedCellRowSchema = z.object({
   cell_key: z.string().min(1),
   latitude: z.number(),
   longitude: z.number(),
@@ -508,17 +508,17 @@ export const heldCellSchema = z.object({
   computed_at: z.string().min(1),
 });
 
-export const heldProfileSchema = z.object({
+export const storedProfileRowSchema = z.object({
   time_investment_amount: positiveIntSchema,
   time_investment_unit: timeUnitSchema,
   time_investment_period: timePeriodSchema,
 });
 
-export type HeldSpace = z.infer<typeof heldSpaceSchema>;
+export type StoredSpaceRow = z.infer<typeof storedSpaceRowSchema>;
 
-export type HeldGreenhouse = z.infer<typeof heldGreenhouseSchema>;
+export type StoredGreenhouseRow = z.infer<typeof storedGreenhouseRowSchema>;
 
-export type HeldCell = z.infer<typeof heldCellSchema>;
+export type StoredCellRow = z.infer<typeof storedCellRowSchema>;
 
 const ISO_DATE_LENGTH = 10;
 
@@ -530,7 +530,7 @@ function optional<TValue>(key: string, value: TValue | null): Record<string, TVa
   return value === null ? {} : { [key]: value };
 }
 
-function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
+function containerFrom(row: z.infer<typeof storedContainerRowSchema>): unknown {
   return {
     id: row.id,
     kind: row.kind,
@@ -551,7 +551,7 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
   };
 }
 
-function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
+function plantingFrom(row: z.infer<typeof storedPlantingRowSchema>): unknown {
   return {
     id: row.id,
     container_id: row.container_id,
@@ -588,7 +588,7 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   };
 }
 
-function greenhouseFrom(row: HeldGreenhouse): unknown {
+function greenhouseFrom(row: StoredGreenhouseRow): unknown {
   return {
     structure: row.structure,
     heating: row.heating,
@@ -601,7 +601,10 @@ function greenhouseFrom(row: HeldGreenhouse): unknown {
   };
 }
 
-export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | null): GardenSpace {
+export function gardenSpaceFrom(
+  space: StoredSpaceRow,
+  greenhouse: StoredGreenhouseRow | null,
+): GardenSpace {
   return gardenSpaceSchema.parse({
     id: space.id,
     name: space.name,
@@ -636,7 +639,7 @@ function byId(left: { readonly id: string }, right: { readonly id: string }): nu
   return left.id < right.id ? -1 : Number(left.id > right.id);
 }
 
-export function climateCellFrom(row: HeldCell): ClimateCell {
+export function climateCellFrom(row: StoredCellRow): ClimateCell {
   return climateCellSchema.parse({
     cell_key: row.cell_key,
     latitude: row.latitude,

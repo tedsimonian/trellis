@@ -20,7 +20,7 @@ carrying the key the caller gave it. `newSpace(input)` is the same without the c
 and the location, and `newPlanting(input)` is one planting in a space that exists.
 The `*Columns` functions under them build one row apiece and are exported on their own.
 
-Coming back, the `held*` schemas in `packages/db/src/garden.ts` parse a selected row,
+Coming back, the `stored*RowSchema` exports in `packages/db/src/garden.ts` parse a selected row,
 and `gardenSpaceFrom(space, greenhouse)` and `climateCellFrom(row)` turn what they
 parsed into a `GardenSpace` and a `ClimateCell` through the domain's own schemas.
 
@@ -31,7 +31,7 @@ throws that same error on its own.
 ## Contributing
 
 A column added to a migration is added to the interface and the function beside it in
-`packages/db/src/garden.ts`, and to the `held*` schema as well when it is read back.
+`packages/db/src/garden.ts`, and to the matching `stored*RowSchema` as well when it is read back.
 `pnpm typecheck` names the callers that no longer match. `packages/db/**/*.ts` is in
 the lint scope, so `pnpm lint` covers it too.
 
