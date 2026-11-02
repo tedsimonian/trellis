@@ -16,7 +16,7 @@ import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
 import { tooShallowLine } from './conditions';
 import { lengthIn } from './bands';
-import { stageName } from './copy';
+import { plantStatusLine, plantSubtitle, stageName } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
@@ -53,7 +53,8 @@ export interface PlantDetail {
   readonly plantingId: string;
   readonly spaceName: string;
   readonly cropName: string;
-  readonly label: string;
+  readonly title: string;
+  readonly subtitle: string;
   readonly container: PlantContainer | null;
   readonly tooShallow: string | null;
   readonly count: number;
@@ -62,6 +63,7 @@ export interface PlantDetail {
   readonly actions: readonly PlantAction[];
   readonly stages: readonly StageChoice[];
   readonly comingUp: readonly ComingUp[];
+  readonly tooLateNotice: string | null;
   readonly tasks: readonly PlantTask[];
   readonly waiting: WaitingToSow | null;
   readonly timeline: Timeline;
@@ -155,6 +157,7 @@ export function plantDetail(
     readonly held: readonly HeldNote[];
     readonly units: UnitPreferences;
     readonly comingUp: readonly ComingUp[];
+    readonly tooLateNotice: string | null;
     readonly done: readonly DoneJob[];
     readonly readyAbout: CalendarDay | null;
   },
@@ -165,13 +168,15 @@ export function plantDetail(
   if (group === null || planting === undefined) return null;
   const stages = stagesOf(garden, planting, context.shown);
   const crop = garden.crops.get(planting.crop_slug);
+  const container = containerOf(space, group.containerId, context.units);
   return {
     spaceId: space.id,
     plantingId,
     spaceName: space.name,
     cropName: group.cropName,
-    label: group.label,
-    container: containerOf(space, group.containerId, context.units),
+    title: group.title,
+    subtitle: plantSubtitle(plantStatusLine(group.state), space.name, container?.label ?? null),
+    container,
     tooShallow: isOver(planting.status)
       ? null
       : tooShallowFor(space, planting, crop, context.units),
@@ -181,6 +186,7 @@ export function plantDetail(
     actions: plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length),
     stages,
     comingUp: context.comingUp,
+    tooLateNotice: context.tooLateNotice,
     tasks: tasksOn(tasks, plantingId, garden),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId, context.shown),
     timeline: timelineOf(planting, crop, context),

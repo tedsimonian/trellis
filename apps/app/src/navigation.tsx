@@ -54,7 +54,6 @@ import {
   WHAT_YOU_CALL,
   ADD_A_PLANT,
   ADD_A_SPACE,
-  BACK_FROM_ADD_MORE,
   BACK_FROM_CHANGE_COUNT,
   BACK_FROM_MOVE,
   movedToLine,
@@ -74,7 +73,6 @@ import {
   ADD_A_CONTAINER,
   CONTAINERS,
   HOW_FAR_ALONG,
-  HOW_MANY_MORE,
   HOW_MANY_NOW,
   RESTING,
   SETTINGS,
@@ -136,7 +134,6 @@ import { publishPlantings } from './garden/publish-planting';
 import { nameRowFor, type NameTarget } from './garden/naming';
 import { gardenOf, spaceNamed } from './garden/garden';
 import { plantGroups } from './garden/group';
-import { useAddMore } from './garden/use-add-more';
 import { useChangeCount } from './garden/use-change-count';
 import { useStageCorrection } from './garden/use-stage-correction';
 import type { PlantAction } from './garden/plant-actions';
@@ -152,7 +149,6 @@ import { landingFor, screensToPop, type Landing } from './removal/landing';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { useAnswerSync } from './record/answer-sync';
-import { AddMoreScreen } from './screens/add-more-screen';
 import { ChangeCountScreen } from './screens/change-count-screen';
 import { StageScreen } from './screens/stage-screen';
 import { ResumeCheckInScreen } from './screens/check-in-screen';
@@ -554,7 +550,6 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   AddSpace: undefined;
   AddPlanting: { spaceId: string; containerId?: string };
   Plant: { spaceId: string; plantingId: string };
-  AddMore: { spaceId: string; plantingId: string };
   ChangeCount: { spaceId: string; plantingId: string };
   Stage: { spaceId: string; plantingId: string };
   MovePlant: { spaceId: string; plantingId: string; toSpaceId?: string };
@@ -726,10 +721,10 @@ function PlantRoute({
   return (
     <PlantScreen
       at={opened.at}
-      onAddMore={() => {
-        navigation.navigate('AddMore', { spaceId, plantingId });
-      }}
       onBack={back}
+      onChangeCount={() => {
+        navigation.navigate('ChangeCount', { spaceId, plantingId });
+      }}
       onChoose={choose}
       onOpenContainer={(containerId) => {
         navigation.navigate('Container', { spaceId, containerId });
@@ -883,40 +878,6 @@ function MovePlantToSpaceRoute({
       onBack={back}
       state={moveSpaceScreen(garden.spaces, from, crop.common_name.toLowerCase())}
       title={crop.common_name}
-    />
-  );
-}
-
-function AddMoreRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<GardenStackParamList, 'AddMore'>): React.JSX.Element {
-  const { spaceId, plantingId } = route.params;
-  const space = useHeldSpace(spaceId);
-  const asked = useAddMore(spaceId, plantingId);
-  const back = (): void => {
-    navigation.goBack();
-  };
-
-  if (asked.form === null) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_ADD_MORE}
-        missing={space === undefined ? 'space' : 'named'}
-        onBack={back}
-        title={HOW_MANY_MORE}
-      />
-    );
-  }
-  return (
-    <AddMoreScreen
-      form={asked.form}
-      onAdd={() => {
-        asked.add();
-        back();
-      }}
-      onAdding={asked.adding}
-      onBack={back}
     />
   );
 }
@@ -1680,7 +1641,6 @@ function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
       <GardenStack.Screen component={SpaceRoute} name="Space" />
       <GardenStack.Screen component={PlantRoute} name="Plant" />
-      <GardenStack.Screen component={AddMoreRoute} name="AddMore" />
       <GardenStack.Screen component={ChangeCountRoute} name="ChangeCount" />
       <GardenStack.Screen component={StageRoute} name="Stage" />
       <GardenStack.Screen component={MovePlantToSpaceRoute} name="MovePlant" />

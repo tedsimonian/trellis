@@ -11,6 +11,7 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { calendarDayAndShortMonth } from '../model/calendar';
+import { sentenceCase } from '../model/words';
 import { PLANTER_SIZE_NAME, READY_TO_PICK } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
@@ -166,9 +167,11 @@ export const COMING_UP = 'Coming up';
 
 export const NOTHING_COMING_UP = 'Nothing is planned for this plant yet.';
 
-export const MORE_ABOUT_THIS_PLANT = 'More about this plant';
+export const NOTHING_ELSE_COMING_UP = 'Nothing else planned yet.';
 
-export const THIS_PLANT = 'This plant';
+export const HOW_MANY = 'How many';
+
+export const MORE_ABOUT_THIS_PLANT = 'More about this plant';
 
 export const CLOSE_THIS_MENU = 'Close this menu';
 
@@ -252,14 +255,6 @@ export function plantEndedSentence(status: PlantingStatus, on: string | null): s
 export const SO_FAR = 'So far';
 
 export const STILL_TO_COME = 'Still to come';
-
-export const ADD_MORE = 'Add more';
-
-export const HOW_MANY_MORE = 'How many more';
-
-export const BACK_FROM_ADD_MORE = 'Back';
-
-export const THAT_IS_HOW_MANY_MORE = 'Add';
 
 const ROOM_BY_BASIS: Readonly<Record<CapacityBasis, (room: number) => string>> = {
   the_ground_at_its_spacing: (room) =>
@@ -409,6 +404,19 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   shut: TOO_LATE_TO_SOW,
   spent: DONE_FOR_THE_SEASON,
 };
+
+export function plantStatusLine(state: GroupState): string | null {
+  const status = state === 'planned' ? NOT_PLANTED_YET : INSTEAD_OF_A_COUNT[state];
+  return status === null ? null : sentenceCase(status);
+}
+
+export function plantSubtitle(
+  status: string | null,
+  spaceName: string,
+  container: string | null,
+): string {
+  return [status, spaceName, container].filter((part) => part !== null).join(CAPTION_JOINER);
+}
 
 export function plantRowLabel(cropName: string, state: GroupState): string {
   const ending = INSTEAD_OF_A_COUNT[state];
