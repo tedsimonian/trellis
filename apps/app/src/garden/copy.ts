@@ -5,12 +5,13 @@ import {
   type PlanterSize,
   type PlantingStatus,
   type StageKey,
+  type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { dayAndShortMonth } from '../model/calendar';
-import { PLANTER_SIZE_NAME } from './onboarding-copy';
+import { PLANTER_SIZE_NAME, READY_TO_PICK } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
 
@@ -204,7 +205,7 @@ const STAGE_WORDS: Readonly<Partial<Record<StageKey, string>>> = {
   vegetative: 'Growing leaves and stems',
   flowering: 'Flowering',
   fruiting: 'Setting fruit',
-  harvest: 'Ready to pick',
+  harvest: READY_TO_PICK,
 };
 
 const STAGE_ON_STRIP: Readonly<Record<StageKey, string>> = {
@@ -413,7 +414,35 @@ export function plantRowLabel(cropName: string, state: GroupState): string {
 
 export const STAGE_BAR_STEPS: readonly string[] = ['Sown', 'Up', 'Growing', 'Ready', 'Picked'];
 
-export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = ['Planted', 'Growing', 'Ready', 'Picked'];
+export const PLANTED = 'Planted';
+
+export const SEEDS_SOWN = 'Seeds sown';
+
+export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [PLANTED, 'Growing', 'Ready', 'Picked'];
+
+export const SEEN_LABEL: Readonly<Record<string, string>> = {
+  'observe.confirm.germinated': 'Came up',
+  'observe.confirm.seedling': 'Seedling leaves',
+  'observe.confirm.vegetative': 'Growing',
+  'observe.confirm.flowering': 'Flowered',
+  'observe.confirm.fruiting': 'Fruit set',
+  'observe.confirm.harvest': READY_TO_PICK,
+};
+
+export const FAMILY_LABEL: Readonly<Partial<Record<TaskFamily, string>>> = {
+  transplant: 'Planted out',
+  thin: 'Thinned',
+  harvest: 'First pick',
+};
+
+export const AHEAD_LABEL: Readonly<Partial<Record<StageKey, string>>> = {
+  germinated: 'Comes up',
+  seedling: 'Seedling leaves',
+  vegetative: 'Growing',
+  flowering: 'Flowers',
+  fruiting: 'Fruit sets',
+  harvest: READY_TO_PICK,
+};
 
 export function stageBarLabel(step: string, of: number, total: number): string {
   return `${step}, step ${String(of)} of ${String(total)}`;

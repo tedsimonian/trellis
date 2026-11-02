@@ -11,6 +11,7 @@ import {
   monthName,
   windowDateOf,
 } from '../../model/calendar';
+import { PLANTS } from '../../garden/copy';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
@@ -48,7 +49,6 @@ import {
   NOT_ENOUGH_YET_SENTENCE,
   NO_PLACE_HEADING,
   NO_PLACE_SENTENCE,
-  PLANTS,
   PLAN_FOR_SPRING,
   NO_ROOM_ANYWHERE,
   SEARCH_PLANTS,
