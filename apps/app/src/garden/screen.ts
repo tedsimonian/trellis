@@ -11,6 +11,8 @@ import type { Season } from '../model/season';
 import type { AnswerLog } from '../model/answer-log';
 import { needsByPlanting, type Need } from './attention';
 import {
+  EXPOSURE_WORDS,
+  groupCaption,
   NOTHING_GROWING_NOW,
   NOTHING_GROWING_YET,
   plantCountLabel,
@@ -25,6 +27,7 @@ import { plantGroups } from './group';
 import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
+import { objectNoun } from './space';
 import { restingBand, type RestingBand } from './resting';
 import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
@@ -83,12 +86,6 @@ export interface GardenInput {
   readonly finding: string;
 }
 
-const EXPOSURE_WORDS = {
-  outdoor: 'Outdoors',
-  greenhouse: 'Greenhouse',
-  indoor: 'Indoors',
-} as const;
-
 function tasksIn(tasks: readonly Task[], space: GardenSpace): readonly Task[] {
   return tasks.filter((task) => task.garden_space_id === space.id);
 }
@@ -130,9 +127,20 @@ function readyWord(
   return on === null ? null : readyOnDay(calendarDayAndShortMonth(on));
 }
 
-function captionFor(held: number, count: number): string {
-  if (count > 0) return plantCountLabel(count);
-  return held === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
+const MANY_CONTAINERS_FROM = 2;
+
+function captionFor(
+  container: GardenSpace['containers'][number],
+  held: number,
+  count: number,
+): string {
+  if (count === 0) return held === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
+  const plants = plantCountLabel(count);
+  if (container.quantity < MANY_CONTAINERS_FROM) return plants;
+  return groupCaption(
+    `${String(container.quantity)} ${objectNoun(container.kind, container.type ?? null, container.quantity)}`,
+    plants,
+  );
 }
 
 function containerSections(
@@ -147,7 +155,7 @@ function containerSections(
     return {
       containerId: container.id,
       label: container.label,
-      caption: captionFor(held.length, count),
+      caption: captionFor(container, held.length, count),
       plants,
     };
   });
@@ -204,7 +212,6 @@ export function gardenScreen(input: GardenInput): GardenScreenModel {
   if (opensOnIndex(rung, input) || open === null) {
     const whole = gardenIndex(
       spaceTasks(input.garden, jobs),
-      input.garden.crops,
       at,
       nextDayBySpace(input.season, shown),
       input.trackWidth,

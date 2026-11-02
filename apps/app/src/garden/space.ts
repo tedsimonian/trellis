@@ -38,6 +38,7 @@ import {
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
+import { EXPOSURE_WORDS } from './copy';
 import { bandById, bandLabel, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import {
   CONTAINER_PLURAL,
@@ -99,6 +100,7 @@ export interface SpaceInput {
   readonly answers: CompletedAnswers;
   readonly plans: readonly ContainerPlan[];
   readonly units: UnitPreferences;
+  readonly takenNames: readonly string[];
   readonly plannedOn: CalendarDay;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
@@ -145,8 +147,29 @@ function depthOf(plan: ContainerPlan, units: UnitPreferences): Depth | null {
   return { band: depth.id, cm: figureOf(depth) };
 }
 
-export function spaceLabelForPlans(plans: readonly ContainerPlan[]): string {
-  return plans.length === 0 ? '' : MY_GARDEN;
+const FIRST_NUMBERED_NAME = 2;
+
+function isTaken(name: string, taken: readonly string[]): boolean {
+  const wanted = name.trim().toLowerCase();
+  return taken.some((held) => held.trim().toLowerCase() === wanted);
+}
+
+function freeName(word: string, taken: readonly string[]): string {
+  let name = word;
+  for (let number = FIRST_NUMBERED_NAME; isTaken(name, taken); number += 1) {
+    name = `${word} ${String(number)}`;
+  }
+  return name;
+}
+
+export function spaceLabelForPlans(
+  plans: readonly ContainerPlan[],
+  exposure: Exposure | null,
+  taken: readonly string[],
+): string {
+  if (plans.length === 0) return '';
+  if (taken.length === 0 || exposure === null) return MY_GARDEN;
+  return freeName(EXPOSURE_WORDS[exposure], taken);
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -383,7 +406,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const containers = plans.map((plan, at) =>
     containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
   );
-  const name = spaceName(answers, spaceLabelForPlans(plans));
+  const name = spaceName(answers, spaceLabelForPlans(plans, answers.exposure, input.takenNames));
   const purpose = purposeOf(answers);
   return gardenSpaceSchema.parse({
     id,

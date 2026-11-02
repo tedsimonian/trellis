@@ -96,6 +96,13 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    upPlain: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexShrink: 0,
+      minHeight: tokens.touch.min,
+      paddingHorizontal: tokens.space.sm,
+    },
     upPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
@@ -107,7 +114,16 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export interface UpPillProps {
   readonly label: string;
   readonly glyph: (props: IconProps) => React.JSX.Element;
-  readonly onPress: (() => void) | null;
+  readonly onPress: () => void;
+}
+
+export function UpLabel({ label }: { readonly label: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.upPlain}>
+      <Text style={styles.upLabel}>{label}</Text>
+    </View>
+  );
 }
 
 function UpBody({ label, glyph: Glyph }: Omit<UpPillProps, 'onPress'>): React.JSX.Element {
@@ -123,13 +139,6 @@ function UpBody({ label, glyph: Glyph }: Omit<UpPillProps, 'onPress'>): React.JS
 
 export function UpPill({ label, glyph, onPress }: UpPillProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  if (onPress === null) {
-    return (
-      <View style={styles.up}>
-        <UpBody glyph={glyph} label={label} />
-      </View>
-    );
-  }
   return (
     <Pressable
       accessibilityRole="button"
