@@ -14,7 +14,7 @@ import { calendarDayAndShortMonth } from '../model/calendar';
 import { andList, sentenceCase } from '../model/words';
 import { PLANTER_SIZE_NAME, READY_TO_PICK } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
-import type { GroupState } from './stage';
+import type { GroupState } from './stage/growth-stage';
 
 export const GARDEN_HEADING = 'Garden';
 

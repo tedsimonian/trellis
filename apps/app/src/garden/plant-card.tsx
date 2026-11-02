@@ -8,8 +8,8 @@ import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
 import { ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
-import { StageBarView } from './stage-bar-view';
-import type { StageBar } from './stage-bar';
+import { StageBarView } from './stage/stage-bar-view';
+import type { StageBar } from './stage/stage-bar';
 import { TrailingWord } from './trailing-word';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;

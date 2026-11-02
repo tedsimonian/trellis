@@ -96,7 +96,7 @@ import { nameRowFor, type NameTarget } from './garden/naming';
 import { gardenOf, spaceNamed } from './garden/garden';
 import { plantGroups } from './garden/group';
 import { useChangeCount } from './garden/use-change-count';
-import { useStageCorrection } from './garden/use-stage-correction';
+import { useStageCorrection } from './garden/stage/use-stage-correction';
 import type { PlantAction } from './garden/plant-actions';
 import { usePlant } from './garden/use-plant';
 import { signOutWithinTheBudget } from './account/google-auth';

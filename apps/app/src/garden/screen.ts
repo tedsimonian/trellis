@@ -32,7 +32,7 @@ import { restingBand, type RestingBand } from './resting';
 import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
-import { isReadyToPick, type StageBar } from './stage-bar';
+import { isReadyToPick, type StageBar } from './stage/stage-bar';
 import { readyAbout } from '../model/planting-jobs';
 import { nextDayBySpace } from './upcoming';
 

@@ -4,8 +4,8 @@ import { isContainerResting, isResting } from '@trellis/domain';
 
 import type { Garden } from './garden';
 import { stripStageWord } from './copy';
-import { drawnStateOf, isInTheGround, PLANNED } from './stage';
-import { shapeOf, type StageShape } from './stage-shape';
+import { drawnStateOf, isInTheGround, PLANNED } from './stage/growth-stage';
+import { shapeOf, type StageShape } from './stage/stage-shape';
 
 export interface StripPot {
   readonly key: string;

@@ -10,7 +10,7 @@ import {
 import { lengthIn } from './bands';
 import { struggleFor, type Struggle } from './shortlist';
 import { containerNameFor, factsForSpace } from './add-planting';
-import { PLANNED } from './stage';
+import { PLANNED } from './stage/growth-stage';
 
 export function chosenAnyway(
   planting: Planting,

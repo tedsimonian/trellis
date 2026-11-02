@@ -14,7 +14,7 @@ import { batchOrdinals } from '../model/batches';
 import { batchRowLabel } from '../day/copy';
 import { plantRowLabel } from './copy';
 import { sowingClosedOn } from './sowing-closed';
-import { stageBarFor, type StageBar } from './stage-bar';
+import { stageBarFor, type StageBar } from './stage/stage-bar';
 import {
   drawnStateOf,
   isInTheGround,
@@ -22,7 +22,7 @@ import {
   type DrawnState,
   type GroupState,
   type GrowthStage,
-} from './stage';
+} from './stage/growth-stage';
 
 export interface PlantGroup {
   readonly plantingId: string;

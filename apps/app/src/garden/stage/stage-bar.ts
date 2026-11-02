@@ -1,7 +1,7 @@
 import type { Planting } from '@trellis/domain';
 
-import { STAGE_BAR_STEPS, STAGE_BAR_STEPS_BOUGHT } from './copy';
-import { drawnStateOf } from './stage';
+import { STAGE_BAR_STEPS, STAGE_BAR_STEPS_BOUGHT } from '../copy';
+import { drawnStateOf } from './growth-stage';
 import { shapeOf, type StageShape } from './stage-shape';
 
 export interface StageBar {
