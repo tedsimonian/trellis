@@ -1,9 +1,7 @@
 # @trellis/codegen
 
-Holds the database to what the source declares. Dozens of fields on the crop
-record are enumerations, and `data/enums/` is the only place any of them is
-declared; the approaching window and the name ceiling are numbers in
-`packages/domain`, and a migration repeats each of them.
+Holds the database to what the source declares. `data/enums/` is the only place the crop
+record's enumerations are declared; two numbers in `packages/domain` are repeated by a migration.
 
 ## What it does
 
@@ -18,37 +16,27 @@ edited by hand.
 | `tools/codegen/src/generated/shipped-enums.ts`      | What the migrations have already put in front of a deployed database             |
 
 When a vocabulary with a Postgres type is added or grows it writes a fifth
-migration under `supabase/migrations/`, numbered next and named
-`NNNN_enum_catchup.sql`. That one is history: written once, never rewritten.
+migration, `NNNN_enum_catchup.sql` under `supabase/migrations/`. That one is history:
+written once, never rewritten.
 
-It also reads the newest migration declaring `trellis_approaching_window()` and
-the newest declaring `trellis_name_ceiling()`, and compares the hours and the
-characters they return with `APPROACHING_WINDOW_HOURS` in
-`packages/domain/src/constants.ts` and `NAME_MAX_CHARS` in
-`packages/domain/src/task.ts`. Both functions are checked on every run, so
-both disagreements are reported, and both commands fail when either pair
-disagrees. Nothing is written for those two, because the only way to move a
-number in the database is a migration and a migration is written by hand.
+It also reads the newest migrations declaring `trellis_approaching_window()` and
+`trellis_name_ceiling()` and compares what they return with `APPROACHING_WINDOW_HOURS`
+in `packages/domain/src/constants.ts` and `NAME_MAX_CHARS` in
+`packages/domain/src/task.ts`. Both commands fail when either pair disagrees.
+Nothing is written for those two, because a migration is written by hand.
 
-```
-pnpm generate        write them
-pnpm generate:check  fail if any of them disagrees with its source
-```
+`pnpm generate` writes them. `pnpm generate:check` fails if any disagrees with its source.
 
 ## Contributing
 
-Change `data/enums/*.yaml`, never a generated file. `generate:check` is a gate
-step, so a hand edit to one of the four fails the build. The one exception is
-the ledger, and only when a value is being removed; see below. The generator is
-`src/generate.ts` and the schema that validates a source file is `src/enum-source.ts`.
+Change `data/enums/*.yaml`, never a generated file. The one exception is the
+ledger, and only when a value is being removed; see below. The generator is
+`src/generate.ts` and `src/enum-source.ts` is the schema a source file is held to.
 
-Changing `APPROACHING_WINDOW_HOURS` fails the same step until a new migration
-redeclares `trellis_approaching_window()` with the number the constant now
-holds. `supabase/migrations/0060_the_approaching_window_is_one_number.sql` is
-the shape to copy, and `src/approaching-window.ts` is what reads it.
-`NAME_MAX_CHARS` and `trellis_name_ceiling()` work the same way:
-`supabase/migrations/0061_a_name_a_caption_can_hold.sql` is the shape to copy,
-and `src/name-ceiling.ts` is what reads it.
+Changing `APPROACHING_WINDOW_HOURS` fails `generate:check` until a new migration
+redeclares `trellis_approaching_window()` with the new number; copy
+`supabase/migrations/0060_the_approaching_window_is_one_number.sql`. `NAME_MAX_CHARS` works the
+same way, with `supabase/migrations/0061_a_name_a_caption_can_hold.sql`.
 
 ## Extending a vocabulary
 

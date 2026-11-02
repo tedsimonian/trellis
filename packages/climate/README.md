@@ -10,8 +10,8 @@ an official zone map disagree. The app, the engine and the tools all read it.
 `pnpm climate:derive` asks Open-Meteo's archive for daily minimum air and soil
 temperature over a window it works out from `--today`, counts a p10/p50/p90 band
 for the last spring and first autumn frost, derives a hardiness zone from the
-yearly minima, and writes one YAML file into `data/climate/`. Open-Meteo's free
-plan is non-commercial use only. There is no `--help`.
+yearly minima, and writes one YAML file into `data/climate/`. There is no `--help`.
+Open-Meteo's free plan is non-commercial use only.
 
 | Flag                       |                                                                       |
 | -------------------------- | --------------------------------------------------------------------- |
@@ -20,16 +20,14 @@ plan is non-commercial use only. There is no `--help`.
 | `--today`                  | Required. An ISO date. It sets the window and `computed_at`           |
 | `--zone` `--zone-source`   | Optional pair. The source must be `usda_phzm` or `nrcan`, or it drops |
 
-A missing flag fails before any request goes out:
 `pnpm climate:derive --latitude <lat> --longitude <lon> --timezone <IANA> --today <YYYY-MM-DD>`
+fails on a missing flag before any request goes out.
 
-Two entry points. `@trellis/climate/pure` is the derivation and the guard:
-`deriveClimateCell(input)` returns a `ClimateCell`, and `guardFrostDates(cell)`
-returns it with its frost dates pulled in and a warning, or unchanged and a
-`null` warning. `deriveClimateCell` throws `PlaceNotCoveredError` for a southern
-latitude or a half-year with no frost; `refuseSouthernLatitude` is the first check alone.
-`@trellis/climate` adds `packages/climate/src/store.ts`, which
-reads and writes `data/climate/`.
+`@trellis/climate/pure` is the derivation and the guard: `deriveClimateCell(input)`
+returns a `ClimateCell`, and `guardFrostDates(cell)` returns it with its frost dates
+pulled in and a warning, or unchanged and a `null` warning. `deriveClimateCell` throws `PlaceNotCoveredError` for a southern
+latitude or a half-year with no frost. `@trellis/climate` adds `packages/climate/src/store.ts`,
+which reads and writes `data/climate/`.
 
 ## Contributing
 
@@ -37,11 +35,7 @@ Change the counting in `packages/climate/src/derive.ts`; its thresholds are
 constants in `packages/domain/src/constants.ts`. Keep file work in
 `packages/climate/src/store.ts`: Metro bundles `packages/climate/src/pure.ts`
 into the phone app, so no file that entry point reaches may import a Node
-builtin. `pnpm lint` refuses one, and also
-holds the gardener's sentence in `packages/climate/src/frost-confidence.ts` to a
-stated unit. A file in `data/climate/` is generated, so rerun the command over that
-cell rather than editing it, with the `--timezone`, `--today`, `--zone` and
-`--zone-source` it was derived with, which its own `source_note`, `computed_at` and
-`zone_source` record. `packages/climate/src/store.ts` writes a hash of the cell's
-values into the file's banner, `packages/climate/src/check.ts` recomputes it offline,
-and `pnpm generate:check` runs that as a gate step.
+builtin, and `pnpm lint` refuses one. A file in `data/climate/` is generated, so
+rerun the command over that cell with the flags its `source_note`, `computed_at` and
+`zone_source` record. `packages/climate/src/check.ts` recomputes the hash `store.ts`
+writes into the banner, and `pnpm generate:check` runs it.

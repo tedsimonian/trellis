@@ -2,14 +2,13 @@
 
 The only part of this product that calls a language model. It holds the two jobs a
 model may do, the registry that decides which model does each one, and the probe
-suite that decides which models qualify at all. The engine does not call it today (`decisions/0052`).
+suite that decides which models qualify at all.
 
 ## What it does
 
 `createAgentLayer({ now })` reads `data/models/` and returns a `reviewer`, a
 `clauseWriter` and the `registry` it loaded. The reviewer takes a batch of task
-candidates and a `ReviewContext` and answers one verdict, approved or vetoed, for
-each. The clause writer takes a `WeatherClauseRequest` and answers the sentence the
+candidates and a `ReviewContext` and answers approved or vetoed for each. The clause writer takes a `WeatherClauseRequest` and answers the sentence the
 model picked off the list the caller offered. Both return an `AgentOutcome`: a
 `Result`, and an `AgentRunRecord` of the model, the tokens and the cost.
 
@@ -27,7 +26,7 @@ is registered, holds the tier, has room for the prompt and clears the judgement 
 and records why it passed over each one it skipped. When none does, nothing is
 called and the outcome is a degraded run the caller decides what to do with.
 `promotesWhileDegraded` says which urgencies a caller may release on the validator alone.
-The engine does not call this package (`decisions/0052`).
+The engine does not call this package today (`decisions/0052`).
 
 ## Contributing
 
@@ -38,8 +37,7 @@ the cases that measure whether a model follows them are
 `packages/agent/src/judgement.ts`. Text a gardener typed reaches a prompt only
 through `gardenerText` in `packages/agent/src/gardener-text.ts`, which strips the
 fence markers first. Only `packages/agent/src/adapters/` may import a model SDK, and
-`pnpm lint` refuses that import anywhere else. Check a change with `pnpm typecheck`
-and `pnpm lint`.
+`pnpm lint` refuses that import anywhere else.
 
 ## Probing a model
 
