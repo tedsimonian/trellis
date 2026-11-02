@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 
 import { useRailInset } from '../layout/use-width';
 import { textStyle, useThemed } from './theme';
@@ -8,6 +8,8 @@ import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
 import { useReducedMotion } from './use-reduced-motion';
 import { Pressable } from './pressable';
+
+const SHEET_MAX_HEIGHT = '85%';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -52,6 +54,7 @@ function createStyles(scheme: ColorScheme) {
       borderTopRightRadius: tokens.radius.xl,
       borderTopWidth: tokens.border.hairline,
       flexShrink: 1,
+      maxHeight: SHEET_MAX_HEIGHT,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.xs,
       ...elevation('sheet'),
@@ -66,8 +69,6 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 const SHEET_SURFACE_ID = 'sheet-surface';
-
-const SHEET_MAX_HEIGHT_SHARE = 0.85;
 
 export function SheetGrab(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -116,7 +117,6 @@ export function SheetSurface({
 
   const railInset = useRailInset();
   const reduced = useReducedMotion();
-  const maxHeight = useWindowDimensions().height * SHEET_MAX_HEIGHT_SHARE;
   return (
     <Modal
       animationType={reduced ? 'none' : 'slide'}
@@ -133,10 +133,7 @@ export function SheetSurface({
         >
           <View style={styles.scrimFill} />
         </Pressable>
-        <View
-          style={[styles.sheet, { maxHeight, paddingBottom: footPadding }]}
-          testID={SHEET_SURFACE_ID}
-        >
+        <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
           <SheetGrab />
           <ContentBlock gutter={0} style={styles.body}>
             {children}
