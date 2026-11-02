@@ -13,6 +13,7 @@ const styles = StyleSheet.create({
 });
 
 export interface SettingsActs {
+  readonly onName: () => void;
   readonly onSun: () => void;
   readonly onGoal: () => void;
   readonly onContainers: () => void;
@@ -29,6 +30,7 @@ function deleteRow(
   return {
     label: row.label,
     caption: row.caption,
+    danger: true,
     onOpen: acts.onDelete,
     ...(row.hint === null ? {} : { hint: row.hint }),
   };
@@ -40,9 +42,10 @@ const ROW_DRAWN: {
     acts: SettingsActs,
   ) => PickRowProps;
 } = {
+  name: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onName }),
   sun: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onSun }),
   goal: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onGoal }),
-  city: (row) => ({ label: row.label, caption: row.caption }),
+  city: (row) => ({ label: row.label, value: row.value, caption: row.caption }),
   stated: (row) => ({ label: row.label, value: row.value }),
   containers: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onContainers }),
   setup: (row, acts) => ({ label: row.label, onOpen: acts.onSetup }),

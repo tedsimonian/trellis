@@ -4,11 +4,13 @@ import type {
   TimeInvestment,
   TimePeriod,
   TimeUnit,
+  UnitSystem,
   WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import { timePhrase } from '../garden/onboarding-copy';
 import { DEVICE_CLOCK_STYLE } from '../model/calendar';
+import type { ThemeChoice } from '../ui/theme-choice';
 
 export const YOU_TITLE = 'You';
 
@@ -32,6 +34,19 @@ export const NOTIFICATION_KIND_CAPTION: Readonly<Record<NotificationKind, string
 };
 
 export const THEME = 'Theme';
+
+export const THEME_CHOICE_LABEL: Readonly<Record<ThemeChoice, string>> = {
+  system: 'Same as phone',
+  light: 'Light',
+  dark: 'Dark',
+};
+
+export const UNIT_SYSTEM_CAPTION: Readonly<Record<UnitSystem, string>> = {
+  // eslint-disable-next-line no-restricted-syntax -- These name the units each system uses; no figure is stated.
+  imperial: 'inches, feet, gallons',
+  // eslint-disable-next-line no-restricted-syntax -- These name the units each system uses; no figure is stated.
+  metric: 'centimetres, metres, litres',
+};
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
@@ -175,7 +190,7 @@ export const ACCOUNT_TITLE = 'Account';
 
 export const BACK_TO_YOU = 'Back';
 
-export const APP = 'App';
+export const ABOUT = 'About';
 
 export const EMAIL = 'Email';
 export const SIGNED_IN_WITH = 'Signed in with';

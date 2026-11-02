@@ -35,6 +35,7 @@ export function PickSheet<T extends string | number>({
   dismissLabel,
   options,
   labelOf,
+  captionOf,
   chosen,
   onPick,
   onDismiss,
@@ -44,6 +45,7 @@ export function PickSheet<T extends string | number>({
   readonly dismissLabel: string;
   readonly options: readonly T[];
   readonly labelOf: (option: T) => string;
+  readonly captionOf?: ((option: T) => string | undefined) | undefined;
   readonly chosen: T;
   readonly onPick: (option: T) => void;
   readonly onDismiss: () => void;
@@ -62,16 +64,20 @@ export function PickSheet<T extends string | number>({
           list.current?.scrollToOffset({ animated: false, offset: averageItemLength * index });
         }}
         ref={list}
-        renderItem={({ item, index }) => (
-          <PickRow
-            divided={index > 0}
-            label={labelOf(item)}
-            onPress={() => {
-              onPick(item);
-            }}
-            selected={item === chosen}
-          />
-        )}
+        renderItem={({ item, index }) => {
+          const caption = captionOf?.(item);
+          return (
+            <PickRow
+              divided={index > 0}
+              label={labelOf(item)}
+              onPress={() => {
+                onPick(item);
+              }}
+              selected={item === chosen}
+              {...(caption === undefined ? {} : { caption })}
+            />
+          );
+        }}
         style={styles.list}
       />
     </SheetSurface>
