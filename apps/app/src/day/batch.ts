@@ -1,8 +1,8 @@
 import type { GardenSpace, Planting, Task, TaskFamily } from '@trellis/domain';
 import { familyOf, HARVEST_ROUND_TEMPLATE } from '@trellis/task-engine';
 
-import { batchOrdinals } from '../garden/batches';
-import { batchRowLabel } from '../garden/copy';
+import { batchOrdinals } from '../model/batches';
+import { batchRowLabel } from './copy';
 import type { Season } from '../model/season';
 
 interface Held {
