@@ -206,6 +206,98 @@ export function LeafIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
+export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 3.6c4 3.2 5.6 7.2 5.6 10.4a5.6 5.6 0 01-11.2 0C6.4 10.8 8 6.8 12 3.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M12 10.4v8"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+export function BagIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M5.6 8h12.8l1 12H4.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M9 8V6.6a3 3 0 016 0V8"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+export function DropIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M12 3.4c3.6 4.4 6 7.4 6 10.6a6 6 0 01-12 0c0-3.2 2.4-6.2 6-10.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+export function BasketIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M3.4 10h17.2M8 10a4 4 0 018 0"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Path
+        d="M5 10l1.6 9.4h10.8L19 10"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+    </Svg>
+  );
+}
+
+export function EyeIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M2.8 12C5.2 7.6 8.4 5.6 12 5.6s6.8 2 9.2 6.4c-2.4 4.4-5.6 6.4-9.2 6.4S5.2 16.4 2.8 12z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
+      />
+      <Circle cx={12} cy={12} fill="none" r={2.8} stroke={color} strokeWidth={tokens.icon.stroke} />
+    </Svg>
+  );
+}
+
 export function PotIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
