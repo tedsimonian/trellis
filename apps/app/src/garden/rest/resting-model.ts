@@ -12,6 +12,8 @@ import {
 import {
   AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
+  GO_TO_SPACE_PAUSE_SETTING,
+  NO_TASKS_WHILE_SPACE_PAUSED,
   NO_LET_IT_REST,
   NO_LET_THESE_REST,
   REST_IT_AND_I_WILL_STOP,
@@ -20,6 +22,7 @@ import {
   restedWhileAwayLine,
   restingSinceLine,
   START_PLANNING_AGAIN,
+  THIS_WHOLE_SPACE_IS_PAUSED,
   TASKS_COMING,
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
@@ -44,18 +47,20 @@ export function restingBand(space: GardenSpace): RestingBand | null {
 
 export type RestAnswer = 'tend' | 'rest';
 
-export interface RestChoice {
-  readonly answer: RestAnswer;
+export type ContainerRestAnswer = RestAnswer | 'space';
+
+export interface RestChoice<Answer extends string = RestAnswer> {
+  readonly answer: Answer;
   readonly label: string;
 }
 
-export interface RestingScreenModel {
+export interface RestingScreenModel<Answer extends string = RestAnswer> {
   readonly question: string;
   readonly body: string;
   readonly reason: string | null;
-  readonly choices: readonly [RestChoice, RestChoice];
+  readonly choices: readonly RestChoice<Answer>[];
   readonly promise: string;
-  readonly standing: RestAnswer | null;
+  readonly standing: Answer | null;
 }
 
 export function restingScreen(space: GardenSpace): RestingScreenModel {
@@ -80,11 +85,24 @@ export function spaceAfterRestAnswer(
   return withResting(space, answer === 'rest' ? today : null);
 }
 
-export function containerRestingRowValue(container: Container): string {
-  return isContainerResting(container) ? RESTING : TASKS_COMING;
+export function containerRestingRowValue(space: GardenSpace, container: Container): string {
+  return isResting(space) || isContainerResting(container) ? RESTING : TASKS_COMING;
 }
 
-export function containerRestingScreen(container: Container): RestingScreenModel {
+export function containerRestingScreen(
+  space: GardenSpace,
+  container: Container,
+): RestingScreenModel<ContainerRestAnswer> {
+  if (isResting(space)) {
+    return {
+      question: THIS_WHOLE_SPACE_IS_PAUSED,
+      body: NO_TASKS_WHILE_SPACE_PAUSED,
+      reason: null,
+      choices: [{ answer: 'space', label: GO_TO_SPACE_PAUSE_SETTING }],
+      promise: YOU_CAN_START_AGAIN,
+      standing: null,
+    };
+  }
   return {
     question: AM_I_PLANNING_FOR_THESE,
     body: REST_THESE_AND_I_WILL_STOP,

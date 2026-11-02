@@ -169,7 +169,7 @@ export function ContainerRestingRoute({
     navigation.goBack();
   };
 
-  if (container === undefined) {
+  if (container === undefined || space === undefined) {
     return (
       <MissingAnswerScreen
         backLabel={BACK_FROM_CONTAINER_RESTING}
@@ -182,6 +182,10 @@ export function ContainerRestingRoute({
   return (
     <RestingScreen
       onAnswer={(answer) => {
+        if (answer === 'space') {
+          navigation.replace('Resting', { spaceId });
+          return;
+        }
         store.restContainer(
           spaceId,
           containerId,
@@ -191,7 +195,7 @@ export function ContainerRestingRoute({
         back();
       }}
       onBack={back}
-      state={containerRestingScreen(container)}
+      state={containerRestingScreen(space, container)}
       title={container.label}
     />
   );
