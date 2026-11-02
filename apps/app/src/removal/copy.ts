@@ -91,8 +91,8 @@ export const SIGN_IN_STAYED =
   "Your garden data is deleted. Your Google sign-in couldn't be removed. Try again later.";
 
 export const DELETE_ACCOUNT_ROW = {
-  label: 'Delete my account',
-  under: "Deletes everything. You can't undo this.",
+  label: 'Delete account',
+  under: 'Deletes your garden and Trellis account. Your Google account is not affected.',
 } as const;
 
 export const ALREADY_GONE = 'Already deleted';

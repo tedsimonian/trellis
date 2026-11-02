@@ -170,6 +170,9 @@ export function SpaceSettingsRoute({
   return (
     <SpaceSettingsScreen
       acts={{
+        onName: () => {
+          navigation.navigate('Name', { spaceId });
+        },
         onSun: () => {
           navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
@@ -204,7 +207,7 @@ export function SpaceSettingsRoute({
       }}
       groups={spaceSettings(space, garden.spaces.length)}
       onBack={back}
-      title={space.name}
+      title={SETTINGS}
     />
   );
 }
