@@ -23,6 +23,8 @@ import {
 } from '@trellis/domain';
 import { plantsPerContainerFor } from '../capacity.js';
 import { type GenerationContext, type ResolvedPlanting } from '../context.js';
+import { tooLateWords } from '../late-planting.js';
+import { latePlantsOf } from '../too-late-plants.js';
 import { passDay } from '../context.js';
 
 export interface HeldCandidate {
@@ -201,4 +203,24 @@ function partOfPlanters(container: Container, filled: number): string {
   }
   const part = filled === 1 ? `one ${base}` : `each of ${String(filled)} ${base}s`;
   return `${part} in ${containerInASentence(container)}`;
+}
+
+export interface HoldWords {
+  readonly reason: string;
+  readonly said: string | null;
+}
+
+export function forTheLogAlone(reason: string): HoldWords {
+  return { reason, said: null };
+}
+
+export function heldAsTooLate(
+  builder: Builder,
+  family: 'transplant' | 'harden_off',
+  item: ResolvedPlanting,
+): boolean {
+  const late = latePlantsOf(builder.context, item);
+  if (late === null) return false;
+  hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+  return true;
 }
