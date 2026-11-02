@@ -3666,6 +3666,16 @@ function finishedCropFields(triggers: FinishedTriggers): string[] {
   return fields;
 }
 
+function aHarvestIsOpenFor(builder: Builder, item: ResolvedPlanting): boolean {
+  return (
+    onAnOpenHarvestCard(builder.context, item) ||
+    builder.candidates.some(
+      (candidate) =>
+        candidate.family === 'harvest' && plantingIdsWateredBy(candidate).includes(item.planting.id),
+    )
+  );
+}
+
 function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
@@ -3675,7 +3685,7 @@ function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   });
   if (triggers === null) return;
   const template_id = finishedTemplateFor(triggers);
-  if (ASKS_IF_STILL_WORTH_PICKING.has(template_id) && onAnOpenHarvestCard(context, item)) {
+  if (ASKS_IF_STILL_WORTH_PICKING.has(template_id) && aHarvestIsOpenFor(builder, item)) {
     hold(builder, 'end_of_life', item, 'a harvest card for this plant is still open');
     return;
   }
@@ -3718,7 +3728,6 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowIndoor,
   TRANSPLANT_RULE,
   ruleGreenhouseCondition,
-  ruleAskIfFinished,
   ruleWaterOutdoor,
   ruleWaterIndoor,
   ruleWaterGreenhouse,
@@ -4069,6 +4078,7 @@ export function generateCandidates(context: GenerationContext): GenerationResult
   for (const rule of CONTAINER_RULES) rule(builder, going);
   for (const item of items) rulesFor(builder, item, over.get(item.planting.id));
   spaceRulesFor(builder, items, going);
+  for (const item of going) ruleAskIfFinished(builder, item);
   ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }
