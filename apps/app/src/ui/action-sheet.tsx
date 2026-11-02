@@ -4,6 +4,7 @@ import { SheetHead, SheetSurface } from './sheet';
 export interface SheetAction<T extends string> {
   readonly action: T;
   readonly label: string;
+  readonly caption?: string;
 }
 
 export function ActionSheet<T extends string>({
@@ -27,6 +28,7 @@ export function ActionSheet<T extends string>({
           divided={index > 0}
           key={one.action}
           label={one.label}
+          {...(one.caption === undefined ? {} : { caption: one.caption })}
           onPress={() => {
             onPick(one.action);
           }}

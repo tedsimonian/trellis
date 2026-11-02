@@ -108,6 +108,11 @@ export const CHANGED_TO: Readonly<Record<'not-today' | 'declined', string>> = {
   declined: ANSWERED_LABELS.declined,
 };
 
+export const CHANGED_TO_HINT: Readonly<Record<'not-today' | 'declined', string>> = {
+  'not-today': 'Ask me again tomorrow',
+  declined: 'Skip this one',
+};
+
 const ASKED_AGAIN = " I'll ask again later.";
 
 export function answerChangedNote(headline: string, answer: Answer): string {

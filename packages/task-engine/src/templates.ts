@@ -84,8 +84,8 @@ const THINNING: TaskTechnique = {
   question: 'How do I thin?',
   hide: 'Hide how to thin',
   method: [
-    'Pull the weaker seedling of each close pair and leave the stronger one standing.',
-    "Do it when the soil is damp. Pinch or snip each one at soil level instead of pulling, so the roots you keep aren't disturbed.",
+    'Snip the weaker seedling of each close pair at soil level. Leave the stronger one standing.',
+    "Don't pull it. Pulling disturbs the roots you keep.",
   ].join(' '),
 };
 
@@ -297,7 +297,7 @@ function tooLateTemplate(): TaskTemplate {
     work_group: 'end_of_life.too_late',
     required_slots: ['plant_name'],
     measurement_slots: {},
-    headline: "It's too late for the {plant_name}.",
+    headline: "It's too late for the {plant_name}",
     card_body: "There's no time left to grow it this year.",
     instructions: "Nothing to do. I'll stop planning the {plant_name}.",
     success_criterion: 'The {plant_name} stays off your list.',
@@ -654,11 +654,11 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
       '{connective_weather_clause}',
       'Put {plant_count:the plant|the plants} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.',
       'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
-      '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
     ].join('\n'),
     diary: {
       headline: 'Started hardening off the {hardening_names}',
-      note: '1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before {plant_count:it goes|they go} in the ground.',
+      note: '1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before {plant_count:it goes|they go} outside for good.',
     },
     success_criterion:
       'The plants look just as they did when they went out. Wilted or bleached leaves mean the spot was too bright or windy for a first day.',
@@ -685,7 +685,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     instructions: [
       '{hardening_crops}',
       '{connective_weather_clause}',
@@ -694,7 +694,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     },
     success_criterion:
       'The leaves stay firm and green through the whole session. A plant that wilts in the shade needs water, not more shelter.',
@@ -720,7 +720,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Harden off the {hardening_names}, day {hardening_day}',
     card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     instructions: [
       '{hardening_crops}',
       '{connective_weather_clause}',
@@ -730,7 +730,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     },
     success_criterion:
       'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
@@ -756,17 +756,17 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Leave the {hardening_names} out overnight',
     card_body:
-      'Leave the {hardening_names} outside tonight. This is the last step. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      'Leave the {hardening_names} outside tonight. This is the last step. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     instructions: [
       '{hardening_crops}',
       '{connective_weather_clause}',
       'Leave {plant_count:the plant|the plants} outside tonight.',
       'This is the last step.',
-      '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
     ].join('\n'),
     diary: {
       headline: 'Left the {hardening_names} out overnight',
-      note: 'Day {hardening_day}, the last step. {plant_count:It goes|They go} in the ground around {planting_out_date}.',
+      note: 'Day {hardening_day}, the last step. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
     },
     success_criterion:
       'The plants stand out all night and look the same in the morning as they did at dusk. That plant is ready for the ground.',
@@ -961,9 +961,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
     card_body:
-      'In {container_label}, pull out the smaller seedlings so {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left.',
+      'In {container_label}, snip out the smaller seedlings so {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left.',
     instructions:
-      'In {container_label}, pull out the smaller seedlings so {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing.',
+      'In {container_label}, snip out the smaller seedlings so {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing.',
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
       note: '{plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in {container_label}.',
@@ -983,9 +983,9 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { spacing: CENTIMETRES },
     headline: 'Thin the {plant_name} seedlings',
     card_body:
-      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
+      'Snip out the smaller seedlings so the ones left standing are about {spacing} apart.',
     instructions:
-      'Pull out the smaller seedlings so the ones left standing are about {spacing} apart.',
+      'Snip out the smaller seedlings so the ones left standing are about {spacing} apart.',
     diary: {
       headline: 'Thinned the {plant_name} seedlings',
       note: 'The ones left standing are about {spacing} apart.',
@@ -1646,8 +1646,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_names', 'planting_ids'],
     measurement_slots: {},
     headline: 'Water your planters',
-    card_body:
-      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
       'Water each planter that holds the {plant_names}.',
       'Water the potting mix slowly until water runs out of the bottom of each one.',
@@ -1671,8 +1670,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_names', 'planting_ids'],
     measurement_slots: {},
     headline: 'Water your planters',
-    card_body:
-      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
       'Water each planter that holds the {plant_names}.',
       'Water the potting mix slowly until water runs out of the bottom of each one.',
@@ -1697,8 +1695,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_names', 'planting_ids'],
     measurement_slots: {},
     headline: 'Water your planters',
-    card_body:
-      'These planters are due: the {plant_names}. Water each one until water runs from the bottom.',
+    card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
       'Water each planter that holds the {plant_names}.',
       'Water the potting mix slowly until water runs out of the bottom of each one.',
@@ -1915,7 +1912,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_name} seeds',
-      note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was wanted by {needed_by}.',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was needed by {needed_by}.',
     },
     success_criterion: 'You have the seed by the first day you can sow, so you can sow that day.',
     model_writable_slots: [],
@@ -2112,7 +2109,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     ].join('\n'),
     diary: {
       headline: 'Got {medium_name}',
-      note: 'About {medium_volume} for {container_label}, before anything was sown in.',
+      note: 'About {medium_volume} for {container_label}, before sowing.',
     },
     success_criterion:
       'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',

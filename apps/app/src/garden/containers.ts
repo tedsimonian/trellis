@@ -57,7 +57,7 @@ import {
   plantsInThemValue,
   PLANTS,
   QUANTITY,
-  RESTING,
+  TASKS_ROW,
   SIZE,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
@@ -310,7 +310,7 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
   return {
     heading: PAUSING_AND_REMOVING_CONTAINERS,
     rows: [
-      { kind: 'resting', label: RESTING, value: containerRestingRowValue(container) },
+      { kind: 'resting', label: TASKS_ROW, value: containerRestingRowValue(container) },
       {
         kind: 'remove',
         label: TAKE_THESE_OUT,

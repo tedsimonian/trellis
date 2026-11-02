@@ -19,7 +19,7 @@ import {
   GROW_LIGHT,
   HEATER,
   NOT_SAID_YET,
-  RESTING,
+  TASKS_ROW,
   RESTING_AND_REMOVING,
   SETUP,
   SUN,
@@ -140,7 +140,7 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
   return {
     heading: RESTING_AND_REMOVING,
     rows: [
-      { kind: 'resting', label: RESTING, value: restingRowValue(space) },
+      { kind: 'resting', label: TASKS_ROW, value: restingRowValue(space) },
       {
         kind: 'delete',
         label: removal.label,

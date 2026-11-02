@@ -344,7 +344,7 @@ export const SHOW_WHAT_IT_NEEDS = 'What it needs';
 
 export const HIDE_WHAT_IT_NEEDS = 'Hide';
 
-export const HIDE_THE_REASON = 'Hide';
+export const HIDE_THE_REASON = 'Hide why now';
 
 export const NOTHING_CURATED = 'Not known for this plant.';
 
@@ -505,8 +505,9 @@ export const THINGS_GROW_AND_FENCES_GO_UP = 'Things change. Update these answers
 
 export const RESTING = 'Paused';
 
-export const YES = 'Yes';
-export const NO = 'No';
+export const TASKS_ROW = 'Tasks';
+
+export const TASKS_ON = 'On';
 
 export function restingSinceLine(since: string): string {
   return `Paused since ${calendarDayAndShortMonth(since)}. No tasks for this space.`;
@@ -518,13 +519,13 @@ export function restedWhileAwayLine(since: string): string {
 
 export const START_PLANNING_AGAIN = 'Resume tasks for this space';
 
-export const AM_I_PLANNING_FOR_THIS_BED = 'Keep giving you tasks for this space?';
+export const AM_I_PLANNING_FOR_THIS_BED = 'Pause tasks for this space?';
 
 export const REST_IT_AND_I_WILL_STOP = "If you pause it, I'll stop giving you tasks for it.";
 
-export const YES_KEEP_IT_ON_MY_LIST = 'Yes, keep tasks coming';
+export const YES_KEEP_IT_ON_MY_LIST = 'Keep tasks coming';
 
-export const NO_LET_IT_REST = 'No, pause it';
+export const NO_LET_IT_REST = 'Pause tasks';
 
 export const YOU_CAN_START_AGAIN =
   "You can resume any time. I'll ask what's still growing before I pick up again.";
@@ -551,14 +552,14 @@ export const RESTING_CHANGES_NOTHING =
 
 export const BACK_FROM_CONTAINER_RESTING = 'Back';
 
-export const AM_I_PLANNING_FOR_THESE = 'Keep giving you tasks for these?';
+export const AM_I_PLANNING_FOR_THESE = 'Pause tasks for these plants?';
 
 export const REST_THESE_AND_I_WILL_STOP =
   "If you pause them, I'll stop giving you tasks for their plants. Your time goes to the rest of your garden.";
 
-export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep tasks coming';
+export const YES_KEEP_THESE_ON_MY_LIST = 'Keep tasks coming';
 
-export const NO_LET_THESE_REST = 'No, pause them';
+export const NO_LET_THESE_REST = 'Pause tasks';
 
 export function containerRestingClause(since: string): string {
   return `paused since ${calendarDayAndShortMonth(since)}`;
@@ -577,9 +578,9 @@ export const YES_PICK_IT_UP = 'Yes, resume';
 
 export const NO_LEAVE_IT_RESTING = 'No, keep it paused';
 
-export const STILL_GROWING = 'Still growing';
+export const STILL_GROWING = 'Growing';
 
-export const HARVESTED = 'Harvested';
+export const HARVESTED = 'Picked';
 
 export const GONE = 'Gone';
 
@@ -587,7 +588,7 @@ export const FURTHER_ALONG = "It's further along";
 
 export const HIDE_THE_STAGES = 'Hide the stages';
 
-export const EVERYTHING_IS_GONE = 'Everything is gone, start this space fresh';
+export const NONE_MADE_IT = 'None of these made it';
 
 export function resumeLead(spaceName: string): string {
   return `Before I resume ${spaceName}, tell me what's still growing.`;
