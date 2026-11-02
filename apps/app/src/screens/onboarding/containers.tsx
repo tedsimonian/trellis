@@ -43,7 +43,7 @@ import {
 import { Card, Note, Question } from '../../garden/onboarding';
 import { depthOfferFor } from '../../garden/offered-depth';
 import { ContainerRoom } from '../../garden/container-room';
-import { containerCountNoun, containerDepthLine, derivedContainerLabel } from '../../garden/space';
+import { containerDepthLine, derivedContainerLabel, objectNoun } from '../../garden/space';
 import { plantAmountsIn, roomLeftFor } from '../../garden/recommend';
 import {
   countIsCapped,
@@ -176,7 +176,7 @@ function ContainerRows({
           key={plan.key}
           label={containerRowTitle(
             plan.count,
-            containerCountNoun(plan.kind, plan.count),
+            objectNoun(plan.kind, plan.type, plan.count),
             isPlot(plan.kind) ? null : plan.planterSize,
           )}
           onOpen={() => {
@@ -414,7 +414,7 @@ function MainView({
             fewerLabel={ONE_FEWER}
             moreDisabled={countIsCapped(plan.count, room)}
             moreLabel={ONE_MORE}
-            noun={containerCountNoun(plan.kind, plan.count)}
+            noun={objectNoun(plan.kind, plan.type, plan.count)}
             onFewer={() => {
               flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
             }}

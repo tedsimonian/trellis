@@ -38,13 +38,16 @@ import {
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
-import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands, lengthIn } from './bands';
+import { bandById, bandLabel, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINER_TYPE_NOUN,
   MY_GARDEN,
+  BAND_JOINER,
+  DEEPER_THAN,
   deepLine,
+  UNDER,
   EITHER_KIND,
 } from './onboarding-copy';
 import { sentenceCase } from '../model/words';
@@ -158,8 +161,9 @@ export function objectNoun(kind: ContainerKind, type: ContainerType | null, coun
 }
 
 export function containerDepthLine(plan: ContainerPlan, units: UnitPreferences): string | null {
-  const depth = depthOf(plan, units);
-  return depth === null ? null : deepLine(lengthIn(depth.cm, units));
+  if (plan.depthBandId === null) return null;
+  const band = bandById(depthBands(units.length), plan.depthBandId);
+  return deepLine(bandLabel(band, units, UNDER, DEEPER_THAN, BAND_JOINER));
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
@@ -318,7 +322,11 @@ export function defaultContainerName(
 }
 
 function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
-  const bases = plans.map((plan) => sentenceCase(containerBaseName(plan)));
+  const bases = plans.map((plan) =>
+    sentenceCase(
+      plan.count > 1 ? objectNoun(plan.kind, plan.type, plan.count) : containerBaseName(plan),
+    ),
+  );
   return bases.map((base, at) => {
     if (bases.filter((other) => other === base).length === 1) return base;
     return `${base} ${String(bases.slice(0, at + 1).filter((other) => other === base).length)}`;

@@ -119,7 +119,9 @@ export const WHAT_IT_SITS_IN = 'A pot, tub or tray, or a bed in the ground.';
 
 export const WHAT_IS_IT_MOST_LIKE = 'What type is it?';
 
-export const HOW_MANY = 'How many';
+export const HOW_MANY = 'How many?';
+
+export const HOW_MUCH_SUN = 'How much sun does it get?';
 export const HOW_BIG_IS_IT = 'How big is it?';
 export const ACROSS_THE_TOP = 'Across the top. A rough guess is fine.';
 
@@ -200,7 +202,7 @@ export function containerRowDetail(
 }
 
 export function deepLine(depth: string): string {
-  return `${depth} deep`;
+  return `${SOIL_DEPTH}: ${depth}`;
 }
 
 export function planterAcrossNote(size: PlanterSize, units: UnitPreferences): string {
@@ -216,7 +218,7 @@ export function aboutDeep(depth: string): string {
 
 export const CONTAINER_ROW_LABEL = {
   kind: 'What it is',
-  type: 'Most like',
+  type: 'Type',
   planterSize: 'How big',
   depthBandId: 'Soil depth',
   lengthBandId: 'Length',
@@ -245,7 +247,7 @@ export function timePhrase(amount: number, unit: TimeUnit): string {
   return `${String(amount)} ${timeNoun(amount, unit)}`;
 }
 
-export const TIME_YOU_HAVE = 'Your time';
+export const HOW_MUCH_TIME_DO_YOU_HAVE = 'How much time do you have?';
 
 export const TIME_BODY = 'I use this to decide how many tasks you get each week.';
 
@@ -678,10 +680,14 @@ export function howShouldIStartIt(plant: string): string {
   return `How do you want to start the ${plant}?`;
 }
 
-export const HOW_TO_START_EACH_PLANT = 'How to start each plant';
+export const HOW_WILL_YOU_START_EACH_PLANT = 'How will you start each plant?';
+
+export function howWillYouStart(plant: string): string {
+  return `How will you start ${plant}?`;
+}
 
 export const CHOSEN_FOR_YOU =
-  "I picked the easiest way. Tap a plant to change it, or if it's already growing.";
+  "I picked a way that works here. Tap a plant to change it, or to say it's already growing.";
 
 export const TAP_THE_WAY_YOU_WANT = 'Tap the way you want to start it.';
 
@@ -691,7 +697,7 @@ export const STARTING_ROUTE_LABEL = {
   bought_plants: 'Buy a young plant',
 } as const;
 
-export const IT_IS_ALREADY_GROWING = 'It is already growing';
+export const IT_IS_ALREADY_GROWING = "It's already growing";
 
 export const HOW_FAR_ALONG = 'How far along is it?';
 

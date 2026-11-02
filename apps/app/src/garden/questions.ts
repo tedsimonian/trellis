@@ -5,7 +5,7 @@ import {
   type Exposure,
 } from '@trellis/domain';
 
-import { LENGTH, SUN, WIDTH } from './copy';
+import { LENGTH, WIDTH } from './copy';
 
 import {
   ACROSS_THE_TOP,
@@ -17,6 +17,7 @@ import {
   DO_YOU_HAVE_A_GROW_LIGHT,
   GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
+  HOW_MUCH_SUN,
   HOW_BIG_IS_IT,
   HOW_MANY,
   IF_IT_IS_COVERED,
@@ -123,7 +124,7 @@ const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
 export const SUN_QUESTION: Question = {
   id: 'sunHours',
   question: 3,
-  title: SUN,
+  title: HOW_MUCH_SUN,
   body: HOURS_OF_SUN_ON_A_SUNNY_DAY,
   answered: { kind: 'choice', options: SUN_OPTIONS },
 };
