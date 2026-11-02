@@ -767,10 +767,6 @@
     "cyclomatic": 18,
     "cognitive": 13
   },
-  "packages/task-engine/src/generate.ts::coldNightHold": {
-    "cyclomatic": 6,
-    "cognitive": 6
-  },
   "packages/task-engine/src/generate.ts::finishedTemplateFor": {
     "cyclomatic": 5,
     "cognitive": 5
@@ -806,10 +802,6 @@
   "packages/task-engine/src/generate.ts::heatRunOverOn": {
     "cyclomatic": 7,
     "cognitive": 6
-  },
-  "packages/task-engine/src/generate.ts::lastTrayDayOfItsStart": {
-    "cyclomatic": 6,
-    "cognitive": 5
   },
   "packages/task-engine/src/generate.ts::latestSown": {
     "cyclomatic": 5,
@@ -866,10 +858,6 @@
   "packages/task-engine/src/generate.ts::successionChain": {
     "cyclomatic": 7,
     "cognitive": 2
-  },
-  "packages/task-engine/src/generate.ts::supplyLabel": {
-    "cyclomatic": 5,
-    "cognitive": 1
   },
   "packages/task-engine/src/generate.ts::waterFacts": {
     "cyclomatic": 5,

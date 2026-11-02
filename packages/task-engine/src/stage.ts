@@ -1,3 +1,4 @@
+import type { CropRecord, CropStage, StageEntryCondition } from '@trellis/crop-schema/pure';
 import {
   addDays,
   formatIsoDate,
@@ -9,7 +10,6 @@ import {
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
-import type { CropRecord, CropStage, StageEntryCondition } from '@trellis/crop-schema/pure';
 
 const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
   single_cut: true,
@@ -202,4 +202,24 @@ export function advancedPlanting(crop: CropRecord, planting: Planting, on: Calen
     current_stage_key: standing.stageKey,
     stage_entered_on: standing.enteredOn,
   };
+}
+
+function isWaitingToBePlantedOut(
+  crop: CropRecord,
+  waiting: CropStage,
+  planting: Planting,
+): boolean {
+  const at = stageIndex(crop, planting.current_stage_key);
+  return at >= 0 && at <= stageIndex(crop, waiting.stage_key);
+}
+
+function stageIndex(crop: CropRecord, stageKey: string): number {
+  return crop.stages.findIndex((stage) => stage.stage_key === stageKey);
+}
+
+export function isUnderCover(crop: CropRecord, planting: Planting): boolean {
+  const waiting = stageBeforePlantingOut(crop);
+  if (waiting === undefined) return false;
+  if (!isWaitingToBePlantedOut(crop, waiting, planting)) return false;
+  return wasRaisedUnderCover(crop, planting);
 }

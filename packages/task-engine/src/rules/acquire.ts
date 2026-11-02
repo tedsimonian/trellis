@@ -1,0 +1,421 @@
+import {
+  ACQUISITION_LEAD_DAYS,
+  differenceInDays,
+  endOfLastDay,
+  FORECAST_HORIZON_DAYS,
+  type ForecastDay,
+  formatIsoDate,
+  type GardenSpace,
+  GROWING_MEDIUM_NAMES,
+  HEAT_RUN_LOOKAHEAD_DAYS,
+  keepsAnOutdoorSeason,
+  lastDayHasPassed,
+  lastUsableDate,
+  parseIsoDate,
+  type SlotValue,
+  type SupportRequired,
+  type Task,
+} from '@trellis/domain';
+import {
+  type AcquisitionDates,
+  acquisitionDates,
+  collectSupplyNeeds,
+  type SupplyNeed,
+} from '../acquire.js';
+import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { withFallbackPlants } from '../fallback-plants.js';
+import { isUnheated } from '../greenhouse.js';
+import { tooLateWords } from '../late-planting.js';
+import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
+import { acquireRuleId, standsInForSlot } from '../supply.js';
+import { familyOf, lastDayTemplateOf } from '../templates.js';
+import { type BandedWindow, windowWithinBand } from '../window-band.js';
+import { type Builder, hold, push, todaysForecast } from './builder.js';
+import { coldNightHold } from './cold-night.js';
+import { sowingHeatHold } from './sowing-heat.js';
+const PLAIN_SUPPLY_LABELS: Readonly<Record<'seed' | 'plant', string>> = {
+  seed: 'seed',
+  plant: 'plants',
+};
+
+function supplyLabel(need: SupplyNeed): string {
+  if (need.supply === 'support') return need.supportKind;
+  if (need.supply === 'growing_medium') return GROWING_MEDIUM_NAMES[need.medium];
+  return PLAIN_SUPPLY_LABELS[need.supply];
+}
+
+interface AcquisitionCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
+  readonly cropFields: readonly string[];
+  readonly precondition: string;
+}
+
+const SOWING_OPEN_TEMPLATES: Readonly<
+  Record<'seed' | 'growing_medium', { readonly dated: string; readonly anyDay: string }>
+> = {
+  seed: { dated: 'acquire.seed.sowing_open', anyDay: 'acquire.seed.sowing_open_indoors' },
+  growing_medium: {
+    dated: 'acquire.growing_medium.sowing_open',
+    anyDay: 'acquire.growing_medium.sowing_open_indoors',
+  },
+};
+
+function sowingOpenTemplate(supply: 'seed' | 'growing_medium', place: GardenSpace): string {
+  const templates = SOWING_OPEN_TEMPLATES[supply];
+  return keepsAnOutdoorSeason(place) ? templates.dated : templates.anyDay;
+}
+
+type NeedFor<Supply extends SupplyNeed['supply']> = Extract<
+  SupplyNeed,
+  { readonly supply: Supply }
+>;
+
+interface AcquisitionTerms {
+  readonly plantName: string;
+  readonly neededBy: string;
+  readonly whileTheJobStands: boolean;
+  readonly place: GardenSpace;
+}
+
+function acquisitionCopy(
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  place: GardenSpace,
+): AcquisitionCopy {
+  const terms: AcquisitionTerms = {
+    plantName: need.item.crop.common_name.toLowerCase(),
+    neededBy: formatIsoDate(dates.inHandBy),
+    whileTheJobStands: dates.whileTheJobStands,
+    place,
+  };
+  if (need.supply === 'seed') return seedCopy(need, terms);
+  if (need.supply === 'plant') return plantCopy(need, terms);
+  if (need.supply === 'support') return supportCopy(need, terms);
+  return growingMediumCopy(need, terms);
+}
+
+function seedCopy(need: NeedFor<'seed'>, terms: AcquisitionTerms): AcquisitionCopy {
+  const { plantName, neededBy, whileTheJobStands, place } = terms;
+  return {
+    templateId: whileTheJobStands ? sowingOpenTemplate('seed', place) : 'acquire.seed',
+    slots: { plant_name: plantName, plant_count: need.plantCount, needed_by: neededBy },
+    cropFields: ['sowing.propagation_methods', need.citedField],
+    precondition: `the ${plantName} is still planned rather than sown, and nobody has said the seed is already here`,
+  };
+}
+
+function plantCopy(need: NeedFor<'plant'>, terms: AcquisitionTerms): AcquisitionCopy {
+  return {
+    ...boughtPlantCopy(need, terms.whileTheJobStands, terms.neededBy),
+    precondition: `the ${terms.plantName} is still planned, and nobody has said the plants are already here`,
+  };
+}
+
+const SHARED_SUPPORTS: readonly SupportRequired[] = ['trellis', 'netting', 'wires'];
+
+function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): AcquisitionCopy {
+  const { plantName } = terms;
+  return {
+    templateId: SHARED_SUPPORTS.includes(need.supportKind)
+      ? 'acquire.support.shared'
+      : 'acquire.support',
+    slots: {
+      plant_name: plantName,
+      support_kind: need.supportKind,
+      plant_count: need.plantCount,
+      needed_by: terms.neededBy,
+    },
+    cropFields: ['suitability.support_required', need.citedField],
+    precondition: `the ${plantName} is not in the ground yet, and nobody has said the ${need.supportKind} is already here`,
+  };
+}
+
+function growingMediumCopy(
+  need: NeedFor<'growing_medium'>,
+  terms: AcquisitionTerms,
+): AcquisitionCopy {
+  return {
+    templateId: terms.whileTheJobStands
+      ? sowingOpenTemplate('growing_medium', terms.place)
+      : 'acquire.growing_medium',
+    slots: {
+      plant_name: terms.plantName,
+      medium_name: supplyLabel(need),
+      medium_volume: need.litres,
+      container_label: need.containerLabel,
+      container_name: need.containerName,
+      needed_by: terms.neededBy,
+    },
+    cropFields: ['medium.media', need.citedField],
+    precondition: `${need.containerLabel} still records no fill against it`,
+  };
+}
+
+function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): string {
+  const stem = need.standsInFor === null ? 'acquire.plant' : 'acquire.plant.sowing_closed';
+  return whileTheJobStands ? `${stem}.run_open` : stem;
+}
+
+function boughtPlantCopy(
+  need: NeedFor<'plant'>,
+  whileTheJobStands: boolean,
+  neededBy: string,
+): Omit<AcquisitionCopy, 'precondition'> {
+  const plant_name = need.item.crop.common_name.toLowerCase();
+  const standing = need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
+  if (need.hardeningDays === null) {
+    return {
+      templateId: 'acquire.plant.indoors',
+      slots: { plant_name, plant_count: need.plantCount, ...standing },
+      cropFields: ['sowing.propagation_methods'],
+    };
+  }
+  return {
+    templateId: plantTemplateFor(need, whileTheJobStands),
+    slots: {
+      plant_name,
+      plant_count: need.plantCount,
+      needed_by: neededBy,
+      hardening_days: need.hardeningDays,
+      ...standing,
+    },
+    cropFields: ['sowing.propagation_methods', need.citedField],
+  };
+}
+
+function hardeningDaysOf(need: SupplyNeed): number | null {
+  return need.supply === 'plant' ? need.hardeningDays : null;
+}
+
+function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, label: string): string {
+  const by = formatIsoDate(dates.inHandBy);
+  const hardeningDays = hardeningDaysOf(need);
+  if (hardeningDays !== null && dates.whileTheJobStands) {
+    return `the ${label} had to be here by ${by} for the ${String(hardeningDays)} days outside to finish before the season ends`;
+  }
+  if (dates.whileTheJobStands) {
+    return `the job the ${label} was for closed on ${by}, so there is nothing left this year for it to be spent on`;
+  }
+  return `the ${label} had to be here by ${by}, which has already passed`;
+}
+
+function boughtTooLate(builder: Builder, need: SupplyNeed): boolean {
+  if (heldForGoodFrom(builder.context, need.item) === null) return false;
+  hold(builder, 'acquire', need.item, 'the plant is too late to crop this year');
+  return true;
+}
+
+function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
+  if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
+  const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
+  if (cold === null) return false;
+  hold(builder, 'acquire', need.item, cold);
+  return true;
+}
+
+function forecastRun(context: GenerationContext, days: number): (ForecastDay | undefined)[] {
+  const run: (ForecastDay | undefined)[] = [];
+  let day = todaysForecast(context);
+  for (let at = 0; at < days; at += 1) {
+    run.push(day);
+    day = day === undefined ? undefined : context.forecast.days.dayAfter(day.date);
+  }
+  return run;
+}
+
+function heatHoldsEachDay(context: GenerationContext, limit: number, daysLeft: number): boolean {
+  const run = forecastRun(context, daysLeft + 1 + HEAT_RUN_LOOKAHEAD_DAYS);
+  for (let from = 0; from <= daysLeft; from += 1) {
+    const ahead = run.slice(from, from + HEAT_RUN_LOOKAHEAD_DAYS + 1);
+    if (!ahead.some((day) => day !== undefined && day.temperature_max_c >= limit)) return false;
+  }
+  return true;
+}
+
+function sowingDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
+  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) return null;
+  const window = directSowWindowFor(context, item, weeks);
+  if (window === null) return null;
+  const left = differenceInDays(passDay(context), window.closes);
+  return left < FORECAST_HORIZON_DAYS ? left : null;
+}
+
+function heatOutlastsTheWindow(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const limit = item.crop.sowing.soil_temp_germination_max_c;
+  const daysLeft = sowingDaysLeft(context, item);
+  return limit !== undefined && daysLeft !== null && heatHoldsEachDay(context, limit, daysLeft);
+}
+
+function seedsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
+  return (
+    need.supply === 'seed' &&
+    differenceInDays(passDay(context), need.neededOn) <= 0 &&
+    wantsDirectSowing(context, need.item)
+  );
+}
+
+function heldByHeatOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
+  const { context } = builder;
+  if (!seedsADirectSowing(context, need)) return false;
+  const heat = sowingHeatHold(context, need.item.crop);
+  if (heat === null || !heatOutlastsTheWindow(context, need.item)) return false;
+  hold(
+    builder,
+    'acquire',
+    need.item,
+    `${heat.reason}, and the heat holds every day left in the sowing window`,
+  );
+  return true;
+}
+
+function acquireIsHeldBack(
+  builder: Builder,
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  label: string,
+): boolean {
+  return (
+    acquireIsHeld(builder, need, dates, label) ||
+    heldByColdNights(builder, need) ||
+    heldByHeatOnTheSowing(builder, need) ||
+    boughtTooLate(builder, need)
+  );
+}
+
+function acquireIsHeld(
+  builder: Builder,
+  need: SupplyNeed,
+  dates: AcquisitionDates,
+  label: string,
+): boolean {
+  const { context } = builder;
+  const late = need.supply === 'plant' ? latePlantsOf(context, need.item) : null;
+  if (late !== null) {
+    hold(builder, 'acquire', need.item, tooLateWords(late.reason, late.plantOut), {
+      note: late.reason,
+    });
+    return true;
+  }
+  if (!lastDayHasPassed(dates.inHandBy, passDay(context))) return false;
+  hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
+  return true;
+}
+
+function acquireTemplateFor(templateId: string, bounds: BandedWindow, inHandBy: Date): string {
+  const lastDay = lastDayTemplateOf(templateId);
+  if (lastDay === null) return templateId;
+  return bounds.end.getTime() < endOfLastDay(inHandBy).getTime() ? templateId : lastDay;
+}
+
+function openUnanswered(context: GenerationContext, plantingId: string): readonly Task[] {
+  return context.openTasks.filter(
+    (task) =>
+      task.planting_id === plantingId &&
+      !context.answered.has(task.id) &&
+      lastUsableDate(task) >= context.today,
+  );
+}
+
+function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date | null {
+  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return null;
+  const sowing = openUnanswered(context, need.item.planting.id).find(
+    (task) => familyOf(task.template_id) === need.sowing,
+  );
+  return sowing === undefined ? null : parseIsoDate(lastUsableDate(sowing));
+}
+
+function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): AcquisitionDates {
+  const dates = acquisitionDates(need, passDay(context));
+  if (!dates.whileTheJobStands) return dates;
+  const lastDay = openSowingLastDay(context, need);
+  return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
+}
+
+const DATED_BY_THE_SOWING = new Set(
+  Object.values(SOWING_OPEN_TEMPLATES).flatMap(({ dated }) => [
+    dated,
+    lastDayTemplateOf(dated) ?? dated,
+  ]),
+);
+
+export function endingWithItsSupply(
+  context: GenerationContext,
+  plantingId: string,
+  bounds: BandedWindow,
+): BandedWindow {
+  const supplyCard = openUnanswered(context, plantingId).find((task) =>
+    DATED_BY_THE_SOWING.has(task.template_id),
+  );
+  if (supplyCard === undefined) return bounds;
+  const end = endOfLastDay(parseIsoDate(lastUsableDate(supplyCard)));
+  if (end.getTime() >= bounds.end.getTime() || end.getTime() <= bounds.start.getTime()) {
+    return bounds;
+  }
+  return { start: bounds.start, end, clamped: true };
+}
+
+function pushAcquire(builder: Builder, need: SupplyNeed): void {
+  const { context } = builder;
+  const dates = datedBySowingOnTheList(context, need);
+  const { opens, inHandBy } = dates;
+  const label = supplyLabel(need);
+
+  if (differenceInDays(passDay(context), opens) > 0) {
+    const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(ACQUISITION_LEAD_DAYS)} days before that on ${formatIsoDate(opens)}`;
+    hold(builder, 'acquire', need.item, reason, {
+      note: { kind: 'list_opens', opens_on: formatIsoDate(opens) },
+    });
+    return;
+  }
+  if (acquireIsHeldBack(builder, need, dates, label)) return;
+
+  const day = passDay(context);
+  const start = day.getTime() > opens.getTime() ? day : opens;
+  const copy = acquisitionCopy(need, dates, context.space);
+  const bounds = windowWithinBand(
+    'acquire',
+    start,
+    differenceInDays(start, inHandBy) + 1,
+    inHandBy,
+  );
+
+  push(
+    builder,
+    {
+      planting_id: need.item.planting.id,
+      family: 'acquire',
+      rule_id: acquireRuleId(need.supply),
+      template_id: acquireTemplateFor(copy.templateId, bounds, inHandBy),
+      slot_values: copy.slots,
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      window_clamped_to_band: bounds.clamped,
+      justification: {
+        crop_fields: copy.cropFields,
+        crop_version: need.item.crop.version,
+        weather_rows: [],
+        observations: [],
+        precondition: copy.precondition,
+      },
+    },
+    `.${need.supply}`,
+  );
+}
+
+export function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  const cropsThisYear = cropsThisYearIn(context);
+  const needs = withFallbackPlants(
+    context,
+    items,
+    collectSupplyNeeds(context, items, cropsThisYear),
+    cropsThisYear,
+  );
+  for (const need of needs) {
+    pushAcquire(builder, need);
+  }
+}

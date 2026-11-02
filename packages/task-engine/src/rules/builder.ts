@@ -1,17 +1,23 @@
 import { type CropRecord, type CropStage } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
+  type ForecastDay,
   type ForecastSpan,
-  formatIsoDate,
   type HeldReason,
+  type MeasurementUnit,
   type Planting,
   type StageAction,
-  containerInASentence,
   type TaskCandidate,
   type TaskFamily,
   type Urgency,
+  containerInASentence,
+  differenceInDays,
+  formatIsoDate,
+  formatMeasurement,
+  parseIsoDate,
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting } from '../context.js';
+import { passDay } from '../context.js';
 
 export interface HeldCandidate {
   readonly family: TaskFamily;
@@ -122,4 +128,22 @@ export interface WaterFacts {
 export interface RainFell {
   readonly mm: number;
   readonly days: number;
+}
+
+export interface HoldDecision {
+  readonly reason: string;
+  readonly note: HeldReason | null;
+  readonly said: string | null;
+}
+
+export function stated(context: GenerationContext, value: number, unit: MeasurementUnit): string {
+  return formatMeasurement({ value, unit }, context.units);
+}
+
+export function todaysForecast(context: GenerationContext): ForecastDay | undefined {
+  return context.forecast.days.on(context.today);
+}
+
+export function daysAhead(context: GenerationContext, date: string): number {
+  return differenceInDays(passDay(context), parseIsoDate(date));
 }
