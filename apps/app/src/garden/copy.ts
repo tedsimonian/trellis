@@ -422,11 +422,6 @@ export function readyOnDay(day: string): string {
   return `Ready about ${day}`;
 }
 
-export function batchRowLabel(label: string, sownOn: string | undefined, ordinal: number): string {
-  if (sownOn === undefined) return `${label}, batch ${String(ordinal)}`;
-  return `${label}, sown ${dayAndShortMonth(sownOn)}`;
-}
-
 export const NOTHING_PLANTED = 'Nothing planted yet';
 
 export const NOTHING_PLANTED_SENTENCE = 'Add a plant to get started.';

@@ -3,7 +3,8 @@ import { test } from 'node:test';
 
 import { calendarDay } from '@trellis/domain';
 
-import { batchRowLabel, plantRowLabel } from './copy';
+import { batchRowLabel } from '../day/copy';
+import { plantRowLabel } from './copy';
 import type { DoneJob } from '../model/planting-jobs';
 import { plantTimeline } from './timeline';
 
