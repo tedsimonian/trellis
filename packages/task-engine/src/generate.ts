@@ -3671,7 +3671,8 @@ function aHarvestIsOpenFor(builder: Builder, item: ResolvedPlanting): boolean {
     onAnOpenHarvestCard(builder.context, item) ||
     builder.candidates.some(
       (candidate) =>
-        candidate.family === 'harvest' && plantingIdsWateredBy(candidate).includes(item.planting.id),
+        candidate.family === 'harvest' &&
+        plantingIdsWateredBy(candidate).includes(item.planting.id),
     )
   );
 }

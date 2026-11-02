@@ -83,7 +83,11 @@ async function questionsOn(
   return day.released.filter((one) => one.family === 'end_of_life');
 }
 
-async function harvestCardsOn(space: GardenSpace, date: CalendarDay, edits: Partial<Planting> = {}) {
+async function harvestCardsOn(
+  space: GardenSpace,
+  date: CalendarDay,
+  edits: Partial<Planting> = {},
+) {
   const day = await passOn(space, date, { edits });
   return day.tasks.filter((task) => task.template_id.startsWith('harvest.'));
 }
