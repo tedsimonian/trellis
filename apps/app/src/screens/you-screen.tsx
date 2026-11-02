@@ -26,9 +26,9 @@ import {
   DISPLAY,
   GARDEN,
   MEASUREMENTS,
-  MESSAGES,
   NOTIFICATIONS,
-  NOTIFICATIONS_ARE_OFF,
+  OFF_IN_PHONE_SETTINGS,
+  notificationsSummary,
   NO_EMAIL,
   TEMPERATURE,
   THEME,
@@ -37,6 +37,8 @@ import {
   couldNotSaveTimeInvestment,
   investmentPhrase,
 } from '../you/copy';
+import { wants } from '../you/reach';
+import type { ReachHandle } from '../you/use-reach';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
 
 function createStyles(scheme: ColorScheme) {
@@ -86,14 +88,14 @@ function gardenRows(
 }
 
 function notificationRows(
-  notificationsOn: boolean,
+  caption: string | undefined,
   onOpenNotifications: () => void,
 ): readonly PickRowProps[] {
   return [
     {
-      label: MESSAGES,
+      label: NOTIFICATIONS,
       onOpen: onOpenNotifications,
-      ...(notificationsOn ? {} : { caption: NOTIFICATIONS_ARE_OFF }),
+      ...(caption === undefined ? {} : { caption }),
     },
   ];
 }
@@ -153,16 +155,27 @@ function SaveFailure({
   );
 }
 
+function notificationsCaption(reach: ReachHandle, notificationsOn: boolean): string | undefined {
+  if (!notificationsOn) return OFF_IN_PHONE_SETTINGS;
+  if (!reach.ready) return undefined;
+  return notificationsSummary(
+    wants(reach.reach, 'daily_message') ? reach.reach.hourLocal : null,
+    wants(reach.reach, 'frost_warning'),
+  );
+}
+
 function NotificationsGroup({
+  reach,
   onOpenNotifications,
 }: {
+  readonly reach: ReachHandle;
   readonly onOpenNotifications: () => void;
 }): React.JSX.Element {
   const notificationsOn = notificationsAreOn(useNotificationPermission());
   return (
     <PickGroup
       label={NOTIFICATIONS}
-      rows={notificationRows(notificationsOn, onOpenNotifications)}
+      rows={notificationRows(notificationsCaption(reach, notificationsOn), onOpenNotifications)}
     />
   );
 }
@@ -238,6 +251,7 @@ export function YouScreen({
   onOpenNotifications,
   onOpenTime,
   onOpenAccount,
+  reach,
 }: {
   readonly session: Session;
   readonly city: AccountCity;
@@ -247,6 +261,7 @@ export function YouScreen({
   readonly onOpenNotifications: () => void;
   readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
+  readonly reach: ReachHandle;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -265,7 +280,7 @@ export function YouScreen({
             shown={time.saveFailed}
           />
           <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
-          <NotificationsGroup onOpenNotifications={onOpenNotifications} />
+          <NotificationsGroup reach={reach} onOpenNotifications={onOpenNotifications} />
           <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />
           <DisplayGroup units={units} />
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />

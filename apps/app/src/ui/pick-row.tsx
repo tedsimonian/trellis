@@ -5,6 +5,7 @@ import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon, ChevronIcon } from './icons';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
 import { Pressable } from './pressable';
+import { Switch } from './switch';
 
 const SQUARED_CORNER = 0;
 
@@ -21,6 +22,9 @@ function createStyles(scheme: ColorScheme) {
     caption: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
+    },
+    captionDisabled: {
+      color: color('text.disabled', scheme),
     },
     fact: {
       alignItems: 'baseline',
@@ -57,6 +61,9 @@ function createStyles(scheme: ColorScheme) {
     label: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
+    },
+    labelDisabled: {
+      color: color('text.disabled', scheme),
     },
     row: {
       alignItems: 'center',
@@ -96,6 +103,7 @@ export interface PickRowFields {
   readonly divided?: boolean;
   readonly selected?: boolean;
   readonly on?: boolean;
+  readonly disabled?: boolean;
 }
 
 export type PickRowAct =
@@ -131,7 +139,18 @@ function RowMark({
 }
 
 export function PickRow(props: PickRowProps): React.JSX.Element {
-  const { label, caption, value, onPress, onOpen, hint, divided = false, selected, on } = props;
+  const {
+    label,
+    caption,
+    value,
+    onPress,
+    onOpen,
+    hint,
+    divided = false,
+    selected,
+    on,
+    disabled = false,
+  } = props;
   const styles = useThemed(THEMES);
 
   const act = onOpen ?? onPress;
@@ -149,10 +168,13 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
   const content = (
     <>
       <View style={styles.body}>
-        <Text style={styles.label}>{label}</Text>
-        {caption === undefined ? null : <Text style={styles.caption}>{caption}</Text>}
+        <Text style={[styles.label, disabled && styles.labelDisabled]}>{label}</Text>
+        {caption === undefined ? null : (
+          <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
+        )}
       </View>
-      {value === undefined ? null : <Text style={styles.value}>{value}</Text>}
+      {on === undefined ? null : <Switch disabled={disabled} on={on} />}
+      {value === undefined || on !== undefined ? null : <Text style={styles.value}>{value}</Text>}
       <RowMark leads={onOpen !== undefined} selected={selected} />
     </>
   );
@@ -168,7 +190,8 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
       accessibilityHint={on === undefined ? hint : undefined}
       accessibilityLabel={accessibleName(props)}
       accessibilityRole={on === undefined ? 'button' : 'switch'}
-      accessibilityState={on === undefined ? { selected } : { checked: on }}
+      accessibilityState={on === undefined ? { selected, disabled } : { checked: on, disabled }}
+      disabled={disabled}
       onPress={act}
       style={({ pressed }) => [...box, pressed && styles.rowPressed]}
     >

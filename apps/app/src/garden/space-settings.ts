@@ -16,19 +16,15 @@ import {
   COVER,
   coverRowLabel,
   ENVIRONMENT,
-  FITTED,
   GROW_LIGHT,
   HEATER,
-  NO,
   NOT_SAID_YET,
-  NOT_FITTED,
   RESTING,
   RESTING_AND_REMOVING,
   SETUP,
   SUN,
   THERMOMETER,
   VENTS,
-  YES,
 } from './copy';
 import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
@@ -49,7 +45,6 @@ export type SettingsRow =
       readonly kind: 'fitting';
       readonly fitting: Fitting;
       readonly label: string;
-      readonly value: string;
       readonly fitted: boolean;
     }
   | { readonly kind: 'resting'; readonly label: string; readonly value: string }
@@ -68,13 +63,7 @@ export interface SettingsGroup {
 function lightRow(space: GardenSpace): SettingsRow {
   if (space.exposure === 'indoor') {
     const fitted = space.grow_light !== 'none';
-    return {
-      kind: 'fitting',
-      fitting: 'growLight',
-      label: GROW_LIGHT,
-      value: fitted ? YES : NO,
-      fitted,
-    };
+    return { kind: 'fitting', fitting: 'growLight', label: GROW_LIGHT, fitted };
   }
   return {
     kind: 'sun',
@@ -134,8 +123,7 @@ function fittingRow(
   fitting: GreenhouseFitting,
   label: string,
 ): SettingsRow {
-  const fitted = IS_FITTED[fitting](glass);
-  return { kind: 'fitting', fitting, label, value: fitted ? FITTED : NOT_FITTED, fitted };
+  return { kind: 'fitting', fitting, label, fitted: IS_FITTED[fitting](glass) };
 }
 
 function greenhouse(space: GardenSpace): SettingsGroup | null {

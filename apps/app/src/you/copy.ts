@@ -19,10 +19,6 @@ export const ACCOUNT = 'Account';
 
 export const TIME_INVESTMENT = 'Your time';
 
-export const MESSAGES = 'Daily message and frost warnings';
-
-export const PHONE_NOTIFICATIONS = 'Phone notifications';
-
 export const DELIVERY_TIME = 'Time';
 
 export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>> = {
@@ -30,16 +26,29 @@ export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>>
   frost_warning: 'Frost warnings',
 };
 
+export const NOTIFICATION_KIND_CAPTION: Readonly<Record<NotificationKind, string>> = {
+  daily_message: 'Each morning, what to do today',
+  frost_warning: "When frost is coming and your plants aren't covered",
+};
+
 export const THEME = 'Theme';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
-export const ON = 'On';
-export const OFF = 'Off';
+export const NOTIFICATIONS_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
 
-export const NOTIFICATIONS_ARE_OFF = 'Notifications are off';
+export const TURN_ON = 'Turn on';
 
-export const TURNED_OFF_IN_PHONE_SETTINGS = 'Turned off in phone settings';
+export const OFF_IN_PHONE_SETTINGS = 'Off in phone settings';
+
+export function notificationsSummary(
+  dailyHour: ClockHour | null,
+  frostWarningsOn: boolean,
+): string {
+  const daily =
+    dailyHour === null ? 'Daily message off' : `Daily message at ${hourLabel(dailyHour)}`;
+  return `${daily} · Frost warnings ${frostWarningsOn ? 'on' : 'off'}`;
+}
 
 export const NO_ADDRESS = 'no email on this account';
 

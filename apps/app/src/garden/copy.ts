@@ -465,10 +465,6 @@ export function coverRowLabel(exposure: Exposure): string {
 
 export const VENTS = 'Vents';
 
-export const FITTED = 'Yes';
-
-export const NOT_FITTED = 'No';
-
 export const RESTING_AND_REMOVING = 'Pause or delete';
 
 export const PAUSING_AND_REMOVING_CONTAINERS = 'Pause or remove';
