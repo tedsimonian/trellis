@@ -1,7 +1,7 @@
-import { deviceDateOf } from '../model/calendar';
-import type { RestAsk } from '../model/notice';
-import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../store/season';
+import { deviceDateOf } from '../../model/calendar';
+import type { RestAsk } from '../../model/notice';
+import { useClock } from '../../device/use-clock';
+import { useSeasonStore } from '../../store/season';
 
 export interface RestAskAnswers {
   readonly yes: (ask: RestAsk) => void;

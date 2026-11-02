@@ -1,4 +1,4 @@
-import type { RestAsk } from '../model/notice';
+import type { RestAsk } from '../../model/notice';
 import {
   I_STOPPED_WHILE_YOU_WERE_AWAY,
   jobsHandedOverLine,
@@ -11,7 +11,7 @@ import {
   shallIRestLine,
   YES_LET_IT_REST,
   YES_PICK_IT_UP,
-} from './copy';
+} from '../copy';
 
 export interface RestAskWords {
   readonly heading: string;

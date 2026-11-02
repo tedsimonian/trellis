@@ -8,8 +8,8 @@ import {
   parseIsoDate,
 } from '@trellis/domain';
 
-import type { AnswerLog } from '../model/answer-log';
-import type { RestOffer } from '../model/rest-offer';
+import type { AnswerLog } from '../../model/answer-log';
+import type { RestOffer } from '../../model/rest-offer';
 
 const WEEKS_OF_SILENCE = 4;
 

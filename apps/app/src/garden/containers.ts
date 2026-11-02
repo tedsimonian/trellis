@@ -72,7 +72,7 @@ import { objectNoun } from './space';
 import type { ContainerSize } from '../model/season';
 import { sizeOfContainer } from './edits';
 import type { AskAnswers } from './ask';
-import { containerRestingRowValue } from './resting';
+import { containerRestingRowValue } from './rest/resting-model';
 
 export type ContainerRow =
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }

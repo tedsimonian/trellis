@@ -1,6 +1,6 @@
 import { facesTheOutdoorNight, isResting, type GardenSpace } from '@trellis/domain';
 
-import type { Away } from '../model/away';
+import type { Away } from '../../model/away';
 
 const AWAY_LONG_ENOUGH_TO_REST: Away['kind'] = 'season_turned';
 

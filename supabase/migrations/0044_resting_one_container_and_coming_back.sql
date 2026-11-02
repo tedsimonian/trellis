@@ -19,7 +19,7 @@
 -- `0039` put three dates on the space and only one of them is what resting is.
 -- The other two exist for the offer: `rest_offered_on` and
 -- `still_tending_said_on` are what stop the four-week offer repeating, and they
--- are read by `restOffer` in `apps/app/src/garden/offer-to-rest.ts` and by
+-- are read by `restOffer` in `apps/app/src/garden/rest/offer-to-rest.ts` and by
 -- nothing else.
 --
 -- Nothing offers to rest a container. The offer names one bed in one sentence,
@@ -142,7 +142,7 @@ ALTER TABLE garden_spaces
   ADD COLUMN rested_while_away_on date;
 
 COMMENT ON COLUMN garden_spaces.rested_while_away_on IS
-  'The day the product rested this bed because nobody had opened the app for a whole growing season, or null. Non-null means the rest was the product''s own and the gardener has not yet said what they came back to; both the band on the bed and the coming-back question read it. Cleared by set_space_resting whichever way that one is answered, because a bed the gardener has answered about is resting on their say-so. See apps/app/src/garden/rest-while-away.ts.';
+  'The day the product rested this bed because nobody had opened the app for a whole growing season, or null. Non-null means the rest was the product''s own and the gardener has not yet said what they came back to; both the band on the bed and the coming-back question read it. Cleared by set_space_resting whichever way that one is answered, because a bed the gardener has answered about is resting on their say-so. See apps/app/src/garden/rest/rest-while-away.ts.';
 
 -- ---------------------------------------------------------------------------
 -- Resting a bed while the gardener is away.

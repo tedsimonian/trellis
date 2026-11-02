@@ -13,7 +13,7 @@ import { useAnswering, type Answering } from '../day/use-answering';
 import type { Removal } from '../model/what-goes';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
-import { useRestNotice } from '../garden/use-rest-notice';
+import { useRestNotice } from '../garden/rest/use-rest-notice';
 import { textStyle, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
