@@ -5,14 +5,13 @@ import {
   formatIsoDate,
   keepsAnOutdoorSeason,
   type TooLateToCropReason,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
 import { daysFromSowingToHarvest } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
-
-const DAYS_PER_WEEK = 7;
 
 function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;

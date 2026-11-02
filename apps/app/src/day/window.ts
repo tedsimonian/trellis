@@ -6,6 +6,7 @@ import {
   unitInterval,
   type UnitInterval,
   type WindowClosing,
+  MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 import {
@@ -29,8 +30,6 @@ export type WindowFill = 'growth' | 'due' | 'cold';
 export const CLOSING_FROM_SPENT_SHARE = 0.75;
 
 const WHOLE_TRACK = unitInterval(1);
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface WindowBar {
   readonly spent: UnitInterval;

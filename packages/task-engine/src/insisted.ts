@@ -7,6 +7,8 @@ import {
   parseIsoDate,
   type Planting,
   type TaskFamily,
+  HOURS_PER_DAY,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
@@ -19,8 +21,6 @@ import {
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
-
-const HOURS_PER_DAY = 24;
 
 type SowingFamily = Extract<TaskFamily, 'sow.direct' | 'sow.indoor'>;
 
@@ -49,8 +49,6 @@ function insistedSowing(
   const closes = earlierOf(addDays(opens, runDays(family)), lastDay);
   return lastDayHasPassed(closes, at) ? null : { opens, closes };
 }
-
-const DAYS_PER_WEEK = 7;
 
 function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): boolean {
   const outlook = sowingOutlookFor(

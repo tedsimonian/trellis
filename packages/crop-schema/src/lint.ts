@@ -14,6 +14,7 @@ import {
   type PlantArchetype,
   type StageKey,
   type TaskFamily,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -143,8 +144,6 @@ const DAYS_TO_MATURITY_ANCHOR: Readonly<Record<DaysToMaturityBasis, StageKey | n
 const DAYS_TO_MATURITY_TERMINAL_STAGE: StageKey = 'harvest';
 
 const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'transplant'];
-
-const DAYS_PER_WEEK = 7;
 
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 

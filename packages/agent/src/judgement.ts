@@ -1,4 +1,10 @@
-import { calendarDay, type TaskCandidate, type TaskFamily, type Urgency } from '@trellis/domain';
+import {
+  calendarDay,
+  type TaskCandidate,
+  type TaskFamily,
+  type Urgency,
+  MILLISECONDS_PER_DAY,
+} from '@trellis/domain';
 
 import type {
   ReviewContext,
@@ -16,8 +22,6 @@ const AT = new Date('2027-05-18T07:00:00Z');
 
 /** America/Chicago is five hours behind UTC in May, so 07:00Z is still the same day there. */
 const JUDGEMENT_TODAY = calendarDay('2027-05-18');
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 interface CandidateSketch {
   readonly id: string;

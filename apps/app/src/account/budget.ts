@@ -1,6 +1,6 @@
 import type { EndSessionCall, SignOutOutcome } from './sign-out';
 
-export const WRITE_TIMEOUT_MS = 10_000;
+const SIGN_OUT_WAIT_MS = 10_000;
 
 export const SIGN_OUT_NOT_ANSWERED =
   'The sign-out did not answer in the time this act waits, so the act finished without it.';
@@ -15,7 +15,7 @@ export function withinTheWaitBudget(endSession: EndSessionCall): () => Promise<S
         new Promise<SignOutOutcome>((resolve) => {
           ranOut = setTimeout(() => {
             resolve({ kind: 'failed', message: SIGN_OUT_NOT_ANSWERED });
-          }, WRITE_TIMEOUT_MS);
+          }, SIGN_OUT_WAIT_MS);
         }),
       ]);
     } finally {

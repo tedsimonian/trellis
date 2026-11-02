@@ -1,3 +1,4 @@
+import { MILLISECONDS_PER_DAY } from './clock.js';
 import type { CalendarDay } from './brands.js';
 
 import type { GardenSpace } from './garden.js';
@@ -108,8 +109,6 @@ export interface Subscription {
   readonly plan: PlanTier;
   readonly trialStartedOn: string | null;
 }
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function daysBetween(from: string, to: string): number {
   return Math.round(

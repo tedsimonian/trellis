@@ -9,6 +9,8 @@ import {
   type ClockStyle,
   type DateOrder,
   type MonthKey,
+  MILLISECONDS_PER_DAY,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 
 export const DEVICE_DATE_ORDER: DateOrder = dateOrderOf();
@@ -35,10 +37,6 @@ const MONTH_NAMES = [
 ] as const;
 
 const ISO_FIELD_WIDTH = 2;
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const DAYS_PER_WEEK = 7;
 
 const MONTH_KEY_LENGTH = 'YYYY-MM'.length;
 

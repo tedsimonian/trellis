@@ -11,6 +11,7 @@ import {
   type SlotValue,
   type Task,
   type TaskCandidate,
+  MILLISECONDS_PER_HOUR,
 } from '@trellis/domain';
 import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
 
@@ -27,8 +28,6 @@ import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
 import { fundsJob } from './supply.js';
 import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 const ENUM_TYPED_SLOTS: Readonly<Record<string, string>> = {
   support_kind: 'support_required',

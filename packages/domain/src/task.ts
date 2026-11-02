@@ -1,5 +1,5 @@
 import type { CalendarDay } from './brands.js';
-import { formatIsoDate } from './clock.js';
+import { formatIsoDate, MILLISECONDS_PER_HOUR } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
 import type {
   TaskCandidateStatus,
@@ -8,8 +8,6 @@ import type {
   TaskWindowState,
   Urgency,
 } from './generated/enums.js';
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 export interface Justification {
   readonly crop_fields: readonly string[];

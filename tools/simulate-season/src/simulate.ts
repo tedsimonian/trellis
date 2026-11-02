@@ -23,6 +23,7 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   type WeeklyTimeBudget,
   withSupplyMark,
+  MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
@@ -93,8 +94,6 @@ export interface SeasonResult {
   readonly candidates: number;
   readonly spaces: readonly GardenSpace[];
 }
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 interface ForecastOnADay {
   readonly forecast: ForecastReading;

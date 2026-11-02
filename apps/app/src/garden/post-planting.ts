@@ -3,8 +3,7 @@ import { supabase } from '../backend/supabase';
 import type { AddContainerCall } from './publish-container';
 import type { AddPlantingCall } from './publish-planting';
 import type { ReadSpacesCall } from './space-identity';
-
-const WRITE_TIMEOUT_MS = 10_000;
+import { WRITE_TIMEOUT_MS } from './write-timeout';
 
 // `locations!inner` is PostgREST's inner join on an embedded table, so a space with no
 // place does not come back at all.
