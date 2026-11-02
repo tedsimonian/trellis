@@ -11,7 +11,6 @@ import {
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
-import type { NextThing } from '../day/day';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
 import { askOn, noticeOn, type DayScreen, type Stage } from '../day/state';
@@ -57,9 +56,13 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
-    closedSowings: {
+    closedSowing: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
+    },
+    closedSowings: {
+      alignSelf: 'stretch',
+      gap: tokens.space.xs,
     },
     finished: {
       paddingTop: tokens.space.lg,
@@ -95,30 +98,18 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function RestStatement({
-  next,
-  restReason,
-  closedSowings,
-  today,
-}: {
-  readonly next: NextThing | null;
-  readonly today: CalendarDay;
-  readonly restReason: string | null;
-  readonly closedSowings: string | null;
-}): React.JSX.Element {
+function ClosedSowings({ lines }: { readonly lines: readonly string[] }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (lines.length === 0) return null;
   return (
-    <Statement
-      detail={withClosedSowings(restReason, closedSowings)}
-      next={next}
-      sentence={REST_SENTENCE}
-      today={today}
-    />
+    <View style={styles.closedSowings}>
+      {lines.map((line) => (
+        <Text key={line} style={styles.closedSowing}>
+          {line}
+        </Text>
+      ))}
+    </View>
   );
-}
-
-function withClosedSowings(detail: string | null, closedSowings: string | null): string | null {
-  const lines = [detail, closedSowings].filter((line): line is string => line !== null);
-  return lines.length === 0 ? null : lines.join(' ');
 }
 
 interface OpenTaskProps {
@@ -336,15 +327,16 @@ function StillDay({
   const styles = useThemed(THEMES);
   return (
     <>
-      <View style={styles.stage}>
+      <ScrollView contentContainerStyle={styles.stage}>
         {notice}
-        <RestStatement
-          closedSowings={screen.closedSowings}
+        <Statement
+          detail={screen.restReason}
           next={screen.next}
-          restReason={screen.restReason}
+          sentence={REST_SENTENCE}
           today={today}
         />
-      </View>
+        <ClosedSowings lines={screen.closedSowings} />
+      </ScrollView>
       <View style={styles.footer}>
         <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
       </View>
@@ -420,9 +412,7 @@ function DayView({
         {stage.kind === 'list' ? (
           <ScrollView contentContainerStyle={styles.list}>
             {notice}
-            {screen.closedSowings === null ? null : (
-              <Text style={styles.closedSowings}>{screen.closedSowings}</Text>
-            )}
+            <ClosedSowings lines={screen.closedSowings} />
             <DayList
               at={screen.at}
               onChoose={setChosen}

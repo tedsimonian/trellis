@@ -156,6 +156,10 @@ export function nextTaskClause(opensOn: string): string {
   return `your next task opens on ${opensOn}`;
 }
 
+export function sowHeadline(crop: string): string {
+  return `Sow ${crop}`;
+}
+
 export const NOTHING_CLOSING_CLAUSE = 'nothing is due this week';
 
 const REST_REASON_JOIN = ', and ';

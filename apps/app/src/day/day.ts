@@ -15,7 +15,7 @@ import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayAndMonth, dayBounds } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
-import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine } from './copy';
+import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
 import { dayOf, type Season } from '../model/season';
 import { daysLeft } from './window';
 
@@ -165,18 +165,33 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
   return longest === null ? null : HELD_SENTENCE.rain_fell(longest);
 }
 
-function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {
-  if (next !== null) return null;
+function soonestOpening(held: readonly HeldNote[]): CalendarDay | null {
   const opens = held.flatMap((note) =>
     note.reason.kind === 'sowing_opens' || note.reason.kind === 'list_opens'
       ? [note.reason.opens_on]
       : [],
   );
-  const soonest = opens.reduce<CalendarDay | null>(
+  return opens.reduce<CalendarDay | null>(
     (earliest, day) => (earliest !== null && earliest <= day ? earliest : day),
     null,
   );
+}
+
+function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): string | null {
+  if (next !== null) return null;
+  const soonest = soonestOpening(held);
   return soonest === null ? null : nextTaskClause(dayAndMonth(soonest));
+}
+
+function heldNextThing(season: Season, held: readonly HeldNote[]): NextThing | null {
+  const soonest = soonestOpening(held);
+  const note = held.find(
+    (one) => one.reason.kind === 'sowing_opens' && one.reason.opens_on === soonest,
+  );
+  const name = note === undefined ? null : cropNameOf(season, note.planting_id);
+  return soonest === null || name === null
+    ? null
+    : { date: soonest, headline: sowHeadline(name.toLowerCase()) };
 }
 
 function cropNameOf(season: Season, plantingId: string): string | null {
@@ -222,12 +237,11 @@ function closedSowingsFor(
   season: Season,
   date: CalendarDay,
   held: readonly HeldNote[],
-): string | null {
-  const lines = [
+): readonly string[] {
+  return [
     ...held.flatMap((note) => closedSowingLine(season, note)),
     ...nextYearSowingLines(season, date, held),
   ];
-  return lines.length === 0 ? null : lines.join(' ');
 }
 
 function restReasonFor(
@@ -250,7 +264,7 @@ export interface DayStack {
   readonly ordered: readonly Task[];
   readonly next: NextThing | null;
   readonly restReason: string | null;
-  readonly closedSowings: string | null;
+  readonly closedSowings: readonly string[];
 }
 
 export function buildDay(
@@ -263,7 +277,7 @@ export function buildDay(
   const day = dayOf(season, date);
   if (day === null) return null;
   const ordered = orderedStack(season, date, at, units, log);
-  const next = nextThing(season, date, units, log);
+  const next = nextThing(season, date, units, log) ?? heldNextThing(season, day.held);
   return {
     date,
     ordered,
