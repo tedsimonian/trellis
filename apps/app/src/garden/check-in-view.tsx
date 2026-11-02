@@ -15,7 +15,7 @@ import {
 } from './copy';
 import type { CheckInHandle } from './use-check-in';
 import { ChoiceList } from '../ui/answers';
-import { ChoiceButton, ChoiceRow, DisclosureButton, OutlineButton } from '../ui/controls';
+import { ChoiceButton, ChoiceRow, DisclosureButton, QuietButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
 import { RaisedCard } from '../ui/raised-card';
 import { textStyle, useThemed } from '../ui/theme';
@@ -64,6 +64,10 @@ function StagePicker({
 }): React.JSX.Element | null {
   const [open, setOpen] = useState(pick.stage !== null);
   if (row.stages.length === 0) return null;
+  const options = row.stages.map((stage) => ({ value: stage.stageKey, label: stage.label }));
+  if (row.stages.length === 1) {
+    return <ChoiceList onPick={onStage} options={options} standing={pick.stage} />;
+  }
   return (
     <View>
       <DisclosureButton
@@ -74,13 +78,7 @@ function StagePicker({
           setOpen((was) => !was);
         }}
       />
-      {open ? (
-        <ChoiceList
-          onPick={onStage}
-          options={row.stages.map((stage) => ({ value: stage.stageKey, label: stage.label }))}
-          standing={pick.stage}
-        />
-      ) : null}
+      {open ? <ChoiceList onPick={onStage} options={options} standing={pick.stage} /> : null}
     </View>
   );
 }
@@ -144,7 +142,7 @@ export function CheckInBody({
               row={row}
             />
           ))}
-          <OutlineButton
+          <QuietButton
             label={space.fresh}
             onPress={() => {
               handle.allGone(space);

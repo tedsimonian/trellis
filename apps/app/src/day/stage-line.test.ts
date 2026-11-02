@@ -69,7 +69,7 @@ void test('a crop counted from transplant waits for the plant-out date', () => {
     on: calendarDay('2027-05-10'),
     next: null,
   });
-  assert.equal(out.title, 'Planted out: your tomato.');
+  assert.equal(out.title, 'You planted out your tomato.');
   assert.match(out.detail, new RegExp(`First pick about ${d('2027-07-09')}\\.$`));
 });
 

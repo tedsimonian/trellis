@@ -39,14 +39,16 @@ export interface WindowBar {
   readonly end: string;
 }
 
+function windowLength(task: Task): number {
+  return task.window_end.getTime() - task.window_start.getTime();
+}
+
 function closingHatchShare(task: Task): UnitInterval {
-  const length = task.window_end.getTime() - task.window_start.getTime();
-  if (length <= MILLISECONDS_PER_DAY) return WHOLE_TRACK;
-  return clampToUnitInterval(MILLISECONDS_PER_DAY / length);
+  return clampToUnitInterval(MILLISECONDS_PER_DAY / windowLength(task));
 }
 
 export function spentShare(task: Task, at: Date): UnitInterval {
-  const length = task.window_end.getTime() - task.window_start.getTime();
+  const length = windowLength(task);
   if (length <= 0) return WHOLE_TRACK;
   const elapsed = at.getTime() - task.window_start.getTime();
   return clampToUnitInterval(elapsed / length);
@@ -83,6 +85,7 @@ function windowEndLabel(task: Task): string {
 
 export function windowBar(task: Task, at: Date): WindowBar | null {
   if (taskWindowState(task, at) === 'overdue') return null;
+  if (windowLength(task) <= MILLISECONDS_PER_DAY) return null;
   const spent = spentShare(task, at);
   return {
     spent,

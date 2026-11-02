@@ -45,6 +45,15 @@ function subjectOf(task: Task | null, confirmation: Confirmation | null): Task |
   return confirmation === null ? task : confirmation.subject;
 }
 
+function saidKeyOf(
+  draft: AnswerDraft,
+  confirmation: Confirmation | null | undefined,
+): keyof typeof ANSWER_SAID {
+  if ('sowAgain' in draft) return 'sow-again';
+  const seen = draft.answer === 'done' && confirmation?.asks === 'plant';
+  return seen ? 'seen' : draft.answer;
+}
+
 function observationDraft(
   question: Task,
   degree: ConfirmationDegree,
@@ -96,7 +105,7 @@ export function useAnswering(
     const [first] = drafts;
     const held = store.hold(drafts);
     const done = drafts.filter((draft) => draft.answer === 'done').map((draft) => draft.taskId);
-    say(ANSWER_SAID['sowAgain' in first ? 'sow-again' : first.answer], {
+    say(ANSWER_SAID[saidKeyOf(first, confirmation)], {
       write: () => {
         store.keepCards(cardsOf(plan, done));
         season.keepBefore(done, today);

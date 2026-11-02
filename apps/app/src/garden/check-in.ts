@@ -14,7 +14,7 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { EVERYTHING_IS_GONE, resumeLead } from './copy';
+import { NONE_MADE_IT, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { stageChoicesFor, type StageChoice } from './plant';
@@ -74,7 +74,7 @@ function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): C
   return {
     spaceId: space.id,
     spaceName: space.name,
-    fresh: EVERYTHING_IS_GONE,
+    fresh: NONE_MADE_IT,
     rows,
   };
 }

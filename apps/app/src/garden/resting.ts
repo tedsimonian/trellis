@@ -12,22 +12,22 @@ import {
 import {
   AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
-  NO,
   NO_LET_IT_REST,
   NO_LET_THESE_REST,
   REST_IT_AND_I_WILL_STOP,
   REST_THESE_AND_I_WILL_STOP,
+  RESTING,
   restedWhileAwayLine,
   restingSinceLine,
   START_PLANNING_AGAIN,
-  YES,
+  TASKS_ON,
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
   YOU_CAN_START_AGAIN,
 } from './copy';
 
 export function restingRowValue(space: GardenSpace): string {
-  return isResting(space) ? YES : NO;
+  return isResting(space) ? RESTING : TASKS_ON;
 }
 
 export interface RestingBand {
@@ -81,7 +81,7 @@ export function spaceAfterRestAnswer(
 }
 
 export function containerRestingRowValue(container: Container): string {
-  return isContainerResting(container) ? YES : NO;
+  return isContainerResting(container) ? RESTING : TASKS_ON;
 }
 
 export function containerRestingScreen(container: Container): RestingScreenModel {

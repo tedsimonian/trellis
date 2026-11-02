@@ -7,6 +7,7 @@ import type { DiaryChrome, DiaryRow, StripMonth } from '../diary/book';
 import {
   CHANGE_YOUR_ANSWER,
   CHANGED_TO,
+  CHANGED_TO_HINT,
   DIARY_TITLE,
   KEEP_THIS_ANSWER,
   openMonthLabel,
@@ -202,7 +203,11 @@ function ChangeSheet({
 }): React.JSX.Element {
   return (
     <ActionSheet
-      actions={CHANGES.map((action) => ({ action, label: CHANGED_TO[action] }))}
+      actions={CHANGES.map((action) => ({
+        action,
+        label: CHANGED_TO[action],
+        caption: CHANGED_TO_HINT[action],
+      }))}
       dismissLabel={KEEP_THIS_ANSWER}
       heading={CHANGE_YOUR_ANSWER}
       onDismiss={onDismiss}

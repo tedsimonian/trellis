@@ -210,6 +210,8 @@ export const ANSWERED_LABELS: Readonly<Record<Answer, string>> = {
   declined: "Didn't do it",
 };
 
+export const SEEN_LABEL = 'Seen';
+
 export const NEXT_LABEL = 'Next';
 
 export function nextThingLine(day: string, headline: string): string {
@@ -380,7 +382,7 @@ export const CONFIRMATION_LABELS = {
 } as const;
 
 export const OBSERVATION_LABELS = {
-  seen: 'I can see it',
+  seen: 'Yes',
   notYet: 'Not yet',
 } as const;
 
@@ -403,9 +405,10 @@ export const TAB_LABELS = {
 } as const;
 
 export const ANSWER_SAID: Readonly<
-  Record<'done' | 'declined' | 'not-today' | 'not-yet' | 'sow-again', string>
+  Record<'done' | 'seen' | 'declined' | 'not-today' | 'not-yet' | 'sow-again', string>
 > = {
   done: 'Marked done',
+  seen: 'Noted',
   declined: "Noted that you didn't do it",
   'not-today': "I'll ask again later",
   'not-yet': "I'll ask again later",
@@ -414,7 +417,7 @@ export const ANSWER_SAID: Readonly<
 
 export const shootsTitle = (name: string): string => `Shoots are up on your ${name}.`;
 
-export const plantedOutTitle = (name: string): string => `Planted out: your ${name}.`;
+export const plantedOutTitle = (name: string): string => `You planted out your ${name}.`;
 
 export const pickedTitle = (name: string): string => `First ${name} picked.`;
 

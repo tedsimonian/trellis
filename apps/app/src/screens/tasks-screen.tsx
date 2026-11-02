@@ -1,6 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, ReadinessMark, Task, UnitPreferences } from '@trellis/domain';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  CalendarDay,
+  ReadinessMark,
+  Task,
+  TaskCandidate,
+  UnitPreferences,
+} from '@trellis/domain';
+import { isStageObservation } from '@trellis/task-engine';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -19,7 +26,9 @@ import {
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
-import type { Season } from '../model/season';
+import type { AnsweredCards } from '../model/answered-cards';
+import { candidatesById, type Season } from '../model/season';
+import { useRecord } from '../store/answers';
 import type { Removal } from '../model/what-goes';
 import { askOn, noticeOn, type DayScreen, type Stage } from '../day/state';
 import type { DayRow } from '../day/listing';
@@ -198,6 +207,16 @@ function openTaskOf(
   return picked?.answer === null ? picked.task : first;
 }
 
+function observedIn(
+  cards: AnsweredCards,
+  byId: ReadonlyMap<string, TaskCandidate>,
+): (taskId: string) => boolean {
+  return (taskId) => {
+    const templateId = cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
+    return templateId !== undefined && isStageObservation(templateId);
+  };
+}
+
 function DayList({
   rows,
   open,
@@ -208,6 +227,9 @@ function DayList({
   readonly open: Task | null;
   readonly onChoose: (taskId: string) => void;
 }): React.JSX.Element {
+  const { cards } = useRecord();
+  const byId = useMemo(() => candidatesById(opened.season), [opened.season]);
+  const observed = observedIn(cards, byId);
   return (
     <>
       {rows.map((row) => {
@@ -217,6 +239,7 @@ function DayList({
               answer={row.answer}
               headline={row.headline}
               key={row.id}
+              seen={observed(row.id)}
               stage={row.stage}
             />
           );

@@ -99,14 +99,7 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
   }
   if (answering.askingToSowAgain) return <SowAgainQuestion onAnswer={answering.answerSowAgain} />;
   if (confirmation !== null) {
-    return (
-      <ConfirmationAnswers
-        asks={confirmation.asks}
-        degrees={confirmation.degrees}
-        onAnswer={answering.answerDegree}
-        onDefer={answering.defer}
-      />
-    );
+    return <ConfirmationAnswers degrees={confirmation.degrees} onAnswer={answering.answerDegree} />;
   }
   return <TaskAnswers answering={answering} {...rest} />;
 }
@@ -174,17 +167,12 @@ function SowAgainQuestion({
 }
 
 function ConfirmationAnswers({
-  asks,
   degrees,
   onAnswer,
-  onDefer,
 }: {
-  readonly asks: Confirmation['asks'];
   readonly degrees: readonly ConfirmationDegree[];
   readonly onAnswer: (degree: ConfirmationDegree) => void;
-  readonly onDefer: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <>
       {degrees.map((degree) => (
@@ -196,11 +184,6 @@ function ConfirmationAnswers({
           }}
         />
       ))}
-      {asks === 'plant' ? (
-        <View style={styles.deferralUnderAPair}>
-          <QuietButton label={NOT_TODAY} onPress={onDefer} />
-        </View>
-      ) : null}
     </>
   );
 }
