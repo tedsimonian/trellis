@@ -96,6 +96,10 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.layout.screenGutter,
     },
+    header: {
+      alignSelf: 'stretch',
+      marginHorizontal: -tokens.layout.screenGutter,
+    },
     list: {
       gap: tokens.space.sm,
       paddingBottom: tokens.space.lg,
@@ -366,11 +370,13 @@ function SeasonSlot({
 
 function StillDay({
   screen,
+  header,
   notice,
   today,
   onOpenGarden,
 }: {
   readonly screen: DayScreenModel;
+  readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
@@ -379,6 +385,7 @@ function StillDay({
   return (
     <>
       <ScrollView contentContainerStyle={styles.stage}>
+        {header}
         {notice}
         <Statement
           detail={screen.restReason}
@@ -518,20 +525,24 @@ function DayView({
   const scroll = useRef<ScrollView | null>(null);
   const clear = useClearOfSnackbar(scroll);
   const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
+  const header = (
+    <View style={styles.header}>
+      <DateHeader
+        date={screen.date}
+        onOpenSeason={() => {
+          setSeasonOpen(true);
+        }}
+        units={units}
+        weather={screen.weather}
+      />
+      <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
+      <DayCount label={screen.countLine} />
+    </View>
+  );
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
-        <DateHeader
-          date={screen.date}
-          onOpenSeason={() => {
-            setSeasonOpen(true);
-          }}
-          units={units}
-          weather={screen.weather}
-        />
-        <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
-        <DayCount label={screen.countLine} />
         {stage.kind === 'list' ? (
           <ScrollView
             contentContainerStyle={styles.list}
@@ -540,6 +551,7 @@ function DayView({
             ref={scroll}
             scrollEventThrottle={SCROLL_EVENT_MILLISECONDS}
           >
+            {header}
             {notice}
             <ClosedSowings lines={screen.closedSowings} />
             <DayList
@@ -567,7 +579,13 @@ function DayView({
             <View style={{ height: clear.clearance }} />
           </ScrollView>
         ) : (
-          <StillDay notice={notice} onOpenGarden={onOpenGarden} screen={screen} today={day.today} />
+          <StillDay
+            header={header}
+            notice={notice}
+            onOpenGarden={onOpenGarden}
+            screen={screen}
+            today={day.today}
+          />
         )}
       </ContentBlock>
       <SeasonSlot
