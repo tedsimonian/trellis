@@ -31,7 +31,7 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.space.sm,
     },
     control: {
-      flexShrink: 1,
+      flexShrink: 0,
     },
     column: {
       flexGrow: 1,
