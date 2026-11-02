@@ -11,7 +11,7 @@ import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 
-import { REMOVED } from './copy';
+import { MARKED_AS, REMOVED } from './copy';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { typedNameMatches, type TypedName } from './typed-name';
@@ -55,6 +55,12 @@ function settle(store: SeasonHandle, removal: Removal, today: CalendarDay): void
   store.remove(removal, today);
 }
 
+function doneWords(removal: Removal): string {
+  return removal.kind === 'planting' && removal.ending !== undefined
+    ? MARKED_AS[removal.ending]
+    : REMOVED;
+}
+
 function leaveTheGarden(
   store: SeasonHandle,
   removal: Removal,
@@ -63,7 +69,7 @@ function leaveTheGarden(
 ): void {
   if (removal.kind === 'account') return;
   settle(store, removal, today);
-  say(REMOVED);
+  say(doneWords(removal));
 }
 
 function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
@@ -147,7 +153,7 @@ export function useRemoval(
     };
     setHeld(asked);
     store.holdRemoval(removal, today);
-    say(REMOVED, {
+    say(doneWords(removal), {
       write: () => {
         void removeAfterUndo(store, say, held);
       },

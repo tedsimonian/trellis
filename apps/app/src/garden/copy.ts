@@ -385,7 +385,9 @@ function tallyPlanned(cropName: string): string {
 
 const FINISHED = 'finished';
 
-const NO_HARVEST = 'no harvest';
+const DIED = 'died';
+
+const PULLED_OUT = 'pulled out';
 
 const TOO_LATE_TO_SOW = 'too late to sow';
 
@@ -396,7 +398,8 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
   sown: null,
   growing: null,
   finished: FINISHED,
-  failed: NO_HARVEST,
+  failed: DIED,
+  'pulled-out': PULLED_OUT,
   shut: TOO_LATE_TO_SOW,
   spent: DONE_FOR_THE_SEASON,
 };
