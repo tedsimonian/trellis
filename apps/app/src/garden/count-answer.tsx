@@ -46,6 +46,9 @@ export function CountAnswer({
           onMore={() => {
             onCount(countWithin(value + 1, room));
           }}
+          onType={(typed) => {
+            onCount(countWithin(typed, room));
+          }}
           value={value}
         />
       </View>

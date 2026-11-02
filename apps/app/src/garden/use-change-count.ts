@@ -9,8 +9,11 @@ import { countAfterStep } from './group';
 export interface ChangeCountHandle {
   readonly form: ChangeCountForm | null;
   readonly step: (step: number) => void;
+  readonly type: (count: number) => void;
   readonly save: () => void;
 }
+
+const NO_STEP = 0;
 
 export function useChangeCount(spaceId: string, plantingId: string): ChangeCountHandle {
   const season = useSeason();
@@ -24,6 +27,9 @@ export function useChangeCount(spaceId: string, plantingId: string): ChangeCount
     form,
     step: (step: number) => {
       if (form !== null) setSaid(countAfterStep(form.total, step));
+    },
+    type: (count: number) => {
+      if (form !== null) setSaid(countAfterStep(count, NO_STEP));
     },
     save: () => {
       if (form === null) return;

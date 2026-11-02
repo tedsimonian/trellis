@@ -1,5 +1,5 @@
 import type { ChangeCountForm } from '../garden/change-count';
-import { BACK_FROM_CHANGE_COUNT, HOW_MANY_NOW, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
+import { BACK_FROM_CHANGE_COUNT, HOW_MANY_PLANTS, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';
 import { CountedBody } from './counted-body';
@@ -7,11 +7,13 @@ import { CountedBody } from './counted-body';
 export function ChangeCountScreen({
   form,
   onStep,
+  onType,
   onSave,
   onBack,
 }: {
   readonly form: ChangeCountForm;
   readonly onStep: (step: number) => void;
+  readonly onType: (count: number) => void;
   readonly onSave: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
@@ -19,10 +21,11 @@ export function ChangeCountScreen({
     <PushedScreen
       backLabel={BACK_FROM_CHANGE_COUNT}
       foot={<PrimaryButton label={THAT_IS_HOW_MANY_NOW} onPress={onSave} />}
+      listed
       onBack={onBack}
-      title={HOW_MANY_NOW}
+      title={HOW_MANY_PLANTS}
     >
-      <CountedBody fields={form} onStep={onStep} value={form.total} />
+      <CountedBody fields={form} onStep={onStep} onType={onType} value={form.total} />
     </PushedScreen>
   );
 }

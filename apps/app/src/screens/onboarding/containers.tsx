@@ -426,6 +426,9 @@ function MainView({
             onMore={() => {
               flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
             }}
+            onType={(typed) => {
+              flow.editContainer(plan.key, { count: countWithin(typed, room) });
+            }}
             value={plan.count}
           />
         </View>

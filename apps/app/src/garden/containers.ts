@@ -1,9 +1,11 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   CONTAINER_KIND_NAMES,
   formatMeasurement,
   isPlot,
   planterSizeOf,
   planterSides,
+  takesRoom,
   type Container,
   type GardenSpace,
   type PlanterSize,
@@ -54,11 +56,12 @@ import {
   NOTHING_IN_THEM_YET,
   PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
-  plantsInThemValue,
+  plantNamesValue,
   PLANTS,
   QUANTITY,
   TASKS_ROW,
   SIZE,
+  takeThisOut,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   VOLUME,
@@ -290,8 +293,22 @@ function volumeRows(container: Container, units: UnitPreferences): readonly Cont
   ];
 }
 
-function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup {
-  const plants = plantsIn(space, container);
+function plantNamesIn(
+  space: GardenSpace,
+  container: Container,
+  crops: ReadonlyMap<string, CropRecord>,
+): readonly string[] {
+  const names = plantingsIn(space, container)
+    .filter(takesRoom)
+    .flatMap((planting) => crops.get(planting.crop_slug)?.common_name ?? []);
+  return [...new Set(names)];
+}
+
+function whatIsInThem(
+  space: GardenSpace,
+  container: Container,
+  crops: ReadonlyMap<string, CropRecord>,
+): ContainerGroup {
   return {
     heading: CONTENTS,
     rows: [
@@ -301,9 +318,17 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
         value: fillValue(container.already_filled),
         filled: container.already_filled ?? null,
       },
-      { kind: 'stated', label: PLANTS, value: plantsInThemValue(plants) },
+      {
+        kind: 'stated',
+        label: PLANTS,
+        value: plantNamesValue(plantNamesIn(space, container, crops)),
+      },
     ],
   };
+}
+
+function removeNoun(container: Container): string {
+  return objectNoun(container.kind, container.type ?? null, container.quantity);
 }
 
 function restingAndRemoving(space: GardenSpace, container: Container): ContainerGroup {
@@ -313,8 +338,8 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
       { kind: 'resting', label: TASKS_ROW, value: containerRestingRowValue(container) },
       {
         kind: 'remove',
-        label: TAKE_THESE_OUT,
-        caption: plantsGoTooLine(plantsIn(space, container)),
+        label: container.quantity === 1 ? takeThisOut(removeNoun(container)) : TAKE_THESE_OUT,
+        caption: plantsGoTooLine(plantsIn(space, container), container.quantity),
       },
     ],
   };
@@ -327,8 +352,10 @@ function manyClause(container: Container): string | null {
 }
 
 function deepClauseOf(container: Container, units: UnitPreferences): string | null {
-  const depth = sizeFigureOf(container, 'depth', units);
-  return depth === null ? null : deepClause(depth, units);
+  const answer = sizeAnswerFor(container, 'depth');
+  if (answer === null) return null;
+  const depth = sizeRowValue(answer, container, 'depth', DEEPER_THAN, units);
+  return answer.kind === 'band' && answer.band.to === null ? depth : deepClause(depth);
 }
 
 export function containerSubtitle(container: Container, units: UnitPreferences): string | null {
@@ -342,11 +369,12 @@ export function containerScreen(
   space: GardenSpace,
   container: Container,
   units: UnitPreferences,
+  crops: ReadonlyMap<string, CropRecord>,
 ): readonly ContainerGroup[] {
   return [
     whatItIs(container),
     howBigItIs(container, units),
-    whatIsInThem(space, container),
+    whatIsInThem(space, container, crops),
     restingAndRemoving(space, container),
   ];
 }

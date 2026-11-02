@@ -19,8 +19,8 @@ const COUNTER_ALIGN = 'right' as const;
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     counter: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
       textAlign: COUNTER_ALIGN,
     },
@@ -183,6 +183,7 @@ export function TextField({
   counted = null,
   searchPlaceholder = null,
   clearLabel = null,
+  focusAndSelect = false,
 }: {
   readonly label: string;
   readonly labelled?: boolean;
@@ -196,6 +197,7 @@ export function TextField({
   readonly counted?: string | null;
   readonly searchPlaceholder?: string | null;
   readonly clearLabel?: string | null;
+  readonly focusAndSelect?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
@@ -209,12 +211,14 @@ export function TextField({
             autoCapitalize: verbatim ? 'none' : 'words',
             autoComplete: verbatim ? 'off' : undefined,
             autoCorrect: false,
+            autoFocus: focusAndSelect,
             maxLength: cap ?? undefined,
             onChangeText: onChange,
             onSubmitEditing: onSubmit,
             placeholder: searchPlaceholder ?? undefined,
             placeholderTextColor: color('text.muted', scheme),
             returnKeyType,
+            selectTextOnFocus: focusAndSelect,
             spellCheck: verbatim ? false : undefined,
             value,
           }}
