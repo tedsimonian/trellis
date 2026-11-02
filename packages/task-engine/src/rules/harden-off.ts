@@ -47,6 +47,11 @@ export function hardensOffHere(context: GenerationContext): boolean {
   return hardensOffIn(context.space.exposure);
 }
 
+export function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
+  const days = crop.sowing.hardening_off_days;
+  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
+}
+
 export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {
   return space.plantings.filter(
     (planting) =>
