@@ -2,8 +2,9 @@
 
 Turns a garden between the shape the domain states and the shape the tables hold.
 It holds no connection and no schema of its own: the schema is `supabase/migrations/`
-at the repository root, and the client belongs to the caller. `apps/app`,
-`apps/engine`, `tools/dev-garden` and `tools/crop-publish` read it.
+at the repository root, its types are generated from the hosted project, and the client
+belongs to the caller. `apps/app`, `apps/engine`, `tools/dev-garden` and
+`tools/crop-publish` read it.
 
 ## What it does
 
