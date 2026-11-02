@@ -669,7 +669,9 @@ export function plantsGoTooLine(plants: number, containers: number): string {
 }
 
 export function plantNamesValue(names: readonly string[]): string {
-  return names.length === 0 ? NONE : names.join(', ');
+  const [first, ...rest] = names;
+  if (first === undefined) return NONE;
+  return [first, ...rest.map((name) => name.toLowerCase())].join(', ');
 }
 
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
