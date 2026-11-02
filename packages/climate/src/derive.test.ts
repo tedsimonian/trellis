@@ -133,8 +133,8 @@ void test('an archive with no spring frost is refused as frost free', () => {
   assert.throws(() => deriveClimateCell(inputOver(days)), PlaceNotCoveredError);
 });
 
-void test('a place south of the equator is refused before the archive is read', () => {
-  assert.throws(() => deriveClimateCell(inputOver([], -33.9)), PlaceNotCoveredError);
+void test('a place south of the equator is refused even when its archive would derive', () => {
+  assert.throws(() => deriveClimateCell(inputOver(stepwiseArchive(), -33.9)), PlaceNotCoveredError);
 });
 
 void test('the equator itself is not refused for its latitude', () => {
