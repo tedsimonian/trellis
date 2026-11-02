@@ -9,9 +9,16 @@ const NOON = new Date('2028-04-20T12:00:00.000Z');
 const TOMORROW = new Date('2028-04-21T00:00:00.000Z');
 const NEXT_WEEK = new Date('2028-04-24T00:00:00.000Z');
 
-function taskOf(id: string, templateId: string, windowEnd: Date, weather: boolean): Task {
+function taskOf(
+  id: string,
+  templateId: string,
+  windowEnd: Date,
+  weather: boolean,
+  plantingId: string | null = null,
+): Task {
   return {
     id,
+    planting_id: plantingId,
     template_id: templateId,
     window_start: new Date('2028-04-01T00:00:00.000Z'),
     window_end: windowEnd,
@@ -60,5 +67,25 @@ void test('a sowing with days left keeps its usual place', () => {
   assert.deepEqual(
     sorted.map((task) => task.id),
     ['late', 'sow'],
+  );
+});
+
+void test('the seeds for a sowing come before that sowing', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'lettuce');
+  const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false, 'lettuce');
+  const sorted = [sowing, seeds].sort((a, b) => compareForDay(a, b, NOON));
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['seeds', 'sow'],
+  );
+});
+
+void test('seeds for another planting keep their usual place', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'radish');
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false, 'lettuce');
+  const sorted = [seeds, sowing].sort((a, b) => compareForDay(a, b, NOON));
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['sow', 'seeds'],
   );
 });

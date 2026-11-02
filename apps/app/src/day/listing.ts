@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
-import { atMostOneUnwritable, DAY_MAX_CARDS } from './day';
+import { atMostOneUnwritable, DAY_MAX_CARDS, sowingServedBy } from './day';
 import type { StageLine } from './stage-line';
 
 export interface ListedTask {
@@ -71,6 +71,21 @@ function withWeather(
   return [...kept.slice(0, at), ...arrived, ...kept.slice(at)];
 }
 
+function withSupplies(
+  kept: readonly ListedTask[],
+  ordered: readonly Task[],
+  answers: Answers,
+): readonly ListedTask[] {
+  const held = new Set(kept.map((entry) => entry.id));
+  const arriving = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  return kept.flatMap((entry) => {
+    const supplies = arriving
+      .filter((task) => sowingServedBy(task, ordered)?.id === entry.id)
+      .map(listedOf);
+    return answers[entry.id] === undefined ? [...supplies, entry] : [entry];
+  });
+}
+
 function moreFor(
   ordered: readonly Task[],
   listed: readonly ListedTask[],
@@ -102,9 +117,11 @@ export function listDay(
   const stored = listedToday === null ? [] : listedToday.tasks;
   const byId = new Map(ordered.map((task) => [task.id, task]));
   const fresh = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS).map(listedOf);
-  const kept = (stored.length === 0 ? fresh : withWeather(stored, ordered, answers)).filter(
-    (entry) => answers[entry.id] !== undefined || byId.has(entry.id),
-  );
+  const kept = (
+    stored.length === 0
+      ? fresh
+      : withSupplies(withWeather(stored, ordered, answers), ordered, answers)
+  ).filter((entry) => answers[entry.id] !== undefined || byId.has(entry.id));
   const rows = kept.flatMap((entry) => rowOf(entry, byId, answers) ?? []);
   return { rows, listed: kept, more: moreFor(ordered, kept, answers) };
 }

@@ -80,6 +80,13 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { capacityFor, plantsPerContainerFor } from './capacity.js';
+import {
+  HOURS_PER_DAY,
+  MILLISECONDS_PER_HOUR,
+  windowFor,
+  windowWithinBand,
+  type BandedWindow,
+} from './window-band.js';
 import { plantsStillInTime, sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
@@ -173,10 +180,6 @@ import {
   lastDayTemplateOf,
 } from './templates.js';
 
-const HOURS_PER_DAY = 24;
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-
 const DAYS_PER_WEEK = 7;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
@@ -260,35 +263,6 @@ function candidateId(
   variant = '',
 ): string {
   return `${context.space.id}:${plantingId}:${family}${variant}:${formatIsoDate(context.at)}`;
-}
-
-function windowFor(
-  family: TaskFamily,
-  start: Date,
-  requestedDays: number,
-): { start: Date; end: Date } {
-  const bounds = WINDOW_BOUNDS_BY_FAMILY[family];
-  const requestedHours = requestedDays * HOURS_PER_DAY;
-  const hours = Math.min(bounds.maxHours, Math.max(bounds.minHours, requestedHours));
-  return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
-}
-
-interface BandedWindow {
-  readonly start: Date;
-  readonly end: Date;
-  readonly clamped: boolean;
-}
-
-function windowWithinBand(
-  family: TaskFamily,
-  start: Date,
-  requestedDays: number,
-  bandCloses: Date,
-): BandedWindow {
-  const unclamped = windowFor(family, start, requestedDays);
-  const bandEnds = endOfLastDay(bandCloses);
-  if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
-  return { start, end: bandEnds, clamped: true };
 }
 
 function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
@@ -3160,6 +3134,7 @@ function growingMediumCopy(
       medium_name: supplyLabel(need),
       medium_volume: need.litres,
       container_label: need.containerLabel,
+      container_name: need.containerName,
       needed_by: terms.neededBy,
     },
     cropFields: ['medium.media', need.citedField],
