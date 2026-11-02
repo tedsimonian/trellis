@@ -321,26 +321,23 @@ export function defaultContainerName(
   return `${base} ${String(ordinal)}`;
 }
 
-function rowBaseName(plan: ContainerPlan): string {
-  return plan.count > 1 ? objectNoun(plan.kind, plan.type, plan.count) : containerBaseName(plan);
-}
-
-function defaultNamesFor(
-  plans: readonly ContainerPlan[],
-  baseOf: (plan: ContainerPlan) => string = containerBaseName,
-): readonly string[] {
-  const bases = plans.map((plan) => sentenceCase(baseOf(plan)));
+function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
+  const bases = plans.map((plan) => sentenceCase(containerBaseName(plan)));
   return bases.map((base, at) => {
     if (bases.filter((other) => other === base).length === 1) return base;
     return `${base} ${String(bases.slice(0, at + 1).filter((other) => other === base).length)}`;
   });
 }
 
-export function derivedContainerLabel(
-  plan: ContainerPlan,
-  plans: readonly ContainerPlan[],
-): string {
-  return defaultNamesFor(plans, rowBaseName)[plans.indexOf(plan)] ?? sentenceCase(rowBaseName(plan));
+export function savedContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
+  return defaultNamesFor(plans)[plans.indexOf(plan)] ?? sentenceCase(containerBaseName(plan));
+}
+
+export function shownContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
+  const saved = savedContainerName(plan, plans);
+  if (plan.count === 1) return saved;
+  const base = sentenceCase(containerBaseName(plan));
+  return `${sentenceCase(objectNoun(plan.kind, plan.type, plan.count))}${saved.slice(base.length)}`;
 }
 
 function containerName(plan: ContainerPlan, derived: string): string {
