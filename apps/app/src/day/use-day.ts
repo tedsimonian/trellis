@@ -14,13 +14,13 @@ import { deviceDateOf } from '../model/calendar';
 import { jobsOn } from './day';
 import { drawn } from '../model/drawn';
 import { candidatesById, type Season } from '../model/season';
-import { dayScreen, type DayScreen } from './state';
+import { dayScreen, type DayScreenModel } from './state';
 import { useAway } from './use-away';
 import type { ListedDay, ListedTask } from './listing';
 import { readListedDay, writeListedDay } from './listing-store';
 
 export interface DayHandle {
-  readonly screen: DayScreen | null;
+  readonly screen: DayScreenModel | null;
   readonly openJobs: readonly Task[] | null;
   readonly today: CalendarDay;
   readonly season: Season;

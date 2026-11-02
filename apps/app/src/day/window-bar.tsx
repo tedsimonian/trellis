@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
 import { STATUS_INK_ROLE } from './card';
-import type { WindowBar as WindowBarModel } from './window';
+import type { WindowBarModel } from './window';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 
 export const WINDOW_BAR_TRACK_HEIGHT = 14;

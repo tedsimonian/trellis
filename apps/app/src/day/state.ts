@@ -27,7 +27,7 @@ export type Stage =
     }
   | { readonly kind: 'rest' };
 
-export interface DayScreen {
+export interface DayScreenModel {
   readonly date: CalendarDay;
   readonly at: Date;
   readonly weather: ForecastDay | null;
@@ -81,7 +81,7 @@ function emptyStack(date: CalendarDay): DayStack {
   return { date, ordered: [], next: null, restReason: null, closedSowings: [] };
 }
 
-export function dayScreen(input: DayInput): DayScreen {
+export function dayScreen(input: DayInput): DayScreenModel {
   const today = input.today;
   const at = instantOn(today, input.clock);
   const answers = answersOn(input.log, today);
@@ -120,10 +120,10 @@ export function dayScreen(input: DayInput): DayScreen {
   };
 }
 
-export function noticeOn(screen: DayScreen | null): Notice | null {
+export function noticeOn(screen: DayScreenModel | null): Notice | null {
   return screen === null ? null : screen.notice;
 }
 
-export function askOn(screen: DayScreen | null): RestAsk | null {
+export function askOn(screen: DayScreenModel | null): RestAsk | null {
   return screen === null ? null : screen.ask;
 }

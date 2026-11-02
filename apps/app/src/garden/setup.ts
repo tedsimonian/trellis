@@ -76,7 +76,7 @@ export function planterQuestion(garden: Garden, units: UnitPreferences): Planter
   };
 }
 
-export interface SetupScreen {
+export interface SetupScreenModel {
   readonly spaceId: string;
   readonly name: string;
   readonly specs: readonly ContainerSpec[];
@@ -87,7 +87,7 @@ export function setupScreen(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   units: UnitPreferences,
-): SetupScreen {
+): SetupScreenModel {
   const specs = containerSpecs(space, crops, units);
   return {
     spaceId: space.id,

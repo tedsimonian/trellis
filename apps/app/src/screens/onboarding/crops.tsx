@@ -89,7 +89,7 @@ import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/answers';
-import { Card, MissingAnswer, Note, Question, type CardRule } from '../../garden/onboarding';
+import { Card, MissingAnswer, Note, QuestionHeading, type CardRule } from '../../garden/onboarding';
 import { StandingFailure } from '../../message/statements';
 import { TextField } from '../../ui/text-field';
 
@@ -308,11 +308,11 @@ function EmptyNarrowing({
   const because = shortlist.offeredNothingBecause;
   const said = because === null ? undefined : OTHER_KIND_SAID[because];
   if (said !== undefined) {
-    return <Question body={`${said.body} ${CHANGE_YOUR_ANSWER}`} title={said.title} />;
+    return <QuestionHeading body={`${said.body} ${CHANGE_YOUR_ANSWER}`} title={said.title} />;
   }
   if (because === 'not_enough_sun' || because === 'not_enough_light') {
     const said = SHORT_OF_LIGHT_SAID[because];
-    return <Question body={said.body} title={said.title} />;
+    return <QuestionHeading body={said.body} title={said.title} />;
   }
   return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
 }
@@ -334,7 +334,7 @@ function Narrowing({
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
   }
   if (offered.every((row) => row.struggle !== null)) {
-    return <Question body={HERBS_FOR_A_WINDOW_BODY} title={HERBS_FOR_A_WINDOW} />;
+    return <QuestionHeading body={HERBS_FOR_A_WINDOW_BODY} title={HERBS_FOR_A_WINDOW} />;
   }
   const { title, line } = shortlistSaid(
     offered,
@@ -344,7 +344,7 @@ function Narrowing({
     shortlist.forSpring,
   );
   return (
-    <Question
+    <QuestionHeading
       body={
         <>
           {line.before}
@@ -403,7 +403,7 @@ function NothingOffered({
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
   const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
   return (
-    <Question
+    <QuestionHeading
       body={
         outOfYear && frost !== null ? nothingLeftToSowBody(dayAndMonth(frost)) : NOTHING_SUITS_BODY
       }
@@ -576,7 +576,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
   const catalogue = props.shortlist.catalogue;
   return (
     <>
-      <Question body={ALL_PLANTS_BODY} title={PLANTS} />
+      <QuestionHeading body={ALL_PLANTS_BODY} title={PLANTS} />
       <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
       <NoRoom noRoom={props.noRoom === true} />
       <CatalogueChrome
@@ -763,7 +763,7 @@ export function GrowingBody(props: GrowingProps): React.JSX.Element {
   ];
   return (
     <>
-      <Question body={NAME_WHAT_IS_ALREADY_THERE} title={WHAT_IS_GROWING_IN_IT} />
+      <QuestionHeading body={NAME_WHAT_IS_ALREADY_THERE} title={WHAT_IS_GROWING_IN_IT} />
       <PlantGroups groups={groups} />
     </>
   );

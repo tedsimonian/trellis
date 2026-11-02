@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ChoiceButton } from '../ui/controls';
-import { Question } from './onboarding';
+import { QuestionHeading } from './onboarding';
 import { PlusIcon } from '../ui/icons';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -58,7 +58,7 @@ export function AskedScreen<Key extends string>({
   return (
     <PushedScreen backLabel={backLabel} listed onBack={onBack} title={title}>
       <View>
-        <Question body={body} title={question} />
+        <QuestionHeading body={body} title={question} />
         {reason === null ? null : <Text style={styles.quiet}>{reason}</Text>}
         <View style={styles.answers}>
           {choices.map((choice) => (

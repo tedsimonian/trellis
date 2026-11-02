@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { WHAT_DO_YOU_CALL_THIS_SPACE } from '../../garden/onboarding-copy';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { Question } from '../../garden/onboarding';
+import { QuestionHeading } from '../../garden/onboarding';
 import { TextField } from '../../ui/text-field';
 
 const styles = StyleSheet.create({
@@ -24,7 +24,7 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
   if (shown === null) return <></>;
   return (
     <>
-      <Question title={WHAT_DO_YOU_CALL_THIS_SPACE} />
+      <QuestionHeading title={WHAT_DO_YOU_CALL_THIS_SPACE} />
       <View style={styles.field}>
         <TextField
           cap={NAME_MAX_CHARS}

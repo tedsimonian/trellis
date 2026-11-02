@@ -25,7 +25,7 @@ import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
 import { AnswerStack, ChoiceList } from '../../ui/answers';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { Question } from '../../garden/onboarding';
+import { QuestionHeading } from '../../garden/onboarding';
 
 const GROW_CHOICES = [
   { value: 'indoor', label: INDOORS, glyph: PotIcon },
@@ -37,7 +37,7 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
   const scheme = useScheme();
   return (
     <>
-      <Question
+      <QuestionHeading
         body={flow.state.kind === 'first-garden' ? START_WITH_ONE : null}
         title={WHERE_IT_GROWS}
       />
@@ -67,7 +67,7 @@ const HEATED_CHOICES = GREENHOUSE_HEATED_ANSWERS.map((value) => ({
 export function HeatedScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   return (
     <>
-      <Question body={GREENHOUSE_HEATED_BODY} title={GREENHOUSE_HEATED_QUESTION} />
+      <QuestionHeading body={GREENHOUSE_HEATED_BODY} title={GREENHOUSE_HEATED_QUESTION} />
       <ChoiceList
         onPick={(greenhouseHeated: GreenhouseHeatedAnswer) => {
           flow.choose({ greenhouseHeated });
@@ -91,7 +91,7 @@ export function ThermometerScreen({
 }): React.JSX.Element {
   return (
     <>
-      <Question body={THERMOMETER_BODY} title={THERMOMETER_QUESTION} />
+      <QuestionHeading body={THERMOMETER_BODY} title={THERMOMETER_QUESTION} />
       <ChoiceList
         onPick={(greenhouseThermometer: ThermometerAnswer) => {
           flow.choose({ greenhouseThermometer });

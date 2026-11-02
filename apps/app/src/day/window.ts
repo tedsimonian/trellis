@@ -31,7 +31,7 @@ export const CLOSING_FROM_SPENT_SHARE = 0.75;
 
 const WHOLE_TRACK = unitInterval(1);
 
-export interface WindowBar {
+export interface WindowBarModel {
   readonly spent: UnitInterval;
   readonly fill: WindowFill;
   readonly closingHatch: UnitInterval | null;
@@ -83,7 +83,7 @@ function windowEndLabel(task: Task): string {
   return windowLastDayLabel(calendarDayAndShortMonth(lastUsableDate(task)));
 }
 
-export function windowBar(task: Task, at: Date): WindowBar | null {
+export function windowBar(task: Task, at: Date): WindowBarModel | null {
   if (taskWindowState(task, at) === 'overdue') return null;
   if (windowLength(task) <= MILLISECONDS_PER_DAY) return null;
   const spent = spentShare(task, at);
