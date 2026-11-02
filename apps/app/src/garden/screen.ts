@@ -34,7 +34,7 @@ import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
 import { isReadyToPick, type StageBar } from './stage/stage-bar';
 import { readyAbout } from '../model/planting-jobs';
-import { nextDayBySpace } from './upcoming';
+import { nextDayBySpace } from './timeline/coming-up';
 
 export interface PlantRow {
   readonly plantingId: string;

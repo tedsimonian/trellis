@@ -13,7 +13,7 @@ import { cropLook, type CropLook } from './crop-icon';
 import { batchOrdinals } from '../model/batches';
 import { batchRowLabel } from '../day/copy';
 import { plantRowLabel } from './copy';
-import { sowingClosedOn } from './sowing-closed';
+import { sowingClosedOn } from './timeline/sowing-closed';
 import { stageBarFor, type StageBar } from './stage/stage-bar';
 import {
   drawnStateOf,

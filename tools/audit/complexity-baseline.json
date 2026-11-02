@@ -251,7 +251,7 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/span.ts::monthMarks": {
+  "apps/app/src/garden/timeline/season-span.ts::monthMarks": {
     "cyclomatic": 5,
     "cognitive": 5
   },
@@ -275,7 +275,7 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/upcoming.ts::nextDayBy": {
+  "apps/app/src/garden/timeline/coming-up.ts::nextDayBy": {
     "cyclomatic": 6,
     "cognitive": 9
   },

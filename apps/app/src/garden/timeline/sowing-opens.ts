@@ -8,7 +8,7 @@ import type {
   TooLateToCropReason,
 } from '@trellis/domain';
 
-import { HELD_SENTENCE } from '../held/spoken';
+import { HELD_SENTENCE } from '../../held/spoken';
 
 const SOWING_OPENS = 'sowing_opens';
 

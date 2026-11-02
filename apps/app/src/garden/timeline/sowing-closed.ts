@@ -9,7 +9,7 @@ import {
 } from '@trellis/domain';
 import { type SowingContainers, type SowingOutlook, sowingOutlookFor } from '@trellis/task-engine';
 
-import { PLANNED } from './stage/growth-stage';
+import { PLANNED } from '../stage/growth-stage';
 
 const FROM_SEED = 'seed';
 

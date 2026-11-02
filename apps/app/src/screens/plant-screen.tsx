@@ -23,7 +23,7 @@ import {
 import { calendarDayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
 import type { PlantAction } from '../garden/plant-actions';
-import type { TimelineRow } from '../garden/timeline';
+import type { TimelineRow } from '../garden/timeline/plant-timeline';
 import { textStyle, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';

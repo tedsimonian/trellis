@@ -1,7 +1,7 @@
 import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis/domain';
 
-import type { DoneJob } from '../model/planting-jobs';
-import { FAMILY_LABEL, PLANTED, SEEDS_SOWN, stageLabel, stageName } from './copy';
+import type { DoneJob } from '../../model/planting-jobs';
+import { FAMILY_LABEL, PLANTED, SEEDS_SOWN, stageLabel, stageName } from '../copy';
 
 export interface TimelineRow {
   readonly label: string;

@@ -3,10 +3,10 @@ import { test } from 'node:test';
 
 import { calendarDay } from '@trellis/domain';
 
-import { batchRowLabel } from '../day/copy';
-import { plantRowLabel } from './copy';
-import type { DoneJob } from '../model/planting-jobs';
-import { plantTimeline } from './timeline';
+import { batchRowLabel } from '../../day/copy';
+import { plantRowLabel } from '../copy';
+import type { DoneJob } from '../../model/planting-jobs';
+import { plantTimeline } from './plant-timeline';
 
 const SOWN = calendarDay('2027-04-17');
 const UP = calendarDay('2027-04-22');

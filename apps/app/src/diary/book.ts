@@ -26,7 +26,7 @@ import { candidatesById, placeOf, seasonPosition, type Season } from '../model/s
 import { chosenAnyway } from '../garden/chosen-anyway';
 import type { Struggle } from '../garden/shortlist';
 import { sowingRouteIsShut } from '../garden/space';
-import { sowingClosedOn } from '../garden/sowing-closed';
+import { sowingClosedOn } from '../garden/timeline/sowing-closed';
 import {
   answerKey,
   changedAnswers,

@@ -90,7 +90,7 @@ import {
 import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
 import { shortlistFrom } from '../../garden/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
-import { seasonSpanFor, shortlistOpensOn } from '../../garden/span';
+import { seasonSpanFor, shortlistOpensOn } from '../../garden/timeline/season-span';
 import { startPlanFor } from '../../garden/setup/starting-route';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
