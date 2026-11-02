@@ -1,0 +1,322 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { GardenSpace } from '@trellis/domain';
+import { View } from 'react-native';
+
+import { useAccount } from '../../account/account';
+import { TAB_LABELS } from '../../day/copy';
+import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
+import { GROWING_MORE_IS_PAID } from '../../entitlement/copy';
+import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
+import { gardenOf, spaceNamed } from '../../garden/garden';
+import { plantGroups } from '../../garden/group';
+import {
+  movedToLine,
+  ADD_A_PLANT,
+  BACK_FROM_CHANGE_COUNT,
+  BACK_FROM_MOVE,
+  BACK_FROM_PLANT,
+  BACK_FROM_STAGE,
+  HOW_FAR_ALONG,
+  HOW_MANY_PLANTS,
+} from '../../garden/copy';
+import { moveSpaceScreen, moveToScreen, openSpacesFor } from '../../garden/move';
+import type { PlantAction } from '../../garden/plant-actions';
+import { useChangeCount } from '../../garden/use-change-count';
+import { usePlant } from '../../garden/use-plant';
+import { useStageCorrection } from '../../garden/stage/use-stage-correction';
+import { useClock } from '../../device/use-clock';
+import { deviceDateOf } from '../../model/calendar';
+import { weatherOf } from '../../model/season';
+import { useSeason, useSeasonStore } from '../../store/season';
+import { BACK } from '../../ui/copy';
+import { useSnackbar } from '../../ui/snackbar';
+import { useThemed } from '../../ui/theme';
+import { AddPlantingScreen } from '../add-planting-screen';
+import { ChangeCountScreen } from '../change-count-screen';
+import { MissingAnswerScreen } from '../missing-answer-screen';
+import { MoveScreen, MoveSpaceScreen } from '../move-screen';
+import { PlanHeldScreen } from '../plan-held-screen';
+import { PlantScreen } from '../plant-screen';
+import { StageScreen } from '../stage-screen';
+import { backToSpace } from './back-to-space';
+import type { GardenStackParamList } from './params';
+import { THEMES } from './route-themes';
+import { useHeldSpace } from './use-held-space';
+import { useOpenRemoval } from './use-open-removal';
+
+export function PlantRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Plant'>): React.JSX.Element {
+  const { units } = useAccount();
+  const styles = useThemed(THEMES);
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const opened = usePlant(spaceId, plantingId, units.preferences);
+  const openRemoval = useOpenRemoval();
+  const plant = opened.plant;
+  const back = (): void => {
+    navigation.goBack();
+  };
+  const choose = (action: PlantAction): void => {
+    if (action === 'count') navigation.navigate('ChangeCount', { spaceId, plantingId });
+    else if (action === 'stage') navigation.navigate('Stage', { spaceId, plantingId });
+    else if (action === 'move') navigation.navigate('MovePlant', { spaceId, plantingId });
+    else if (action === 'remove') openRemoval({ kind: 'planting', spaceId, plantingId });
+    else openRemoval({ kind: 'planting', spaceId, plantingId, ending: action });
+  };
+
+  if (opened.reading) return <View style={styles.page} />;
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PLANT}
+        missing="space"
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
+  if (plant === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PLANT}
+        missing="named"
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
+  return (
+    <PlantScreen
+      at={opened.at}
+      onBack={back}
+      onChangeCount={() => {
+        navigation.navigate('ChangeCount', { spaceId, plantingId });
+      }}
+      onChoose={choose}
+      onOpenContainer={(containerId) => {
+        navigation.navigate('Container', { spaceId, containerId });
+      }}
+      plant={plant}
+      units={units.preferences}
+    />
+  );
+}
+
+export function ChangeCountRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'ChangeCount'>): React.JSX.Element {
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const asked = useChangeCount(spaceId, plantingId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (asked.form === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CHANGE_COUNT}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={HOW_MANY_PLANTS}
+      />
+    );
+  }
+  return (
+    <ChangeCountScreen
+      form={asked.form}
+      onBack={back}
+      onSave={() => {
+        asked.save();
+        back();
+      }}
+      onStep={asked.step}
+      onType={asked.type}
+    />
+  );
+}
+
+export function StageRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Stage'>): React.JSX.Element {
+  const { units } = useAccount();
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const opened = usePlant(spaceId, plantingId, units.preferences);
+  const correct = useStageCorrection(spaceId, plantingId);
+  const styles = useThemed(THEMES);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (opened.reading) return <View style={styles.page} />;
+  if (opened.plant === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_STAGE}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={HOW_FAR_ALONG}
+      />
+    );
+  }
+  return (
+    <StageScreen
+      onBack={back}
+      onPick={(stageKey) => {
+        correct(stageKey);
+        back();
+      }}
+      plant={opened.plant}
+    />
+  );
+}
+
+const SCREENS_OPENED_TO_CHOOSE_CONTAINER = 2;
+const SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER = 3;
+
+export function MovePlantToSpaceRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'MovePlant'>): React.JSX.Element {
+  const { spaceId, plantingId, toSpaceId } = route.params;
+  const store = useSeasonStore();
+  const garden = gardenOf(useSeason());
+  const today = deviceDateOf(useClock());
+  const say = useSnackbar();
+  const { units } = useAccount();
+  const from = spaceNamed(garden, spaceId);
+  const planting = from?.plantings.find((held) => held.id === plantingId);
+  const crop = planting === undefined ? undefined : garden.crops.get(planting.crop_slug);
+  const open = from === null ? [] : openSpacesFor(garden.spaces, from);
+  const onlyOpen = open.length === 1 ? open[0] : undefined;
+  const destination = toSpaceId === undefined ? (onlyOpen ?? null) : spaceNamed(garden, toSpaceId);
+  const screensOpened =
+    toSpaceId === undefined
+      ? SCREENS_OPENED_TO_CHOOSE_CONTAINER
+      : SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER;
+  const back = (): void => {
+    navigation.goBack();
+  };
+  if (from === null || planting === undefined || crop === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_MOVE}
+        missing={from === null ? 'space' : 'named'}
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
+  const labelOf = (to: GardenSpace, containerId: string): string =>
+    to.containers.find((held) => held.id === containerId)?.label ?? to.name;
+  // Leaves the stack as it was before the move began, then opens the plant where it now stands.
+  const finish = (to: GardenSpace, containerId: string, screens: number): void => {
+    const stays = to.id === from.id;
+    if (!(stays && containerId === planting.container_id)) {
+      store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
+      say(movedToLine(stays ? labelOf(to, containerId) : to.name));
+    }
+    navigation.pop(stays ? screens - 1 : screens);
+    if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
+  };
+  if (destination !== null) {
+    return (
+      <MoveScreen
+        onAnswer={(containerId) => {
+          finish(destination, containerId, screensOpened);
+        }}
+        onBack={back}
+        state={moveToScreen(destination, planting, crop, units.preferences)}
+        title={crop.common_name}
+      />
+    );
+  }
+  return (
+    <MoveSpaceScreen
+      onAnswer={(chosenId) => {
+        const chosen = spaceNamed(garden, chosenId);
+        if (chosen === null) return;
+        const only = chosen.containers.length === 1 ? chosen.containers[0] : undefined;
+        if (only === undefined) {
+          navigation.push('MovePlant', { spaceId, plantingId, toSpaceId: chosen.id });
+        } else {
+          finish(chosen, only.id, 2);
+        }
+      }}
+      onAdd={() => {
+        navigation.navigate('AddSpace');
+      }}
+      onBack={back}
+      state={moveSpaceScreen(garden.spaces, from, crop.common_name.toLowerCase())}
+      title={crop.common_name}
+    />
+  );
+}
+
+export function AddPlantingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element {
+  const { units } = useAccount();
+  const season = useSeason();
+  const today = deviceDateOf(useClock());
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingAPlant(caps);
+  const { spaceId, containerId } = route.params;
+  const space = season.spaces.find((held_) => held_.id === spaceId);
+  const container =
+    containerId === undefined
+      ? null
+      : (space?.containers.find((held_) => held_.id === containerId) ?? undefined);
+  const back = (): void => {
+    backToSpace(navigation, spaceId, space !== undefined);
+  };
+
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={GROWING_MORE_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_PLANT}
+      />
+    );
+  }
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  if (container === undefined) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="named" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  if (season.timeInvestment === null) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  return (
+    <AddPlantingScreen
+      climate={season.climate}
+      container={container}
+      groups={plantGroups(space, season.crops, season.climate, today)}
+      onFinished={(plantingId) => {
+        backToSpace(navigation, spaceId, true, plantingId);
+      }}
+      onLeave={back}
+      roomLeft={caps.plantings.left}
+      soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
+      space={space}
+      timeInvestment={season.timeInvestment}
+      units={units.preferences}
+    />
+  );
+}
