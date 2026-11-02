@@ -5,6 +5,7 @@ interface ScrollTarget {
   readonly scroll: RefObject<ScrollView | null>;
   readonly content: RefObject<View | null>;
   readonly plantingId: string;
+  readonly clearance: number;
 }
 
 const ScrollTargetContext = createContext<ScrollTarget | null>(null);

@@ -1,6 +1,6 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -27,6 +27,7 @@ import { ScrollToPlantProvider } from '../garden/scroll-to-plant';
 import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { useSnackbarClearance } from '../ui/snackbar';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
 export interface GardenWaysOut {
@@ -116,9 +117,19 @@ function OpenSpace({
   const refused = useEditRefused();
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
+  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
+  const clearance = useSnackbarClearance(edgeInWindow);
+  const onViewport = useCallback(() => {
+    scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
+      setEdgeInWindow(y + height);
+    });
+  }, []);
   const scrollTarget = useMemo(
-    () => (showPlantingId === null ? null : { scroll, content, plantingId: showPlantingId }),
-    [showPlantingId],
+    () =>
+      showPlantingId === null
+        ? null
+        : { scroll, content, plantingId: showPlantingId, clearance },
+    [showPlantingId, clearance],
   );
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -149,7 +160,7 @@ function OpenSpace({
             </BarActions>
           }
         />
-        <ScrollView ref={scroll}>
+        <ScrollView onLayout={onViewport} ref={scroll}>
           <ScrollToPlantProvider value={scrollTarget}>
             <View collapsable={false} ref={content}>
               {refused.has(space.spaceId) ? (
@@ -174,6 +185,7 @@ function OpenSpace({
                 space={space}
               />
             </View>
+            <View style={{ height: clearance }} />
           </ScrollToPlantProvider>
         </ScrollView>
       </ContentBlock>
