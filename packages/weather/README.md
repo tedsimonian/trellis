@@ -27,8 +27,7 @@ come from `packages/config/src/env.ts`. `pnpm weather:record` records one to `da
 Two entry points. `@trellis/weather/pure` is `packages/weather/src/frost.ts` and
 `packages/weather/src/open-meteo.ts` alone: Metro bundles it into the phone app, so no file it
 reaches may import a Node builtin. `@trellis/weather` adds `packages/weather/src/source.ts`, which
-reads and writes the recordings and whose `resolveForecast(request, options)` answers a day from the
-live forecast or a recording, and `packages/weather/src/observed.ts`, which asks the archive.
+reads and writes the recordings, and `packages/weather/src/observed.ts`, which asks the archive.
 
 ## Contributing
 

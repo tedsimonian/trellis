@@ -25,7 +25,6 @@ const ENSEMBLE_IS_NOT_WIRED =
   'no frost card is raised. See decisions/0006.';
 
 export const weatherSourceSchema = z.enum(['auto', 'live', 'archive', 'fixture']);
-export type WeatherSource = z.infer<typeof weatherSourceSchema>;
 
 const envSchema = z.object({
   TRELLIS_FORECAST_HOST: z.url().default(DEFAULT_FORECAST_HOST),
