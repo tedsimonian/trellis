@@ -13,9 +13,8 @@ import {
 import { dayAndMonth, windowDateOf } from '../model/calendar';
 
 import { JUST_STARTED, type HowFarAlong, type StartingAnswer } from '../model/answers';
-import { alongOffered } from './already-growing';
+import { alongOffered, alongLabel } from './already-growing';
 import {
-  ALONG_LABEL,
   BOTH_START_ON_THE_SAME_DAY,
   IT_IS_ALREADY_GROWING,
   noSowingLeftAfter,
@@ -124,7 +123,7 @@ export interface RouteAsk {
 }
 
 export function alongChoicesFor(crop: CropRecord): readonly AlongChoice[] {
-  return alongOffered(crop).map((along) => ({ along, label: ALONG_LABEL[along] }));
+  return alongOffered(crop).map((along) => ({ along, label: alongLabel(along) }));
 }
 
 export function routeAsk(

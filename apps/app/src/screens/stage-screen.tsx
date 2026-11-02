@@ -52,9 +52,15 @@ export function StageScreen({
           label={IT_HAS_REACHED}
           rows={plant.stages.map((stage) => ({
             label: stage.label,
-            onPress: () => {
-              onPick(stage.stageKey);
-            },
+            ...(stage.helper === null ? {} : { caption: stage.helper }),
+            ...(stage.current
+              ? { selected: true }
+              : {
+                  selected: false,
+                  onPress: () => {
+                    onPick(stage.stageKey);
+                  },
+                }),
           }))}
         />
       </View>

@@ -1,7 +1,7 @@
 import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis/domain';
 
 import type { DoneJob } from '../model/planting-jobs';
-import { AHEAD_LABEL, FAMILY_LABEL, PLANTED, SEEDS_SOWN, SEEN_LABEL } from './copy';
+import { FAMILY_LABEL, PLANTED, SEEDS_SOWN, stageLabel, stageName } from './copy';
 
 export interface TimelineRow {
   readonly label: string;
@@ -16,11 +16,21 @@ export interface Timeline {
 
 const SOWINGS: readonly TaskFamily[] = ['sow.direct', 'sow.indoor', 'sow.succession'];
 
+const SEEN_STAGE: Readonly<Record<string, StageKey>> = {
+  'observe.confirm.germinated': 'germinated',
+  'observe.confirm.seedling': 'seedling',
+  'observe.confirm.vegetative': 'vegetative',
+  'observe.confirm.flowering': 'flowering',
+  'observe.confirm.fruiting': 'fruiting',
+  'observe.confirm.harvest': 'harvest',
+};
+
 const READY_STAGE: StageKey = 'harvest';
 
 function labelOf(job: DoneJob): string | null {
   if (SOWINGS.includes(job.family)) return null;
-  return SEEN_LABEL[job.templateId] ?? FAMILY_LABEL[job.family] ?? null;
+  const stage = SEEN_STAGE[job.templateId];
+  return stage === undefined ? (FAMILY_LABEL[job.family] ?? null) : stageLabel(stage);
 }
 
 function sownLabel(source: PlantingSource): string {
@@ -60,8 +70,9 @@ export function plantTimeline(input: {
   if (input.ended) return { past, ahead: [] };
   const reached = new Set(past.map((row) => row.label));
   const ahead = input.stagesAhead.flatMap((stage) => {
-    const label = AHEAD_LABEL[stage];
-    if (label === undefined || reached.has(label)) return [];
+    const name = stageName(stage);
+    if (name === null || reached.has(name.label)) return [];
+    const { label } = name;
     const on = stage === READY_STAGE ? input.readyAbout : null;
     return [{ label, on, about: on !== null }];
   });

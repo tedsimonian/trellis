@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { depthSuffices } from '@trellis/task-engine';
+import { depthSuffices, standingOn } from '@trellis/task-engine';
 import type {
   CalendarDay,
   GardenSpace,
@@ -16,7 +16,7 @@ import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
 import { tooShallowLine } from './conditions';
 import { lengthIn } from './bands';
-import { stageWords } from './copy';
+import { stageName } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
@@ -34,6 +34,8 @@ export interface PlantContainer {
 export interface StageChoice {
   readonly stageKey: StageKey;
   readonly label: string;
+  readonly helper: string | null;
+  readonly current: boolean;
 }
 
 export interface ComingUp {
@@ -94,10 +96,12 @@ function tasksOn(tasks: readonly Task[], plantingId: string, garden: Garden): re
     .map((task) => ({ task, batch: batchLine(task, garden) }));
 }
 
-function labelled(stages: readonly StageKey[]): readonly StageChoice[] {
+function labelled(stages: readonly StageKey[], standing: StageKey | null): readonly StageChoice[] {
   return stages.flatMap((stageKey) => {
-    const label = stageWords(stageKey);
-    return label === null ? [] : [{ stageKey, label }];
+    const name = stageName(stageKey);
+    return name === null
+      ? []
+      : [{ stageKey, label: name.label, helper: name.helper, current: stageKey === standing }];
   });
 }
 
@@ -106,12 +110,16 @@ export function stageChoicesFor(
   planting: Planting,
   shown: CalendarDay,
 ): readonly StageChoice[] {
-  return labelled(stagesAhead(crop, planting, shown));
+  return labelled(stagesAhead(crop, planting, shown), null);
 }
 
 function stagesOf(garden: Garden, planting: Planting, shown: CalendarDay): readonly StageChoice[] {
   const crop = garden.crops.get(planting.crop_slug);
-  return crop === undefined ? [] : labelled(stagesToPick(crop, planting, shown));
+  if (crop === undefined || stagesToPick(crop, planting, shown).length === 0) return [];
+  return labelled(
+    crop.stages.map((stage) => stage.stage_key),
+    standingOn(crop, planting, shown).stageKey,
+  );
 }
 
 function timelineOf(
@@ -170,7 +178,7 @@ export function plantDetail(
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
-    actions: plantActionsFor(planting.status, stages.length),
+    actions: plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length),
     stages,
     comingUp: context.comingUp,
     tasks: tasksOn(tasks, plantingId, garden),

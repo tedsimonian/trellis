@@ -37,14 +37,14 @@ void test('the timeline puts answered jobs in the past and later stages ahead', 
     timeline.past.map((row) => [row.label, row.on]),
     [
       ['Seeds sown', SOWN],
-      ['Came up', UP],
+      ['Up', UP],
     ],
   );
   assert.deepEqual(
     timeline.ahead.map((row) => [row.label, row.on]),
     [
       ['Growing', null],
-      ['Ready to pick', READY],
+      ['Ready', READY],
     ],
   );
 });

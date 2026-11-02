@@ -92,7 +92,7 @@ void test('a planter with an ended plant shows the one still growing, and a bare
   );
   assert.deepEqual(
     pots.map((pot) => [pot.plantingId, pot.stage]),
-    [['p3', 'Up']],
+    [['p3', 'Seedling']],
   );
 });
 
