@@ -14,6 +14,12 @@ export function useContainerWidth(gutter?: number): number {
   return containerWidth(useWindowDimensions().width, gutter);
 }
 
+const NORMAL_TEXT_SCALE = 1;
+
+export function useTextScale(): number {
+  return Math.max(useWindowDimensions().fontScale, NORMAL_TEXT_SCALE);
+}
+
 export function useRailInset(): number {
   const leading = useSafeAreaInsets().left;
   return useNavigationRail() ? tokens.layout.navRailWidth + leading : 0;

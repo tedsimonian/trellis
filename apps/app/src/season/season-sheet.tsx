@@ -199,7 +199,8 @@ function createStyles(scheme: ColorScheme) {
     when: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
+      textAlign: 'right',
     },
   });
 }

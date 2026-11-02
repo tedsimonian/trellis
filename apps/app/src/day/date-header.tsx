@@ -31,7 +31,7 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.space.sm,
     },
     control: {
-      flexShrink: 0,
+      flexShrink: 1,
     },
     column: {
       flexGrow: 1,
@@ -42,7 +42,7 @@ function createStyles(scheme: ColorScheme) {
     date: {
       ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
     },
     header: {
       paddingHorizontal: tokens.layout.screenGutter,

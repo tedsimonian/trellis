@@ -81,7 +81,8 @@ function createStyles(scheme: ColorScheme) {
     value: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
+      textAlign: 'right',
     },
   });
 }

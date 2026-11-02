@@ -28,7 +28,7 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.pill,
-      flexShrink: 0,
+      flexShrink: 1,
       justifyContent: 'center',
       minHeight: LABEL_CHIP_HEIGHT,
       paddingHorizontal: tokens.space.sm,
@@ -56,6 +56,9 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
       gap: tokens.space.xs,
+    },
+    trailing: {
+      alignSelf: 'flex-start',
     },
     where: {
       ...textStyle('bodyMedium'),
@@ -121,11 +124,15 @@ export function PlantCard({
             </View>
           )}
         </View>
-        <TrailingWord need={need} next={ready} />
         {onPress === null ? null : (
           <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
         )}
       </View>
+      {need === null && ready === null ? null : (
+        <View style={styles.trailing}>
+          <TrailingWord need={need} next={ready} />
+        </View>
+      )}
       <StageBarView bar={bar} tint={look.part} />
       <Line lines={WHERE_LINES} style={styles.where} text={where} />
     </>

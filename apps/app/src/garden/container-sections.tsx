@@ -15,7 +15,8 @@ function createStyles(scheme: ColorScheme) {
     caption: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
+      textAlign: 'right',
     },
     head: {
       alignItems: 'center',
