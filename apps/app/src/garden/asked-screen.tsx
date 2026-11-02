@@ -48,7 +48,7 @@ export function AskedScreen<Key extends string>({
   readonly body: string;
   readonly reason: string | null;
   readonly choices: readonly AskedChoice<Key>[];
-  readonly promise: string;
+  readonly promise: string | null;
   readonly add?: { readonly label: string; readonly onPress: () => void } | null;
   readonly onAnswer: (key: Key) => void;
   readonly onBack: () => void;
@@ -81,7 +81,7 @@ export function AskedScreen<Key extends string>({
             />
           )}
         </View>
-        <Text style={styles.quiet}>{promise}</Text>
+        {promise === null ? null : <Text style={styles.quiet}>{promise}</Text>}
       </View>
     </PushedScreen>
   );

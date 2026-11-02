@@ -623,6 +623,13 @@ export const YES_KEEP_THESE_ON_MY_LIST = 'Keep tasks coming';
 
 export const NO_LET_THESE_REST = 'Pause tasks';
 
+export const THIS_WHOLE_SPACE_IS_PAUSED = 'This whole space is paused';
+
+export const NO_TASKS_WHILE_SPACE_PAUSED =
+  "I'm not giving you tasks for any plants in a paused space. Resume the space to get them back.";
+
+export const GO_TO_SPACE_PAUSE_SETTING = 'Go to space pause setting';
+
 export function containerRestingClause(since: string): string {
   return `paused since ${calendarDayAndShortMonth(since)}`;
 }
