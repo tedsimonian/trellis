@@ -93,6 +93,7 @@ function SignedOutSetup(): React.JSX.Element {
             setStartedNew(true);
           },
         }}
+        notice={notice}
         onSignIn={signInWithGoogle}
         returning
       />

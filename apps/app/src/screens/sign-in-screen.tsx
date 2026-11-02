@@ -54,9 +54,15 @@ export interface SignInScreenProps {
   readonly returning: boolean;
   readonly onSignIn: () => Promise<SignInOutcome>;
   readonly exit: SignInExit;
+  readonly notice?: string | null;
 }
 
-export function SignInScreen({ returning, onSignIn, exit }: SignInScreenProps): React.JSX.Element {
+export function SignInScreen({
+  returning,
+  onSignIn,
+  exit,
+  notice = null,
+}: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -93,6 +99,7 @@ export function SignInScreen({ returning, onSignIn, exit }: SignInScreenProps): 
             </Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
+            {notice === null ? null : <Band hue="rest" mark="question" sentence={notice} />}
             {returning ? (
               <Band hue="rest" mark="question" sentence={RETURNING_PROVIDER_LINE} />
             ) : null}

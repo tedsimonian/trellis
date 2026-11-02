@@ -14,7 +14,7 @@ import { ensureProfile } from './profile';
 import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
 import { markSignedOutHere, unmarkSignedOutHere } from './signed-out-here';
-import { performSignOut, type SignOutOutcome } from './sign-out';
+import { performSignOut, type SignedOutHere, type SignOutOutcome } from './sign-out';
 import { supabase } from '../backend/supabase';
 
 export type SignInOutcome =
@@ -111,15 +111,27 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
   }
 }
 
-export async function signOut(): Promise<SignOutOutcome> {
+const MARKS_SIGNED_OUT_HERE: SignedOutHere = {
+  mark: markSignedOutHere,
+  unmark: unmarkSignedOutHere,
+};
+
+const LEAVES_NO_MARK: SignedOutHere = {
+  mark: () => Promise.resolve(),
+  unmark: () => Promise.resolve(),
+};
+
+async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {
   return await performSignOut(
     () => supabase.auth.signOut(),
     () => GoogleSignin.signOut(),
     forgetGardener,
     openLandingNote(),
-    { mark: markSignedOutHere, unmark: unmarkSignedOutHere },
+    signedOutHere,
   );
 }
 
 // Neither GoogleSignin.signOut nor supabase.auth.signOut takes an abort signal, so the wait is bounded here rather than cancelled.
-export const signOutWithinTheBudget = withinTheWaitBudget(signOut);
+export const signOutWithinTheBudget = withinTheWaitBudget(() => signOut(MARKS_SIGNED_OUT_HERE));
+
+export const endSessionAfterRemoval = withinTheWaitBudget(() => signOut(LEAVES_NO_MARK));
