@@ -134,6 +134,7 @@ interface OpenTaskProps {
   readonly onTakeOut: (removal: Removal) => void;
   readonly onMovePlant: (taskId: string) => void;
   readonly onLayout: (event: LayoutChangeEvent) => void;
+  readonly onAnswersLayout: (event: LayoutChangeEvent) => void;
 }
 
 function OpenTask({
@@ -147,6 +148,7 @@ function OpenTask({
   onTakeOut,
   onMovePlant,
   onLayout,
+  onAnswersLayout,
 }: OpenTaskProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const confirmation = confirmationOf(task, season, units, today);
@@ -164,14 +166,16 @@ function OpenTask({
         task={task}
         units={units}
       />
-      <AnswerBar
-        answering={answering}
-        confirmation={confirmation}
-        onMovePlant={onMovePlant}
-        onTakeOut={onTakeOut}
-        season={season}
-        task={task}
-      />
+      <View onLayout={onAnswersLayout}>
+        <AnswerBar
+          answering={answering}
+          confirmation={confirmation}
+          onMovePlant={onMovePlant}
+          onTakeOut={onTakeOut}
+          season={season}
+          task={task}
+        />
+      </View>
       {answering.picker === null ? null : (
         <DayPickerSheet
           onDismiss={answering.dismissPicker}
@@ -389,15 +393,22 @@ function DayEnd({
 }
 
 interface Extent {
-  readonly bottom: number;
+  readonly answersTop: number;
+  readonly answersBottom: number;
   readonly viewport: number;
   readonly scrolled: number;
 }
 
 function offsetClearing(extent: Extent, clearance: number): number | null {
-  const visibleBottom = extent.scrolled + extent.viewport - clearance;
-  if (clearance === 0 || extent.bottom <= visibleBottom) return null;
-  return Math.max(0, extent.bottom - extent.viewport + clearance);
+  const room = extent.viewport - clearance;
+  if (clearance === 0 || extent.answersBottom - extent.answersTop > room) return null;
+  if (extent.answersBottom <= extent.scrolled + room) return null;
+  return Math.max(0, extent.answersBottom - room);
+}
+
+interface Band {
+  readonly y: number;
+  readonly height: number;
 }
 
 function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
@@ -405,17 +416,28 @@ function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
   readonly onViewport: (event: LayoutChangeEvent) => void;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   readonly onOpenLayout: (event: LayoutChangeEvent) => void;
+  readonly onAnswersLayout: (event: LayoutChangeEvent) => void;
 } {
   const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
   const clearance = useSnackbarClearance(edgeInWindow);
-  const [bottom, setBottom] = useState(0);
+  const [openTop, setOpenTop] = useState(0);
+  const [answers, setAnswers] = useState<Band>({ y: 0, height: 0 });
   const [viewport, setViewport] = useState(0);
   const scrolled = useRef(0);
 
   useEffect(() => {
-    const target = offsetClearing({ bottom, viewport, scrolled: scrolled.current }, clearance);
+    const answersTop = openTop + answers.y;
+    const target = offsetClearing(
+      {
+        answersTop,
+        answersBottom: answersTop + answers.height,
+        viewport,
+        scrolled: scrolled.current,
+      },
+      clearance,
+    );
     if (target !== null) scroll.current?.scrollTo({ y: target, animated: true });
-  }, [bottom, viewport, clearance, scroll]);
+  }, [openTop, answers, viewport, clearance, scroll]);
 
   const onViewport = useCallback(
     (event: LayoutChangeEvent) => {
@@ -430,11 +452,14 @@ function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
     scrolled.current = event.nativeEvent.contentOffset.y;
   }, []);
   const onOpenLayout = useCallback((event: LayoutChangeEvent) => {
+    setOpenTop(event.nativeEvent.layout.y);
+  }, []);
+  const onAnswersLayout = useCallback((event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
-    setBottom(y + height);
+    setAnswers({ y, height });
   }, []);
 
-  return { clearance, onViewport, onScroll, onOpenLayout };
+  return { clearance, onViewport, onScroll, onOpenLayout, onAnswersLayout };
 }
 
 function DayView({
@@ -487,6 +512,7 @@ function DayView({
               at={screen.at}
               onChoose={setChosen}
               onFiled={setFiled}
+              onAnswersLayout={clear.onAnswersLayout}
               onLayout={clear.onOpenLayout}
               onMovePlant={onMovePlant}
               onOpenTask={onOpenTask}
