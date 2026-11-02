@@ -20,14 +20,10 @@ void test('a return says what grew and that nothing needs redoing', () => {
   );
 });
 
-void test('a return counts the jobs that ran out, without blame', () => {
+void test('a return does not tally the jobs that ran out', () => {
   assert.equal(
-    awayLine({ kind: 'nothing_ended', days: 8, while: during(['radish'], 1) }),
-    "You've been away 8 days. The radish kept growing. One job ran out while you were away.",
-  );
-  assert.equal(
-    awayLine({ kind: 'nothing_ended', days: 8, while: during([], 3) }),
-    "You've been away 8 days. Three jobs ran out while you were away.",
+    awayLine({ kind: 'nothing_ended', days: 8, while: during(['radish'], 3) }),
+    "You've been away 8 days. The radish kept growing.",
   );
 });
 

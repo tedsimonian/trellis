@@ -6,10 +6,9 @@ import {
   type SowingOpensReason,
   type Task,
   type TaskCandidate,
-  taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, workGroupOf, type SeededDay } from '@trellis/task-engine';
+import { CLOSING_WITHIN_DAYS, orderForDay, type SeededDay } from '@trellis/task-engine';
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
@@ -18,86 +17,6 @@ import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
 import { dayOf, type Season } from '../model/season';
 import { daysLeft } from './window';
-
-export const DAY_MAX_CARDS = 4;
-
-const CLOSING_WITHIN_DAYS = 7;
-
-const RANK = {
-  weather: 0,
-  lastSowingDay: 1,
-  late: 2,
-  closing: 3,
-  open: 4,
-  unwritable: 5,
-} as const;
-
-function closesTodayAsSowing(task: Task, at: Date): boolean {
-  return familyOf(task.template_id).startsWith('sow.') && daysLeft(task, at) === 0;
-}
-
-function writableRank(task: Task, at: Date): number {
-  if (task.weather_dependent) return RANK.weather;
-  if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
-  if (taskWindowState(task, at) === 'overdue') return RANK.late;
-  return daysLeft(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
-}
-
-function rankOf(task: Task, at: Date): number {
-  return couldNotBeWritten(task) ? RANK.unwritable : writableRank(task, at);
-}
-
-const SUPPLY_GROUPS: readonly string[] = ['acquire.seed', 'acquire.growing_medium'];
-
-function isSupplyForSowing(task: Task): boolean {
-  return SUPPLY_GROUPS.includes(workGroupOf(task.template_id));
-}
-
-function isSowing(task: Task): boolean {
-  return familyOf(task.template_id).startsWith('sow.');
-}
-
-function servesSowing(supply: Task, job: Task): boolean {
-  return (
-    supply.planting_id !== null &&
-    supply.planting_id === job.planting_id &&
-    isSupplyForSowing(supply) &&
-    isSowing(job)
-  );
-}
-
-export function sowingServedBy(supply: Task, ordered: readonly Task[]): Task | null {
-  return ordered.find((job) => servesSowing(supply, job)) ?? null;
-}
-
-export function compareForDay(left: Task, right: Task, at: Date): number {
-  const byRank = rankOf(left, at) - rankOf(right, at);
-  if (byRank !== 0) return byRank;
-  const byDeadline = left.window_end.getTime() - right.window_end.getTime();
-  if (byDeadline !== 0) return byDeadline;
-  const byUrgency = right.urgency - left.urgency;
-  return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
-}
-
-export function orderForDay(tasks: readonly Task[], at: Date): Task[] {
-  return supplyBeforeItsSowing([...tasks].sort((left, right) => compareForDay(left, right, at)));
-}
-
-function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
-  const jobOf = new Map(
-    sorted.flatMap((task) => {
-      const job = sowingServedBy(task, sorted);
-      return job === null ? [] : [[task, job] as const];
-    }),
-  );
-  const placed: Task[] = [];
-  for (const task of sorted) {
-    if (jobOf.has(task)) continue;
-    for (const [supply, job] of jobOf) if (job === task) placed.push(supply);
-    placed.push(task);
-  }
-  return placed;
-}
 
 function releasedBy(season: Season, date: CalendarDay): readonly TaskCandidate[] {
   return season.days.filter((day) => day.date <= date).flatMap((day: SeededDay) => day.released);
@@ -150,7 +69,7 @@ function orderedStack(
     seen.add(candidate.id);
     tasks.push(drawn(candidate, at, units));
   }
-  return orderForDay(tasks, at);
+  return orderForDay(tasks, at, couldNotBeWritten);
 }
 
 export function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {
@@ -168,12 +87,15 @@ function nextThing(
   date: CalendarDay,
   units: UnitPreferences,
   log: AnswerLog,
+  openToday: ReadonlySet<string>,
 ): NextThing | null {
   for (const day of season.days) {
     if (day.date <= date) continue;
     const bounds = dayBounds(day.date);
     if (bounds === null) continue;
-    const first = orderedStack(season, day.date, bounds.from, units, log)[0];
+    const first = orderedStack(season, day.date, bounds.from, units, log).find(
+      (task) => !openToday.has(task.id),
+    );
     if (first !== undefined) return { date: day.date, headline: first.headline };
   }
   return null;
@@ -322,7 +244,8 @@ export function buildDay(
   const day = dayOf(season, date);
   if (day === null) return null;
   const ordered = orderedStack(season, date, at, units, log);
-  const next = nextThing(season, date, units, log) ?? heldNextThing(season, day.held);
+  const openToday = new Set(ordered.map((task) => task.id));
+  const next = nextThing(season, date, units, log, openToday) ?? heldNextThing(season, day.held);
   return {
     date,
     ordered,

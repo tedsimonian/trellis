@@ -25,6 +25,9 @@ Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to
 `capacity.ts` decides whether a crop fits a container, `watering.ts` and `hardening.ts` and the
 rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts` fills its slots.
 
+`orderForDay` in `day-order.ts` puts the open tasks in the order the day screen lists them, so the
+app and the daily digest name the same first task.
+
 `establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what the model layer's weather
 clause step reads, kept for when it comes back (`decisions/0052`).
 

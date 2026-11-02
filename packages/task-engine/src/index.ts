@@ -4,6 +4,7 @@ export * from './batch.js';
 export * from './capacity.js';
 export * from './context.js';
 export * from './dates.js';
+export * from './day-order.js';
 export * from './end.js';
 export * from './finished.js';
 export * from './frost-anchor.js';
