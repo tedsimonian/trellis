@@ -15,6 +15,7 @@ export type SendOutcome = 'sent' | 'refused' | 'unreachable';
 export interface AnalyticsSource {
   readonly configuration: AnalyticsConfiguration | null;
   readonly installation: () => Promise<string | null>;
+  readonly sharing: () => Promise<boolean>;
   readonly send: (batch: CaptureBatch) => Promise<SendOutcome>;
   readonly readFlags: (request: FlagsRequest) => Promise<unknown>;
   readonly schedule: (onDue: () => void, delayMs: number) => Unwatch;
@@ -24,6 +25,7 @@ export interface AnalyticsSource {
 export interface Analytics {
   readonly record: (event: AnalyticsEvent, at: Date) => void;
   readonly refreshFlags: () => void;
+  readonly setSharing: (on: boolean) => void;
   readonly isOn: (flag: FeatureFlag) => boolean;
   readonly armOf: (experiment: string) => string | null;
   readonly subscribe: (onChange: () => void) => Unwatch;
@@ -70,6 +72,7 @@ export function createAnalytics(
 ): Analytics {
   const { configuration } = source;
   let asked: Promise<string | null> | null = null;
+  let allowed: Promise<boolean> | null = null;
   let flags: FlagReading | null = null;
   let arms: Readonly<Record<string, string>> | null = null;
   let held: PendingEvent[] = [];
@@ -80,6 +83,11 @@ export function createAnalytics(
   function named(): Promise<string | null> {
     asked ??= source.installation();
     return asked;
+  }
+
+  function mayShare(): Promise<boolean> {
+    allowed ??= source.sharing();
+    return allowed;
   }
 
   function armSend(): void {
@@ -116,8 +124,12 @@ export function createAnalytics(
     cancelSend = null;
     if (configuration === null || sending || held.length === 0) return;
     sending = true;
-    void named()
-      .then(async (installation) => {
+    void Promise.all([mayShare(), named()])
+      .then(async ([sharing, installation]) => {
+        if (!sharing) {
+          held = [];
+          return;
+        }
         if (installation === null) {
           held = [];
           source.log(REASONS.noInstallation);
@@ -153,10 +165,21 @@ export function createAnalytics(
 
   function refreshFlags(): void {
     if (configuration === null) return;
-    void named().then(async (installation) => {
-      if (installation === null) return;
+    void Promise.all([mayShare(), named()]).then(async ([sharing, installation]) => {
+      if (!sharing || installation === null) return;
       takeFlags(await source.readFlags(flagsRequest(configuration.key, installation)));
     });
+  }
+
+  function setSharing(on: boolean): void {
+    allowed = Promise.resolve(on);
+    if (on) {
+      refreshFlags();
+      return;
+    }
+    held = [];
+    cancelSend?.();
+    cancelSend = null;
   }
 
   return {
@@ -167,6 +190,7 @@ export function createAnalytics(
       else armSend();
     },
     refreshFlags,
+    setSharing,
     isOn: (flag: FeatureFlag) => flagIsOn(flags, flag),
     armOf: (experiment: string) => arms?.[experiment] ?? null,
     subscribe: followers.subscribe,

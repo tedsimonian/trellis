@@ -4,6 +4,7 @@ import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useUsageSharing, type UsageSharingHandle } from '../analytics/use-usage-sharing';
 import { CANCEL, FAILED_HEADING } from '../day/copy';
 import type { BuildIdentity } from '../device/build-identity';
 import { CITY } from '../garden/copy';
@@ -35,11 +36,16 @@ import {
   DISPLAY,
   FROST_DATES_MOVED,
   GARDEN,
+  HELP_AND_FEEDBACK,
   MEASUREMENTS,
   NOTIFICATIONS,
   NOTIFICATIONS_BLOCKED,
   notificationsSummary,
   NO_EMAIL,
+  OPEN_SOURCE_LICENCES,
+  PRIVACY_POLICY,
+  SHARE_USAGE_DATA,
+  SHARE_USAGE_DATA_CAPTION,
   TEMPERATURE,
   THEME,
   THEME_CHOICE_LABEL,
@@ -50,6 +56,7 @@ import {
   investmentPhrase,
 } from '../you/copy';
 import { wants } from '../you/reach';
+import { openSitePage, sitePagesAreReachable } from '../you/site-page';
 import type { ReachHandle } from '../you/use-reach';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
 import { ignoreFailure } from '../crash/log';
@@ -168,11 +175,55 @@ function openWeatherLicense(): void {
   Linking.openURL(WEATHER_LICENSE_URL).catch(ignoreFailure);
 }
 
-function aboutRows(build: BuildIdentity): readonly PickRowProps[] {
+function sitePageRows(): readonly PickRowProps[] {
+  if (!sitePagesAreReachable()) return [];
+  return [
+    {
+      label: PRIVACY_POLICY,
+      onOpen: () => {
+        openSitePage('privacy');
+      },
+    },
+    {
+      label: HELP_AND_FEEDBACK,
+      onOpen: () => {
+        openSitePage('help');
+      },
+    },
+    {
+      label: OPEN_SOURCE_LICENCES,
+      onOpen: () => {
+        openSitePage('licences');
+      },
+    },
+  ];
+}
+
+function sharingRows(sharing: UsageSharingHandle): readonly PickRowProps[] {
+  if (!sharing.ready) return [];
+  return [
+    {
+      label: SHARE_USAGE_DATA,
+      caption: SHARE_USAGE_DATA_CAPTION,
+      on: sharing.on,
+      onPress: () => {
+        sharing.setOn(!sharing.on);
+      },
+    },
+  ];
+}
+
+function aboutRows(build: BuildIdentity, sharing: UsageSharingHandle): readonly PickRowProps[] {
   return [
     { label: VERSION, value: versionLine(build.version) },
     { label: WEATHER_DATA, caption: WEATHER_SOURCE_CAPTION, onOpen: openWeatherLicense },
+    ...sitePageRows(),
+    ...sharingRows(sharing),
   ];
+}
+
+function AboutGroup({ build }: { readonly build: BuildIdentity }): React.JSX.Element {
+  return <PickGroup label={ABOUT} rows={aboutRows(build, useUsageSharing())} />;
 }
 
 function SaveFailure({
@@ -351,7 +402,7 @@ export function YouScreen({
           <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />
           <DisplayGroup units={units} />
           <PickGroup rows={accountRows(session, onOpenAccount)} />
-          <PickGroup label={ABOUT} rows={aboutRows(build)} />
+          <AboutGroup build={build} />
         </ScrollView>
       </ContentBlock>
     </View>

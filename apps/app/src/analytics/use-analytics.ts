@@ -8,6 +8,7 @@ import { createAnalytics, type Analytics, type AnalyticsSource } from './analyti
 import { analyticsConfiguration } from './configuration';
 import type { AnalyticsEvent } from './events';
 import { installationName } from './installation-store';
+import { readSharing } from './sharing-store';
 import { readPostHogFlags, sendToPostHog } from './posthog';
 
 const LOG_ACT = 'measure the product';
@@ -17,6 +18,7 @@ const configuration = analyticsConfiguration();
 const deviceSource: AnalyticsSource = {
   configuration,
   installation: installationName,
+  sharing: readSharing,
   send: async (batch) =>
     configuration === null ? 'refused' : sendToPostHog(configuration.host, batch),
   readFlags: async (request) =>
@@ -31,6 +33,10 @@ const appAnalytics: Analytics = createAnalytics(deviceSource);
 
 export function recordAnalytics(event: AnalyticsEvent): void {
   appAnalytics.record(event, now());
+}
+
+export function setUsageSharing(on: boolean): void {
+  appAnalytics.setSharing(on);
 }
 
 export function useAnalyticsFlags(): void {
