@@ -18,7 +18,7 @@ import {
   type PurposeAnswer,
 } from '../model/answers';
 import { shortlistFrom } from './facts';
-import { plantsInsteadIn } from './conditions';
+import { conditionGroups, plantsInsteadIn } from './conditions';
 import { shortlistFor, type Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
@@ -311,4 +311,13 @@ void test('a crop past its sowing date with no young plant to buy still struggle
   const row = catalogueRowFor('cantaloupe', '2027-06-12', false);
   assert.equal(row.report.status, 'will_struggle');
   assert.equal(plantsInsteadIn(row.report), null);
+});
+
+void test('a crop bought as a young plant says why when its row is opened', () => {
+  const row = catalogueRowFor('cantaloupe', '2027-06-12');
+  const { problems } = conditionGroups(row.report.verdicts, { exposure: 'outdoor' });
+  assert.deepEqual(
+    problems.map((problem) => problem.reason),
+    [plantsInsteadIn(row.report)?.reason],
+  );
 });

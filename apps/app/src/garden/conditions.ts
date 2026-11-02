@@ -169,6 +169,10 @@ function isUnmet(verdict: ConditionVerdict): verdict is UnmetVerdict {
   return verdict.mark === 'unmet' && verdict.struggle !== null;
 }
 
+function isExplained(verdict: ConditionVerdict): verdict is UnmetVerdict {
+  return isUnmet(verdict) || (verdict.mark === 'plants_instead' && verdict.struggle !== null);
+}
+
 export function lacksOnlySowingDates(report: ConditionReport): boolean {
   const unmet = report.verdicts.filter(isUnmet);
   return (
@@ -211,7 +215,7 @@ export function conditionGroups(
       .filter((verdict) => verdict.mark === mark)
       .map((verdict) => conditionLabel(verdict.condition, place.exposure));
   return {
-    problems: asked.filter(isUnmet).map((verdict) => ({
+    problems: asked.filter(isExplained).map((verdict) => ({
       label: conditionLabel(verdict.condition, place.exposure),
       reason: verdict.struggle.reason,
     })),
