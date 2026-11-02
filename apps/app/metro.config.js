@@ -1,19 +1,4 @@
-// Metro, with one addition: it may resolve the workspace's TypeScript.
-//
-// Everything else about this monorepo Expo already handles. `getDefaultConfig`
-// discovers every workspace package and watches it, and it resolves the pnpm
-// symlinks, so nothing here repeats that.
-//
-// The addition exists because the two halves of this repository resolve modules
-// differently. Every package outside this app is written for Node's ESM
-// resolver, so a local import inside it carries the `.js` extension the standard
-// requires even though the file on disk is `.ts`. TypeScript understands that
-// substitution and Metro does not, so without this resolver importing
-// `@trellis/domain` from a screen fails on `./generated/enums.js`.
-//
-// A rewrite happens only when the `.ts` file it would point at is actually
-// there, which is what keeps a published package's real `.js` file resolving to
-// itself.
+// Metro, plus a resolver that maps a workspace package's `.js` import to its `.ts` file: decisions/0068.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,13 +9,6 @@ const { getDefaultConfig } = require('expo/metro-config');
 const WRITTEN = '.js';
 const MEANT = '.ts';
 
-/**
- * The extensionless form of a request, when the file it means is TypeScript.
- *
- * `originModulePath` is taken as always present because Metro's resolution
- * context declares it so, and a relative request could not be resolved without
- * it.
- */
 function typescriptRequest(moduleName, originModulePath) {
   if (!moduleName.startsWith('.') || !moduleName.endsWith(WRITTEN)) return null;
   const withoutExtension = moduleName.slice(0, -WRITTEN.length);
@@ -40,9 +18,7 @@ function typescriptRequest(moduleName, originModulePath) {
 
 const config = getDefaultConfig(__dirname);
 
-// `context.resolveRequest` is Metro's own resolver, bound for exactly this
-// purpose. Reading `config.resolver.resolveRequest` instead would read the hook
-// being installed, which Expo leaves null.
+// Calls `context.resolveRequest`; `config.resolver.resolveRequest` is the hook being installed.
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const rewritten = typescriptRequest(moduleName, context.originModulePath);
   return context.resolveRequest(context, rewritten ?? moduleName, platform);
