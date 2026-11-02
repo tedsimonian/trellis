@@ -65,11 +65,3 @@ export const forecastSchema = z.strictObject({
   recent_rain: z.array(recentRainDaySchema).default([]),
 });
 export type Forecast = z.infer<typeof forecastSchema>;
-
-export const weatherObservationSchema = z.strictObject({
-  date: calendarDaySchema,
-  precipitation_mm: z.number().min(0),
-  temperature_min_c: z.number().nullable(),
-  source: z.enum(['grid', 'user_confirmed']),
-});
-export type WeatherObservation = z.infer<typeof weatherObservationSchema>;

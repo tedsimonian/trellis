@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+import { DORMANT_MODEL_LAYER } from './dormant-model-layer.js';
+
 const DECLARATION =
   /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|var|function|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/gm;
 
@@ -10,7 +12,17 @@ const WORD = /[A-Za-z_$][\w$]*/g;
 
 const READABLE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|sql|ya?ml|html|txt)$/;
 
-const DECLARING = /^(apps|packages)\/[^/]+\/src\//;
+const DECLARING = /^(apps|packages|tools)\/[^/]+\/src\//;
+
+const ALLOWANCE_FILE = 'tools/dead-exports/src/dormant-model-layer.ts';
+
+const README_FILE = /(^|\/)README\.md$/;
+
+const RE_EXPORT_LIST = /^export\s+(?:type\s+)?\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?\s*;?/gm;
+
+function withoutReExports(file: string, text: string): string {
+  return /\.tsx?$/.test(file) ? text.replace(RE_EXPORT_LIST, '') : text;
+}
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -54,10 +66,10 @@ for (const file of declaringFiles) {
 const atHome = new Map<string, number>();
 const namedElsewhere = new Set<string>();
 for (const file of trackedFiles) {
-  if (!READABLE.test(file)) continue;
+  if (!READABLE.test(file) || README_FILE.test(file) || file === ALLOWANCE_FILE) continue;
   const text = readOrSkip(file);
   if (text === null) continue;
-  for (const word of text.match(WORD) ?? []) {
+  for (const word of withoutReExports(file, text).match(WORD) ?? []) {
     const where = homes.get(word);
     if (where === undefined) continue;
     if (where.has(file)) atHome.set(word, (atHome.get(word) ?? 0) + 1);
@@ -66,12 +78,28 @@ for (const file of trackedFiles) {
 }
 
 const dead: string[] = [];
+const spared = new Set<string>();
 for (const [name, where] of homes) {
   if (namedElsewhere.has(name)) continue;
   if ((atHome.get(name) ?? 0) > where.size) continue;
-  for (const file of where) dead.push(`  ${file}: ${name}`);
+  for (const file of where) {
+    const entry = `${file}: ${name}`;
+    if (DORMANT_MODEL_LAYER.has(entry)) {
+      spared.add(entry);
+      continue;
+    }
+    dead.push(`  ${entry}`);
+  }
 }
 dead.sort();
+
+const staleAllowances = [...DORMANT_MODEL_LAYER].filter((entry) => !spared.has(entry));
+if (staleAllowances.length > 0) {
+  console.error(
+    `\nAllowed in DORMANT_MODEL_LAYER but no longer exported unused, remove the entry:\n\n${staleAllowances.map((entry) => `  ${entry}`).join('\n')}`,
+  );
+  process.exitCode = 1;
+}
 
 console.log(
   `Checked ${String(homes.size)} exported names from ${String(declaringFiles.length)} files.`,
@@ -84,8 +112,7 @@ if (dead.length > 0) {
     '\nMost packages publish themselves through an `index.ts` barrel, and most of those use ' +
       '`export *`. fallow reads a module behind a star as published surface, so it never ' +
       'reports anything there as dead. This check is what covers that gap.\n\n' +
-      'Delete the symbol. If it is public surface waiting on a caller, name it in the package ' +
-      'README, which is where this repository declares what a package offers.',
+      'A barrel re-export list and a README mention do not count as use. Delete the symbol.',
   );
   process.exitCode = 1;
 }

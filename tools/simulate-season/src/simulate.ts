@@ -591,7 +591,3 @@ export function weekOf(date: CalendarDay): CalendarDay {
   const backToMonday = (at.getUTCDay() + 6) % 7;
   return formatIsoDate(addDays(at, -backToMonday));
 }
-
-export function spanDays(from: CalendarDay, to: CalendarDay): number {
-  return differenceInDays(parseIsoDate(from), parseIsoDate(to)) + 1;
-}

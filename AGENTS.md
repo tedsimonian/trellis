@@ -90,8 +90,8 @@ how to run that workspace and never why a number is what it is, because that
 belongs in a decision record. The shape is a title, two or three lines of what
 it is, `## What it does`, `## Contributing`, and a named procedure section only
 where one exists. The first three sections are capped at forty lines; a
-procedure may run past it. A README is also where a package declares its public
-surface: `dead:check` spares an export the README names.
+procedure may run past it. A README naming an export does not keep it alive:
+`dead:check` counts only a use in code.
 
 ## The invariants
 
