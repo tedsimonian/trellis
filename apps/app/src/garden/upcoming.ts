@@ -1,4 +1,5 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
+import { TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import { jobKey } from '../model/job-key';
@@ -59,6 +60,19 @@ function written(upcoming: Upcoming, units: UnitPreferences): readonly ComingUp[
   return couldNotBeWritten(task) ? [] : [{ headline: task.headline, on: upcoming.on }];
 }
 
+function isTooLateNotice(row: Upcoming): boolean {
+  return row.candidate.template_id === TOO_LATE_TEMPLATE_ID;
+}
+
+function notAskingYet(
+  season: Season,
+  after: CalendarDay,
+  plantingId: string,
+  asking: ReadonlySet<string>,
+): readonly Upcoming[] {
+  return upcomingFor(season, after, plantingId).filter((row) => !asking.has(jobKey(row.candidate)));
+}
+
 export function comingUpFor(
   season: Season,
   after: CalendarDay,
@@ -67,7 +81,7 @@ export function comingUpFor(
   units: UnitPreferences,
 ): readonly ComingUp[] {
   const jobs = firstOf(
-    upcomingFor(season, after, plantingId).filter((row) => !asking.has(jobKey(row.candidate))),
+    notAskingYet(season, after, plantingId, asking).filter((row) => !isTooLateNotice(row)),
     (row) => jobKey(row.candidate),
   );
   const rows = firstOf(

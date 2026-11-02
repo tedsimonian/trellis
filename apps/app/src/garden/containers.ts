@@ -181,7 +181,7 @@ export function containerRowFor(
 }
 
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {
-  const size = containerSizeClause(sizeFiguresOf(container, units), units);
+  const size = sentenceCase(containerSizeClause(sizeFiguresOf(container, units), units));
   const since = container.resting_since;
   if (since !== undefined) return `${size}, ${containerRestingClause(since)}`;
   const held = plantingsIn(space, container);

@@ -4,23 +4,21 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  ADD_MORE,
   BACK_FROM_PLANT,
   CLOSE_THIS_MENU,
   COMING_UP,
   CONTAINER,
   MORE_ABOUT_THIS_PLANT,
   NOTHING_ASKING_FOR_THIS_PLANT,
+  HOW_MANY,
   NOTHING_COMING_UP,
+  NOTHING_ELSE_COMING_UP,
   PLANT_ACTION_LABEL,
   plantEndedSentence,
-  PLANTS,
-  plantStandsIn,
   SO_FAR,
   STILL_TO_COME,
   SEE_WHAT_THIS_CONTAINER_IS,
   TASKS,
-  THIS_PLANT,
 } from '../garden/copy';
 import { calendarDayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
@@ -30,8 +28,9 @@ import { textStyle, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';
 import { MoreIcon } from '../ui/icons';
-import { OutlineButton } from '../ui/controls';
+import { Band } from '../ui/band';
 import { PickGroup } from '../ui/pick-row';
+import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TaskCard } from '../day/task-card';
@@ -48,17 +47,10 @@ function createStyles(scheme: ColorScheme) {
     heading: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-    },
-    plants: {
-      gap: tokens.space.sm,
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
     },
     sentence: {
       ...textStyle('bodyLarge'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-    },
-    stands: {
-      ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
@@ -104,7 +96,9 @@ function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
     <View style={styles.group}>
       <Text style={styles.heading}>{COMING_UP}</Text>
       {plant.comingUp.length === 0 ? (
-        <Text style={styles.sentence}>{NOTHING_COMING_UP}</Text>
+        <Text style={styles.sentence}>
+          {plant.tasks.length === 0 ? NOTHING_COMING_UP : NOTHING_ELSE_COMING_UP}
+        </Text>
       ) : (
         <PickGroup
           rows={plant.comingUp.map((row) => ({
@@ -145,19 +139,22 @@ function TimelineGroup({
   );
 }
 
-function PlantsView({
+function HowManyView({
   plant,
-  onAddMore,
+  onChangeCount,
 }: {
   readonly plant: PlantDetail;
-  readonly onAddMore: (() => void) | null;
+  readonly onChangeCount: (() => void) | null;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
+  const value = String(plant.count);
   return (
-    <View style={styles.plants}>
-      <PickGroup label={PLANTS} rows={[{ label: plant.cropName, value: String(plant.count) }]} />
-      {onAddMore === null ? null : <OutlineButton label={ADD_MORE} onPress={onAddMore} />}
-    </View>
+    <PickGroup
+      rows={[
+        onChangeCount === null
+          ? { label: HOW_MANY, value }
+          : { label: HOW_MANY, value, onOpen: onChangeCount },
+      ]}
+    />
   );
 }
 
@@ -203,17 +200,11 @@ function StandingView({
       {plant.waiting === null ? null : (
         <Text style={styles.sentence}>{plant.waiting.sentence}</Text>
       )}
+      {plant.tooLateNotice === null ? null : (
+        <Band hue="rest" mark="clock" sentence={plant.tooLateNotice} />
+      )}
       <ComingUpView plant={plant} />
     </>
-  );
-}
-
-function StandsView({ plant }: { readonly plant: PlantDetail }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <Text style={styles.stands}>
-      {plantStandsIn(plant.spaceName, plant.container?.label ?? null)}
-    </Text>
   );
 }
 
@@ -240,19 +231,19 @@ function MenuControl({
 }
 
 function PlantMenu({
-  actions,
+  plant,
   onPick,
   onDismiss,
 }: {
-  readonly actions: readonly PlantAction[];
+  readonly plant: PlantDetail;
   readonly onPick: (action: PlantAction) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   return (
     <ActionSheet
-      actions={actions.map((action) => ({ action, label: PLANT_ACTION_LABEL[action] }))}
+      actions={plant.actions.map((action) => ({ action, label: PLANT_ACTION_LABEL[action] }))}
       dismissLabel={CLOSE_THIS_MENU}
-      heading={THIS_PLANT}
+      heading={plant.cropName}
       onDismiss={onDismiss}
       onPick={onPick}
     />
@@ -267,23 +258,25 @@ function PlantBody({
   plant,
   at,
   units,
-  onAddMore,
+  onChangeCount,
   onOpenContainer,
 }: {
   readonly plant: PlantDetail;
   readonly at: Date;
   readonly units: UnitPreferences;
-  readonly onAddMore: () => void;
+  readonly onChangeCount: () => void;
   readonly onOpenContainer: (containerId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const ended = isEnded(plant);
   return (
     <View style={styles.body}>
-      <StandsView plant={plant} />
       <TimelineView plant={plant} />
       {ended ? <EndedView plant={plant} /> : <StandingView at={at} plant={plant} units={units} />}
-      <PlantsView onAddMore={ended ? null : onAddMore} plant={plant} />
+      <HowManyView
+        onChangeCount={plant.actions.includes('count') ? onChangeCount : null}
+        plant={plant}
+      />
       <ShallowView plant={plant} />
       <ContainerView onOpenContainer={onOpenContainer} plant={plant} />
     </View>
@@ -294,7 +287,7 @@ export function PlantScreen({
   plant,
   at,
   units,
-  onAddMore,
+  onChangeCount,
   onChoose,
   onOpenContainer,
   onBack,
@@ -302,7 +295,7 @@ export function PlantScreen({
   readonly plant: PlantDetail;
   readonly at: Date;
   readonly units: UnitPreferences;
-  readonly onAddMore: () => void;
+  readonly onChangeCount: () => void;
   readonly onChoose: (action: PlantAction) => void;
   readonly onOpenContainer: (containerId: string) => void;
   readonly onBack: () => void;
@@ -313,7 +306,8 @@ export function PlantScreen({
       backLabel={BACK_FROM_PLANT}
       listed
       onBack={onBack}
-      title={plant.label}
+      subtitle={plant.subtitle}
+      title={plant.title}
       trailing={
         <MenuControl
           actions={plant.actions}
@@ -325,14 +319,13 @@ export function PlantScreen({
     >
       <PlantBody
         at={at}
-        onAddMore={onAddMore}
+        onChangeCount={onChangeCount}
         onOpenContainer={onOpenContainer}
         plant={plant}
         units={units}
       />
       {menuOpen ? (
         <PlantMenu
-          actions={plant.actions}
           onDismiss={() => {
             setMenuOpen(false);
           }}
@@ -340,6 +333,7 @@ export function PlantScreen({
             setMenuOpen(false);
             onChoose(action);
           }}
+          plant={plant}
         />
       ) : null}
     </PushedScreen>

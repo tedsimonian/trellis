@@ -11,9 +11,6 @@ import {
   roomHereLine,
 } from './copy';
 import type { Garden } from './garden';
-import { GROUP_FLOOR } from './group';
-
-export const ADDING_OPENS_AT = GROUP_FLOOR;
 
 export interface AddMoreNote extends BandAppearance {
   readonly sentence: string;

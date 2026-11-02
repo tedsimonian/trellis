@@ -31,6 +31,7 @@ export interface PlantGroup {
   readonly look: CropLook;
   readonly count: number;
   readonly state: GroupState;
+  readonly title: string;
   readonly label: string;
   readonly bar: StageBar | null;
   readonly shownCount: number | null;
@@ -93,6 +94,7 @@ function groupOf(
     state,
     bar: stageBarFor(planting),
     shownCount: state === COUNTED ? planting.quantity : null,
+    title: labelInBatch(crop.common_name, planting, where.ordinal),
     label: labelInBatch(label, planting, where.ordinal),
   };
 }
