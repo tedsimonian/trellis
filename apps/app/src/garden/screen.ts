@@ -23,7 +23,7 @@ import {
 import { indexFound, type IndexSearch } from './find';
 import { spaceOf, type Garden } from './garden';
 import type { CropLook } from './crop-icon';
-import { plantGroups } from './group';
+import { hasEnded, plantGroups } from './group';
 import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
@@ -45,6 +45,7 @@ export interface PlantRow {
   readonly bar: StageBar | null;
   readonly need: Need | null;
   readonly ready: string | null;
+  readonly ended: boolean;
 }
 
 export interface ContainerSection {
@@ -112,6 +113,7 @@ function plantRows(
       bar: group.bar,
       need,
       ready: need === null ? readyWord(group.bar, group.plantingId, context) : null,
+      ended: hasEnded(group),
     };
   });
 }
@@ -143,6 +145,10 @@ function captionFor(
   );
 }
 
+function endedLast(rows: readonly PlantRow[]): readonly PlantRow[] {
+  return [...rows.filter((row) => !row.ended), ...rows.filter((row) => row.ended)];
+}
+
 function containerSections(
   space: GardenSpace,
   rows: readonly PlantRow[],
@@ -150,7 +156,7 @@ function containerSections(
   return space.containers.map((container) => {
     const held = space.plantings.filter((planting) => planting.container_id === container.id);
     const heldIds = new Set(held.map((planting) => planting.id));
-    const plants = rows.filter((row) => heldIds.has(row.plantingId));
+    const plants = endedLast(rows.filter((row) => heldIds.has(row.plantingId)));
     const count = plantCount(held);
     return {
       containerId: container.id,

@@ -57,6 +57,7 @@ export function PlantCards({
           name={plant.label}
           need={plant.need}
           ready={plant.ready}
+          ended={plant.ended}
           onPress={
             onOpenPlant === null
               ? null

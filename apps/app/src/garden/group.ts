@@ -37,6 +37,12 @@ export interface PlantGroup {
   readonly shownCount: number | null;
 }
 
+const ENDED_STATES: ReadonlySet<GroupState> = new Set(['finished', 'failed', 'pulled-out']);
+
+export function hasEnded(group: Pick<PlantGroup, 'state'>): boolean {
+  return ENDED_STATES.has(group.state);
+}
+
 export const GROUP_FLOOR = 1;
 
 export const GROUP_STEP = 1;

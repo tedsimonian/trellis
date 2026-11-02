@@ -1,6 +1,6 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import type { PlantGroup } from './group';
+import { hasEnded, type PlantGroup } from './group';
 import { containerNameUnder } from './naming';
 import type { PlantRow } from './screen';
 
@@ -17,5 +17,6 @@ export function growingHere(
     bar: group.bar,
     need: null,
     ready: null,
+    ended: hasEnded(group),
   }));
 }
