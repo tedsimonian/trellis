@@ -58,6 +58,7 @@ export function NamingScreen({
         <Text style={styles.ask}>{row.question}</Text>
         <TextField
           cap={NAME_MAX_CHARS}
+          focusAndSelect
           counted={nameCounter(typed.length, NAME_MAX_CHARS)}
           label={row.question}
           labelled={false}

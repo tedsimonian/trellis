@@ -90,7 +90,7 @@ export const NO_NAME_SENTENCE =
   'It was removed while this screen was opening. Nothing else changed.';
 
 export function nameCounter(used: number, cap: number): string {
-  return `${String(used)} of ${String(cap)}`;
+  return `${String(used)}/${String(cap)}`;
 }
 
 export const NO_WEEK_HEADING = 'Set Your time in You to plan this week';
@@ -181,7 +181,9 @@ export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   remove: 'Remove it',
 };
 
-export const HOW_MANY_NOW = 'How many now';
+export const HOW_MANY_PLANTS = 'How many plants?';
+
+export const PLANTS_COUNTED = 'plants';
 
 export const BACK_FROM_CHANGE_COUNT = 'Back';
 
@@ -655,14 +657,19 @@ export const NOT_SAID_YET = 'Not set';
 
 export const TAKE_THESE_OUT = 'Remove these';
 
-export function plantsGoTooLine(plants: number): string {
-  if (plants === 0) return 'Nothing is growing in them';
-  const noun = plants === 1 ? 'plant' : 'plants';
-  return `Their ${String(plants)} ${noun} will be removed too`;
+export function takeThisOut(noun: string): string {
+  return `Remove this ${noun}`;
 }
 
-export function plantsInThemValue(plants: number): string {
-  return plants === 0 ? NONE : String(plants);
+export function plantsGoTooLine(plants: number, containers: number): string {
+  const one = containers === 1;
+  if (plants === 0) return one ? 'Nothing is growing in it' : 'Nothing is growing in them';
+  const noun = plants === 1 ? 'plant' : 'plants';
+  return `${one ? 'Its' : 'Their'} ${String(plants)} ${noun} will be removed too`;
+}
+
+export function plantNamesValue(names: readonly string[]): string {
+  return names.length === 0 ? NONE : names.join(', ');
 }
 
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
@@ -678,8 +685,8 @@ function soilDepthClause(depth: Measurement | null, units: UnitPreferences): str
   return `${formatMeasurement(depth, units)} of soil`;
 }
 
-export function deepClause(depth: Measurement, units: UnitPreferences): string {
-  return `${formatMeasurement(depth, units)} deep`;
+export function deepClause(depth: string): string {
+  return `${depth} deep`;
 }
 
 const SIZE_NOT_SAID_YET = 'size not set';

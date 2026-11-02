@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { MinusIcon, PlusIcon } from './icons';
@@ -8,6 +9,10 @@ import { Pressable } from './pressable';
 const TARGET_SIZE = tokens.touch.control;
 
 const TARGET_GLYPH_SIZE = tokens.icon.size.md;
+
+const COUNT_DIGITS = 4;
+
+const NOT_A_COUNT = 0;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -47,6 +52,24 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
       textAlign: 'center',
     },
+    entry: {
+      ...textStyle('actionTitle'),
+      alignSelf: 'stretch',
+      backgroundColor: color('bg.raised', scheme),
+      borderColor: color('action.outline', scheme),
+      borderRadius: tokens.radius.md,
+      borderWidth: tokens.border.meaningful,
+      color: color('text.primary', scheme),
+      minHeight: TARGET_SIZE,
+      paddingVertical: tokens.space.xs,
+      textAlign: 'center',
+    },
+    entryFocused: {
+      outlineColor: color('focus.ring', scheme),
+      outlineOffset: tokens.focus.ringOffset,
+      outlineStyle: 'solid',
+      outlineWidth: tokens.focus.ringWidth,
+    },
   });
 }
 
@@ -84,6 +107,47 @@ export function StepTarget({
   );
 }
 
+function NumberEntry({
+  value,
+  label,
+  onType,
+}: {
+  readonly value: number;
+  readonly label: string;
+  readonly onType: (count: number) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      inputMode="numeric"
+      maxLength={COUNT_DIGITS}
+      onBlur={() => {
+        setDraft(null);
+        setFocused(false);
+      }}
+      onChangeText={(text) => {
+        const digits = text.replace(/\D/g, '');
+        const typed = Number.parseInt(digits, 10);
+        if (Number.isNaN(typed) || typed === NOT_A_COUNT) {
+          setDraft(digits);
+          return;
+        }
+        setDraft(null);
+        onType(typed);
+      }}
+      onFocus={() => {
+        setFocused(true);
+      }}
+      selectTextOnFocus
+      style={[styles.entry, focused && styles.entryFocused]}
+      value={draft ?? String(value)}
+    />
+  );
+}
+
 // On Android a role is announced only on a node that is itself an accessibility element, so marking this row `adjustable` would swallow both targets into it.
 export function CountedField({
   value,
@@ -94,6 +158,7 @@ export function CountedField({
   moreDisabled = false,
   onFewer,
   onMore,
+  onType = null,
 }: {
   readonly value: number;
   readonly noun: string;
@@ -103,20 +168,28 @@ export function CountedField({
   readonly moreDisabled?: boolean;
   readonly onFewer: () => void;
   readonly onMore: () => void;
+  readonly onType?: ((count: number) => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.field}>
       <StepTarget disabled={fewerDisabled} glyph={MinusIcon} label={fewerLabel} onPress={onFewer} />
-      <View
-        accessibilityLabel={`${String(value)} ${noun}`}
-        accessibilityLiveRegion="polite"
-        accessible
-        style={styles.value}
-      >
-        <Text style={styles.valueNumber}>{String(value)}</Text>
-        <Text style={styles.noun}>{noun}</Text>
-      </View>
+      {onType === null ? (
+        <View
+          accessibilityLabel={`${String(value)} ${noun}`}
+          accessibilityLiveRegion="polite"
+          accessible
+          style={styles.value}
+        >
+          <Text style={styles.valueNumber}>{String(value)}</Text>
+          <Text style={styles.noun}>{noun}</Text>
+        </View>
+      ) : (
+        <View style={styles.value}>
+          <NumberEntry label={noun} onType={onType} value={value} />
+          <Text style={styles.noun}>{noun}</Text>
+        </View>
+      )}
       <StepTarget disabled={moreDisabled} glyph={PlusIcon} label={moreLabel} onPress={onMore} />
     </View>
   );

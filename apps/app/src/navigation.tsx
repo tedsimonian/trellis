@@ -73,7 +73,7 @@ import {
   ADD_A_CONTAINER,
   CONTAINERS,
   HOW_FAR_ALONG,
-  HOW_MANY_NOW,
+  HOW_MANY_PLANTS,
   RESTING,
   SETTINGS,
   SUN,
@@ -752,7 +752,7 @@ function ChangeCountRoute({
         backLabel={BACK_FROM_CHANGE_COUNT}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
-        title={HOW_MANY_NOW}
+        title={HOW_MANY_PLANTS}
       />
     );
   }
@@ -765,6 +765,7 @@ function ChangeCountRoute({
         back();
       }}
       onStep={asked.step}
+      onType={asked.type}
     />
   );
 }
@@ -1333,6 +1334,7 @@ function ContainerRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Container'>): React.JSX.Element {
   const { units } = useAccount();
+  const season = useSeason();
   const openRemoval = useOpenRemoval();
   const { spaceId, containerId } = route.params;
   const { space, container } = useHeldContainer(spaceId, containerId);
@@ -1373,7 +1375,7 @@ function ContainerRoute({
           openRemoval({ kind: 'container', spaceId, containerId });
         },
       }}
-      groups={containerScreen(space, container, units.preferences)}
+      groups={containerScreen(space, container, units.preferences, season.crops)}
       onAddPlant={() => {
         navigation.navigate('AddPlanting', { spaceId, containerId });
       }}

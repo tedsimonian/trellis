@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { AddMoreNote } from '../garden/add-more';
-import { ONE_FEWER, ONE_MORE, plantStandsIn } from '../garden/copy';
+import { ONE_FEWER, ONE_MORE, PLANTS_COUNTED, plantStandsIn } from '../garden/copy';
 import { GROUP_STEP, stepIsSpent } from '../garden/group';
 import { textStyle, useThemed } from '../ui/theme';
 import { Band } from '../ui/band';
@@ -35,10 +35,12 @@ export function CountedBody({
   fields,
   value,
   onStep,
+  onType,
 }: {
   readonly fields: CountedBodyFields;
   readonly value: number;
   readonly onStep: (step: number) => void;
+  readonly onType: (count: number) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -48,13 +50,14 @@ export function CountedBody({
         fewerDisabled={stepIsSpent(value, -GROUP_STEP)}
         fewerLabel={ONE_FEWER}
         moreLabel={ONE_MORE}
-        noun={fields.cropName}
+        noun={PLANTS_COUNTED}
         onFewer={() => {
           onStep(-GROUP_STEP);
         }}
         onMore={() => {
           onStep(GROUP_STEP);
         }}
+        onType={onType}
         value={value}
       />
       {fields.note === null ? null : (

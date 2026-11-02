@@ -34,6 +34,7 @@ function createStyles(scheme: ColorScheme) {
     },
     answerNameLed: {
       flexGrow: COLUMNS.nameLed.answer,
+      textAlign: 'right',
     },
     measured: {
       color: color('text.primary', scheme),
