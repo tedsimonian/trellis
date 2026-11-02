@@ -37,5 +37,6 @@ The frost model is `packages/weather/src/frost.ts`, but the bands it reads are
 `FROST_BAND_THRESHOLDS` in `packages/domain/src/constants.ts`, so a band moves there. The variables
 asked for are two lists, `packages/weather/src/open-meteo.ts` for the forecast and
 `packages/weather/src/observed.ts` for the archive, so a field added to a forecast day is added in
-both and in the strict `forecastSchema` in `packages/domain/src/weather.ts`.
+both and in the strict `forecastSchema` in `packages/domain/src/weather.ts`. Open-Meteo's name for
+each series is in `packages/open-meteo/src/daily-variables.ts`.
 `refuseWhatTheMappingLost` throws when a day Open-Meteo answered completely does not survive the mapping.

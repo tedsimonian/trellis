@@ -12,14 +12,21 @@ import {
   unitInterval,
 } from '@trellis/domain';
 import { archiveUrl } from '@trellis/climate';
-import { readOpenMeteo } from '@trellis/open-meteo';
+import {
+  DAYLIGHT_VARIABLE,
+  EVAPOTRANSPIRATION_VARIABLE,
+  PRECIPITATION_VARIABLE,
+  readOpenMeteo,
+  SOIL_TEMPERATURE_VARIABLE,
+  SUNSHINE_VARIABLE,
+  TEMPERATURE_MAX_VARIABLE,
+  TEMPERATURE_MIN_VARIABLE,
+  WIND_VARIABLE,
+} from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
 import { WIND_SPEED_UNIT, WIND_SPEED_UNIT_PARAMETER, sunshineFraction } from './open-meteo.js';
-
-/** The 6 cm reference depth falls inside Open-Meteo's fixed 0 to 7 cm band. */
-const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
 
 // ERA5-Land runs at a finer grid but publishes no precipitation through this API, so ERA5 supplies that.
 const ARCHIVE_MODELS: readonly string[] = ['era5_land', 'era5'];
@@ -34,17 +41,13 @@ const archiveSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
-const WIND_VARIABLE = 'wind_speed_10m_max';
-
-const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
-
 // ERA5-Land publishes no sunshine, wind or evapotranspiration here, so those come from ERA5 and its coarser 25 km grid.
 const VARIABLES: readonly string[] = [
-  'temperature_2m_min',
-  'temperature_2m_max',
-  'precipitation_sum',
-  'sunshine_duration',
-  'daylight_duration',
+  TEMPERATURE_MIN_VARIABLE,
+  TEMPERATURE_MAX_VARIABLE,
+  PRECIPITATION_VARIABLE,
+  SUNSHINE_VARIABLE,
+  DAYLIGHT_VARIABLE,
   WIND_VARIABLE,
   EVAPOTRANSPIRATION_VARIABLE,
   SOIL_TEMPERATURE_VARIABLE,
@@ -84,12 +87,12 @@ export function toObservedDays(
 
   time.forEach((date, index) => {
     if (typeof date !== 'string' || !isCalendarDay(date)) return;
-    const minimum = firstAvailable(daily, 'temperature_2m_min', index);
-    const maximum = firstAvailable(daily, 'temperature_2m_max', index);
-    const precipitation = firstAvailable(daily, 'precipitation_sum', index);
+    const minimum = firstAvailable(daily, TEMPERATURE_MIN_VARIABLE, index);
+    const maximum = firstAvailable(daily, TEMPERATURE_MAX_VARIABLE, index);
+    const precipitation = firstAvailable(daily, PRECIPITATION_VARIABLE, index);
     const soilTemperature = firstAvailable(daily, SOIL_TEMPERATURE_VARIABLE, index);
-    const sunshine = firstAvailable(daily, 'sunshine_duration', index);
-    const daylight = firstAvailable(daily, 'daylight_duration', index);
+    const sunshine = firstAvailable(daily, SUNSHINE_VARIABLE, index);
+    const daylight = firstAvailable(daily, DAYLIGHT_VARIABLE, index);
     if (minimum === null || maximum === null || precipitation === null) return;
 
     const probability = minimum <= FROST_THRESHOLD_C ? unitInterval(1) : unitInterval(0);
