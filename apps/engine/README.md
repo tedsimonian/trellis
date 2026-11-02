@@ -14,6 +14,7 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `dailyPass`       | `TZ=UTC 0 * * * *`         | A pass over every live space where it is hour 5 in that space's own timezone |
 | `dailyDigest`     | `TZ=UTC 0 * * * *`         | The day's one message, to every gardener whose own chosen hour it is         |
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                    |
+| `pushReceipts`    | `trellis/push.sent`        | Fifteen minutes on, reads Expo's receipts and deletes the dead tokens        |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`.
 
@@ -44,8 +45,8 @@ the cloned tree before it builds, so those entries are committed and the bundles
    reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` before it serves anything and refuses without them.
 2. Run `pnpm engine:dev`. It serves the same handler Vercel serves, over `node:http`, so the function
    list is not wired twice.
-3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers all three functions,
+3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers all four functions,
    runs the crons on their own schedule and gives a UI on `http://127.0.0.1:8288`. Without it nothing
-   fires, because Inngest is what drives `dailyPass`, `dailyDigest` and `forecastChanged`.
+   fires, because Inngest is what drives `dailyPass`, `dailyDigest`, `forecastChanged` and `pushReceipts`.
 4. To run one pass by hand instead, `pnpm engine:pass --space <garden space id>`. A project with no
    garden in it has nothing to plan for; `tools/dev-garden/README.md` is how one is loaded.
