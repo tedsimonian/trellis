@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useRailInset } from '../layout/use-width';
 import { textStyle, useThemed } from './theme';
@@ -23,6 +23,9 @@ function createStyles(scheme: ColorScheme) {
       height: tokens.space['2xs'],
       marginBottom: tokens.space.sm,
       width: tokens.touch.min,
+    },
+    body: {
+      flexShrink: 1,
     },
     heading: {
       ...textStyle('displayHeader'),
@@ -63,6 +66,8 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 const SHEET_SURFACE_ID = 'sheet-surface';
+
+const SHEET_MAX_HEIGHT_SHARE = 0.85;
 
 export function SheetGrab(): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -111,6 +116,7 @@ export function SheetSurface({
 
   const railInset = useRailInset();
   const reduced = useReducedMotion();
+  const maxHeight = useWindowDimensions().height * SHEET_MAX_HEIGHT_SHARE;
   return (
     <Modal
       animationType={reduced ? 'none' : 'slide'}
@@ -127,9 +133,14 @@ export function SheetSurface({
         >
           <View style={styles.scrimFill} />
         </Pressable>
-        <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
+        <View
+          style={[styles.sheet, { maxHeight, paddingBottom: footPadding }]}
+          testID={SHEET_SURFACE_ID}
+        >
           <SheetGrab />
-          <ContentBlock gutter={0}>{children}</ContentBlock>
+          <ContentBlock gutter={0} style={styles.body}>
+            {children}
+          </ContentBlock>
         </View>
       </View>
     </Modal>
