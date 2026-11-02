@@ -25,6 +25,7 @@ import { cropsHereBy, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import type { PlantGroup } from '../garden/group';
 import { AlreadyHere } from '../garden/already-here';
+import { useSnackbar } from '../ui/snackbar';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
@@ -51,6 +52,7 @@ export interface AddPlantingScreenProps {
 }
 
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
+  const say = useSnackbar();
   const flow = useAddPlanting({
     space: props.space,
     container: props.container,
@@ -59,7 +61,10 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     units: props.units,
     roomLeft: props.roomLeft,
     soilTemperatureC: props.soilTemperatureC,
-    onFinished: props.onFinished,
+    onFinished: (plantingId, added) => {
+      props.onFinished(plantingId);
+      say(added);
+    },
   });
   const back = flow.backFromRoute ?? flow.where?.back ?? null;
   const { picks, plantsOpen, openPlants } = flow;
