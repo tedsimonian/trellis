@@ -26,7 +26,10 @@ export function deriveHardinessZone(meanAnnualExtremeMinC: number): string {
   return `${String(zone)}${half}`;
 }
 
+const HALF_ZONE_LABEL = /^\d{1,2}[ab]$/u;
+
 export function halfZoneIndex(label: string): number | null {
+  if (!HALF_ZONE_LABEL.test(label)) return null;
   const number = hardinessZoneNumber(label);
   if (number === null || number < MIN_ZONE || number > MAX_ZONE) return null;
   return (number - MIN_ZONE) * HALVES_PER_ZONE + (label.endsWith('b') ? 1 : 0);
