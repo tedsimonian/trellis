@@ -89,9 +89,9 @@ function frostAnswer(answer: PhoneAnswer['answer'], on: CalendarDay): PhoneAnswe
   };
 }
 
-function digestWith(answers: readonly PhoneAnswer[]) {
+function digestWith(answers: readonly PhoneAnswer[], tasks: readonly Task[] = [frost, water]) {
   return composeDigest({
-    tasks: [frost, water],
+    tasks,
     answers,
     grounds: new Map([[SPACE, ground]]),
     at: AT,
@@ -113,7 +113,7 @@ await test('a task answered on the phone is left out of the daily message', () =
   for (const answer of ['done', 'declined', 'not-yet'] as const) {
     const message = digestWith([frostAnswer(answer, YESTERDAY)]);
     assert.equal(message.title, headlineOf(water), `named after a ${answer} answer`);
-    assert.ok(!(message.body ?? '').includes('more today'), `counted after a ${answer} answer`);
+    assert.doesNotMatch(message.body ?? '', /\d+ more/, `counted after a ${answer} answer`);
   }
 });
 
@@ -125,4 +125,40 @@ await test('not today keeps a task out of that day’s message only', () => {
 await test('a later not today stands over an earlier done', () => {
   const done = { ...frostAnswer('done', YESTERDAY), occurred_at: new Date('2027-05-09T10:00:00Z') };
   assert.equal(digestWith([done, frostAnswer('not-today', YESTERDAY)]).title, headlineOf(frost));
+});
+
+function alsoOpen(id: string): Task {
+  return { ...water, id, candidate_id: id };
+}
+
+await test('the daily message counts only the tasks the day screen lists', () => {
+  const crowd = ['a', 'b', 'c', 'd', 'e', 'f'].map(alsoOpen);
+  const message = digestWith([], [frost, ...crowd]);
+  assert.match(message.body ?? '', /(^|\. )(Plus 3 more\.|3 more for today\.)$/);
+});
+
+await test('the daily message names the task the day screen puts first', () => {
+  const sowing = {
+    ...released({
+      id: 'sowing',
+      planting_id: 'basil',
+      template_id: 'water.greenhouse.under_cover',
+      headline: 'Sow the basil',
+      urgency: 3,
+      days: 1,
+    }),
+    weather_dependent: false,
+  };
+  assert.equal(digestWith([], [sowing, water]).title, headlineOf(water));
+});
+
+await test('the quiet message says tomorrow when the next task opens tomorrow', () => {
+  const later = {
+    ...water,
+    window_start: addDays(OPENED, 1),
+    window_end: addDays(OPENED, 3),
+  };
+  assert.equal(digestWith([], [later]).body, 'Next task: tomorrow.');
+  const afterThat = { ...later, window_start: addDays(OPENED, 3), window_end: addDays(OPENED, 5) };
+  assert.equal(digestWith([], [afterThat]).body, 'Next task: Thursday.');
 });

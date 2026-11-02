@@ -11,8 +11,14 @@ import { completionWordsFor } from '@trellis/task-engine';
 
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 import type { Answer } from '../model/job-answer';
-import { dayAndMonth, dayAndShortMonth, monthName } from '../model/calendar';
-import { andList, countWord, sentenceCase } from '../model/words';
+import {
+  dayAndMonth,
+  dayAndShortMonth,
+  daysBetween,
+  monthName,
+  nearDayName,
+} from '../model/calendar';
+import { andList } from '../model/words';
 
 const DATE_FROM_DAYS = 7;
 
@@ -139,15 +145,15 @@ export function batchRowLabel(label: string, sownOn: string | undefined, ordinal
 
 export const SEASON_CONTROL_LABEL = 'Season';
 
-export function finishedSentence(total: number, allDone: boolean, more: number): string {
-  if (allDone) return total === 1 ? 'All done.' : `All ${String(total)} done.`;
-  if (more > 0) return total === 1 ? 'Answered.' : `All ${String(total)} answered.`;
-  return EVERYTHING_FOR_TODAY;
+export function finishedSentence(more: number): string {
+  return more > 0 ? THAT_IS_ALL_FOR_NOW : EVERYTHING_FOR_TODAY;
 }
 
 export const MORE_FOR_TODAY = 'More for today';
 
 const EVERYTHING_FOR_TODAY = "That's all for today.";
+
+const THAT_IS_ALL_FOR_NOW = "That's all for now.";
 
 const NOTHING_TODAY = 'Nothing today';
 
@@ -203,7 +209,15 @@ export const ANSWERED_LABELS: Readonly<Record<Answer, string>> = {
 export const NEXT_LABEL = 'Next';
 
 export function nextThingLine(day: string, headline: string): string {
-  return `${day} - ${headline}`;
+  return `${day} – ${headline}`;
+}
+
+export const TOMORROW = 'Tomorrow';
+
+const ONE_DAY = 1;
+
+export function nextDayName(date: CalendarDay, today: CalendarDay): string {
+  return daysBetween(today, date) === ONE_DAY ? TOMORROW : nearDayName(date, today);
 }
 
 export const GO_TO_GARDEN = 'Go to Garden';
@@ -294,16 +308,12 @@ export function awayLine(away: Away): string {
 const NOTHING_NEEDS_REDOING = 'Nothing needs redoing.';
 
 function afterAwayLines(during: AwayWhile, nothingEnded: boolean): readonly string[] {
-  if (during.passed > 0) return [passedWhileAway(during.passed)];
+  if (during.passed > 0) return [];
   return nothingEnded ? [NOTHING_NEEDS_REDOING] : [];
 }
 
 function keptGrowing(crops: readonly string[]): string {
   return `The ${andList(crops)} kept growing.`;
-}
-
-function passedWhileAway(count: number): string {
-  return `${sentenceCase(countWord(count))} ${count === 1 ? 'job' : 'jobs'} ran out while you were away.`;
 }
 
 const TELL_ME_WHAT_IS_GROWING = "Tell me what's still growing.";
