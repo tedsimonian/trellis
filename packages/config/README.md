@@ -13,15 +13,15 @@ Joined onto it are `DATA_DIR` (`data`), `ENUM_SOURCE_DIR` (`data/enums`), `CROP_
 `loadEnv()` reads `process.env`. Every variable below has a default or is optional, so a missing
 one is never an error. One that is there and wrong throws, naming it and what was expected.
 
-| Variable                     | Value                                                                      |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `TRELLIS_FORECAST_HOST`      | A URL. Defaults to `https://api.open-meteo.com`                            |
-| `TRELLIS_ARCHIVE_HOST`       | A URL. Defaults to `https://archive-api.open-meteo.com`                    |
-| `TRELLIS_ENSEMBLE_HOST`      | A URL. Defaults to `https://ensemble-api.open-meteo.com`. Nothing reads it |
-| `TRELLIS_FROST_PROVIDER`     | `multi_model`. `ensemble` is refused at load: `decisions/0006`             |
-| `TRELLIS_WEATHER_SOURCE`     | `auto`, `live`, `archive` or `fixture`. Defaults to `auto`                 |
-| `TRELLIS_REQUEST_TIMEOUT_MS` | A positive whole number of milliseconds. Defaults to `20000`               |
-| `TRELLIS_OPEN_METEO_API_KEY` | A string with something in it. Optional, and there is no default           |
+| Variable                     | Value                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `TRELLIS_FORECAST_HOST`      | A URL. Defaults to `https://api.open-meteo.com`                              |
+| `TRELLIS_ARCHIVE_HOST`       | A URL. Defaults to `https://archive-api.open-meteo.com`                      |
+| `TRELLIS_ENSEMBLE_HOST`      | A URL. Defaults to `https://ensemble-api.open-meteo.com`. Nothing reads it   |
+| `TRELLIS_FROST_PROVIDER`     | `multi_model`. `ensemble` is refused at load: `decisions/0006`               |
+| `TRELLIS_WEATHER_SOURCE`     | `auto`, `live`, `archive` or `fixture`. Defaults to `auto`. Nothing reads it |
+| `TRELLIS_REQUEST_TIMEOUT_MS` | A positive whole number of milliseconds. Defaults to `20000`                 |
+| `TRELLIS_OPEN_METEO_API_KEY` | A string with something in it. Optional, and there is no default             |
 
 `readRepositoryEnvFile()` parses `.env` at the repository root, or `.env.production`, and gives
 nothing back when absent. `packages/config/src/hosted-project.ts` turns a project reference into a Supabase
