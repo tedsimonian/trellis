@@ -215,7 +215,7 @@ const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/ap
 // A pattern and not a name list: decisions/0070.
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
-  message: 'No model SDK is imported anywhere: decisions/0075.',
+  message: 'No model SDK is imported anywhere: decisions/0076.',
 };
 
 const NO_HARDCODED_UNITS = [

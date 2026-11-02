@@ -19,7 +19,7 @@ rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts
 app and the daily digest name the same first task.
 
 `establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what a weather clause step would
-read. No model layer reads them today (`decisions/0075`).
+read. No model layer reads them today (`decisions/0076`).
 
 There is no command. `pnpm simulate:season` drives it over a recorded season.
 

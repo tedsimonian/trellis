@@ -1,7 +1,7 @@
-# 0075 — The agent package is deleted
+# 0076 — The agent package is deleted
 
 `packages/agent`, `tools/model-registry` and `data/models/` are gone, and so is the `models:pull`
-command. Nothing called them after `decisions/0052`, and a newcomer paid a read for each.
+command. This changes `decisions/0052`, which kept them after the engine stopped calling a model. Nobody called them, and a newcomer paid a read for each.
 
 ## Why
 
@@ -19,5 +19,5 @@ command. Nothing called them after `decisions/0052`, and a newcomer paid a read 
 The `agent_runs` table, which is no longer written. `establishedWeatherClauses`, `jobWeather` and
 `renderedSlots` in `packages/task-engine`.
 
-This replaces the "What stays" section of `decisions/0052`. To bring the review back, check out the
+This replaces the "What stays" section of 0052. To bring the review back, check out the
 tag, restore the three paths, and give it the urgency floor 0052 asks for.
