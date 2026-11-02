@@ -54,6 +54,26 @@ export function jobsOn(input: OpenJobsInput): readonly Task[] {
   return stack.filter((task) => answers[task.id] === undefined);
 }
 
+function askingOn(season: Season, date: CalendarDay, log: AnswerLog): TaskCandidate[] {
+  const settled = settledBefore(log, date);
+  const asking = new Map<string, TaskCandidate>();
+  for (const candidate of releasedBy(season, date)) {
+    if (!asking.has(candidate.id) && stillAsking(candidate, date, settled)) {
+      asking.set(candidate.id, candidate);
+    }
+  }
+  return [...asking.values()];
+}
+
+function drawnInOrder(
+  candidates: readonly TaskCandidate[],
+  at: Date,
+  units: UnitPreferences,
+): Task[] {
+  const tasks = candidates.map((candidate) => drawn(candidate, at, units));
+  return orderForDay(tasks, at, couldNotBeWritten);
+}
+
 function orderedStack(
   season: Season,
   date: CalendarDay,
@@ -61,15 +81,7 @@ function orderedStack(
   units: UnitPreferences,
   log: AnswerLog,
 ): Task[] {
-  const settled = settledBefore(log, date);
-  const seen = new Set<string>();
-  const tasks: Task[] = [];
-  for (const candidate of releasedBy(season, date)) {
-    if (seen.has(candidate.id) || !stillAsking(candidate, date, settled)) continue;
-    seen.add(candidate.id);
-    tasks.push(drawn(candidate, at, units));
-  }
-  return orderForDay(tasks, at, couldNotBeWritten);
+  return drawnInOrder(askingOn(season, date, log), at, units);
 }
 
 export function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {
@@ -91,9 +103,9 @@ function firstNotOpenOn(
 ): NextThing | null {
   const bounds = dayBounds(day);
   if (bounds === null) return null;
-  const first = orderedStack(season, day, bounds.from, units, log).find(
-    (task) => !openToday.has(task.id),
-  );
+  const asking = askingOn(season, day, log);
+  if (asking.every((candidate) => openToday.has(candidate.id))) return null;
+  const first = drawnInOrder(asking, bounds.from, units).find((task) => !openToday.has(task.id));
   return first === undefined ? null : { date: day, headline: first.headline };
 }
 
