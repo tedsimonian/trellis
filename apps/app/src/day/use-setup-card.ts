@@ -5,12 +5,14 @@ import {
   hiddenSetupCard,
   openingSetupCard,
   setupCardIsOnTasks,
+  setupCardIsSettled,
   type SetupCardRecord,
 } from './setup-card';
 import { readSetupCard, writeSetupCard } from './setup-card-store';
 
 export interface SetupCardHandle {
   readonly onTasks: boolean;
+  readonly settled: boolean;
   readonly hide: () => void;
 }
 
@@ -35,6 +37,7 @@ export function useSetupCard(today: CalendarDay, unanswered: readonly string[]):
 
   return {
     onTasks: record !== null && setupCardIsOnTasks(record, today),
+    settled: record !== null && setupCardIsSettled(record, today, unanswered.length),
     hide: () => {
       if (record === null) return;
       const hidden = hiddenSetupCard(record);

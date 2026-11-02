@@ -3,7 +3,7 @@ import type { ReadinessMark } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { HIDE_THE_LIST, I_HAVE_SOME_OF_THEM, I_HAVE_THEM, I_NEED_THEM } from './copy';
-import type { PlanterQuestion } from './setup';
+import type { PlanterLine, PlanterQuestion } from './setup';
 import { useShortWindow } from '../layout/use-width';
 import { OutlineButton, QuietButton } from '../ui/controls';
 import { Pressable } from '../ui/pressable';
@@ -48,25 +48,9 @@ export function PlanterCard({
   readonly onHide: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const short = useShortWindow();
   const openList = (): void => {
     onOpenList(question.spaceId);
   };
-
-  if (short) {
-    return (
-      <Pressable
-        accessibilityLabel={question.heading}
-        accessibilityRole="button"
-        onPress={openList}
-        style={({ pressed }) => [styles.line, pressed && styles.linePressed]}
-      >
-        <Text numberOfLines={1} style={styles.lineLabel}>
-          {question.heading}
-        </Text>
-      </Pressable>
-    );
-  }
 
   return (
     <RaisedCard heading={question.heading} lines={[question.line]}>
@@ -91,5 +75,30 @@ export function PlanterCard({
       <QuietButton label={I_HAVE_SOME_OF_THEM} onPress={openList} />
       <QuietButton label={HIDE_THE_LIST} onPress={onHide} />
     </RaisedCard>
+  );
+}
+
+export function SettledPlanterLine({
+  line,
+  onOpenList,
+}: {
+  readonly line: PlanterLine;
+  readonly onOpenList: (spaceId: string) => void;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (!useShortWindow()) return null;
+  return (
+    <Pressable
+      accessibilityLabel={line.label}
+      accessibilityRole="button"
+      onPress={() => {
+        onOpenList(line.spaceId);
+      }}
+      style={({ pressed }) => [styles.line, pressed && styles.linePressed]}
+    >
+      <Text numberOfLines={1} style={styles.lineLabel}>
+        {line.label}
+      </Text>
+    </Pressable>
   );
 }

@@ -368,6 +368,10 @@ export function planterQuestionHeading(count: number, cropNames: readonly string
   return `Do you have the ${String(count)} planters for ${names}?`;
 }
 
+export function plantersLine(cropNames: readonly string[]): string {
+  return `Planters for ${andList(cropNames.map((name) => name.toLowerCase()))}`;
+}
+
 export const I_HAVE_THEM = 'I have them';
 
 export const I_NEED_THEM = 'I need them';

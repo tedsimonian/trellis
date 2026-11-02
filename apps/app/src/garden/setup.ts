@@ -7,6 +7,7 @@ import {
   SEE_WHAT_YOU_NEED,
   WHAT_YOU_NEED_TO_GET,
   planterQuestionHeading,
+  plantersLine,
 } from './copy';
 import type { Garden } from './garden';
 import { containerSpecs, outstandingCount, unansweredCount, type ContainerSpec } from './spec';
@@ -46,12 +47,36 @@ export interface UnansweredMark {
   readonly cropName: string;
 }
 
-export function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
+function containerMarks(
+  garden: Garden,
+  units: UnitPreferences,
+  keep: (spec: ContainerSpec) => boolean,
+): readonly UnansweredMark[] {
   return garden.spaces.flatMap((space) =>
     containerSpecs(space, garden.crops, units)
-      .filter((spec) => spec.mark === 'not_said')
+      .filter(keep)
       .map((spec) => ({ spaceId: space.id, plantingId: spec.plantingId, cropName: spec.cropName })),
   );
+}
+
+export function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
+  return containerMarks(garden, units, (spec) => spec.mark === 'not_said');
+}
+
+function cropNamesOf(marks: readonly UnansweredMark[]): readonly string[] {
+  return [...new Set(marks.map((mark) => mark.cropName))];
+}
+
+export interface PlanterLine {
+  readonly spaceId: string;
+  readonly label: string;
+}
+
+export function planterLine(garden: Garden, units: UnitPreferences): PlanterLine | null {
+  const planted = containerMarks(garden, units, () => true);
+  const first = planted[0];
+  if (first === undefined) return null;
+  return { spaceId: first.spaceId, label: plantersLine(cropNamesOf(planted)) };
 }
 
 export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): readonly string[] {
@@ -71,9 +96,7 @@ export function planterQuestion(garden: Garden, units: UnitPreferences): Planter
   if (first === undefined) return null;
   return {
     spaceId: first.spaceId,
-    heading: planterQuestionHeading(unanswered.length, [
-      ...new Set(unanswered.map((mark) => mark.cropName)),
-    ]),
+    heading: planterQuestionHeading(unanswered.length, cropNamesOf(unanswered)),
     line: PLANTER_QUESTION_LINE,
     unanswered,
   };
