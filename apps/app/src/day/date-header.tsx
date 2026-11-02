@@ -26,6 +26,7 @@ function createStyles(scheme: ColorScheme) {
     bar: {
       alignItems: 'center',
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: DAY_BAR_GAP,
       minHeight: DAY_BAR_MIN_HEIGHT,
       paddingVertical: tokens.space.sm,
