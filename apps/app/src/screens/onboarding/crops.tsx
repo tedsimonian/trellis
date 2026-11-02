@@ -220,7 +220,9 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           rows={shortlistRows(props.shortlist, props.picks)}
         />
       </View>
-      {props.goal === undefined || props.shortlist.offered.length === 0 ? null : (
+      {props.goal === undefined ||
+      props.shortlist.offered.length === 0 ||
+      props.picks.length > 0 ? null : (
         <QuietButton label={PICK_THREE_FOR_ME} onPress={props.goal.onPickThree} />
       )}
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
