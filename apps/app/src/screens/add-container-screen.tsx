@@ -6,7 +6,7 @@ import {
   CONTAINERS_ASK,
   mayBeLeftUnsaid,
   type AddContainerAnswers,
-  type ContainerAskScreen,
+  type ContainerAskScreenModel,
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
@@ -27,15 +27,15 @@ import { BandAnswers } from '../garden/band-answers';
 import { AnswerStack } from '../ui/answers';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/count-answer';
-import { Card, Question as QuestionHeading, StepBar } from '../garden/onboarding';
+import { Card, QuestionHeading, StepBar } from '../garden/onboarding';
 import { GrowingBody } from './onboarding/crops';
 import { AlongChoices } from './onboarding/starting-route';
 import type { Shortlist } from '../garden/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 
 function stepsOf(
-  questions: readonly ContainerAskScreen[],
-  question: ContainerAskScreen,
+  questions: readonly ContainerAskScreenModel[],
+  question: ContainerAskScreenModel,
 ): StepProgress {
   const numbers = [...new Set(questions.map((one) => one.question))];
   const at = Math.max(numbers.indexOf(question.question), 0);
@@ -53,8 +53,8 @@ function ContainerQuestion({
   onBack,
   children,
 }: {
-  readonly question: ContainerAskScreen;
-  readonly questions: readonly ContainerAskScreen[];
+  readonly question: ContainerAskScreenModel;
+  readonly questions: readonly ContainerAskScreenModel[];
   readonly onBack: () => void;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
@@ -79,8 +79,8 @@ export function AddContainerScreen({
   onSkip,
 }: {
   readonly answers: AddContainerAnswers;
-  readonly question: ContainerAskScreen;
-  readonly questions: readonly ContainerAskScreen[];
+  readonly question: ContainerAskScreenModel;
+  readonly questions: readonly ContainerAskScreenModel[];
   readonly room: FlowRoom;
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
@@ -112,7 +112,7 @@ function Answers({
   onAnswer,
 }: {
   readonly answers: AddContainerAnswers;
-  readonly question: ContainerAskScreen;
+  readonly question: ContainerAskScreenModel;
   readonly room: number | null;
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
@@ -146,8 +146,8 @@ export function AddContainerGrowingScreen({
   onBack,
 }: {
   readonly list: Shortlist;
-  readonly question: ContainerAskScreen;
-  readonly questions: readonly ContainerAskScreen[];
+  readonly question: ContainerAskScreenModel;
+  readonly questions: readonly ContainerAskScreenModel[];
   readonly onFinish: (named: readonly GrowingAnswer[]) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {

@@ -299,7 +299,7 @@ const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
   label: tokens.space.xs,
 };
 
-export function Question({
+export function QuestionHeading({
   title,
   body = null,
   above = 'nothing',

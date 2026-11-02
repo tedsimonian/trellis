@@ -8,7 +8,7 @@ import { confirmationOf } from '../day/confirmation';
 import { StatusLine } from '../day/status-line';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import type { Season } from '../model/season';
-import type { DayScreen } from '../day/state';
+import type { DayScreenModel } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import type { Removal } from '../model/what-goes';
 import { useDay } from '../day/use-day';
@@ -168,7 +168,7 @@ interface JobOnTheDay {
 }
 
 function jobInFront(
-  screen: DayScreen | null,
+  screen: DayScreenModel | null,
   season: Season,
   openJobs: readonly Task[] | null,
   taskId: string,

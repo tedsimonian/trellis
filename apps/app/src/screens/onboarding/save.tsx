@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import type { SignInOutcome } from '../../account/google-auth';
 import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/onboarding-copy';
-import { Question } from '../../garden/onboarding';
+import { QuestionHeading } from '../../garden/onboarding';
 import type { Phase } from '../../garden/use-onboarding';
 import {
   SAVE_NOTE,
@@ -32,7 +32,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function SaveBody(): React.JSX.Element {
-  return <Question body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />;
+  return <QuestionHeading body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />;
 }
 
 export function SignInFoot({

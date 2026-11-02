@@ -40,7 +40,7 @@ import {
   WHAT_IS_IT_MOST_LIKE,
   WHAT_WILL_THEY_GROW_IN,
 } from '../../garden/onboarding-copy';
-import { Card, Note, Question } from '../../garden/onboarding';
+import { Card, Note, QuestionHeading } from '../../garden/onboarding';
 import { depthOfferFor } from '../../garden/offered-depth';
 import { ContainerRoom } from '../../garden/container-room';
 import {
@@ -216,7 +216,7 @@ function Struggles({
   if (found.length === 0) return null;
   return (
     <View style={styles.struggles}>
-      <Question above="label" title={SOME_WILL_STRUGGLE_NOW} />
+      <QuestionHeading above="label" title={SOME_WILL_STRUGGLE_NOW} />
       <Note>{SOME_WILL_STRUGGLE_BODY}</Note>
       {found.map((one) => (
         <Card body={one.reason} heading={one.name} key={one.name} rule="due" />
@@ -239,7 +239,7 @@ export function ContainersScreen({
   const plan = flow.plans.find((one) => one.key === opened);
   return (
     <>
-      <Question body={FILLED_IN_FROM_YOUR_PICKS} title={WHAT_WILL_THEY_GROW_IN} />
+      <QuestionHeading body={FILLED_IN_FROM_YOUR_PICKS} title={WHAT_WILL_THEY_GROW_IN} />
       <ContainerRows flow={flow} onOpen={setOpened} units={units} />
       <ContainerRoom count={containersPlanned(flow.plans)} room={flow.room.containers} />
       <Struggles flow={flow} units={units} />

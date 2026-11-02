@@ -2,10 +2,10 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 
 import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf, spaceNamed } from './garden';
-import { setupScreen, type SetupScreen } from './setup';
+import { setupScreen, type SetupScreenModel } from './setup';
 
 export interface SetupHandle {
-  readonly setup: SetupScreen | null;
+  readonly setup: SetupScreenModel | null;
   readonly mark: (plantingId: string, mark: ReadinessMark) => void;
 }
 

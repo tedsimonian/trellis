@@ -27,7 +27,7 @@ import { PickRow } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton } from '../../ui/controls';
-import { Card, MissingAnswer, Question } from '../../garden/onboarding';
+import { Card, MissingAnswer, QuestionHeading } from '../../garden/onboarding';
 
 const styles = StyleSheet.create({
   answers: {
@@ -137,7 +137,7 @@ function StartRows({
   const opened = asked.find((one) => one.slug === open) ?? null;
   return (
     <>
-      <Question body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
+      <QuestionHeading body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
       <View style={[labels.rows, styles.cards, { maxHeight: LIST_MAX_HEIGHT }]}>
         <ScrollView nestedScrollEnabled>
           {asked.map((one, index) => (
@@ -229,7 +229,7 @@ export function RoutesBody({
 }): React.JSX.Element {
   return (
     <>
-      <Question body={body} title={title} />
+      <QuestionHeading body={body} title={title} />
       <View style={styles.cards}>
         {asked.map((one) => (
           <Card body={one.why} heading={one.name} key={one.slug}>

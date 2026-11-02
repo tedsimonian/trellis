@@ -8,7 +8,7 @@ import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { BandAnswers } from '../../garden/band-answers';
-import { Note, Question } from '../../garden/onboarding';
+import { Note, QuestionHeading } from '../../garden/onboarding';
 import { DAY_OR_WEEK, ExactAmount } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
@@ -28,7 +28,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
   }, [timeInvestment, answer]);
   return (
     <>
-      <Question title={HOW_MUCH_TIME_DO_YOU_HAVE} />
+      <QuestionHeading title={HOW_MUCH_TIME_DO_YOU_HAVE} />
       <View style={styles.control}>
         <ExactAmount
           investment={timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED}
@@ -55,7 +55,7 @@ function IndoorLightScreen({
 }): React.JSX.Element {
   return (
     <>
-      <Question body={GROW_LIGHT_QUESTION.body} title={GROW_LIGHT_QUESTION.title} />
+      <QuestionHeading body={GROW_LIGHT_QUESTION.body} title={GROW_LIGHT_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
           flow.choose({ growLight: value as GrowLightAnswer });
@@ -80,7 +80,7 @@ export function SunScreen({
   }
   return (
     <>
-      <Question body={SUN_QUESTION.body} title={SUN_QUESTION.title} />
+      <QuestionHeading body={SUN_QUESTION.body} title={SUN_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
           flow.choose({ sunHours: value as SunHoursAnswer });

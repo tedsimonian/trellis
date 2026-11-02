@@ -24,7 +24,7 @@ import { spaceIn, type Season } from '../model/season';
 import { batchLine } from './batch';
 import { statusKicker, type StatusKicker } from './card';
 import { isConfirmation } from './confirmation';
-import { windowBar, type WindowBar } from './window';
+import { windowBar, type WindowBarModel } from './window';
 
 interface Range {
   readonly min: number;
@@ -142,7 +142,7 @@ function instructionFrom(task: Task, whyNow: string | null): string {
 export interface TaskDetail {
   readonly task: Task;
   readonly kicker: StatusKicker;
-  readonly bar: WindowBar | null;
+  readonly bar: WindowBarModel | null;
   readonly batch: string | null;
   readonly instruction: string;
   readonly figures: readonly TableFigure[];
@@ -165,7 +165,7 @@ function candidateFor(season: Season, task: Task): TaskCandidate | null {
   return null;
 }
 
-function barFor(task: Task, at: Date): WindowBar | null {
+function barFor(task: Task, at: Date): WindowBarModel | null {
   return isConfirmation(task) ? null : windowBar(task, at);
 }
 

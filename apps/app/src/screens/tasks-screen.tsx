@@ -30,7 +30,7 @@ import type { AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answers';
 import type { Removal } from '../model/what-goes';
-import { askOn, noticeOn, type DayScreen, type Stage } from '../day/state';
+import { askOn, noticeOn, type DayScreenModel, type Stage } from '../day/state';
 import type { DayRow } from '../day/listing';
 import { batchLine } from '../day/batch';
 import { confirmationOf } from '../day/confirmation';
@@ -279,7 +279,7 @@ interface SetupCards {
 }
 
 interface DayViewProps {
-  readonly screen: DayScreen;
+  readonly screen: DayScreenModel;
   readonly day: DayHandle;
   readonly sheet: SeasonSheet | null;
   readonly units: UnitPreferences;
@@ -370,7 +370,7 @@ function StillDay({
   today,
   onOpenGarden,
 }: {
-  readonly screen: DayScreen;
+  readonly screen: DayScreenModel;
   readonly notice: React.JSX.Element;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
@@ -402,7 +402,7 @@ function DayEnd({
   today,
   onMore,
 }: {
-  readonly screen: DayScreen;
+  readonly screen: DayScreenModel;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;

@@ -61,9 +61,9 @@ const ABOUT_THE_CONTAINER = [
 
 export type ContainerAnswerId = (typeof ABOUT_THE_CONTAINER)[number];
 
-export type ContainerAskScreen = Question & { readonly id: ContainerAnswerId };
+export type ContainerAskScreenModel = Question & { readonly id: ContainerAnswerId };
 
-function aboutTheContainer(question: Question): question is ContainerAskScreen {
+function aboutTheContainer(question: Question): question is ContainerAskScreenModel {
   return ABOUT_THE_CONTAINER.some((id) => id === question.id);
 }
 
@@ -76,7 +76,7 @@ const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = [
   'alreadyFilled',
 ];
 
-export function mayBeLeftUnsaid(question: ContainerAskScreen): boolean {
+export function mayBeLeftUnsaid(question: ContainerAskScreenModel): boolean {
   return MAY_BE_LEFT_UNSAID.includes(question.id);
 }
 
@@ -91,7 +91,7 @@ function askedOf(kind: ContainerKind): (question: Question) => readonly Question
 export function addContainerQuestions(
   space: GardenSpace,
   answers: AddContainerAnswers,
-): readonly ContainerAskScreen[] {
+): readonly ContainerAskScreenModel[] {
   const kind = answers.containerKind;
   const asked = questionsFor(space.exposure, kind);
   return (kind === null ? asked : asked.flatMap(askedOf(kind))).filter(aboutTheContainer);

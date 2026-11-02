@@ -27,7 +27,7 @@ import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton, WorkingMark } from '../../ui/controls';
 import { PinIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
-import { Card, Question } from '../../garden/onboarding';
+import { Card, QuestionHeading } from '../../garden/onboarding';
 import { TextField } from '../../ui/text-field';
 import { FailureCard, type FailureHue } from '../../message/statements';
 
@@ -198,7 +198,7 @@ export function PlaceSearch({ flow }: { readonly flow: PlaceSearchHandle }): Rea
   const working = workingKind(flow) === 'location';
   return (
     <>
-      <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+      <QuestionHeading body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
       <View style={styles.controls}>
         <TextField
           clearLabel={CLEAR_TOWN}
@@ -233,7 +233,7 @@ export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
   if (place !== null) {
     return (
       <>
-        <Question body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+        <QuestionHeading body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
         <Text style={styles.place}>{place.location.label}</Text>
         <Card {...recordLines(place.climate, today)} rule="growth" />
         <View style={styles.wrong}>
