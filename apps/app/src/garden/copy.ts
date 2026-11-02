@@ -198,24 +198,22 @@ export const PICK_THE_STAGE = 'Pick the stage it has really reached. I plan its 
 
 export const IT_HAS_REACHED = 'It has reached';
 
-const STAGE_WORDS: Readonly<Partial<Record<StageKey, string>>> = {
-  sown: 'Sown, nothing showing yet',
-  germinated: 'First shoots showing',
-  seedling: 'Seedling with true leaves',
-  vegetative: 'Growing leaves and stems',
-  flowering: 'Flowering',
-  fruiting: 'Setting fruit',
-  harvest: READY_TO_PICK,
+interface StageName {
+  readonly label: string;
+  readonly helper: string | null;
+}
+
+const STAGE_NAMES: Readonly<Partial<Record<StageKey, StageName>>> = {
+  sown: { label: 'Sown', helper: 'Nothing showing yet' },
+  germinated: { label: 'Up', helper: 'First shoots' },
+  seedling: { label: 'Seedling', helper: 'True leaves' },
+  vegetative: { label: 'Growing', helper: null },
+  flowering: { label: 'Flowering', helper: null },
+  fruiting: { label: 'Fruiting', helper: null },
+  harvest: { label: 'Ready', helper: READY_TO_PICK },
 };
 
-const STAGE_ON_STRIP: Readonly<Record<StageKey, string>> = {
-  sown: 'Sown',
-  germinated: 'Up',
-  seedling: 'Up',
-  vegetative: 'Growing',
-  flowering: 'Flowering',
-  fruiting: 'Fruiting',
-  harvest: 'Ready',
+const STAGE_ON_STRIP_OTHERS: Readonly<Partial<Record<StageKey, string>>> = {
   senescence: 'Finishing',
   establishment: 'Settling in',
   dormant: 'Resting',
@@ -225,15 +223,22 @@ const STAGE_ON_STRIP: Readonly<Record<StageKey, string>> = {
 const STRIP_PLANNED = 'Planned';
 
 export function stripStageWord(stage: StageKey | null): string {
-  return stage === null ? STRIP_PLANNED : STAGE_ON_STRIP[stage];
+  if (stage === null) return STRIP_PLANNED;
+  return STAGE_NAMES[stage]?.label ?? STAGE_ON_STRIP_OTHERS[stage] ?? STRIP_PLANNED;
 }
 
 export function stripPotLabel(cropName: string, stage: string): string {
   return `${cropName}, ${stage.toLowerCase()}. Open it.`;
 }
 
-export function stageWords(stage: StageKey): string | null {
-  return STAGE_WORDS[stage] ?? null;
+export function stageName(stage: StageKey): StageName | null {
+  return STAGE_NAMES[stage] ?? null;
+}
+
+export function stageLabel(stage: StageKey): string {
+  const name = STAGE_NAMES[stage];
+  if (name === undefined) throw new Error(`No stage name for ${stage}`);
+  return name.label;
 }
 
 export function plantEndedSentence(status: PlantingStatus, on: string | null): string {
@@ -412,36 +417,31 @@ export function plantRowLabel(cropName: string, state: GroupState): string {
   return cropName;
 }
 
-export const STAGE_BAR_STEPS: readonly string[] = ['Sown', 'Up', 'Growing', 'Ready', 'Picked'];
+const PICKED_STEP = 'Picked';
 
 export const PLANTED = 'Planted';
 
 export const SEEDS_SOWN = 'Seeds sown';
 
-export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [PLANTED, 'Growing', 'Ready', 'Picked'];
+export const STAGE_BAR_STEPS: readonly string[] = [
+  stageLabel('sown'),
+  stageLabel('germinated'),
+  stageLabel('vegetative'),
+  stageLabel('harvest'),
+  PICKED_STEP,
+];
 
-export const SEEN_LABEL: Readonly<Record<string, string>> = {
-  'observe.confirm.germinated': 'Came up',
-  'observe.confirm.seedling': 'Seedling leaves',
-  'observe.confirm.vegetative': 'Growing',
-  'observe.confirm.flowering': 'Flowered',
-  'observe.confirm.fruiting': 'Fruit set',
-  'observe.confirm.harvest': READY_TO_PICK,
-};
+export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [
+  PLANTED,
+  stageLabel('vegetative'),
+  stageLabel('harvest'),
+  PICKED_STEP,
+];
 
 export const FAMILY_LABEL: Readonly<Partial<Record<TaskFamily, string>>> = {
   transplant: 'Planted out',
   thin: 'Thinned',
   harvest: 'First pick',
-};
-
-export const AHEAD_LABEL: Readonly<Partial<Record<StageKey, string>>> = {
-  germinated: 'Comes up',
-  seedling: 'Seedling leaves',
-  vegetative: 'Growing',
-  flowering: 'Flowers',
-  fruiting: 'Fruit sets',
-  harvest: READY_TO_PICK,
 };
 
 export function stageBarLabel(step: string, of: number, total: number): string {

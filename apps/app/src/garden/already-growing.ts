@@ -19,6 +19,7 @@ import {
   type HowFarAlong,
   SOMETHING_IS_ALREADY_GROWING,
 } from '../model/answers';
+import { stageLabel } from './copy';
 import { conditionsFor, firstUnmet } from './conditions';
 import { indoorLightOf } from './light';
 import type { QuestionId } from './questions';
@@ -121,6 +122,10 @@ const STAGE_ASKED: Readonly<Record<HowFarAlong, StageKey>> = {
   fruiting: 'fruiting',
   ready: 'harvest',
 };
+
+export function alongLabel(along: HowFarAlong): string {
+  return stageLabel(STAGE_ASKED[along]);
+}
 
 export function alongOffered(crop: CropRecord): readonly HowFarAlong[] {
   return HOW_FAR_ALONG_ANSWERS.filter((along) =>

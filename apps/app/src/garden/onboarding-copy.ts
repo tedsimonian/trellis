@@ -706,13 +706,6 @@ export const TELL_ME_HOW_FAR_ALONG = "I'll plan from where each one is now.";
 
 export const READY_TO_PICK = 'Ready to pick';
 
-export const ALONG_LABEL = {
-  small: 'Small plant',
-  flowering: 'Flowering',
-  fruiting: 'Fruiting',
-  ready: READY_TO_PICK,
-} as const;
-
 export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
   const way = inATray ? 'Starting in a tray' : 'Sowing where it will grow';
   return `${way} lets you begin on ${on} instead of ${instead}.`;
