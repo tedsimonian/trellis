@@ -1,4 +1,4 @@
-import { type CropRecord, type CropStage } from '@trellis/crop-schema/pure';
+import { type CropRecord, type CropStage, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
   type Container,
@@ -7,16 +7,21 @@ import {
   type HeldReason,
   type MeasurementUnit,
   type Planting,
+  type SlotValue,
   type StageAction,
   type TaskCandidate,
   type TaskFamily,
   type Urgency,
+  containerBaseName,
   containerInASentence,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
+  hasAPlainName,
   parseIsoDate,
+  takesRoom,
 } from '@trellis/domain';
+import { plantsPerContainerFor } from '../capacity.js';
 import { type GenerationContext, type ResolvedPlanting } from '../context.js';
 import { passDay } from '../context.js';
 
@@ -159,4 +164,41 @@ export function containerOf(context: GenerationContext, planting: Planting): Con
 
 export function growsInAPlanter(context: GenerationContext, planting: Planting): boolean {
   return containerOf(context, planting)?.kind === 'container';
+}
+
+export function spacingSlots(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  spacing: CuratedRange | undefined,
+): Record<string, SlotValue> {
+  const container = containerOf(context, item.planting);
+  if (container?.kind === 'container') return planterSlots(context, item, container);
+  return spacing === undefined ? {} : { spacing: spacing.max };
+}
+
+function planterSlots(
+  context: GenerationContext,
+  { crop, planting }: ResolvedPlanting,
+  container: Container,
+): Record<string, SlotValue> {
+  const sharing = context.space.plantings.filter(
+    (one) => one.container_id === container.id && takesRoom(one),
+  ).length;
+  const room = plantsPerContainerFor({ container, crop, sharing });
+  const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);
+  const filled = Math.min(Math.ceil(planting.quantity / each), container.quantity);
+  return {
+    plants_per_container: each,
+    planters_sown: filled,
+    ...(container.quantity > 1 ? { container_label: partOfPlanters(container, filled) } : {}),
+  };
+}
+
+function partOfPlanters(container: Container, filled: number): string {
+  const base = containerBaseName(container);
+  if (hasAPlainName(container)) {
+    return filled === 1 ? `one of your ${base}s` : `each of ${String(filled)} ${base}s`;
+  }
+  const part = filled === 1 ? `one ${base}` : `each of ${String(filled)} ${base}s`;
+  return `${part} in ${containerInASentence(container)}`;
 }

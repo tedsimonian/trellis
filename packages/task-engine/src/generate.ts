@@ -7,13 +7,8 @@ import {
 import {
   addDays,
   type CalendarDay,
-  calendarOf,
-  type Container,
-  containerBaseName,
-  containerInASentence,
   DAYS_PER_WEEK,
   differenceInDays,
-  type Exposure,
   facesTheOutdoorNight,
   type ForecastDay,
   formatIsoDate,
@@ -27,45 +22,29 @@ import {
   type GardenSpace,
   type GreenhouseProfile,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
-  hasAPlainName,
   HEAT_RUN_LOOKAHEAD_DAYS,
-  type HeldReason,
   HOURS_PER_DAY,
   isResting,
   keepsAnOutdoorSeason,
-  lastDayHasPassed,
   lastUsableDate,
   MILLISECONDS_PER_HOUR,
   parseIsoDate,
   type PinchStyle,
   type Planting,
   type SlotValue,
-  SOIL_TEMPERATURE_DEPTH_CM,
-  SOWING_LOOKAHEAD_DAYS,
-  type SowingOpensReason,
-  type SowingRange,
   type StageKey,
   standsInTheOutdoorForecast,
-  takesRoom,
   type Task,
   type TaskCandidate,
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
-import { wantsDirectSowing } from './closed-sowing.js';
-import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from './too-late-plants.js';
-import { endingWithItsSupply, ruleAcquire } from './rules/acquire.js';
+import { heldForGoodFrom, latePlantsOf } from './too-late-plants.js';
+import { ruleAcquire } from './rules/acquire.js';
 import { coldNightHold, frostToleranceAtStage } from './rules/cold-night.js';
-import { sowingHeatHold } from './rules/sowing-heat.js';
 import { isUnderCover } from './stage.js';
 
-import { capacityFor, plantsPerContainerFor } from './capacity.js';
-import {
-  directSowWindowFor,
-  indoorSowWindowFor,
-  sowingRouteFor,
-  standsInAFinalPosition,
-} from './closed-sowing.js';
+import { standsInAFinalPosition } from './closed-sowing.js';
 import { type ConfirmationRequest, confirmationsDue } from './confirm.js';
 import {
   type GenerationContext,
@@ -74,26 +53,9 @@ import {
   resolvePlantings,
 } from './context.js';
 import { namePhrase } from './crop-copy.js';
-import {
-  firstOutdoorSowingWindow,
-  hardeningOffOpens,
-  type IndoorSowWindow,
-  lastOutdoorSowingWindow,
-  lastSowingThatMatures,
-  plantOutDate,
-  readyToMoveIndoorsOn,
-  seasonQueryIn,
-  sowingQueryIn,
-  type SowWindow,
-} from './dates.js';
-import { sowingShutNote } from './fallback-plants.js';
+import { hardeningOffOpens, plantOutDate, readyToMoveIndoorsOn } from './dates.js';
 import { askIfFinished, carriesOverBetweenSeasons, type FinishedTriggers } from './finished.js';
-import {
-  dateOfFirstAutumnFrost,
-  isAnAutumnNight,
-  isFrostyNight,
-  PROTECTIVE_FROST_BANDS,
-} from './frost-anchor.js';
+import { isAnAutumnNight, isFrostyNight, PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
 import { frostNightPhrase } from './frost-night.js';
 import {
   brightness,
@@ -124,13 +86,12 @@ import { hardensOffIn, plantOutFields } from './planting-out.js';
 import {
   type Builder,
   containerLabel,
-  containerOf,
   daysAhead,
   growsInAPlanter,
   type HeldCandidate,
-  type HoldDecision,
   hold,
   push,
+  spacingSlots,
   stageFor,
   stageWanting,
   stated,
@@ -138,6 +99,9 @@ import {
   weatherRowKey,
 } from './rules/builder.js';
 import { onAnOpenHarvestCard, ruleHarvest } from './rules/harvest.js';
+import { ruleSowDirect } from './rules/sow-direct.js';
+import { ruleSowIndoor } from './rules/sow-indoor.js';
+import { ruleSowSuccession } from './rules/sow-succession.js';
 import {
   ruleWaterGreenhouse,
   ruleWaterIndoor,
@@ -145,8 +109,6 @@ import {
   ruleWaterRounds,
 } from './rules/water.js';
 import { shadeStandingUntil } from './shade.js';
-import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
-import { sowingOutlookFor, type SowingSpan } from './sowing-outlook.js';
 import { stageBeforePlantingOut, wasRaisedUnderCover } from './stage.js';
 import { containerKey, cropInContainerKey } from './subject.js';
 import { familyOf, HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates.js';
@@ -195,654 +157,8 @@ function forTheLogAlone(reason: string): HoldWords {
   return { reason, said: null };
 }
 
-function sowingWindowName(context: GenerationContext): string {
-  return context.space.exposure === 'greenhouse'
-    ? 'greenhouse sowing window'
-    : 'outdoor sowing window';
-}
-
-function sowDirectHold(
-  context: GenerationContext,
-  window: SowWindow,
-  soil: number | null,
-  minimum: number | undefined,
-  ranges: SowingRanges | null,
-): HoldDecision | null {
-  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
-    return sowingOpensHold(context, window, ranges);
-  }
-  return coldSoilHold(context, soil, minimum);
-}
-
-function sowingOpensHold(
-  context: GenerationContext,
-  window: SowWindow,
-  ranges: SowingRanges | null,
-): HoldDecision {
-  const anchor = window.lateAnchored
-    ? ', which is the date nine years in ten have finished frosting rather than the average'
-    : '';
-  return {
-    reason: `the ${sowingWindowName(context)} opens on ${formatIsoDate(window.opens)}${anchor}`,
-    note: sowingOpensNote(window.opens, ranges),
-    said: null,
-  };
-}
-
-function coldSoilHold(
-  context: GenerationContext,
-  soil: number | null,
-  minimum: number | undefined,
-): HoldDecision | null {
-  if (soil === null || minimum === undefined || soil >= minimum) return null;
-  return {
-    reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
-    note: null,
-    said: null,
-  };
-}
-
-type SowingRanges = Pick<SowingOpensReason, 'indoors' | 'outdoors'>;
-
-function sowingOpensNote(opens: Date, ranges: SowingRanges | null): HeldReason | null {
-  if (ranges === null) return null;
-  return { kind: 'sowing_opens', opens_on: formatIsoDate(opens), ...ranges };
-}
-
-function rangeOf(span: SowingSpan): SowingRange {
-  return { opens_on: formatIsoDate(span.opens), last_sowing_on: formatIsoDate(span.closes) };
-}
-
-function sowingRangesFor(
-  context: GenerationContext,
-  crop: CropRecord,
-  way: keyof SowingRanges,
-): SowingRanges | null {
-  const outlook = sowingOutlookFor(
-    crop,
-    context.climate,
-    passDay(context),
-    context.space,
-    context.space.containers,
-  );
-  if (outlook.kind !== 'available') return null;
-  const span = outlook[way];
-  if (span === null) return null;
-  const range = rangeOf(span);
-  return way === 'indoors'
-    ? { indoors: range, outdoors: null }
-    : { indoors: null, outdoors: range };
-}
-
-function spacingSlots(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  spacing: CuratedRange | undefined,
-): Record<string, SlotValue> {
-  const { crop, planting } = item;
-  const container = containerOf(context, planting);
-  if (container?.kind === 'container') {
-    const sharing = context.space.plantings.filter(
-      (one) => one.container_id === container.id && takesRoom(one),
-    ).length;
-    const room = plantsPerContainerFor({ container, crop, sharing });
-    const each = Math.min(Math.ceil(planting.quantity / container.quantity), room);
-    const filled = Math.min(Math.ceil(planting.quantity / each), container.quantity);
-    return {
-      plants_per_container: each,
-      planters_sown: filled,
-      ...(container.quantity > 1 ? { container_label: partOfPlanters(container, filled) } : {}),
-    };
-  }
-  return spacing === undefined ? {} : { spacing: spacing.max };
-}
-
-function partOfPlanters(container: Container, filled: number): string {
-  const base = containerBaseName(container);
-  if (hasAPlainName(container)) {
-    return filled === 1 ? `one of your ${base}s` : `each of ${String(filled)} ${base}s`;
-  }
-  const part = filled === 1 ? `one ${base}` : `each of ${String(filled)} ${base}s`;
-  return `${part} in ${containerInASentence(container)}`;
-}
-
 function hardensOffHere(context: GenerationContext): boolean {
   return hardensOffIn(context.space.exposure);
-}
-
-function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop } = item;
-  if (!wantsDirectSowing(context, item)) return;
-
-  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (weeks === undefined) return;
-
-  const window = directSowWindowFor(context, item, weeks);
-  if (window === null) {
-    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
-      note: sowingShutNote(context, item, cropsThisYearIn(context)),
-    });
-    return;
-  }
-  sowDirectIn(builder, item, window);
-}
-
-function forecastWhereItGrows(context: GenerationContext): ForecastDay | undefined {
-  return standsInTheOutdoorForecast(context.space.exposure) ? todaysForecast(context) : undefined;
-}
-
-function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow): void {
-  const { context } = builder;
-  const { crop } = item;
-  const today = forecastWhereItGrows(context);
-  const facts: SowDirectFacts = {
-    window,
-    today,
-    minimum: crop.sowing.soil_temp_germination_min_c,
-  };
-
-  const held = sowDirectHeld(context, crop, facts);
-  if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, { note: held.note, said: held.said });
-    return;
-  }
-  pushSowDirect(builder, item, facts);
-}
-
-function sowDirectHeld(
-  context: GenerationContext,
-  crop: CropRecord,
-  facts: SowDirectFacts,
-): HoldDecision | null {
-  return (
-    sowDirectHold(
-      context,
-      facts.window,
-      facts.today?.soil_temperature_c ?? null,
-      facts.minimum,
-      sowingRangesFor(context, crop, 'outdoors'),
-    ) ?? sowingHeatHold(context, crop)
-  );
-}
-
-function sowingIsOverReason(
-  context: GenerationContext,
-  crop: CropRecord,
-  weeks: CuratedRange,
-): string {
-  const year = passDay(context).getUTCFullYear();
-  const last = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year);
-  const closed = formatIsoDate(last.closes);
-  if (last.dating === 'curated_band') {
-    return `the last ${sowingWindowName(context)} this crop's record states shut on ${closed}`;
-  }
-  const frost = dateOfFirstAutumnFrost(
-    context.climate,
-    calendarOf(context.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
-  if (last.dating === 'overwinters') {
-    return `the last sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
-  }
-  return `the last sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
-}
-
-interface SowDirectFacts {
-  readonly window: SowWindow;
-  readonly today: ForecastDay | undefined;
-  readonly minimum: number | undefined;
-}
-
-interface SowDirectCopy {
-  readonly templateId: string;
-  readonly slots: Record<string, SlotValue>;
-}
-
-function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const { window, today, minimum } = facts;
-
-  const day = passDay(context);
-  const start = day.getTime() > window.opens.getTime() ? day : window.opens;
-  const requestedDays = Math.max(1, differenceInDays(start, window.closes));
-  const bounds = endingWithItsSupply(
-    context,
-    planting.id,
-    windowWithinBand('sow.direct', start, requestedDays, window.closes),
-  );
-  const copy = sowDirectCopy(context, crop, planting);
-
-  push(builder, {
-    planting_id: planting.id,
-    family: 'sow.direct',
-    rule_id: 'sow.direct.open_window',
-    template_id: copy.templateId,
-    slot_values: copy.slots,
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    window_clamped_to_band: bounds.clamped,
-    justification: {
-      crop_fields: sowDirectFields(crop, window),
-      crop_version: crop.version,
-      weather_rows: today === undefined ? [] : [weatherRowKey(context, today.date)],
-      observations: [],
-      precondition: sowDirectPrecondition(context, window, minimum),
-    },
-  });
-}
-
-type SowingPlace =
-  'outdoor_bed' | 'outdoor_planter' | 'greenhouse_bed' | 'greenhouse_planter' | 'indoors';
-
-const SOW_DIRECT_TEMPLATES: Readonly<
-  Record<
-    Exclude<SowingPlace, 'indoors'>,
-    { readonly minimumStated: string | null; readonly noMinimum: string }
-  >
-> = {
-  outdoor_bed: {
-    minimumStated: 'sow.direct.open_window',
-    noMinimum: 'sow.direct.open_window_unread',
-  },
-  outdoor_planter: {
-    minimumStated: 'sow.direct.in_a_planter',
-    noMinimum: 'sow.direct.in_a_planter_unread',
-  },
-  greenhouse_bed: {
-    minimumStated: null,
-    noMinimum: 'sow.direct.in_the_greenhouse_unread',
-  },
-  greenhouse_planter: {
-    minimumStated: null,
-    noMinimum: 'sow.direct.in_a_greenhouse_planter_unread',
-  },
-};
-
-const SOWING_PLACES_BY_EXPOSURE: Readonly<
-  Record<Exposure, { readonly bed: SowingPlace; readonly planter: SowingPlace }>
-> = {
-  indoor: { bed: 'indoors', planter: 'indoors' },
-  greenhouse: { bed: 'greenhouse_bed', planter: 'greenhouse_planter' },
-  outdoor: { bed: 'outdoor_bed', planter: 'outdoor_planter' },
-};
-
-function sowingPlaceOf(context: GenerationContext, planting: Planting): SowingPlace {
-  const places = SOWING_PLACES_BY_EXPOSURE[context.space.exposure];
-  return growsInAPlanter(context, planting) ? places.planter : places.bed;
-}
-
-function sowDirectSlots(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): Record<string, SlotValue> {
-  return {
-    plant_name: crop.common_name.toLowerCase(),
-    container_label: containerLabel(context, planting.container_id),
-    sow_depth: crop.sowing.sow_depth_mm.max,
-    ...spacingSlots(context, { crop, planting }, crop.sowing.spacing_in_row_cm),
-  };
-}
-
-function sowDirectCopy(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): SowDirectCopy {
-  const published = sowDirectSlots(context, crop, planting);
-  const place = sowingPlaceOf(context, planting);
-  if (place === 'indoors') return { templateId: 'sow.direct.indoors', slots: published };
-  const templates = SOW_DIRECT_TEMPLATES[place];
-  // Open-Meteo serves soil_temperature_0_to_7cm_mean as null whenever it likes, so no card uses it.
-  const minimum = crop.sowing.soil_temp_germination_min_c;
-  return minimum === undefined || templates.minimumStated === null
-    ? { templateId: templates.noMinimum, slots: published }
-    : { templateId: templates.minimumStated, slots: { ...published, soil_temp_min: minimum } };
-}
-
-function sowDirectPrecondition(
-  context: GenerationContext,
-  window: SowWindow,
-  minimum: number | undefined,
-): string {
-  if (!keepsAnOutdoorSeason(context.space)) {
-    return 'with no outdoor season here this crop can be sown on any day of the year, whatever the weather outside';
-  }
-  if (minimum === undefined || !standsInTheOutdoorForecast(context.space.exposure)) {
-    return `the sowing window is open from ${formatIsoDate(window.opens)} to ${formatIsoDate(window.closes)}`;
-  }
-  const depth = stated(context, SOIL_TEMPERATURE_DEPTH_CM, 'cm');
-  return `soil at ${depth} is at or above ${stated(context, minimum, 'C')}`;
-}
-
-interface SuccessionChain {
-  readonly speaker: string | null;
-  readonly lastSownOn: Date | null;
-  readonly awaitingSowing: boolean;
-}
-
-function actualSowingDate(planting: Planting): Date | null {
-  if (planting.status === 'planned' || planting.started_on === undefined) return null;
-  return parseIsoDate(planting.started_on);
-}
-
-function latestSown(batches: readonly Planting[]): { planting: Planting; sownOn: Date } | null {
-  let latest: { planting: Planting; sownOn: Date } | null = null;
-  for (const planting of batches) {
-    const sownOn = actualSowingDate(planting);
-    if (sownOn === null) continue;
-    if (latest === null || sownOn.getTime() > latest.sownOn.getTime())
-      latest = { planting, sownOn };
-  }
-  return latest;
-}
-
-function successionChain(context: GenerationContext, cropSlug: string): SuccessionChain {
-  const batches = context.space.plantings.filter((planting) => planting.crop_slug === cropSlug);
-  const latest = latestSown(batches);
-  return {
-    speaker: (latest?.planting ?? batches[0])?.id ?? null,
-    lastSownOn: latest?.sownOn ?? null,
-    awaitingSowing: batches.some((planting) => planting.status === 'planned'),
-  };
-}
-
-interface SuccessionFacts {
-  readonly sownOn: Date;
-  readonly due: Date;
-  readonly frost: Date;
-  readonly maturesInTime: Date;
-  readonly opens: Date;
-  readonly lastSeasonClosed: Date;
-  readonly closes: Date;
-  readonly intervalDays: number;
-}
-
-function earlierOf(maturesInTime: Date, windowCloses: Date): Date {
-  return maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses);
-}
-
-function successionFacts(
-  context: GenerationContext,
-  crop: CropRecord,
-  sownOn: Date,
-): SuccessionFacts | null {
-  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  const interval = crop.sowing.succession_interval_days;
-  const year = passDay(context).getUTCFullYear();
-  const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
-  if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
-
-  const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
-  const frost = dateOfFirstAutumnFrost(
-    context.climate,
-    calendarOf(context.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
-  return {
-    sownOn,
-    due: addDays(sownOn, interval.max),
-    frost,
-    maturesInTime,
-    opens: firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).opens,
-    lastSeasonClosed: lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year - 1).closes,
-    closes: earlierOf(maturesInTime, windowCloses),
-    intervalDays: interval.max,
-  };
-}
-
-function chainEnd(facts: SuccessionFacts): string {
-  return facts.closes.getTime() === facts.maturesInTime.getTime()
-    ? `${formatIsoDate(facts.closes)}, the last day a sowing could still be picked before the frost on ${formatIsoDate(facts.frost)}`
-    : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
-}
-
-function successionWindowHold(context: GenerationContext, facts: SuccessionFacts): string | null {
-  if (lastDayHasPassed(facts.closes, passDay(context))) {
-    return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
-  }
-  if (passDay(context).getTime() < facts.opens.getTime()) {
-    return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
-  }
-  if (facts.sownOn.getTime() <= facts.lastSeasonClosed.getTime()) {
-    return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
-  }
-  return null;
-}
-
-function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
-  const windowHold = successionWindowHold(context, facts);
-  if (windowHold !== null) return windowHold;
-  if (facts.due.getTime() > facts.closes.getTime()) {
-    return `the next sowing would fall on ${formatIsoDate(facts.due)}, after ${chainEnd(facts)}`;
-  }
-  if (passDay(context).getTime() < facts.due.getTime()) {
-    return `the next sowing falls due on ${formatIsoDate(facts.due)}, ${String(facts.intervalDays)} days after the last one went in`;
-  }
-  return null;
-}
-
-function ruleSowSuccession(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  if (context.space.exposure !== 'outdoor') return;
-  if (crop.sowing.succession_habit !== 'interval') return;
-
-  const chain = successionChain(context, crop.slug);
-  if (chain.speaker !== planting.id) return;
-
-  if (chain.awaitingSowing) {
-    hold(
-      builder,
-      'sow.succession',
-      item,
-      'a sowing of this crop is already on the list, and the next one is counted from the day it goes in',
-    );
-    return;
-  }
-  if (chain.lastSownOn === null) {
-    hold(
-      builder,
-      'sow.succession',
-      item,
-      'no sowing of this crop has been confirmed yet, so there is no date to count the next one from',
-    );
-    return;
-  }
-  offerSuccession(builder, item, chain.lastSownOn);
-}
-
-function successionRoomHold(context: GenerationContext, item: ResolvedPlanting): string | null {
-  const { crop, planting } = item;
-  const container = containerOf(context, planting);
-  if (container === undefined) return null;
-  const sharing = context.space.plantings.filter(
-    (one) => one.container_id === container.id && takesRoom(one),
-  );
-  const room = capacityFor({ container, crop, sharing: sharing.length + 1 }).count;
-  const batches = sharing.filter((one) => one.crop_slug === planting.crop_slug);
-  const biggest = Math.max(planting.quantity, ...batches.map((one) => one.quantity));
-  if (biggest <= room) return null;
-  return `another batch would leave room for ${String(room)} plants each in ${containerLabel(context, container.id)}, and a batch has ${String(biggest)}`;
-}
-
-function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date): void {
-  const { context } = builder;
-  const facts = successionFacts(context, item.crop, sownOn);
-  if (facts === null) return;
-
-  const reason = successionHold(context, facts);
-  if (reason !== null) {
-    hold(builder, 'sow.succession', item, reason);
-    return;
-  }
-  const tooHot = sowingHeatHold(context, item.crop);
-  if (tooHot !== null) {
-    hold(builder, 'sow.succession', item, tooHot.reason, { said: tooHot.said });
-    return;
-  }
-  const crowded = successionRoomHold(context, item);
-  if (crowded !== null) {
-    hold(builder, 'sow.succession', item, crowded);
-    return;
-  }
-  pushSowSuccession(builder, item, facts);
-}
-
-function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: SuccessionFacts): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-
-  const bounds = windowWithinBand(
-    'sow.succession',
-    passDay(context),
-    facts.intervalDays,
-    facts.closes,
-  );
-
-  push(builder, {
-    planting_id: planting.id,
-    family: 'sow.succession',
-    rule_id: 'sow.succession.next_batch',
-    template_id: 'sow.succession.next_batch',
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
-      sow_depth: crop.sowing.sow_depth_mm.max,
-      days_since_last_sowing: differenceInDays(facts.sownOn, passDay(context)),
-    },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    window_clamped_to_band: bounds.clamped,
-    justification: {
-      crop_fields: [
-        'sowing.succession_habit',
-        'sowing.succession_interval_days',
-        'sowing.sow_outdoor_weeks_relative_to_last_frost',
-        'sowing.days_to_maturity',
-        'sowing.sow_depth_mm',
-      ],
-      crop_version: crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: `the last sowing of this crop went in on ${formatIsoDate(facts.sownOn)} and a sowing today still reaches picking before ${formatIsoDate(facts.frost)}`,
-    },
-  });
-}
-
-function sowIndoorHold(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  window: IndoorSowWindow,
-): HoldDecision | null {
-  if (lastDayHasPassed(window.closes, passDay(context))) {
-    const before =
-      window.plantOut === null
-        ? ''
-        : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
-    return {
-      reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-      note: sowingShutNote(context, item, cropsThisYearIn(context)),
-      said: null,
-    };
-  }
-  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
-    return {
-      reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
-      note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
-      said: null,
-    };
-  }
-  return null;
-}
-
-function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  if (sowingRouteFor(context, item) !== 'under_cover') return;
-
-  const window = indoorSowWindowFor(context, item);
-  if (window === null) return;
-
-  const held = sowIndoorHold(context, item, window);
-  if (held !== null) {
-    hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
-    return;
-  }
-  pushSowIndoor(builder, item, window);
-}
-
-function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorSowWindow): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const { opens, closes } = window;
-  const day = passDay(context);
-  const start = day.getTime() > opens.getTime() ? day : opens;
-  const bounds = endingWithItsSupply(
-    context,
-    planting.id,
-    windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
-  );
-  const copy = sowIndoorCopy(context, window, start);
-
-  push(builder, {
-    planting_id: planting.id,
-    family: 'sow.indoor',
-    rule_id: 'sow.indoor.open_window',
-    template_id: copy.templateId,
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      sow_depth: crop.sowing.sow_depth_mm.max,
-      ...copy.slots,
-    },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    window_clamped_to_band: bounds.clamped,
-    justification: {
-      crop_fields: sowIndoorFields(window),
-      crop_version: crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: copy.precondition,
-    },
-  });
-}
-
-interface SowIndoorCopy {
-  readonly templateId: string;
-  readonly slots: Record<string, SlotValue>;
-  readonly precondition: string;
-}
-
-function sowIndoorCopy(
-  context: GenerationContext,
-  window: IndoorSowWindow,
-  start: Date,
-): SowIndoorCopy {
-  const { plantOut, leadWeeks } = window;
-  if (plantOut === null) {
-    return {
-      templateId: 'sow.indoor.indoors',
-      slots: { weeks_to_planting_out: Math.round(leadWeeks) },
-      precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
-    };
-  }
-  return {
-    templateId:
-      context.space.exposure === 'greenhouse'
-        ? 'sow.indoor.open_window_greenhouse'
-        : 'sow.indoor.open_window',
-    slots: {
-      weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
-    },
-    precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
-  };
 }
 
 export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {

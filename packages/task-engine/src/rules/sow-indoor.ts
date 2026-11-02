@@ -1,0 +1,127 @@
+import {
+  DAYS_PER_WEEK,
+  SOWING_LOOKAHEAD_DAYS,
+  type SlotValue,
+  differenceInDays,
+  formatIsoDate,
+  lastDayHasPassed,
+} from '@trellis/domain';
+import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
+import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
+import { type IndoorSowWindow } from '../dates.js';
+import { sowingShutNote } from '../fallback-plants.js';
+import { sowIndoorFields } from '../sowing-confidence.js';
+import { cropsThisYearIn } from '../too-late-plants.js';
+import { windowWithinBand } from '../window-band.js';
+import { endingWithItsSupply } from './acquire.js';
+import { type Builder, type HoldDecision, hold, push } from './builder.js';
+import { sowingOpensNote, sowingRangesFor } from './sowing-opens.js';
+
+function sowIndoorHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  window: IndoorSowWindow,
+): HoldDecision | null {
+  if (lastDayHasPassed(window.closes, passDay(context))) {
+    const before =
+      window.plantOut === null
+        ? ''
+        : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
+    return {
+      reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
+      note: sowingShutNote(context, item, cropsThisYearIn(context)),
+      said: null,
+    };
+  }
+  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
+    return {
+      reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
+      note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
+      said: null,
+    };
+  }
+  return null;
+}
+
+export function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  if (sowingRouteFor(context, item) !== 'under_cover') return;
+
+  const window = indoorSowWindowFor(context, item);
+  if (window === null) return;
+
+  const held = sowIndoorHold(context, item, window);
+  if (held !== null) {
+    hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
+    return;
+  }
+  pushSowIndoor(builder, item, window);
+}
+
+function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorSowWindow): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const { opens, closes } = window;
+  const day = passDay(context);
+  const start = day.getTime() > opens.getTime() ? day : opens;
+  const bounds = endingWithItsSupply(
+    context,
+    planting.id,
+    windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
+  );
+  const copy = sowIndoorCopy(context, window, start);
+
+  push(builder, {
+    planting_id: planting.id,
+    family: 'sow.indoor',
+    rule_id: 'sow.indoor.open_window',
+    template_id: copy.templateId,
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      sow_depth: crop.sowing.sow_depth_mm.max,
+      ...copy.slots,
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
+    justification: {
+      crop_fields: sowIndoorFields(window),
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: copy.precondition,
+    },
+  });
+}
+
+interface SowIndoorCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
+  readonly precondition: string;
+}
+
+function sowIndoorCopy(
+  context: GenerationContext,
+  window: IndoorSowWindow,
+  start: Date,
+): SowIndoorCopy {
+  const { plantOut, leadWeeks } = window;
+  if (plantOut === null) {
+    return {
+      templateId: 'sow.indoor.indoors',
+      slots: { weeks_to_planting_out: Math.round(leadWeeks) },
+      precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
+    };
+  }
+  return {
+    templateId:
+      context.space.exposure === 'greenhouse'
+        ? 'sow.indoor.open_window_greenhouse'
+        : 'sow.indoor.open_window',
+    slots: {
+      weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
+    },
+    precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
+  };
+}
