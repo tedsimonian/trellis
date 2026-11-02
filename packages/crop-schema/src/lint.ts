@@ -48,6 +48,7 @@ import {
   type CropRecord,
   type CropStage,
   type CuratedRange,
+  type GreenhouseTarget,
 } from './schema.js';
 import { findUnrenderablePlaceholder, unrenderablePlaceholderMessage } from './unit-tokens.js';
 
@@ -155,6 +156,14 @@ function frostToleranceIndex(value: string): number {
   return FROST_TOLERANCE_VALUES.indexOf(value as (typeof FROST_TOLERANCE_VALUES)[number]);
 }
 
+type BoundedValue = number | CuratedRange | undefined;
+
+interface FieldBound<Source> {
+  readonly path: string;
+  readonly read: (source: Source) => BoundedValue;
+  readonly bound: Bound;
+}
+
 function checkBound(
   issues: LintIssue[],
   crop: string,
@@ -173,241 +182,217 @@ function checkBound(
   }
 }
 
-function checkRangeBound(
+function checkBoundedValue(
   issues: LintIssue[],
   crop: string,
   path: string,
-  range: CuratedRange | undefined,
+  value: BoundedValue,
   bound: Bound,
 ): void {
-  if (range === undefined) return;
-  checkBound(issues, crop, `${path}.min`, range.min, bound);
-  checkBound(issues, crop, `${path}.max`, range.max, bound);
+  if (typeof value === 'object') {
+    checkBound(issues, crop, `${path}.min`, value.min, bound);
+    checkBound(issues, crop, `${path}.max`, value.max, bound);
+    return;
+  }
+  checkBound(issues, crop, path, value, bound);
 }
+
+function checkFieldBounds<Source>(
+  issues: LintIssue[],
+  crop: string,
+  prefix: string,
+  source: Source,
+  fieldBounds: readonly FieldBound<Source>[],
+): void {
+  for (const { path, read, bound } of fieldBounds) {
+    checkBoundedValue(issues, crop, `${prefix}${path}`, read(source), bound);
+  }
+}
+
+const RECORD_FIELD_BOUNDS: readonly FieldBound<CropRecord>[] = [
+  {
+    path: 'suitability.sun_hours_min',
+    read: (record) => record.suitability.sun_hours_min,
+    bound: DAILY_LIGHT_HOURS_BOUND,
+  },
+  {
+    path: 'suitability.container_depth_min_cm',
+    read: (record) => record.suitability.container_depth_min_cm,
+    bound: CONTAINER_DEPTH_CM_BOUND,
+  },
+  {
+    path: 'suitability.container_volume_min_l',
+    read: (record) => record.suitability.container_volume_min_l,
+    bound: CONTAINER_VOLUME_L_BOUND,
+  },
+  { path: 'medium.ph', read: (record) => record.medium.ph, bound: MEDIUM_PH_BOUND },
+  {
+    path: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    read: (record) => record.sowing.sow_outdoor_weeks_relative_to_last_frost,
+    bound: FROST_RELATIVE_WEEKS_BOUND,
+  },
+  {
+    path: 'sowing.sow_indoor_weeks_before_transplant',
+    read: (record) => record.sowing.sow_indoor_weeks_before_transplant,
+    bound: FROST_RELATIVE_WEEKS_BOUND,
+  },
+  {
+    path: 'sowing.transplant_weeks_relative_to_last_frost',
+    read: (record) => record.sowing.transplant_weeks_relative_to_last_frost,
+    bound: FROST_RELATIVE_WEEKS_BOUND,
+  },
+  {
+    path: 'sowing.soil_temp_germination_min_c',
+    read: (record) => record.sowing.soil_temp_germination_min_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'sowing.soil_temp_germination_optimal_c',
+    read: (record) => record.sowing.soil_temp_germination_optimal_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'sowing.soil_temp_germination_max_c',
+    read: (record) => record.sowing.soil_temp_germination_max_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'sowing.succession_interval_days',
+    read: (record) => record.sowing.succession_interval_days,
+    bound: SUCCESSION_INTERVAL_DAYS_BOUND,
+  },
+  {
+    path: 'sowing.sow_depth_mm',
+    read: (record) => record.sowing.sow_depth_mm,
+    bound: SOW_DEPTH_MM_BOUND,
+  },
+  {
+    path: 'sowing.germination_days',
+    read: (record) => record.sowing.germination_days,
+    bound: GERMINATION_DAYS_BOUND,
+  },
+  {
+    path: 'sowing.hardening_off_days',
+    read: (record) => record.sowing.hardening_off_days,
+    bound: HARDENING_OFF_DAYS_BOUND,
+  },
+  {
+    path: 'sowing.days_to_maturity',
+    read: (record) => record.sowing.days_to_maturity,
+    bound: DAYS_TO_MATURITY_BOUND,
+  },
+  {
+    path: 'sowing.sow_spacing_cm',
+    read: (record) => record.sowing.sow_spacing_cm,
+    bound: SPACING_CM_BOUND,
+  },
+  {
+    path: 'sowing.spacing_in_row_cm',
+    read: (record) => record.sowing.spacing_in_row_cm,
+    bound: SPACING_CM_BOUND,
+  },
+  {
+    path: 'sowing.row_spacing_cm',
+    read: (record) => record.sowing.row_spacing_cm,
+    bound: SPACING_CM_BOUND,
+  },
+  {
+    path: 'sowing.block_spacing_cm',
+    read: (record) => record.sowing.block_spacing_cm,
+    bound: SPACING_CM_BOUND,
+  },
+  {
+    path: 'water.water_mm_per_week',
+    read: (record) => record.water.water_mm_per_week,
+    bound: WATER_MM_PER_WEEK_BOUND,
+  },
+  {
+    path: 'water.water_l_per_plant_per_watering',
+    read: (record) => record.water.water_l_per_plant_per_watering,
+    bound: WATER_L_PER_PLANT_BOUND,
+  },
+  {
+    path: 'harvest.harvest_window_days',
+    read: (record) => record.harvest.harvest_window_days,
+    bound: HARVEST_WINDOW_DAYS_BOUND,
+  },
+  {
+    path: 'heat.day_max_temp_c',
+    read: (record) => record.heat?.day_max_temp_c,
+    bound: HEAT_ONSET_C_BOUND,
+  },
+  {
+    path: 'heat.night_min_temp_c',
+    read: (record) => record.heat?.night_min_temp_c,
+    bound: HEAT_ONSET_C_BOUND,
+  },
+];
+
+const STAGE_FIELD_BOUNDS: readonly FieldBound<CropStage>[] = [
+  {
+    path: 'typical_duration_days',
+    read: (stage) => stage.typical_duration_days,
+    bound: STAGE_DURATION_DAYS_BOUND,
+  },
+  {
+    path: 'water_mm_per_week',
+    read: (stage) => stage.water_mm_per_week,
+    bound: WATER_MM_PER_WEEK_BOUND,
+  },
+  {
+    path: 'task_cadence_days',
+    read: (stage) => stage.task_cadence_days,
+    bound: TASK_CADENCE_DAYS_BOUND,
+  },
+];
+
+const GREENHOUSE_TARGET_FIELD_BOUNDS: readonly FieldBound<GreenhouseTarget>[] = [
+  {
+    path: 'air_temp_day_c',
+    read: (target) => target.air_temp_day_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'air_temp_night_c',
+    read: (target) => target.air_temp_night_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'damage_temp_min_c',
+    read: (target) => target.damage_temp_min_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'ventilation_trigger_temp_c',
+    read: (target) => target.ventilation_trigger_temp_c,
+    bound: TEMPERATURE_C_BOUND,
+  },
+  {
+    path: 'daily_light_hours_min',
+    read: (target) => target.daily_light_hours_min,
+    bound: DAILY_LIGHT_HOURS_BOUND,
+  },
+];
 
 function lintBounds(record: CropRecord): LintIssue[] {
   const issues: LintIssue[] = [];
   const crop = record.slug;
 
-  checkBound(
-    issues,
-    crop,
-    'suitability.sun_hours_min',
-    record.suitability.sun_hours_min,
-    DAILY_LIGHT_HOURS_BOUND,
-  );
-  checkBound(
-    issues,
-    crop,
-    'suitability.container_depth_min_cm',
-    record.suitability.container_depth_min_cm,
-    CONTAINER_DEPTH_CM_BOUND,
-  );
-  checkBound(
-    issues,
-    crop,
-    'suitability.container_volume_min_l',
-    record.suitability.container_volume_min_l,
-    CONTAINER_VOLUME_L_BOUND,
-  );
-
-  checkRangeBound(issues, crop, 'medium.ph', record.medium.ph, MEDIUM_PH_BOUND);
-
-  const { sowing } = record;
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.sow_outdoor_weeks_relative_to_last_frost',
-    sowing.sow_outdoor_weeks_relative_to_last_frost,
-    FROST_RELATIVE_WEEKS_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.sow_indoor_weeks_before_transplant',
-    sowing.sow_indoor_weeks_before_transplant,
-    FROST_RELATIVE_WEEKS_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.transplant_weeks_relative_to_last_frost',
-    sowing.transplant_weeks_relative_to_last_frost,
-    FROST_RELATIVE_WEEKS_BOUND,
-  );
-  checkBound(
-    issues,
-    crop,
-    'sowing.soil_temp_germination_min_c',
-    sowing.soil_temp_germination_min_c,
-    TEMPERATURE_C_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.soil_temp_germination_optimal_c',
-    sowing.soil_temp_germination_optimal_c,
-    TEMPERATURE_C_BOUND,
-  );
-  checkBound(
-    issues,
-    crop,
-    'sowing.soil_temp_germination_max_c',
-    sowing.soil_temp_germination_max_c,
-    TEMPERATURE_C_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.succession_interval_days',
-    sowing.succession_interval_days,
-    SUCCESSION_INTERVAL_DAYS_BOUND,
-  );
-  checkRangeBound(issues, crop, 'sowing.sow_depth_mm', sowing.sow_depth_mm, SOW_DEPTH_MM_BOUND);
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.germination_days',
-    sowing.germination_days,
-    GERMINATION_DAYS_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.hardening_off_days',
-    sowing.hardening_off_days,
-    HARDENING_OFF_DAYS_BOUND,
-  );
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.days_to_maturity',
-    sowing.days_to_maturity,
-    DAYS_TO_MATURITY_BOUND,
-  );
-  checkRangeBound(issues, crop, 'sowing.sow_spacing_cm', sowing.sow_spacing_cm, SPACING_CM_BOUND);
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.spacing_in_row_cm',
-    sowing.spacing_in_row_cm,
-    SPACING_CM_BOUND,
-  );
-  checkRangeBound(issues, crop, 'sowing.row_spacing_cm', sowing.row_spacing_cm, SPACING_CM_BOUND);
-  checkRangeBound(
-    issues,
-    crop,
-    'sowing.block_spacing_cm',
-    sowing.block_spacing_cm,
-    SPACING_CM_BOUND,
-  );
-
-  checkRangeBound(
-    issues,
-    crop,
-    'water.water_mm_per_week',
-    record.water.water_mm_per_week,
-    WATER_MM_PER_WEEK_BOUND,
-  );
-  checkBound(
-    issues,
-    crop,
-    'water.water_l_per_plant_per_watering',
-    record.water.water_l_per_plant_per_watering,
-    WATER_L_PER_PLANT_BOUND,
-  );
-
-  checkRangeBound(
-    issues,
-    crop,
-    'harvest.harvest_window_days',
-    record.harvest.harvest_window_days,
-    HARVEST_WINDOW_DAYS_BOUND,
-  );
-
-  if (record.heat !== null) {
-    checkRangeBound(
-      issues,
-      crop,
-      'heat.day_max_temp_c',
-      record.heat.day_max_temp_c,
-      HEAT_ONSET_C_BOUND,
-    );
-    checkRangeBound(
-      issues,
-      crop,
-      'heat.night_min_temp_c',
-      record.heat.night_min_temp_c,
-      HEAT_ONSET_C_BOUND,
-    );
-  }
-
+  checkFieldBounds(issues, crop, '', record, RECORD_FIELD_BOUNDS);
   record.stages.forEach((stage, index) => {
-    const path = `stages[${String(index)}]`;
-    checkRangeBound(
-      issues,
-      crop,
-      `${path}.typical_duration_days`,
-      stage.typical_duration_days,
-      STAGE_DURATION_DAYS_BOUND,
-    );
-    checkBound(
-      issues,
-      crop,
-      `${path}.water_mm_per_week`,
-      stage.water_mm_per_week,
-      WATER_MM_PER_WEEK_BOUND,
-    );
-    checkBound(
-      issues,
-      crop,
-      `${path}.task_cadence_days`,
-      stage.task_cadence_days,
-      TASK_CADENCE_DAYS_BOUND,
-    );
+    checkFieldBounds(issues, crop, `stages[${String(index)}].`, stage, STAGE_FIELD_BOUNDS);
   });
-
   record.greenhouse.targets.forEach((target, index) => {
-    const path = `greenhouse.targets[${String(index)}]`;
-    checkRangeBound(
-      issues,
-      crop,
-      `${path}.air_temp_day_c`,
-      target.air_temp_day_c,
-      TEMPERATURE_C_BOUND,
-    );
-    checkRangeBound(
-      issues,
-      crop,
-      `${path}.air_temp_night_c`,
-      target.air_temp_night_c,
-      TEMPERATURE_C_BOUND,
-    );
-    checkBound(
-      issues,
-      crop,
-      `${path}.damage_temp_min_c`,
-      target.damage_temp_min_c,
-      TEMPERATURE_C_BOUND,
-    );
-    checkBound(
-      issues,
-      crop,
-      `${path}.ventilation_trigger_temp_c`,
-      target.ventilation_trigger_temp_c,
-      TEMPERATURE_C_BOUND,
-    );
-    checkBound(
-      issues,
-      crop,
-      `${path}.daily_light_hours_min`,
-      target.daily_light_hours_min,
-      DAILY_LIGHT_HOURS_BOUND,
-    );
+    const prefix = `greenhouse.targets[${String(index)}].`;
+    checkFieldBounds(issues, crop, prefix, target, GREENHOUSE_TARGET_FIELD_BOUNDS);
   });
-
-  const depthBound = SOW_DEPTH_MM_BY_CATEGORY[record.crop_category];
-  checkRangeBound(issues, crop, 'sowing.sow_depth_mm', sowing.sow_depth_mm, depthBound);
+  checkBoundedValue(
+    issues,
+    crop,
+    'sowing.sow_depth_mm',
+    record.sowing.sow_depth_mm,
+    SOW_DEPTH_MM_BY_CATEGORY[record.crop_category],
+  );
 
   return issues;
 }
