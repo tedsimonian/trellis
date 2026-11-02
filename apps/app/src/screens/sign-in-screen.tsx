@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { SignInOutcome } from '../account/google-auth';
-import { RETURNING_PROVIDER_LINE, RETURNING_TITLE } from '../sign-in/copy';
+import { RETURNING_PROVIDER_LINE, RETURNING_TITLE, START_A_NEW_GARDEN } from '../sign-in/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
+import { QuietButton } from '../ui/controls';
 import { BACK } from '../ui/copy';
 import { AppMark } from '../ui/app-mark';
 import { ContentBlock } from '../ui/block';
@@ -45,16 +46,22 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+export type SignInExit =
+  | { readonly kind: 'back'; readonly onBack: () => void }
+  | { readonly kind: 'start-new'; readonly onStart: () => void };
+
 export interface SignInScreenProps {
   readonly returning: boolean;
   readonly onSignIn: () => Promise<SignInOutcome>;
-  readonly onBack: () => void;
+  readonly exit: SignInExit;
+  readonly notice?: string | null;
 }
 
 export function SignInScreen({
   returning,
   onSignIn,
-  onBack,
+  exit,
+  notice = null,
 }: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [problem, setProblem] = useState<string | null>(null);
@@ -68,7 +75,9 @@ export function SignInScreen({
   // Android gesture navigation and three-button navigation reserve different amounts on one device, so a fixed number is wrong on half of them.
   const footPadding = useFootPadding(tokens.space.md);
 
+  const onBack = exit.kind === 'back' ? exit.onBack : null;
   useEffect(() => {
+    if (onBack === null) return undefined;
     const watch = BackHandler.addEventListener('hardwareBackPress', () => {
       onBack();
       return true;
@@ -82,9 +91,7 @@ export function SignInScreen({
     <StandingScreen surface="signing-in">
       <View style={styles.page}>
         <ContentBlock style={styles.block}>
-          <View>
-            <BackControl label={BACK} onPress={onBack} />
-          </View>
+          <View>{onBack === null ? null : <BackControl label={BACK} onPress={onBack} />}</View>
           <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
             <AppMark />
             <Text accessibilityRole="header" style={styles.title}>
@@ -92,6 +99,7 @@ export function SignInScreen({
             </Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
+            {notice === null ? null : <Band hue="rest" mark="question" sentence={notice} />}
             {returning ? (
               <Band hue="rest" mark="question" sentence={RETURNING_PROVIDER_LINE} />
             ) : null}
@@ -102,6 +110,9 @@ export function SignInScreen({
               onSignIn={signIn}
               problem={problem}
             />
+            {exit.kind === 'start-new' ? (
+              <QuietButton label={START_A_NEW_GARDEN} onPress={exit.onStart} />
+            ) : null}
           </View>
         </ContentBlock>
       </View>

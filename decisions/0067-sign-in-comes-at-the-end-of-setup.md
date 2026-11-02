@@ -18,6 +18,9 @@ task list comes after it. `apps/app/src/screens/onboarding-screen.tsx` draws bot
   failure shown.
 - The first step carries "Already have an account? Sign in" for a gardener who has a garden
   already. It opens a Welcome back screen with Continue with Google.
+- A phone that has signed out opens Welcome back instead, with Continue with Google first and "Start a
+  new garden" as the way into setup. A fresh install still opens setup. The phone remembers the
+  sign-out until the next sign-in.
 
 ## Saving the garden
 

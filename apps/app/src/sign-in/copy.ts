@@ -10,6 +10,8 @@ export const COULD_NOT_SIGN_YOU_IN = "Couldn't sign in";
 
 export const ALREADY_HAVE_AN_ACCOUNT = 'Already have an account? Sign in';
 
+export const START_A_NEW_GARDEN = 'Start a new garden';
+
 export const SAVE_YOUR_GARDEN = 'Save your garden';
 
 export const SAVE_YOUR_GARDEN_BODY =

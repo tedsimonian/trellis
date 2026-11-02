@@ -2,7 +2,7 @@ import { env } from '../device/env';
 import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
 import { readOwnSpaces } from '../garden/post-planting';
 import { WRITE_TIMEOUT_MS } from '../garden/write-timeout';
-import { signOutWithinTheBudget } from '../account/google-auth';
+import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
@@ -64,5 +64,5 @@ export const removalSteps: RemovalSteps = {
     return { error };
   },
   leaveNote: recordLandingNote,
-  endSession: signOutWithinTheBudget,
+  endSession: endSessionAfterRemoval,
 };
