@@ -1115,7 +1115,12 @@ function hardeningPlantingOut(context: GenerationContext, { facts, step }: Harde
 }
 
 function hardeningSuffix(context: GenerationContext, round: readonly HardeningDay[]): string {
-  return round.some(({ item }) => growsInAPlanter(context, item.planting)) ? '' : '_bed';
+  const anyInAPlanter = round.some(({ item }) =>
+    plantingsHardeningOff(context.space, item.crop).some((planting) =>
+      growsInAPlanter(context, planting),
+    ),
+  );
+  return anyInAPlanter ? '' : '_bed';
 }
 
 function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
