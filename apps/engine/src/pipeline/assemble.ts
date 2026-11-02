@@ -1,4 +1,4 @@
-import { loadEnv } from '@trellis/config';
+import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext } from '@trellis/task-engine';
 import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
@@ -47,19 +47,18 @@ function minutesAWeekFrom(state: SpaceState): number {
   return minutesAWeekOf(investment);
 }
 
-async function forecastFor(state: SpaceState, at: Date): Promise<Forecast> {
-  const env = loadEnv();
+async function forecastFor(state: SpaceState, settings: TrellisEnv, at: Date): Promise<Forecast> {
   const { latitude, longitude, timezone } = state.space.location;
   return fetchForecast(
     {
-      host: env.TRELLIS_FORECAST_HOST,
+      host: settings.TRELLIS_FORECAST_HOST,
       latitude,
       longitude,
       timezone,
       cellKey: climateCellKey(latitude, longitude),
-      timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
-      provider: frostProviderFor(env.TRELLIS_FROST_PROVIDER),
-      apiKey: env.TRELLIS_OPEN_METEO_API_KEY,
+      timeoutMs: settings.TRELLIS_REQUEST_TIMEOUT_MS,
+      provider: frostProviderFor(settings.TRELLIS_FROST_PROVIDER),
+      apiKey: settings.TRELLIS_OPEN_METEO_API_KEY,
     },
     at,
   );
@@ -67,6 +66,7 @@ async function forecastFor(state: SpaceState, at: Date): Promise<Forecast> {
 
 export async function assemblePass(
   client: EngineClient,
+  settings: TrellisEnv,
   spaceId: string,
   at: Date,
 ): Promise<AssembledPass | null> {
@@ -75,7 +75,7 @@ export async function assemblePass(
 
   const { latitude, longitude, timezone } = state.space.location;
   const guarded = await readClimateCell(client, latitude, longitude);
-  const forecast = await forecastFor(state, at);
+  const forecast = await forecastFor(state, settings, at);
   const day = zonedDayBounds(timezone, at);
   const ownedSpaceIds = await readOwnedSpaceIds(client, state.profile.id);
 

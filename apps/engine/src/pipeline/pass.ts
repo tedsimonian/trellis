@@ -1,3 +1,4 @@
+import type { TrellisEnv } from '@trellis/config';
 import {
   dateOrderOf,
   type DateOrder,
@@ -200,10 +201,11 @@ function approvedByValidator(candidate: TaskCandidate): JudgedCandidate {
 export async function runSpacePass(
   client: EngineClient,
   push: PushSender,
+  settings: TrellisEnv,
   spaceId: string,
   at: Date,
 ): Promise<PassResult | null> {
-  const assembled = await assemblePass(client, spaceId, at);
+  const assembled = await assemblePass(client, settings, spaceId, at);
   if (assembled === null) return NO_SUCH_SPACE;
   const { context, state } = assembled;
   const dateOrder = dateOrderOf(state.profile.locale);

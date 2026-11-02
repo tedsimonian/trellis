@@ -1,14 +1,11 @@
-import { loadEngineEnv } from '../env.js';
-import { createPushSender } from '../notify/push.js';
-
 import { readClock } from '../clock.js';
+import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
 import { HOURLY_IN_UTC } from '../schedules.js';
 import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
 import { runExpirySweep } from '../pipeline/expiry-sweep.js';
 import { runSpacePass } from '../pipeline/pass.js';
 import type { CropFault } from '../read/space.js';
-import { createEngineClient } from '../supabase.js';
 
 interface SkippedInSpace {
   readonly spaceId: string;
@@ -105,14 +102,13 @@ export const dailyPass = inngest.createFunction(
   { cron: HOURLY_IN_UTC },
   async ({ step }) => {
     const at = await readClock(step);
-    const client = createEngineClient();
+    const { client, push, settings } = engineDependencies();
 
     const due = await step.run('spaces-due-now', async () =>
       spacesDueAt(await readLiveSpaces(client), at, DAILY_PASS_LOCAL_HOUR).map((space) => space.id),
     );
     if (due.length === 0) return { at: at.toISOString(), spaces: 0 };
 
-    const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
     const passes: ReturnType<typeof passSummary>[] = [];
     const failed: SpaceFailure[] = [];
     for (const spaceId of due) {
@@ -123,7 +119,7 @@ export const dailyPass = inngest.createFunction(
         });
         passes.push(
           await step.run(`pass-${spaceId}`, async () => {
-            return passSummary(spaceId, await runSpacePass(client, push, spaceId, at));
+            return passSummary(spaceId, await runSpacePass(client, push, settings, spaceId, at));
           }),
         );
       });
