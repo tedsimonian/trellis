@@ -242,7 +242,9 @@ function Summary({
   }
   return (
     <Pressable
-      accessibilityLabel={`${name}. ${verdict}`}
+      accessibilityLabel={[name, verdict, here]
+        .filter((part) => part !== null && part !== '')
+        .join('. ')}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onOpen}
