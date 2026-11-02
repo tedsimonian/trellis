@@ -55,8 +55,7 @@ import type {
   SetStillTendingCall,
   SetSupplyMarkCall,
 } from './publish-edit';
-
-const WRITE_TIMEOUT_MS = 10_000;
+import { WRITE_TIMEOUT_MS } from './write-timeout';
 
 // The signed-in role holds no UPDATE on `garden_spaces`, `containers` or `plantings`:
 // every call below is a SECURITY DEFINER function that takes the profile from the session.

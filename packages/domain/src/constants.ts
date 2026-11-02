@@ -1,4 +1,5 @@
 import { clockHour, unitInterval, type ClockHour, type UnitInterval } from './brands.js';
+import { HOURS_PER_DAY } from './clock.js';
 import type {
   FrostBand,
   FrostProbabilityResolution,
@@ -123,8 +124,6 @@ export const HARDENING_OVERNIGHT_DAYS = 2;
 
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
-
-export const HOURS_PER_DAY = 24;
 
 export const SOWING_LOOKAHEAD_DAYS = 14;
 

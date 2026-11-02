@@ -3,11 +3,10 @@ import type { NewGarden, NewSpace } from '@trellis/db/garden';
 import { supabase } from '../backend/supabase';
 
 import type { AddSpaceCall, CreateGardenCall } from './publish';
+import { WRITE_TIMEOUT_MS } from './write-timeout';
 
 // `create_garden` and `add_space` are `SECURITY DEFINER` functions taking the profile from the
 // session, because the signed-in Postgres role holds no INSERT on the tables a garden occupies.
-
-const WRITE_TIMEOUT_MS = 10_000;
 
 export const postGarden: CreateGardenCall = async (garden: NewGarden) => {
   const response = await supabase

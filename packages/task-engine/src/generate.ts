@@ -63,6 +63,9 @@ import {
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
   takesRoom,
+  MILLISECONDS_PER_HOUR,
+  HOURS_PER_DAY,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 import {
   fieldConfidence,
@@ -80,13 +83,7 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { capacityFor, plantsPerContainerFor } from './capacity.js';
-import {
-  HOURS_PER_DAY,
-  MILLISECONDS_PER_HOUR,
-  windowFor,
-  windowWithinBand,
-  type BandedWindow,
-} from './window-band.js';
+import { windowFor, windowWithinBand, type BandedWindow } from './window-band.js';
 import { plantsStillInTime, sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
@@ -179,8 +176,6 @@ import {
   heatReliefSteps,
   lastDayTemplateOf,
 } from './templates.js';
-
-const DAYS_PER_WEEK = 7;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 

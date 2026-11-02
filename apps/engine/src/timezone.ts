@@ -1,4 +1,10 @@
-import { clockHour, type CalendarDay, type ClockHour } from '@trellis/domain';
+import {
+  clockHour,
+  type CalendarDay,
+  type ClockHour,
+  MILLISECONDS_PER_MINUTE,
+  MILLISECONDS_PER_DAY,
+} from '@trellis/domain';
 
 // `en-CA` is the locale whose short date format is exactly `YYYY-MM-DD`.
 const ISO_DATE_LOCALE = 'en-CA';
@@ -20,10 +26,6 @@ export function localHourIn(timeZone: string, at: Date): ClockHour {
   }).format(at);
   return clockHour(Number.parseInt(hour, 10));
 }
-
-const MILLISECONDS_PER_MINUTE = 60_000;
-
-const MILLISECONDS_PER_DAY = 24 * 60 * MILLISECONDS_PER_MINUTE;
 
 // A zone's offset can change between the instant a pass runs and the start of that local day, so
 // the first answer is refined once against the offset at the instant it found.

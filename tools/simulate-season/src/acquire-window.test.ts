@@ -10,6 +10,7 @@ import {
   lastUsableDate,
   WINDOW_BOUNDS_BY_FAMILY,
   type Task,
+  MILLISECONDS_PER_HOUR,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -29,8 +30,6 @@ function hitsTheLongestWindow(task: Task): boolean {
   const hours = (task.window_end.getTime() - task.window_start.getTime()) / MILLISECONDS_PER_HOUR;
   return hours >= WINDOW_BOUNDS_BY_FAMILY.acquire.maxHours;
 }
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 await test('the last day to get a supply is the day the card says it is needed by', async () => {
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);

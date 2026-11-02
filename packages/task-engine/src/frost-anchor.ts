@@ -21,9 +21,8 @@ import {
   MAX_DAY_OF_YEAR,
   parseIsoDate,
   UNHEATED_GREENHOUSE_EXTENSION_DAYS,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
-
-const DAYS_PER_WEEK = 7;
 
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
 

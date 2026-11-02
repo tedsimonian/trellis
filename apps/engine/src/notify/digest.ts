@@ -1,5 +1,6 @@
 import {
   NOTIFICATION_POLICY,
+  addDays,
   taskWindowState,
   type DateOrder,
   type Task,
@@ -16,8 +17,6 @@ import { firstBy } from './order.js';
 const ASKING_NOW: readonly TaskWindowState[] = ['open', 'approaching', 'overdue'];
 
 const NEXT_THING_HORIZON_DAYS = 7;
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface DigestInput {
   readonly tasks: readonly Task[];
@@ -52,7 +51,7 @@ function bySoonerStart(left: Task, right: Task): number {
 }
 
 function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
-  const horizon = at.getTime() + NEXT_THING_HORIZON_DAYS * MILLISECONDS_PER_DAY;
+  const horizon = addDays(at, NEXT_THING_HORIZON_DAYS).getTime();
   const upcoming = tasks.filter(
     (task) => taskWindowState(task, at) === 'scheduled' && task.window_start.getTime() <= horizon,
   );

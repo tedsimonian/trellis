@@ -1,3 +1,4 @@
+import { MINUTES_PER_HOUR } from './clock.js';
 import { positiveInt, type PositiveInt } from './brands.js';
 import {
   WEEKLY_TIME_BUDGET_VALUES,
@@ -5,8 +6,6 @@ import {
   type TimeUnit,
   type WeeklyTimeBudget,
 } from './generated/enums.js';
-
-const MINUTES_PER_HOUR = 60;
 
 // The mean Gregorian year: 365 days, a leap day every fourth year, none in a century year, and one again every four hundredth.
 const MEAN_GREGORIAN_YEAR_DAYS = 365.2425;

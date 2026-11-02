@@ -4,6 +4,7 @@ import {
   type CalendarDay,
   type Planting,
   type TaskCandidate,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 import { stageObservedBy, type SeededDay } from '@trellis/task-engine';
 
@@ -19,8 +20,6 @@ import {
   sownOn,
   upOn,
 } from './copy';
-
-const DAYS_PER_WEEK = 7;
 
 export interface StageLine {
   readonly title: string;

@@ -1,8 +1,10 @@
-import { endOfLastDay, WINDOW_BOUNDS_BY_FAMILY, type TaskFamily } from '@trellis/domain';
-
-export const HOURS_PER_DAY = 24;
-
-export const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+import {
+  endOfLastDay,
+  HOURS_PER_DAY,
+  MILLISECONDS_PER_HOUR,
+  WINDOW_BOUNDS_BY_FAMILY,
+  type TaskFamily,
+} from '@trellis/domain';
 
 export function windowFor(
   family: TaskFamily,

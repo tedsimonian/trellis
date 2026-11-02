@@ -17,7 +17,17 @@ export function formatIsoDate(instant: Date): CalendarDay {
   return instant.toISOString().slice(0, CALENDAR_DAY_LENGTH) as CalendarDay;
 }
 
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MILLISECONDS_PER_MINUTE = 60_000;
+
+export const MINUTES_PER_HOUR = 60;
+
+export const HOURS_PER_DAY = 24;
+
+export const DAYS_PER_WEEK = 7;
+
+export const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
+
+export const MILLISECONDS_PER_DAY = HOURS_PER_DAY * MILLISECONDS_PER_HOUR;
 
 // Every date here sits at UTC midnight, so adding a fixed number of milliseconds never meets a daylight-saving transition.
 export function addDays(instant: Date, days: number): Date {

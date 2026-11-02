@@ -9,15 +9,13 @@ import {
   type ClimateCell,
   type GrowingPlace,
   type Planting,
+  HOURS_PER_DAY,
+  DAYS_PER_WEEK,
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
-
-const DAYS_PER_WEEK = 7;
-
-const HOURS_PER_DAY = 24;
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 

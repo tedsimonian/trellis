@@ -2,6 +2,7 @@ import {
   formatMeasurement,
   planterAcrossCm,
   type ContainerType,
+  DAYS_PER_WEEK,
   type Exposure,
   type PlanterSize,
   type TimeUnit,
@@ -435,12 +436,10 @@ export function nothingMatchedLine(search: string): string {
   return `No plants match "${search.trim()}".`;
 }
 
-const DAYS_IN_A_WEEK = 7;
-
 export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
   const after = fromTransplant ? 'transplanting' : 'sowing';
-  if (low === high && low % DAYS_IN_A_WEEK === 0) {
-    const weeks = low / DAYS_IN_A_WEEK;
+  if (low === high && low % DAYS_PER_WEEK === 0) {
+    const weeks = low / DAYS_PER_WEEK;
     return `Ready to pick ${String(weeks)} ${weeks === 1 ? 'week' : 'weeks'} after ${after}`;
   }
   const figure = low === high ? String(low) : `${String(low)}–${String(high)}`;

@@ -1,4 +1,4 @@
-import type { CalendarDay } from '@trellis/domain';
+import { DAYS_PER_WEEK, type CalendarDay } from '@trellis/domain';
 
 export const SEASON_TITLE = 'This season';
 
@@ -7,8 +7,6 @@ export const CLOSE_THE_SEASON = 'Close';
 export const BACK_TO_THE_SEASON = 'Back to the season';
 
 const META_SEPARATOR = ' · ';
-
-const DAYS_PER_WEEK = 7;
 
 export function taskCount(count: number): string {
   return `${String(count)} ${count === 1 ? 'task' : 'tasks'}`;

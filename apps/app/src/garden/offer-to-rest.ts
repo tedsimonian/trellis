@@ -1,6 +1,7 @@
 import {
   addDays,
   type CalendarDay,
+  DAYS_PER_WEEK,
   formatIsoDate,
   type GardenSpace,
   isResting,
@@ -12,9 +13,7 @@ import type { RestOffer } from '../model/rest-offer';
 
 const WEEKS_OF_SILENCE = 4;
 
-const DAYS_IN_A_WEEK = 7;
-
-const SILENCE_DAYS = WEEKS_OF_SILENCE * DAYS_IN_A_WEEK;
+const SILENCE_DAYS = WEEKS_OF_SILENCE * DAYS_PER_WEEK;
 
 export interface PlannedJob {
   readonly id: string;
@@ -88,8 +87,8 @@ function answerDaysFor(
 function workedEveryWeek(jobDays: readonly CalendarDay[], today: CalendarDay): boolean {
   const end = parseIsoDate(today);
   for (let week = 0; week < WEEKS_OF_SILENCE; week += 1) {
-    const opens = formatIsoDate(addDays(end, -((week + 1) * DAYS_IN_A_WEEK) + 1));
-    const closes = formatIsoDate(addDays(end, -week * DAYS_IN_A_WEEK));
+    const opens = formatIsoDate(addDays(end, -((week + 1) * DAYS_PER_WEEK) + 1));
+    const closes = formatIsoDate(addDays(end, -week * DAYS_PER_WEEK));
     if (!jobDays.some((day) => day >= opens && day <= closes)) return false;
   }
   return true;

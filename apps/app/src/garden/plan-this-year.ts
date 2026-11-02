@@ -3,6 +3,7 @@ import {
   calendarOf,
   type CalendarDay,
   type ClimateCell,
+  DAYS_PER_WEEK,
   formatIsoDate,
   type GardenSpace,
   isResting,
@@ -16,8 +17,6 @@ import type { Garden } from './garden';
 
 const WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS = 10;
 
-const DAYS_IN_A_WEEK = 7;
-
 export interface PlanYearCall {
   readonly spaceId: string;
   readonly heading: string;
@@ -28,7 +27,7 @@ export interface PlanYearCall {
 function planningOpensOn(climate: ClimateCell, space: GardenSpace, year: number): CalendarDay {
   const lastFrost = averageLastFrost(climate, calendarOf(space), year);
   return formatIsoDate(
-    addDays(lastFrost, -WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS * DAYS_IN_A_WEEK),
+    addDays(lastFrost, -WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS * DAYS_PER_WEEK),
   );
 }
 
