@@ -234,6 +234,13 @@ export const LAST_OF_IT = 'That was the last pick';
 
 export const EVERY_DAY = 'I did this every day';
 
+export const HARDENING_CHECK_IN = {
+  keptGoing: 'Yes, I kept going',
+  startAgain: 'No, start again',
+  alreadyInTheGround: "It's already in the ground",
+  alreadyOutside: "It's already outside for good",
+} as const;
+
 export const PUT_IT_SOMEWHERE_ELSE = 'I moved it';
 
 export const NOT_TODAY = 'Not today';
@@ -405,7 +412,10 @@ export const TAB_LABELS = {
 } as const;
 
 export const ANSWER_SAID: Readonly<
-  Record<'done' | 'seen' | 'declined' | 'not-today' | 'not-yet' | 'sow-again', string>
+  Record<
+    'done' | 'seen' | 'declined' | 'not-today' | 'not-yet' | 'sow-again' | 'started-again',
+    string
+  >
 > = {
   done: 'Marked done',
   seen: 'Noted',
@@ -413,6 +423,7 @@ export const ANSWER_SAID: Readonly<
   'not-today': "I'll ask again later",
   'not-yet': "I'll ask again later",
   'sow-again': "I'll plan a new sowing",
+  'started-again': "I'll start again at day 1",
 };
 
 export const shootsTitle = (name: string): string => `Shoots are up on your ${name}.`;

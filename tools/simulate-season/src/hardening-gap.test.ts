@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  calendarDay,
+  type CalendarDay,
+  type ForecastDay,
+  forecastDaySchema,
+  forecastSchema,
+  type GardenSpace,
+  type Planting,
+  plantingSchema,
+  readForecast,
+  type TaskCandidate,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { replaySeason } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+assert.ok(account);
+const garden: GardenSpace = account;
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+
+const warmNights: ForecastDay[] = recording.days.map((day) =>
+  forecastDaySchema.parse({
+    ...day,
+    temperature_min_c: 15,
+    temperature_max_c: 24,
+    frost_probability: 0,
+    frost_band: 'none',
+  }),
+);
+
+function plantingIn(id: string, containerId: string, slug: string, change: object): Planting {
+  return plantingSchema.parse({
+    id,
+    container_id: containerId,
+    crop_slug: slug,
+    quantity: 3,
+    source: 'seed',
+    status: 'active',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-05-01',
+    started_on: '2027-03-15',
+    raised_under_cover: true,
+    ...change,
+  });
+}
+
+function released(
+  plantings: readonly Planting[],
+  days: readonly ForecastDay[],
+  from: CalendarDay,
+): readonly (TaskCandidate & { readonly on: string })[] {
+  const space: GardenSpace = { ...garden, plantings: [...plantings] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: [...days] }),
+    from,
+  });
+  return season.days.flatMap((day) =>
+    day.released.map((candidate) => ({ ...candidate, on: day.date })),
+  );
+}
+
+const LAST_STEP = { hardening_off_days_done: 4, last_hardened_off_on: '2027-05-10' };
+
+function harden(from: string, change: object = LAST_STEP): Map<string, string> {
+  const cards = released(
+    [plantingIn('tomato', 'grow-bags', 'cherry-tomato', change)],
+    warmNights,
+    calendarDay(from),
+  ).filter((card) => card.family === 'harden_off');
+  return new Map(cards.map((card) => [card.on, card.template_id]));
+}
+
+await test('hardening off asks whether the plants kept going once more than 3 days were missed', () => {
+  const days = harden('2027-05-12');
+  assert.match(days.get('2027-05-13') ?? '', /^harden_off\.(sheltered|open_sun)/);
+  assert.match(days.get('2027-05-14') ?? '', /^harden_off\.(sheltered|open_sun)/);
+  assert.equal(days.get('2027-05-15'), 'harden_off.check_in');
+});
+
+await test('the question does not wait on the weather', () => {
+  const frosty = warmNights.map((day) =>
+    forecastDaySchema.parse({
+      ...day,
+      temperature_max_c: 2,
+    }),
+  );
+  const cards = released(
+    [plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_STEP)],
+    frosty,
+    calendarDay('2027-05-20'),
+  ).filter((card) => card.family === 'harden_off');
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.match(card.template_id, /^harden_off\.check_in/);
+});
+
+await test('a gap that has slid planting out far past its date also offers "already in the ground"', () => {
+  const [late] = [...harden('2027-05-30', { ...LAST_STEP, last_hardened_off_on: '2027-05-20' })];
+  assert.ok(late);
+  assert.match(late[1], /^harden_off\.check_in_slid/);
+});
+
+await test('days run on as usual when nothing was missed', () => {
+  const days = harden('2027-05-12', { ...LAST_STEP, last_hardened_off_on: '2027-05-11' });
+  assert.doesNotMatch(days.get('2027-05-12') ?? '', /check_in/);
+  assert.doesNotMatch(days.get('2027-05-14') ?? '', /check_in/);
+});

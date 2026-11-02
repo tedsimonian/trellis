@@ -35,13 +35,13 @@ const planting = (done: number, last?: string): Planting =>
     supply_marks: [],
   }) as unknown as Planting;
 
-const cardOn = (day: string): WireCandidate =>
+const cardOn = (day: string, templateId = 'harden_off.open_sun'): WireCandidate =>
   ({
     id: `s1:p1:harden_off:${day}`,
     garden_space_id: 's1',
     planting_id: 'p1',
     family: 'harden_off',
-    template_id: 'harden_off.open_sun',
+    template_id: templateId,
     slot_values: {},
     window_start: `${day}T00:00:00.000Z`,
     window_end: `${day}T23:59:59.000Z`,
@@ -68,6 +68,15 @@ const done = (card: WireCandidate, on: string, everyDay: boolean): AnswerRecord 
   source: 'just-now',
   ...(everyDay ? { everyDay: true } : {}),
 });
+
+const declined = (card: WireCandidate, on: string): AnswerRecord => ({
+  answer: 'declined',
+  taskId: card.id,
+  answeredOn: calendarDay(on),
+  occurredAt: `${on}T08:00:00.000Z`,
+});
+
+const CHECK_IN = 'harden_off.check_in';
 
 function afterAnswers(held: Planting, cards: readonly WireCandidate[], log: AnswerLog): Planting {
   const worked = withWorkDone(wireWith(held), workDoneFrom(seasonWith(cards), log));
@@ -106,4 +115,32 @@ void test('"I did this every day" on a day already counted changes nothing', () 
   const card = cardOn('2027-05-06');
   const held = planting(5, '2027-05-06');
   assert.equal(afterAnswers(held, [card], [done(card, '2027-05-06', true)]), held);
+});
+
+void test('"Yes, I kept going" counts the days through yesterday', () => {
+  const card = cardOn('2027-05-10', CHECK_IN);
+  const kept = { ...done(card, '2027-05-09', true), answeredOn: calendarDay('2027-05-10') };
+  const after = afterAnswers(planting(4, '2027-05-01'), [card], [kept]);
+  assert.equal(after.hardening_off_days_done, Math.min(4 + 8, RUN));
+  assert.equal(after.last_hardened_off_on, '2027-05-09');
+});
+
+void test('"No, start again" puts the run back to the first day', () => {
+  const card = cardOn('2027-05-10', CHECK_IN);
+  const after = afterAnswers(planting(4, '2027-05-01'), [card], [declined(card, '2027-05-10')]);
+  assert.equal(after.hardening_off_days_done, 0);
+  assert.equal(after.last_hardened_off_on, '2027-05-09');
+});
+
+void test('starting again does not undo the days done since', () => {
+  const card = cardOn('2027-05-10', CHECK_IN);
+  const held = planting(2, '2027-05-11');
+  assert.equal(afterAnswers(held, [card], [declined(card, '2027-05-10')]), held);
+});
+
+void test('"already in the ground" finishes the run', () => {
+  const card = cardOn('2027-05-10', 'harden_off.check_in_slid_bed');
+  const planted = { ...done(card, '2027-05-10', false), lastOfIt: true };
+  const after = afterAnswers(planting(4, '2027-04-01'), [card], [planted]);
+  assert.equal(after.hardening_off_days_done, RUN);
 });

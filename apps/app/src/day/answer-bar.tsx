@@ -5,6 +5,7 @@ import type { Task } from '@trellis/domain';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { offersEveryDay } from './every-day';
+import { hardeningCheckInOf, type HardeningCheckIn } from './hardening-check-in';
 import { asksIfFinished, endsThePlanting, takingOutAfter } from './finished';
 import { offersTheLastOfIt } from './last-of-it';
 import { moveOfferedBy } from './moving';
@@ -14,6 +15,7 @@ import {
   DONE,
   EVERY_DAY,
   FINISHED_ANSWERS,
+  HARDENING_CHECK_IN,
   LAST_OF_IT,
   NOT_TODAY,
   PUT_IT_SOMEWHERE_ELSE,
@@ -63,6 +65,7 @@ export function AnswerBar({
       <Answers
         answering={answering}
         asksIfFinished={asksIfFinished(task)}
+        checkIn={hardeningCheckInOf(task)}
         confirmation={confirmation}
         offersEveryDay={offersEveryDay(task)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
@@ -84,6 +87,7 @@ export function AnswerBar({
 interface AnswersProps {
   readonly answering: Answering;
   readonly confirmation: Confirmation | null;
+  readonly checkIn: HardeningCheckIn | null;
   readonly asksIfFinished: boolean;
   readonly offersEveryDay: boolean;
   readonly offersLastOfIt: boolean;
@@ -107,9 +111,11 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
 function TaskAnswers({
   answering,
   asksIfFinished: finishing,
+  checkIn,
   onFinished,
   ...rest
 }: Omit<AnswersProps, 'confirmation'>): React.JSX.Element {
+  if (checkIn !== null) return <CheckInAnswers answering={answering} checkIn={checkIn} />;
   if (finishing) {
     return (
       <FinishedAnswers
@@ -129,13 +135,35 @@ function PlainAnswers({
   offersMove,
   onMove,
   onDone,
-}: Omit<AnswersProps, 'confirmation' | 'asksIfFinished' | 'onFinished'>): React.JSX.Element {
+}: Omit<
+  AnswersProps,
+  'confirmation' | 'checkIn' | 'asksIfFinished' | 'onFinished'
+>): React.JSX.Element {
   return (
     <>
       <PrimaryButton label={DONE} onPress={onDone} />
       {everyDay ? <OutlineButton label={EVERY_DAY} onPress={answering.everyDay} /> : null}
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
+      <QuietButton label={NOT_TODAY} onPress={answering.defer} />
+    </>
+  );
+}
+
+function CheckInAnswers({
+  answering,
+  checkIn,
+}: {
+  readonly answering: Answering;
+  readonly checkIn: HardeningCheckIn;
+}): React.JSX.Element {
+  return (
+    <>
+      <ChoiceButton label={HARDENING_CHECK_IN.keptGoing} onPress={answering.keptGoing} />
+      <ChoiceButton label={HARDENING_CHECK_IN.startAgain} onPress={answering.startAgain} />
+      {checkIn.plantedLabel === null ? null : (
+        <ChoiceButton label={checkIn.plantedLabel} onPress={answering.alreadyPlanted} />
+      )}
       <QuietButton label={NOT_TODAY} onPress={answering.defer} />
     </>
   );

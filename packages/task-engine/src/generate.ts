@@ -101,6 +101,7 @@ import {
   type ResolvedPlanting,
 } from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
+import { hardeningCheckInTemplateId } from './hardening-check-in.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
 import {
   harvestTakesTheWholePlant,
@@ -150,7 +151,9 @@ import {
 import { silencingField } from './confidence.js';
 import {
   hardeningChain,
+  hardeningRunNeedsCheckingIn,
   hardeningSchedule,
+  plantOutHasSlid,
   projectedPlantingOut,
   type HardeningChain,
   type HardeningStep,
@@ -1049,9 +1052,14 @@ export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): rea
   );
 }
 
+interface HardeningCheckInFacts {
+  readonly slid: boolean;
+}
+
 interface HardeningFacts {
   readonly schedule: readonly HardeningStep[];
   readonly chain: HardeningChain;
+  readonly checkIn: HardeningCheckInFacts | null;
   readonly step: HardeningStep | undefined;
   readonly opens: Date;
   readonly plantOut: Date;
@@ -1069,7 +1077,7 @@ function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFa
   const opens = hardeningOffOpens(context, item);
   if (days === undefined || plantOut === null || opens === null) return null;
 
-  const chain = hardeningChain(plantingsHardeningOff(context.space, crop));
+  const chain = hardeningChain(plantingsHardeningOff(context.space, crop), passDay(context));
   if (chain.speaker !== planting.id) return null;
 
   const schedule = hardeningSchedule(Math.round(days.max));
@@ -1083,7 +1091,10 @@ function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFa
     return null;
   }
 
-  return { schedule, chain, step: schedule[chain.daysDone], opens, plantOut };
+  const checkIn = hardeningRunNeedsCheckingIn(chain)
+    ? { slid: plantOutHasSlid(plantOut, passDay(context)) }
+    : null;
+  return { schedule, chain, checkIn, step: schedule[chain.daysDone], opens, plantOut };
 }
 
 interface HardeningDay {
@@ -1118,9 +1129,15 @@ function hardeningSuffix(context: GenerationContext, round: readonly HardeningDa
   return anyInAPlanter ? '' : '_bed';
 }
 
+function hardeningCheckInKey({ checkIn, chain }: HardeningFacts): string {
+  if (checkIn === null) return 'step';
+  return `${checkIn.slid ? 'slid' : 'asks'}:${String(chain.missedDays)}`;
+}
+
 function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
   const { facts, step } = day;
   return [
+    hardeningCheckInKey(facts),
     facts.schedule.length,
     step.day,
     step.phase,
@@ -1157,7 +1174,7 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldW
       `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`,
     );
   }
-  return hardeningWeatherHold(context, step);
+  return facts.checkIn === null ? hardeningWeatherHold(context, step) : null;
 }
 
 function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
@@ -1262,40 +1279,80 @@ function hardeningCopy(
   };
 }
 
+function hardeningCheckInCopy(
+  names: HardeningNames,
+  { slid }: HardeningCheckInFacts,
+  chain: HardeningChain,
+  plantOut: Date,
+  suffix: string,
+): HardeningCopy {
+  return {
+    templateId: hardeningCheckInTemplateId(slid, suffix),
+    slots: {
+      ...names,
+      missed_days: chain.missedDays,
+      ...(slid ? { planting_out_date: formatIsoDate(plantOut) } : {}),
+    },
+    precondition: `${String(chain.missedDays)} days have passed since the last day of hardening off was confirmed, and nothing says whether the plants kept going outside`,
+  };
+}
+
+function hardeningCopyFor(
+  context: GenerationContext,
+  round: readonly HardeningDay[],
+  first: HardeningDay,
+): HardeningCopy {
+  const names = hardeningNames(round);
+  const suffix = hardeningSuffix(context, round);
+  const { checkIn, chain, plantOut, schedule } = first.facts;
+  if (checkIn !== null) return hardeningCheckInCopy(names, checkIn, chain, plantOut, suffix);
+  return hardeningCopy(
+    names,
+    first.step,
+    schedule.length,
+    hardeningPlantingOut(context, first),
+    suffix,
+  );
+}
+
+const CHECK_IN_VARIANT = ':check_in';
+
 function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
   const [first] = round;
   if (first === undefined) return;
   const { crop, planting } = first.item;
-  const copy = hardeningCopy(
-    hardeningNames(round),
-    first.step,
-    first.facts.schedule.length,
-    hardeningPlantingOut(context, first),
-    hardeningSuffix(context, round),
-  );
+  const copy = hardeningCopyFor(context, round, first);
+  const asksFirst = first.facts.checkIn !== null;
   const bounds = windowFor('harden_off', passDay(context), 1);
 
-  push(builder, {
-    planting_id: planting.id,
-    family: 'harden_off',
-    rule_id: `harden_off.${first.step.phase}`,
-    template_id: copy.templateId,
-    slot_values: {
-      ...copy.slots,
-      [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      family: 'harden_off',
+      rule_id: asksFirst ? 'harden_off.check_in' : `harden_off.${first.step.phase}`,
+      template_id: copy.templateId,
+      slot_values: {
+        ...copy.slots,
+        [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
+      },
+      weather_dependent: !asksFirst,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: [
+          'sowing.hardening_off_days',
+          'sowing.transplant_weeks_relative_to_last_frost',
+        ],
+        crop_version: crop.version,
+        weather_rows: asksFirst ? [] : [weatherRowKey(context, context.today)],
+        observations: [],
+        precondition: copy.precondition,
+      },
     },
-    weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: ['sowing.hardening_off_days', 'sowing.transplant_weeks_relative_to_last_frost'],
-      crop_version: crop.version,
-      weather_rows: [weatherRowKey(context, context.today)],
-      observations: [],
-      precondition: copy.precondition,
-    },
-  });
+    asksFirst ? CHECK_IN_VARIANT : '',
+  );
 }
 
 function isWaitingToBePlantedOut(

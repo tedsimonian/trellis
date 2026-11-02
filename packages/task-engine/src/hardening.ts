@@ -3,8 +3,11 @@ import {
   addDays,
   type CalendarDay,
   differenceInDays,
+  formatIsoDate,
+  HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED,
   HARDENING_FIRST_DAY_HOURS,
   HARDENING_FULL_DAY_HOURS,
+  HARDENING_MISSED_DAYS_BEFORE_ASKING,
   HARDENING_OVERNIGHT_DAYS,
   HARDENING_STEP_HOURS,
   parseIsoDate,
@@ -54,24 +57,58 @@ export interface HardeningChain {
   readonly speaker: string | null;
   readonly daysDone: number;
   readonly lastStepOn: Date | null;
+  readonly missedDays: number;
 }
 
-export function hardeningChain(group: readonly Planting[]): HardeningChain {
+function missedDaysSince(lastStepOn: Date | null, today: Date): number {
+  return lastStepOn === null ? 0 : Math.max(0, differenceInDays(lastStepOn, today) - 1);
+}
+
+export function hardeningChain(group: readonly Planting[], today: Date): HardeningChain {
   let speaker: Planting | null = null;
   for (const planting of group) {
     if (speaker === null || planting.hardening_off_days_done < speaker.hardening_off_days_done) {
       speaker = planting;
     }
   }
-  if (speaker === null) return { speaker: null, daysDone: 0, lastStepOn: null };
+  if (speaker === null) return { speaker: null, daysDone: 0, lastStepOn: null, missedDays: 0 };
+  const lastStepOn =
+    speaker.last_hardened_off_on === undefined ? null : parseIsoDate(speaker.last_hardened_off_on);
   return {
     speaker: speaker.id,
     daysDone: speaker.hardening_off_days_done,
-    lastStepOn:
-      speaker.last_hardened_off_on === undefined
-        ? null
-        : parseIsoDate(speaker.last_hardened_off_on),
+    lastStepOn,
+    missedDays: missedDaysSince(lastStepOn, today),
   };
+}
+
+// decisions/0074: where hardening off resumes after a gap.
+export function hardeningRunNeedsCheckingIn(chain: HardeningChain): boolean {
+  return chain.daysDone > 0 && chain.missedDays > HARDENING_MISSED_DAYS_BEFORE_ASKING;
+}
+
+export function plantOutHasSlid(plantOut: Date, today: Date): boolean {
+  return differenceInDays(plantOut, today) > HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED;
+}
+
+export function plantingStartingHardeningAgain(planting: Planting, on: CalendarDay): Planting {
+  if (planting.status !== 'active') return planting;
+  const dayBefore = formatIsoDate(addDays(parseIsoDate(on), -1));
+  if (planting.last_hardened_off_on !== undefined && planting.last_hardened_off_on >= dayBefore) {
+    return planting;
+  }
+  return { ...planting, hardening_off_days_done: 0, last_hardened_off_on: dayBefore };
+}
+
+export function plantingHardenedOff(
+  planting: Planting,
+  on: CalendarDay,
+  runLength: number,
+): Planting {
+  if (planting.status !== 'active' || planting.hardening_off_days_done >= runLength) {
+    return planting;
+  }
+  return { ...planting, hardening_off_days_done: runLength, last_hardened_off_on: on };
 }
 
 export function plantingAfterHardeningDay(planting: Planting, on: CalendarDay): Planting {
