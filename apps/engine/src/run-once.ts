@@ -10,12 +10,8 @@ import {
 import { now } from './clock.js';
 import { loadEngineEnv } from './env.js';
 import { createPushSender } from './notify/push.js';
-import {
-  runExpirySweep,
-  runSpacePass,
-  type PassResult,
-  type SweepResult,
-} from './pipeline/pass.js';
+import { runExpirySweep, type SweepResult } from './pipeline/expiry-sweep.js';
+import { runSpacePass, type PassResult } from './pipeline/pass.js';
 import { createEngineClient } from './supabase.js';
 
 const SUCCESS = 0;

@@ -1,6 +1,5 @@
 import {
   dateOrderOf,
-  differenceInDays,
   type DateOrder,
   type ForecastReading,
   type GardenSpace,
@@ -9,35 +8,21 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import {
-  confirmationOpportunityDays,
-  settledOnThePhone,
-  settlingAnswer,
-  synthesise,
-  type PhoneAnswer,
-} from '@trellis/task-engine';
+import { settledOnThePhone, synthesise, type GenerationContext } from '@trellis/task-engine';
 
-import {
-  SAID_DONE,
-  assumedNotDoneLines,
-  cancelledLines,
-  saidNotDoneLines,
-  supersededLines,
-  type StatusDiaryLines,
-} from '../copy.js';
+import { cancelledLines, supersededLines, type StatusDiaryLines } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
-import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
+import { readPhoneAnswers } from '../read/answers.js';
 import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
 import { readNotificationAnswers } from '../read/reach.js';
 import { WHOLE_RECORD, type CropFault } from '../read/space.js';
-import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
-import { setTaskStatus, type StatusChange } from '../write/status.js';
+import { setTaskStatus } from '../write/status.js';
 import { assemblePass } from './assemble.js';
-import { isStillOpen, judgeTheDay } from './judge.js';
+import { isStillOpen, judgeTheDay, type DayJudgment } from './judge.js';
 import { cancellationsToFile, type Cancellation } from './revalidate.js';
 
 export interface PassResult {
@@ -178,6 +163,40 @@ function judgedAlready(
   return judged;
 }
 
+async function decideCandidates(
+  client: EngineClient,
+  context: GenerationContext,
+  judgement: DayJudgment,
+  at: Date,
+  dateOrder: DateOrder,
+): Promise<RefusedRenders> {
+  const { candidates, judged: validatorJudged, validated } = judgement;
+  const decided = await readDecidedCandidates(
+    client,
+    candidates.map((candidate) => candidateKey(candidate, at)),
+  );
+  const isUndecided = (candidate: TaskCandidate): boolean =>
+    !decided.has(candidateKey(candidate, at));
+
+  const approved = validated.filter(isUndecided).map(approvedByValidator);
+  const refused = refuseUnrenderable(approved, context.space, at, context.units, dateOrder);
+  const rejected = validatorJudged.filter(
+    (entry) => entry.status === 'rejected' && isUndecided(entry.candidate),
+  );
+  const guarded = refuseUnrenderable(
+    [...rejected, ...refused.judged, ...judgedAlready(candidates, decided, at)],
+    context.space,
+    at,
+    context.units,
+    dateOrder,
+  );
+  return { judged: guarded.judged, skipped: [...refused.skipped, ...guarded.skipped] };
+}
+
+function approvedByValidator(candidate: TaskCandidate): JudgedCandidate {
+  return { candidate, status: 'approved', reason: APPROVED_WITHOUT_REVIEW };
+}
+
 export async function runSpacePass(
   client: EngineClient,
   push: PushSender,
@@ -190,37 +209,10 @@ export async function runSpacePass(
   const dateOrder = dateOrderOf(state.profile.locale);
 
   const answers = await readPhoneAnswers(client, [spaceId], context.openTasks);
-  const {
-    candidates,
-    proposed,
-    judged: validatorJudged,
-    validated,
-  } = judgeTheDay(context, answers, state.skipped);
+  const judgement = judgeTheDay(context, answers, state.skipped);
+  const { proposed } = judgement;
 
-  const decided = await readDecidedCandidates(
-    client,
-    candidates.map((candidate) => candidateKey(candidate, at)),
-  );
-  const unjudged = validated.filter((candidate) => !decided.has(candidateKey(candidate, at)));
-
-  const approved = unjudged.map((candidate): JudgedCandidate => ({
-    candidate,
-    status: 'approved',
-    reason: APPROVED_WITHOUT_REVIEW,
-  }));
-  const refused = refuseUnrenderable(approved, context.space, at, context.units, dateOrder);
-
-  const rejected = validatorJudged.filter(
-    (entry) => entry.status === 'rejected' && !decided.has(candidateKey(entry.candidate, at)),
-  );
-  const guarded = refuseUnrenderable(
-    [...rejected, ...refused.judged, ...judgedAlready(candidates, decided, at)],
-    context.space,
-    at,
-    context.units,
-    dateOrder,
-  );
-  const judged = guarded.judged;
+  const { judged, skipped } = await decideCandidates(client, context, judgement, at, dateOrder);
 
   const stored = await recordCandidates(client, judged, at);
   const released = await promoteTasks(
@@ -256,7 +248,7 @@ export async function runSpacePass(
     judged,
     released,
     interrupt,
-    skipped: [...state.skipped, ...refused.skipped, ...guarded.skipped],
+    skipped: [...state.skipped, ...skipped],
   };
 }
 
@@ -285,86 +277,4 @@ async function raiseFrostInterrupt(
     { profileId: context.profileId, timeZone: context.timeZone, answers },
     context.at,
   );
-}
-
-export interface SweepResult {
-  readonly gardenSpaceId: string;
-  readonly expired: readonly Task[];
-  readonly filed: readonly Task[];
-}
-
-function questionRanOut(task: Task, at: Date): boolean {
-  return differenceInDays(task.window_end, at) > confirmationOpportunityDays(task);
-}
-
-function heardAt(task: Task, answer: PhoneAnswer, at: Date): Date {
-  const said = Math.min(answer.occurred_at.getTime(), at.getTime());
-  return new Date(Math.max(said, task.created_at.getTime()));
-}
-
-// Decision 0050: when and how a phone answer is filed.
-function filingOf(task: Task, answer: PhoneAnswer, at: Date): StatusChange {
-  if (answer.answer === 'done') {
-    return {
-      taskId: task.id,
-      status: 'completed',
-      reason: 'user_completed',
-      detail: SAID_DONE,
-      effectiveAt: heardAt(task, answer, at),
-      diary: null,
-    };
-  }
-  const lines = saidNotDoneLines(task.headline);
-  return {
-    taskId: task.id,
-    status: 'expired',
-    reason: 'user_declined',
-    detail: lines.note,
-    effectiveAt: heardAt(task, answer, at),
-    diary: lines,
-  };
-}
-
-function expiryOf(task: Task): StatusChange {
-  return {
-    taskId: task.id,
-    status: 'expired',
-    reason: 'window_elapsed_no_response',
-    detail: assumedNotDoneLines(task.headline).note,
-    effectiveAt: task.window_end,
-    diary: assumedNotDoneLines(task.headline),
-  };
-}
-
-async function answersToTheClosed(
-  client: EngineClient,
-  spaceId: string,
-  closed: readonly Task[],
-): Promise<(task: Task) => PhoneAnswer | null> {
-  if (closed.length === 0) return () => null;
-  const ground = (await readJobGrounds(client, [spaceId])).get(spaceId);
-  const answers = await readPhoneAnswers(client, [spaceId], closed);
-  return (task) => (ground === undefined ? null : settlingAnswer(ground, task, answers));
-}
-
-export async function runExpirySweep(
-  client: EngineClient,
-  spaceId: string,
-  at: Date,
-): Promise<SweepResult> {
-  const closed = await readUnansweredTasks(client, spaceId, at);
-  const answerTo = await answersToTheClosed(client, spaceId, closed);
-  const expired: Task[] = [];
-  const filed: Task[] = [];
-  for (const task of closed) {
-    const answer = answerTo(task);
-    if (answer !== null) {
-      await setTaskStatus(client, filingOf(task, answer, at));
-      filed.push(task);
-    } else if (questionRanOut(task, at)) {
-      await setTaskStatus(client, expiryOf(task));
-      expired.push(task);
-    }
-  }
-  return { gardenSpaceId: spaceId, expired, filed };
 }
