@@ -1,9 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from './attribution-copy';
-import { VERSION, versionLine } from './build-copy';
-import type { BuildIdentity } from '../device/build-identity';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
@@ -16,7 +13,6 @@ import { WayOut, type EndTheSession } from './way-out';
 import {
   ACCOUNT_TITLE,
   ANSWERS_STILL_ON_THIS_PHONE,
-  APP,
   BACK_TO_YOU,
   EMAIL,
   NO_ADDRESS,
@@ -25,13 +21,12 @@ import {
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    foot: {
+    signOut: {
       gap: tokens.space.sm,
-      paddingHorizontal: tokens.layout.screenGutter,
+      paddingHorizontal: tokens.space.md,
     },
     list: {
-      gap: tokens.space.md,
-      paddingBottom: tokens.space.md,
+      gap: tokens.space.lg,
       paddingHorizontal: SETTINGS_LIST_INSET,
       paddingTop: tokens.space.xs,
     },
@@ -48,7 +43,6 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export interface AccountScreenProps {
-  readonly build: BuildIdentity;
   readonly email: string | null;
   readonly signedInWith: string;
   readonly onSignOut: EndTheSession;
@@ -59,20 +53,12 @@ export interface AccountScreenProps {
 
 function accountRows(email: string | null, signedInWith: string): readonly PickRowProps[] {
   return [
-    { label: EMAIL, caption: email ?? NO_ADDRESS },
+    { label: EMAIL, value: email ?? NO_ADDRESS },
     { label: SIGNED_IN_WITH, value: signedInWith },
   ];
 }
 
-function appRows(build: BuildIdentity): readonly PickRowProps[] {
-  return [
-    { label: VERSION, value: versionLine(build.version) },
-    { label: WEATHER_DATA, value: WEATHER_SOURCE, caption: WEATHER_SOURCE_TERMS },
-  ];
-}
-
 export function AccountScreen({
-  build,
   email,
   signedInWith,
   onSignOut,
@@ -88,21 +74,21 @@ export function AccountScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
-        <ScrollView contentContainerStyle={styles.list}>
+        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
           <PickGroup rows={accountRows(email, signedInWith)} />
-          <PickGroup label={APP} rows={appRows(build)} />
+          <View style={styles.signOut}>
+            {answersStillOnThisPhone ? (
+              <Band hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
+            ) : null}
+            <WayOut onSignOut={onSignOut} />
+          </View>
           <PickRow
             caption={DELETE_ACCOUNT_ROW.under}
+            danger
             label={DELETE_ACCOUNT_ROW.label}
             onOpen={onDeleteAccount}
           />
         </ScrollView>
-        <View style={[styles.foot, { paddingBottom: footPadding }]}>
-          {answersStillOnThisPhone ? (
-            <Band hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
-          ) : null}
-          <WayOut onSignOut={onSignOut} />
-        </View>
       </ContentBlock>
     </View>
   );

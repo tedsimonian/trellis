@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon, ChevronIcon } from './icons';
@@ -37,7 +37,7 @@ function createStyles(scheme: ColorScheme) {
     },
     factCaption: {
       ...textStyle('bodyMedium'),
-      color: color('text.primary', scheme),
+      color: color('text.secondary', scheme),
       flexBasis: '100%',
     },
     factLabel: {
@@ -61,6 +61,9 @@ function createStyles(scheme: ColorScheme) {
     label: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
+    },
+    labelDanger: {
+      color: color('status.late.ink', scheme),
     },
     labelDisabled: {
       color: color('text.disabled', scheme),
@@ -113,6 +116,7 @@ export interface PickRowFields {
   readonly selected?: boolean;
   readonly on?: boolean;
   readonly disabled?: boolean;
+  readonly danger?: boolean;
 }
 
 export type PickRowAct =
@@ -147,6 +151,14 @@ function RowMark({
   return leads ? <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} /> : null;
 }
 
+function labelStyle(
+  styles: ReturnType<typeof createStyles>,
+  danger: boolean | undefined,
+  disabled: boolean,
+): StyleProp<TextStyle> {
+  return [styles.label, danger === true && styles.labelDanger, disabled && styles.labelDisabled];
+}
+
 export function PickRow(props: PickRowProps): React.JSX.Element {
   const {
     label,
@@ -159,6 +171,7 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
     selected,
     on,
     disabled = false,
+    danger,
   } = props;
   const styles = useThemed(THEMES);
 
@@ -178,7 +191,7 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
     <>
       <View style={styles.pair}>
         <View style={styles.body}>
-          <Text style={[styles.label, disabled && styles.labelDisabled]}>{label}</Text>
+          <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
           {caption === undefined ? null : (
             <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
           )}

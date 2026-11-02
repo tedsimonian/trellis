@@ -86,13 +86,22 @@ function containersIn(space: GardenSpace): number {
   return space.containers.reduce((total, container) => total + container.quantity, 0);
 }
 
-function accountSubject(season: Season, entries: number): Subject {
+function accountSubject(
+  season: Season,
+  log: AnswerLog,
+  today: CalendarDay,
+  entries: number,
+): Subject {
   const plantings = season.spaces.flatMap((space) => space.plantings);
+  const containers = season.spaces.reduce((total, space) => total + containersIn(space), 0);
+  const jobs = jobsStillPlanned(season, log, today, () => true);
   return {
     name: ACCOUNT_NAME,
     rows: [
       ...countedRow(ROW_NAME.spaces, season.spaces.length),
+      ...countedRow(ROW_NAME.containers, containers),
       ...plantRows(plantings),
+      ...countedRow(ROW_NAME.jobs, jobs),
       ...countedRow(ROW_NAME.entries, entries),
     ],
   };
@@ -229,7 +238,7 @@ function subjectOf(
   removal: Removal,
   entries: number,
 ): Subject | null {
-  if (removal.kind === 'account') return accountSubject(season, entries);
+  if (removal.kind === 'account') return accountSubject(season, log, today, entries);
   const space = spaceIn(season, removal.spaceId);
   if (space === null) return null;
   if (removal.kind === 'space') return spaceSubject(season, log, today, space);

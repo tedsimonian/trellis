@@ -20,14 +20,14 @@ import {
   restedWhileAwayLine,
   restingSinceLine,
   START_PLANNING_AGAIN,
-  TASKS_ON,
+  TASKS_COMING,
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
   YOU_CAN_START_AGAIN,
 } from '../copy';
 
 export function restingRowValue(space: GardenSpace): string {
-  return isResting(space) ? RESTING : TASKS_ON;
+  return isResting(space) ? RESTING : TASKS_COMING;
 }
 
 export interface RestingBand {
@@ -81,7 +81,7 @@ export function spaceAfterRestAnswer(
 }
 
 export function containerRestingRowValue(container: Container): string {
-  return isContainerResting(container) ? RESTING : TASKS_ON;
+  return isContainerResting(container) ? RESTING : TASKS_COMING;
 }
 
 export function containerRestingScreen(container: Container): RestingScreenModel {

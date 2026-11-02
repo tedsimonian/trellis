@@ -540,7 +540,9 @@ export const COVER = 'Where it grows';
 export const GROW_LIGHT = 'Grow light';
 
 export const CONTAINERS = 'Containers';
-export const SETUP = 'Setup';
+export const SETUP = 'What you need';
+export const GROWING_FOR = 'Growing for';
+export const CHANGE_IN_YOU_LOCATION = 'Change it in You → Location';
 
 export const THERMOMETER = 'Thermometer';
 
@@ -565,10 +567,9 @@ export const PAUSING_AND_REMOVING_CONTAINERS = 'Pause or remove';
 export const THINGS_GROW_AND_FENCES_GO_UP = 'Things change. Update these answers when they do.';
 
 export const RESTING = 'Paused';
+export const TASKS_COMING = 'Coming';
 
 export const TASKS_ROW = 'Tasks';
-
-export const TASKS_ON = 'On';
 
 export function restingSinceLine(since: string): string {
   return `Paused since ${calendarDayAndShortMonth(since)}. No tasks for this space.`;
