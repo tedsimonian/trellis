@@ -517,7 +517,9 @@ export default tseslint.config(
     files: [
       'apps/app/src/screens/attribution-copy.ts',
       'apps/app/src/screens/build-copy.ts',
+      'apps/app/src/account/apple-auth.ts',
       'apps/app/src/account/google-auth.ts',
+      'apps/app/src/account/id-token-sign-in.ts',
       'apps/app/src/account/profile.ts',
       'apps/app/src/account/sign-out.ts',
       'apps/app/src/crash/copy.ts',

@@ -9,7 +9,8 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../garden/carry-over';
 import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/flow';
-import type { SignInOutcome } from '../account/google-auth';
+import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
+import type { SignIn } from '../account/sign-in-with';
 import { ALREADY_HAVE_AN_ACCOUNT } from '../sign-in/copy';
 import {
   holdSetupForSignIn,
@@ -207,10 +208,9 @@ function SaveStep({
     <OnboardingFrame
       foot={foot}
       onBack={onBack}
-      preview={<GardenPreview flow={flow} slim />}
       steps={{ ...reached, count: DONE, filled: reached.total }}
     >
-      <SaveBody />
+      <SaveBody flow={flow} />
     </OnboardingFrame>
   );
 }
@@ -218,7 +218,7 @@ function SaveStep({
 export type SetupAccess =
   | {
       readonly kind: 'signed-out';
-      readonly signIn: () => Promise<SignInOutcome>;
+      readonly signIn: SignIn;
       readonly welcomeBack: () => void;
       readonly notice: string | null;
     }
@@ -374,9 +374,9 @@ function SavingStep({
 }): React.JSX.Element {
   const { phase } = flow.state;
   if (access.kind === 'signed-out') {
-    const signIn = async (): Promise<SignInOutcome> => {
+    const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
       holdSetupForSignIn();
-      const outcome = await access.signIn();
+      const outcome = await access.signIn(provider);
       if (outcome.kind === 'signed-in') setupMayBeSaved();
       else if (outcome.kind === 'failed') setupSignInRefused(outcome.message);
       else releaseSetup();

@@ -1,8 +1,11 @@
 import { useState } from 'react';
 
-import type { SignInOutcome } from '../account/google-auth';
+import { useAppleSignInOffered } from '../account/apple-auth';
+import type { IdTokenProvider } from '../account/id-token-sign-in';
+import type { SignIn } from '../account/sign-in-with';
 import { CONTINUE_WITH_GOOGLE, COULD_NOT_SIGN_YOU_IN, SIGNING_YOU_IN } from '../sign-in/copy';
 import { FailureCard } from '../message/statements';
+import { AppleButton } from '../ui/apple-button';
 import { GoogleButton } from '../ui/google-button';
 
 export function SignInButton({
@@ -10,16 +13,18 @@ export function SignInButton({
   problem,
   onProblemGone,
 }: {
-  readonly onSignIn: () => Promise<SignInOutcome>;
+  readonly onSignIn: SignIn;
   readonly problem: string | null;
   readonly onProblemGone: () => void;
 }): React.JSX.Element {
   const [signingIn, setSigningIn] = useState(false);
 
-  const handleSignIn = async (): Promise<void> => {
+  const offersApple = useAppleSignInOffered();
+
+  const handleSignIn = async (provider: IdTokenProvider): Promise<void> => {
     setSigningIn(true);
     try {
-      await onSignIn();
+      await onSignIn(provider);
     } finally {
       setSigningIn(false);
     }
@@ -30,11 +35,19 @@ export function SignInButton({
       {problem === null ? null : (
         <FailureCard heading={COULD_NOT_SIGN_YOU_IN} onGone={onProblemGone} sentence={problem} />
       )}
+      {offersApple ? (
+        <AppleButton
+          onPress={() => {
+            void handleSignIn('apple');
+          }}
+          working={signingIn}
+        />
+      ) : null}
       {/* Google's branding rules govern the whole button rather than its mark alone, and following them is required for app verification. */}
       <GoogleButton
         label={CONTINUE_WITH_GOOGLE}
         onPress={() => {
-          void handleSignIn();
+          void handleSignIn('google');
         }}
         working={signingIn}
         workingLabel={SIGNING_YOU_IN}

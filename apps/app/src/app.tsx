@@ -13,7 +13,8 @@ import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore, type GardenRestoreState } from './garden/use-restore';
 import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
-import { hasSignedInBefore, signInWithGoogle, signOutWithinTheBudget } from './account/google-auth';
+import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
+import { signIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
 import { clearSetupDraft } from './garden/setup-draft-store';
 import { releaseSetup, setupWasHeldBack } from './garden/setup-handoff';
@@ -94,7 +95,7 @@ function SignedOutSetup(): React.JSX.Element {
           },
         }}
         notice={notice}
-        onSignIn={signInWithGoogle}
+        onSignIn={signIn}
         returning
       />
     );
@@ -108,7 +109,7 @@ function SignedOutSetup(): React.JSX.Element {
             setSigningIn(false);
           },
         }}
-        onSignIn={signInWithGoogle}
+        onSignIn={signIn}
         returning={returning}
       />
     );
@@ -117,7 +118,7 @@ function SignedOutSetup(): React.JSX.Element {
     <OnboardingScreen
       access={{
         kind: 'signed-out',
-        signIn: signInWithGoogle,
+        signIn,
         welcomeBack: () => {
           setSigningIn(true);
         },

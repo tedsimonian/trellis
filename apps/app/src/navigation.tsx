@@ -166,7 +166,7 @@ import { useClock } from './device/use-clock';
 import { useSeason, useSeasonStore } from './store/season';
 import { useSnackbar } from './ui/snackbar';
 import { gardenCity } from './you/city';
-import { movedTo } from './you/copy';
+import { APPLE, GOOGLE, movedTo } from './you/copy';
 import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
@@ -1718,6 +1718,7 @@ function AccountRoute({
       onBack={() => {
         navigation.popTo('You');
       }}
+      signedInWith={session.user.app_metadata.provider === 'apple' ? APPLE : GOOGLE}
       onDeleteAccount={() => {
         openRemoval({ kind: 'account' });
       }}

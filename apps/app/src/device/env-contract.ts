@@ -18,6 +18,8 @@ const publicEnvSchema = z.object({
   // Google Play services need the SHA-1 of the app's signing certificate to create the Android OAuth client, so this value is registered rather than read at run time. https://developers.google.com/android/guides/client-auth
   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: z.string().endsWith(GOOGLE_CLIENT_ID_SUFFIX).optional(),
 
+  EXPO_PUBLIC_APPLE_SIGN_IN: z.literal('enabled').optional(),
+
   EXPO_PUBLIC_POSTHOG_KEY: z.string().startsWith(POSTHOG_PROJECT_KEY_PREFIX).optional(),
 
   EXPO_PUBLIC_POSTHOG_HOST: z.url().optional(),

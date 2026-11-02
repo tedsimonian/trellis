@@ -1,10 +1,11 @@
-import { color, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text } from 'react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { SignInOutcome } from '../../account/google-auth';
+import type { SignIn } from '../../account/sign-in-with';
 import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/onboarding-copy';
 import { QuestionHeading } from '../../garden/onboarding';
-import type { Phase } from '../../garden/use-onboarding';
+import { savedFactsOf } from '../../garden/garden-sketch';
+import type { OnboardingHandle, Phase } from '../../garden/use-onboarding';
 import {
   SAVE_NOTE,
   SAVE_YOUR_GARDEN,
@@ -21,6 +22,17 @@ import { StepFoot } from './step-foot';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    fact: {
+      ...textStyle('bodyLarge'),
+      color: color('text.primary', scheme),
+    },
+    summary: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderRadius: tokens.radius.md,
+      gap: tokens.space['2xs'],
+      marginTop: tokens.space.md,
+      padding: tokens.space.md,
+    },
     note: {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
@@ -31,8 +43,23 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function SaveBody(): React.JSX.Element {
-  return <QuestionHeading body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />;
+export function SaveBody({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const facts = savedFactsOf(flow.state.answers, flow.plans);
+  return (
+    <>
+      <QuestionHeading body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />
+      {facts.length === 0 ? null : (
+        <View style={styles.summary}>
+          {facts.map((fact) => (
+            <Text key={fact} style={styles.fact}>
+              {fact}
+            </Text>
+          ))}
+        </View>
+      )}
+    </>
+  );
 }
 
 export function SignInFoot({
@@ -40,7 +67,7 @@ export function SignInFoot({
   problem,
   onProblemGone,
 }: {
-  readonly onSignIn: () => Promise<SignInOutcome>;
+  readonly onSignIn: SignIn;
   readonly problem: string | null;
   readonly onProblemGone: () => void;
 }): React.JSX.Element {
