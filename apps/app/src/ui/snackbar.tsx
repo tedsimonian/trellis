@@ -71,6 +71,14 @@ export type SaySnackbar = (sentence: string, held?: HeldWrite) => void;
 
 const SnackbarContext = createContext<SaySnackbar | null>(null);
 
+const SnackbarTopContext = createContext<number | null>(null);
+
+export function useSnackbarClearance(edgeInWindow: number | null): number {
+  const top = useContext(SnackbarTopContext);
+  if (top === null || edgeInWindow === null) return 0;
+  return Math.max(0, edgeInWindow + tokens.space.md - top);
+}
+
 export function useSnackbar(): SaySnackbar {
   const say = useContext(SnackbarContext);
   if (say === null) throw new Error('useSnackbar outside SnackbarProvider.');
@@ -96,17 +104,26 @@ function SnackbarLane({
   sentence,
   onUndo,
   onClose,
+  onTop,
 }: {
   readonly sentence: string;
   readonly onUndo: (() => void) | null;
   readonly onClose: (() => void) | null;
+  readonly onTop: (top: number) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const lane = useRef<View | null>(null);
   const foot = useFootPadding(tokens.touch.primary + tokens.space.md);
   const rail = useRailInset();
   return (
     <View
+      onLayout={() => {
+        lane.current?.measureInWindow((_x, y) => {
+          onTop(y);
+        });
+      }}
       pointerEvents="box-none"
+      ref={lane}
       style={[styles.lane, { bottom: foot, left: tokens.layout.screenGutter + rail }]}
       testID={SNACKBAR_ID}
     >
@@ -125,6 +142,7 @@ export function SnackbarProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const [said, setSaid] = useState<Said | null>(null);
+  const [top, setTop] = useState<number | null>(null);
   const showing = useRef<Said | null>(null);
   const count = useRef(0);
   const screenReader = useScreenReader();
@@ -136,6 +154,7 @@ export function SnackbarProvider({
         if (showing.current !== closing) return;
         showing.current = null;
         setSaid(null);
+        setTop(null);
         if (undone) closing.held?.undo();
         else closing.held?.write();
       },
@@ -182,7 +201,9 @@ export function SnackbarProvider({
 
   return (
     <SnackbarContext.Provider value={say}>
-      {children}
+      <SnackbarTopContext.Provider value={said === null ? null : top}>
+        {children}
+      </SnackbarTopContext.Provider>
       {said === null ? null : (
         <SnackbarLane
           key={said.at}
@@ -200,6 +221,7 @@ export function SnackbarProvider({
                 }
               : null
           }
+          onTop={setTop}
           sentence={said.sentence}
         />
       )}
