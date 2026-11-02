@@ -1,6 +1,8 @@
 import {
   type CalendarDay,
   type HeldNote,
+  isContainerResting,
+  isResting,
   type RainCoversWateringReason,
   type RainFellReason,
   type SowingOpensReason,
@@ -15,8 +17,17 @@ import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayAndMonth, dayBounds } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
-import { dayOf, type Season } from '../model/season';
+import { dayOf, spaceIn, type Season } from '../model/season';
 import { daysLeft } from './window';
+
+function isPaused(season: Season, candidate: TaskCandidate): boolean {
+  const space = spaceIn(season, candidate.garden_space_id);
+  if (space === null) return false;
+  if (isResting(space)) return true;
+  const planting = space.plantings.find((one) => one.id === candidate.planting_id);
+  const container = space.containers.find((one) => one.id === planting?.container_id);
+  return container !== undefined && isContainerResting(container);
+}
 
 function releasedBy(season: Season, date: CalendarDay): readonly TaskCandidate[] {
   return season.days.filter((day) => day.date <= date).flatMap((day: SeededDay) => day.released);
@@ -56,9 +67,11 @@ export function jobsOn(input: OpenJobsInput): readonly Task[] {
 
 function askingOn(season: Season, date: CalendarDay, log: AnswerLog): TaskCandidate[] {
   const settled = settledBefore(log, date);
+  const answered = answersOn(log, date);
   const asking = new Map<string, TaskCandidate>();
   for (const candidate of releasedBy(season, date)) {
-    if (!asking.has(candidate.id) && stillAsking(candidate, date, settled)) {
+    const paused = answered[candidate.id] === undefined && isPaused(season, candidate);
+    if (!paused && !asking.has(candidate.id) && stillAsking(candidate, date, settled)) {
       asking.set(candidate.id, candidate);
     }
   }
@@ -129,7 +142,7 @@ function anythingClosingThisWeek(season: Season, date: CalendarDay): boolean {
   return season.days.some((day) =>
     day.released.some((candidate) => {
       const left = daysLeft(candidate, from);
-      return left >= 0 && left <= CLOSING_WITHIN_DAYS;
+      return !isPaused(season, candidate) && left >= 0 && left <= CLOSING_WITHIN_DAYS;
     }),
   );
 }
