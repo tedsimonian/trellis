@@ -17,13 +17,7 @@ import {
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  type Container,
-  type GardenSpace,
-  isResting,
-  type Planting,
-  positiveInt,
-} from '@trellis/domain';
+import { type Container, type GardenSpace, isResting, positiveInt } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -120,17 +114,10 @@ import {
 import { goalScreen } from './garden/goal';
 import { sayWhoNoLongerFits } from './garden/light-warnings';
 import { WHAT_TO_GROW } from './garden/onboarding-copy';
-import { IT_IS_ALREADY_FILLED, type GrowingAnswer, type PurposeAnswer } from './model/answers';
+import { IT_IS_ALREADY_FILLED, type PurposeAnswer } from './model/answers';
 import type { Question } from './garden/questions';
-import {
-  readAccountNames,
-  readIdentities,
-  rememberAccountName,
-  rememberSpace,
-} from './garden/identity-store';
-import { postContainer, postPlanting, readOwnSpaces } from './garden/post-planting';
-import { publishContainer } from './garden/publish-container';
-import { publishPlantings } from './garden/publish-planting';
+import { rememberAccountName } from './garden/identity-store';
+import { cropsNamed, writeContainer } from './garden/write-container';
 import { nameRowFor, type NameTarget } from './garden/naming';
 import { gardenOf, spaceNamed } from './garden/garden';
 import { plantGroups } from './garden/group';
@@ -1603,41 +1590,6 @@ function AddContainerRoute({
 }
 
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
-
-async function writeContainer(
-  space: GardenSpace,
-  cellKey: string,
-  container: Container,
-  growing: readonly Planting[],
-  named: readonly GrowingAnswer[],
-): Promise<void> {
-  const steps = {
-    readIdentities,
-    readAccountNames,
-    readSpaces: readOwnSpaces,
-    remember: rememberSpace,
-  };
-  const written = await publishContainer(
-    { ...steps, addContainer: postContainer },
-    space,
-    cellKey,
-    container,
-  );
-  if (written.kind !== 'written' || growing.length === 0) return;
-  await publishPlantings(
-    { ...steps, addPlanting: postPlanting },
-    { space, cellKey, plantings: growing, crops: cropsNamed(named) },
-  );
-}
-
-function cropsNamed(named: readonly GrowingAnswer[]): ReadonlyMap<string, CropRecord> {
-  return new Map(
-    named.flatMap(({ slug }) => {
-      const crop = CROP_CATALOGUE[slug];
-      return crop === undefined ? [] : [[slug, crop] as const];
-    }),
-  );
-}
 
 function valueForContainer(question: Question, value: string): string | number {
   return question.id === 'count' ? Number(value) : value;
