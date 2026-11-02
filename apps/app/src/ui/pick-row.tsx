@@ -74,6 +74,14 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: PICK_ROW_INSET,
       paddingVertical: tokens.space.xs,
     },
+    pair: {
+      alignItems: 'baseline',
+      columnGap: tokens.space.sm,
+      flexDirection: 'row',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexWrap: 'wrap',
+    },
     rowDivided: {
       borderRadius: SQUARED_CORNER,
       borderTopColor: color('border.hairline', scheme),
@@ -88,7 +96,8 @@ function createStyles(scheme: ColorScheme) {
     value: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
+      textAlign: 'right',
     },
   });
 }
@@ -167,14 +176,16 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
 
   const content = (
     <>
-      <View style={styles.body}>
-        <Text style={[styles.label, disabled && styles.labelDisabled]}>{label}</Text>
-        {caption === undefined ? null : (
-          <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
-        )}
+      <View style={styles.pair}>
+        <View style={styles.body}>
+          <Text style={[styles.label, disabled && styles.labelDisabled]}>{label}</Text>
+          {caption === undefined ? null : (
+            <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
+          )}
+        </View>
+        {value === undefined || on !== undefined ? null : <Text style={styles.value}>{value}</Text>}
       </View>
       {on === undefined ? null : <Switch disabled={disabled} on={on} />}
-      {value === undefined || on !== undefined ? null : <Text style={styles.value}>{value}</Text>}
       <RowMark leads={onOpen !== undefined} selected={selected} />
     </>
   );

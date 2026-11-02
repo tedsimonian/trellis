@@ -53,19 +53,18 @@ export function Plants({
 export function Vessel({
   kind,
   count,
+  scale = 1,
 }: {
   readonly kind: ContainerKind;
   readonly count: number;
+  readonly scale?: number;
 }): React.JSX.Element {
   const bed = kind === 'plot';
+  const width = VESSEL_WIDTH * scale;
+  const height = VESSEL_HEIGHT * scale;
   return (
-    <View style={styles.vessel}>
-      <Svg
-        height={VESSEL_HEIGHT}
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 46 16"
-        width={VESSEL_WIDTH}
-      >
+    <View style={[styles.vessel, { height, width }]}>
+      <Svg height={height} style={StyleSheet.absoluteFill} viewBox="0 0 46 16" width={width}>
         {bed ? (
           <Rect
             fill={tokens.color.earth.soilBed}

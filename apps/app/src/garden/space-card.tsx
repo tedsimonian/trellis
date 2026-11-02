@@ -23,8 +23,9 @@ function createStyles(scheme: ColorScheme) {
     },
     head: {
       alignItems: 'center',
+      columnGap: tokens.space.sm,
       flexDirection: 'row',
-      gap: tokens.space.sm,
+      flexWrap: 'wrap',
     },
     meta: {
       ...textStyle('bodyMedium'),

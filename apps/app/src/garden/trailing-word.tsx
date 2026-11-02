@@ -29,7 +29,7 @@ function createStyles(scheme: ColorScheme) {
     need: {
       alignItems: 'center',
       borderRadius: tokens.radius.pill,
-      flexShrink: 0,
+      flexShrink: 1,
       justifyContent: 'center',
       paddingHorizontal: INDEX_PILL_PADDING_X,
       paddingVertical: tokens.space['2xs'],
@@ -40,7 +40,7 @@ function createStyles(scheme: ColorScheme) {
     rest: {
       ...textStyle('counted'),
       color: color('text.muted', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
       textAlign: 'right',
     },
   });

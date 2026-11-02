@@ -57,6 +57,9 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       gap: tokens.space.xs,
     },
+    trailing: {
+      alignSelf: 'flex-start',
+    },
     where: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -121,11 +124,15 @@ export function PlantCard({
             </View>
           )}
         </View>
-        <TrailingWord need={need} next={ready} />
         {onPress === null ? null : (
           <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
         )}
       </View>
+      {need === null && ready === null ? null : (
+        <View style={styles.trailing}>
+          <TrailingWord need={need} next={ready} />
+        </View>
+      )}
       <StageBarView bar={bar} tint={look.part} />
       <Line lines={WHERE_LINES} style={styles.where} text={where} />
     </>

@@ -1,10 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useTextScale } from '../layout/use-width';
 import { Pressable } from '../ui/pressable';
 import { textStyle, useThemed } from '../ui/theme';
 import { stripPotLabel } from './copy';
-import { VESSEL_WIDTH, Vessel } from './pot';
+import { Vessel } from './pot';
 import { StageDrawing } from './stage-drawing';
 import type { StripPot } from './strip';
 
@@ -26,7 +27,6 @@ function createStyles(scheme: ColorScheme) {
     pot: {
       alignItems: 'center',
       minHeight: tokens.touch.min,
-      width: POT_WIDTH,
     },
     potPressed: {
       opacity: 0.6,
@@ -46,7 +46,6 @@ function createStyles(scheme: ColorScheme) {
     },
     ground: {
       alignItems: 'center',
-      width: VESSEL_WIDTH,
     },
   });
 }
@@ -61,16 +60,18 @@ function PotView({
   readonly onOpen: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scale = useTextScale();
+  const width = POT_WIDTH * scale;
   return (
     <Pressable
       accessibilityLabel={stripPotLabel(pot.cropName, pot.stage)}
       accessibilityRole="button"
       onPress={onOpen}
-      style={({ pressed }) => [styles.pot, pressed && styles.potPressed]}
+      style={({ pressed }) => [styles.pot, { width }, pressed && styles.potPressed]}
     >
       <View style={[styles.ground, pot.planned && styles.planned]}>
         <StageDrawing shape={pot.shape} size={PLANT_SIZE} tint={pot.tint} />
-        <Vessel count={pot.count} kind={pot.kind} />
+        <Vessel count={pot.count} kind={pot.kind} scale={scale} />
       </View>
       <Text numberOfLines={2} style={styles.name}>
         {pot.cropName}

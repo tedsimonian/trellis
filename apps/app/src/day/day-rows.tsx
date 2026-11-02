@@ -37,7 +37,16 @@ function createStyles(scheme: ColorScheme) {
     answeredLabel: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
-      flexShrink: 0,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    pair: {
+      alignItems: 'baseline',
+      columnGap: tokens.space.sm,
+      flexDirection: 'row',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexWrap: 'wrap',
     },
     stageDetail: {
       ...textStyle('bodyMedium'),
@@ -141,8 +150,10 @@ export function AnsweredTaskRow({
             <CheckIcon color={color('text.muted', scheme)} size={ROW_GLYPH_SIZE} />
           ) : null}
         </View>
-        <Text style={styles.answeredHeadline}>{headline}</Text>
-        <Text style={styles.answeredLabel}>{ANSWERED_LABELS[answer]}</Text>
+        <View style={styles.pair}>
+          <Text style={styles.answeredHeadline}>{headline}</Text>
+          <Text style={styles.answeredLabel}>{ANSWERED_LABELS[answer]}</Text>
+        </View>
       </View>
       {stage === null ? null : (
         <View style={styles.stageLine}>

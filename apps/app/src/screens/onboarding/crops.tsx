@@ -128,6 +128,8 @@ function createStyles(scheme: ColorScheme) {
     filters: {
       columnGap: tokens.touch.gap,
       flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: tokens.touch.gap,
     },
     list: {
       marginTop: tokens.space.md,
