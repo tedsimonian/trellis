@@ -1,7 +1,15 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { CalendarDay, ReadinessMark, Task, UnitPreferences } from '@trellis/domain';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import { nearDayName } from '../model/calendar';
 import {
@@ -46,6 +54,7 @@ import { AnsweredTaskRow, ClosedTaskRow } from '../day/day-rows';
 import { DayPickerSheet } from '../day/day-picker';
 import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { useSnackbarClearance } from '../ui/snackbar';
 import { Statement } from '../message/statements';
 import { NoticeStrip } from '../garden/notice-strip';
 import { AnswerBar } from '../day/answer-bar';
@@ -96,6 +105,8 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
+const SCROLL_EVENT_MILLISECONDS = 100;
+
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 function ClosedSowings({ lines }: { readonly lines: readonly string[] }): React.JSX.Element | null {
@@ -122,6 +133,7 @@ interface OpenTaskProps {
   readonly onFiled: (filed: CalendarDay | null) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly onMovePlant: (taskId: string) => void;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
 }
 
 function OpenTask({
@@ -134,13 +146,14 @@ function OpenTask({
   onFiled,
   onTakeOut,
   onMovePlant,
+  onLayout,
 }: OpenTaskProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const confirmation = confirmationOf(task, season, units, today);
   const answering = useAnswering(task, at, today, onFiled, confirmation);
 
   return (
-    <View style={styles.open}>
+    <View onLayout={onLayout} style={styles.open}>
       <TaskCard
         at={at}
         batch={batchLine(task, season)}
@@ -375,6 +388,48 @@ function DayEnd({
   );
 }
 
+interface Extent {
+  readonly bottom: number;
+  readonly viewport: number;
+  readonly scrolled: number;
+}
+
+function offsetClearing(extent: Extent, clearance: number): number | null {
+  const visibleBottom = extent.scrolled + extent.viewport - clearance;
+  if (clearance === 0 || extent.bottom <= visibleBottom) return null;
+  return Math.max(0, extent.bottom - extent.viewport + clearance);
+}
+
+function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
+  readonly clearance: number;
+  readonly onViewport: (event: LayoutChangeEvent) => void;
+  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  readonly onOpenLayout: (event: LayoutChangeEvent) => void;
+} {
+  const clearance = useSnackbarClearance();
+  const [bottom, setBottom] = useState(0);
+  const [viewport, setViewport] = useState(0);
+  const scrolled = useRef(0);
+
+  useEffect(() => {
+    const target = offsetClearing({ bottom, viewport, scrolled: scrolled.current }, clearance);
+    if (target !== null) scroll.current?.scrollTo({ y: target, animated: true });
+  }, [bottom, viewport, clearance, scroll]);
+
+  const onViewport = useCallback((event: LayoutChangeEvent) => {
+    setViewport(event.nativeEvent.layout.height);
+  }, []);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrolled.current = event.nativeEvent.contentOffset.y;
+  }, []);
+  const onOpenLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    setBottom(y + height);
+  }, []);
+
+  return { clearance, onViewport, onScroll, onOpenLayout };
+}
+
 function DayView({
   screen,
   day,
@@ -394,6 +449,8 @@ function DayView({
   const [chosen, setChosen] = useState<string | null>(null);
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
+  const scroll = useRef<ScrollView | null>(null);
+  const clear = useClearOfSnackbar(scroll);
   const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
 
   return (
@@ -410,13 +467,20 @@ function DayView({
         <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
         <DayCount label={screen.countLine} />
         {stage.kind === 'list' ? (
-          <ScrollView contentContainerStyle={styles.list}>
+          <ScrollView
+            contentContainerStyle={styles.list}
+            onLayout={clear.onViewport}
+            onScroll={clear.onScroll}
+            ref={scroll}
+            scrollEventThrottle={SCROLL_EVENT_MILLISECONDS}
+          >
             {notice}
             <ClosedSowings lines={screen.closedSowings} />
             <DayList
               at={screen.at}
               onChoose={setChosen}
               onFiled={setFiled}
+              onLayout={clear.onOpenLayout}
               onMovePlant={onMovePlant}
               onOpenTask={onOpenTask}
               onTakeOut={onTakeOut}
@@ -433,6 +497,7 @@ function DayView({
               stage={stage}
               today={day.today}
             />
+            <View style={{ height: clear.clearance }} />
           </ScrollView>
         ) : (
           <StillDay notice={notice} onOpenGarden={onOpenGarden} screen={screen} today={day.today} />

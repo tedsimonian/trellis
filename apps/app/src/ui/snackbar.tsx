@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { watchLeaving } from '../device/device-signals';
 import { useRailInset } from '../layout/use-width';
@@ -71,6 +71,12 @@ export type SaySnackbar = (sentence: string, held?: HeldWrite) => void;
 
 const SnackbarContext = createContext<SaySnackbar | null>(null);
 
+const SnackbarClearanceContext = createContext(0);
+
+export function useSnackbarClearance(): number {
+  return useContext(SnackbarClearanceContext);
+}
+
 export function useSnackbar(): SaySnackbar {
   const say = useContext(SnackbarContext);
   if (say === null) throw new Error('useSnackbar outside SnackbarProvider.');
@@ -96,10 +102,12 @@ function SnackbarLane({
   sentence,
   onUndo,
   onClose,
+  onHeight,
 }: {
   readonly sentence: string;
   readonly onUndo: (() => void) | null;
   readonly onClose: (() => void) | null;
+  readonly onHeight: (height: number) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const foot = useFootPadding(tokens.touch.primary + tokens.space.md);
@@ -109,6 +117,9 @@ function SnackbarLane({
       pointerEvents="box-none"
       style={[styles.lane, { bottom: foot, left: tokens.layout.screenGutter + rail }]}
       testID={SNACKBAR_ID}
+      onLayout={(event: LayoutChangeEvent) => {
+        onHeight(event.nativeEvent.layout.height);
+      }}
     >
       <View pointerEvents={onUndo === null ? 'none' : 'auto'} style={styles.bar}>
         <Text style={styles.label}>{sentence}</Text>
@@ -125,6 +136,7 @@ export function SnackbarProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const [said, setSaid] = useState<Said | null>(null);
+  const [height, setHeight] = useState(0);
   const showing = useRef<Said | null>(null);
   const count = useRef(0);
   const screenReader = useScreenReader();
@@ -136,6 +148,7 @@ export function SnackbarProvider({
         if (showing.current !== closing) return;
         showing.current = null;
         setSaid(null);
+        setHeight(0);
         if (undone) closing.held?.undo();
         else closing.held?.write();
       },
@@ -182,7 +195,9 @@ export function SnackbarProvider({
 
   return (
     <SnackbarContext.Provider value={say}>
-      {children}
+      <SnackbarClearanceContext.Provider value={said === null ? 0 : height + tokens.space.md}>
+        {children}
+      </SnackbarClearanceContext.Provider>
       {said === null ? null : (
         <SnackbarLane
           key={said.at}
@@ -200,6 +215,7 @@ export function SnackbarProvider({
                 }
               : null
           }
+          onHeight={setHeight}
           sentence={said.sentence}
         />
       )}
