@@ -21,15 +21,15 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay, sowingOutlookFor } from '@trellis/task-engine';
+import { familyOf, runDay, sowingOutlookFor } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
-const SETUP_DAY = calendarDay('2027-04-01');
+const SETUP_DAY = calendarDay('2027-04-09');
 
-await test('the seed card for lettuce in Minneapolis names the last sowing of the year', async () => {
+await test('the seed card for lettuce in Minneapolis is needed by the last day of the sowing it serves', async () => {
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   const [account] = spaces;
   assert.ok(account);
@@ -49,52 +49,58 @@ await test('the seed card for lettuce in Minneapolis names the last sowing of th
     behaviour: 'diligent',
     seed: 'trellis',
     from: SETUP_DAY,
-    to: calendarDay('2027-04-05'),
+    to: calendarDay('2027-04-12'),
   });
-  const seedCards = result.resolutions
-    .map((entry) => entry.task)
-    .filter((task) => task.template_id.startsWith('acquire.seed.sowing_open'));
+  const tasks = result.resolutions.map((entry) => entry.task);
+  const seedCards = tasks.filter((task) => task.template_id.startsWith('acquire.seed.sowing_open'));
   assert.ok(seedCards.length > 0);
   for (const card of seedCards) {
-    const lastDay = card.slot_values['needed_by'];
-    assert.ok(lastDay !== undefined);
-    assert.ok(String(lastDay) > '2027-06-30', `${card.id} says ${String(lastDay)}`);
+    const sowing = tasks.find(
+      (task) =>
+        task.planting_id === card.planting_id && familyOf(task.template_id).startsWith('sow.'),
+    );
+    assert.ok(sowing, card.id);
+    assert.equal(card.slot_values['needed_by'], lastUsableDate(sowing), card.id);
   }
 });
 
-await test('the seed card for broccoli in Minneapolis names the last sowing of any route', async () => {
-  const today = calendarDay('2027-02-18');
-  const [space] = await loadSpaceFiles(['fixtures/minneapolis-broccoli-alone.yaml']);
-  assert.ok(space);
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
+await test('a seed card and the sowing beside it name the same last day when they are released on different days', async () => {
+  const spaces = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
+  const [account] = spaces;
+  assert.ok(account);
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
     ),
   );
-  const { cell: climate } = await loadGuardedCell(space, today);
-  const outcome = runDay({
-    at: parseIsoDate(today),
-    today,
-    units: unitPreferencesFrom(space),
-    space,
+  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const result = simulateSeason({
+    spaces,
     crops: indexCropsBySlug(await loadValidatedCrops()),
     climate,
-    forecast: { ...recording, days: recording.days.narrowedTo(today, today) },
-    forecastReach: 'stops_short_of_today',
-    minutesAWeek: null,
-    openTasks: [],
-    recentlyReleased: [],
-    answered: new Set(),
-    unanswered: [],
-    toldTooLate: new Set(),
-    releasedThisWeek: 0,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: null,
+    behaviour: 'absent',
+    seed: 'trellis',
+    from: FIRST_DAY,
+    to: calendarDay('2027-05-31'),
   });
-  const seedCards = outcome.tasks.filter((task) => task.template_id === 'acquire.seed.sowing_open');
-  assert.equal(seedCards.length, 1);
-  const lastDay = String(seedCards[0]?.slot_values['needed_by']);
-  assert.ok(lastDay > '2027-04-30', `the card says ${lastDay}`);
+  const tasks = result.resolutions.map((entry) => entry.task);
+  const seedCards = tasks.filter((task) => task.template_id.startsWith('acquire.seed.sowing_open'));
+  assert.ok(seedCards.length > 1);
+  for (const card of seedCards) {
+    const beside = tasks.filter(
+      (task) =>
+        task.planting_id === card.planting_id &&
+        familyOf(task.template_id).startsWith('sow.') &&
+        task.window_start < card.window_end &&
+        card.window_start < task.window_end,
+    );
+    for (const sowing of beside) {
+      assert.equal(card.slot_values['needed_by'], lastUsableDate(sowing), card.id);
+    }
+  }
 });
 
 await test('the day a seed card says to have the seed by is the day the first sowing opens', async () => {

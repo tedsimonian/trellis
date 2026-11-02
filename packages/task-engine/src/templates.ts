@@ -1929,16 +1929,15 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
     measurement_slots: {},
     headline: 'Get {plant_name} seeds',
-    card_body:
-      'Enough for {plant_count} {plant_count:plant|plants}. If you miss this date, you can sow until {needed_by}.',
+    card_body: 'Enough for {plant_count} {plant_count:plant|plants}. The sowing is on your list.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
-      "You can sow until {needed_by}. After that, it's too late to sow it this year.",
+      'Have it by {needed_by}, the last day to sow it.',
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
       headline: 'Got {plant_name} seeds',
-      note: 'Enough for {plant_count} {plant_count:plant|plants}, and you can sow until {needed_by}.',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
     success_criterion:
       "You have the seed while there's still time to sow, so the sowing task on your list is one you can do.",
@@ -2094,9 +2093,16 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'acquire.growing_medium',
     family: 'acquire',
     work_group: 'acquire.growing_medium',
-    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
+    required_slots: [
+      'plant_name',
+      'medium_name',
+      'medium_volume',
+      'container_label',
+      'container_name',
+      'needed_by',
+    ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
-    headline: 'Get {medium_name} for the {plant_name}',
+    headline: 'Get {medium_name} for {container_name}',
     card_body:
       'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
     instructions: [
@@ -2118,14 +2124,20 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'acquire.growing_medium.sowing_open',
     family: 'acquire',
     work_group: 'acquire.growing_medium',
-    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
+    required_slots: [
+      'plant_name',
+      'medium_name',
+      'medium_volume',
+      'container_label',
+      'container_name',
+      'needed_by',
+    ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
-    headline: 'Get {medium_name} for the {plant_name}',
-    card_body:
-      'About {medium_volume} to fill {container_label}. If you miss this date, you can sow until {needed_by}.',
+    headline: 'Get {medium_name} for {container_name}',
+    card_body: 'About {medium_volume} to fill {container_label}. The sowing is on your list.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
-      "You can sow until {needed_by}. Nothing goes into {container_label} before it's filled.",
+      "Have it by {needed_by}, the last day to sow. Nothing goes into {container_label} before it's filled.",
       "Don't use garden soil in a container.",
     ].join('\n'),
     diary: {
@@ -2142,9 +2154,15 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     id: 'acquire.growing_medium.sowing_open_indoors',
     family: 'acquire',
     work_group: 'acquire.growing_medium',
-    required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label'],
+    required_slots: [
+      'plant_name',
+      'medium_name',
+      'medium_volume',
+      'container_label',
+      'container_name',
+    ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
-    headline: 'Get {medium_name} for the {plant_name}',
+    headline: 'Get {medium_name} for {container_name}',
     card_body:
       'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and you can sow any time.',
     instructions: [
@@ -2344,9 +2362,9 @@ function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwa
 
 const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
   'acquire.seed.sowing_open':
-    "Enough for {plant_count} {plant_count:plant|plants}. Get it by the due date. After that, it's too late to sow this year.",
+    'Enough for {plant_count} {plant_count:plant|plants}. Get it by the due date, the last day to sow it.',
   'acquire.growing_medium.sowing_open':
-    "About {medium_volume} to fill {container_label}. Get it by the due date. After that, it's too late to sow this year.",
+    'About {medium_volume} to fill {container_label}. Get it by the due date, the last day to sow.',
   'acquire.plant.run_open':
     'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':

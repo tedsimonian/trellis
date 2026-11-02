@@ -4,12 +4,19 @@ import {
   NAME_MAX_CHARS,
   WEATHER_CLAUSE_MAX_CHARS,
 } from '@trellis/domain';
-import { TEMPLATES, slotNamesIn, widestFill, type TaskTemplate } from '@trellis/task-engine';
+import {
+  CONTAINER_NAME_MAX_CHARS,
+  TEMPLATES,
+  slotNamesIn,
+  widestFill,
+  type TaskTemplate,
+} from '@trellis/task-engine';
 
 export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   closed_on: 6,
   connective_weather_clause: WEATHER_CLAUSE_MAX_CHARS,
   container_label: 'your '.length + NAME_MAX_CHARS,
+  container_name: CONTAINER_NAME_MAX_CHARS,
   crop_ceiling: 5,
   damage_temp_min: 5,
   day_temp_max: 5,

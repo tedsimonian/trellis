@@ -9,7 +9,7 @@ import {
   taskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, type SeededDay } from '@trellis/task-engine';
+import { familyOf, workGroupOf, type SeededDay } from '@trellis/task-engine';
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
@@ -47,6 +47,29 @@ function rankOf(task: Task, at: Date): number {
   return couldNotBeWritten(task) ? RANK.unwritable : writableRank(task, at);
 }
 
+const SUPPLY_GROUPS: readonly string[] = ['acquire.seed', 'acquire.growing_medium'];
+
+function isSupplyForSowing(task: Task): boolean {
+  return SUPPLY_GROUPS.includes(workGroupOf(task.template_id));
+}
+
+function isSowing(task: Task): boolean {
+  return familyOf(task.template_id).startsWith('sow.');
+}
+
+function servesSowing(supply: Task, job: Task): boolean {
+  return (
+    supply.planting_id !== null &&
+    supply.planting_id === job.planting_id &&
+    isSupplyForSowing(supply) &&
+    isSowing(job)
+  );
+}
+
+export function sowingServedBy(supply: Task, ordered: readonly Task[]): Task | null {
+  return ordered.find((job) => servesSowing(supply, job)) ?? null;
+}
+
 export function compareForDay(left: Task, right: Task, at: Date): number {
   const byRank = rankOf(left, at) - rankOf(right, at);
   if (byRank !== 0) return byRank;
@@ -54,6 +77,26 @@ export function compareForDay(left: Task, right: Task, at: Date): number {
   if (byDeadline !== 0) return byDeadline;
   const byUrgency = right.urgency - left.urgency;
   return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
+}
+
+export function orderForDay(tasks: readonly Task[], at: Date): Task[] {
+  return supplyBeforeItsSowing([...tasks].sort((left, right) => compareForDay(left, right, at)));
+}
+
+function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
+  const jobOf = new Map(
+    sorted.flatMap((task) => {
+      const job = sowingServedBy(task, sorted);
+      return job === null ? [] : [[task, job] as const];
+    }),
+  );
+  const placed: Task[] = [];
+  for (const task of sorted) {
+    if (jobOf.has(task)) continue;
+    for (const [supply, job] of jobOf) if (job === task) placed.push(supply);
+    placed.push(task);
+  }
+  return placed;
 }
 
 function releasedBy(season: Season, date: CalendarDay): readonly TaskCandidate[] {
@@ -107,7 +150,7 @@ function orderedStack(
     seen.add(candidate.id);
     tasks.push(drawn(candidate, at, units));
   }
-  return tasks.sort((left, right) => compareForDay(left, right, at));
+  return orderForDay(tasks, at);
 }
 
 export function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {

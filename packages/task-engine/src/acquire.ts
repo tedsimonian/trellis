@@ -3,6 +3,7 @@ import {
   SOWING_LOOKAHEAD_DAYS,
   addDays,
   calendarOf,
+  differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   containerBaseName,
@@ -17,6 +18,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
+import { sowingRouteFor } from './closed-sowing.js';
 import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
@@ -34,7 +36,11 @@ import {
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
+import type { SeedRoute } from './starting.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
+import { windowWithinBand } from './window-band.js';
+
+export const CONTAINER_NAME_MAX_CHARS = 23;
 
 export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
@@ -50,6 +56,7 @@ export type SupplyNeed =
       readonly item: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
+      readonly sowing: SowingFamily;
       readonly citedField: string;
       readonly plantCount: number;
     }
@@ -77,15 +84,26 @@ export type SupplyNeed =
       readonly item: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
+      readonly sowing: SowingFamily;
       readonly citedField: string;
       readonly litres: number;
       readonly medium: GrowingMedium;
       readonly containerLabel: string;
+      readonly containerName: string;
     };
 
+type SowingFamily = 'sow.direct' | 'sow.indoor';
+
+const SOWING_OF_ROUTE: Readonly<Record<SeedRoute, SowingFamily>> = {
+  where_it_grows: 'sow.direct',
+  under_cover: 'sow.indoor',
+};
+
 interface SowingStart {
+  readonly family: SowingFamily;
   readonly on: Date;
   readonly field: string;
+  readonly closes: Date;
   readonly lastChance: Date;
 }
 
@@ -115,7 +133,13 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
 }
 
 function outdoorStartOf(window: SowWindow, lastChance: Date): SowingStart {
-  return { on: window.opens, field: 'sowing.sow_outdoor_weeks_relative_to_last_frost', lastChance };
+  return {
+    family: 'sow.direct',
+    on: window.opens,
+    field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    closes: window.closes,
+    lastChance,
+  };
 }
 
 function lastOutdoorChance(
@@ -135,16 +159,21 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
     indoorSowWindow(crop, context.climate, seasonYearIn(context, crop), context.space);
   if (window === null) return null;
   return {
+    family: 'sow.indoor',
     on: window.opens,
     field: 'sowing.sow_indoor_weeks_before_transplant',
+    closes: window.closes,
     lastChance: window.closes,
   };
 }
 
 function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const starts = sowingStarts(context, item);
+  const route = sowingRouteFor(context, item);
+  const routed =
+    route === null ? undefined : starts.find((start) => start.family === SOWING_OF_ROUTE[route]);
   const open = starts.find((start) => !lastDayHasPassed(start.lastChance, passDay(context)));
-  const chosen = open ?? starts[starts.length - 1];
+  const chosen = routed ?? open ?? starts[starts.length - 1];
   if (chosen === undefined) return null;
   const lastChance = new Date(Math.max(...starts.map((start) => start.lastChance.getTime())));
   return { ...chosen, lastChance };
@@ -190,7 +219,8 @@ function seedNeedFor(
     supply: 'seed',
     item: need.item,
     neededOn: need.start.on,
-    usableUntil: need.start.lastChance,
+    usableUntil: need.start.closes,
+    sowing: need.start.family,
     citedField: need.start.field,
     plantCount: need.plantCount,
   };
@@ -201,8 +231,10 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   const plantOut = plantOutDate(context, item);
   if (plantOut !== null) {
     return {
+      family: 'sow.direct',
       on: plantOut,
       field: 'sowing.transplant_weeks_relative_to_last_frost',
+      closes: lastPlantingOutOfTheSeason(context, item),
       lastChance: lastPlantingOutOfTheSeason(context, item),
     };
   }
@@ -211,8 +243,10 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   const window = nextSowWindow(crop, context.climate, passDay(context), outdoor, context.space);
   if (window === null) return null;
   return {
+    family: 'sow.direct',
     on: window.opens,
     field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    closes: window.closes,
     lastChance: window.closes,
   };
 }
@@ -380,6 +414,13 @@ function allOf(container: Container): string {
     : `your ${String(container.quantity)} ${containerBaseName(container)}s`;
 }
 
+function nameInAHeadline(container: Container): string {
+  const name = allOf(container);
+  return name.length <= CONTAINER_NAME_MAX_CHARS
+    ? name
+    : `your ${containerBaseName(container)}${container.quantity === 1 ? '' : 's'}`;
+}
+
 function mediumNeedFor(
   context: GenerationContext,
   container: Container,
@@ -398,11 +439,13 @@ function mediumNeedFor(
       supply: 'growing_medium',
       item,
       neededOn: start.on,
-      usableUntil: start.lastChance,
+      usableUntil: start.closes,
+      sowing: start.family,
       citedField: start.field,
       litres,
       medium,
       containerLabel: allOf(container),
+      containerName: nameInAHeadline(container),
     };
   }
   return need;
@@ -456,5 +499,13 @@ export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   if (at.getTime() <= beforeTheJobAppears.getTime()) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
   }
-  return { opens, inHandBy: need.usableUntil, whileTheJobStands: true };
+  return { opens, inHandBy: openJobLastDay(need, at), whileTheJobStands: true };
+}
+
+function openJobLastDay(need: SupplyNeed, at: Date): Date {
+  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
+  const start = at.getTime() > need.neededOn.getTime() ? at : need.neededOn;
+  const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
+  const job = windowWithinBand(need.sowing, start, requestedDays, need.usableUntil);
+  return addDays(job.end, -1);
 }

@@ -80,6 +80,13 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { capacityFor, plantsPerContainerFor } from './capacity.js';
+import {
+  HOURS_PER_DAY,
+  MILLISECONDS_PER_HOUR,
+  windowFor,
+  windowWithinBand,
+  type BandedWindow,
+} from './window-band.js';
 import { plantsStillInTime, sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
@@ -173,10 +180,6 @@ import {
   lastDayTemplateOf,
 } from './templates.js';
 
-const HOURS_PER_DAY = 24;
-
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-
 const DAYS_PER_WEEK = 7;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
@@ -260,35 +263,6 @@ function candidateId(
   variant = '',
 ): string {
   return `${context.space.id}:${plantingId}:${family}${variant}:${formatIsoDate(context.at)}`;
-}
-
-function windowFor(
-  family: TaskFamily,
-  start: Date,
-  requestedDays: number,
-): { start: Date; end: Date } {
-  const bounds = WINDOW_BOUNDS_BY_FAMILY[family];
-  const requestedHours = requestedDays * HOURS_PER_DAY;
-  const hours = Math.min(bounds.maxHours, Math.max(bounds.minHours, requestedHours));
-  return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
-}
-
-interface BandedWindow {
-  readonly start: Date;
-  readonly end: Date;
-  readonly clamped: boolean;
-}
-
-function windowWithinBand(
-  family: TaskFamily,
-  start: Date,
-  requestedDays: number,
-  bandCloses: Date,
-): BandedWindow {
-  const unclamped = windowFor(family, start, requestedDays);
-  const bandEnds = endOfLastDay(bandCloses);
-  if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
-  return { start, end: bandEnds, clamped: true };
 }
 
 function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
@@ -634,7 +608,11 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
   const day = passDay(context);
   const start = day.getTime() > window.opens.getTime() ? day : window.opens;
   const requestedDays = Math.max(1, differenceInDays(start, window.closes));
-  const bounds = windowWithinBand('sow.direct', start, requestedDays, window.closes);
+  const bounds = endingWithItsSupply(
+    context,
+    planting.id,
+    windowWithinBand('sow.direct', start, requestedDays, window.closes),
+  );
   const copy = sowDirectCopy(context, crop, planting);
 
   push(builder, {
@@ -1012,11 +990,10 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
   const { opens, closes } = window;
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
-  const bounds = windowWithinBand(
-    'sow.indoor',
-    start,
-    Math.max(1, differenceInDays(start, closes)),
-    closes,
+  const bounds = endingWithItsSupply(
+    context,
+    planting.id,
+    windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
   );
   const copy = sowIndoorCopy(context, window, start);
 
@@ -3160,6 +3137,7 @@ function growingMediumCopy(
       medium_name: supplyLabel(need),
       medium_volume: need.litres,
       container_label: need.containerLabel,
+      container_name: need.containerName,
       needed_by: terms.neededBy,
     },
     cropFields: ['medium.media', need.citedField],
@@ -3324,9 +3302,56 @@ function acquireTemplateFor(templateId: string, bounds: BandedWindow, inHandBy: 
   return bounds.end.getTime() < endOfLastDay(inHandBy).getTime() ? templateId : lastDay;
 }
 
+function openUnanswered(context: GenerationContext, plantingId: string): readonly Task[] {
+  return context.openTasks.filter(
+    (task) =>
+      task.planting_id === plantingId &&
+      !context.answered.has(task.id) &&
+      lastUsableDate(task) >= context.today,
+  );
+}
+
+function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date | null {
+  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return null;
+  const sowing = openUnanswered(context, need.item.planting.id).find(
+    (task) => familyOf(task.template_id) === need.sowing,
+  );
+  return sowing === undefined ? null : parseIsoDate(lastUsableDate(sowing));
+}
+
+function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): AcquisitionDates {
+  const dates = acquisitionDates(need, passDay(context));
+  if (!dates.whileTheJobStands) return dates;
+  const lastDay = openSowingLastDay(context, need);
+  return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
+}
+
+const DATED_BY_THE_SOWING = new Set(
+  Object.values(SOWING_OPEN_TEMPLATES).flatMap(({ dated }) => [
+    dated,
+    lastDayTemplateOf(dated) ?? dated,
+  ]),
+);
+
+function endingWithItsSupply(
+  context: GenerationContext,
+  plantingId: string,
+  bounds: BandedWindow,
+): BandedWindow {
+  const supplyCard = openUnanswered(context, plantingId).find((task) =>
+    DATED_BY_THE_SOWING.has(task.template_id),
+  );
+  if (supplyCard === undefined) return bounds;
+  const end = endOfLastDay(parseIsoDate(lastUsableDate(supplyCard)));
+  if (end.getTime() >= bounds.end.getTime() || end.getTime() <= bounds.start.getTime()) {
+    return bounds;
+  }
+  return { start: bounds.start, end, clamped: true };
+}
+
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
-  const dates = acquisitionDates(need, passDay(context));
+  const dates = datedBySowingOnTheList(context, need);
   const { opens, inHandBy } = dates;
   const label = supplyLabel(need);
 

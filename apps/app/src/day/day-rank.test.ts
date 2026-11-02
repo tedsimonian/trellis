@@ -3,15 +3,22 @@ import { test } from 'node:test';
 
 import type { Task } from '@trellis/domain';
 
-import { compareForDay } from './day';
+import { compareForDay, orderForDay } from './day';
 
 const NOON = new Date('2028-04-20T12:00:00.000Z');
 const TOMORROW = new Date('2028-04-21T00:00:00.000Z');
 const NEXT_WEEK = new Date('2028-04-24T00:00:00.000Z');
 
-function taskOf(id: string, templateId: string, windowEnd: Date, weather: boolean): Task {
+function taskOf(
+  id: string,
+  templateId: string,
+  windowEnd: Date,
+  weather: boolean,
+  plantingId: string | null = null,
+): Task {
   return {
     id,
+    planting_id: plantingId,
     template_id: templateId,
     window_start: new Date('2028-04-01T00:00:00.000Z'),
     window_end: windowEnd,
@@ -61,4 +68,40 @@ void test('a sowing with days left keeps its usual place', () => {
     sorted.map((task) => task.id),
     ['late', 'sow'],
   );
+});
+
+void test('the seeds for a sowing come before that sowing', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'lettuce');
+  const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false, 'lettuce');
+  const sorted = orderForDay([sowing, seeds], NOON);
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['seeds', 'sow'],
+  );
+});
+
+void test('seeds for another planting keep their usual place', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'radish');
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false, 'lettuce');
+  const sorted = orderForDay([seeds, sowing], NOON);
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['sow', 'seeds'],
+  );
+});
+
+void test('a card due between a sowing and its seeds stays below both', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'lettuce');
+  const other = taskOf('other', 'sow.direct.open_window', NEXT_WEEK, false, 'radish');
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false, 'lettuce');
+  for (const input of [
+    [seeds, other, sowing],
+    [sowing, other, seeds],
+    [other, seeds, sowing],
+  ]) {
+    assert.deepEqual(
+      orderForDay(input, NOON).map((task) => task.id),
+      ['seeds', 'sow', 'other'],
+    );
+  }
 });
