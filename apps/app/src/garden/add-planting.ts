@@ -36,6 +36,8 @@ import {
 } from './shortlist';
 import { alongFor, routeFor } from './route';
 import { beginningOf } from './space';
+import { inContainerCaption } from './copy';
+import { containerNameUnder } from './naming';
 
 const NOT_SAID: SpacePurpose = 'trying_it';
 
@@ -306,4 +308,20 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
 
 export function namesOf(unplaced: readonly UnplacedPick[]): readonly string[] {
   return unplaced.map((pick) => pick.crop.common_name.toLowerCase());
+}
+
+function containerNamesByCrop(space: GardenSpace): ReadonlyMap<string, ReadonlySet<string>> {
+  const names = new Map<string, Set<string>>();
+  for (const planting of space.plantings.filter(takesRoom)) {
+    const name = containerNameUnder(space, planting.container_id);
+    if (name === null) continue;
+    names.set(planting.crop_slug, (names.get(planting.crop_slug) ?? new Set()).add(name));
+  }
+  return names;
+}
+
+export function cropsHereBy(space: GardenSpace): ReadonlyMap<string, string> {
+  return new Map(
+    [...containerNamesByCrop(space)].map(([slug, names]) => [slug, inContainerCaption([...names])]),
+  );
 }

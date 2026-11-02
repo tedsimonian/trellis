@@ -15,7 +15,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './onboarding-copy';
-import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
+import { nowhereToPutAnyLine, plantsAddedLine, roomOnTheRowLine } from './copy';
 import {
   ALREADY_GROWING,
   alongChosen,
@@ -31,15 +31,18 @@ import type { Shortlist } from './shortlist';
 import type { Phase } from './use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
+import { useSnackbar } from '../ui/snackbar';
 import {
   namesOf,
   plantingsFor,
   roomForPicks,
   shortlistForSpace,
   unplacedIn,
+  type ChosenPlants,
   type CropRoom,
   type UnplacedPick,
 } from './add-planting';
+import { containerStoodIn } from './naming';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
@@ -54,6 +57,16 @@ function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
     roomOnTheRowLine(held.count, held.basis),
   ]);
   return { room: new Map(noRoom ? [] : lines), noRoom };
+}
+
+function addedLine(space: GardenSpace, chosen: ChosenPlants): string {
+  const names = chosen.plantings.map(
+    (planting) => chosen.crops.get(planting.crop_slug)?.common_name ?? '',
+  );
+  const containers = chosen.plantings.map(
+    (planting) => containerStoodIn(space, planting.container_id) ?? '',
+  );
+  return plantsAddedLine(names, [...new Set(containers)]);
 }
 
 export interface AddPlantingHandle {
@@ -85,7 +98,7 @@ export interface AddPlantingOptions {
   readonly roomLeft: number | null;
   // Open-Meteo may serve soil temperature as null on any hour.
   readonly soilTemperatureC: number | null;
-  readonly onFinished: () => void;
+  readonly onFinished: (plantingId: string) => void;
 }
 
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
@@ -99,6 +112,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const [asking, setAsking] = useState<number | null>(null);
   const clock = useClock();
   const store = useSeasonStore();
+  const say = useSnackbar();
   const today = deviceDateOf(clock);
   const shortlist = shortlistForSpace({
     space,
@@ -134,7 +148,9 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     try {
       const forecast = await forecastFor(space.location, clock);
       store.addPlanting({ spaceId: space.id, ...chosen, forecast, today });
-      onFinished();
+      const first = chosen.plantings[0];
+      if (first !== undefined) onFinished(first.id);
+      say(addedLine(space, chosen));
     } catch {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;

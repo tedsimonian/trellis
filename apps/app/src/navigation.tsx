@@ -549,7 +549,7 @@ function TasksTab(): React.JSX.Element {
 
 interface GardenStackParamList extends Record<string, object | undefined> {
   Garden: undefined;
-  Space: { spaceId: string };
+  Space: { spaceId: string; plantingId?: string };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string; containerId?: string };
@@ -582,6 +582,7 @@ function backToSpace(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
   spaceId: string,
   held: boolean,
+  plantingId?: string,
 ): void {
   const open = navigation
     .getState()
@@ -590,8 +591,9 @@ function backToSpace(
         route.name === 'Space' &&
         (route.params as { spaceId?: string } | undefined)?.spaceId === spaceId,
     );
-  if (held && open) navigation.popTo('Space', { spaceId });
-  else navigation.popTo('Garden');
+  if (held && open) {
+    navigation.popTo('Space', plantingId === undefined ? { spaceId } : { spaceId, plantingId });
+  } else navigation.popTo('Garden');
 }
 
 function SpaceRoute({
@@ -611,6 +613,7 @@ function SpaceRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={back}
       openSpaceId={spaceId}
+      showPlantingId={route.params.plantingId ?? null}
       units={units.preferences}
     />
   );
@@ -1037,10 +1040,10 @@ function AddPlantingRoute({
       climate={season.climate}
       container={container}
       groups={plantGroups(space, season.crops, season.climate, today)}
-      onLeave={back}
-      onOpenPlant={(plantingId) => {
-        navigation.navigate('Plant', { spaceId: route.params.spaceId, plantingId });
+      onFinished={(plantingId) => {
+        backToSpace(navigation, spaceId, true, plantingId);
       }}
+      onLeave={back}
       roomLeft={caps.plantings.left}
       soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
       space={space}
