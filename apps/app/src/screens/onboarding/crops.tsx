@@ -89,7 +89,8 @@ import {
 import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
 import { shortlistFrom } from '../../garden/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
-import { seasonSpanFor, shortlistOpensOn, startPlanFor } from '../../garden/span';
+import { seasonSpanFor, shortlistOpensOn } from '../../garden/span';
+import { startPlanFor } from '../../garden/starting-route';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
@@ -465,10 +466,9 @@ function startsFor(
 ): string | null {
   if (row.report.status === 'cannot_grow_here' || lacksOnlySowingDates(row.report)) return null;
   if (!keepsAnOutdoorSeason(place)) return START_ANY_TIME;
-  const plan = startPlanFor(row.crop, climate, at, place);
+  const plan = startPlanFor(row.crop, { climate, place, at, soilTemperatureC: null });
   if (plan === null) return null;
-  const from = plan.on.getTime() <= at.getTime() ? null : dayAndMonth(windowDateOf(plan.on));
-  return startLine(plan.how, from);
+  return startLine(plan.route, plan.opens === null ? null : dayAndMonth(windowDateOf(plan.opens)));
 }
 
 function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {

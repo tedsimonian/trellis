@@ -9,6 +9,8 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
+import type { StartingRoute } from '@trellis/task-engine';
+
 import { sentenceCase } from '../model/words';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
@@ -254,17 +256,15 @@ export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
 export const GOOD_TO_GROW_HERE = 'Good to grow here';
 
-export type StartHow = 'sow_outside' | 'start_indoors' | 'plant_out';
-
-const START_PHRASE: Readonly<Record<StartHow, string>> = {
-  sow_outside: 'Sow outside',
-  start_indoors: 'Start indoors',
-  plant_out: 'Plant out',
+const START_PHRASE: Readonly<Record<StartingRoute, string>> = {
+  where_it_grows: 'Sow outside',
+  under_cover: 'Start indoors',
+  bought_plants: 'Plant out',
 };
 
 export const START_ANY_TIME = 'Start any time';
 
-export function startLine(how: StartHow, from: string | null): string {
+export function startLine(how: StartingRoute, from: string | null): string {
   return from === null ? `${START_PHRASE[how]} now` : `${START_PHRASE[how]} from ${from}`;
 }
 
