@@ -11,7 +11,7 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { calendarDayAndShortMonth } from '../model/calendar';
-import { sentenceCase } from '../model/words';
+import { andList, sentenceCase } from '../model/words';
 import { PLANTER_SIZE_NAME, READY_TO_PICK } from './onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage';
@@ -376,7 +376,16 @@ export const SEE_WHAT_YOU_NEED = 'See the list';
 
 export const HIDE_THE_LIST = 'Hide';
 
-export const DO_YOU_HAVE_PLANTERS = 'Do you have planters for these?';
+export function planterQuestionHeading(count: number, cropNames: readonly string[]): string {
+  const names = andList(cropNames.map((name) => name.toLowerCase()));
+  if (count === 1) return `Do you have the planter for ${names}?`;
+  return `Do you have the ${String(count)} planters for ${names}?`;
+}
+
+export function plantersLine(count: number, cropNames: readonly string[]): string {
+  const names = andList(cropNames.map((name) => name.toLowerCase()));
+  return count === 1 ? `Planter for ${names}` : `Planters for ${names}`;
+}
 
 export const I_HAVE_THEM = 'I have them';
 
@@ -384,9 +393,7 @@ export const I_NEED_THEM = 'I need them';
 
 export const I_HAVE_SOME_OF_THEM = 'I have some of them';
 
-export function planterQuestionLine(count: number): string {
-  return `${plantCountLabel(count)} to plant. If you need planters, I'll add getting them to your tasks.`;
-}
+export const PLANTER_QUESTION_LINE = "If you need planters, I'll add getting them to your tasks.";
 
 export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 

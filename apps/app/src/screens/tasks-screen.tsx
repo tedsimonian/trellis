@@ -33,8 +33,14 @@ import { useRestNotice } from '../garden/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
 import { useSetupCard } from '../day/use-setup-card';
-import { PlanterCard } from '../garden/planter-card';
-import { planterQuestion, unansweredPlantingIds, type PlanterQuestion } from '../garden/setup';
+import { PlanterCard, SettledPlanterLine } from '../garden/planter-card';
+import {
+  planterLine,
+  planterQuestion,
+  unansweredPlantingIds,
+  type PlanterLine,
+  type PlanterQuestion,
+} from '../garden/setup';
 import { SetupCard } from '../garden/setup-card';
 import { useSeasonStore } from '../store/season';
 import { useSeasonSheet } from '../season/use-sheet';
@@ -241,6 +247,7 @@ function DayList({
 
 interface SetupCards {
   readonly planters: PlanterQuestion | null;
+  readonly settledPlanters: PlanterLine | null;
   readonly planYear: PlanYearCall | null;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
@@ -264,6 +271,7 @@ interface DayViewProps {
 
 function SetupCardsView({
   planters,
+  settledPlanters,
   planYear,
   onOpenSetup,
   onPlanYear,
@@ -279,6 +287,9 @@ function SetupCardsView({
           onOpenList={onOpenSetup}
           question={planters}
         />
+      )}
+      {settledPlanters === null ? null : (
+        <SettledPlanterLine line={settledPlanters} onOpenList={onOpenSetup} />
       )}
       {planYear === null ? null : <SetupCard onOpenSetup={onPlanYear} setup={planYear} />}
     </>
@@ -576,6 +587,7 @@ function TasksDay({
       key={screen.date}
       cards={{
         planters: setupCard.onTasks ? planters : null,
+        settledPlanters: setupCard.settled ? planterLine(gardenOf(day.season), units) : null,
         planYear: planYearCall(gardenOf(day.season), day.today),
         onOpenSetup: waysOut.onOpenSetup,
         onPlanYear: waysOut.onPlanYear,

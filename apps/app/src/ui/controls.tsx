@@ -156,15 +156,6 @@ function createStyles(scheme: ColorScheme) {
     primaryPressed: {
       backgroundColor: color('action.primaryFillPressed', scheme),
     },
-    counted: {
-      alignSelf: 'center',
-      borderBottomColor: color('border.hairline', scheme),
-      borderBottomWidth: tokens.border.hairline,
-    },
-    countedLabel: {
-      ...textStyle('counted'),
-      color: color('text.muted', scheme),
-    },
     disclosure: {
       alignSelf: 'flex-start',
       justifyContent: 'center',
@@ -458,15 +449,6 @@ export function ChoiceRow({
           </View>
         ))}
       </ChoiceWrapContext.Provider>
-    </View>
-  );
-}
-
-export function CountedLine({ label }: { readonly label: string }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View style={styles.counted}>
-      <Text style={styles.countedLabel}>{label}</Text>
     </View>
   );
 }

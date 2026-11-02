@@ -39,7 +39,18 @@ export function hiddenSetupCard(record: SetupCardRecord): SetupCardRecord {
   return record.hidden ? record : { ...record, hidden: true };
 }
 
-export function setupCardIsOnTasks(record: SetupCardRecord, today: CalendarDay): boolean {
-  if (record.hidden) return false;
+function setupCardIsRecent(record: SetupCardRecord, today: CalendarDay): boolean {
   return (daysBetween(record.firstShownOn, today) ?? 0) < DAYS_ON_TASKS;
+}
+
+export function setupCardIsOnTasks(record: SetupCardRecord, today: CalendarDay): boolean {
+  return !record.hidden && setupCardIsRecent(record, today);
+}
+
+export function setupCardIsSettled(
+  record: SetupCardRecord,
+  today: CalendarDay,
+  unansweredNow: number,
+): boolean {
+  return setupCardIsRecent(record, today) && (record.hidden || unansweredNow === 0);
 }
