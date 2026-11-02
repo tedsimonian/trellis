@@ -64,16 +64,26 @@ function missedDaysSince(lastStepOn: Date | null, today: Date): number {
   return lastStepOn === null ? 0 : Math.max(0, differenceInDays(lastStepOn, today) - 1);
 }
 
-export function hardeningChain(group: readonly Planting[], today: Date): HardeningChain {
+function furthestBehind(group: readonly Planting[]): Planting | null {
   let speaker: Planting | null = null;
   for (const planting of group) {
     if (speaker === null || planting.hardening_off_days_done < speaker.hardening_off_days_done) {
       speaker = planting;
     }
   }
+  return speaker;
+}
+
+function lastStepOf(planting: Planting): Date | null {
+  return planting.last_hardened_off_on === undefined
+    ? null
+    : parseIsoDate(planting.last_hardened_off_on);
+}
+
+export function hardeningChain(group: readonly Planting[], today: Date): HardeningChain {
+  const speaker = furthestBehind(group);
   if (speaker === null) return { speaker: null, daysDone: 0, lastStepOn: null, missedDays: 0 };
-  const lastStepOn =
-    speaker.last_hardened_off_on === undefined ? null : parseIsoDate(speaker.last_hardened_off_on);
+  const lastStepOn = lastStepOf(speaker);
   return {
     speaker: speaker.id,
     daysDone: speaker.hardening_off_days_done,

@@ -1065,6 +1065,32 @@ interface HardeningFacts {
   readonly plantOut: Date;
 }
 
+function checkInFor(
+  context: GenerationContext,
+  chain: HardeningChain,
+  plantOut: Date,
+): HardeningCheckInFacts | null {
+  if (!hardeningRunNeedsCheckingIn(chain)) return null;
+  return { slid: plantOutHasSlid(plantOut, passDay(context)) };
+}
+
+function hardeningScheduleOrHold(
+  builder: Builder,
+  item: ResolvedPlanting,
+  days: number,
+): readonly HardeningStep[] | null {
+  const schedule = hardeningSchedule(days);
+  if (schedule === null) {
+    hold(
+      builder,
+      'harden_off',
+      item,
+      `this crop states ${String(days)} days of hardening off, which is too few for the plants to reach a full day outside at any rate a source publishes`,
+    );
+  }
+  return schedule;
+}
+
 function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFacts | null {
   const { context } = builder;
   const { crop, planting } = item;
@@ -1080,20 +1106,10 @@ function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFa
   const chain = hardeningChain(plantingsHardeningOff(context.space, crop), passDay(context));
   if (chain.speaker !== planting.id) return null;
 
-  const schedule = hardeningSchedule(Math.round(days.max));
-  if (schedule === null) {
-    hold(
-      builder,
-      'harden_off',
-      item,
-      `this crop states ${String(Math.round(days.max))} days of hardening off, which is too few for the plants to reach a full day outside at any rate a source publishes`,
-    );
-    return null;
-  }
+  const schedule = hardeningScheduleOrHold(builder, item, Math.round(days.max));
+  if (schedule === null) return null;
 
-  const checkIn = hardeningRunNeedsCheckingIn(chain)
-    ? { slid: plantOutHasSlid(plantOut, passDay(context)) }
-    : null;
+  const checkIn = checkInFor(context, chain, plantOut);
   return { schedule, chain, checkIn, step: schedule[chain.daysDone], opens, plantOut };
 }
 
@@ -1174,7 +1190,15 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldW
       `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`,
     );
   }
-  return facts.checkIn === null ? hardeningWeatherHold(context, step) : null;
+  return weatherHoldUnlessAsking(context, facts, step);
+}
+
+function weatherHoldUnlessAsking(
+  context: GenerationContext,
+  { checkIn }: HardeningFacts,
+  step: HardeningStep,
+): HoldWords | null {
+  return checkIn === null ? hardeningWeatherHold(context, step) : null;
 }
 
 function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
@@ -1317,13 +1341,41 @@ function hardeningCopyFor(
 
 const CHECK_IN_VARIANT = ':check_in';
 
+interface HardeningCardSettings {
+  readonly ruleId: string;
+  readonly variant: string;
+  readonly weatherDependent: boolean;
+  readonly weatherRows: readonly string[];
+}
+
+function hardeningCardSettings(
+  facts: HardeningFacts,
+  step: HardeningStep,
+  context: GenerationContext,
+): HardeningCardSettings {
+  if (facts.checkIn !== null) {
+    return {
+      ruleId: 'harden_off.check_in',
+      variant: CHECK_IN_VARIANT,
+      weatherDependent: false,
+      weatherRows: [],
+    };
+  }
+  return {
+    ruleId: `harden_off.${step.phase}`,
+    variant: '',
+    weatherDependent: true,
+    weatherRows: [weatherRowKey(context, context.today)],
+  };
+}
+
 function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
   const [first] = round;
   if (first === undefined) return;
   const { crop, planting } = first.item;
   const copy = hardeningCopyFor(context, round, first);
-  const asksFirst = first.facts.checkIn !== null;
+  const asking = hardeningCardSettings(first.facts, first.step, context);
   const bounds = windowFor('harden_off', passDay(context), 1);
 
   push(
@@ -1331,13 +1383,13 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
     {
       planting_id: planting.id,
       family: 'harden_off',
-      rule_id: asksFirst ? 'harden_off.check_in' : `harden_off.${first.step.phase}`,
+      rule_id: asking.ruleId,
       template_id: copy.templateId,
       slot_values: {
         ...copy.slots,
         [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
       },
-      weather_dependent: !asksFirst,
+      weather_dependent: asking.weatherDependent,
       window_start: bounds.start,
       window_end: bounds.end,
       justification: {
@@ -1346,12 +1398,12 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
           'sowing.transplant_weeks_relative_to_last_frost',
         ],
         crop_version: crop.version,
-        weather_rows: asksFirst ? [] : [weatherRowKey(context, context.today)],
+        weather_rows: asking.weatherRows,
         observations: [],
         precondition: copy.precondition,
       },
     },
-    asksFirst ? CHECK_IN_VARIANT : '',
+    asking.variant,
   );
 }
 

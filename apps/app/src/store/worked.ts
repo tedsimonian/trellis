@@ -23,7 +23,12 @@ import {
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { standingAnswers, type AnswerLog } from '../model/answer-log';
+import {
+  standingAnswers,
+  type AnswerLog,
+  type AnswerRecord,
+  type Completion,
+} from '../model/answer-log';
 
 export interface WorkDone {
   readonly spaceId: string;
@@ -80,32 +85,32 @@ function plantingIdOf(candidate: TaskCandidate): readonly string[] {
   return candidate.planting_id === null ? [] : [candidate.planting_id];
 }
 
+function workBehindDone(
+  record: Completion,
+  candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
+): readonly WorkDone[] {
+  const answer: HarvestAnswer = record.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
+  const { effectiveOn, everyDay } = record;
+  return workBehind(candidate, firstHardening, effectiveOn, answer, everyDay === true, false);
+}
+
+function workBehindAnswer(
+  record: AnswerRecord,
+  candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
+): readonly WorkDone[] {
+  if (record.answer === 'done') return workBehindDone(record, candidate, firstHardening);
+  if (record.answer !== 'declined' || !isHardeningCheckInCard(candidate)) return [];
+  return workBehind(candidate, firstHardening, record.answeredOn, 'the_usual', false, true);
+}
+
 export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
   const byId = candidatesById(season);
   const firstHardening = firstHardeningCards(byId);
-  const done: WorkDone[] = [];
-  for (const record of standingAnswers(log)) {
-    const candidate = byId.get(record.taskId);
-    if (record.answer === 'done') {
-      const answer: HarvestAnswer =
-        record.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
-      done.push(
-        ...workBehind(
-          candidate,
-          firstHardening,
-          record.effectiveOn,
-          answer,
-          record.everyDay === true,
-          false,
-        ),
-      );
-    } else if (record.answer === 'declined' && isHardeningCheckInCard(candidate)) {
-      done.push(
-        ...workBehind(candidate, firstHardening, record.answeredOn, 'the_usual', false, true),
-      );
-    }
-  }
-  return done;
+  return standingAnswers(log).flatMap((record) =>
+    workBehindAnswer(record, byId.get(record.taskId), firstHardening),
+  );
 }
 
 function isHardeningCheckInCard(candidate: TaskCandidate | undefined): boolean {
