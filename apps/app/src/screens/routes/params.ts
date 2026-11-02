@@ -1,7 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Removal } from '../../model/what-goes';
 import type { AddContainerAnswers } from '../../garden/add-container';
-import type { ContainerQuestion } from '../../garden/containers';
+import type { ContainerQuestion } from '../../garden/containers/container-model';
 import type { SunQuestion, SunRun } from '../../garden/sun';
 
 export type TabParamList = Record<'Tasks' | 'Diary' | 'You', undefined> & {

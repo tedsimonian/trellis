@@ -1,9 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { CONTAINER_ROOM_NOTE, roomHeading } from '../entitlement/copy';
-import { countIsCapped } from './questions';
-import { Card } from './setup/onboarding-frame';
+import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
+import { countIsCapped } from '../questions';
+import { Card } from '../setup/onboarding-frame';
 
 function createStyles() {
   return StyleSheet.create({

@@ -15,7 +15,13 @@ import {
   type AlreadyGrowingAnswer,
   type GrowingAnswer,
 } from '../model/answers';
-import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
+import {
+  bandById,
+  bedVolumeLitres,
+  depthBands,
+  figureOf,
+  lengthBands,
+} from './containers/size-bands';
 import { questionsFor, typeQuestion, type Question } from './questions';
 import { defaultContainerName, filledAnswered } from './space';
 

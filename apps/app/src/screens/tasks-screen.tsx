@@ -42,7 +42,7 @@ import { useRestNotice } from '../garden/rest/use-rest-notice';
 import { gardenOf } from '../garden/garden';
 import { planYearCall, type PlanYearCall } from '../garden/plan-this-year';
 import { useSetupCard } from '../day/use-setup-card';
-import { PlanterCard, SettledPlanterLine } from '../garden/planter-card';
+import { PlanterCard, SettledPlanterLine } from '../garden/containers/planter-card';
 import {
   planterLine,
   planterQuestion,

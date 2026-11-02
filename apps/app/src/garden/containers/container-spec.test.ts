@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { defaultUnitPreferences } from '@trellis/domain';
 
-import { setupDepthCm } from './spec';
+import { setupDepthCm } from './container-spec';
 
 const US = defaultUnitPreferences('US');
 const CM_PER_INCH = 2.54;

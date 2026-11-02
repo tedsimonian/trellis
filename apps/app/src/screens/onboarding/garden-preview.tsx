@@ -10,7 +10,7 @@ import {
   type GardenSketch,
   type SketchTile,
 } from '../../garden/garden-sketch';
-import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/pot';
+import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
 import { textStyle, useThemed } from '../../ui/theme';

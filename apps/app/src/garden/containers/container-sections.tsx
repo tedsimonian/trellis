@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SEE_WHAT_THIS_CONTAINER_IS } from './copy';
-import type { ContainerSection } from './screen';
-import { ChevronIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
-import { PlantCards } from './plants-list';
+import { SEE_WHAT_THIS_CONTAINER_IS } from '../copy';
+import type { ContainerSection } from '../screen';
+import { ChevronIcon } from '../../ui/icons';
+import { Pressable } from '../../ui/pressable';
+import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { PlantCards } from '../plants-list';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
 

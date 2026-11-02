@@ -25,7 +25,7 @@ import {
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
 import { plantCount } from '../model/plant-count';
-import { lengthIn } from './bands';
+import { lengthIn } from './containers/size-bands';
 import { indoorLightOf } from './light';
 import {
   shortlistFor,

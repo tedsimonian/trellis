@@ -7,7 +7,7 @@ import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
 import { SetupCard } from './setup-card';
 import { NothingPlanted } from './nothing-planted';
-import { ContainerSections } from './container-sections';
+import { ContainerSections } from './containers/container-sections';
 
 const styles = StyleSheet.create({
   body: {

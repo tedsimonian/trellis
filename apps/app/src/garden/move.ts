@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 import { containerFactsOf, containerSuitsCrop } from '@trellis/task-engine';
 
-import { containerRowFor } from './containers';
+import { containerRowFor } from './containers/container-model';
 import {
   ADD_A_SPACE,
   CAPTION_JOINER,

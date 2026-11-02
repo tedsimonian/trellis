@@ -2,7 +2,7 @@ import type { ReadinessMark } from '@trellis/domain';
 
 import { BACK_FROM_SETUP } from '../garden/copy';
 import type { SetupScreenModel } from '../garden/setup';
-import { ContainerSpecList } from '../garden/container-spec-card';
+import { ContainerSpecList } from '../garden/containers/container-spec-card';
 import { NothingPlanted } from '../garden/nothing-planted';
 import { PushedScreen } from '../ui/pushed-screen';
 

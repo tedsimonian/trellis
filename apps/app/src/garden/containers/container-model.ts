@@ -13,7 +13,7 @@ import {
 } from '@trellis/domain';
 import type { Measurement, UnitPreferences } from '@trellis/domain';
 
-import { planterSizeOptions } from './band-choices';
+import { planterSizeOptions } from './size-band-choices';
 import {
   bandById,
   bandLabel,
@@ -27,9 +27,9 @@ import {
   unitOfAnswer,
   type SizeAnswer,
   type SizeDimension,
-} from './bands';
-import type { AlreadyFilledAnswer } from '../model/answers';
-import { questionsFor, type Answered, type Question } from './questions';
+} from './size-bands';
+import type { AlreadyFilledAnswer } from '../../model/answers';
+import { questionsFor, type Answered, type Question } from '../questions';
 import {
   ALREADY_FILLED_LABEL,
   BAND_JOINER,
@@ -40,7 +40,7 @@ import {
   planterSizeLabel,
   UNDER,
   WIDER_THAN,
-} from './setup/onboarding-copy';
+} from '../setup/onboarding-copy';
 
 import {
   ADD_A_CONTAINER,
@@ -65,14 +65,14 @@ import {
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   VOLUME,
-} from './copy';
-import { plantCount } from '../model/plant-count';
-import { sentenceCase } from '../model/words';
-import { objectNoun } from './space';
-import type { ContainerSize } from '../model/season';
-import { sizeOfContainer } from './edits';
-import type { AskAnswers } from './ask';
-import { containerRestingRowValue } from './rest/resting-model';
+} from '../copy';
+import { plantCount } from '../../model/plant-count';
+import { sentenceCase } from '../../model/words';
+import { objectNoun } from '../space';
+import type { ContainerSize } from '../../model/season';
+import { sizeOfContainer } from '../edits';
+import type { AskAnswers } from '../ask';
+import { containerRestingRowValue } from '../rest/resting-model';
 
 export type ContainerRow =
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }

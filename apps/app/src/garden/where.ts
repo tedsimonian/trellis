@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, UnitPreferences } from '@trellis/domain';
 
 import { containersFitting } from './add-planting';
-import { containerRowFor } from './containers';
+import { containerRowFor } from './containers/container-model';
 import { BEST_FIT, CAPTION_JOINER } from './copy';
 
 export interface WhereChoice {

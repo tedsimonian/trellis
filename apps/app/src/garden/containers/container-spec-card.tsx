@@ -12,10 +12,10 @@ import {
   SHOW_WHAT_IT_NEEDS,
   WHAT_YOU_NEED_TO_GET,
   putOnTheListLabel,
-} from './copy';
-import { unansweredCount, type ContainerSpec } from './spec';
-import { textStyle, useThemed } from '../ui/theme';
-import { ChoiceButton, DisclosureButton, OutlineButton } from '../ui/controls';
+} from '../copy';
+import { unansweredCount, type ContainerSpec } from './container-spec';
+import { textStyle, useThemed } from '../../ui/theme';
+import { ChoiceButton, DisclosureButton, OutlineButton } from '../../ui/controls';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

@@ -1,7 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { ContainerGroup, ContainerList, ContainerRow } from '../garden/containers';
+import type {
+  ContainerGroup,
+  ContainerList,
+  ContainerRow,
+} from '../garden/containers/container-model';
 import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { GlyphControl } from '../ui/app-bar';
