@@ -80,8 +80,8 @@ export function spaceAfterRestAnswer(
   return withResting(space, answer === 'rest' ? today : null);
 }
 
-export function containerRestingRowValue(space: GardenSpace, container: Container): string {
-  return isResting(space) || isContainerResting(container) ? RESTING : TASKS_COMING;
+export function containerRestingRowValue(container: Container): string {
+  return isContainerResting(container) ? RESTING : TASKS_COMING;
 }
 
 export function containerRestingScreen(container: Container): RestingScreenModel {

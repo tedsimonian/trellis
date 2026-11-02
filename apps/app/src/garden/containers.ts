@@ -335,7 +335,7 @@ function restingAndRemoving(space: GardenSpace, container: Container): Container
   return {
     heading: PAUSING_AND_REMOVING_CONTAINERS,
     rows: [
-      { kind: 'resting', label: TASKS_ROW, value: containerRestingRowValue(space, container) },
+      { kind: 'resting', label: TASKS_ROW, value: containerRestingRowValue(container) },
       {
         kind: 'remove',
         label: container.quantity === 1 ? takeThisOut(removeNoun(container)) : TAKE_THESE_OUT,
