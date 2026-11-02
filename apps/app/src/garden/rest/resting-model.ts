@@ -59,7 +59,7 @@ export interface RestingScreenModel<Answer extends string = RestAnswer> {
   readonly body: string;
   readonly reason: string | null;
   readonly choices: readonly RestChoice<Answer>[];
-  readonly promise: string;
+  readonly promise: string | null;
   readonly standing: Answer | null;
 }
 
@@ -99,7 +99,7 @@ export function containerRestingScreen(
       body: NO_TASKS_WHILE_SPACE_PAUSED,
       reason: null,
       choices: [{ answer: 'space', label: GO_TO_SPACE_PAUSE_SETTING }],
-      promise: YOU_CAN_START_AGAIN,
+      promise: null,
       standing: null,
     };
   }
