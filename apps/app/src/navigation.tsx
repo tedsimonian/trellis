@@ -1,33 +1,19 @@
-import {
-  createBottomTabNavigator,
-  type BottomTabBarProps,
-  type BottomTabNavigationProp,
-} from '@react-navigation/bottom-tabs';
-import {
-  NavigationContainer,
-  type NavigatorScreenParams,
-  StackActions,
-  useIsFocused,
-  useNavigation,
-} from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer, StackActions } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type Container, type GardenSpace, isResting, positiveInt } from '@trellis/domain';
-import { StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { CROP_CATALOGUE } from './generated/crop-catalogue';
 import { useAccount } from './account/account';
 import { dayStartOf, deviceDateOf } from './model/calendar';
-import { moveOfferedBy } from './day/moving';
 import { weatherOf } from './model/season';
-import { theDayStillCarries } from './day/still-carries';
-import { useDay } from './day/use-day';
 import { TAB_LABELS } from './day/copy';
 import { BACK } from './ui/copy';
 import {
@@ -57,11 +43,8 @@ import {
   BACK_FROM_NAME,
   BACK_FROM_PLANT,
   BACK_FROM_CONTAINER_RESTING,
-  BACK_FROM_CHECK_IN,
   BACK_FROM_RESTING,
-  CHECK_IN_TITLE,
   BACK_FROM_SETTINGS,
-  BACK_FROM_SETUP,
   BACK_FROM_GOAL,
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
@@ -71,7 +54,6 @@ import {
   RESTING,
   SETTINGS,
   SUN,
-  WHAT_YOU_NEED_TO_GET,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -93,9 +75,8 @@ import {
   containerSizeAfter,
   type ContainerQuestion,
 } from './garden/containers';
-import { useRestNotice } from './garden/use-rest-notice';
-import { useResume, useResumeCheckIn } from './garden/use-resume';
-import { moveScreen, moveSpaceScreen, moveToScreen, openSpacesFor } from './garden/move';
+import { useResume } from './garden/use-resume';
+import { moveSpaceScreen, moveToScreen, openSpacesFor } from './garden/move';
 import {
   containerAfterRestAnswer,
   containerRestingScreen,
@@ -103,14 +84,7 @@ import {
   spaceAfterRestAnswer,
 } from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
-import {
-  sunAnswer,
-  sunQuestionAfter,
-  sunRunAfter,
-  sunScreen,
-  type SunQuestion,
-  type SunRun,
-} from './garden/sun';
+import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from './garden/sun';
 import { goalScreen } from './garden/goal';
 import { sayWhoNoLongerFits } from './garden/light-warnings';
 import { WHAT_TO_GROW } from './garden/onboarding-copy';
@@ -125,20 +99,17 @@ import { useChangeCount } from './garden/use-change-count';
 import { useStageCorrection } from './garden/use-stage-correction';
 import type { PlantAction } from './garden/plant-actions';
 import { usePlant } from './garden/use-plant';
-import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './account/google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './garden/carry-over';
 import { lengthIn } from './garden/bands';
 import { readBuildIdentity } from './device/read-build-identity';
-import type { Removal } from './model/what-goes';
 import { landingFor, screensToPop, type Landing } from './removal/landing';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { useAnswerSync } from './record/answer-sync';
 import { ChangeCountScreen } from './screens/change-count-screen';
 import { StageScreen } from './screens/stage-screen';
-import { ResumeCheckInScreen } from './screens/check-in-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen, type GardenWaysOut } from './screens/garden-screen';
@@ -156,120 +127,35 @@ import { AskScreen } from './screens/ask-screen';
 import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
 import { RestingScreen } from './screens/resting-screen';
 import { SpaceSettingsScreen } from './screens/space-settings-screen';
-import { SpaceSetupScreen } from './screens/space-setup-screen';
-import { TaskDetailScreen } from './screens/task-detail-screen';
-import { TasksScreen } from './screens/tasks-screen';
 import { TimeInvestmentScreen } from './screens/time-investment-screen';
 import { YouScreen } from './screens/you-screen';
-import { textStyle, useScheme, useThemed } from './ui/theme';
+import { useThemed } from './ui/theme';
 import { useClock } from './device/use-clock';
 import { useSeason, useSeasonStore } from './store/season';
 import { useSnackbar } from './ui/snackbar';
 import { gardenCity } from './you/city';
 import { APPLE, GOOGLE, movedTo } from './you/copy';
 import { useChangeCity } from './you/use-change-city';
-import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
-import { Pressable } from './ui/pressable';
 import { useHeadPadding } from './ui/screen-edges';
-
-const TABS = {
-  Tasks: { label: TAB_LABELS.tasks, Icon: TasksIcon },
-  Garden: { label: TAB_LABELS.garden, Icon: GardenIcon },
-  Diary: { label: TAB_LABELS.diary, Icon: DiaryIcon },
-  You: { label: TAB_LABELS.you, Icon: YouIcon },
-} as const;
-
-type TabParamList = Record<Exclude<keyof typeof TABS, 'Garden'>, undefined> & {
-  Garden: NavigatorScreenParams<GardenStackParamList> | undefined;
-};
+import type {
+  GardenStackParamList,
+  RootStackParamList,
+  TabParamList,
+  YouStackParamList,
+} from './screens/routes/params';
+import { ResumeView } from './screens/routes/resume-view';
+import { SpaceSetupRoute } from './screens/routes/space-setup-route';
+import { renderTabBar } from './screens/routes/tab-bar';
+import { TasksTab } from './screens/routes/tasks-stack';
+import { useHeldSpace } from './screens/routes/use-held-space';
+import { useOpenRemoval } from './screens/routes/use-open-removal';
 
 const Tab = createBottomTabNavigator<TabParamList>();
-
-interface TasksStackParamList extends Record<string, object | undefined> {
-  Tasks: undefined;
-  Task: { taskId: string };
-  Resume: { spaceId: string };
-  Move: { taskId: string };
-  Setup: { spaceId: string };
-}
-
-const TasksStack = createNativeStackNavigator<TasksStackParamList>();
-
-interface YouStackParamList extends Record<string, object | undefined> {
-  You: undefined;
-  City: undefined;
-  Time: undefined;
-  Notifications: undefined;
-  Account: undefined;
-}
 
 const YouStack = createNativeStackNavigator<YouStackParamList>();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    bar: {
-      backgroundColor: color('bg.raised', scheme),
-      borderTopColor: color('border.hairline', scheme),
-      borderTopWidth: tokens.border.hairline,
-      flexDirection: 'row',
-      gap: tokens.space['2xs'],
-      paddingHorizontal: tokens.space.xs,
-    },
-    mark: {
-      borderBottomLeftRadius: tokens.radius.pill,
-      borderBottomRightRadius: tokens.radius.pill,
-      height: tokens.border.meaningful,
-      position: 'absolute',
-      top: 0,
-      width: tokens.icon.size.md,
-    },
-    markCurrent: {
-      backgroundColor: color('text.primary', scheme),
-    },
-    railMark: {
-      borderBottomLeftRadius: tokens.radius.pill,
-      borderTopLeftRadius: tokens.radius.pill,
-      height: tokens.icon.size.md,
-      position: 'absolute',
-      right: 0,
-      width: tokens.border.meaningful,
-    },
-    label: {
-      ...textStyle('legend'),
-      textAlign: 'center',
-    },
-    tab: {
-      alignItems: 'center',
-      flexBasis: 0,
-      flexGrow: 1,
-      flexShrink: 1,
-      gap: tokens.space['2xs'],
-      justifyContent: 'center',
-      minHeight: tokens.touch.control,
-      paddingBottom: tokens.space.xs,
-      paddingTop: tokens.space.xs,
-    },
-    tabPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-    },
-    rail: {
-      backgroundColor: color('bg.raised', scheme),
-      borderRightColor: color('border.hairline', scheme),
-      borderRightWidth: tokens.border.hairline,
-      flexGrow: 0,
-      flexShrink: 0,
-      gap: tokens.space['2xs'],
-      justifyContent: 'center',
-      width: tokens.layout.navRailWidth,
-    },
-    railTab: {
-      alignItems: 'center',
-      gap: tokens.space['2xs'],
-      justifyContent: 'center',
-      minHeight: tokens.touch.control,
-      paddingBottom: tokens.space.xs,
-      paddingTop: tokens.space.xs,
-    },
     // React Navigation paints its own default theme colour behind a scene, which is in neither palette, so the canvas is stated here. https://reactnavigation.org/docs/themes
     scene: {
       backgroundColor: color('bg.canvas', scheme),
@@ -282,281 +168,6 @@ function createStyles(scheme: ColorScheme) {
 }
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-interface DestinationProps {
-  readonly name: keyof typeof TABS;
-  readonly current: boolean;
-  readonly rail: boolean;
-  readonly onPress: () => void;
-}
-
-function Destination({ name, current, rail, onPress }: DestinationProps): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  const tab = TABS[name];
-  const ink = color(current ? 'text.primary' : 'text.muted', scheme);
-  const mark = rail ? styles.railMark : styles.mark;
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: current }}
-      onPress={onPress}
-      style={({ pressed }) => [rail ? styles.railTab : styles.tab, pressed && styles.tabPressed]}
-    >
-      <View style={[mark, current && styles.markCurrent]} />
-      <tab.Icon color={ink} size={tokens.icon.size.md} />
-      <Text style={[styles.label, { color: ink }]}>{tab.label}</Text>
-    </Pressable>
-  );
-}
-
-// Android gesture navigation and three-button navigation reserve different bottom insets on the same device, so the bar's height includes the inset rather than a fixed figure.
-function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
-  const rail = useNavigationRail();
-
-  if (!rail && coveredByAScreen(state)) return null;
-
-  const press = (route: BottomTabBarProps['state']['routes'][number], current: boolean): void => {
-    const event = navigation.emit({
-      type: 'tabPress',
-      target: route.key,
-      canPreventDefault: true,
-    });
-    if (!current && !event.defaultPrevented) navigation.navigate(route.name);
-  };
-
-  const destinations = state.routes.map((route, index) => (
-    <Destination
-      current={state.index === index}
-      key={route.key}
-      name={route.name as keyof typeof TABS}
-      onPress={() => {
-        press(route, state.index === index);
-      }}
-      rail={rail}
-    />
-  ));
-
-  if (rail) {
-    const runEnd = insets.bottom + tokens.space.xs;
-    const railWidth = tokens.layout.navRailWidth + insets.left;
-    return (
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.rail,
-          {
-            paddingBottom: runEnd,
-            paddingLeft: insets.left,
-            paddingTop: tokens.space.xs,
-            width: railWidth,
-          },
-        ]}
-      >
-        {destinations}
-      </View>
-    );
-  }
-  return (
-    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: insets.bottom }]}>
-      {destinations}
-    </View>
-  );
-}
-
-function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
-  const nested = state.routes[state.index]?.state;
-  return nested !== undefined && (nested.index ?? 0) > 0;
-}
-
-// React Navigation keeps a tab mounted behind the one the gardener moved to, so useIsFocused is what says this screen is the one on the glass. https://reactnavigation.org/docs/use-is-focused
-function DayScreenRoute({
-  navigation,
-}: NativeStackScreenProps<TasksStackParamList, 'Tasks'>): React.JSX.Element {
-  const { units } = useAccount();
-  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
-  const showing = useIsFocused();
-  const openRemoval = useOpenRemoval();
-  const resume = useResume((spaceId) => {
-    navigation.navigate('Resume', { spaceId });
-  });
-  return (
-    <TasksScreen
-      onOpenGarden={() => {
-        tabs.navigate('Garden');
-      }}
-      onOpenSetup={(spaceId) => {
-        navigation.navigate('Setup', { spaceId });
-      }}
-      onPlanYear={(spaceId) => {
-        tabs.navigate('Garden', { screen: 'AddPlanting', params: { spaceId }, initial: false });
-      }}
-      onMovePlant={(taskId) => {
-        navigation.navigate('Move', { taskId });
-      }}
-      onResume={resume}
-      onOpenTask={(taskId) => {
-        navigation.navigate('Task', { taskId });
-      }}
-      onOpenPlant={(spaceId, plantingId) => {
-        tabs.navigate('Garden', {
-          screen: 'Plant',
-          params: { spaceId, plantingId },
-          initial: false,
-        });
-      }}
-      onTakeOut={openRemoval}
-      showing={showing}
-      units={units.preferences}
-    />
-  );
-}
-
-function TaskDetailRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<TasksStackParamList, 'Task'>): React.JSX.Element {
-  const { units } = useAccount();
-  const openRemoval = useOpenRemoval();
-  return (
-    <TaskDetailScreen
-      onClose={() => {
-        navigation.popTo('Tasks');
-      }}
-      onMovePlant={(taskId) => {
-        navigation.navigate('Move', { taskId });
-      }}
-      onTakeOut={openRemoval}
-      taskId={route.params.taskId}
-      units={units.preferences}
-    />
-  );
-}
-
-function ResumeView({
-  spaceId,
-  onBack,
-}: {
-  readonly spaceId: string;
-  readonly onBack: () => void;
-}): React.JSX.Element {
-  const space = useHeldSpace(spaceId);
-  const asked = useResumeCheckIn(spaceId);
-  if (space === undefined || asked.checkIn === null) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_CHECK_IN}
-        missing="space"
-        onBack={onBack}
-        title={CHECK_IN_TITLE}
-      />
-    );
-  }
-  return (
-    <ResumeCheckInScreen
-      checkIn={asked.checkIn}
-      onBack={onBack}
-      onDone={() => {
-        asked.resume();
-        onBack();
-      }}
-      title={space.name}
-    />
-  );
-}
-
-function TasksResumeRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<TasksStackParamList, 'Resume'>): React.JSX.Element {
-  return (
-    <ResumeView
-      onBack={() => {
-        navigation.goBack();
-      }}
-      spaceId={route.params.spaceId}
-    />
-  );
-}
-
-function MovePlantRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<TasksStackParamList, 'Move'>): React.JSX.Element {
-  const { units } = useAccount();
-  const store = useSeasonStore();
-  const day = useDay(units.preferences, useRestNotice());
-  const onTheDay =
-    day.openJobs === null
-      ? null
-      : theDayStillCarries(day.season, day.openJobs, route.params.taskId);
-  const subject = moveOfferedBy(onTheDay, day.season);
-  const back = (): void => {
-    navigation.goBack();
-  };
-  if (subject === null)
-    return (
-      <MissingAnswerScreen backLabel={BACK} missing="job" onBack={back} title={TAB_LABELS.tasks} />
-    );
-  return (
-    <MoveScreen
-      onAnswer={(containerId) => {
-        store.movePlanting(
-          subject.space.id,
-          subject.planting.id,
-          { spaceId: subject.space.id, containerId },
-          day.today,
-        );
-        back();
-      }}
-      onBack={back}
-      state={moveScreen(subject.space, subject.planting, subject.crop, subject.plantName)}
-      title={subject.space.name}
-    />
-  );
-}
-
-function TasksTab(): React.JSX.Element {
-  return (
-    <TasksStack.Navigator screenOptions={{ headerShown: false }}>
-      <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
-      <TasksStack.Screen component={TaskDetailRoute} name="Task" />
-      <TasksStack.Screen component={TasksResumeRoute} name="Resume" />
-      <TasksStack.Screen component={MovePlantRoute} name="Move" />
-      <TasksStack.Screen component={SpaceSetupRoute} name="Setup" />
-    </TasksStack.Navigator>
-  );
-}
-
-interface GardenStackParamList extends Record<string, object | undefined> {
-  Garden: { plantingId?: string | undefined } | undefined;
-  Space: { spaceId: string; plantingId?: string | undefined };
-  Name: { spaceId: string; containerId?: string };
-  AddSpace: undefined;
-  AddPlanting: { spaceId: string; containerId?: string };
-  Plant: { spaceId: string; plantingId: string };
-  ChangeCount: { spaceId: string; plantingId: string };
-  Stage: { spaceId: string; plantingId: string };
-  MovePlant: { spaceId: string; plantingId: string; toSpaceId?: string };
-  Setup: { spaceId: string };
-  Settings: { spaceId: string };
-  Resting: { spaceId: string };
-  Resume: { spaceId: string };
-  Containers: { spaceId: string };
-  Container: { spaceId: string; containerId: string };
-  ContainerResting: { spaceId: string; containerId: string };
-  ContainerAnswer: { spaceId: string; containerId: string; ask: ContainerQuestion };
-  AddContainer: {
-    spaceId: string;
-    at?: number;
-    said?: AddContainerAnswers;
-    naming?: boolean;
-  };
-  Sun: { spaceId: string; ask: SunQuestion } & SunRun;
-  Goal: { spaceId: string };
-}
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
 
@@ -887,32 +498,6 @@ function MovePlantToSpaceRoute({
   );
 }
 
-function SpaceSetupRoute({
-  navigation,
-  route,
-}:
-  | NativeStackScreenProps<TasksStackParamList, 'Setup'>
-  | NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
-  const { units } = useAccount();
-  const { spaceId } = route.params;
-  const held = useSetup(spaceId, units.preferences);
-  const back = (): void => {
-    navigation.goBack();
-  };
-
-  if (held.setup === null) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_SETUP}
-        missing="space"
-        onBack={back}
-        title={WHAT_YOU_NEED_TO_GET}
-      />
-    );
-  }
-  return <SpaceSetupScreen onBack={back} onMark={held.mark} setup={held.setup} />;
-}
-
 function AddSpaceRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element {
@@ -1014,11 +599,6 @@ function AddPlantingRoute({
       units={units.preferences}
     />
   );
-}
-
-function useHeldSpace(spaceId: string): GardenSpace | undefined {
-  const season = useSeason();
-  return gardenOf(season).spaces.find((held) => held.id === spaceId);
 }
 
 interface HeldContainer {
@@ -1750,24 +1330,7 @@ function YouTab(): React.JSX.Element {
   );
 }
 
-function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
-  return <TabBar {...props} />;
-}
-
-// A route registered inside a tab's own stack is laid out in the tab navigator's content region, so the bar would still be drawn under it and the rail beside it.
-interface RootStackParamList extends Record<string, object | undefined> {
-  Tabs: undefined;
-  Remove: { removal: Removal };
-}
-
 const RootStack = createNativeStackNavigator<RootStackParamList>();
-
-function useOpenRemoval(): (removal: Removal) => void {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  return (removal) => {
-    navigation.navigate('Remove', { removal });
-  };
-}
 
 function popGardenToSurvivor(
   navigation: NativeStackNavigationProp<RootStackParamList>,
