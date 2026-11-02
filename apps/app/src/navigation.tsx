@@ -57,6 +57,7 @@ import {
   BACK_FROM_ADD_MORE,
   BACK_FROM_CHANGE_COUNT,
   BACK_FROM_MOVE,
+  movedToLine,
   BACK_FROM_STAGE,
   BACK_FROM_CONTAINER_ANSWER,
   BACK_FROM_CONTAINERS,
@@ -102,7 +103,7 @@ import {
 } from './garden/containers';
 import { useRestNotice } from './garden/use-rest-notice';
 import { useResume, useResumeCheckIn } from './garden/use-resume';
-import { moveScreen, moveSpaceScreen, moveToScreen } from './garden/move';
+import { moveScreen, moveSpaceScreen, moveToScreen, openSpacesFor } from './garden/move';
 import {
   containerAfterRestAnswer,
   containerRestingScreen,
@@ -816,10 +817,15 @@ function MovePlantToSpaceRoute({
   const store = useSeasonStore();
   const garden = gardenOf(useSeason());
   const today = deviceDateOf(useClock());
+  const say = useSnackbar();
+  const { units } = useAccount();
   const from = spaceNamed(garden, spaceId);
   const planting = from?.plantings.find((held) => held.id === plantingId);
   const crop = planting === undefined ? undefined : garden.crops.get(planting.crop_slug);
-  const destination = toSpaceId === undefined ? null : spaceNamed(garden, toSpaceId);
+  const open = from === null ? [] : openSpacesFor(garden.spaces, from);
+  const onlyOpen = open.length === 1 ? open[0] : undefined;
+  const destination = toSpaceId === undefined ? (onlyOpen ?? null) : spaceNamed(garden, toSpaceId);
+  const screensOpened = toSpaceId === undefined ? 2 : 3;
   const back = (): void => {
     navigation.goBack();
   };
@@ -833,11 +839,14 @@ function MovePlantToSpaceRoute({
       />
     );
   }
+  const labelOf = (to: GardenSpace, containerId: string): string =>
+    to.containers.find((held) => held.id === containerId)?.label ?? to.name;
   // Leaves the stack as it was before the move began, then opens the plant where it now stands.
   const finish = (to: GardenSpace, containerId: string, screens: number): void => {
     const stays = to.id === from.id;
     if (!(stays && containerId === planting.container_id)) {
       store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
+      say(movedToLine(stays ? labelOf(to, containerId) : to.name));
     }
     navigation.pop(stays ? screens - 1 : screens);
     if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
@@ -846,10 +855,10 @@ function MovePlantToSpaceRoute({
     return (
       <MoveScreen
         onAnswer={(containerId) => {
-          finish(destination, containerId, 3);
+          finish(destination, containerId, screensOpened);
         }}
         onBack={back}
-        state={moveToScreen(destination, planting, crop)}
+        state={moveToScreen(destination, planting, crop, units.preferences)}
         title={crop.common_name}
       />
     );
@@ -865,6 +874,9 @@ function MovePlantToSpaceRoute({
         } else {
           finish(chosen, only.id, 2);
         }
+      }}
+      onAdd={() => {
+        navigation.navigate('AddSpace');
       }}
       onBack={back}
       state={moveSpaceScreen(garden.spaces, from, crop.common_name.toLowerCase())}

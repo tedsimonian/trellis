@@ -134,7 +134,7 @@ export function cropsNotNamed(crops: number): string {
   return `${String(crops)} more`;
 }
 
-const CAPTION_JOINER = ' · ';
+export const CAPTION_JOINER = ' · ';
 
 export const TALLY_JOINER = ', ';
 
@@ -678,7 +678,9 @@ export function whereShouldItGoLine(plantName: string): string {
 export const ITS_TASKS_FOLLOW_IT =
   "I'll plan its tasks again for the place it goes to. Indoors, in a greenhouse or outdoors, the timing changes.";
 
-export const NO_OTHER_SPACE = 'You have no other space yet. Add one, then move it there.';
+export function movedToLine(placeName: string): string {
+  return `Moved to ${placeName}`;
+}
 
 export function whichContainerLine(spaceName: string): string {
   return `Which container in ${spaceName}?`;
