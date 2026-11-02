@@ -18,6 +18,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
+import { sowingRouteFor } from './closed-sowing.js';
 import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
@@ -35,6 +36,7 @@ import {
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
+import type { SeedRoute } from './starting.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 import { windowWithinBand } from './window-band.js';
 
@@ -91,6 +93,11 @@ export type SupplyNeed =
     };
 
 type SowingFamily = 'sow.direct' | 'sow.indoor';
+
+const SOWING_OF_ROUTE: Readonly<Record<SeedRoute, SowingFamily>> = {
+  where_it_grows: 'sow.direct',
+  under_cover: 'sow.indoor',
+};
 
 interface SowingStart {
   readonly family: SowingFamily;
@@ -162,8 +169,11 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
 
 function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const starts = sowingStarts(context, item);
+  const route = sowingRouteFor(context, item);
+  const routed =
+    route === null ? undefined : starts.find((start) => start.family === SOWING_OF_ROUTE[route]);
   const open = starts.find((start) => !lastDayHasPassed(start.lastChance, passDay(context)));
-  const chosen = open ?? starts[starts.length - 1];
+  const chosen = routed ?? open ?? starts[starts.length - 1];
   if (chosen === undefined) return null;
   const lastChance = new Date(Math.max(...starts.map((start) => start.lastChance.getTime())));
   return { ...chosen, lastChance };

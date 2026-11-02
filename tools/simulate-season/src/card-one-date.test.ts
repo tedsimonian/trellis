@@ -59,7 +59,7 @@ async function broccoliShoppingCards(
 }
 
 await test('a shopping card states no date of its own before the fallback line', async () => {
-  const cards = await broccoliShoppingCards(calendarDay('2027-02-18'));
+  const cards = await broccoliShoppingCards(calendarDay('2027-03-20'));
   assert.ok(cards.length > 0);
   for (const card of cards) {
     const [stated = ''] = card.card_body.split(FALLBACK);

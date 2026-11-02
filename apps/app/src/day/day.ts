@@ -57,7 +57,7 @@ function isSowing(task: Task): boolean {
   return familyOf(task.template_id).startsWith('sow.');
 }
 
-export function servesSowing(supply: Task, job: Task): boolean {
+function servesSowing(supply: Task, job: Task): boolean {
   return (
     supply.planting_id !== null &&
     supply.planting_id === job.planting_id &&
@@ -71,14 +71,16 @@ export function sowingServedBy(supply: Task, ordered: readonly Task[]): Task | n
 }
 
 export function compareForDay(left: Task, right: Task, at: Date): number {
-  if (servesSowing(left, right)) return -1;
-  if (servesSowing(right, left)) return 1;
   const byRank = rankOf(left, at) - rankOf(right, at);
   if (byRank !== 0) return byRank;
   const byDeadline = left.window_end.getTime() - right.window_end.getTime();
   if (byDeadline !== 0) return byDeadline;
   const byUrgency = right.urgency - left.urgency;
   return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
+}
+
+export function orderForDay(tasks: readonly Task[], at: Date): Task[] {
+  return supplyBeforeItsSowing([...tasks].sort((left, right) => compareForDay(left, right, at)));
 }
 
 function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
@@ -148,7 +150,7 @@ function orderedStack(
     seen.add(candidate.id);
     tasks.push(drawn(candidate, at, units));
   }
-  return supplyBeforeItsSowing(tasks.sort((left, right) => compareForDay(left, right, at)));
+  return orderForDay(tasks, at);
 }
 
 export function atMostOneUnwritable(tasks: readonly Task[]): readonly Task[] {
