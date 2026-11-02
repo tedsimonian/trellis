@@ -1,0 +1,59 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { Removal } from '../../model/what-goes';
+import type { AddContainerAnswers } from '../../garden/add-container';
+import type { ContainerQuestion } from '../../garden/containers';
+import type { SunQuestion, SunRun } from '../../garden/sun';
+
+export type TabParamList = Record<'Tasks' | 'Diary' | 'You', undefined> & {
+  Garden: NavigatorScreenParams<GardenStackParamList> | undefined;
+};
+
+export interface TasksStackParamList extends Record<string, object | undefined> {
+  Tasks: undefined;
+  Task: { taskId: string };
+  Resume: { spaceId: string };
+  Move: { taskId: string };
+  Setup: { spaceId: string };
+}
+
+export interface YouStackParamList extends Record<string, object | undefined> {
+  You: undefined;
+  City: undefined;
+  Time: undefined;
+  Notifications: undefined;
+  Account: undefined;
+}
+
+export interface GardenStackParamList extends Record<string, object | undefined> {
+  Garden: { plantingId?: string | undefined } | undefined;
+  Space: { spaceId: string; plantingId?: string | undefined };
+  Name: { spaceId: string; containerId?: string };
+  AddSpace: undefined;
+  AddPlanting: { spaceId: string; containerId?: string };
+  Plant: { spaceId: string; plantingId: string };
+  ChangeCount: { spaceId: string; plantingId: string };
+  Stage: { spaceId: string; plantingId: string };
+  MovePlant: { spaceId: string; plantingId: string; toSpaceId?: string };
+  Setup: { spaceId: string };
+  Settings: { spaceId: string };
+  Resting: { spaceId: string };
+  Resume: { spaceId: string };
+  Containers: { spaceId: string };
+  Container: { spaceId: string; containerId: string };
+  ContainerResting: { spaceId: string; containerId: string };
+  ContainerAnswer: { spaceId: string; containerId: string; ask: ContainerQuestion };
+  AddContainer: {
+    spaceId: string;
+    at?: number;
+    said?: AddContainerAnswers;
+    naming?: boolean;
+  };
+  Sun: { spaceId: string; ask: SunQuestion } & SunRun;
+  Goal: { spaceId: string };
+}
+
+// A route registered inside a tab's own stack is laid out in the tab navigator's content region, so the bar would still be drawn under it and the rail beside it.
+export interface RootStackParamList extends Record<string, object | undefined> {
+  Tabs: undefined;
+  Remove: { removal: Removal };
+}
