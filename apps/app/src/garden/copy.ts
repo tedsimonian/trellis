@@ -547,8 +547,6 @@ export const TASKS_COMING = 'Coming';
 
 export const TASKS_ROW = 'Tasks';
 
-export const TASKS_ON = 'On';
-
 export function restingSinceLine(since: string): string {
   return `Paused since ${calendarDayAndShortMonth(since)}. No tasks for this space.`;
 }
