@@ -267,14 +267,17 @@ function renderLength(measurement: LengthMeasurement, target: UnitSystem): strin
     : renderLengthAsMetric(millimetres);
 }
 
+export function celsiusToFahrenheit(celsius: number): number {
+  return celsius * FAHRENHEIT_PER_CELSIUS + FREEZING_POINT_FAHRENHEIT;
+}
+
 function renderTemperature(measurement: TemperatureMeasurement, target: TemperatureUnit): string {
   const celsius =
     measurement.unit === 'C'
       ? measurement.value
       : (measurement.value - FREEZING_POINT_FAHRENHEIT) / FAHRENHEIT_PER_CELSIUS;
   if (target === 'celsius') return renderNative({ value: celsius, unit: 'C' });
-  const fahrenheit = celsius * FAHRENHEIT_PER_CELSIUS + FREEZING_POINT_FAHRENHEIT;
-  return renderNative({ value: fahrenheit, unit: 'F' });
+  return renderNative({ value: celsiusToFahrenheit(celsius), unit: 'F' });
 }
 
 function renderConvertedVolume(measurement: VolumeMeasurement, target: UnitSystem): string {

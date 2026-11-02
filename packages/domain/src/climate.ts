@@ -28,3 +28,8 @@ export const climateCellSchema = z.strictObject({
   computed_at: z.string().min(1),
 });
 export type ClimateCell = z.infer<typeof climateCellSchema>;
+
+export function hardinessZoneNumber(label: string): number | null {
+  const number = Number.parseInt(label, 10);
+  return Number.isNaN(number) ? null : number;
+}
