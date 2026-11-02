@@ -1,6 +1,6 @@
 import { type GardenSpace, wasRestedWhileAway } from '@trellis/domain';
 
-import type { ComingBack } from '../model/coming-back';
+import type { ComingBack } from '../../model/coming-back';
 
 export function comingBackQuestion(spaces: readonly GardenSpace[]): ComingBack | null {
   for (const space of spaces) {

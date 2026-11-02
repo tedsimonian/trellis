@@ -1,5 +1,5 @@
 import { BACK_FROM_RESTING } from '../garden/copy';
-import type { RestAnswer, RestingScreenModel } from '../garden/resting';
+import type { RestAnswer, RestingScreenModel } from '../garden/rest/resting-model';
 import { AskedScreen } from '../garden/asked-screen';
 
 export function RestingScreen({

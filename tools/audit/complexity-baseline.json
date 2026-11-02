@@ -191,7 +191,7 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/offer-to-rest.ts::restOffer": {
+  "apps/app/src/garden/rest/offer-to-rest.ts::restOffer": {
     "cyclomatic": 5,
     "cognitive": 4
   },
@@ -299,7 +299,7 @@
     "cyclomatic": 5,
     "cognitive": 1
   },
-  "apps/app/src/garden/use-rest-while-away.ts::<arrow>": {
+  "apps/app/src/garden/rest/use-rest-while-away.ts::<arrow>": {
     "cyclomatic": 5,
     "cognitive": 3
   },

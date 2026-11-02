@@ -26,7 +26,7 @@ import {
   THERMOMETER,
   VENTS,
 } from './copy';
-import { restingRowValue } from './resting';
+import { restingRowValue } from './rest/resting-model';
 import { removalRow } from './removal-row';
 import { cityRow } from './space-city';
 

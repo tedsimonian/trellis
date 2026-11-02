@@ -37,7 +37,7 @@ import {
   CONTAINERS,
   RESTING,
 } from '../../garden/copy';
-import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/resting';
+import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
 import { cropsNamed, writeContainer } from '../../garden/write-container';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';

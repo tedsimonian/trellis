@@ -25,7 +25,7 @@ import { rememberAccountName } from '../../garden/identity-store';
 import { sayWhoNoLongerFits } from '../../garden/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/onboarding-copy';
-import { restingScreen, spaceAfterRestAnswer } from '../../garden/resting';
+import { restingScreen, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
 import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from '../../garden/sun';
 import { useResume } from '../../garden/use-resume';
