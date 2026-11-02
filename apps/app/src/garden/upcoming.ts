@@ -73,17 +73,6 @@ function notAskingYet(
   return upcomingFor(season, after, plantingId).filter((row) => !asking.has(jobKey(row.candidate)));
 }
 
-export function tooLateNoticeFor(
-  season: Season,
-  after: CalendarDay,
-  plantingId: string,
-  asking: ReadonlySet<string>,
-  units: UnitPreferences,
-): string | null {
-  const notice = notAskingYet(season, after, plantingId, asking).find(isTooLateNotice);
-  return notice === undefined ? null : (written(notice, units)[0]?.headline ?? null);
-}
-
 export function comingUpFor(
   season: Season,
   after: CalendarDay,

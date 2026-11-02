@@ -12,6 +12,7 @@ import type {
 } from '@trellis/domain';
 
 import { batchLine } from '../day/batch';
+import { endsThePlanting } from '../day/finished';
 import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers';
 import { tooShallowLine } from './conditions';
@@ -94,8 +95,13 @@ function tooShallowFor(
 
 function tasksOn(tasks: readonly Task[], plantingId: string, garden: Garden): readonly PlantTask[] {
   return tasks
-    .filter((task) => task.planting_id === plantingId)
+    .filter((task) => task.planting_id === plantingId && !endsThePlanting(task))
     .map((task) => ({ task, batch: batchLine(task, garden) }));
+}
+
+function dueTooLateNotice(tasks: readonly Task[], plantingId: string): string | null {
+  const notice = tasks.find((task) => task.planting_id === plantingId && endsThePlanting(task));
+  return notice?.headline ?? null;
 }
 
 function labelled(stages: readonly StageKey[], standing: StageKey | null): readonly StageChoice[] {
@@ -157,7 +163,6 @@ export function plantDetail(
     readonly held: readonly HeldNote[];
     readonly units: UnitPreferences;
     readonly comingUp: readonly ComingUp[];
-    readonly tooLateNotice: string | null;
     readonly done: readonly DoneJob[];
     readonly readyAbout: CalendarDay | null;
   },
@@ -186,7 +191,7 @@ export function plantDetail(
     actions: plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length),
     stages,
     comingUp: context.comingUp,
-    tooLateNotice: context.tooLateNotice,
+    tooLateNotice: dueTooLateNotice(tasks, plantingId),
     tasks: tasksOn(tasks, plantingId, garden),
     waiting: waitingToSow(space, garden.crops, context.held, plantingId, context.shown),
     timeline: timelineOf(planting, crop, context),

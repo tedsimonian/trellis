@@ -11,7 +11,7 @@ import { jobKey } from '../model/job-key';
 import { gardenOf, spaceNamed, type Garden } from './garden';
 import { plantDetail, type PlantDetail } from './plant';
 import { doneJobsFor, readyAbout } from '../model/planting-jobs';
-import { comingUpFor, tooLateNoticeFor } from './upcoming';
+import { comingUpFor } from './upcoming';
 
 export interface PlantHandle {
   readonly reading: boolean;
@@ -50,17 +50,15 @@ function detailOf(
     log: context.log,
   });
   const asking = tasksIn(jobs, space.id);
-  const askingKeys = new Set(asking.map(jobKey));
   return plantDetail(space, garden, plantingId, asking, {
     shown: context.shown,
     held: heldOn(context.season, context.shown),
     units: context.units,
-    comingUp: comingUpFor(context.season, context.shown, plantingId, askingKeys, context.units),
-    tooLateNotice: tooLateNoticeFor(
+    comingUp: comingUpFor(
       context.season,
       context.shown,
       plantingId,
-      askingKeys,
+      new Set(asking.map(jobKey)),
       context.units,
     ),
     done: doneJobsFor(context.season, context.log, plantingId),
