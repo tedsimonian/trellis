@@ -16,8 +16,8 @@ command. This changes `decisions/0052`, which kept them after the engine stopped
 
 ## What stays
 
-The `agent_runs` table, which is no longer written. `establishedWeatherClauses`, `jobWeather` and
-`renderedSlots` in `packages/task-engine`.
+The `agent_runs` table, which is no longer written. The weather-clause helpers in
+`packages/task-engine` stay too, listed in the dormant exports allowance.
 
 This replaces the "What stays" section of 0052. To bring the review back, check out the
 tag, restore the three paths, and give it the urgency floor 0052 asks for.

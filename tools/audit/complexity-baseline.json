@@ -175,6 +175,10 @@
     "cyclomatic": 5,
     "cognitive": 3
   },
+  "apps/app/src/garden/ending.ts::plantableLabel": {
+    "cyclomatic": 5,
+    "cognitive": 6
+  },
   "apps/app/src/garden/ending.ts::problemFor": {
     "cyclomatic": 5,
     "cognitive": 4
@@ -277,7 +281,7 @@
   },
   "apps/app/src/garden/use-add-planting.ts::useAddPlanting": {
     "cyclomatic": 12,
-    "cognitive": 19
+    "cognitive": 18
   },
   "apps/app/src/garden/use-edits.ts::<arrow>": {
     "cyclomatic": 6,
@@ -986,6 +990,10 @@
   "tools/artefacts/src/command.ts::runArtefactCommand": {
     "cyclomatic": 5,
     "cognitive": 4
+  },
+  "tools/audit/src/complexity-baseline.ts::findRegressions": {
+    "cyclomatic": 5,
+    "cognitive": 5
   },
   "tools/codegen/src/enum-source.ts::assertWellFormed": {
     "cyclomatic": 6,
