@@ -142,9 +142,7 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   return (
     <View style={styles.strip}>
       <Plants size={STRIP_PLANT_SIZE} slugs={stripPlantsOf(sketch)} />
-      <Text numberOfLines={1} style={styles.stripText}>
-        {sketch.summary}
-      </Text>
+      <Text style={styles.stripText}>{sketch.summary}</Text>
     </View>
   );
 }
@@ -182,7 +180,7 @@ export function GardenPreview({
   const styles = useThemed(THEMES);
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
-  const sketch = sketchOf(flow.state.answers, flow.plans);
+  const sketch = sketchOf(flow.state.answers, flow.plans, flow.state.cursor.route !== 'Shortlist');
   return (
     <View
       accessibilityLabel={sketch.summary}

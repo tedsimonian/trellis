@@ -200,7 +200,6 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   return (
     <View style={styles.screen}>
       {props.growing}
-      {props.goal === undefined ? null : <GoalRow goal={props.goal} />}
       <View style={styles.suggestion}>
         <Narrowing
           climate={props.climate}
@@ -208,6 +207,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           today={props.today}
           town={props.town}
         />
+        {props.goal === undefined ? null : <GoalRow goal={props.goal} />}
         <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
         <NoRoom noRoom={props.noRoom === true} />
         <PickList
@@ -233,17 +233,20 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
 function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View accessibilityLabel={WHAT_TO_GROW} style={styles.filters}>
-      {PURPOSE_ANSWERS.map((each) => (
-        <ChoiceButton
-          key={each}
-          label={PURPOSE_LABEL[each]}
-          onPress={() => {
-            goal.onChoose(each);
-          }}
-          selected={each === goal.standing}
-        />
-      ))}
+    <View>
+      <Text style={styles.group}>{WHAT_TO_GROW}</Text>
+      <View style={styles.filters}>
+        {PURPOSE_ANSWERS.map((each) => (
+          <ChoiceButton
+            key={each}
+            label={PURPOSE_LABEL[each]}
+            onPress={() => {
+              goal.onChoose(each);
+            }}
+            selected={each === goal.standing}
+          />
+        ))}
+      </View>
     </View>
   );
 }
