@@ -62,6 +62,15 @@ export const ADD_A_SPACE = 'Add a space';
 
 export const ADD_A_PLANT = 'Add a plant';
 
+export const BEST_FIT = 'Best fit';
+
+export const MORE_THAN_ONE_CONTAINER_FITS =
+  "More than one container fits. I've marked the best one.";
+
+export function whereShouldIPutLine(plants: number): string {
+  return plants === 1 ? 'Where should I put it?' : 'Where should I put them?';
+}
+
 export const SETTINGS = 'Settings';
 
 export const SETTINGS_FOR_THIS_SPACE = 'Settings for this space';
