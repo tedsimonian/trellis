@@ -4,14 +4,20 @@ import {
   differenceInDays,
   formatIsoDate,
   keepsAnOutdoorSeason,
+  type ClimateCell,
+  type GrowingPlace,
   type TooLateToCropReason,
   DAYS_PER_WEEK,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext } from './context.js';
 import { daysFromSowingToHarvest } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+
+interface SeasonPlace {
+  readonly climate: ClimateCell;
+  readonly space: GrowingPlace;
+}
 
 function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;
@@ -21,7 +27,7 @@ function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   return Math.max(0, maturity - Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-function firstFrostFor(context: GenerationContext, crop: CropRecord, year: number): Date {
+function firstFrostFor(context: SeasonPlace, crop: CropRecord, year: number): Date {
   return dateOfFirstAutumnFrost(
     context.climate,
     calendarOf(context.space),
@@ -31,7 +37,7 @@ function firstFrostFor(context: GenerationContext, crop: CropRecord, year: numbe
 }
 
 export function lastPlantingOutThatCrops(
-  context: GenerationContext,
+  context: SeasonPlace,
   crop: CropRecord,
   year: number,
 ): Date | null {
@@ -41,7 +47,7 @@ export function lastPlantingOutThatCrops(
 }
 
 export function tooLateToCrop(
-  context: GenerationContext,
+  context: SeasonPlace,
   crop: CropRecord,
   plantedOutOn: Date,
 ): TooLateToCropReason | null {

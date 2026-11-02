@@ -19,6 +19,7 @@ import { windowDateOf } from '../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
+  plantsInsteadIn,
   refusesGrowAnyway,
   type ConditionInput,
   type ConditionReport,
@@ -138,7 +139,7 @@ function unasked(verdict: ConditionVerdict): ConditionVerdict {
 
 function statusOf(verdicts: readonly ConditionVerdict[]): CropStatus {
   const struggles = verdicts.flatMap((verdict) =>
-    verdict.struggle === null ? [] : [verdict.struggle],
+    verdict.mark === 'unmet' && verdict.struggle !== null ? [verdict.struggle] : [],
   );
   if (struggles.some(refusesGrowAnyway)) return 'cannot_grow_here';
   return struggles.length === 0 ? 'fits_here' : 'will_struggle';
@@ -157,7 +158,8 @@ export function struggleFor(
   depthOf: (centimetres: number) => string,
   containerName: string,
 ): Struggle | null {
-  return firstUnmet(reportFor({ crop, facts, depthOf, containerName }));
+  const report = reportFor({ crop, facts, depthOf, containerName });
+  return firstUnmet(report) ?? plantsInsteadIn(report);
 }
 
 export function containerStruggleFor(

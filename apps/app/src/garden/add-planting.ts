@@ -35,6 +35,7 @@ import {
   type Struggle,
 } from './shortlist';
 import { alongFor, routeFor } from './starting-route';
+import { plantsInsteadIn } from './conditions';
 import { beginningOf } from './space';
 
 const NOT_SAID: SpacePurpose = 'trying_it';
@@ -299,7 +300,7 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
     const planting = plantingFor({
       space,
       crop: row.crop,
-      struggle: row.struggle,
+      struggle: row.struggle ?? plantsInsteadIn(row.report),
       today,
       container,
       othersArriving: (arriving.get(container.id) ?? 1) - 1,
