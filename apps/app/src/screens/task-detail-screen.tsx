@@ -42,11 +42,11 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
     },
     headline: {
-      ...textStyle('titleLarge'),
+      ...textStyle('displayStage'),
       color: color('text.primary', scheme),
     },
     instruction: {
-      ...textStyle('bodyMedium'),
+      ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,

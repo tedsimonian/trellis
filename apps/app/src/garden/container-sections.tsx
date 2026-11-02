@@ -28,7 +28,7 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.sunken', scheme),
     },
     label: {
-      ...textStyle('actionTitle'),
+      ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
       flexGrow: 1,
       flexShrink: 1,
