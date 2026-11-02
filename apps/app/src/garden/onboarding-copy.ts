@@ -252,10 +252,20 @@ export const TIME_BODY = 'I use this to decide how many tasks you get each week.
 
 export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
-export const GOOD_TO_PLANT_NOW = 'Good to plant now';
+export const GOOD_TO_GROW_HERE = 'Good to grow here';
 
-export function goodToPlantFrom(month: string | null): string {
-  return month === null ? 'Good to plant here' : `Good to plant from ${month}`;
+export type StartHow = 'sow_outside' | 'start_indoors' | 'plant_out';
+
+const START_PHRASE: Readonly<Record<StartHow, string>> = {
+  sow_outside: 'Sow outside',
+  start_indoors: 'Start indoors',
+  plant_out: 'Plant out',
+};
+
+export const START_ANY_TIME = 'Start any time';
+
+export function startLine(how: StartHow, from: string | null): string {
+  return from === null ? `${START_PHRASE[how]} now` : `${START_PHRASE[how]} from ${from}`;
 }
 
 export const ALL_PLANTS_BODY = 'Everything I know about. Add the ones you want.';

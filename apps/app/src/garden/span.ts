@@ -7,6 +7,7 @@ import {
   differenceInDays,
   type GrowingPlace,
   keepsAnOutdoorSeason,
+  lastDayHasPassed,
   MONTH_SHORT_NAMES,
   type UnitInterval,
 } from '@trellis/domain';
@@ -14,6 +15,7 @@ import {
   averageLastFrost,
   dateFromLastFrost,
   growingSeasonDays,
+  indoorSowWindow,
   nextSowWindow,
   seasonYearFor,
 } from '@trellis/task-engine';
@@ -70,6 +72,31 @@ function nextOpeningFor(
   if (outdoor === undefined)
     return goesInOn(crop, climate, place, seasonYearFor({ crop, climate, place }, at));
   return nextSowWindow({ crop, climate, place, weeks: outdoor }, at)?.opens ?? null;
+}
+
+export interface StartPlan {
+  readonly how: 'sow_outside' | 'start_indoors' | 'plant_out';
+  readonly on: Date;
+}
+
+export function startPlanFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  place: GrowingPlace,
+): StartPlan | null {
+  const query = { crop, climate, place };
+  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (outdoor !== undefined) {
+    const window = nextSowWindow({ ...query, weeks: outdoor }, at);
+    return window === null ? null : { how: 'sow_outside', on: window.opens };
+  }
+  const indoor = indoorSowWindow(query, seasonYearFor(query, at));
+  if (indoor !== null && !lastDayHasPassed(indoor.closes, at)) {
+    return { how: 'start_indoors', on: indoor.opens };
+  }
+  const plantOut = goesInOn(crop, climate, place, seasonYearFor(query, at));
+  return plantOut === null ? null : { how: 'plant_out', on: plantOut };
 }
 
 export type ShortlistOpening = Date | 'any_time' | null;
