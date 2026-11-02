@@ -147,7 +147,7 @@ import { carriedFrom } from './garden/carry-over';
 import { lengthIn } from './garden/bands';
 import { readBuildIdentity } from './device/read-build-identity';
 import type { Removal } from './model/what-goes';
-import { screensToPop } from './removal/landing';
+import { landingFor, screensToPop, type Landing } from './removal/landing';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { useAnswerSync } from './record/answer-sync';
@@ -1817,12 +1817,12 @@ function useOpenRemoval(): (removal: Removal) => void {
 
 function popGardenToSurvivor(
   navigation: NativeStackNavigationProp<RootStackParamList>,
-  removal: Removal,
+  landing: Landing,
 ): void {
   const tabs = navigation.getState().routes.find((route) => route.name === 'Tabs')?.state;
   const garden = tabs?.routes.find((route) => route.name === 'Garden')?.state;
   if (garden?.key === undefined) return;
-  const count = screensToPop(garden.routes, removal);
+  const count = screensToPop(garden.routes, landing);
   if (count === 0) return;
   navigation.dispatch({ ...StackActions.pop(count), target: garden.key });
 }
@@ -1832,8 +1832,9 @@ function RemovalRoute({
   route,
 }: NativeStackScreenProps<RootStackParamList, 'Remove'>): React.JSX.Element {
   const { removal: asked } = route.params;
+  const { spaces } = useSeason();
   const removal = useRemoval(asked, (end) => {
-    if (end === 'removed') popGardenToSurvivor(navigation, asked);
+    if (end === 'removed') popGardenToSurvivor(navigation, landingFor(spaces, asked));
     navigation.goBack();
   });
   return <RemovalScreen removal={removal} />;
