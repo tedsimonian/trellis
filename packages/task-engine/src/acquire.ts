@@ -11,7 +11,6 @@ import {
   isPlot,
   mediaForContainer,
   type Container,
-  type Exposure,
   type GrowingMedium,
   type SupplyKind,
   type SupportRequired,
@@ -19,7 +18,6 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { sowingRouteFor } from './closed-sowing.js';
-import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
@@ -309,23 +307,6 @@ function plantNeeds(
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
   return needsPerCrop(items, 'plant', (group) => plantNeedFor(context, group));
-}
-
-const BOUGHT_PLANT_FIELDS: readonly string[] = ['sowing.propagation_methods'];
-
-const HARDENED_BOUGHT_PLANT_FIELDS: readonly string[] = [
-  ...BOUGHT_PLANT_FIELDS,
-  'sowing.hardening_off_days',
-];
-
-function hardeningIsStated(crop: CropRecord, exposure: Exposure): boolean {
-  return !hardensOffIn(exposure) || crop.sowing.hardening_off_days !== undefined;
-}
-
-export function canBeBoughtAsPlants(crop: CropRecord, exposure: Exposure): boolean {
-  if (crop.sowing.transplant_weeks_relative_to_last_frost === undefined) return false;
-  const fields = hardensOffIn(exposure) ? HARDENED_BOUGHT_PLANT_FIELDS : BOUGHT_PLANT_FIELDS;
-  return hardeningIsStated(crop, exposure) && silencingField(crop, fields) === null;
 }
 
 function lastPlantingOutOfTheSeason(context: GenerationContext, item: ResolvedPlanting): Date {

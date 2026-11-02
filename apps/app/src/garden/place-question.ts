@@ -1,6 +1,6 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 
-import type { PlacePhase } from './use-onboarding';
+import type { PlacePhase } from './place-phase';
 
 export interface PlaceQuestionState {
   readonly phase: PlacePhase;
