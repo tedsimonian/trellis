@@ -545,6 +545,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/weather
 
+  tools/sql-functions:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   tools/tiers:
     dependencies:
       '@trellis/artefacts':
