@@ -3,7 +3,9 @@ import type { CalendarDay, Task } from '@trellis/domain';
 import { isTheSameJob, type JobGround } from './subject.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
-export type PhoneAnswerKind = 'done' | 'declined' | 'not-today' | 'not-yet';
+export const PHONE_ANSWER_KINDS = ['done', 'declined', 'not-today', 'not-yet'] as const;
+
+export type PhoneAnswerKind = (typeof PHONE_ANSWER_KINDS)[number];
 
 export interface AnsweredCard {
   readonly garden_space_id: string;

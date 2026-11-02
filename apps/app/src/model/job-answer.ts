@@ -1,3 +1,5 @@
-export const ANSWERS = ['done', 'declined', 'not-today', 'not-yet'] as const;
+import { PHONE_ANSWER_KINDS, type PhoneAnswerKind } from '@trellis/task-engine';
 
-export type Answer = (typeof ANSWERS)[number];
+export const ANSWERS = PHONE_ANSWER_KINDS;
+
+export type Answer = PhoneAnswerKind;
