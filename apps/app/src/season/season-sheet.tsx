@@ -227,7 +227,11 @@ function RowLine({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
       <View style={mark} />
       <View style={styles.pair}>
         <Text
-          style={[styles.sentence, row.today && styles.sentenceToday, row.dim && styles.sentenceDim]}
+          style={[
+            styles.sentence,
+            row.today && styles.sentenceToday,
+            row.dim && styles.sentenceDim,
+          ]}
         >
           {row.sentence}
         </Text>
