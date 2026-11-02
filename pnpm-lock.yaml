@@ -355,6 +355,8 @@ importers:
         specifier: ^3.6.2
         version: 3.9.6
 
+  tools/audit: {}
+
   tools/codegen:
     dependencies:
       '@trellis/artefacts':
@@ -412,6 +414,10 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  tools/dead-exports: {}
+
+  tools/dead-pointers: {}
 
   tools/decisions:
     dependencies:

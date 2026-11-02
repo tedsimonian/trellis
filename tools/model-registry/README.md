@@ -1,4 +1,4 @@
-# @trellis/model-registry-tool
+# @trellis/model-registry
 
 Writes the two measured files under `data/models/`. One says what the gateway
 offers and what it costs, the other says what each registered model can actually
