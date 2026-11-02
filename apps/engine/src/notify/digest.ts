@@ -22,6 +22,7 @@ import {
   NOTHING_TO_DO_TODAY,
   TOMORROW,
   bodyIfItFits,
+  moreAfterBody,
   moreTodayLine,
   nextTaskLine,
 } from './copy.js';
@@ -69,9 +70,9 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
 }
 
 function moreTodayBody(headline: string, cardBody: string, others: number): string {
-  const more = moreTodayLine(others);
-  if (cardBody === '') return more;
-  return bodyIfItFits(headline, `${cardBody} ${more}`) ?? more;
+  const alone = moreTodayLine(others);
+  if (cardBody === '') return alone;
+  return bodyIfItFits(headline, `${cardBody} ${moreAfterBody(others)}`) ?? alone;
 }
 
 function activeDigest(

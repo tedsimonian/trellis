@@ -9,8 +9,12 @@ export function nextTaskLine(day: string): string {
 
 export const TOMORROW = 'tomorrow';
 
+export function moreAfterBody(others: number): string {
+  return `Plus ${String(others)} more.`;
+}
+
 export function moreTodayLine(others: number): string {
-  return `and ${String(others)} more`;
+  return `${String(others)} more for today.`;
 }
 
 export function frostTitle(temperature: string, nightsAway: number, night: Date): string {

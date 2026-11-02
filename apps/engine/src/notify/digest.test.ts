@@ -113,7 +113,7 @@ await test('a task answered on the phone is left out of the daily message', () =
   for (const answer of ['done', 'declined', 'not-yet'] as const) {
     const message = digestWith([frostAnswer(answer, YESTERDAY)]);
     assert.equal(message.title, headlineOf(water), `named after a ${answer} answer`);
-    assert.ok(!(message.body ?? '').includes('more today'), `counted after a ${answer} answer`);
+    assert.doesNotMatch(message.body ?? '', /\d+ more/, `counted after a ${answer} answer`);
   }
 });
 
@@ -134,8 +134,7 @@ function alsoOpen(id: string): Task {
 await test('the daily message counts only the tasks the day screen lists', () => {
   const crowd = ['a', 'b', 'c', 'd', 'e', 'f'].map(alsoOpen);
   const message = digestWith([], [frost, ...crowd]);
-  assert.ok((message.body ?? '').includes('and 3 more'), message.body ?? 'no body');
-  assert.ok(!(message.body ?? '').includes('more today'));
+  assert.match(message.body ?? '', /(^|\. )(Plus 3 more\.|3 more for today\.)$/);
 });
 
 await test('the daily message names the task the day screen puts first', () => {
