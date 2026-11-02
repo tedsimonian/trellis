@@ -8,7 +8,7 @@
 # the comment above `heat` at the bottom of this file.
 
 slug: broccoli
-version: 5
+version: 6
 common_name: Broccoli
 scientific_name: Brassica oleracea var. italica
 crop_family: brassica

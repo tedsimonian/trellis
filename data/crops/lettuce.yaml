@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: lettuce
-version: 3
+version: 4
 common_name: Lettuce
 scientific_name: Lactuca sativa
 crop_family: asteraceae

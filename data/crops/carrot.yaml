@@ -5,7 +5,7 @@
 # last frost date.
 
 slug: carrot
-version: 3
+version: 4
 common_name: Carrot
 scientific_name: Daucus carota subsp. sativus
 crop_family: apiaceae

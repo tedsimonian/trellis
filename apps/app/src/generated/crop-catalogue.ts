@@ -12,7 +12,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   aubergine: {
     slug: 'aubergine',
-    version: 4,
+    version: 5,
     common_name: 'Eggplant',
     regional_names: {
       GB: 'Aubergine',
@@ -1142,7 +1142,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   beetroot: {
     slug: 'beetroot',
-    version: 3,
+    version: 4,
     common_name: 'Beet',
     regional_names: {
       GB: 'Beetroot',
@@ -1667,7 +1667,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   broccoli: {
     slug: 'broccoli',
-    version: 5,
+    version: 6,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -2236,7 +2236,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'bush-bean': {
     slug: 'bush-bean',
-    version: 4,
+    version: 5,
     common_name: 'Bush bean',
     regional_names: {
       GB: 'Dwarf French bean',
@@ -2806,7 +2806,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cabbage: {
     slug: 'cabbage',
-    version: 5,
+    version: 6,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -4416,7 +4416,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   carrot: {
     slug: 'carrot',
-    version: 3,
+    version: 4,
     common_name: 'Carrot',
     scientific_name: 'Daucus carota subsp. sativus',
     crop_family: 'apiaceae',
@@ -4954,7 +4954,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 5,
+    version: 6,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -5487,7 +5487,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   celosia: {
     slug: 'celosia',
-    version: 3,
+    version: 4,
     common_name: 'Celosia',
     scientific_name: 'Celosia argentea var. cristata',
     crop_family: 'amaranthaceae',
@@ -7584,7 +7584,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cilantro: {
     slug: 'cilantro',
-    version: 1,
+    version: 2,
     common_name: 'Cilantro',
     regional_names: {
       GB: 'Coriander',
@@ -10144,7 +10144,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   dill: {
     slug: 'dill',
-    version: 1,
+    version: 2,
     common_name: 'Dill',
     scientific_name: 'Anethum graveolens',
     crop_family: 'apiaceae',
@@ -10776,7 +10776,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kale: {
     slug: 'kale',
-    version: 5,
+    version: 6,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
@@ -11295,7 +11295,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kohlrabi: {
     slug: 'kohlrabi',
-    version: 3,
+    version: 4,
     common_name: 'Kohlrabi',
     scientific_name: 'Brassica oleracea var. gongylodes',
     crop_family: 'brassica',
@@ -11757,7 +11757,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   lettuce: {
     slug: 'lettuce',
-    version: 3,
+    version: 4,
     common_name: 'Lettuce',
     scientific_name: 'Lactuca sativa',
     crop_family: 'asteraceae',
@@ -13004,7 +13004,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   mustard: {
     slug: 'mustard',
-    version: 5,
+    version: 6,
     common_name: 'Mustard',
     scientific_name: 'Brassica juncea',
     crop_family: 'brassica',
@@ -14091,7 +14091,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   parsley: {
     slug: 'parsley',
-    version: 1,
+    version: 2,
     common_name: 'Parsley',
     scientific_name: 'Petroselinum crispum',
     crop_family: 'apiaceae',
@@ -14748,7 +14748,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   parsnip: {
     slug: 'parsnip',
-    version: 2,
+    version: 3,
     common_name: 'Parsnip',
     scientific_name: 'Pastinaca sativa',
     crop_family: 'apiaceae',
@@ -15191,7 +15191,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   pea: {
     slug: 'pea',
-    version: 3,
+    version: 4,
     common_name: 'Pea',
     scientific_name: 'Pisum sativum',
     crop_family: 'fabaceae',
@@ -15767,7 +15767,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   radish: {
     slug: 'radish',
-    version: 4,
+    version: 5,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,
@@ -16417,7 +16417,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   spinach: {
     slug: 'spinach',
-    version: 4,
+    version: 5,
     common_name: 'Spinach',
     scientific_name: 'Spinacia oleracea',
     crop_family: 'amaranthaceae',
@@ -17001,7 +17001,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'spring-onion': {
     slug: 'spring-onion',
-    version: 4,
+    version: 5,
     common_name: 'Green onion',
     regional_names: {
       GB: 'Spring onion',
@@ -18769,7 +18769,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 6,
+    version: 7,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -19951,7 +19951,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sweetcorn: {
     slug: 'sweetcorn',
-    version: 4,
+    version: 5,
     common_name: 'Sweet corn',
     regional_names: {
       GB: 'Sweetcorn',
@@ -20473,7 +20473,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'swiss-chard': {
     slug: 'swiss-chard',
-    version: 4,
+    version: 5,
     common_name: 'Swiss chard',
     scientific_name: 'Beta vulgaris subsp. cicla',
     crop_family: 'amaranthaceae',
@@ -20984,7 +20984,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   turnip: {
     slug: 'turnip',
-    version: 2,
+    version: 3,
     common_name: 'Turnip',
     scientific_name: 'Brassica rapa subsp. rapa',
     crop_family: 'brassica',

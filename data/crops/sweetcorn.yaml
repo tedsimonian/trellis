@@ -4,7 +4,7 @@
 # `tender`, so the generator anchors those offsets on the late (p90) frost date.
 
 slug: sweetcorn
-version: 4
+version: 5
 common_name: Sweet corn
 regional_names:
   GB: Sweetcorn
