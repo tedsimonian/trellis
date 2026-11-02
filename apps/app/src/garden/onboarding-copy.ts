@@ -747,6 +747,13 @@ export function planterSizeLabel(size: PlanterSize, units: UnitPreferences): str
   )} across`;
 }
 
+export function planterChosenLabel(size: PlanterSize, units: UnitPreferences): string {
+  return `${PLANTER_SIZE_NAME[size]} planter, about ${formatMeasurement(
+    { value: planterAcrossCm(size), unit: 'cm' },
+    units,
+  )} across`;
+}
+
 export function orBigger(size: string): string {
   return `${size} planter or bigger`;
 }

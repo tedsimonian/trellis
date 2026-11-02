@@ -13,9 +13,9 @@ import {
   WHAT_YOU_NEED_TO_GET,
   putOnTheListLabel,
 } from './copy';
-import type { ContainerSpec } from './spec';
+import { unansweredCount, type ContainerSpec } from './spec';
 import { textStyle, useThemed } from '../ui/theme';
-import { ChoiceButton, CountedLine, DisclosureButton } from '../ui/controls';
+import { ChoiceButton, DisclosureButton, OutlineButton } from '../ui/controls';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -180,7 +180,7 @@ export function ContainerSpecList({
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (specs.length === 0) return null;
-  const counted = putOnTheListLabel(outstanding);
+  const addLabel = putOnTheListLabel(unansweredCount(specs));
 
   return (
     <View style={styles.list}>
@@ -191,7 +191,16 @@ export function ContainerSpecList({
         <SpecCard key={spec.plantingId} onMark={onMark} spec={spec} />
       ))}
       <View style={styles.foot}>
-        {counted === null ? null : <CountedLine label={counted} />}
+        {addLabel === null ? null : (
+          <OutlineButton
+            label={addLabel}
+            onPress={() => {
+              for (const spec of specs) {
+                if (spec.mark === 'not_said') onMark(spec.plantingId, 'need_it');
+              }
+            }}
+          />
+        )}
         <Text style={styles.footNote}>
           {outstanding === 0 ? NOTHING_OUTSTANDING : MARK_THEM_OFF}
         </Text>

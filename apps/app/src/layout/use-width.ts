@@ -14,6 +14,12 @@ export function useContainerWidth(gutter?: number): number {
   return containerWidth(useWindowDimensions().width, gutter);
 }
 
+const SHORT_WINDOW_HEIGHT = 700;
+
+export function useShortWindow(): boolean {
+  return useWindowDimensions().height < SHORT_WINDOW_HEIGHT;
+}
+
 const NORMAL_TEXT_SCALE = 1;
 
 export function useTextScale(): number {

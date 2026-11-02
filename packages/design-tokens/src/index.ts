@@ -268,8 +268,7 @@ export const tokens = {
         lineHeight: 19,
         weight: '600',
         letterSpacing: 0,
-        usage:
-          'The counted line, which names how many things a list is missing, and the chip in both its roles.',
+        usage: 'The chip in both its roles.',
       },
       label: {
         family: 'text',
