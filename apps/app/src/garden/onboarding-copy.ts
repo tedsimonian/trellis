@@ -64,6 +64,10 @@ export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
 
 export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
 
+export const FROST_SEASON_ONLY = 'Trellis only covers places with a frost season for now.';
+
+export const NO_FROST_HERE = 'This place has no frost to plan around.';
+
 export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
 export const COULD_NOT_PLANT_YOUR_GARDEN = "Couldn't save your garden";

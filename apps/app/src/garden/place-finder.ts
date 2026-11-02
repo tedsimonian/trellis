@@ -8,6 +8,7 @@ import {
   COULD_NOT_LOOK,
   LOCATION_FAILED,
   LOCATION_REFUSED,
+  NO_FROST_HERE,
   PLACE_NOT_COVERED,
   TRY_A_ZIP_CODE,
 } from './onboarding-copy';
@@ -21,7 +22,7 @@ export type WorkingOn =
   | { readonly kind: 'place'; readonly key: string }
   | { readonly kind: 'other' };
 
-export type PlaceFailureCause = 'refused' | 'uncovered' | 'unmatched' | 'other';
+export type PlaceFailureCause = 'refused' | 'southern' | 'frost-free' | 'unmatched' | 'other';
 
 export interface PlaceFinderSteps {
   readonly working: (on: WorkingOn) => void;
@@ -63,8 +64,9 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
     } catch (error) {
-      if (error instanceof PlaceNotCoveredError) steps.failed(PLACE_NOT_COVERED, 'uncovered');
-      else steps.failed(COULD_NOT_LOOK, 'other');
+      if (!(error instanceof PlaceNotCoveredError)) steps.failed(COULD_NOT_LOOK, 'other');
+      else if (location.latitude < 0) steps.failed(PLACE_NOT_COVERED, 'southern');
+      else steps.failed(NO_FROST_HERE, 'frost-free');
     }
   };
 

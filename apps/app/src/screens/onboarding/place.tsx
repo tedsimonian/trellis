@@ -7,6 +7,7 @@ import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
   FIND_THIS_PLACE,
+  FROST_SEASON_ONLY,
   LOCATION_PROMISE,
   LOOKING,
   NORTHERN_HALF_ONLY,
@@ -115,8 +116,10 @@ function failureShape(flow: PlaceQuestionHandle): FailureShape | null {
   switch (phase.cause) {
     case 'refused':
       return { heading: TYPE_YOUR_TOWN_INSTEAD, hue: 'rest' };
-    case 'uncovered':
+    case 'southern':
       return { heading: NORTHERN_HALF_ONLY, hue: 'late' };
+    case 'frost-free':
+      return { heading: FROST_SEASON_ONLY, hue: 'late' };
     case 'unmatched':
       return { heading: noTownCalled(town.trim()), hue: 'late' };
     case 'other':
