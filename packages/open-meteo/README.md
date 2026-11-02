@@ -1,7 +1,7 @@
 # @trellis/open-meteo
 
 One function that reads a URL from Open-Meteo and hands back what came out of it.
-It holds the retry rule and nothing else. `@trellis/climate` and `@trellis/weather`
+It holds the retry rule and the names Open-Meteo gives each daily series, and nothing else. `@trellis/climate` and `@trellis/weather`
 read it, and nothing in it knows what a forecast is.
 
 ## What it does
@@ -31,8 +31,9 @@ which gates releasing rather than being a preference.
 
 ## Contributing
 
-The whole package is `packages/open-meteo/src/read.ts`, and
-`packages/open-meteo/src/index.ts` only re-exports it. `RETRYABLE_STATUSES` says what is
+The read is `packages/open-meteo/src/read.ts`, the names are
+`packages/open-meteo/src/daily-variables.ts`, and `packages/open-meteo/src/index.ts` only
+re-exports them. `RETRYABLE_STATUSES` says what is
 worth another read and `READ_ATTEMPTS` says how many. Anything about what a response means
 belongs in the caller that parses it, not here. There is no command. `pnpm typecheck` and
 `pnpm lint` both cover this package.

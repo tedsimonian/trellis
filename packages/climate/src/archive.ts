@@ -1,5 +1,9 @@
 import { CLIMATE_NORMAL_PERIOD_YEARS, SOIL_TEMPERATURE_DEPTH_CM } from '@trellis/domain';
-import { readOpenMeteo } from '@trellis/open-meteo';
+import {
+  readOpenMeteo,
+  SOIL_TEMPERATURE_VARIABLE,
+  TEMPERATURE_MIN_VARIABLE,
+} from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import type { ArchiveDay } from './derive.js';
@@ -7,16 +11,13 @@ import type { ArchiveDay } from './derive.js';
 /** ERA5-Land runs at a roughly 9 km grid, finer than ERA5, and resolves the surface a garden sits on. */
 const ARCHIVE_MODEL = 'era5_land';
 
-/** Open-Meteo publishes fixed soil bands and only a daily mean, and 0 to 7 cm holds the 6 cm reference depth. */
-const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
-
 /** The last complete year the archive is guaranteed to hold, relative to today. */
 const ARCHIVE_LAG_YEARS = 2;
 
 const archiveResponseSchema = z.object({
   daily: z.object({
     time: z.array(z.string()),
-    temperature_2m_min: z.array(z.number().nullable()),
+    [TEMPERATURE_MIN_VARIABLE]: z.array(z.number().nullable()),
     [SOIL_TEMPERATURE_VARIABLE]: z.array(z.number().nullable()).optional(),
   }),
 });
@@ -65,7 +66,7 @@ function daysFrom(parsed: z.infer<typeof archiveResponseSchema>): readonly Archi
   const soil = parsed.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
   const days: ArchiveDay[] = [];
   parsed.daily.time.forEach((date, index) => {
-    const minimum = parsed.daily.temperature_2m_min[index];
+    const minimum = parsed.daily[TEMPERATURE_MIN_VARIABLE][index];
     if (typeof minimum !== 'number') return;
     days.push({ date, temperatureMinC: minimum, soilTemperatureC: soil[index] ?? null });
   });
@@ -75,7 +76,7 @@ function daysFrom(parsed: z.infer<typeof archiveResponseSchema>): readonly Archi
 export async function fetchArchive(request: ArchiveRequest): Promise<readonly ArchiveDay[]> {
   const url = archiveUrl({
     ...request,
-    daily: ['temperature_2m_min', SOIL_TEMPERATURE_VARIABLE],
+    daily: [TEMPERATURE_MIN_VARIABLE, SOIL_TEMPERATURE_VARIABLE],
     models: [ARCHIVE_MODEL],
   });
   const body = await readOpenMeteo(url, request.timeoutMs);
