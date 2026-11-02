@@ -5,16 +5,6 @@ export const BOX_UNITS = 108;
 
 export const CENTRE_UNITS = BOX_UNITS / 2;
 
-/** Android reserves the outer 18 dp of each side of a layer for masking and visual effects. */
-export const RESERVED_MARGIN_UNITS = 18;
-
-export const VIEWPORT_UNITS = BOX_UNITS - RESERVED_MARGIN_UNITS * 2;
-
-/** A launcher draws an adaptive icon at the legacy launcher size, 48 dp at mdpi. */
-export const LAUNCHER_ICON_DP = 48;
-
-export const UNIT_IN_DP = LAUNCHER_ICON_DP / VIEWPORT_UNITS;
-
 /** Android keeps the inner 66x66 dp of a layer within the masked viewport, so no mask may clip it. */
 export const SAFE_DIAMETER_UNITS = 66;
 
@@ -23,10 +13,6 @@ export const SAFE_RADIUS_UNITS = SAFE_DIAMETER_UNITS / 2;
 export const SAFE_CROP_ORIGIN_UNITS = (BOX_UNITS - SAFE_DIAMETER_UNITS) / 2;
 
 export const SAFE_MARGIN_UNITS = 1;
-
-export const TRELLIS_PITCH_UNITS = 24;
-
-export const TRELLIS_STROKE_UNITS = 4;
 
 export const LEAF_TILT_DEGREES = -25;
 
@@ -130,19 +116,6 @@ export function inkRadius(): number {
 
 export function leafScale(): number {
   return (SAFE_RADIUS_UNITS - SAFE_MARGIN_UNITS) / inkRadius();
-}
-
-export function placedBladePoints(): readonly Point[] {
-  const scale = leafScale();
-  const centre = bladeCentre();
-  const radians = (LEAF_TILT_DEGREES * Math.PI) / 180;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-  return bladePoints().map((point) => {
-    const x = (point.x - centre.x) * scale;
-    const y = (point.y - centre.y) * scale;
-    return { x: CENTRE_UNITS + x * cos - y * sin, y: CENTRE_UNITS + x * sin + y * cos };
-  });
 }
 
 // SVG applies a transform list left to right, so the order here is outermost first.

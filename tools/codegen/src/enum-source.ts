@@ -40,8 +40,6 @@ export const enumSourceSchema = z.strictObject({
   proposals: z.array(enumProposalSchema).default([]),
 });
 
-export type EnumValueSource = z.infer<typeof enumValueSchema>;
-export type EnumProposal = z.infer<typeof enumProposalSchema>;
 export type EnumSource = z.infer<typeof enumSourceSchema>;
 
 function assertWellFormed(file: string, source: EnumSource): void {

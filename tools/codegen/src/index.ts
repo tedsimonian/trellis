@@ -4,5 +4,5 @@ export {
   enumSourceSchema,
   enumValueSchema,
 } from './enum-source.js';
-export type { EnumProposal, EnumSource, EnumValueSource } from './enum-source.js';
+export type { EnumSource } from './enum-source.js';
 export { generateAll } from './generate.js';

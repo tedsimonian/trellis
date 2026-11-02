@@ -11,12 +11,6 @@ export const CLIMATE_DIR = path.join(REPO_ROOT, 'data/climate');
 
 export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather');
 
-/** At NOAA station coordinates, so the frost derivation can be checked against published NOAA and USDA figures. */
-export const CLIMATE_VALIDATION_FIXTURE_DIR = path.join(
-  REPO_ROOT,
-  'data/fixtures/climate-validation',
-);
-
 export const DATA_DIR = path.join(REPO_ROOT, 'data');
 
 export const MODEL_REGISTRY_DIR = path.join(REPO_ROOT, 'data/models');
