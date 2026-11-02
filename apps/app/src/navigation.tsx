@@ -531,7 +531,7 @@ function TasksTab(): React.JSX.Element {
 }
 
 interface GardenStackParamList extends Record<string, object | undefined> {
-  Garden: undefined;
+  Garden: { plantingId?: string } | undefined;
   Space: { spaceId: string; plantingId?: string };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
@@ -575,7 +575,7 @@ function backToSpace(
     );
   if (held && open) {
     navigation.popTo('Space', plantingId === undefined ? { spaceId } : { spaceId, plantingId });
-  } else navigation.popTo('Garden');
+  } else navigation.popTo('Garden', plantingId === undefined ? undefined : { plantingId });
 }
 
 function SpaceRoute({
@@ -652,6 +652,7 @@ function gardenWaysOut(
 
 function GardenScreenRoute({
   navigation,
+  route,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
   const resume = useGardenResume(navigation);
@@ -660,6 +661,7 @@ function GardenScreenRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={null}
       openSpaceId={null}
+      showPlantingId={route.params?.plantingId ?? null}
       units={units.preferences}
     />
   );
