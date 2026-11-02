@@ -55,7 +55,7 @@ const ENDING_BY_STATUS: Readonly<Record<PlantingStatus, GroupState | null>> = {
   dormant: null,
   harvested: 'finished',
   failed: 'failed',
-  removed: 'finished',
+  removed: 'pulled-out',
 };
 
 const STATE_BY_GROWTH: Readonly<Record<GrowthStage, GroupState>> = {

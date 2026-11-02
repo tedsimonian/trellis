@@ -40,6 +40,12 @@ export const START_OVER_WORDS = {
 
 export const REMOVED = 'Removed';
 
+export const MARKED_AS: Readonly<Record<PlantEnding, string>> = {
+  died: 'Marked as died',
+  'pulled-out': 'Marked as pulled out',
+  finished: 'Marked as finished',
+};
+
 export const WORDS_BY_KIND: Readonly<
   Record<RemovalKind, { readonly act: string; readonly working: string; readonly wayBack: string }>
 > = {
@@ -58,13 +64,13 @@ export const ASK_BY_ENDING: Readonly<Record<PlantEnding, (name: string) => strin
 export const WORDS_BY_ENDING: Readonly<
   Record<PlantEnding, { readonly act: string; readonly working: string; readonly wayBack: string }>
 > = {
-  died: { act: 'Yes, it died', working: 'Saving…', wayBack: 'No, keep it' },
+  died: { act: 'Mark as died', working: 'Saving…', wayBack: 'No, keep it' },
   'pulled-out': {
-    act: 'Yes, I pulled it out',
+    act: 'Mark as pulled out',
     working: 'Saving…',
     wayBack: 'No, keep it',
   },
-  finished: { act: "Yes, it's finished", working: 'Saving…', wayBack: 'No, keep it' },
+  finished: { act: 'Mark as finished', working: 'Saving…', wayBack: 'No, keep it' },
 };
 
 export const ENDING_HEADING = 'What happens';
