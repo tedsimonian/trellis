@@ -1694,7 +1694,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, timeInvestment } = useAccount();
+  const { session, units, timeInvestment, reach } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
@@ -1711,6 +1711,7 @@ function YouScreenRoute({
       onOpenTime={() => {
         navigation.navigate('Time');
       }}
+      reach={reach}
       session={session}
       time={timeInvestment}
       units={units}

@@ -8,12 +8,14 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CANCEL, FAILED_HEADING } from '../day/copy';
-import { openNotificationSettings } from '../notify/settings-link';
+import { turnOnNotifications } from '../notify/turn-on';
 import { useNotificationPermission } from '../notify/use-permission';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
+import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
+import { OutlineButton } from '../ui/controls';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PickSheet } from '../ui/pick-sheet';
 import { useFootPadding } from '../ui/screen-edges';
@@ -23,12 +25,11 @@ import {
   BACK_TO_YOU,
   COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
-  MESSAGES,
+  NOTIFICATION_KIND_CAPTION,
   NOTIFICATION_KIND_LABEL,
-  OFF,
-  ON,
-  PHONE_NOTIFICATIONS,
-  TURNED_OFF_IN_PHONE_SETTINGS,
+  NOTIFICATIONS,
+  NOTIFICATIONS_OFF_FOR_TRELLIS,
+  TURN_ON,
   WHEN_IT_ARRIVES,
   hourBoundLine,
   hourLabel,
@@ -50,6 +51,9 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
+    permission: {
+      gap: tokens.space.xs,
+    },
   });
 }
 
@@ -63,68 +67,55 @@ interface NotificationActs {
 function kindRow(
   reach: Reach,
   kind: NotificationKind,
-  onFlip: NotificationActs['onFlip'],
+  acts: NotificationActs,
+  disabled: boolean,
 ): PickRowProps {
   const on = wants(reach, kind);
   return {
     label: NOTIFICATION_KIND_LABEL[kind],
-    value: on ? ON : OFF,
+    caption: NOTIFICATION_KIND_CAPTION[kind],
     on,
+    disabled,
     onPress: () => {
-      onFlip(kind, !on);
+      acts.onFlip(kind, !on);
     },
   };
 }
 
-function statesTheHour(reach: Reach, kind: NotificationKind, stated: boolean): boolean {
-  return !stated && NOTIFICATION_KINDS[kind].deliveredAtTheChosenHour && wants(reach, kind);
+function hourRow(reach: Reach, acts: NotificationActs, disabled: boolean): PickRowProps {
+  return {
+    label: DELIVERY_TIME,
+    value: hourLabel(reach.hourLocal),
+    disabled,
+    onOpen: acts.onOpenHour,
+  };
 }
 
-function kindRows(reach: Reach, acts: NotificationActs): readonly PickRowProps[] {
+function viewRows(reach: Reach, notificationsOn: boolean, acts: NotificationActs) {
+  const disabled = !notificationsOn;
   const rows: PickRowProps[] = [];
-  let hourStated = false;
   for (const kind of NOTIFICATION_KIND_VALUES) {
-    rows.push(kindRow(reach, kind, acts.onFlip));
-    if (statesTheHour(reach, kind, hourStated)) {
-      hourStated = true;
-      rows.push({
-        label: DELIVERY_TIME,
-        value: hourLabel(reach.hourLocal),
-        onOpen: acts.onOpenHour,
-      });
+    rows.push(kindRow(reach, kind, acts, disabled));
+    if (NOTIFICATION_KINDS[kind].deliveredAtTheChosenHour && wants(reach, kind)) {
+      rows.push(hourRow(reach, acts, disabled));
     }
   }
   return rows;
 }
 
-function viewRows(
-  reach: Reach,
-  notificationsOn: boolean,
-  acts: NotificationActs,
-): readonly PickRowProps[] {
-  const kinds = kindRows(reach, acts);
-  if (notificationsOn) return kinds;
-  return [
-    {
-      label: PHONE_NOTIFICATIONS,
-      value: OFF,
-      onOpen: () => {
-        void openNotificationSettings();
-      },
-    },
-    ...kinds,
-  ];
-}
-
-function KindsGroup({
-  notificationsOn,
-  rows,
-}: {
-  readonly notificationsOn: boolean;
-  readonly rows: readonly PickRowProps[];
-}): React.JSX.Element {
-  if (notificationsOn) return <PickGroup rows={rows} />;
-  return <PickGroup label={TURNED_OFF_IN_PHONE_SETTINGS} rows={rows} />;
+function PermissionBand(): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.permission}>
+      <Band hue="due" mark="alert" sentence={NOTIFICATIONS_OFF_FOR_TRELLIS} />
+      <OutlineButton
+        label={TURN_ON}
+        onPress={() => {
+          void turnOnNotifications();
+        }}
+      />
+    </View>
+  );
 }
 
 export function NotificationSettingsScreen({
@@ -149,17 +140,13 @@ export function NotificationSettingsScreen({
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={MESSAGES} />
+        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={NOTIFICATIONS} />
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
           {reach.saveFailed ? (
             <FailureCard heading={FAILED_HEADING} sentence={COULD_NOT_SAVE_NOTIFICATIONS} />
           ) : null}
-          {reach.ready ? (
-            <KindsGroup
-              notificationsOn={notificationsOn}
-              rows={viewRows(reach.reach, notificationsOn, acts)}
-            />
-          ) : null}
+          {notificationsOn ? null : <PermissionBand />}
+          {reach.ready ? <PickGroup rows={viewRows(reach.reach, notificationsOn, acts)} /> : null}
         </ScrollView>
       </ContentBlock>
       {picking ? (

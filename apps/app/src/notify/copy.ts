@@ -8,11 +8,11 @@ export interface ChannelCopy {
 
 export const CHANNEL_COPY: Readonly<Record<NotificationChannel, ChannelCopy>> = {
   'digest.quiet': {
-    name: 'Quiet mornings',
+    name: 'Daily message (quiet)',
     description: "Your daily message when there's nothing to do. No sound.",
   },
   'digest.active': {
-    name: 'Morning tasks',
+    name: 'Daily message',
     description: "Your daily message when there's something to do. It makes a sound.",
   },
   'frost.interrupt': {
