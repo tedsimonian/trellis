@@ -31,7 +31,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `record_rest_offer`                  | [0039_a_bed_can_rest.sql](migrations/0039_a_bed_can_rest.sql)                                                                 | 1           |
 | `record_rest_while_away`             | [0044_resting_one_container_and_coming_back.sql](migrations/0044_resting_one_container_and_coming_back.sql)                   | 1           |
 | `register_push_device`               | [0012_purpose_time_budget_and_reach.sql](migrations/0012_purpose_time_budget_and_reach.sql)                                   | 1           |
-| `remove_planting`                    | [0037_before_something_is_gone.sql](migrations/0037_before_something_is_gone.sql)                                             | 1           |
+| `remove_planting`                    | [0090_a_removed_ended_plant_stays_removed.sql](migrations/0090_a_removed_ended_plant_stays_removed.sql)                       | 2           |
 | `set_container_already_filled`       | [0036_whether_a_container_is_already_filled.sql](migrations/0036_whether_a_container_is_already_filled.sql)                   | 1           |
 | `set_container_label`                | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
 | `set_container_quantity`             | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
