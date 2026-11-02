@@ -14,11 +14,11 @@ import {
   indoorSowWindow,
   lastOutdoorSowingWindow,
   nextSowWindow,
+  seasonQueryIn,
   seasonYearIn,
+  sowingQueryIn,
   type IndoorSowWindow,
   type SowWindow,
-  seasonQueryIn,
-  sowingQueryIn,
 } from './dates.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { reachesTheGround } from './planting-out.js';
@@ -230,4 +230,8 @@ export function sowingShutNoteFor(
     shut_on: formatIsoDate(shutOn),
     next_chance_on: next === null ? null : formatIsoDate(next),
   };
+}
+
+export function wantsDirectSowing(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return sowingRouteFor(context, item) === 'where_it_grows';
 }
