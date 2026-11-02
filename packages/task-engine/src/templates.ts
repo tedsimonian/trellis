@@ -666,8 +666,7 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body:
-        `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. ${place.settles}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. ${place.settles}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -701,8 +700,7 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body:
-        `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. ${place.settles}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. ${place.settles}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -737,8 +735,7 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
       ],
       measurement_slots: {},
       headline: 'Leave the {hardening_names} out overnight',
-      card_body:
-        `Leave the {hardening_names} outside tonight. This is the last step. ${place.settles}`,
+      card_body: `Leave the {hardening_names} outside tonight. This is the last step. ${place.settles}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -750,8 +747,7 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
         headline: 'Left the {hardening_names} out overnight',
         note: `Day {hardening_day}, the last step. ${place.settles}`,
       },
-      success_criterion:
-        `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
+      success_criterion: `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
       technique: HARDENING_OFF,
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,

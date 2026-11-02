@@ -7,5 +7,7 @@ const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set([
 ]);
 
 export function offersEveryDay(task: Task): boolean {
-  return familyOf(task.template_id) === 'harden_off' && !FIRST_DAY_TEMPLATE_IDS.has(task.template_id);
+  return (
+    familyOf(task.template_id) === 'harden_off' && !FIRST_DAY_TEMPLATE_IDS.has(task.template_id)
+  );
 }
