@@ -14,7 +14,7 @@ import {
 
 const REQUEST_CANCELED = 'ERR_REQUEST_CANCELED';
 
-const NO_SCOPES: AppleAuthentication.AppleAuthenticationScope[] = [];
+const REQUESTED_SCOPES = [AppleAuthentication.AppleAuthenticationScope.EMAIL];
 
 const APPLE_ACT = 'Apple sign-in';
 
@@ -47,7 +47,7 @@ function codeOf(error: unknown): string | null {
 
 export async function signInWithApple(): Promise<SignInOutcome> {
   try {
-    const credential = await AppleAuthentication.signInAsync({ requestedScopes: NO_SCOPES });
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: REQUESTED_SCOPES });
     if (credential.identityToken === null) {
       return failed(APPLE_ACT, 'Apple returned no identity token', SOMETHING_WENT_WRONG);
     }

@@ -2,6 +2,8 @@ export const RETURNING_TITLE = 'Welcome back';
 
 export const RETURNING_PROVIDER_LINE = 'You signed in with Google last time.';
 
+export const RETURNING_ANY_PROVIDER_LINE = 'Sign in the way you did last time.';
+
 export const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 
 export const SIGNING_YOU_IN = 'Signing you in';

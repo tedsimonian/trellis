@@ -2,9 +2,15 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useAppleSignInOffered } from '../account/apple-auth';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
-import { RETURNING_PROVIDER_LINE, RETURNING_TITLE, START_A_NEW_GARDEN } from '../sign-in/copy';
+import {
+  RETURNING_ANY_PROVIDER_LINE,
+  RETURNING_PROVIDER_LINE,
+  RETURNING_TITLE,
+  START_A_NEW_GARDEN,
+} from '../sign-in/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { QuietButton } from '../ui/controls';
@@ -66,6 +72,7 @@ export function SignInScreen({
 }: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [problem, setProblem] = useState<string | null>(null);
+  const offersApple = useAppleSignInOffered();
 
   const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
     const outcome = await onSignIn(provider);
@@ -102,7 +109,11 @@ export function SignInScreen({
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
             {notice === null ? null : <Band hue="rest" mark="question" sentence={notice} />}
             {returning ? (
-              <Band hue="rest" mark="question" sentence={RETURNING_PROVIDER_LINE} />
+              <Band
+                hue="rest"
+                mark="question"
+                sentence={offersApple ? RETURNING_ANY_PROVIDER_LINE : RETURNING_PROVIDER_LINE}
+              />
             ) : null}
             <SignInButton
               onProblemGone={() => {
