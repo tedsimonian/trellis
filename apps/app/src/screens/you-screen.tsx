@@ -5,7 +5,10 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CANCEL, FAILED_HEADING } from '../day/copy';
+import type { BuildIdentity } from '../device/build-identity';
 import { CITY } from '../garden/copy';
+import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from './attribution-copy';
+import { VERSION, versionLine } from './build-copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
 import { settingValueLabel } from '../ui/settings';
@@ -21,6 +24,7 @@ import { FailureCard } from '../message/statements';
 import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
+  ABOUT,
   ACCOUNT,
   COULD_NOT_SAVE_UNITS,
   DISPLAY,
@@ -32,7 +36,9 @@ import {
   NO_EMAIL,
   TEMPERATURE,
   THEME,
+  THEME_CHOICE_LABEL,
   TIME_INVESTMENT,
+  UNIT_SYSTEM_CAPTION,
   YOU_TITLE,
   couldNotSaveTimeInvestment,
   investmentPhrase,
@@ -111,7 +117,7 @@ function displayRows(
   return [
     {
       label: THEME,
-      value: settingValueLabel(theme.choice),
+      value: THEME_CHOICE_LABEL[theme.choice],
       onOpen: () => {
         onOpenChoice('theme');
       },
@@ -135,6 +141,13 @@ function displayRows(
 
 function accountRows(session: Session, onOpenAccount: () => void): readonly PickRowProps[] {
   return [{ label: session.user.email ?? NO_EMAIL, onOpen: onOpenAccount }];
+}
+
+function aboutRows(build: BuildIdentity): readonly PickRowProps[] {
+  return [
+    { label: VERSION, value: versionLine(build.version) },
+    { label: WEATHER_DATA, value: WEATHER_SOURCE, caption: WEATHER_SOURCE_TERMS },
+  ];
 }
 
 function SaveFailure({
@@ -201,7 +214,7 @@ function DisplayGroup({
           chosen={theme.choice}
           dismissLabel={CANCEL}
           heading={THEME}
-          labelOf={settingValueLabel}
+          labelOf={(choice) => THEME_CHOICE_LABEL[choice]}
           onDismiss={close}
           onPick={(choice) => {
             theme.setChoice(choice);
@@ -214,6 +227,7 @@ function DisplayGroup({
         <PickSheet
           chosen={units.preferences.length}
           dismissLabel={CANCEL}
+          captionOf={(system) => UNIT_SYSTEM_CAPTION[system]}
           heading={MEASUREMENTS}
           labelOf={settingValueLabel}
           onDismiss={close}
@@ -243,6 +257,7 @@ function DisplayGroup({
 }
 
 export function YouScreen({
+  build,
   session,
   city,
   units,
@@ -253,6 +268,7 @@ export function YouScreen({
   onOpenAccount,
   reach,
 }: {
+  readonly build: BuildIdentity;
   readonly session: Session;
   readonly city: AccountCity;
   readonly units: UnitPreferencesHandle;
@@ -284,6 +300,7 @@ export function YouScreen({
           <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />
           <DisplayGroup units={units} />
           <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
+          <PickGroup label={ABOUT} rows={aboutRows(build)} />
         </ScrollView>
       </ContentBlock>
     </View>

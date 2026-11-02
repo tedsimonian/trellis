@@ -450,7 +450,9 @@ export const COVER = 'Where it grows';
 export const GROW_LIGHT = 'Grow light';
 
 export const CONTAINERS = 'Containers';
-export const SETUP = 'Setup';
+export const SETUP = 'What you need';
+export const GROWING_FOR = 'Growing for';
+export const CHANGE_IN_YOU_LOCATION = 'Change it in You → Location';
 
 export const THERMOMETER = 'Thermometer';
 
@@ -475,6 +477,7 @@ export const PAUSING_AND_REMOVING_CONTAINERS = 'Pause or remove';
 export const THINGS_GROW_AND_FENCES_GO_UP = 'Things change. Update these answers when they do.';
 
 export const RESTING = 'Paused';
+export const TASKS_COMING = 'Coming';
 
 export const YES = 'Yes';
 export const NO = 'No';
@@ -493,9 +496,9 @@ export const AM_I_PLANNING_FOR_THIS_BED = 'Keep giving you tasks for this space?
 
 export const REST_IT_AND_I_WILL_STOP = "If you pause it, I'll stop giving you tasks for it.";
 
-export const YES_KEEP_IT_ON_MY_LIST = 'Yes, keep tasks coming';
+export const YES_KEEP_IT_ON_MY_LIST = 'Keep tasks coming';
 
-export const NO_LET_IT_REST = 'No, pause it';
+export const NO_LET_IT_REST = 'Pause tasks';
 
 export const YOU_CAN_START_AGAIN =
   "You can resume any time. I'll ask what's still growing before I pick up again.";
@@ -527,9 +530,9 @@ export const AM_I_PLANNING_FOR_THESE = 'Keep giving you tasks for these?';
 export const REST_THESE_AND_I_WILL_STOP =
   "If you pause them, I'll stop giving you tasks for their plants. Your time goes to the rest of your garden.";
 
-export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep tasks coming';
+export const YES_KEEP_THESE_ON_MY_LIST = 'Keep tasks coming';
 
-export const NO_LET_THESE_REST = 'No, pause them';
+export const NO_LET_THESE_REST = 'Pause tasks';
 
 export function containerRestingClause(since: string): string {
   return `paused since ${dayAndShortMonth(since)}`;

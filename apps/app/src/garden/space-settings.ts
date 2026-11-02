@@ -8,7 +8,7 @@ import {
 import { sunHoursAnswerFor } from '../model/answers';
 import type { GardenFitting } from '../model/season';
 import { goalAnswered, goalAsked } from './goal';
-import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL, WHAT_TO_GROW } from './onboarding-copy';
+import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL } from './onboarding-copy';
 
 import {
   CONTAINERS,
@@ -17,11 +17,13 @@ import {
   coverRowLabel,
   ENVIRONMENT,
   GROW_LIGHT,
+  GROWING_FOR,
   HEATER,
+  NAME,
   NOT_SAID_YET,
-  RESTING,
   RESTING_AND_REMOVING,
   SETUP,
+  TASKS,
   SUN,
   THERMOMETER,
   VENTS,
@@ -37,7 +39,13 @@ export type Fitting = GreenhouseFitting | 'growLight';
 export type SettingsRow =
   | { readonly kind: 'sun'; readonly label: string; readonly value: string }
   | { readonly kind: 'goal'; readonly label: string; readonly value: string }
-  | { readonly kind: 'city'; readonly label: string; readonly caption: string }
+  | { readonly kind: 'name'; readonly label: string; readonly value: string }
+  | {
+      readonly kind: 'city';
+      readonly label: string;
+      readonly value: string;
+      readonly caption: string;
+    }
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }
   | { readonly kind: 'containers'; readonly label: string; readonly value: string }
   | { readonly kind: 'setup'; readonly label: string }
@@ -78,7 +86,7 @@ function goalRows(space: GardenSpace): readonly SettingsRow[] {
   return [
     {
       kind: 'goal',
-      label: WHAT_TO_GROW,
+      label: GROWING_FOR,
       value: answered === null ? NOT_SAID_YET : PURPOSE_LABEL[answered],
     },
   ];
@@ -88,6 +96,7 @@ function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
+      { kind: 'name', label: NAME, value: space.name },
       lightRow(space),
       ...goalRows(space),
       { kind: 'city', ...cityRow(space) },
@@ -140,7 +149,7 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
   return {
     heading: RESTING_AND_REMOVING,
     rows: [
-      { kind: 'resting', label: RESTING, value: restingRowValue(space) },
+      { kind: 'resting', label: TASKS, value: restingRowValue(space) },
       {
         kind: 'delete',
         label: removal.label,

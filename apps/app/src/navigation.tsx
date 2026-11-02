@@ -1145,6 +1145,9 @@ function SpaceSettingsRoute({
   return (
     <SpaceSettingsScreen
       acts={{
+        onName: () => {
+          navigation.navigate('Name', { spaceId });
+        },
         onSun: () => {
           navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
@@ -1179,7 +1182,7 @@ function SpaceSettingsRoute({
       }}
       groups={spaceSettings(space, garden.spaces.length)}
       onBack={back}
-      title={space.name}
+      title={SETTINGS}
     />
   );
 }
@@ -1705,6 +1708,8 @@ function DiaryTab(): React.JSX.Element {
   return <DiaryScreen units={units.preferences} />;
 }
 
+const BUILD = readBuildIdentity();
+
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
@@ -1712,6 +1717,7 @@ function YouScreenRoute({
   const season = useSeason();
   return (
     <YouScreen
+      build={BUILD}
       city={gardenCity(season)}
       onOpenAccount={() => {
         navigation.navigate('Account');
@@ -1773,8 +1779,6 @@ function NotificationSettingsRoute({
   );
 }
 
-const BUILD = readBuildIdentity();
-
 function AccountRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'Account'>): React.JSX.Element {
@@ -1784,7 +1788,6 @@ function AccountRoute({
   return (
     <AccountScreen
       answersStillOnThisPhone={owing}
-      build={BUILD}
       email={session.user.email ?? null}
       onBack={() => {
         navigation.popTo('You');

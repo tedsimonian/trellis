@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { GardenSpace } from '@trellis/domain';
 
 import { goalScreen } from './goal';
+import { GROWING_FOR } from './copy';
 import { PURPOSE_LABEL, WHAT_TO_GROW } from './onboarding-copy';
 import { spaceSettings } from './space-settings';
 
@@ -51,5 +52,5 @@ void test('an indoor space is not asked for a goal', () => {
 void test('the settings row shows the goal in the setup words', () => {
   const rows = spaceSettings(space({ purpose: 'both' }), 1).flatMap((group) => group.rows);
   const row = rows.find((one) => one.kind === 'goal');
-  assert.deepEqual(row, { kind: 'goal', label: WHAT_TO_GROW, value: PURPOSE_LABEL.both });
+  assert.deepEqual(row, { kind: 'goal', label: GROWING_FOR, value: PURPOSE_LABEL.both });
 });

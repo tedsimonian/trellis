@@ -17,9 +17,11 @@ import {
   NO_LET_THESE_REST,
   REST_IT_AND_I_WILL_STOP,
   REST_THESE_AND_I_WILL_STOP,
+  RESTING,
   restedWhileAwayLine,
   restingSinceLine,
   START_PLANNING_AGAIN,
+  TASKS_COMING,
   YES,
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
@@ -27,7 +29,7 @@ import {
 } from './copy';
 
 export function restingRowValue(space: GardenSpace): string {
-  return isResting(space) ? YES : NO;
+  return isResting(space) ? RESTING : TASKS_COMING;
 }
 
 export interface RestingBand {
