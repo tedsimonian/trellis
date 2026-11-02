@@ -12,7 +12,7 @@ export interface TimeInvestmentHandle {
   readonly saved: TimeInvestment | null;
   readonly setInvestment: (value: TimeInvestment) => void;
   readonly saveFailed: boolean;
-  readonly reload: () => void;
+  readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
 }
 
 export function useTimeInvestment(): TimeInvestmentHandle {
@@ -67,8 +67,13 @@ export function useTimeInvestment(): TimeInvestmentHandle {
     ready,
     saved: stored,
     saveFailed,
-    reload: () => {
-      setReads((count) => count + 1);
+    afterSetup: (chosen, written) => {
+      if (written) {
+        setReads((count) => count + 1);
+        return;
+      }
+      setStored(chosen);
+      setInvestmentState(chosen);
     },
     setInvestment: (value) => {
       setInvestmentState(value);

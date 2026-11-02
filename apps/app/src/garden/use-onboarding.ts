@@ -4,6 +4,7 @@ import {
   type ClimateCell,
   type GardenSpace,
   type Location as GardenLocation,
+  type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
 import { useEffect, useReducer, useRef } from 'react';
@@ -333,7 +334,7 @@ export interface FlowOptions {
   readonly room: FlowRoom;
   readonly onLeave?: () => void;
   readonly onFinished?: () => void;
-  readonly onGardenWritten?: () => void;
+  readonly onGardenFinished?: (chosen: TimeInvestment, written: boolean) => void;
 }
 
 function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
@@ -365,7 +366,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     room,
     onLeave,
     onFinished,
-    onGardenWritten,
+    onGardenFinished,
   } = options;
   const [state, dispatch] = useReducer(reduce, startFor(kind, carried, draft));
   const writing = useRef(false);
@@ -509,7 +510,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       writeFailed();
       return;
     }
-    if (outcome.write.kind === 'written') onGardenWritten?.();
+    onGardenFinished?.(answers.timeInvestment, outcome.write.kind === 'written');
     if (state.kind === 'first-garden') await clearSetupDraft();
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
   };

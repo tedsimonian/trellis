@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import type { UnitPreferences } from '@trellis/domain';
+import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
@@ -225,7 +225,7 @@ export type SetupAccess =
   | {
       readonly kind: 'signed-in';
       readonly keepUnits: (units: UnitPreferences) => void;
-      readonly reloadTime: () => void;
+      readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
     };
 
 export function OnboardingScreen({
@@ -320,7 +320,7 @@ function FirstGardenScreen({
     draft,
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
-    ...(access.kind === 'signed-in' ? { onGardenWritten: access.reloadTime } : {}),
+    ...(access.kind === 'signed-in' ? { onGardenFinished: access.afterSetup } : {}),
   });
   const flow =
     access.kind === 'signed-in' ? keepingUnits(asked, access.keepUnits, answeredIn) : asked;

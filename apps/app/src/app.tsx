@@ -1,5 +1,5 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
+import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -132,7 +132,7 @@ export function Garden(): React.JSX.Element {
     <ReadGarden
       garden={garden}
       keepUnits={units.choose}
-      reloadTime={timeInvestment.reload}
+      afterSetup={timeInvestment.afterSetup}
       units={units.preferences}
     />
   );
@@ -142,12 +142,12 @@ function ReadGarden({
   garden,
   units,
   keepUnits,
-  reloadTime,
+  afterSetup,
 }: {
   readonly garden: GardenRestoreState;
   readonly units: UnitPreferences;
   readonly keepUnits: (units: UnitPreferences) => void;
-  readonly reloadTime: () => void;
+  readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
 }): React.JSX.Element {
   const store = useSeasonStore();
   if (garden.status === 'out-of-reach') {
@@ -165,7 +165,7 @@ function ReadGarden({
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen access={{ kind: 'signed-in', keepUnits, reloadTime }} units={units} />
+        <OnboardingScreen access={{ kind: 'signed-in', keepUnits, afterSetup }} units={units} />
       </HeadStrip>
     );
   }
