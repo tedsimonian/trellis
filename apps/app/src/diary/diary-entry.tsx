@@ -43,6 +43,7 @@ function createStyles(scheme: ColorScheme) {
     },
     change: {
       alignSelf: 'flex-start',
+      marginLeft: -tokens.space.md,
       paddingTop: tokens.space['2xs'],
     },
     changed: {

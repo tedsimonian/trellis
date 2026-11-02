@@ -55,7 +55,7 @@ function createStyles(scheme: ColorScheme) {
       borderTopWidth: tokens.border.hairline,
       flexShrink: 1,
       maxHeight: SHEET_MAX_HEIGHT,
-      paddingHorizontal: tokens.space.md,
+      paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
       ...elevation('sheet'),
     },
