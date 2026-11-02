@@ -3,11 +3,13 @@ import {
   taskWindowState,
   type CalendarDay,
   type Task,
+  type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
 
 import { batchLine } from '../day/batch';
 import { statusRole, type StatusRole } from '../day/card';
+import { windowFromLabel } from '../day/copy';
 import {
   crossesAYear,
   dayAndShortMonth,
@@ -16,12 +18,14 @@ import {
   monthName,
   monthNameWithYear,
   shortWeekdayName,
+  windowDateOf,
   yearOf,
 } from '../model/calendar';
 import { foodComing } from './food-coming';
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
+import { familyOf, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 import { placeOf, seasonPosition, type Season } from '../model/season';
 import { completions, type AnswerLog } from '../model/answer-log';
 import {
@@ -82,8 +86,13 @@ export interface SeasonSheetInput {
   readonly log: AnswerLog;
 }
 
+function isProjectedTooLate(candidate: TaskCandidate, releasedOn: CalendarDay, today: CalendarDay) {
+  return candidate.template_id === TOO_LATE_TEMPLATE_ID && releasedOn > today;
+}
+
 function jobsOfSeason(
   season: Season,
+  today: CalendarDay,
   at: Date,
   units: UnitPreferences,
 ): ReadonlyMap<string, readonly Task[]> {
@@ -92,6 +101,7 @@ function jobsOfSeason(
   for (const day of season.days) {
     for (const candidate of day.released) {
       if (seen.has(candidate.id)) continue;
+      if (isProjectedTooLate(candidate, day.date, today)) continue;
       seen.add(candidate.id);
       const task = drawn(candidate, at, units);
       const key = jobKey(task);
@@ -101,6 +111,17 @@ function jobsOfSeason(
     }
   }
   return byJob;
+}
+
+function isOpenObservation(task: Task, at: Date): boolean {
+  return familyOf(task.template_id) === 'observe.confirm' && daysLeft(task, at) >= 0;
+}
+
+function dueOf(task: Task, at: Date): CalendarDay {
+  if (!isOpenObservation(task, at)) return lastUsableDate(task);
+  const today = windowDateOf(at);
+  const opens = windowDateOf(task.window_start);
+  return opens > today ? opens : today;
 }
 
 interface Job {
@@ -123,7 +144,7 @@ function jobFrom(
   return {
     key,
     governing,
-    due: lastUsableDate(governing),
+    due: dueOf(governing, at),
     done: outstanding.length === 0,
   };
 }
@@ -134,8 +155,14 @@ function compareJobs(left: Job, right: Job): number {
   return byUrgency === 0 ? left.key.localeCompare(right.key) : byUrgency;
 }
 
+function observationLabel(job: Job, at: Date): string {
+  if (job.due <= windowDateOf(at)) return WHEN_TODAY;
+  return windowFromLabel(dayAndShortMonth(job.due));
+}
+
 function whenLabel(job: Job, at: Date): string {
   if (job.done) return WHEN_DONE;
+  if (isOpenObservation(job.governing, at)) return observationLabel(job, at);
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
@@ -255,7 +282,7 @@ function collapseThinMonths(months: readonly MonthOfRows[]): readonly SeasonShee
 
 export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
   const done = new Set(completions(input.log).map((completion) => completion.taskId));
-  const jobs = [...jobsOfSeason(input.season, input.at, input.units)]
+  const jobs = [...jobsOfSeason(input.season, input.date, input.at, input.units)]
     .map(([key, occurrences]) => jobFrom(key, occurrences, done, input.at))
     .filter((job): job is Job => job !== null)
     .sort(compareJobs);
