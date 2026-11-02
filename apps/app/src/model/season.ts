@@ -43,7 +43,7 @@ import {
   type WireReplanAdded,
   type WireSeededDay,
   type WireSeededSeason,
-} from '../generated/seeded-season';
+} from './wire-season';
 
 export type Spaces = readonly [GardenSpace, ...GardenSpace[]];
 

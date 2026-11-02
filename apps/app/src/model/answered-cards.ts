@@ -1,7 +1,7 @@
 import type { TaskCandidate } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { WireCandidate } from '../generated/seeded-season';
+import type { WireCandidate } from './wire-season';
 
 const cardSchema = z.looseObject({
   id: z.string().min(1),
