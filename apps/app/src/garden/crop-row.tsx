@@ -185,6 +185,7 @@ export interface CropRowProps {
   readonly name: string;
   readonly look: CropLook;
   readonly verdict: string;
+  readonly starts: string | null;
   readonly chosen: boolean;
   readonly onToggle: () => void;
   readonly problems: readonly Problem[];
@@ -196,10 +197,8 @@ export interface CropRowProps {
 function Words({
   name,
   verdict,
-}: {
-  readonly name: string;
-  readonly verdict: string;
-}): React.JSX.Element {
+  starts,
+}: Pick<CropRowProps, 'name' | 'verdict' | 'starts'>): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.words}>
@@ -207,6 +206,11 @@ function Words({
       {verdict === '' ? null : (
         <Text numberOfLines={1} style={styles.verdict}>
           {verdict}
+        </Text>
+      )}
+      {starts === null ? null : (
+        <Text numberOfLines={1} style={styles.verdict}>
+          {starts}
         </Text>
       )}
     </View>
@@ -217,12 +221,10 @@ function Summary({
   name,
   look,
   verdict,
+  starts,
   open,
   onOpen,
-}: {
-  readonly name: string;
-  readonly look: CropLook;
-  readonly verdict: string;
+}: Pick<CropRowProps, 'name' | 'look' | 'verdict' | 'starts'> & {
   readonly open: boolean;
   readonly onOpen: (() => void) | null;
 }): React.JSX.Element {
@@ -232,20 +234,22 @@ function Summary({
     return (
       <View style={styles.summary}>
         <CropIcon look={look} size={CROP_ICON_SIZE} />
-        <Words name={name} verdict={verdict} />
+        <Words name={name} starts={starts} verdict={verdict} />
       </View>
     );
   }
   return (
     <Pressable
-      accessibilityLabel={verdict === '' ? name : `${name}. ${verdict}`}
+      accessibilityLabel={[name, verdict, starts]
+        .filter((part) => part !== null && part !== '')
+        .join('. ')}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onOpen}
       style={styles.summary}
     >
       <CropIcon look={look} size={CROP_ICON_SIZE} />
-      <Words name={name} verdict={verdict} />
+      <Words name={name} starts={starts} verdict={verdict} />
       <View style={open ? styles.turned : null}>
         <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
       </View>
@@ -312,13 +316,20 @@ function Toggle({
 }
 
 export function CropRow(props: CropRowProps): React.JSX.Element {
-  const { name, look, verdict, chosen, onToggle, problems, span, room, refusal } = props;
+  const { name, look, verdict, starts, chosen, onToggle, problems, span, room, refusal } = props;
   const styles = useThemed(THEMES);
   const { open, onOpen } = useOpening(props);
   return (
     <View style={[styles.row, chosen && styles.rowChosen]}>
       <View style={styles.head}>
-        <Summary look={look} name={name} onOpen={onOpen} open={open} verdict={verdict} />
+        <Summary
+          look={look}
+          name={name}
+          onOpen={onOpen}
+          open={open}
+          starts={starts}
+          verdict={verdict}
+        />
         <Toggle chosen={chosen} name={name} onToggle={onToggle} />
       </View>
       {open ? <Details problems={problems} refusal={refusal} room={room} span={span} /> : null}

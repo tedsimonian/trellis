@@ -1,5 +1,11 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, ClimateCell, GrowingPlace, UnitPreferences } from '@trellis/domain';
+import {
+  keepsAnOutdoorSeason,
+  type CalendarDay,
+  type ClimateCell,
+  type GrowingPlace,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -20,8 +26,7 @@ import {
   CANNOT_PLAN_THIS_ONE,
   FILTER_LABEL,
   FITS_YOUR_SEASON,
-  GOOD_TO_PLANT_NOW,
-  goodToPlantFrom,
+  GOOD_TO_GROW_HERE,
   IT_IS_GROWING_HERE,
   IT_IS_NOT_IN_HERE,
   NAME_WHAT_IS_ALREADY_THERE,
@@ -65,6 +70,8 @@ import {
   nothingMatchedLine,
   planForSpringBody,
   SHORTLIST_BODY,
+  START_ANY_TIME,
+  startLine,
   verdictLine,
   type AroundTheTown,
 } from '../../garden/onboarding-copy';
@@ -83,6 +90,7 @@ import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
 import { shortlistFrom } from '../../garden/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../garden/span';
+import { startPlanFor } from '../../garden/starting-route';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
@@ -441,19 +449,26 @@ function shortlistSaid(
     at,
     place,
   );
-  if (opens === 'any_time') {
-    return {
-      title: forSpring ? PLAN_FOR_SPRING : GOOD_TO_PLANT_NOW,
-      line: anyTimeBodyFor(place),
-    };
+  const title = forSpring ? PLAN_FOR_SPRING : GOOD_TO_GROW_HERE;
+  if (opens === 'any_time') return { title, line: anyTimeBodyFor(place) };
+  if (forSpring) {
+    const month = opens === null ? null : monthName(windowDateOf(opens));
+    return { title, line: planForSpringBody(month) };
   }
-  const month = opens === null ? null : monthName(windowDateOf(opens));
-  if (forSpring) return { title: PLAN_FOR_SPRING, line: planForSpringBody(month) };
-  const openNow = opens !== null && opens.getTime() <= at.getTime();
-  return {
-    title: openNow ? GOOD_TO_PLANT_NOW : goodToPlantFrom(month),
-    line: SHORTLIST_BODY,
-  };
+  return { title, line: SHORTLIST_BODY };
+}
+
+function startsFor(
+  row: ShortlistRow,
+  climate: ClimateCell,
+  at: Date,
+  place: GrowingPlace,
+): string | null {
+  if (row.report.status === 'cannot_grow_here' || lacksOnlySowingDates(row.report)) return null;
+  if (!keepsAnOutdoorSeason(place)) return START_ANY_TIME;
+  const plan = startPlanFor(row.crop, { climate, place, at, soilTemperatureC: null });
+  if (plan === null) return null;
+  return startLine(plan.route, plan.opens === null ? null : dayAndMonth(windowDateOf(plan.opens)));
 }
 
 function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {
@@ -486,6 +501,7 @@ function Pick({
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place)}
+      starts={startsFor(row, climate, at, place)}
       verdict={verdictFor(row.report, problems)}
     />
   );
@@ -731,6 +747,7 @@ function CataloguePick({
       refusal={chosen ? null : refusal}
       room={room}
       span={seasonSpanFor(row.crop, climate, at, place)}
+      starts={null}
       verdict={verdictFor(row.report, problems)}
     />
   );

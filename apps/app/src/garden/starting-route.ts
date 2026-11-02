@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, GrowingPlace } from '@trellis/domain';
+import { calendarOf, type ClimateCell, type GrowingPlace } from '@trellis/domain';
 import {
+  dateFromLastFrost,
   insistedRouteFor,
   offerFor,
+  seasonYearFor,
   startingRoutesFor,
   type RouteReason,
   type SowingContainers,
@@ -68,6 +70,34 @@ function freshAnswer(
   const route = routes.recommended ?? insistedRouteFor(routes);
   if (route === null) return null;
   return { slug, route, along: null };
+}
+
+export interface StartPlan {
+  readonly route: StartingRoute;
+  readonly opens: Date | null;
+}
+
+export function startPlanFor(crop: CropRecord, judgement: RouteJudgement): StartPlan | null {
+  const routes = routesFor(crop, judgement);
+  const route = routes.recommended;
+  if (route === null) return null;
+  const opens =
+    route === 'bought_plants' ? plantOutDay(crop, judgement) : offerFor(routes, route).opens;
+  return { route, opens };
+}
+
+function plantOutDay(crop: CropRecord, judgement: RouteJudgement): Date | null {
+  const { climate, place, at } = judgement;
+  const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
+  if (offset === undefined) return null;
+  const day = dateFromLastFrost(
+    climate,
+    calendarOf(place),
+    seasonYearFor({ crop, climate, place }, at),
+    offset.min,
+    crop.suitability.frost_tolerance,
+  );
+  return day.getTime() > at.getTime() ? day : null;
 }
 
 export const ALREADY_GROWING = 'already_growing' as const;
