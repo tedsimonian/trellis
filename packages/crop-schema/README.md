@@ -32,7 +32,8 @@ pnpm crops:validate
 
 To add a field, put it in `cropRecordSchema` in
 `packages/crop-schema/src/schema.ts` and give it a bound in
-`packages/crop-schema/src/bounds.ts` when it is a number. To add a rule,
+`packages/crop-schema/src/bounds.ts` when it is a number, then pair the two in
+a row of the field-bound tables in `packages/crop-schema/src/lint.ts`. To add a rule,
 write a check in `packages/crop-schema/src/lint.ts` and name it in
 `RECORD_RULES`; one that reads the whole set goes in `lintCropSet` instead.
 `packages/crop-schema/src/folk-measures.json` and
