@@ -21,12 +21,8 @@ is how the publisher proves a record renders before it writes.
 | `.`      | The schema, the bounds, the linter, and the loader that reads `data/crops/`                                                                         |
 | `./pure` | The same without the loader, so Metro can bundle it into the phone app, and no file it reaches may import a Node builtin, which `pnpm lint` refuses |
 
-The command runs both over `data/crops/` and takes no arguments. It exits
-non-zero on a parse failure or a raised issue, and it is a `pnpm gate` step.
-
-```
-pnpm crops:validate
-```
+`pnpm crops:validate` runs both over `data/crops/` and takes no arguments. It exits non-zero on a
+parse failure or a raised issue, and it is a `pnpm gate` step.
 
 ## Contributing
 

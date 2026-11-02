@@ -6,11 +6,11 @@ suite that decides which models qualify at all.
 
 ## What it does
 
-`createAgentLayer({ now })` reads `data/models/` and returns a `reviewer`, a
-`clauseWriter` and the `registry` it loaded. The reviewer takes a batch of task
-candidates and a `ReviewContext` and answers approved or vetoed for each. The clause writer takes a `WeatherClauseRequest` and answers the sentence the
-model picked off the list the caller offered. Both return an `AgentOutcome`: a
-`Result`, and an `AgentRunRecord` of the model, the tokens and the cost.
+`createAgentLayer({ now })` reads `data/models/` and returns a `reviewer`, a `clauseWriter` and the
+`registry` it loaded. The reviewer takes a batch of task candidates and a `ReviewContext` and answers
+approved or vetoed for each. The clause writer takes a `WeatherClauseRequest` and answers the
+sentence the model picked from the caller's list. Both return an `AgentOutcome`: a `Result` and an
+`AgentRunRecord`.
 
 A call site names a purpose and never a model. A purpose resolves through four files:
 
@@ -23,10 +23,9 @@ A call site names a purpose and never a model. A purpose resolves through four f
 
 `route` in `packages/agent/src/router.ts` takes the first model on the ladder that
 is registered, holds the tier, has room for the prompt and clears the judgement bar,
-and records why it passed over each one it skipped. When none does, nothing is
-called and the outcome is a degraded run the caller decides what to do with.
-`promotesWhileDegraded` says which urgencies a caller may release on the validator alone.
-The engine does not call this package today (`decisions/0052`).
+and records why it passed over each one it skipped. When none does, nothing is called and the
+outcome is a degraded run. `promotesWhileDegraded` says which urgencies a caller may release on the
+validator alone. The engine does not call this package today (`decisions/0052`).
 
 ## Contributing
 

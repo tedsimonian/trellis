@@ -19,11 +19,10 @@ The root script bakes the word `pull` in, so it takes no subcommand of its own.
 `probe` has no root script. It reads the ids out of `data/models/<provider>/*.yaml`
 and calls each model in turn. `--model` takes the id as the next argument.
 
-`tools/model-registry/src/index.ts` is the entry point for a caller that wants the
-artefact without the writing. `pullCatalogue(now)` returns a `GeneratedArtefact` and
-the model count.
-`runProbes(ids, now, onProgress)` returns a `GeneratedArtefact` and a `ProbedModel`
-for each id. Neither touches the disk.
+`tools/model-registry/src/index.ts` is the entry point for a caller that wants the artefact without
+the writing. `pullCatalogue(now)` returns a `GeneratedArtefact` and the model count.
+`runProbes(ids, now, onProgress)` returns a `GeneratedArtefact` and a `ProbedModel` for each id.
+Neither touches the disk.
 
 ## Contributing
 
