@@ -252,7 +252,7 @@ const FINISHED_WORDING: Readonly<Record<string, FinishedWording>> = {
   },
   'end_of_life.is_it_finished.after_heat': {
     headline: 'Is the {plant_name} still worth picking?',
-    body: '',
+    body: 'Hot weather can end the picking. Taste one first.',
   },
 };
 

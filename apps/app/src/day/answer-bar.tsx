@@ -217,8 +217,8 @@ function FinishedAnswers({
   const styles = useThemed(THEMES);
   return (
     <>
-      <PrimaryButton label={FINISHED_ANSWERS.finished} onPress={onFinished} />
-      <QuietButton label={FINISHED_ANSWERS.moreToCome} onPress={onMoreToCome} />
+      <ChoiceButton label={FINISHED_ANSWERS.finished} onPress={onFinished} />
+      <ChoiceButton label={FINISHED_ANSWERS.moreToCome} onPress={onMoreToCome} />
       <View style={styles.deferralUnderAPair}>
         <QuietButton label={NOT_TODAY} onPress={onDefer} />
       </View>
