@@ -1,4 +1,4 @@
-# 0059 — A bed is watered as a whole
+# 0066 — A bed is watered as a whole
 
 A bed outdoors or in a greenhouse gets one water card a day, sized for its thirstiest due crop.
 Watering that is due is never refused by the pass, daily or open-task caps.

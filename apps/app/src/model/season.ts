@@ -549,7 +549,7 @@ function reportDropped(dropped: readonly string[]): void {
   logFailure(STORED_CARDS_WITH_NO_TEMPLATE, `${String(dropped.length)} from ${templates}`);
 }
 
-// Decision 0002: a stored candidate this build has no template for is a stale row, not a card.
+// decisions/0002: a stored candidate this build has no template for is a stale row, not a card.
 function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
   const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
   return {

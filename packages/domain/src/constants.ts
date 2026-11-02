@@ -81,7 +81,7 @@ export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 // The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
 export const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 
-// The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059.
+// The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
 export const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
 export const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
 

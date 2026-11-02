@@ -15,6 +15,8 @@ const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]
 
 const NUMBERED = /^decisions\/\d{4}$/;
 
+const RECORD_NUMBER = /^decisions\/(\d{4})-[^/]+\.md$/;
+
 const PATTERNS = new Set(['.gitignore', '.vercelignore', '.prettierignore']);
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -37,10 +39,29 @@ const SOURCE = new RegExp(
   'g',
 );
 
+function recordsNumbered(candidate: string): readonly string[] {
+  if (!NUMBERED.test(candidate)) return [];
+  return tracked.filter((entry) => entry.startsWith(`${candidate}-`));
+}
+
 function named(candidate: string): boolean {
   if (entries.has(candidate)) return true;
-  if (!NUMBERED.test(candidate)) return false;
-  return [...entries].some((entry) => entry.startsWith(`${candidate}-`));
+  return recordsNumbered(candidate).length === 1;
+}
+
+function recordNumber(entry: string): string | undefined {
+  return RECORD_NUMBER.exec(entry)?.[1];
+}
+
+function sharedNumbers(): readonly string[] {
+  const numbers = tracked.map(recordNumber).filter((number) => number !== undefined);
+  return [...new Set(numbers.filter((number, at) => numbers.indexOf(number) !== at))];
+}
+
+function shared(candidate: string): string {
+  const records = recordsNumbered(candidate);
+  if (records.length < 2) return '';
+  return ` — names ${String(records.length)} records: ${records.join(', ')}`;
 }
 
 function resolves(candidate: string, from: string): boolean {
@@ -91,8 +112,9 @@ for (const file of tracked) {
     const candidate = match[0];
     counted.document += 1;
     if (resolves(candidate, file)) continue;
-    let where = dead.get(candidate);
-    if (!where) dead.set(candidate, (where = new Set()));
+    const shown = `${candidate}${shared(candidate)}`;
+    let where = dead.get(shown);
+    if (!where) dead.set(shown, (where = new Set()));
     where.add(file);
   }
 
@@ -128,6 +150,18 @@ if (counted.document === 0 || counted.source === 0) {
   process.exitCode = 1;
 }
 
+const duplicated = sharedNumbers();
+
+if (duplicated.length > 0) {
+  console.error('\nDecision records that share a number:\n');
+  for (const number of duplicated) {
+    const records = tracked.filter((entry) => recordNumber(entry) === number);
+    console.error(`  ${number}: ${records.join(', ')}`);
+  }
+  console.error('\nA number names one record. Give the later record the next free number on main.');
+  process.exitCode = 1;
+}
+
 if (dead.size > 0) {
   const lines = [...dead]
     .map(([candidate, where]) => `  ${candidate}\n    named by ${[...where].sort().join(', ')}`)
@@ -138,8 +172,9 @@ if (dead.size > 0) {
     '\nA pointer to something that no longer exists is worse than no pointer: it sends a ' +
       'reader looking for what was deleted or moved, and nothing tells them it went.\n\n' +
       'Rewrite it to name what exists now, or delete it. If it should come back, bring it back. ' +
-      'One shown as a suffix of several tracked files is here more than once: write enough of ' +
-      'the path to name one of them.',
+      'One shown as a suffix of several tracked files is here more than once, and a decision ' +
+      'number shown as naming several records is shared: write enough of the path, or the full ' +
+      'record file name, to name one of them.',
   );
   process.exitCode = 1;
 }

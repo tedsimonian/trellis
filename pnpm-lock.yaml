@@ -413,6 +413,15 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  tools/decisions:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   tools/dev-garden:
     dependencies:
       '@supabase/supabase-js':
