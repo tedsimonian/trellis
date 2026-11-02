@@ -1,4 +1,4 @@
-import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden';
+import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden-write';
 import type { Container, GardenSpace } from '@trellis/domain';
 
 import { withContainerIdentity } from '../model/identities';

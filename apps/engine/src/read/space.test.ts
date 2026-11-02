@@ -14,6 +14,8 @@ const CROP = '6f1b2c3d-0000-4000-8000-0000000000d1';
 
 const planter = {
   kind: 'container',
+  type: null,
+  material: null,
   label: 'Pot',
   depth_cm: null,
   depth_band: null,
@@ -26,12 +28,12 @@ const planter = {
   already_filled: null,
   resting_since: null,
   quantity: 1,
+  archived_at: null,
 };
 
 const removed = {
   id: '6f1b2c3d-0000-4000-8000-0000000000e1',
   container_id: DELETED_PLANTER,
-  crop_id: CROP,
   cultivar: null,
   quantity: 1,
   source: 'seed',
@@ -47,6 +49,11 @@ const removed = {
   shade_up_until: null,
   empty_handed_pickings: 0,
   still_picking_said_on: null,
+  ended_at: null,
+  ending_said: false,
+  ended_on: null,
+  last_clear_night: null,
+  crops: { slug: 'tomato' },
   planting_supply_marks: [],
   planting_jobs_done: [],
 };
@@ -60,27 +67,36 @@ const location = {
   country: 'US',
   admin1: null,
   source: 'manual',
+  climate_cell_key: null,
+};
+
+const space = {
+  id: SPACE,
+  profile_id: PROFILE,
+  name: 'Back garden',
+  exposure: 'outdoor',
+  placement: 'backyard',
+  purpose: null,
+  aspect_degrees: null,
+  has_window: null,
+  sun_hours_estimate: null,
+  shade_level: 'none',
+  grow_light: 'none',
+  created_at: '2027-03-01T00:00:00Z',
+  resting_since: null,
+  rest_offered_on: null,
+  still_tending_said_on: null,
+  rested_while_away_on: null,
+  locations: location,
+  containers: [
+    { ...planter, id: LIVE_PLANTER },
+    { ...planter, id: DELETED_PLANTER, archived_at: '2027-04-02T00:00:00Z' },
+  ],
+  plantings: [removed],
 };
 
 const tables: Record<string, readonly unknown[]> = {
-  garden_spaces: [
-    {
-      id: SPACE,
-      profile_id: PROFILE,
-      name: 'Back garden',
-      exposure: 'outdoor',
-      placement: 'backyard',
-      purpose: null,
-      location_id: LOCATION,
-      aspect_degrees: null,
-      has_window: null,
-      sun_hours_estimate: null,
-      shade_level: 'none',
-      grow_light: 'none',
-      resting_since: null,
-    },
-  ],
-  locations: [location],
+  garden_spaces: [space],
   profiles: [
     {
       id: PROFILE,
@@ -93,8 +109,6 @@ const tables: Record<string, readonly unknown[]> = {
       time_investment_period: 'day',
     },
   ],
-  containers: [{ ...planter, id: LIVE_PLANTER }],
-  plantings: [removed],
   crops: [{ id: CROP, slug: 'tomato', published_version: 1, document: {} }],
   greenhouse_profiles: [],
 };
@@ -131,8 +145,13 @@ await test('a planting sown at noon UTC keeps its UTC day for a gardener ahead o
   };
   const aucklandTables = {
     ...tables,
-    locations: [{ ...location, timezone: 'Pacific/Auckland' }],
-    plantings: [live],
+    garden_spaces: [
+      {
+        ...space,
+        locations: { ...location, timezone: 'Pacific/Auckland' },
+        plantings: [live],
+      },
+    ],
   };
   const state = await readSpaceState(clientHolding(aucklandTables), SPACE);
   assert.ok(state);
@@ -140,4 +159,36 @@ await test('a planting sown at noon UTC keeps its UTC day for a gardener ahead o
   assert.ok(planting);
   assert.equal(planting.stage_entered_on, '2027-04-01');
   assert.equal(planting.started_on, '2027-04-01');
+});
+
+await test('a greenhouse brings its profile and its readings', async () => {
+  const greenhouseTables = {
+    ...tables,
+    garden_spaces: [{ ...space, placement: 'greenhouse_interior', exposure: 'greenhouse' }],
+    greenhouse_profiles: [
+      {
+        garden_space_id: SPACE,
+        structure: 'polytunnel',
+        heating: 'none',
+        heater_set_point_c: null,
+        ventilation: 'manual_vents_only',
+        shading: 'none',
+        thermometer: 'none',
+        glazing_layers: null,
+        floor_area_m2: null,
+      },
+    ],
+    greenhouse_readings: [
+      {
+        reading_kind: 'air_temp_min',
+        value: 3,
+        observed_at: '2027-04-01T06:00:00Z',
+        source: 'sensor',
+      },
+    ],
+  };
+  const state = await readSpaceState(clientHolding(greenhouseTables), SPACE);
+  assert.ok(state);
+  assert.equal(state.space.greenhouse?.structure, 'polytunnel');
+  assert.equal(state.space.greenhouse_readings.length, 1);
 });

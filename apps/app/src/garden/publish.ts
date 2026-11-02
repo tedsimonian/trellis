@@ -5,7 +5,7 @@ import {
   type MintedGarden,
   type NewGarden,
   type NewSpace,
-} from '@trellis/db/garden';
+} from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../model/identities';

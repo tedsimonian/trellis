@@ -1,8 +1,8 @@
 import { calendarDaySchema, type Task } from '@trellis/domain';
+import { storedContainerRowSchema, storedPlantingRowSchema } from '@trellis/db/garden-read';
 import { PHONE_ANSWER_KINDS, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import { containerRowSchema, plantingRowSchema } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
 const phoneAnswerRowSchema = z.object({
@@ -92,11 +92,11 @@ export async function readPhoneAnswers(
   return ownersAnswers(rows, owners);
 }
 
-const groundContainerSchema = containerRowSchema
+const groundContainerSchema = storedContainerRowSchema
   .pick({ id: true, kind: true })
   .extend({ garden_space_id: z.uuid() });
 
-const groundPlantingSchema = plantingRowSchema
+const groundPlantingSchema = storedPlantingRowSchema
   .pick({ id: true, container_id: true })
   .extend({ garden_space_id: z.uuid(), crops: z.object({ slug: z.string().min(1) }) });
 

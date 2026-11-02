@@ -1,5 +1,5 @@
 import { climateCellKey } from '@trellis/climate/pure';
-import { instantFor, type MintedGarden } from '@trellis/db/garden';
+import { instantFor, type MintedGarden } from '@trellis/db/garden-write';
 import type {
   CalendarDay,
   ClimateCell,

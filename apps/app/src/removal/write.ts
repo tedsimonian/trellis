@@ -1,4 +1,4 @@
-import type { MintedGarden } from '@trellis/db/garden';
+import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
 import { plantingIdentityFor } from '../model/identities';

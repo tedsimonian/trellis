@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { NewGarden } from '@trellis/db/garden';
+import type { NewGarden } from '@trellis/db/garden-write';
 import { positiveInt, type TimeInvestment } from '@trellis/domain';
 
 import { SEEDED_SEASON } from '../generated/seeded-season';

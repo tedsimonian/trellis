@@ -1,4 +1,4 @@
-import { climateCellColumns } from '@trellis/db/garden';
+import { climateCellColumns } from '@trellis/db/garden-write';
 import type {
   CalendarDay,
   ClimateCell,

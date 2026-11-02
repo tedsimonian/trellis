@@ -33,7 +33,7 @@ hands back the new space id and the two counts.
 ## Contributing
 
 The command is `tools/dev-garden/src/cli.ts` and every write is in
-`tools/dev-garden/src/apply.ts`. A column shape belongs in `packages/db/src/garden.ts`, reading a
+`tools/dev-garden/src/apply.ts`. A column shape belongs in `packages/db/src/garden-write.ts`, reading a
 fixture off disk in `tools/garden-loader/src/load.ts`. The workspace has no tsconfig of its own:
 the root program covers `tools/**/*.ts`, so `pnpm typecheck` and `pnpm lint` see it.
 

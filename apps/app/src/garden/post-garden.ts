@@ -1,4 +1,4 @@
-import type { NewGarden, NewSpace } from '@trellis/db/garden';
+import type { NewGarden, NewSpace } from '@trellis/db/garden-write';
 
 import { supabase } from '../backend/supabase';
 
