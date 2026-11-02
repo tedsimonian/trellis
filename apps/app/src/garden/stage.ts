@@ -6,7 +6,8 @@ export const PLANNED = 'planned' as const;
 
 export type DrawnState = typeof PLANNED | GrowthStage;
 
-export type GroupState = 'planned' | 'sown' | 'growing' | 'finished' | 'failed' | 'pulled-out' | 'shut' | 'spent';
+export type GroupState =
+  'planned' | 'sown' | 'growing' | 'finished' | 'failed' | 'pulled-out' | 'shut' | 'spent';
 
 const STAGE_BY_KEY: Readonly<Record<StageKey, GrowthStage>> = {
   sown: 'sown',
