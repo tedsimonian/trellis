@@ -6,6 +6,7 @@ const BLOCK_MIN = tokens.layout.containerMin + tokens.layout.screenGutter * 2;
 const styles = StyleSheet.create({
   block: {
     alignSelf: 'center',
+    maxWidth: tokens.layout.contentMax,
     minWidth: BLOCK_MIN,
     width: '100%',
   },

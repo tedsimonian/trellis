@@ -314,6 +314,8 @@ export const tokens = {
   layout: {
     screenGutter: 20,
     containerMin: 300,
+    contentMax: 600,
+    sheetMax: 640,
     proseMeasureMax: 460,
     bandNarrowFrom: 360,
     bandMediumFrom: 600,

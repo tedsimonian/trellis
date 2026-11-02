@@ -16,6 +16,6 @@ function contentRegion(width: number): number {
 }
 
 export function containerWidth(width: number, gutter: number = tokens.layout.screenGutter): number {
-  const filled = contentRegion(width) - gutter * 2;
+  const filled = Math.min(contentRegion(width), tokens.layout.contentMax) - gutter * 2;
   return Math.max(tokens.layout.containerMin, filled);
 }

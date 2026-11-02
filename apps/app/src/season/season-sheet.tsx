@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
-import { useRailInset } from '../layout/use-width';
 import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
 import { BACK_TO_THE_SEASON, CLOSE_THE_SEASON, FOOD_COMING } from './copy';
 import type { SeasonSheet, SeasonSheetFood, SeasonSheetGroup, SeasonSheetRow } from './sheet';
@@ -192,9 +191,12 @@ function createStyles(scheme: ColorScheme) {
       borderTopLeftRadius: tokens.radius.xl,
       borderTopRightRadius: tokens.radius.xl,
       flexShrink: 1,
+      alignSelf: 'center',
       maxHeight: SHEET_MAX_HEIGHT,
+      maxWidth: tokens.layout.sheetMax,
       paddingTop: tokens.space.xs,
       ...elevation('sheet'),
+      width: '100%',
     },
     surface: {
       flex: 1,
@@ -370,8 +372,6 @@ export function SeasonSheetView({
   const reduced = useReducedMotion();
   const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
 
-  const railInset = useRailInset();
-
   const [travel] = useState(() => new Animated.Value(0));
 
   const [height, setHeight] = useState<number | null>(null);
@@ -420,7 +420,7 @@ export function SeasonSheetView({
       transparent
       visible
     >
-      <View style={[styles.surface, { paddingLeft: railInset }]}>
+      <View style={styles.surface}>
         <Pressable
           accessibilityLabel={CLOSE_THE_SEASON}
           accessibilityRole="button"

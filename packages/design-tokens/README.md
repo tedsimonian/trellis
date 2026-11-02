@@ -7,21 +7,21 @@ hand-maintained TypeScript module, read by the phone app and by `packages/app-ma
 
 `packages/design-tokens/src/index.ts` exports one object, `tokens`, in twelve groups. Nothing here is generated, so a value is added by editing that file.
 
-| Group       | What it holds                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| `color`     | `neutral`, `status`, `earth`, and the `light` and `dark` palettes                                        |
-| `type`      | `fontFamily`, and `scale`: fifteen steps, each with size, line height and weight                         |
-| `space`     | The spacing step, `2xs` to `3xl`                                                                         |
-| `layout`    | Screen gutter, container minimum, prose measure in points and in characters, three width bands, nav rail |
-| `touch`     | Minimum target, control, primary, and the gap between two                                                |
-| `focus`     | Ring width, ring offset, halo width                                                                      |
-| `radius`    | `xs` to `xl`, and `pill`                                                                                 |
-| `border`    | Hairline, meaningful, heavy                                                                              |
-| `elevation` | `flat`, `raised`, `sheet`, `moment`: a shadow and what it is for                                         |
-| `scrim`     | The dim behind a sheet or a moment                                                                       |
-| `opacity`   | The fade of a pressed control and of a planned pot                                                       |
-| `motion`    | Four durations, two easing curves, and the reduced-motion duration                                       |
-| `icon`      | Five sizes, and the two stroke weights                                                                   |
+| Group       | What it holds                                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `color`     | `neutral`, `status`, `earth`, and the `light` and `dark` palettes                                                                    |
+| `type`      | `fontFamily`, and `scale`: fifteen steps, each with size, line height and weight                                                     |
+| `space`     | The spacing step, `2xs` to `3xl`                                                                                                     |
+| `layout`    | Screen gutter, container minimum, content and sheet maximums, prose measure in points and in characters, three width bands, nav rail |
+| `touch`     | Minimum target, control, primary, and the gap between two                                                                            |
+| `focus`     | Ring width, ring offset, halo width                                                                                                  |
+| `radius`    | `xs` to `xl`, and `pill`                                                                                                             |
+| `border`    | Hairline, meaningful, heavy                                                                                                          |
+| `elevation` | `flat`, `raised`, `sheet`, `moment`: a shadow and what it is for                                                                     |
+| `scrim`     | The dim behind a sheet or a moment                                                                                                   |
+| `opacity`   | The fade of a pressed control and of a planned pot                                                                                   |
+| `motion`    | Four durations, two easing curves, and the reduced-motion duration                                                                   |
+| `icon`      | Five sizes, and the two stroke weights                                                                                               |
 
 `color(role, scheme)` returns the hex string for one role in one palette. `ColorRole` is a key of
 `tokens.color.light` and `ColorScheme` is `'light' | 'dark'`. Both palettes declare the same thirty-nine

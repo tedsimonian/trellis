@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
-import { useRailInset } from '../layout/use-width';
 import { textStyle, useThemed } from './theme';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
@@ -54,10 +53,13 @@ function createStyles(scheme: ColorScheme) {
       borderTopRightRadius: tokens.radius.xl,
       borderTopWidth: tokens.border.hairline,
       flexShrink: 1,
+      alignSelf: 'center',
       maxHeight: SHEET_MAX_HEIGHT,
+      maxWidth: tokens.layout.sheetMax,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.xs,
       ...elevation('sheet'),
+      width: '100%',
     },
     surface: {
       flex: 1,
@@ -115,7 +117,6 @@ export function SheetSurface({
 
   const footPadding = useFootPadding(tokens.space.md);
 
-  const railInset = useRailInset();
   const reduced = useReducedMotion();
   return (
     <Modal
@@ -124,7 +125,7 @@ export function SheetSurface({
       transparent
       visible
     >
-      <View style={[styles.surface, { paddingLeft: railInset }]}>
+      <View style={styles.surface}>
         <Pressable
           accessibilityLabel={dismissLabel}
           accessibilityRole="button"
