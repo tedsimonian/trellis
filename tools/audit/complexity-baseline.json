@@ -811,10 +811,6 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "packages/task-engine/src/generate.ts::pushBedRound": {
-    "cyclomatic": 7,
-    "cognitive": 6
-  },
   "packages/task-engine/src/generate.ts::pushConfirmation": {
     "cyclomatic": 5,
     "cognitive": 4
@@ -843,14 +839,6 @@
     "cyclomatic": 6,
     "cognitive": 5
   },
-  "packages/task-engine/src/generate.ts::ruleWaterGreenhouse": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::ruleWaterOutdoor": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
   "packages/task-engine/src/generate.ts::spacingSlots": {
     "cyclomatic": 5,
     "cognitive": 4
@@ -858,14 +846,6 @@
   "packages/task-engine/src/generate.ts::successionChain": {
     "cyclomatic": 7,
     "cognitive": 2
-  },
-  "packages/task-engine/src/generate.ts::waterFacts": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::waterOutdoorHold": {
-    "cyclomatic": 5,
-    "cognitive": 4
   },
   "packages/task-engine/src/hardening.ts::hardeningSchedule": {
     "cyclomatic": 6,
