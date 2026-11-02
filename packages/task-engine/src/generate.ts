@@ -1,7 +1,6 @@
 import {
   addDays,
   assertNever,
-  BASE_URGENCY_BY_FAMILY,
   calendarOf,
   type CalendarDay,
   type Container,
@@ -49,7 +48,6 @@ import {
   ACQUISITION_LEAD_DAYS,
   type SowingOpensReason,
   type SowingRange,
-  type StageAction,
   containerBaseName,
   containerInASentence,
   hasAPlainName,
@@ -58,7 +56,6 @@ import {
   standsInTheOutdoorForecast,
   type Task,
   type TaskCandidate,
-  type TaskFamily,
   type TooLateToCropReason,
   type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
@@ -68,7 +65,6 @@ import {
   DAYS_PER_WEEK,
 } from '@trellis/domain';
 import {
-  fieldConfidence,
   type CropHeat,
   type CropRecord,
   type CropStage,
@@ -90,9 +86,7 @@ import { frostNightPhrase } from './frost-night.js';
 import {
   consistencyFaultPhraseAtStage,
   consistencyFaultsAtStage,
-  firstRipenessCue,
   namePhrase,
-  ripenessDetail,
 } from './crop-copy.js';
 import {
   passDay,
@@ -103,12 +97,7 @@ import {
 import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardeningCheckInTemplateId } from './hardening-check-in.js';
 import { hardensOffIn, plantOutFields } from './planting-out.js';
-import {
-  harvestTakesTheWholePlant,
-  stageBeforePlantingOut,
-  standingOn,
-  wasRaisedUnderCover,
-} from './stage.js';
+import { stageBeforePlantingOut, wasRaisedUnderCover } from './stage.js';
 import {
   firstOutdoorSowingWindow,
   hardeningOffOpens,
@@ -173,14 +162,27 @@ import {
 import { firstHeatRun, type HeatRun } from './heat-run.js';
 import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 import {
-  DEFAULT_HARVEST_TEMPLATE,
   familyOf,
-  HARVEST_ROUND_TEMPLATE,
-  HARVEST_TEMPLATE_BY_CATEGORY,
   HEAT_TEMPLATE_BY_RESPONSE,
   heatReliefSteps,
   lastDayTemplateOf,
 } from './templates.js';
+import {
+  type Builder,
+  type HeldCandidate,
+  type DueWatering,
+  type WateringFamily,
+  type WaterFacts,
+  type RainFell,
+  stageFor,
+  stageWanting,
+  containerLabel,
+  push,
+  hold,
+} from './rules/builder.js';
+import { onAnOpenHarvestCard, ruleHarvest } from './rules/harvest.js';
+
+export type { HeldCandidate };
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 
@@ -205,16 +207,6 @@ const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night wou
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
-export interface HeldCandidate {
-  readonly family: TaskFamily;
-  readonly crop_slug: string;
-  readonly planting_id: string;
-  readonly reason: string;
-  readonly said: string | null;
-  readonly note: HeldReason | null;
-  readonly about_day: string | null;
-}
-
 interface HoldDecision {
   readonly reason: string;
   readonly note: HeldReason | null;
@@ -225,24 +217,6 @@ export interface GenerationResult {
   readonly candidates: readonly TaskCandidate[];
   readonly held: readonly HeldCandidate[];
 }
-
-interface Builder {
-  readonly context: GenerationContext;
-  readonly candidates: TaskCandidate[];
-  readonly held: HeldCandidate[];
-  readonly watering: DueWatering[];
-  waterSlot: number | null;
-}
-
-interface DueWatering {
-  readonly item: ResolvedPlanting;
-  readonly family: WateringFamily;
-  readonly facts: WaterFacts;
-  readonly inAPlanter: boolean;
-  readonly resting?: true;
-}
-
-type WateringFamily = 'water.outdoor' | 'water.indoor' | 'water.greenhouse';
 
 function stated(context: GenerationContext, value: number, unit: MeasurementUnit): string {
   return formatMeasurement({ value, unit }, context.units);
@@ -256,56 +230,8 @@ function weatherRowKey(context: GenerationContext, date: string): string {
   return `cell:${context.forecast.cell_key}:${date}`;
 }
 
-function candidateId(
-  context: GenerationContext,
-  plantingId: string,
-  family: TaskFamily,
-  variant = '',
-): string {
-  return `${context.space.id}:${plantingId}:${family}${variant}:${formatIsoDate(context.at)}`;
-}
-
-function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
-  return crop.stages.find((stage) => stage.stage_key === stageKey);
-}
-
 function greenhouseTargetFor(crop: CropRecord, stageKey: string): GreenhouseTarget | undefined {
   return crop.greenhouse.targets.find((target) => target.stage_key === stageKey);
-}
-
-function stageWanting(crop: CropRecord, planting: Planting, action: StageAction): CropStage | null {
-  if (planting.status !== 'active') return null;
-  const stage = stageFor(crop, planting.current_stage_key);
-  return stage?.actions.includes(action) === true ? stage : null;
-}
-
-function containerLabel(context: GenerationContext, containerId: string): string {
-  const container = context.space.containers.find((held) => held.id === containerId);
-  return container === undefined ? containerId : containerInASentence(container);
-}
-
-function push(
-  builder: Builder,
-  candidate: Omit<TaskCandidate, 'id' | 'garden_space_id' | 'urgency' | 'subject_task_id'> & {
-    urgency?: Urgency;
-    subject_task_id?: string;
-  },
-  variant = '',
-): void {
-  const { context } = builder;
-  builder.candidates.push({
-    ...candidate,
-    id: candidateId(context, candidate.planting_id ?? 'space', candidate.family, variant),
-    garden_space_id: context.space.id,
-    urgency: candidate.urgency ?? BASE_URGENCY_BY_FAMILY[candidate.family],
-    subject_task_id: candidate.subject_task_id ?? null,
-  });
-}
-
-interface HoldFacts {
-  readonly note?: HeldReason | null;
-  readonly aboutDay?: string | null;
-  readonly said?: string | null;
 }
 
 interface HoldWords {
@@ -315,24 +241,6 @@ interface HoldWords {
 
 function forTheLogAlone(reason: string): HoldWords {
   return { reason, said: null };
-}
-
-function hold(
-  builder: Builder,
-  family: TaskFamily,
-  item: ResolvedPlanting,
-  reason: string,
-  facts: HoldFacts = {},
-): void {
-  builder.held.push({
-    family,
-    crop_slug: item.crop.slug,
-    planting_id: item.planting.id,
-    reason,
-    said: facts.said ?? null,
-    note: facts.note ?? null,
-    about_day: facts.aboutDay ?? null,
-  });
 }
 
 function sowingWindowName(context: GenerationContext): string {
@@ -1804,19 +1712,6 @@ function wateringCopy(
   };
 }
 
-interface WaterFacts {
-  readonly cadence: number;
-  readonly figureFields: readonly string[];
-  readonly needOverCadence: number;
-  readonly horizon: ForecastSpan;
-  readonly rainFell: RainFell;
-}
-
-interface RainFell {
-  readonly mm: number;
-  readonly days: number;
-}
-
 function wateringHorizon(context: GenerationContext, cadence: number): ForecastSpan {
   const last = formatIsoDate(addDays(passDay(context), cadence - 1));
   const span = context.forecast.days.spanning(context.today, last);
@@ -2982,154 +2877,6 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
       precondition: `the planting is still at the ${planting.current_stage_key} stage`,
     },
   });
-}
-
-function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
-  // No source publishes a home-garden picking period in days, so this figure is a curator estimate.
-  const citable = fieldConfidence(crop.harvest, 'harvest_window_days') !== 'low';
-  const floorDays = WINDOW_BOUNDS_BY_FAMILY.harvest.minHours / HOURS_PER_DAY;
-  return { days: citable ? crop.harvest.harvest_window_days.min : floorDays, citable };
-}
-
-function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
-  return {
-    ripeness_cue: firstRipenessCue(crop),
-    ripeness_detail: ripenessDetail(crop),
-  };
-}
-
-function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
-  return context.openTasks.some(
-    (task) =>
-      familyOf(task.template_id) === 'harvest' &&
-      lastUsableDate(task) >= context.today &&
-      plantingIdsWateredBy(task).includes(item.planting.id),
-  );
-}
-
-const HARVEST_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Harvest the '.length;
-
-function harvestNames(crops: readonly CropRecord[]): string {
-  const names = crops.map((crop) => crop.common_name.toLowerCase());
-  for (let shown = names.length; shown > 0; shown -= 1) {
-    const rest = names.length - shown;
-    const phrase =
-      rest === 0
-        ? namePhrase(names)
-        : `${names.slice(0, shown).join(', ')} and ${String(rest)} more`;
-    if (phrase.length <= HARVEST_NAMES_MAX_CHARS) return phrase;
-  }
-  return `${String(names.length)} crops`;
-}
-
-function harvestDetails(crops: readonly CropRecord[]): string {
-  return crops.map((crop) => `${crop.common_name}: ${firstRipenessCue(crop)}`).join('\n');
-}
-
-function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]): void {
-  const { context } = builder;
-  const [first] = ready;
-  if (first === undefined) return;
-  const crops = [...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()];
-  const windows = crops.map(harvestWindow);
-  const bounds = windowFor('harvest', passDay(context), Math.min(...windows.map((w) => w.days)));
-  push(builder, {
-    planting_id: first.planting.id,
-    family: 'harvest',
-    rule_id: HARVEST_ROUND_TEMPLATE,
-    template_id: HARVEST_ROUND_TEMPLATE,
-    slot_values: {
-      plant_names: harvestNames(crops),
-      [PLANTING_IDS_SLOT]: ready.map(({ planting }) => planting.id).join(','),
-      ripeness_details: harvestDetails(crops),
-    },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [
-        'harvest.ripeness_cues',
-        'harvest.harvest_method',
-        ...(windows.every((w) => w.citable) ? ['harvest.harvest_window_days'] : []),
-      ],
-      crop_version: first.crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: 'the crops are at a usable size',
-    },
-  });
-}
-
-function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const window = harvestWindow(crop);
-  const bounds = windowFor('harvest', passDay(context), window.days);
-  const template = HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
-  push(builder, {
-    planting_id: planting.id,
-    family: 'harvest',
-    rule_id: template,
-    template_id: template,
-    slot_values: {
-      plant_name: crop.common_name.toLowerCase(),
-      container_label: containerLabel(context, planting.container_id),
-      ...ripenessSlots(crop),
-    },
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [
-        'harvest.ripeness_cues',
-        'harvest.harvest_method',
-        ...(window.citable ? ['harvest.harvest_window_days'] : []),
-      ],
-      crop_version: crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: 'the crop is at a usable size',
-    },
-  });
-}
-
-// How often a space is picked, and which crops join a round early: decisions/0062.
-const HARVEST_LOOKAHEAD_DAYS = 3;
-
-function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
-  if (planting.status !== 'active' || harvestTakesTheWholePlant(crop)) return false;
-  const later = formatIsoDate(addDays(parseIsoDate(context.today), HARVEST_LOOKAHEAD_DAYS));
-  const standing = standingOn(crop, planting, later);
-  const stage = stageFor(crop, standing.stageKey);
-  if (stage?.actions.includes('harvest') === true) return true;
-  const next = crop.stages[crop.stages.findIndex((held) => held === stage) + 1];
-  const shortest = stage?.typical_duration_days?.min;
-  if (next?.actions.includes('harvest') !== true || shortest === undefined) return false;
-  const ripeOn = formatIsoDate(addDays(parseIsoDate(standing.enteredOn), shortest));
-  return context.today < ripeOn && ripeOn <= later;
-}
-
-function harvestedLately(context: GenerationContext): boolean {
-  const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
-  return (context.cardsThisWeek ?? []).some(
-    (task) => familyOf(task.template_id) === 'harvest' && formatIsoDate(task.window_start) > since,
-  );
-}
-
-function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  if (harvestedLately(builder.context)) return;
-  const open = items.filter((item) => !onAnOpenHarvestCard(builder.context, item));
-  const ready = open.filter(
-    ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
-  );
-  const [only, ...others] = ready;
-  if (only === undefined) return;
-  const soon = open.filter(
-    (item) => !ready.includes(item) && readyWithinTheLookahead(builder.context, item),
-  );
-  if (others.length === 0 && soon.length === 0) pushHarvestOf(builder, only);
-  else pushHarvestRound(builder, [...ready, ...soon]);
 }
 
 function supplyLabel(need: SupplyNeed): string {
