@@ -6,7 +6,7 @@ import { useClock } from '../../device/use-clock';
 import { gardenCaps, heldFromAddingASpace, roomForAnotherSpace } from '../../entitlement/caps';
 import { ADDING_A_SPACE_IS_PAID } from '../../entitlement/copy';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
-import { carriedFrom } from '../../garden/carry-over';
+import { carriedFrom } from '../../garden/setup/carry-over';
 import {
   ADD_A_SPACE,
   BACK_FROM_GOAL,
@@ -24,7 +24,7 @@ import { goalScreen } from '../../garden/goal';
 import { rememberAccountName } from '../../garden/identity-store';
 import { sayWhoNoLongerFits } from '../../garden/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
-import { WHAT_TO_GROW } from '../../garden/onboarding-copy';
+import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
 import { restingScreen, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
 import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from '../../garden/sun';

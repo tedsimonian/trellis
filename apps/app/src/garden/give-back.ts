@@ -2,7 +2,7 @@ import type { CalendarDay, ClimateCell } from '@trellis/domain';
 
 import { dateOfDayOfYear, dayAndMonth } from '../model/calendar';
 
-import { frostDatesLine, seasonLengthLine } from './onboarding-copy';
+import { frostDatesLine, seasonLengthLine } from './setup/onboarding-copy';
 
 export interface RecordLines {
   readonly heading: string;

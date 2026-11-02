@@ -7,7 +7,7 @@ import type {
   WeeklyTimeBudget,
 } from '@trellis/domain';
 
-import { timePhrase } from '../garden/onboarding-copy';
+import { timePhrase } from '../garden/setup/onboarding-copy';
 import { DEVICE_CLOCK_STYLE } from '../model/calendar';
 
 export const YOU_TITLE = 'You';

@@ -8,7 +8,7 @@ import {
   planterSizeLabel,
   UNDER,
   WIDER_THAN,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import type { ChoiceOption, Dimension, Question } from './questions';
 
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;

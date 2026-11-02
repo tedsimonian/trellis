@@ -11,7 +11,7 @@ import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { CONDITION_SHAPE_SIZE, CONDITION_SHAPE_TO_WORD_GAP } from './condition-appearance';
 import type { Problem } from './conditions';
 import { CropIcon, type CropLook } from './crop-icon';
-import { share } from './onboarding';
+import { share } from './setup/onboarding-frame';
 import {
   addPlantLabel,
   CANNOT_PLAN_THIS_ONE,
@@ -19,7 +19,7 @@ import {
   SPAN_CAPTION,
   SPAN_END_LEGEND,
   SPAN_START_LEGEND,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import type { SeasonSpan } from './span';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;

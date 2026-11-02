@@ -12,7 +12,7 @@ import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
 import { FailureCard } from '../message/statements';
-import { Card } from '../garden/onboarding';
+import { Card } from '../garden/setup/onboarding-frame';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import type { AccountCity } from '../you/city';

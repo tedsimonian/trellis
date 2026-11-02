@@ -40,7 +40,7 @@ import {
   planterSizeLabel,
   UNDER,
   WIDER_THAN,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 
 import {
   ADD_A_CONTAINER,

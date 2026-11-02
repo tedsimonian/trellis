@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TimeInvestment } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { TIME_BODY } from '../garden/onboarding-copy';
+import { TIME_BODY } from '../garden/setup/onboarding-copy';
 import { PushedScreen } from '../ui/pushed-screen';
 import { textStyle, useThemed } from '../ui/theme';
 import { BACK_TO_YOU, TIME_INVESTMENT } from '../you/copy';

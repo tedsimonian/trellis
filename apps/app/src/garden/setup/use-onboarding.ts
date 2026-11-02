@@ -9,19 +9,19 @@ import {
 } from '@trellis/domain';
 import { useEffect, useReducer, useRef } from 'react';
 
-import { recordAnalytics } from '../analytics/use-analytics';
-import { placeFor } from '../model/identities';
-import { readIdentities, rememberSpace } from './identity-store';
-import { readMeasuredCell } from './measured-cell-store';
-import { mintOneAtATime } from './minting';
-import { NO_MEASUREMENT } from '../model/measured-cells';
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { deviceDateOf } from '../model/calendar';
-import { logFailure } from '../crash/log';
-import { refusesPick, type FlowRoom } from '../entitlement/caps';
-import { useClock } from '../device/use-clock';
-import { useSeasonStoreIfAny } from '../store/season';
-import { wireOf } from '../season/wire';
+import { recordAnalytics } from '../../analytics/use-analytics';
+import { placeFor } from '../../model/identities';
+import { readIdentities, rememberSpace } from '../identity-store';
+import { readMeasuredCell } from '../measured-cell-store';
+import { mintOneAtATime } from '../minting';
+import { NO_MEASUREMENT } from '../../model/measured-cells';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
+import { deviceDateOf } from '../../model/calendar';
+import { logFailure } from '../../crash/log';
+import { refusesPick, type FlowRoom } from '../../entitlement/caps';
+import { useClock } from '../../device/use-clock';
+import { useSeasonStoreIfAny } from '../../store/season';
+import { wireOf } from '../../season/wire';
 import {
   NO_ANSWERS,
   answersAfter,
@@ -36,7 +36,7 @@ import {
   type OnboardingAnswers,
   type PurposeAnswer,
   type StartingAnswer,
-} from '../model/answers';
+} from '../../model/answers';
 import {
   alongChosen,
   routeChosen,
@@ -59,10 +59,10 @@ import {
   SHORTLIST_CURSOR,
   PLACE_CURSOR,
   type Cursor,
-} from './flow';
-import { plansFor } from './recommend';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
-import { postGarden, postSpace } from './post-garden';
+} from './onboarding-flow';
+import { plansFor } from '../recommend';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../grow-anyway';
+import { postGarden, postSpace } from '../post-garden';
 import {
   finishGarden,
   mintedIn,
@@ -70,13 +70,13 @@ import {
   writeGarden,
   writeSpace,
   type GardenWriteOutcome,
-} from './publish';
+} from '../publish';
 import { placeFinder } from './place-finder';
 import type { PlaceFailureCause, PlacePhase, WorkingOn } from './place-phase';
-import { forecastFor, plannedSeason } from '../season/season-for';
-import { isComplete, spaceFrom, spaceLabelForPlans, type CompletedAnswers } from './space';
-import type { FlowKind, OnboardingRoute } from '../model/steps';
-import { stepOf, totalSteps } from '../model/steps';
+import { forecastFor, plannedSeason } from '../../season/season-for';
+import { isComplete, spaceFrom, spaceLabelForPlans, type CompletedAnswers } from '../space';
+import type { FlowKind, OnboardingRoute } from '../../model/steps';
+import { stepOf, totalSteps } from '../../model/steps';
 
 const SEARCH_FROM = 2;
 

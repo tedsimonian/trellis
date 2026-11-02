@@ -8,7 +8,7 @@ import {
 import { sunHoursAnswerFor } from '../model/answers';
 import type { GardenFitting } from '../model/season';
 import { goalAnswered, goalAsked } from './goal';
-import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL, WHAT_TO_GROW } from './onboarding-copy';
+import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL, WHAT_TO_GROW } from './setup/onboarding-copy';
 
 import {
   CONTAINERS,

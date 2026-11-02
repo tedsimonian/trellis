@@ -2,10 +2,10 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { SignIn } from '../../account/sign-in-with';
-import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/onboarding-copy';
-import { QuestionHeading } from '../../garden/onboarding';
+import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/setup/onboarding-copy';
+import { QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { savedFactsOf } from '../../garden/garden-sketch';
-import type { OnboardingHandle, Phase } from '../../garden/use-onboarding';
+import type { OnboardingHandle, Phase } from '../../garden/setup/use-onboarding';
 import {
   SAVE_NOTE,
   SAVE_YOUR_GARDEN,

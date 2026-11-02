@@ -2,8 +2,8 @@ import { PlaceNotCoveredError } from '@trellis/climate/pure';
 import type { Location as GardenLocation } from '@trellis/domain';
 import * as Device from 'expo-location';
 
-import { rememberMeasuredCell } from './measured-cell-store';
-import type { FoundPlace } from '../model/answers';
+import { rememberMeasuredCell } from '../measured-cell-store';
+import type { FoundPlace } from '../../model/answers';
 import {
   COULD_NOT_LOOK,
   LOCATION_FAILED,
@@ -15,7 +15,7 @@ import {
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import type { PlaceFailureCause, WorkingOn } from './place-phase';
 import { placeKey } from './place-question';
-import { climateFor } from '../season/season-for';
+import { climateFor } from '../../season/season-for';
 
 export interface PlaceFinderSteps {
   readonly working: (on: WorkingOn) => void;

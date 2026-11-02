@@ -23,9 +23,9 @@ import {
   SUN_HOURS_ANSWERS,
   THERMOMETER_ANSWERS,
   type OnboardingAnswers,
-} from '../model/answers';
-import { lineOf } from '../model/steps';
-import type { Cursor } from './flow';
+} from '../../model/answers';
+import { lineOf } from '../../model/steps';
+import type { Cursor } from './onboarding-flow';
 
 function without(...keys: readonly string[]): (value: unknown) => unknown {
   return (value) =>

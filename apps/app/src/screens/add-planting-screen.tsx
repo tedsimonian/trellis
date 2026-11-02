@@ -10,7 +10,7 @@ import type {
 
 import { BACK } from '../ui/copy';
 import { ChoiceButton } from '../ui/controls';
-import { QuestionHeading } from '../garden/onboarding';
+import { QuestionHeading } from '../garden/setup/onboarding-frame';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
@@ -20,7 +20,7 @@ import {
   MORE_THAN_ONE_CONTAINER_FITS,
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
-import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/onboarding-copy';
+import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
 import { cropsHereBy, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import type { PlantGroup } from '../garden/group';

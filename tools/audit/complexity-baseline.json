@@ -195,15 +195,15 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/onboarding-copy.ts::maturityClause": {
+  "apps/app/src/garden/setup/onboarding-copy.ts::maturityClause": {
     "cyclomatic": 6,
     "cognitive": 6
   },
-  "apps/app/src/garden/onboarding-copy.ts::verdictLine": {
+  "apps/app/src/garden/setup/onboarding-copy.ts::verdictLine": {
     "cyclomatic": 6,
     "cognitive": 5
   },
-  "apps/app/src/garden/place-finder.ts::suggest": {
+  "apps/app/src/garden/setup/place-finder.ts::suggest": {
     "cyclomatic": 5,
     "cognitive": 3
   },
@@ -239,7 +239,7 @@
     "cyclomatic": 5,
     "cognitive": 5
   },
-  "apps/app/src/garden/setup-draft.ts::cursor": {
+  "apps/app/src/garden/setup/setup-draft.ts::cursor": {
     "cyclomatic": 5,
     "cognitive": 2
   },
@@ -267,7 +267,7 @@
     "cyclomatic": 8,
     "cognitive": 1
   },
-  "apps/app/src/garden/starting-route.ts::routesAfterPicks": {
+  "apps/app/src/garden/setup/starting-route.ts::routesAfterPicks": {
     "cyclomatic": 5,
     "cognitive": 7
   },
@@ -287,15 +287,15 @@
     "cyclomatic": 6,
     "cognitive": 5
   },
-  "apps/app/src/garden/use-onboarding.ts::handOver": {
+  "apps/app/src/garden/setup/use-onboarding.ts::handOver": {
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/use-onboarding.ts::reduce": {
+  "apps/app/src/garden/setup/use-onboarding.ts::reduce": {
     "cyclomatic": 5,
     "cognitive": 2
   },
-  "apps/app/src/garden/use-onboarding.ts::reducePicking": {
+  "apps/app/src/garden/setup/use-onboarding.ts::reducePicking": {
     "cyclomatic": 5,
     "cognitive": 1
   },

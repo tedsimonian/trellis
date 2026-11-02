@@ -11,7 +11,7 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 
-import { timeNoun } from '../garden/onboarding-copy';
+import { timeNoun } from '../garden/setup/onboarding-copy';
 import { PERIOD_LABEL, TIME_CHOICE_LABEL, UNIT_LABEL, investmentPhrase } from './copy';
 
 export interface Dial {

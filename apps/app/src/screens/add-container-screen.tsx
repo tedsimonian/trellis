@@ -17,17 +17,17 @@ import {
   stepCount,
   SKIP_THIS_FOR_NOW,
   TELL_ME_HOW_FAR_ALONG,
-} from '../garden/onboarding-copy';
-import { alongChoicesFor } from '../garden/starting-route';
+} from '../garden/setup/onboarding-copy';
+import { alongChoicesFor } from '../garden/setup/starting-route';
 import { JUST_STARTED, type GrowingAnswer, type HowFarAlong } from '../model/answers';
 import { useHardwareBack } from '../ui/use-hardware-back';
-import type { StepProgress } from '../garden/flow';
+import type { StepProgress } from '../garden/setup/onboarding-flow';
 import { sentenceCase } from '../model/words';
 import { BandAnswers } from '../garden/band-answers';
 import { AnswerStack } from '../ui/answers';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/count-answer';
-import { Card, QuestionHeading, StepBar } from '../garden/onboarding';
+import { Card, QuestionHeading, StepBar } from '../garden/setup/onboarding-frame';
 import { GrowingBody } from './onboarding/crops';
 import { AlongChoices } from './onboarding/starting-route';
 import type { Shortlist } from '../garden/shortlist';
