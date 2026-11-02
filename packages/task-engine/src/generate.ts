@@ -83,11 +83,7 @@ import {
   type SupplyNeed,
 } from './acquire.js';
 import { capacityFor, plantsPerContainerFor } from './capacity.js';
-import {
-  windowFor,
-  windowWithinBand,
-  type BandedWindow,
-} from './window-band.js';
+import { windowFor, windowWithinBand, type BandedWindow } from './window-band.js';
 import { plantsStillInTime, sowingShutNote, withFallbackPlants } from './fallback-plants.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { frostNightPhrase } from './frost-night.js';
