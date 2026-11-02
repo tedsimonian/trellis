@@ -41,17 +41,19 @@ export function ExactAmount({
   onChange,
   periods,
   inRows = false,
+  showFigure = true,
 }: {
   readonly investment: TimeInvestment;
   readonly onChange: (value: TimeInvestment) => void;
   readonly periods?: readonly TimePeriod[];
   readonly inRows?: boolean;
+  readonly showFigure?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
   return (
     <View style={styles.control}>
-      <Text style={styles.figure}>{view.figure}</Text>
+      {showFigure ? <Text style={styles.figure}>{view.figure}</Text> : null}
       <CountedField
         fewerDisabled={view.dial.fewerDisabled}
         fewerLabel={LESS_TIME}

@@ -1,5 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import { TIME_INVESTMENT_UNTIL_ASKED, type UnitPreferences } from '@trellis/domain';
+import { TIME_INVESTMENT_UNTIL_ASKED, sameInvestment, type UnitPreferences } from '@trellis/domain';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,6 +20,8 @@ const styles = StyleSheet.create({
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const { timeInvestment } = flow.state.answers;
   const { answer } = flow;
+  const untouched =
+    timeInvestment === null || sameInvestment(timeInvestment, TIME_INVESTMENT_UNTIL_ASKED);
   useEffect(() => {
     if (timeInvestment === null) answer({ timeInvestment: TIME_INVESTMENT_UNTIL_ASKED });
   }, [timeInvestment, answer]);
@@ -34,9 +36,10 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
           }}
           inRows
           periods={DAY_OR_WEEK}
+          showFigure={false}
         />
       </View>
-      <Note>{TIME_NOTE}</Note>
+      {untouched ? <Note>{TIME_NOTE}</Note> : null}
     </>
   );
 }

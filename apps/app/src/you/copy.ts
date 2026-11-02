@@ -89,8 +89,8 @@ const EVERY: Readonly<Record<TimePeriod, string>> = {
 };
 
 export const PERIOD_LABEL: Readonly<Record<TimePeriod, string>> = {
-  day: 'Every day',
-  week: 'Every week',
+  day: 'A day',
+  week: 'A week',
   every_two_weeks: 'Every 2 weeks',
   month: 'Every month',
   year: 'Every year',
