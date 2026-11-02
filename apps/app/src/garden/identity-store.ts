@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MintedGarden } from '@trellis/db/garden';
 
 import { GARDEN_IDENTITIES_KEY } from '../device/device-keys';
+import { readStoredJson, writeStoredJson } from '../device/stored-json';
 
 import {
   accountNamesIn,
@@ -17,12 +17,7 @@ import {
 } from '../model/identities';
 
 export async function readLedger(): Promise<GardenLedger> {
-  try {
-    const raw = await AsyncStorage.getItem(GARDEN_IDENTITIES_KEY);
-    return raw === null ? NO_LEDGER : ledgerFrom(JSON.parse(raw));
-  } catch {
-    return NO_LEDGER;
-  }
+  return readStoredJson(GARDEN_IDENTITIES_KEY, ledgerFrom, NO_LEDGER);
 }
 
 export async function readIdentities(): Promise<GardenIdentities> {
@@ -30,11 +25,7 @@ export async function readIdentities(): Promise<GardenIdentities> {
 }
 
 async function write(ledger: GardenLedger): Promise<void> {
-  try {
-    await AsyncStorage.setItem(GARDEN_IDENTITIES_KEY, JSON.stringify(ledger));
-  } catch {
-    // Storage refused.
-  }
+  await writeStoredJson(GARDEN_IDENTITIES_KEY, ledger);
 }
 
 export async function rememberSpace(spaceId: string, minted: MintedGarden): Promise<void> {

@@ -1,7 +1,7 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ClimateCell } from '@trellis/domain';
 
 import { MEASURED_CELLS_KEY } from '../device/device-keys';
+import { readStoredJson, writeStoredJson } from '../device/stored-json';
 
 import {
   measuredCellFor,
@@ -12,12 +12,7 @@ import {
 } from '../model/measured-cells';
 
 async function read(): Promise<MeasuredCells> {
-  try {
-    const raw = await AsyncStorage.getItem(MEASURED_CELLS_KEY);
-    return raw === null ? NO_MEASURED_CELLS : measuredCellsFrom(JSON.parse(raw));
-  } catch {
-    return NO_MEASURED_CELLS;
-  }
+  return readStoredJson(MEASURED_CELLS_KEY, measuredCellsFrom, NO_MEASURED_CELLS);
 }
 
 export async function readMeasuredCell(cellKey: string): Promise<ClimateCell | null> {
@@ -25,10 +20,5 @@ export async function readMeasuredCell(cellKey: string): Promise<ClimateCell | n
 }
 
 export async function rememberMeasuredCell(cell: ClimateCell): Promise<void> {
-  try {
-    const next = withMeasuredCell(await read(), cell);
-    await AsyncStorage.setItem(MEASURED_CELLS_KEY, JSON.stringify(next));
-  } catch {
-    // Storage refused.
-  }
+  await writeStoredJson(MEASURED_CELLS_KEY, withMeasuredCell(await read(), cell));
 }

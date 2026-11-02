@@ -1,21 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { SETUP_CARD_KEY } from '../device/device-keys';
+import { readStoredJson, writeStoredJson } from '../device/stored-json';
 import { setupCardFrom, type SetupCardRecord } from './setup-card';
 
 export async function readSetupCard(): Promise<SetupCardRecord | null> {
-  try {
-    const raw = await AsyncStorage.getItem(SETUP_CARD_KEY);
-    return raw === null ? null : setupCardFrom(JSON.parse(raw));
-  } catch {
-    return null;
-  }
+  return readStoredJson(SETUP_CARD_KEY, setupCardFrom, null);
 }
 
 export async function writeSetupCard(record: SetupCardRecord): Promise<void> {
-  try {
-    await AsyncStorage.setItem(SETUP_CARD_KEY, JSON.stringify(record));
-  } catch {
-    // Ignored.
-  }
+  await writeStoredJson(SETUP_CARD_KEY, record);
 }
