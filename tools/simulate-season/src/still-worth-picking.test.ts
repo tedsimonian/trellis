@@ -37,10 +37,18 @@ interface Remembered {
   readonly edits?: Partial<Planting>;
   readonly answeredCards?: readonly Task[];
   readonly recentlyReleased?: readonly Task[];
+  readonly openCards?: readonly Task[];
+  readonly pickedThisWeek?: readonly Task[];
 }
 
 async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembered = {}) {
-  const { edits = {}, answeredCards = [], recentlyReleased = [] } = remembered;
+  const {
+    edits = {},
+    answeredCards = [],
+    recentlyReleased = [],
+    openCards = [],
+    pickedThisWeek = [],
+  } = remembered;
   const { cell: climate } = await loadGuardedCell(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
@@ -54,12 +62,13 @@ async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembe
     forecast: { ...reading, days: reading.days.narrowedTo(date, last) },
     forecastReach: 'reaches_today',
     minutesAWeek: TEN_MINUTES,
-    openTasks: answeredCards,
+    openTasks: [...answeredCards, ...openCards],
     recentlyReleased: [...recentlyReleased, ...answeredCards],
     answered: new Set(answeredCards.map((card) => card.id)),
     unanswered: [],
     toldTooLate: new Set(),
     releasedThisWeek: 0,
+    cardsThisWeek: pickedThisWeek,
   });
 }
 
@@ -69,8 +78,18 @@ async function questionsOn(
   edits: Partial<Planting> = {},
   remembered: Omit<Remembered, 'edits'> = {},
 ) {
-  const day = await passOn(space, date, { ...remembered, edits });
+  const pickedThisWeek = await harvestCardsOn(space, date, edits);
+  const day = await passOn(space, date, { pickedThisWeek, ...remembered, edits });
   return day.released.filter((one) => one.family === 'end_of_life');
+}
+
+async function harvestCardsOn(
+  space: GardenSpace,
+  date: CalendarDay,
+  edits: Partial<Planting> = {},
+) {
+  const day = await passOn(space, date, { edits });
+  return day.tasks.filter((task) => task.template_id.startsWith('harvest.'));
 }
 
 async function bedOf(slug: string, pickingSince: string): Promise<GardenSpace> {
@@ -223,4 +242,23 @@ await test('an answered long-range card does not hold back the question after a 
   );
   assert.ok(afterHeat);
   assert.equal(afterHeat.template_id, 'end_of_life.is_it_finished.after_heat');
+});
+
+await test('the long-range question waits while a harvest card for the plant is open', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const harvest = await harvestCardsOn(space, COOL_DAY);
+  assert.ok(harvest.length > 0);
+  const waiting = await questionsOn(space, COOL_DAY, {}, { openCards: harvest });
+  assert.deepEqual(waiting, []);
+  const asked = await questionsOn(space, COOL_DAY);
+  assert.equal(asked.length, 1);
+});
+
+await test('the long-range question waits for a harvest card due the same morning', async () => {
+  const day = await passOn(await bedOf('lettuce', '2027-04-01'), COOL_DAY);
+  assert.ok(day.released.some((one) => one.family === 'harvest'));
+  assert.deepEqual(
+    day.released.filter((one) => one.family === 'end_of_life'),
+    [],
+  );
 });
