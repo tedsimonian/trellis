@@ -10,6 +10,8 @@ the working tree against it, untracked files included, and hands that diff to `f
 `--base <commit>` replaces the merge base. `FALLOW_AUDIT_BIN` replaces the `fallow` command.
 `decisions/0007` says why it feeds fallow a diff rather than calling it straight.
 `decisions/0004` says what the audit holds and what it does not.
+`pnpm complexity:check` holds each function already over the line to its saved score
+(`decisions/0075`); `pnpm complexity:save` rewrites the saved scores.
 
 ## Contributing
 
