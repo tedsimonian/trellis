@@ -24,6 +24,10 @@ export function stepCount(step: number, total: number): string {
   return `${String(step)} of ${String(total)}`;
 }
 
+export const APP_NAME = 'Trellis';
+
+export const WELCOME_PROMISE = 'I tell you what to do in your garden each day.';
+
 export const WHERE_IS_YOUR_GARDEN = 'Where is your garden?';
 
 export const WHY_PLACE = 'I use it to find your frost dates.';

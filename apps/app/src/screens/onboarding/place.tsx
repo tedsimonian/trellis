@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../../model/calendar';
 import {
+  APP_NAME,
   CLEAR_TOWN,
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
@@ -13,6 +14,7 @@ import {
   TRY_A_ZIP_CODE,
   TYPE_YOUR_TOWN_INSTEAD,
   USE_MY_LOCATION,
+  WELCOME_PROMISE,
   WHERE_IS_YOUR_GARDEN,
   WHY_PLACE,
   WRONG_PLACE,
@@ -42,9 +44,17 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.muted', scheme),
       marginTop: tokens.space.sm,
     },
-    kicker: {
+    welcome: {
+      marginBottom: tokens.space.lg,
+    },
+    welcomeName: {
       ...textStyle('label'),
       color: color('text.muted', scheme),
+    },
+    welcomePromise: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+      marginTop: tokens.space['2xs'],
     },
     place: {
       ...textStyle('displayMedium'),
@@ -242,5 +252,13 @@ export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
       </>
     );
   }
-  return <PlaceSearch flow={flow} />;
+  return (
+    <>
+      <View style={styles.welcome}>
+        <Text style={styles.welcomeName}>{APP_NAME}</Text>
+        <Text style={styles.welcomePromise}>{WELCOME_PROMISE}</Text>
+      </View>
+      <PlaceSearch flow={flow} />
+    </>
+  );
 }
