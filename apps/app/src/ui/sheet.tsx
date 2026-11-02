@@ -9,6 +9,8 @@ import { useFootPadding } from './screen-edges';
 import { useReducedMotion } from './use-reduced-motion';
 import { Pressable } from './pressable';
 
+const SHEET_MAX_HEIGHT = '85%';
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     boundary: {
@@ -23,6 +25,9 @@ function createStyles(scheme: ColorScheme) {
       height: tokens.space['2xs'],
       marginBottom: tokens.space.sm,
       width: tokens.touch.min,
+    },
+    body: {
+      flexShrink: 1,
     },
     heading: {
       ...textStyle('displayHeader'),
@@ -49,6 +54,7 @@ function createStyles(scheme: ColorScheme) {
       borderTopRightRadius: tokens.radius.xl,
       borderTopWidth: tokens.border.hairline,
       flexShrink: 1,
+      maxHeight: SHEET_MAX_HEIGHT,
       paddingHorizontal: tokens.space.md,
       paddingTop: tokens.space.xs,
       ...elevation('sheet'),
@@ -129,7 +135,9 @@ export function SheetSurface({
         </Pressable>
         <View style={[styles.sheet, { paddingBottom: footPadding }]} testID={SHEET_SURFACE_ID}>
           <SheetGrab />
-          <ContentBlock gutter={0}>{children}</ContentBlock>
+          <ContentBlock gutter={0} style={styles.body}>
+            {children}
+          </ContentBlock>
         </View>
       </View>
     </Modal>
