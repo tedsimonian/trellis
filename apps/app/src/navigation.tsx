@@ -82,7 +82,7 @@ import {
   containerRestingScreen,
   restingScreen,
   spaceAfterRestAnswer,
-} from './garden/resting';
+} from './garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
 import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from './garden/sun';
 import { goalScreen } from './garden/goal';

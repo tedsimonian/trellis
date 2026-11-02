@@ -1,7 +1,7 @@
-import type { RestAsk } from '../model/notice';
+import type { RestAsk } from '../../model/notice';
 import { restAskWords } from './rest-ask';
-import { OutlineButton, PrimaryButton } from '../ui/controls';
-import { RaisedCard } from '../ui/raised-card';
+import { OutlineButton, PrimaryButton } from '../../ui/controls';
+import { RaisedCard } from '../../ui/raised-card';
 
 export function RestAskCard({
   ask,

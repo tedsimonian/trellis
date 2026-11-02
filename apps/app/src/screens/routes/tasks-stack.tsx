@@ -11,7 +11,7 @@ import { theDayStillCarries } from '../../day/still-carries';
 import { TAB_LABELS } from '../../day/copy';
 import { useDay } from '../../day/use-day';
 import { moveScreen } from '../../garden/move';
-import { useRestNotice } from '../../garden/use-rest-notice';
+import { useRestNotice } from '../../garden/rest/use-rest-notice';
 import { useResume } from '../../garden/use-resume';
 import { useSeasonStore } from '../../store/season';
 import { BACK } from '../../ui/copy';

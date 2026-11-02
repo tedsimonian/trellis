@@ -28,7 +28,7 @@ import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { objectNoun } from './space';
-import { restingBand, type RestingBand } from './resting';
+import { restingBand, type RestingBand } from './rest/resting-model';
 import { setupCallFor, type SetupCall } from './setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';

@@ -11,7 +11,7 @@ import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore, type GardenRestoreState } from './garden/use-restore';
-import { useRestWhileAway } from './garden/use-rest-while-away';
+import { useRestWhileAway } from './garden/rest/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
 import { signIn } from './account/sign-in-with';
