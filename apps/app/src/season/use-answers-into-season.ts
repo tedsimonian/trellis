@@ -1,0 +1,28 @@
+import { useNewAnswers } from '../record/use-new-answers';
+import { useSeasonStore } from '../store/season';
+
+import { observationsFrom } from '../store/observed';
+import { oneTimeJobsFrom } from '../store/once';
+import { pickingAnswersFrom } from '../store/picking';
+import { resowingsFrom } from '../store/resown';
+import { shadingsFrom } from '../store/shaded';
+import { sowingsFrom } from '../store/sown';
+import { stockingsFrom } from '../store/stocked';
+import { wateringsFrom } from '../store/watered';
+import { workDoneFrom } from '../store/worked';
+
+export function useAnswersIntoSeason(): void {
+  const { sow, stock, observe, resow, work, settle, pick, water, shade } = useSeasonStore();
+
+  useNewAnswers((season, log, today) => {
+    sow(sowingsFrom(season, log), today);
+    stock(stockingsFrom(season, log), today);
+    observe(observationsFrom(season, log), today);
+    resow(resowingsFrom(log), today);
+    work(workDoneFrom(season, log), today);
+    settle(oneTimeJobsFrom(season, log), today);
+    pick(pickingAnswersFrom(season, log), today);
+    water(wateringsFrom(season, log), today);
+    shade(shadingsFrom(season, log), today);
+  });
+}
