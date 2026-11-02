@@ -1,6 +1,7 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 
-import type { Phase } from '../garden/use-onboarding';
+import type { PlaceFailureCause, WorkingOn } from '../garden/place-finder';
+import type { PlacePhase } from '../garden/use-onboarding';
 
 import type { AccountCity } from './city';
 
@@ -8,9 +9,10 @@ export type ChangeCityStep = 'live' | 'town' | 'found' | 'move';
 
 export interface ChangeCityState {
   readonly step: ChangeCityStep;
-  readonly phase: Phase;
+  readonly phase: PlacePhase;
   readonly town: string;
   readonly matches: readonly GardenLocation[];
+  readonly unmatched: string | null;
   readonly found: AccountCity | null;
 }
 
@@ -19,13 +21,18 @@ export const NO_CHANGE: ChangeCityState = {
   phase: { kind: 'asking' },
   town: '',
   matches: [],
+  unmatched: null,
   found: null,
 };
 
 export type ChangeCityAction =
-  | { readonly type: 'working' }
-  | { readonly type: 'failed'; readonly message: string }
-  | { readonly type: 'matches'; readonly matches: readonly GardenLocation[] }
+  | { readonly type: 'working'; readonly on: WorkingOn }
+  | { readonly type: 'failed'; readonly message: string; readonly cause: PlaceFailureCause }
+  | {
+      readonly type: 'matches';
+      readonly matches: readonly GardenLocation[];
+      readonly unmatched: string | null;
+    }
   | { readonly type: 'found'; readonly city: AccountCity }
   | { readonly type: 'askToMove' }
   | { readonly type: 'typeATown' }
@@ -43,11 +50,17 @@ export function reduceChangeCity(
 ): ChangeCityState {
   switch (action.type) {
     case 'working':
-      return { ...state, phase: { kind: 'working' } };
+      return { ...state, phase: { kind: 'working', on: action.on } };
     case 'failed':
-      return { ...state, phase: { kind: 'failed', message: action.message } };
+      return { ...state, phase: { kind: 'failed', message: action.message, cause: action.cause } };
     case 'matches':
-      return { ...state, phase: { kind: 'asking' }, matches: action.matches, step: 'town' };
+      return {
+        ...state,
+        phase: { kind: 'asking' },
+        matches: action.matches,
+        unmatched: action.unmatched,
+        step: 'town',
+      };
     case 'found':
       return {
         ...state,
@@ -61,7 +74,7 @@ export function reduceChangeCity(
     case 'typeATown':
       return { ...state, phase: { kind: 'asking' }, step: 'town' };
     case 'setTown':
-      return { ...state, town: action.town };
+      return { ...state, town: action.town, unmatched: null };
     case 'back':
       return backOneStep(state);
   }

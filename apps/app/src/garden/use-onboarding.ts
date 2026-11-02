@@ -71,7 +71,7 @@ import {
   writeSpace,
   type GardenWriteOutcome,
 } from './publish';
-import { placeFinder } from './place-finder';
+import { placeFinder, type PlaceFailureCause, type WorkingOn } from './place-finder';
 import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
@@ -88,12 +88,18 @@ export type Phase =
   | { readonly kind: 'working' }
   | { readonly kind: 'failed'; readonly message: string };
 
+export type PlacePhase =
+  | { readonly kind: 'asking' }
+  | { readonly kind: 'working'; readonly on: WorkingOn }
+  | { readonly kind: 'failed'; readonly message: string; readonly cause: PlaceFailureCause };
+
 export interface OnboardingState {
   readonly kind: FlowKind;
   readonly cursor: Cursor;
   readonly answers: OnboardingAnswers;
-  readonly phase: Phase;
+  readonly phase: PlacePhase;
   readonly matches: readonly GardenLocation[];
+  readonly unmatched: string | null;
   readonly town: string;
 }
 
@@ -104,7 +110,7 @@ function startFor(
 ): OnboardingState {
   if (draft !== null) {
     const { cursor, answers, town } = draft;
-    return { cursor, answers, town, kind, phase: { kind: 'asking' }, matches: [] };
+    return { cursor, answers, town, kind, phase: { kind: 'asking' }, matches: [], unmatched: null };
   }
   return {
     kind,
@@ -112,6 +118,7 @@ function startFor(
     answers: carried === null ? NO_ANSWERS : { ...NO_ANSWERS, ...carried },
     phase: { kind: 'asking' },
     matches: [],
+    unmatched: null,
     town: '',
   };
 }
@@ -127,9 +134,13 @@ type Action =
   | { readonly type: 'container'; readonly key: string; readonly edit: ContainerEdit }
   | { readonly type: 'next' }
   | { readonly type: 'go'; readonly cursor: Cursor }
-  | { readonly type: 'working' }
-  | { readonly type: 'failed'; readonly message: string }
-  | { readonly type: 'matches'; readonly matches: readonly GardenLocation[] }
+  | { readonly type: 'working'; readonly on: WorkingOn }
+  | { readonly type: 'failed'; readonly message: string; readonly cause: PlaceFailureCause }
+  | {
+      readonly type: 'matches';
+      readonly matches: readonly GardenLocation[];
+      readonly unmatched: string | null;
+    }
   | { readonly type: 'town'; readonly town: string }
   | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
@@ -262,11 +273,16 @@ function reducePhase(
 ): OnboardingState {
   switch (action.type) {
     case 'working':
-      return { ...state, phase: { kind: 'working' } };
+      return { ...state, phase: { kind: 'working', on: action.on } };
     case 'failed':
-      return { ...state, phase: { kind: 'failed', message: action.message } };
+      return { ...state, phase: { kind: 'failed', message: action.message, cause: action.cause } };
     case 'matches':
-      return { ...state, matches: action.matches, phase: { kind: 'asking' } };
+      return {
+        ...state,
+        matches: action.matches,
+        unmatched: action.unmatched,
+        phase: { kind: 'asking' },
+      };
     default:
       return { ...state, town: action.town, ...afterTyping(state, action.town) };
   }
@@ -275,8 +291,9 @@ function reducePhase(
 function afterTyping(
   state: OnboardingState,
   town: string,
-): Pick<OnboardingState, 'matches' | 'phase'> {
+): Pick<OnboardingState, 'matches' | 'phase' | 'unmatched'> {
   return {
+    unmatched: null,
     matches: town.trim().length < SEARCH_FROM ? [] : state.matches,
     phase: state.phase.kind === 'failed' ? { kind: 'asking' } : state.phase,
   };
@@ -377,18 +394,18 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const finder = placeFinder(
     {
-      working: () => {
-        dispatch({ type: 'working' });
+      working: (on) => {
+        dispatch({ type: 'working', on });
       },
-      failed: (message) => {
-        dispatch({ type: 'failed', message });
+      failed: (message, cause) => {
+        dispatch({ type: 'failed', message, cause });
       },
       found: (place) => {
         dispatch({ type: 'answer', patch: { place } });
-        dispatch({ type: 'matches', matches: [] });
+        dispatch({ type: 'matches', matches: [], unmatched: null });
       },
-      matched: (matches) => {
-        dispatch({ type: 'matches', matches });
+      matched: (matches, unmatched) => {
+        dispatch({ type: 'matches', matches, unmatched });
       },
     },
     clock,
@@ -488,7 +505,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const writeFailed = (): void => {
     writing.current = false;
-    dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+    dispatch({ type: 'failed', message: COULD_NOT_FINISH, cause: 'other' });
   };
 
   const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
@@ -519,7 +536,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     const { answers } = state;
     if (writing.current || !isComplete(answers, plans)) return;
     writing.current = true;
-    dispatch({ type: 'working' });
+    dispatch({ type: 'working', on: { kind: 'other' } });
     const space = builtSpace(answers, clock);
     if (space === null) writeFailed();
     else await finishWith(space, answers);

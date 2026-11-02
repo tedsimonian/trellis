@@ -1,11 +1,12 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 
-import type { Phase } from './use-onboarding';
+import type { PlacePhase } from './use-onboarding';
 
 export interface PlaceQuestionState {
-  readonly phase: Phase;
+  readonly phase: PlacePhase;
   readonly town: string;
   readonly matches: readonly GardenLocation[];
+  readonly unmatched: string | null;
 }
 
 export interface PlaceQuestionHandle {
@@ -15,4 +16,8 @@ export interface PlaceQuestionHandle {
   readonly setTown: (town: string) => void;
   readonly findTown: () => void;
   readonly takeMatch: (place: GardenLocation) => void;
+}
+
+export function placeKey(place: GardenLocation): string {
+  return `${place.label}-${String(place.latitude)}-${String(place.longitude)}`;
 }
