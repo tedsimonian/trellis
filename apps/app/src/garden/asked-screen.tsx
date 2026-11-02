@@ -2,9 +2,10 @@ import { tokens } from '@trellis/design-tokens';
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ChoiceButton } from '../ui/controls';
 import { Question } from './onboarding';
+import { PlusIcon } from '../ui/icons';
 import { PushedScreen } from '../ui/pushed-screen';
 
 export interface AskedChoice<Key extends string> {
@@ -37,6 +38,7 @@ export function AskedScreen<Key extends string>({
   reason,
   choices,
   promise,
+  add = null,
   onAnswer,
   onBack,
 }: {
@@ -47,10 +49,12 @@ export function AskedScreen<Key extends string>({
   readonly reason: string | null;
   readonly choices: readonly AskedChoice<Key>[];
   readonly promise: string;
+  readonly add?: { readonly label: string; readonly onPress: () => void } | null;
   readonly onAnswer: (key: Key) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   return (
     <PushedScreen backLabel={backLabel} listed onBack={onBack} title={title}>
       <View>
@@ -68,6 +72,14 @@ export function AskedScreen<Key extends string>({
               {...(choice.selected === undefined ? {} : { selected: choice.selected })}
             />
           ))}
+          {add === null ? null : (
+            <ChoiceButton
+              icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+              label={add.label}
+              leading
+              onPress={add.onPress}
+            />
+          )}
         </View>
         <Text style={styles.quiet}>{promise}</Text>
       </View>

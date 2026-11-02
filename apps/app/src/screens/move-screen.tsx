@@ -39,16 +39,19 @@ export function MoveSpaceScreen({
   title,
   state,
   onAnswer,
+  onAdd,
   onBack,
 }: {
   readonly title: string;
   readonly state: MoveSpaceScreenState;
   readonly onAnswer: (spaceId: string) => void;
+  readonly onAdd: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
     <AskedScreen
       backLabel={BACK_FROM_MOVE}
+      add={{ label: state.add, onPress: onAdd }}
       body={state.body}
       choices={state.choices.map((choice) => ({
         key: choice.spaceId,
@@ -59,7 +62,7 @@ export function MoveSpaceScreen({
       onBack={onBack}
       promise={state.promise}
       question={state.question}
-      reason={state.reason}
+      reason={null}
       title={title}
     />
   );
