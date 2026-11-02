@@ -189,6 +189,7 @@ export interface NarrowingProps {
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   readonly goal?: GoalChips;
   readonly growing?: React.ReactNode;
+  readonly here?: ReadonlyMap<string, string>;
   readonly room?: ReadonlyMap<string, string>;
   readonly noRoom?: boolean;
 }
@@ -227,6 +228,7 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           place={props.shortlist.place}
           onToggle={props.onToggle}
           picks={props.picks}
+          here={props.here}
           room={props.room}
           rows={shortlistRows(props.shortlist, props.picks)}
         />
@@ -384,6 +386,7 @@ interface PickListProps {
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly room?: ReadonlyMap<string, string> | undefined;
+  readonly here?: ReadonlyMap<string, string> | undefined;
   readonly place: GrowingPlace;
 }
 
@@ -492,12 +495,14 @@ function Pick({
   climate,
   at,
   room,
+  here,
   place,
 }: PickListProps & { readonly row: ShortlistRow }): React.JSX.Element {
   const problems = problemsOf(row.report, place);
   return (
     <CropRow
       chosen={picks.includes(row.crop.slug)}
+      here={here?.get(row.crop.slug) ?? null}
       look={cropLook(row.crop)}
       name={row.crop.common_name}
       onToggle={() => {

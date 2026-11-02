@@ -6,6 +6,7 @@ import {
   COULD_NOT_PLANT_THAT,
   COULD_NOT_PLANT_YOUR_GARDEN,
   PLANTING_IT,
+  PICK_A_PLANT,
   PLANTING_YOUR_GARDEN,
   PLANT_NONE_OF_THESE,
   PLANT_NOTHING_YET,
@@ -58,8 +59,12 @@ function plantableLabel(state: EndingState): string {
       ? START_GROWING
       : pickedAnd(state.picks, plantLabel(going));
   }
-  if (state.picks === 0) return state.kind === 'first-garden' ? START_GROWING : plantLabel(0);
-  return PLANT_NONE_OF_THESE;
+  return state.picks === 0 ? nothingPickedLabel(state.kind) : PLANT_NONE_OF_THESE;
+}
+
+function nothingPickedLabel(kind: EndingKind): string {
+  if (kind === 'first-garden') return START_GROWING;
+  return kind === 'a-plant-here' ? PICK_A_PLANT : plantLabel(0);
 }
 
 function hintFor(state: EndingState): string | null {

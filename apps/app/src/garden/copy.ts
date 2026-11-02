@@ -152,7 +152,22 @@ export function spaceMeta(exposure: string, sunHours: number | undefined): strin
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
-export const WHAT_IS_GROWING_HERE = 'What is growing here';
+export function alreadyHereLine(names: readonly string[]): string {
+  return `Already here: ${names.join(', ')}`;
+}
+
+export function inContainerCaption(containers: readonly string[]): string {
+  return `In ${containers.join(', ')}`;
+}
+
+function addedWhat(names: readonly string[]): string {
+  return names.length === 1 ? `${names[0] ?? ''} added` : `${String(names.length)} plants added`;
+}
+
+export function plantsAddedLine(names: readonly string[], containers: readonly string[]): string {
+  const [only] = containers;
+  return containers.length === 1 ? `${addedWhat(names)} to ${only ?? ''}` : addedWhat(names);
+}
 
 export const SEE_HOW_THIS_PLANT_IS_DOING = 'See how this plant is doing';
 
