@@ -1,6 +1,7 @@
 import { type CropRecord, type CropStage } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
+  type Container,
   type ForecastDay,
   type ForecastSpan,
   type HeldReason,
@@ -146,4 +147,16 @@ export function todaysForecast(context: GenerationContext): ForecastDay | undefi
 
 export function daysAhead(context: GenerationContext, date: string): number {
   return differenceInDays(passDay(context), parseIsoDate(date));
+}
+
+export function weatherRowKey(context: GenerationContext, date: string): string {
+  return `cell:${context.forecast.cell_key}:${date}`;
+}
+
+export function containerOf(context: GenerationContext, planting: Planting): Container | undefined {
+  return context.space.containers.find((row) => row.id === planting.container_id);
+}
+
+export function growsInAPlanter(context: GenerationContext, planting: Planting): boolean {
+  return containerOf(context, planting)?.kind === 'container';
 }

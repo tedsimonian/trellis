@@ -83,7 +83,8 @@ bought as plants. Not a navigation route, which is a screen the app opens.
 **Confidence** — How well sourced a crop's field is. Low confidence stops the
 task being generated at all, because silence is safer than invention. Watering
 is the exception: it falls back to the general vegetable band.
-`data/enums/confidence.yaml`, `packages/task-engine/src/generate.ts`
+`data/enums/confidence.yaml`, `packages/task-engine/src/generate.ts`,
+`packages/task-engine/src/rules/water.ts`
 
 **Urgency** — What it costs to miss a task, one to five. Three is the floor for
 the task the daily message names. Five is the only level allowed to interrupt.
