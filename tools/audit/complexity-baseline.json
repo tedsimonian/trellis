@@ -971,10 +971,6 @@
     "cyclomatic": 7,
     "cognitive": 5
   },
-  "packages/weather/src/source.ts::resolveForecast": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
   "tools/artefacts/src/command.ts::check": {
     "cyclomatic": 6,
     "cognitive": 4
