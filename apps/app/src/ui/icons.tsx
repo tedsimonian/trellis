@@ -5,8 +5,6 @@ const VIEW_BOX_UNITS = 24;
 
 const SUN_CENTRE = 12;
 
-const SUN_RADIUS = 4.6;
-
 const CLOCK_RADIUS = 8.6;
 
 // `react-native-svg` deprecates `x` and `y` on a shape in favour of a transform.
@@ -326,27 +324,6 @@ export function MoreIcon({ size, color }: IconProps): React.JSX.Element {
       {MORE_DOT_CENTRES.map((centre) => (
         <Circle cx={SUN_CENTRE} cy={centre} fill={color} key={centre} r={MORE_DOT_RADIUS} />
       ))}
-    </Svg>
-  );
-}
-
-export function SunIcon({ size, color }: IconProps): React.JSX.Element {
-  return (
-    <Svg height={size} viewBox={VIEW_BOX} width={size}>
-      <Circle
-        cx={SUN_CENTRE}
-        cy={SUN_CENTRE}
-        fill="none"
-        r={SUN_RADIUS}
-        stroke={color}
-        strokeWidth={tokens.icon.stroke}
-      />
-      <Path
-        d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8"
-        stroke={color}
-        strokeLinecap="round"
-        strokeWidth={tokens.icon.strokeHeavy}
-      />
     </Svg>
   );
 }

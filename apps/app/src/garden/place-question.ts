@@ -9,10 +9,9 @@ export interface PlaceQuestionState {
   readonly unmatched: string | null;
 }
 
-export interface PlaceQuestionHandle {
+export interface PlaceSearchHandle {
   readonly state: PlaceQuestionState;
   readonly useMyLocation: () => void;
-  readonly typeATown: () => void;
   readonly setTown: (town: string) => void;
   readonly findTown: () => void;
   readonly takeMatch: (place: GardenLocation) => void;

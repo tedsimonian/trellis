@@ -2,7 +2,7 @@ import { guardFrostDates } from '@trellis/climate/pure';
 import { useEffect, useReducer, useRef } from 'react';
 import type { MovedBeds } from '../store/season';
 
-import type { PlaceQuestionHandle } from '../garden/place-question';
+import type { PlaceSearchHandle } from '../garden/place-question';
 import { placeFinder } from '../garden/place-finder';
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from '../season/season-for';
@@ -12,12 +12,11 @@ import type { AccountCity } from './city';
 import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityStep } from './change-city';
 import { couldNotGetWeather } from './copy';
 
-export interface ChangeCityHandle extends PlaceQuestionHandle {
+export interface ChangeCityHandle extends PlaceSearchHandle {
   readonly step: ChangeCityStep;
   readonly found: AccountCity | null;
   readonly back: () => void;
   readonly keep: () => void;
-  readonly take: () => void;
   readonly moveBeds: () => void;
 }
 
@@ -69,9 +68,6 @@ export function useChangeCity(
     useMyLocation: () => {
       void finder.useMyLocation();
     },
-    typeATown: () => {
-      dispatch({ type: 'typeATown' });
-    },
     setTown: (town) => {
       dispatch({ type: 'setTown', town });
     },
@@ -92,10 +88,6 @@ export function useChangeCity(
     keep: () => {
       move.current = null;
       onLeave();
-    },
-    take: () => {
-      if (state.found === null) return;
-      dispatch({ type: 'askToMove' });
     },
     moveBeds: () => {
       const place = state.found;
