@@ -6,8 +6,8 @@ Names an exported symbol that nothing outside its own file mentions.
 
 `pnpm dead:check` reads every tracked `.ts` and `.tsx` file under `apps/*/src`,
 `packages/*/src` and `tools/*/src`, collects each `export` name, and looks for that word in any
-other tracked text file. It fails on a name found nowhere else. A barrel's re-export list and a
-README mention do not count as use.
+other tracked text file. It fails on a name found nowhere else. A barrel's re-export list, a
+README mention and an entry in the complexity baseline do not count as use.
 
 Fallow reads a module behind `export *` as published surface, so it never calls anything there
 dead. This check covers that gap.
