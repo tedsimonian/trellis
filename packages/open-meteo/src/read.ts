@@ -11,7 +11,7 @@ const RETRYABLE_STATUSES: readonly number[] = [500, 502, 504];
 
 type ReadAttempt =
   | { readonly read: true; readonly body: unknown }
-  | { readonly read: false; readonly blink: string };
+  | { readonly read: false; readonly failure: string };
 
 function backoffMs(attempt: number): number {
   return attempt < FIRST_BACKED_OFF_ATTEMPT ? 0 : RETRY_BACKOFF_MS * 2 ** (attempt - 1);
@@ -27,7 +27,7 @@ function reasonOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-function statusBlink(response: Response, url: URL): string {
+function statusFailure(response: Response, url: URL): string {
   if (RETRYABLE_STATUSES.includes(response.status)) {
     return `it returned ${String(response.status)}`;
   }
@@ -40,27 +40,27 @@ async function attemptRead(url: URL, timeoutMs: number): Promise<ReadAttempt> {
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   } catch (cause) {
-    return { read: false, blink: `it did not answer: ${reasonOf(cause)}` };
+    return { read: false, failure: `it did not answer: ${reasonOf(cause)}` };
   }
-  if (!response.ok) return { read: false, blink: statusBlink(response, url) };
+  if (!response.ok) return { read: false, failure: statusFailure(response, url) };
 
   try {
     return { read: true, body: await response.json() };
   } catch (cause) {
-    return { read: false, blink: `it sent nothing readable: ${reasonOf(cause)}` };
+    return { read: false, failure: `it sent nothing readable: ${reasonOf(cause)}` };
   }
 }
 
 export async function readOpenMeteo(url: URL, timeoutMs: number): Promise<unknown> {
-  let blink = '';
+  let failure = '';
   for (let attempt = 0; attempt < READ_ATTEMPTS; attempt += 1) {
     await pause(backoffMs(attempt));
     const outcome = await attemptRead(url, timeoutMs);
     if (outcome.read) return outcome.body;
-    blink = outcome.blink;
+    failure = outcome.failure;
   }
   throw new Error(
     `Open-Meteo did not answer for ${url.pathname} in ` +
-      `${String(READ_ATTEMPTS)} attempts: ${blink}`,
+      `${String(READ_ATTEMPTS)} attempts: ${failure}`,
   );
 }

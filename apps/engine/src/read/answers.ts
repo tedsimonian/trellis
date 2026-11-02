@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { containerRowSchema, plantingRowSchema } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
-const answerRowSchema = z.object({
+const phoneAnswerRowSchema = z.object({
   profile_id: z.uuid(),
   task_key: z.string().min(1),
   answer: z.enum(PHONE_ANSWER_KINDS),
@@ -23,7 +23,7 @@ const ANSWER_COLUMNS =
   'garden_space_id:card->>garden_space_id,planting_id:card->>planting_id,' +
   'template_id:card->>template_id,window_start:card->>window_start,window_end:card->>window_end';
 
-export type AnswerRow = z.infer<typeof answerRowSchema>;
+export type AnswerRow = z.infer<typeof phoneAnswerRowSchema>;
 
 export function ownersAnswers(
   rows: readonly AnswerRow[],
@@ -87,7 +87,7 @@ export async function readPhoneAnswers(
         .in('card->>garden_space_id', [...spaceIds])
         .in('profile_id', [...new Set(owners.values())])
         .gt('card->>window_end', from.toISOString()),
-    answerRowSchema,
+    phoneAnswerRowSchema,
   );
   return ownersAnswers(rows, owners);
 }

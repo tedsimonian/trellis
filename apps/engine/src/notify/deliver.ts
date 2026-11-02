@@ -10,7 +10,8 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-import { forgetDeadTokens, readPushTokens } from '../read/reach.js';
+import { readPushTokens } from '../read/recipients.js';
+import { forgetDeadTokens } from '../write/push-devices.js';
 import type { EngineClient } from '../supabase.js';
 import { localHourIn, zonedDayBounds } from '../timezone.js';
 import type { Notification } from './message.js';

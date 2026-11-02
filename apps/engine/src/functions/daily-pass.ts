@@ -3,6 +3,7 @@ import { createPushSender } from '../notify/push.js';
 
 import { readClock } from '../clock.js';
 import { inngest } from '../inngest.js';
+import { HOURLY_IN_UTC } from '../schedules.js';
 import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
 import { runExpirySweep } from '../pipeline/expiry-sweep.js';
 import { runSpacePass } from '../pipeline/pass.js';
@@ -101,9 +102,8 @@ function passSummary(spaceId: string, result: SpacePass | null) {
 
 export const dailyPass = inngest.createFunction(
   { id: 'daily-pass', name: 'Daily pass, per timezone bucket' },
-  { cron: 'TZ=UTC 0 * * * *' },
+  { cron: HOURLY_IN_UTC },
   async ({ step }) => {
-    // Inngest replays the handler per step, so a clock read outside a step would move each time.
     const at = await readClock(step);
     const client = createEngineClient();
 

@@ -16,7 +16,7 @@ import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
 import { readPhoneAnswers } from '../read/answers.js';
 import { candidateKey, readDecidedCandidates, type DecidedCandidate } from '../read/candidates.js';
-import { readNotificationAnswers } from '../read/reach.js';
+import { readNotificationAnswers } from '../read/recipients.js';
 import { WHOLE_RECORD, type CropFault } from '../read/space.js';
 import type { EngineClient } from '../supabase.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
