@@ -531,8 +531,8 @@ function TasksTab(): React.JSX.Element {
 }
 
 interface GardenStackParamList extends Record<string, object | undefined> {
-  Garden: undefined;
-  Space: { spaceId: string };
+  Garden: { plantingId?: string | undefined } | undefined;
+  Space: { spaceId: string; plantingId?: string | undefined };
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string; containerId?: string };
@@ -560,20 +560,28 @@ interface GardenStackParamList extends Record<string, object | undefined> {
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
 
-function backToSpace(
+function spaceIsOpen(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
   spaceId: string,
-  held: boolean,
-): void {
-  const open = navigation
+): boolean {
+  return navigation
     .getState()
     .routes.some(
       (route) =>
         route.name === 'Space' &&
         (route.params as { spaceId?: string } | undefined)?.spaceId === spaceId,
     );
-  if (held && open) navigation.popTo('Space', { spaceId });
-  else navigation.popTo('Garden');
+}
+
+function backToSpace(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  spaceId: string,
+  held: boolean,
+  plantingId?: string,
+): void {
+  const shown = { plantingId };
+  if (held && spaceIsOpen(navigation, spaceId)) navigation.popTo('Space', { spaceId, ...shown });
+  else navigation.popTo('Garden', shown);
 }
 
 function SpaceRoute({
@@ -593,6 +601,7 @@ function SpaceRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={back}
       openSpaceId={spaceId}
+      showPlantingId={route.params.plantingId ?? null}
       units={units.preferences}
     />
   );
@@ -649,6 +658,7 @@ function gardenWaysOut(
 
 function GardenScreenRoute({
   navigation,
+  route,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
   const resume = useGardenResume(navigation);
@@ -657,6 +667,7 @@ function GardenScreenRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={null}
       openSpaceId={null}
+      showPlantingId={route.params?.plantingId ?? null}
       units={units.preferences}
     />
   );
@@ -992,10 +1003,10 @@ function AddPlantingRoute({
       climate={season.climate}
       container={container}
       groups={plantGroups(space, season.crops, season.climate, today)}
-      onLeave={back}
-      onOpenPlant={(plantingId) => {
-        navigation.navigate('Plant', { spaceId: route.params.spaceId, plantingId });
+      onFinished={(plantingId) => {
+        backToSpace(navigation, spaceId, true, plantingId);
       }}
+      onLeave={back}
       roomLeft={caps.plantings.left}
       soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
       space={space}

@@ -13,6 +13,7 @@ import { ChoiceButton } from '../ui/controls';
 import { QuestionHeading } from '../garden/onboarding';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
+  ADD_A_PLANT,
   DISCARD_PICKS,
   DISCARD_YOUR_PICKS,
   KEEP_PICKING,
@@ -20,11 +21,10 @@ import {
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
 import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/onboarding-copy';
-import { namesOf } from '../garden/add-planting';
+import { cropsHereBy, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
-import { growingHere } from '../garden/growing-here';
 import type { PlantGroup } from '../garden/group';
-import { PlantsList } from '../garden/plants-list';
+import { AlreadyHere } from '../garden/already-here';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
@@ -47,7 +47,7 @@ export interface AddPlantingScreenProps {
   readonly groups: readonly PlantGroup[];
   readonly soilTemperatureC: number | null;
   readonly onLeave: () => void;
-  readonly onOpenPlant: (plantingId: string) => void;
+  readonly onFinished: (plantingId: string) => void;
 }
 
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
@@ -59,7 +59,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     units: props.units,
     roomLeft: props.roomLeft,
     soilTemperatureC: props.soilTemperatureC,
-    onFinished: props.onLeave,
+    onFinished: props.onFinished,
   });
   const back = flow.backFromRoute ?? flow.where?.back ?? null;
   const { picks, plantsOpen, openPlants } = flow;
@@ -80,7 +80,8 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
       foot={footOf(flow)}
       listed
       onBack={onBack}
-      title={props.space.name}
+      subtitle={props.space.name}
+      title={ADD_A_PLANT}
     >
       <Body flow={flow} props={props} />
     </PushedScreen>
@@ -165,8 +166,7 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
       flow.openPlants(true);
     },
     onGrow: flow.grow,
-    growing: (
-      <PlantsList onOpenPlant={props.onOpenPlant} plants={growingHere(props.space, props.groups)} />
-    ),
+    growing: <AlreadyHere groups={props.groups} space={props.space} />,
+    here: cropsHereBy(props.space),
   };
 }
