@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { loadClimateCells } from '@trellis/climate';
 import { offerFor, startingRoutesFor } from '@trellis/task-engine';
 
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { routesAfterPicks, startPlanFor, type RouteJudgement } from './starting-route';
 
 const SEOUL = '37.57,126.98';

@@ -1,7 +1,7 @@
 import type { Location as GardenLocation } from '@trellis/domain';
 
-import type { PlaceFailureCause, WorkingOn } from '../garden/place-phase';
-import type { PlacePhase } from '../garden/place-phase';
+import type { PlaceFailureCause, WorkingOn } from '../garden/setup/place-phase';
+import type { PlacePhase } from '../garden/setup/place-phase';
 
 import type { AccountCity } from './city';
 

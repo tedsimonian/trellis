@@ -39,8 +39,8 @@ import {
   WHAT_IS_IT,
   WHAT_IS_IT_MOST_LIKE,
   WHAT_WILL_THEY_GROW_IN,
-} from '../../garden/onboarding-copy';
-import { Card, Note, QuestionHeading } from '../../garden/onboarding';
+} from '../../garden/setup/onboarding-copy';
+import { Card, Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { depthOfferFor } from '../../garden/offered-depth';
 import { ContainerRoom } from '../../garden/container-room';
 import {
@@ -58,7 +58,7 @@ import {
   type ChoiceOption,
 } from '../../garden/questions';
 import { containerStruggleFrom } from '../../garden/facts';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import {
   ALREADY_FILLED_ANSWERS,
   type AlreadyFilledAnswer,

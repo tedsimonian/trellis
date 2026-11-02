@@ -1,8 +1,8 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { DONE, NEXT, pickedAnd } from '../../garden/onboarding-copy';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+import { DONE, NEXT, pickedAnd } from '../../garden/setup/onboarding-copy';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { PrimaryButton } from '../../ui/controls';
 
 const styles = StyleSheet.create({

@@ -2,7 +2,7 @@ import { containersNamed, type ContainerKind, type Exposure } from '@trellis/dom
 
 import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
 import { plantCountLabel } from './copy';
-import { EXPOSURE_LABEL, gardenSoFar } from './onboarding-copy';
+import { EXPOSURE_LABEL, gardenSoFar } from './setup/onboarding-copy';
 
 export const MOST_TILES = 4;
 

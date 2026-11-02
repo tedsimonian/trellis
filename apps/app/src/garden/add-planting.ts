@@ -34,7 +34,7 @@ import {
   type SpaceFacts,
   type Struggle,
 } from './shortlist';
-import { alongFor, routeFor } from './starting-route';
+import { alongFor, routeFor } from './setup/starting-route';
 import { plantsInsteadIn } from './conditions';
 import { beginningOf } from './space';
 import { inContainerCaption } from './copy';

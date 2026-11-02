@@ -1,6 +1,6 @@
-import { SETUP_DRAFT_KEY } from '../device/device-keys';
-import { readStoredJson, removeStored, writeStoredJson } from '../device/stored-json';
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { SETUP_DRAFT_KEY } from '../../device/device-keys';
+import { readStoredJson, removeStored, writeStoredJson } from '../../device/stored-json';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { draftFrom, type SetupDraft } from './setup-draft';
 
 function onlyKnownCrops(draft: SetupDraft | null): SetupDraft | null {

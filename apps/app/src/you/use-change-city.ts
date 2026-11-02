@@ -2,8 +2,8 @@ import { guardFrostDates } from '@trellis/climate/pure';
 import { useEffect, useReducer, useRef } from 'react';
 import type { MovedBeds } from '../store/season-folds';
 
-import type { PlaceSearchHandle } from '../garden/place-question';
-import { placeFinder } from '../garden/place-finder';
+import type { PlaceSearchHandle } from '../garden/setup/place-question';
+import { placeFinder } from '../garden/setup/place-finder';
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';

@@ -521,7 +521,7 @@ export default tseslint.config(
       'apps/app/src/diary/copy.ts',
       'apps/app/src/entitlement/copy.ts',
       'apps/app/src/garden/copy.ts',
-      'apps/app/src/garden/onboarding-copy.ts',
+      'apps/app/src/garden/setup/onboarding-copy.ts',
       'apps/app/src/garden/screen.ts',
       'apps/app/src/held/spoken.ts',
       'apps/app/src/model/drawn.ts',

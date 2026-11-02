@@ -12,7 +12,7 @@ import {
 } from '../model/answers';
 import { bandById, depthBands, figureOf, lengthIn } from './bands';
 import { indoorLightAnswered } from './light';
-import { EITHER_KIND } from './onboarding-copy';
+import { EITHER_KIND } from './setup/onboarding-copy';
 import {
   containerStruggleFor,
   shortlistFor,

@@ -9,19 +9,19 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import type { StepProgress } from './flow';
-import { GlyphControl } from '../ui/app-bar';
-import { BackIcon } from '../ui/icons';
-import { BACK } from '../ui/copy';
-import { textStyle, useThemed } from '../ui/theme';
-import { cardSurface } from '../ui/card-surface';
-import { elevation } from '../ui/elevation';
-import { useFootPadding } from '../ui/screen-edges';
-import { ContentBlock } from '../ui/block';
-import { ChoiceButton } from '../ui/controls';
-import { KeyboardClear } from '../ui/keyboard-clear';
-import { StandingFailure } from '../message/statements';
-import { PROSE_MEASURE } from '../ui/prose';
+import type { StepProgress } from './onboarding-flow';
+import { GlyphControl } from '../../ui/app-bar';
+import { BackIcon } from '../../ui/icons';
+import { BACK } from '../../ui/copy';
+import { textStyle, useThemed } from '../../ui/theme';
+import { cardSurface } from '../../ui/card-surface';
+import { elevation } from '../../ui/elevation';
+import { useFootPadding } from '../../ui/screen-edges';
+import { ContentBlock } from '../../ui/block';
+import { ChoiceButton } from '../../ui/controls';
+import { KeyboardClear } from '../../ui/keyboard-clear';
+import { StandingFailure } from '../../message/statements';
+import { PROSE_MEASURE } from '../../ui/prose';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 

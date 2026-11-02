@@ -17,7 +17,7 @@ import {
 } from '../day/copy';
 import { FailureCard } from '../message/statements';
 import type { Notice } from '../model/notice';
-import { planMovedLine } from './onboarding-copy';
+import { planMovedLine } from './setup/onboarding-copy';
 import { Band } from '../ui/band';
 import { ChoiceButton } from '../ui/controls';
 

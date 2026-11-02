@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { GardenSpace } from '@trellis/domain';
 
 import { goalScreen } from './goal';
-import { PURPOSE_LABEL, WHAT_TO_GROW } from './onboarding-copy';
+import { PURPOSE_LABEL, WHAT_TO_GROW } from './setup/onboarding-copy';
 import { spaceSettings } from './space-settings';
 
 function space(fields: Partial<GardenSpace>): GardenSpace {

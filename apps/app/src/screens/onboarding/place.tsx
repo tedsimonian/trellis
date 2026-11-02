@@ -19,17 +19,17 @@ import {
   WHY_PLACE,
   WRONG_PLACE,
   noTownCalled,
-} from '../../garden/onboarding-copy';
+} from '../../garden/setup/onboarding-copy';
 import { recordLines } from '../../garden/give-back';
-import type { WorkingOn } from '../../garden/place-phase';
-import { placeKey, type PlaceSearchHandle } from '../../garden/place-question';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+import type { WorkingOn } from '../../garden/setup/place-phase';
+import { placeKey, type PlaceSearchHandle } from '../../garden/setup/place-question';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton, WorkingMark } from '../../ui/controls';
 import { PinIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
-import { Card, QuestionHeading } from '../../garden/onboarding';
+import { Card, QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { TextField } from '../../ui/text-field';
 import { FailureCard, type FailureHue } from '../../message/statements';
 

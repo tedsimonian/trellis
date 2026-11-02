@@ -11,8 +11,8 @@ import {
   type SketchTile,
 } from '../../garden/garden-sketch';
 import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/pot';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
-import { WIZARD_GUTTER } from '../../garden/onboarding';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
+import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
 import { textStyle, useThemed } from '../../ui/theme';
 
 const SCENE_HEIGHT = 58;

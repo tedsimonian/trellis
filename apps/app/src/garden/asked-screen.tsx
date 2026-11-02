@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ChoiceButton } from '../ui/controls';
-import { QuestionHeading } from './onboarding';
+import { QuestionHeading } from './setup/onboarding-frame';
 import { PlusIcon } from '../ui/icons';
 import { PushedScreen } from '../ui/pushed-screen';
 

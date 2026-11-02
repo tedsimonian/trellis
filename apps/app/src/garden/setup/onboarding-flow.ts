@@ -1,6 +1,6 @@
-import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
+import type { ContainerPlan, OnboardingAnswers } from '../../model/answers';
 import { stepCount } from './onboarding-copy';
-import { lineOf, type FlowKind, type OnboardingRoute } from '../model/steps';
+import { lineOf, type FlowKind, type OnboardingRoute } from '../../model/steps';
 
 export interface Cursor {
   readonly route: OnboardingRoute;

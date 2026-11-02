@@ -13,21 +13,21 @@ import {
   howWillYouStart,
   NO_RECORD_FOR_THAT_CROP_HEADING,
   NO_RECORD_FOR_THAT_CROP_SENTENCE,
-} from '../../garden/onboarding-copy';
+} from '../../garden/setup/onboarding-copy';
 import {
   ALREADY_GROWING,
   type AlongChoice,
   type RouteAsk,
   type StartingChoice,
-} from '../../garden/starting-route';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+} from '../../garden/setup/starting-route';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { CLOSE } from '../../ui/copy';
 import { cardSurface } from '../../ui/card-surface';
 import { PickRow } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton } from '../../ui/controls';
-import { Card, MissingAnswer, QuestionHeading } from '../../garden/onboarding';
+import { Card, MissingAnswer, QuestionHeading } from '../../garden/setup/onboarding-frame';
 
 const styles = StyleSheet.create({
   answers: {

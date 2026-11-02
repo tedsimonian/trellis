@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { calendarDay, type ClimateCell } from '@trellis/domain';
 
-import { gardenSoFar, verdictLine } from './onboarding-copy';
+import { gardenSoFar, verdictLine } from './setup/onboarding-copy';
 import { recordLines } from './give-back';
 import { monthMarks } from './span';
 

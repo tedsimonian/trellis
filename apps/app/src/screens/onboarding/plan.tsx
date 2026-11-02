@@ -3,12 +3,12 @@ import { TIME_INVESTMENT_UNTIL_ASKED, sameInvestment, type UnitPreferences } fro
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { TIME_NOTE, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/onboarding-copy';
+import { TIME_NOTE, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/setup/onboarding-copy';
 import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { BandAnswers } from '../../garden/band-answers';
-import { Note, QuestionHeading } from '../../garden/onboarding';
+import { Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { DAY_OR_WEEK, ExactAmount } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({

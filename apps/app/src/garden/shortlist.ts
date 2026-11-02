@@ -37,7 +37,7 @@ import {
   plantListReason,
   shortlistFullLine,
   shortlistReason,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import { sowingWindowLine } from '../held/spoken';
 
 const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {

@@ -6,9 +6,9 @@ import { BackHandler } from 'react-native';
 import type { FlowRoom } from '../entitlement/caps';
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
-import type { CarriedAnswers } from '../garden/carry-over';
+import type { CarriedAnswers } from '../garden/setup/carry-over';
 import type { EndingState } from '../garden/ending';
-import { stepProgress } from '../garden/flow';
+import { stepProgress } from '../garden/setup/onboarding-flow';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
 import { ALREADY_HAVE_AN_ACCOUNT } from '../sign-in/copy';
@@ -20,15 +20,15 @@ import {
   startSavingSetup,
   useSetupHandoff,
   type Handoff,
-} from '../garden/setup-handoff';
+} from '../garden/setup/setup-handoff';
 import type { OnboardingRoute } from '../model/steps';
 import { Band } from '../ui/band';
 import { QuietButton } from '../ui/controls';
-import { DONE } from '../garden/onboarding-copy';
-import type { SetupDraft } from '../garden/setup-draft';
-import { readSetupDraft } from '../garden/setup-draft-store';
-import { useOnboarding, type OnboardingHandle } from '../garden/use-onboarding';
-import { OnboardingFrame } from '../garden/onboarding';
+import { DONE } from '../garden/setup/onboarding-copy';
+import type { SetupDraft } from '../garden/setup/setup-draft';
+import { readSetupDraft } from '../garden/setup/setup-draft-store';
+import { useOnboarding, type OnboardingHandle } from '../garden/setup/use-onboarding';
+import { OnboardingFrame } from '../garden/setup/onboarding-frame';
 import { StandingScreen } from './way-out';
 import { PlaceScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';

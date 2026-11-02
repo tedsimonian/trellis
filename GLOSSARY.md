@@ -12,7 +12,7 @@ several objects, so six pots is one container with a quantity of six. Also one
 of the two container kinds: anything a plant sits in, as against a plot. On
 screen a gardener never reads this kind called a container: it is a **planter**.
 The row keeps the word, and so does anything that means either kind.
-`packages/domain/src/garden.ts`, `apps/app/src/garden/onboarding-copy.ts`
+`packages/domain/src/garden.ts`, `apps/app/src/garden/setup/onboarding-copy.ts`
 
 **Plot** — The other container kind: ground a plant goes into, whether open soil
 or a raised bed. Measured by growing area rather than counted, and the only kind
@@ -26,7 +26,7 @@ everything. Not a TypeScript type. `packages/domain/src/garden.ts`,
 `apps/app/src/garden/space.ts`
 
 **Bed** — On screen, only the kind a plot is shown as. A whole garden area is a
-**space**, never a bed. `apps/app/src/garden/onboarding-copy.ts`,
+**space**, never a bed. `apps/app/src/garden/setup/onboarding-copy.ts`,
 `apps/app/src/garden/copy.ts`
 
 **Final position** — Where a plant finishes its life. Both kinds are one, so
@@ -78,7 +78,7 @@ A crop can have more than one. Not a task window, which is one card's deadline.
 
 **Starting route** — How a planting begins: under cover, where it grows, or
 bought as plants. Not a navigation route, which is a screen the app opens.
-`packages/task-engine/src/starting.ts`, `apps/app/src/garden/starting-route.ts`
+`packages/task-engine/src/starting.ts`, `apps/app/src/garden/setup/starting-route.ts`
 
 **Confidence** — How well sourced a crop's field is. Low confidence stops the
 task being generated at all, because silence is safer than invention. Watering

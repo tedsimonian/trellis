@@ -14,7 +14,7 @@ import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
-import { COULD_NOT_FINISH } from './onboarding-copy';
+import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {
   nowhereToPutAnyLine,
   plantsAddedLine,
@@ -30,11 +30,11 @@ import {
   type RouteJudgement,
   type RouteAsk,
   type StartingChoice,
-} from './starting-route';
+} from './setup/starting-route';
 import { whereChoicesFor, type WhereChoice } from './where';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist';
-import type { Phase } from './use-onboarding';
+import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {

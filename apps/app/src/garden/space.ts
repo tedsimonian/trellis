@@ -50,11 +50,11 @@ import {
   deepLine,
   UNDER,
   EITHER_KIND,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import { sentenceCase } from '../model/words';
 import { struggleFrom } from './facts';
 import { indoorLightAnswered } from './light';
-import { alongFor, routeFor } from './starting-route';
+import { alongFor, routeFor } from './setup/starting-route';
 import { alreadyGrowingFields } from './already-growing';
 import type { Struggle, StruggleKind } from './shortlist';
 

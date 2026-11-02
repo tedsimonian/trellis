@@ -33,7 +33,7 @@ import {
   WHAT_IS_IT_MOST_LIKE,
   WHAT_IT_GROWS_IN,
   WHAT_IT_SITS_IN,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import {
   ALREADY_FILLED_ANSWERS,
   ALREADY_GROWING_ANSWERS,

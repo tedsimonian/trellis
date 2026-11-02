@@ -13,19 +13,19 @@ import {
   THERMOMETER_LABEL,
   THERMOMETER_QUESTION,
   WHERE_IT_GROWS,
-} from '../../garden/onboarding-copy';
+} from '../../garden/setup/onboarding-copy';
 import {
   GREENHOUSE_HEATED_ANSWERS,
   THERMOMETER_ANSWERS,
   type GreenhouseHeatedAnswer,
   type ThermometerAnswer,
 } from '../../model/answers';
-import type { OnboardingHandle } from '../../garden/use-onboarding';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
 import { AnswerStack, ChoiceList } from '../../ui/answers';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { QuestionHeading } from '../../garden/onboarding';
+import { QuestionHeading } from '../../garden/setup/onboarding-frame';
 
 const GROW_CHOICES = [
   { value: 'indoor', label: INDOORS, glyph: PotIcon },

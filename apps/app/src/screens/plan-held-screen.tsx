@@ -2,7 +2,7 @@ import type { GardenCap } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
 import { capHeading } from '../entitlement/copy';
-import { Card } from '../garden/onboarding';
+import { Card } from '../garden/setup/onboarding-frame';
 import { PushedScreen } from '../ui/pushed-screen';
 
 export function PlanHeldScreen({

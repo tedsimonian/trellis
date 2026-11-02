@@ -13,10 +13,10 @@ import {
   START_GROWING,
   pickedAnd,
   plantLabel,
-} from './onboarding-copy';
+} from './setup/onboarding-copy';
 import type { FailureHue } from '../message/statements';
 import type { FlowKind } from '../model/steps';
-import type { Phase } from './use-onboarding';
+import type { Phase } from './setup/use-onboarding';
 
 export type EndingKind = FlowKind | 'a-plant-here';
 
