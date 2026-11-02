@@ -148,6 +148,14 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: SHEET_ROW_GAP,
     },
+    pair: {
+      alignItems: 'baseline',
+      columnGap: SHEET_ROW_GAP,
+      flexDirection: 'row',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexWrap: 'wrap',
+    },
     place: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -217,12 +225,14 @@ function RowLine({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
   return (
     <View style={styles.rowLine}>
       <View style={mark} />
-      <Text
-        style={[styles.sentence, row.today && styles.sentenceToday, row.dim && styles.sentenceDim]}
-      >
-        {row.sentence}
-      </Text>
-      <Text style={styles.when}>{row.when}</Text>
+      <View style={styles.pair}>
+        <Text
+          style={[styles.sentence, row.today && styles.sentenceToday, row.dim && styles.sentenceDim]}
+        >
+          {row.sentence}
+        </Text>
+        <Text style={styles.when}>{row.when}</Text>
+      </View>
       <ChevronIcon color={color('text.muted', scheme)} size={ROW_CHEVRON_SIZE} />
     </View>
   );
@@ -296,8 +306,10 @@ function FoodGroup({
       {food.map((item) => (
         <View key={item.id} style={styles.row}>
           <View style={styles.rowLine}>
-            <Text style={[styles.sentence, styles.sentenceToday]}>{item.crop}</Text>
-            <Text style={styles.when}>{item.when}</Text>
+            <View style={styles.pair}>
+              <Text style={[styles.sentence, styles.sentenceToday]}>{item.crop}</Text>
+              <Text style={styles.when}>{item.when}</Text>
+            </View>
           </View>
         </View>
       ))}

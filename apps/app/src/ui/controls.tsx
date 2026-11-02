@@ -446,7 +446,7 @@ export function ChoiceRow({
         const next = event.nativeEvent.layout.width;
         if (next === width) return;
         setWidth(next);
-        setStacked(false);
+        if (width !== 0) setStacked(false);
       }}
       style={[styles.choiceRow, stacked && styles.choiceRowStacked]}
     >

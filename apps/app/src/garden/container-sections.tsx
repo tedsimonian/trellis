@@ -34,6 +34,14 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
     },
+    pair: {
+      alignItems: 'baseline',
+      columnGap: tokens.space.sm,
+      flexDirection: 'row',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexWrap: 'wrap',
+    },
     section: {
       gap: tokens.space.xs,
     },
@@ -56,8 +64,10 @@ function SectionHead({
   const scheme = useScheme();
   const body = (
     <>
-      <Text style={styles.label}>{section.label}</Text>
-      <Text style={styles.caption}>{section.caption}</Text>
+      <View style={styles.pair}>
+        <Text style={styles.label}>{section.label}</Text>
+        <Text style={styles.caption}>{section.caption}</Text>
+      </View>
       {onOpen === null ? null : (
         <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
       )}

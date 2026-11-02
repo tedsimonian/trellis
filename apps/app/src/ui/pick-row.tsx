@@ -67,6 +67,14 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: PICK_ROW_INSET,
       paddingVertical: tokens.space.xs,
     },
+    pair: {
+      alignItems: 'baseline',
+      columnGap: tokens.space.sm,
+      flexDirection: 'row',
+      flexGrow: 1,
+      flexShrink: 1,
+      flexWrap: 'wrap',
+    },
     rowDivided: {
       borderRadius: SQUARED_CORNER,
       borderTopColor: color('border.hairline', scheme),
@@ -149,11 +157,13 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
 
   const content = (
     <>
-      <View style={styles.body}>
-        <Text style={styles.label}>{label}</Text>
-        {caption === undefined ? null : <Text style={styles.caption}>{caption}</Text>}
+      <View style={styles.pair}>
+        <View style={styles.body}>
+          <Text style={styles.label}>{label}</Text>
+          {caption === undefined ? null : <Text style={styles.caption}>{caption}</Text>}
+        </View>
+        {value === undefined ? null : <Text style={styles.value}>{value}</Text>}
       </View>
-      {value === undefined ? null : <Text style={styles.value}>{value}</Text>}
       <RowMark leads={onOpen !== undefined} selected={selected} />
     </>
   );
