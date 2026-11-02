@@ -608,7 +608,11 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
   const day = passDay(context);
   const start = day.getTime() > window.opens.getTime() ? day : window.opens;
   const requestedDays = Math.max(1, differenceInDays(start, window.closes));
-  const bounds = windowWithinBand('sow.direct', start, requestedDays, window.closes);
+  const bounds = endingWithItsSupply(
+    context,
+    planting.id,
+    windowWithinBand('sow.direct', start, requestedDays, window.closes),
+  );
   const copy = sowDirectCopy(context, crop, planting);
 
   push(builder, {
@@ -986,11 +990,10 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
   const { opens, closes } = window;
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
-  const bounds = windowWithinBand(
-    'sow.indoor',
-    start,
-    Math.max(1, differenceInDays(start, closes)),
-    closes,
+  const bounds = endingWithItsSupply(
+    context,
+    planting.id,
+    windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
   );
   const copy = sowIndoorCopy(context, window, start);
 
@@ -3299,9 +3302,56 @@ function acquireTemplateFor(templateId: string, bounds: BandedWindow, inHandBy: 
   return bounds.end.getTime() < endOfLastDay(inHandBy).getTime() ? templateId : lastDay;
 }
 
+function openUnanswered(context: GenerationContext, plantingId: string): readonly Task[] {
+  return context.openTasks.filter(
+    (task) =>
+      task.planting_id === plantingId &&
+      !context.answered.has(task.id) &&
+      lastUsableDate(task) >= context.today,
+  );
+}
+
+function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date | null {
+  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return null;
+  const sowing = openUnanswered(context, need.item.planting.id).find(
+    (task) => familyOf(task.template_id) === need.sowing,
+  );
+  return sowing === undefined ? null : parseIsoDate(lastUsableDate(sowing));
+}
+
+function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): AcquisitionDates {
+  const dates = acquisitionDates(need, passDay(context));
+  if (!dates.whileTheJobStands) return dates;
+  const lastDay = openSowingLastDay(context, need);
+  return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
+}
+
+const DATED_BY_THE_SOWING = new Set(
+  Object.values(SOWING_OPEN_TEMPLATES).flatMap(({ dated }) => [
+    dated,
+    lastDayTemplateOf(dated) ?? dated,
+  ]),
+);
+
+function endingWithItsSupply(
+  context: GenerationContext,
+  plantingId: string,
+  bounds: BandedWindow,
+): BandedWindow {
+  const supplyCard = openUnanswered(context, plantingId).find((task) =>
+    DATED_BY_THE_SOWING.has(task.template_id),
+  );
+  if (supplyCard === undefined) return bounds;
+  const end = endOfLastDay(parseIsoDate(lastUsableDate(supplyCard)));
+  if (end.getTime() >= bounds.end.getTime() || end.getTime() <= bounds.start.getTime()) {
+    return bounds;
+  }
+  return { start: bounds.start, end, clamped: true };
+}
+
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
-  const dates = acquisitionDates(need, passDay(context));
+  const dates = datedBySowingOnTheList(context, need);
   const { opens, inHandBy } = dates;
   const label = supplyLabel(need);
 
