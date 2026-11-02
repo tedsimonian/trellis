@@ -18,8 +18,7 @@ workspace README before the workspace.
 
 `data/` holds the inputs, and is hand-written unless a command writes it.
 `generate:check` catches a hand edit under `data/climate`, `data/enums` and
-`data/crops`, but nothing checks `data/models`, which `models:pull` and the
-probe subcommand write, or `data/fixtures/weather`, which `weather:record`
+`data/crops`, but nothing checks `data/fixtures/weather`, which `weather:record`
 writes.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it

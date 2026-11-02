@@ -215,8 +215,7 @@ const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/ap
 // A pattern and not a name list: decisions/0070.
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
-  message:
-    'A model SDK may only be imported inside packages/agent/src/adapters. Everything above that boundary names a purpose and never a model or a transport: see packages/agent/README.md.',
+  message: 'No model SDK is imported anywhere: decisions/0075.',
 };
 
 const NO_HARDCODED_UNITS = [
@@ -503,13 +502,6 @@ export default tseslint.config(
         'error',
         { paths: [NO_UNRINGED_PRESSABLE], patterns: [NO_PROVIDER_SDK] },
       ],
-    },
-  },
-  {
-    // The one directory that may hold a model transport.
-    files: ['packages/agent/src/adapters/**/*.ts'],
-    rules: {
-      'no-restricted-imports': 'off',
     },
   },
   {

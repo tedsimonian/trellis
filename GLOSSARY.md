@@ -100,10 +100,6 @@ a held write is an answer or removal not yet sent, waiting out its Undo.
 limit, and a subscription limit. `packages/domain/src/time-investment.ts`,
 `packages/domain/src/constants.ts`, `packages/domain/src/entitlements.ts`
 
-**Degraded** — The model layer ran with no model reachable. The engine no longer
-calls a model (`decisions/0052`), so every task passes on the validator alone. Not
-the phone failing to reach the engine. `packages/agent/src/review.ts`
-
 **Pass** — One run of the engine over one space. A model step inside it was
 also called a pass, and so is a body of future work in the crop data.
 `apps/engine/src/pipeline/pass.ts`
@@ -116,9 +112,7 @@ seeds. `tools/season-seed`
 
 ## The gardener
 
-**Gardener** — Who the copy is written for. In engine code, gardener text means
-text they typed, which is fenced against prompt injection.
-`packages/agent/src/gardener-text.ts`
+**Gardener** — Who the copy is written for.
 
 **Identity** — Four things: the account someone signs in with, the map from
 device ids to server ids, what makes two cards one job, and which build is

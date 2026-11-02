@@ -22,7 +22,6 @@ A new machine needs these before anything here runs:
 - Android platform-tools, for `adb`, and an Android phone to install the build on.
 - A Supabase project and the [Supabase CLI](https://supabase.com/docs/guides/cli), for the database and sign-in.
 - `fallow`, the audit tool the gate's first step runs. CI pins version 3.10.0 in `.github/workflows/ci.yml`, so a local install should be that version too.
-- A Vercel AI Gateway key, for the model layer and its probes. The daily pass does not call a model (`decisions/0052`).
 - An Inngest account, for the daily pass over each garden.
 - A Google Cloud project with a web sign-in client, and later an Android one keyed to the app's signing fingerprint.
 
