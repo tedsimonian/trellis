@@ -30,7 +30,7 @@ await test('no outdoor sowing is planned after the first frost, only next spring
   for (const crop of crops) {
     const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
     if (weeks === undefined) continue;
-    const window = nextSowWindow(crop, climate, AFTER_THE_FROST, weeks, OUTDOOR);
+    const window = nextSowWindow({ crop, climate, place: OUTDOOR, weeks }, AFTER_THE_FROST);
     assert.ok(window === null || window.opens.getTime() >= NEW_YEAR.getTime(), crop.slug);
     const outlook = sowingOutlookFor(crop, climate, AFTER_THE_FROST, OUTDOOR);
     assert.notEqual(outlook.kind, 'shut', crop.slug);
@@ -38,8 +38,9 @@ await test('no outdoor sowing is planned after the first frost, only next spring
 });
 
 function stillMaturesIn2027(crop: CropRecord, climate: ClimateCell, at: Date): boolean {
-  if (seasonYearFor(crop, climate, at, OUTDOOR) !== 2027) return true;
-  const last = lastSowingThatMatures(crop, climate, 2027, OUTDOOR);
+  const query = { crop, climate, place: OUTDOOR };
+  if (seasonYearFor(query, at) !== 2027) return true;
+  const last = lastSowingThatMatures(query, 2027);
   return last === null || !lastDayHasPassed(last, at);
 }
 
@@ -67,8 +68,9 @@ await test('a late-summer sign-up before the first frost always has a crop it ca
   for (let day = 182; day <= frost; day += 1) {
     const at = fromDayOfYear(2027, day);
     const growable = crops.some((crop) => {
-      const year = seasonYearFor(crop, climate, at, OUTDOOR);
-      const last = lastSowingThatMatures(crop, climate, year, OUTDOOR);
+      const query = { crop, climate, place: OUTDOOR };
+      const year = seasonYearFor(query, at);
+      const last = lastSowingThatMatures(query, year);
       const outlook = sowingOutlookFor(crop, climate, at, OUTDOOR);
       return outlook.kind !== 'shut' && (last === null || !lastDayHasPassed(last, at));
     });

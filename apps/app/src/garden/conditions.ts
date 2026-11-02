@@ -344,8 +344,9 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
 
 function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
-  const year = seasonYearFor(crop, facts.climate, facts.today, facts);
-  const last = lastSowingThatMatures(crop, facts.climate, year, facts);
+  const query = { crop, climate: facts.climate, place: facts };
+  const year = seasonYearFor(query, facts.today);
+  const last = lastSowingThatMatures(query, year);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
   const frost = dateOfFirstAutumnFrost(

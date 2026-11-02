@@ -36,7 +36,10 @@ await test('a short season shuts the parsley sowing on the last day it can still
   assert.ok(parsley);
   const weeks = parsley.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
-  const windows = sowWindowsWhereItGrows(parsley, climate, 2027, weeks, { exposure: 'outdoor' });
+  const windows = sowWindowsWhereItGrows(
+    { crop: parsley, climate, place: { exposure: 'outdoor' }, weeks },
+    2027,
+  );
   assert.deepEqual(
     windows.map((window) => [formatIsoDate(window.opens), formatIsoDate(window.closes)]),
     [['2027-04-27', '2027-08-04']],

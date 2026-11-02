@@ -18,6 +18,8 @@ import {
   seasonYearIn,
   type IndoorSowWindow,
   type SowWindow,
+  seasonQueryIn,
+  sowingQueryIn,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
@@ -68,11 +70,8 @@ export function insistedSowWindow(
 ): SowWindow | null {
   if (!everyRouteIsShut(context, item)) return null;
   const last = lastOutdoorSowingWindow(
-    item.crop,
-    context.climate,
+    sowingQueryIn(context, item.crop, weeks),
     seasonYearIn(context, item.crop),
-    weeks,
-    context.space,
   );
   const frost = dateOfFirstAutumnFrost(
     context.climate,
@@ -92,10 +91,8 @@ export function insistedIndoorSowWindow(
 ): IndoorSowWindow | null {
   if (!everyRouteIsShut(context, item)) return null;
   const stated = indoorSowWindow(
-    item.crop,
-    context.climate,
+    seasonQueryIn(context, item.crop),
     seasonYearIn(context, item.crop),
-    context.space,
   );
   if (stated === null) return null;
   const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context), null);
