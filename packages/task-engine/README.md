@@ -10,7 +10,9 @@ It is the product's judgment, and nothing in it touches a database or a network.
 returns the candidates it raises and the ones it held, each held one with its reason.
 `GenerationContext` in `packages/task-engine/src/context.ts` names every field.
 
-The rules are functions in `generate.ts`, one to a task, in the lists `generateCandidates` walks.
+`generate.ts` holds the rule lists `generateCandidates` walks. A rule is a function, one to a task,
+and a family that has its own file lives in `rules/<family>.ts` (`decisions/0076`). The rest
+are still in `generate.ts`. `rules/builder.ts` holds what every rule shares.
 Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to a frost date,
 `capacity.ts` decides whether a crop fits a container, `watering.ts` and `hardening.ts` and the
 rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts` fills its slots.
@@ -25,12 +27,12 @@ There is no command. `pnpm simulate:season` drives it over a recorded season.
 
 ## Contributing
 
-To change when a task appears, change its rule in `generate.ts`. `validate.ts` can still refuse a
+To change when a task appears, change its rule in `rules/` or `generate.ts`. `validate.ts` can still refuse a
 candidate the rule raised, so a task that never appears may be refused there instead. To change
 what it says, change `templates.ts`. To add a kind of task, add its family to
 `data/enums/task_family.yaml` and run `pnpm generate`. Every record that covers every `TaskFamily`
 needs an entry for the new family. `pnpm typecheck` names the ones that are still missing. Write
-the rule in `generate.ts` and put it in the rule list it belongs in. Give it a template in
+the rule in its own file under `rules/` and put it in the rule list it belongs in. Give it a template in
 `templates.ts`. A template's headline and card body have to fit the card at their widest, and
 `pnpm copy:check` is the gate step that proves it; `tools/copy-fit/README.md` is how a slot is
 budgeted.
