@@ -27,7 +27,7 @@ function reasonOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-function statusBlink(response: Response, url: URL): string {
+function statusFailure(response: Response, url: URL): string {
   if (RETRYABLE_STATUSES.includes(response.status)) {
     return `it returned ${String(response.status)}`;
   }
@@ -42,7 +42,7 @@ async function attemptRead(url: URL, timeoutMs: number): Promise<ReadAttempt> {
   } catch (cause) {
     return { read: false, failure: `it did not answer: ${reasonOf(cause)}` };
   }
-  if (!response.ok) return { read: false, failure: statusBlink(response, url) };
+  if (!response.ok) return { read: false, failure: statusFailure(response, url) };
 
   try {
     return { read: true, body: await response.json() };

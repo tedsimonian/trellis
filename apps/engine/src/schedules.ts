@@ -2,11 +2,11 @@ import process from 'node:process';
 
 import { CredentialsReadFailed, loadEngineEnv } from './env.js';
 
+export const HOURLY_IN_UTC = 'TZ=UTC 0 * * * *';
+
 // Vercel sets `VERCEL_ENV` to production, preview or development and `VERCEL_TARGET_ENV` to those
 // or a custom environment's name, and scopes environment variable values on the same axis.
 // https://vercel.com/docs/environment-variables/system-environment-variables
-export const HOURLY_IN_UTC = 'TZ=UTC 0 * * * *';
-
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['preview'];
 
 function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefined {
