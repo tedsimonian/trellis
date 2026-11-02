@@ -1,6 +1,7 @@
 import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis/domain';
 
 import type { DoneJob } from '../model/planting-jobs';
+import { AHEAD_LABEL, FAMILY_LABEL, PLANTED, SEEDS_SOWN, SEEN_LABEL } from './copy';
 
 export interface TimelineRow {
   readonly label: string;
@@ -15,30 +16,6 @@ export interface Timeline {
 
 const SOWINGS: readonly TaskFamily[] = ['sow.direct', 'sow.indoor', 'sow.succession'];
 
-const SEEN_LABEL: Readonly<Record<string, string>> = {
-  'observe.confirm.germinated': 'Came up',
-  'observe.confirm.seedling': 'Seedling leaves',
-  'observe.confirm.vegetative': 'Growing',
-  'observe.confirm.flowering': 'Flowered',
-  'observe.confirm.fruiting': 'Fruit set',
-  'observe.confirm.harvest': 'Ready to pick',
-};
-
-const FAMILY_LABEL: Readonly<Partial<Record<TaskFamily, string>>> = {
-  transplant: 'Planted out',
-  thin: 'Thinned',
-  harvest: 'First pick',
-};
-
-const AHEAD_LABEL: Readonly<Partial<Record<StageKey, string>>> = {
-  germinated: 'Comes up',
-  seedling: 'Seedling leaves',
-  vegetative: 'Growing',
-  flowering: 'Flowers',
-  fruiting: 'Fruit sets',
-  harvest: 'Ready to pick',
-};
-
 const READY_STAGE: StageKey = 'harvest';
 
 function labelOf(job: DoneJob): string | null {
@@ -47,7 +24,7 @@ function labelOf(job: DoneJob): string | null {
 }
 
 function sownLabel(source: PlantingSource): string {
-  return source === 'seedling' ? 'Planted' : 'Seeds sown';
+  return source === 'seedling' ? PLANTED : SEEDS_SOWN;
 }
 
 function byDay(rows: readonly TimelineRow[]): readonly TimelineRow[] {

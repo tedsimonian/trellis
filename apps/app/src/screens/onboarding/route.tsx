@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { HowFarAlong } from '../../model/answers';
+import { HOW_FAR_ALONG } from '../../garden/copy';
 import {
   alreadyGrowingAt,
   CHANGE_SOMETHING,
   CHOSEN_FOR_YOU,
-  HOW_FAR_ALONG,
   HOW_FAR_ALONG_SHORT,
   HOW_WILL_YOU_START_EACH_PLANT,
   howWillYouStart,

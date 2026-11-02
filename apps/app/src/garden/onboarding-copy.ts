@@ -252,8 +252,6 @@ export const TIME_BODY = 'I use this to decide how many tasks you get each week.
 
 export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
 
-export const PLANTS = 'Plants';
-
 export const GOOD_TO_PLANT_NOW = 'Good to plant now';
 
 export function goodToPlantFrom(month: string | null): string {
@@ -696,8 +694,6 @@ export const STARTING_ROUTE_LABEL = {
 
 export const IT_IS_ALREADY_GROWING = "It's already growing";
 
-export const HOW_FAR_ALONG = 'How far along is it?';
-
 export const HOW_FAR_ALONG_SHORT = 'How far along?';
 
 export function alreadyGrowingAt(along: string): string {
@@ -708,11 +704,13 @@ export const HOW_FAR_ALONG_EACH = 'How far along is each one?';
 
 export const TELL_ME_HOW_FAR_ALONG = "I'll plan from where each one is now.";
 
+export const READY_TO_PICK = 'Ready to pick';
+
 export const ALONG_LABEL = {
   small: 'Small plant',
   flowering: 'Flowering',
   fruiting: 'Fruiting',
-  ready: 'Ready to pick',
+  ready: READY_TO_PICK,
 } as const;
 
 export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
