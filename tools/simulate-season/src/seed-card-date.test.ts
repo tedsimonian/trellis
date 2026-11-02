@@ -159,3 +159,40 @@ await test('the day a seed card says to have the seed by is the day the first so
   assert.ok(outlook.opens !== null);
   assert.equal(formatIsoDate(outlook.opens), haveItBy);
 });
+
+await test('on setup day no supply card is due after the sowing it serves', async () => {
+  const spaces = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+  const [account] = spaces;
+  assert.ok(account);
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  );
+  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const result = simulateSeason({
+    spaces,
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: SETUP_DAY,
+    to: calendarDay('2027-04-12'),
+  });
+  const tasks = result.resolutions.map((entry) => entry.task);
+  const supplies = tasks.filter((task) =>
+    /^acquire\.(seed|growing_medium)\./.test(task.template_id),
+  );
+  assert.ok(supplies.length > 0);
+  for (const supply of supplies) {
+    for (const sowing of tasks.filter(
+      (task) =>
+        task.planting_id === supply.planting_id && familyOf(task.template_id).startsWith('sow.'),
+    )) {
+      assert.ok(lastUsableDate(supply) <= lastUsableDate(sowing), supply.id);
+    }
+  }
+});

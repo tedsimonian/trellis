@@ -105,3 +105,41 @@ void test('a card due between a sowing and its seeds stays below both', () => {
     );
   }
 });
+
+void test("seeds due the same day as another planting's sowing come before it", () => {
+  const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false, 'lettuce-one');
+  const second = taskOf('second', 'sow.direct.in_a_planter', NEXT_WEEK, false, 'lettuce-two');
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open', NEXT_WEEK, false, 'lettuce-two');
+  for (const input of [
+    [sowing, second, seeds],
+    [second, sowing, seeds],
+    [seeds, second, sowing],
+  ]) {
+    assert.equal(orderForDay(input, NOON)[0]?.id, 'seeds');
+  }
+});
+
+void test('the potting mix for a planter comes before a sowing due the same day', () => {
+  const sowing = taskOf('sow', 'sow.direct.open_window', NEXT_WEEK, false, 'lettuce');
+  const planter = taskOf('planter', 'sow.direct.in_a_planter', NEXT_WEEK, false, 'radish');
+  const mix = taskOf('mix', 'acquire.growing_medium.sowing_open', NEXT_WEEK, false, 'radish');
+  assert.deepEqual(
+    orderForDay([sowing, planter, mix], NOON).map((task) => task.id),
+    ['mix', 'sow', 'planter'],
+  );
+});
+
+void test('on the last day of both, the seeds still come before the sowing', () => {
+  const seeds = taskOf('seeds', 'acquire.seed.sowing_open.last_day', TOMORROW, false, 'lettuce');
+  const sowing = taskOf('sow', 'sow.direct.open_window', TOMORROW, false, 'lettuce');
+  const late = taskOf(
+    'late',
+    'water.outdoor.dry_spell',
+    new Date('2028-04-19T00:00:00.000Z'),
+    false,
+  );
+  assert.deepEqual(
+    orderForDay([sowing, late, seeds], NOON).map((task) => task.id),
+    ['seeds', 'sow', 'late'],
+  );
+});

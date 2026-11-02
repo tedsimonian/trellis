@@ -30,7 +30,7 @@ function daysLeftIn(task: Task, at: Date): number {
 }
 
 function closesTodayAsSowing(task: Task, at: Date): boolean {
-  return familyOf(task.template_id).startsWith('sow.') && daysLeftIn(task, at) === 0;
+  return (isSowing(task) || isSupplyForSowing(task)) && daysLeftIn(task, at) === 0;
 }
 
 function writableRank(task: Task, at: Date): number {
@@ -81,6 +81,8 @@ export function compareForDay(
   if (byRank !== 0) return byRank;
   const byDeadline = left.window_end.getTime() - right.window_end.getTime();
   if (byDeadline !== 0) return byDeadline;
+  const bySupply = Number(isSupplyForSowing(right)) - Number(isSupplyForSowing(left));
+  if (bySupply !== 0) return bySupply;
   const byUrgency = right.urgency - left.urgency;
   return byUrgency === 0 ? left.id.localeCompare(right.id) : byUrgency;
 }
@@ -95,16 +97,17 @@ export function orderForDay(
   );
 }
 
-function suppliesOf(job: Task, jobOf: ReadonlyMap<Task, Task>): Task[] {
-  return [...jobOf].filter(([, served]) => served === job).map(([supply]) => supply);
-}
-
 function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
-  const jobOf = new Map(
-    sorted.flatMap((task) => {
-      const job = sowingServedBy(task, sorted);
-      return job === null ? [] : [[task, job] as const];
-    }),
+  const lifted = new Set<Task>();
+  const liftedBefore = new Map<Task, Task[]>();
+  sorted.forEach((job, index) => {
+    const supplies = sorted
+      .slice(index + 1)
+      .filter((task) => !lifted.has(task) && servesSowing(task, job));
+    supplies.forEach((supply) => lifted.add(supply));
+    liftedBefore.set(job, supplies);
+  });
+  return sorted.flatMap((task) =>
+    lifted.has(task) ? [] : [...(liftedBefore.get(task) ?? []), task],
   );
-  return sorted.flatMap((task) => (jobOf.has(task) ? [] : [...suppliesOf(task, jobOf), task]));
 }
