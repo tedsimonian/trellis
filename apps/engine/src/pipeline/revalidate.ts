@@ -27,7 +27,7 @@ export interface Cancellation {
   readonly statusReason: Extract<StatusReason, 'precondition_false' | 'superseded_by_new_task'>;
 }
 
-function familyOf(templateId: string): string | null {
+function knownFamilyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
 }
 
@@ -40,7 +40,7 @@ function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null 
 }
 
 function holdBehind(task: Task, held: readonly HeldCandidate[]): HeldCandidate | null {
-  const family = familyOf(task.template_id);
+  const family = knownFamilyOf(task.template_id);
   const day = lastUsableDate(task);
   const mine = held.filter(
     (candidate) => candidate.planting_id === task.planting_id && candidate.family === family,
@@ -76,7 +76,7 @@ export function revalidate(
     (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
   );
   const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, forecast, today);
-  const known = stillOpen.filter((task) => familyOf(task.template_id) !== null);
+  const known = stillOpen.filter((task) => knownFamilyOf(task.template_id) !== null);
   const superseded = supersededWeatherTasks(space, known, candidates, forecast);
   return [
     ...lost.map((task) => ({

@@ -10,7 +10,6 @@ export const forecastChanged = inngest.createFunction(
   { id: 'forecast-changed', name: 'Revalidate one space against a moved forecast' },
   { event: 'trellis/forecast.changed' },
   async ({ event, step }) => {
-    // Inngest replays the handler per step, so a clock read outside a step would move each time.
     const at = await readClock(step);
     const client = createEngineClient();
     const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);

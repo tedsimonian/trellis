@@ -1,10 +1,15 @@
 import { readClock } from '../clock.js';
 import { inngest } from '../inngest.js';
+import { HOURLY_IN_UTC } from '../schedules.js';
 import { composeDigest } from '../notify/digest.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { createPushSender } from '../notify/push.js';
 import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
-import { readDigestSubscribers, subscribersDueAt, type DigestSubscriber } from '../read/reach.js';
+import {
+  readDigestSubscribers,
+  subscribersDueAt,
+  type DigestSubscriber,
+} from '../read/recipients.js';
 import { readOwnedSpaceIds } from '../read/space.js';
 import { readOpenTasksAcross } from '../read/tasks.js';
 import { createEngineClient, type EngineClient } from '../supabase.js';
@@ -54,9 +59,8 @@ async function digestFor(
 
 export const dailyDigest = inngest.createFunction(
   { id: 'daily-digest', name: 'The daily message, per gardener' },
-  { cron: 'TZ=UTC 0 * * * *' },
+  { cron: HOURLY_IN_UTC },
   async ({ step }) => {
-    // Inngest replays the handler per step, so a clock read outside a step would move each time.
     const at = await readClock(step);
     const client = createEngineClient();
 

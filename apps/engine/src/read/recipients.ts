@@ -1,4 +1,3 @@
-import { send } from '@trellis/db/postgrest';
 import {
   clockHourSchema,
   dateOrderOf,
@@ -18,7 +17,10 @@ import { z } from 'zod';
 import { readRows, type EngineClient } from '../supabase.js';
 import { localHourIn } from '../timezone.js';
 
-const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.boolean() });
+const notificationAnswerRowSchema = z.object({
+  kind: notificationKindSchema,
+  enabled: z.boolean(),
+});
 
 const digestRowSchema = z.object({
   id: z.uuid(),
@@ -33,7 +35,7 @@ const digestRowSchema = z.object({
 function answersFrom(stored: readonly unknown[]): NotificationAnswers {
   const answers: Partial<Record<NotificationKind, boolean>> = {};
   for (const row of stored) {
-    const answer = answerRowSchema.safeParse(row);
+    const answer = notificationAnswerRowSchema.safeParse(row);
     if (answer.success) answers[answer.data.kind] = answer.data.enabled;
   }
   return answers;
@@ -86,7 +88,7 @@ export async function readNotificationAnswers(
         .select('kind,enabled')
         .eq('profile_id', profileId)
         .order('kind'),
-    answerRowSchema,
+    notificationAnswerRowSchema,
   );
   return answersFrom(rows);
 }
@@ -117,17 +119,4 @@ export async function readPushTokens(
     deviceRowSchema,
   );
   return rows.map((row) => row.token);
-}
-
-export async function forgetDeadTokens(
-  client: EngineClient,
-  tokens: readonly string[],
-): Promise<void> {
-  if (tokens.length === 0) return;
-  await send('push_devices', () =>
-    client
-      .from('push_devices')
-      .delete()
-      .in('token', [...tokens]),
-  );
 }
