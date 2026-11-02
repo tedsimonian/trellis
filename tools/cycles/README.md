@@ -6,14 +6,10 @@ imports, and holds the phone app's directories to the shape someone chose for th
 ## What it does
 
 `pnpm cycles:check` walks the syntax tree of every `.ts` and `.tsx` file under `apps/` and
-`packages/` for the module specifier of every form that names one — `import`,
-`export ... from` including `export * as N from`, `import()`, `import(...)` type,
-`import x = require(...)` and `require()`, resolves each local and
-`@trellis/*` specifier to a file on disk, and fails the gate naming any loop it finds.
-
-It names one loop per import that closes one, not every route around a knot, because the
-import that closes a loop is the thing somebody has to move. The eleven cycles this check
-was written for were seven such imports across three directories.
+`packages/` for the module specifier of every form that names one, resolves each local and
+`@trellis/*` specifier to a file on disk, and fails the gate naming any loop it finds. It
+names one loop per import that closes one, because that import is the thing somebody has to
+move. Every edge counts, type-only included (`decisions/0073`).
 
 | Failure                                         | What it means                                                                                                                                      |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,51 +22,12 @@ was written for were seven such imports across three directories.
 | `No feature directory was found`                | Nothing under `apps/app/src` is a feature, so the shape rules checked nothing. Teach `APP` in `src/index.ts` where the app went                    |
 | `No file sits at the ... root`                  | The root holds no file, so the rule that nothing may import one checked nothing. Teach `APP` in `src/index.ts` where the app went                  |
 
-The second failure matters as much as the first. An import this check cannot follow is an
-edge it cannot see, and a check that cannot see an edge reports a clean graph. So it fails
-rather than passing quietly, and teaching it a new kind of specifier is a change to
-`src/index.ts`.
+Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` names it. A
+shared directory reads no feature, and the files at the `src/` root compose the directories
+and are read by none (`decisions/0008` to `decisions/0013`).
 
-## The shape it holds
+## Contributing
 
-Every directory under `apps/app/src` is a feature unless `SHARED` or `COMPOSES` in
-`src/index.ts` names it. A directory added tomorrow is a feature, and gets the rule without
-anyone remembering to add it.
-
-A shared directory is what the features read, so it reads none of them back. All nine are, and
-`decisions/0013` says how the last one got there. The files at `src/` root compose the
-directories and none of them reads one back, which is what makes the root the shell rather
-than a directory nobody named; `screens/` composes too, and nothing here stops it reaching
-into all of them. `apps/app/README.md` names the shared directories; `decisions/0008` to
-`decisions/0013` say how the rules here were reached.
-
-Two directories may import each other one way round. Both ways means neither can be read on
-its own, and that is the failure. Which direction survives is a judgement, so the check
-names the crossings and leaves the choice.
-
-## Why a type-only import counts
-
-A type-only import compiles away, so a loop made of them breaks nothing today. It breaks
-the day someone writes `import { type Foo }` inline instead, or drops the `type` keyword,
-or a bundler stops eliding. Nothing in the gate would notice, because the thing keeping
-those eleven loops harmless was `@typescript-eslint/consistent-type-imports` with
-`fixStyle: 'separate-type-imports'` — a **style** setting doing safety work by accident.
-
-This check does not look at import kind at all. Every edge counts.
-
-## Why it is not an ESLint rule
-
-`eslint-plugin-import-x` is already a dependency and ships `import-x/no-cycle`. It cannot
-do this job, and no option changes that. The rule returns early on any import declaration
-whose specifiers are all type-only, and filters `isOnlyImportingTypes` edges out of the
-traversal as well. Pointed at the eleven cycles that prompted this tool, at
-`maxDepth: '∞'`, it reported zero.
-
-It also needs a module resolver the repository does not have: the workspace resolves
-`@trellis/*` through each package's `exports` map and `apps/app` imports without
-extensions, which means adding `eslint-import-resolver-typescript` to make the rule see
-anything at all.
-
-A rule that reports zero on every cycle in the repository is worse than no rule, because
-it reads as proof. So the gate gets a step that counts every edge instead: about two
-seconds, against a lint run of around 45. It prints the file count it walked on every run.
+An import the check cannot follow is an edge it cannot see, so it fails rather than
+passing quietly. Teaching it a new kind of specifier is a change to `src/index.ts`, as is
+moving a directory between `SHARED`, `COMPOSES` and the features.

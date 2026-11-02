@@ -25,24 +25,13 @@ plus `NAME_MAX_CHARS`, the same number the naming card hands its text field, so 
 check measures and the width a gardener can type cannot drift apart. A date is `30 Sep`, and a
 measurement is its widest rendering in either unit system, which is usually the imperial one.
 
-Where a slot is filled from curated data, such as `plant_name` or `fault_names`, the budget is
-what the product says a card gives that slot, and nothing holds `data/crops/` to it:
-`pnpm crops:validate` bounds a stage observation, which is a whole card body, and no other
-curated string. `medium_volume` is a container volume times a quantity and has no ceiling the
-product sets at all. A value over its budget makes one long card and never a failure, which is
-why the half this check governs is the fixed text a developer writes.
+Where a slot is filled from curated data, such as `plant_name` or `fault_names`, nothing holds
+`data/crops/` to its budget, and `medium_volume` has no ceiling the product sets. A value over its
+budget makes one long card and never a failure, so this check governs the fixed text a developer
+writes. The caps are `HEADLINE_MAX_CHARS` and `CARD_BODY_MAX_CHARS` in `@trellis/domain`; the
+clause slot's budget is `WEATHER_CLAUSE_MAX_CHARS`, beside them.
 
-The caps themselves are `HEADLINE_MAX_CHARS` and `CARD_BODY_MAX_CHARS` in
-`@trellis/domain`, beside `WEATHER_CLAUSE_MAX_CHARS`, which is the budget the model is
-handed for a weather clause and therefore this check's budget for the clause slot. A
-clause is a whole card body wide, so a card body that fills one cannot fit, and this
-check is what says so.
+## Contributing
 
-## Why it is not a runtime cap
-
-A cap enforced where copy is written or read throws at the gardener rather than at the
-developer: one over-long card would abort a promotion pass or take down the day screen,
-and copy that fits when stored can still overflow when a notification re-renders it under
-the recipient's units. Slot values have no ceiling the product controls, and the fixed
-text does. This check governs the half that is ours, on files on disk, before anything
-ships.
+Add a slot a template fills to `SLOT_BUDGETS` in `src/index.ts`. A cap enforced where copy is
+rendered throws at the gardener, so the check stays on files at gate time (`decisions/0073`).

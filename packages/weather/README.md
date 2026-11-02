@@ -9,13 +9,12 @@ call it; `tools/season-seed` and `tools/simulate-season` read its recordings.
 
 `fetchForecast(request, issuedAt)` asks the forecast endpoint for the aggregate daily series and the
 per-model minima together, and returns a `Forecast`: the cell, the place, the moment it was issued, a
-line of provenance, one `ForecastDay` a day, and `recent_rain`, the rain measured on each of
-the days before today that the watering hold counts. The stated temperature is the median of the models
-that answered and the frost probability is the share of them reaching the frost threshold.
+line of provenance, one `ForecastDay` a day, and `recent_rain`, the rain on the days before today
+that the watering hold counts. The stated temperature is the median of the
+models that answered and the frost probability is the share reaching the frost threshold.
 `fetchObserved(request, retrievedAt)` returns the same shape from the reanalysis archive, where the
 probability is one or nothing because the day has happened. Hosts, the timeout and the frost provider
-come from `packages/config/src/env.ts`. `pnpm weather:record` records one to
-`data/fixtures/weather/` and prints what it wrote.
+come from `packages/config/src/env.ts`. `pnpm weather:record` records one to `data/fixtures/weather/`.
 
 | Flag                                      |                                                                              |
 | ----------------------------------------- | ---------------------------------------------------------------------------- |
@@ -36,8 +35,7 @@ it reaches may import a Node builtin, which `pnpm lint` refuses. `@trellis/weath
 
 The frost model is `packages/weather/src/frost.ts`, but the bands it reads are
 `FROST_BAND_THRESHOLDS` in `packages/domain/src/constants.ts`, so a band moves there. The variables
-asked for are two separate lists, `packages/weather/src/open-meteo.ts` for the forecast and
+asked for are two lists, `packages/weather/src/open-meteo.ts` for the forecast and
 `packages/weather/src/observed.ts` for the archive, so a field added to a forecast day is added in
-both and in `forecastSchema` in `packages/domain/src/weather.ts`, which is strict. `refuseWhatTheMappingLost` throws when a day Open-Meteo answered
-completely does not survive the mapping, so a field that quietly drops days fails loudly. Check a
-change with `pnpm typecheck` and `pnpm lint`, then record a forecast and read the days it prints.
+both and in the strict `forecastSchema` in `packages/domain/src/weather.ts`.
+`refuseWhatTheMappingLost` throws when a day Open-Meteo answered completely does not survive the mapping.

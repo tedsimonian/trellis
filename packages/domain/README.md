@@ -1,9 +1,8 @@
 # @trellis/domain
 
 The words the rest of the repo speaks. Every closed vocabulary, every shape that
-crosses a package boundary, and the small judgments that go with them. Both apps
-and ten other workspaces import it, and nothing in it reaches a database, a file
-or a network.
+crosses a package boundary, and the small judgments that go with them. `TIERS.md` lists what
+imports it. Nothing in it reaches a database, a file or a network.
 
 ## What it does
 
@@ -37,5 +36,4 @@ for every family, and `pnpm typecheck` names the ones that are missing.
 repeats, so moving either takes a migration as well; `tools/codegen/README.md`
 has the procedure.
 
-Check a change with `pnpm typecheck`, then `pnpm lint` and `pnpm format`. A change
-here reaches every workspace that imports it, so `pnpm gate` is the honest check.
+A change here reaches every workspace that imports it, so `pnpm gate` is the check.

@@ -11,36 +11,30 @@ plans one action per crop, writes the crops that need it, then reads the databas
 again from what it found. One record fills seven tables. `pnpm crops:rebuild` goes the other way:
 it reads what is stored and asks whether it still fits.
 
-| Table                     | What goes in it                                                     |
-| ------------------------- | ------------------------------------------------------------------- |
-| `crops`                   | One row, and the whole record in `document`                         |
-| `crop_stages`             | The stage spine, numbered from one along the record's own order     |
-| `crop_greenhouse_targets` | One row per curated greenhouse target                               |
-| `crop_problems`           | The curated pests, diseases and disorders                           |
-| `crop_sources`            | Every citation, filed under the field group that made the claim     |
-| `crop_conflicts`          | Every recorded disagreement between sources, and how it was settled |
-| `crop_revisions`          | The document at its published version, keyed by crop and version    |
+The seven are `crops` (one row, with the whole record in `document`), `crop_stages`,
+`crop_greenhouse_targets`, `crop_problems`, `crop_sources`, `crop_conflicts` and `crop_revisions`
+(the document at its published version).
 
-Four columns on `crops` are written null, because no curated field answers them. They are the ones
-marked `NOT_CURATED` in `tools/crop-publish/src/rows.ts`. The whole record goes into `document`.
+Four columns on `crops` are written null, because no curated field answers them: the ones
+marked `NOT_CURATED` in `tools/crop-publish/src/rows.ts`.
 
 ```
 --expect-project-ref <ref>   refuse unless .env names that project
 --dry-run                    print the plan, write nothing
 ```
 
-Both commands take those two flags, they are the only ones, and there is no `--help`. The target
-is `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from `.env` at the
-repository root and then from the environment, which wins.
+Both commands take only those two flags, and there is no `--help`. The target is
+`SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, read from the repository `.env`
+and then the environment, which wins.
 
 ## Contributing
 
 `crop_revisions` is append-only in the database, so a revision row is inserted and never rewritten.
 A new column on `crops` is filled in `rowsForCrop` in `tools/crop-publish/src/rows.ts`, and a
 migration under `supabase/migrations/` has to add it first. `tools/crop-publish/src/plan.ts` decides
-what is worth writing and `tools/crop-publish/src/apply.ts` writes it. Check a change with
-`pnpm typecheck` and with `pnpm crops:publish --dry-run`, which reads the database and writes
-nothing. It is not a `pnpm gate` step, because it needs a secret.
+what is worth writing and `tools/crop-publish/src/apply.ts` writes it. `pnpm crops:publish
+--dry-run` reads the database and writes nothing. It is not a `pnpm gate` step, because it needs a
+secret.
 
 ## Publishing a change to a record
 

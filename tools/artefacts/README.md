@@ -28,8 +28,7 @@ or compares and returns 1 after naming each stale path.
 
 Both paths format before touching the disk, so the check is an exact string
 comparison between a file prettier already wrote and a fresh artefact formatted the
-same way. That is what `prettier` is a dependency for. Without it the check would
-report drift on whitespace `pnpm format` would rewrite anyway.
+same way. Without it the check would report drift on whitespace `pnpm format` rewrites.
 
 ## Contributing
 
