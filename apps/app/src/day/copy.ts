@@ -212,7 +212,7 @@ export function nextThingLine(day: string, headline: string): string {
   return `${day} – ${headline}`;
 }
 
-export const TOMORROW = 'Tomorrow';
+const TOMORROW = 'Tomorrow';
 
 const ONE_DAY = 1;
 

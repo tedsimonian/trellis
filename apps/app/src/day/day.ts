@@ -82,6 +82,21 @@ export interface NextThing {
   readonly headline: string;
 }
 
+function firstNotOpenOn(
+  season: Season,
+  day: CalendarDay,
+  units: UnitPreferences,
+  log: AnswerLog,
+  openToday: ReadonlySet<string>,
+): NextThing | null {
+  const bounds = dayBounds(day);
+  if (bounds === null) return null;
+  const first = orderedStack(season, day, bounds.from, units, log).find(
+    (task) => !openToday.has(task.id),
+  );
+  return first === undefined ? null : { date: day, headline: first.headline };
+}
+
 function nextThing(
   season: Season,
   date: CalendarDay,
@@ -91,12 +106,8 @@ function nextThing(
 ): NextThing | null {
   for (const day of season.days) {
     if (day.date <= date) continue;
-    const bounds = dayBounds(day.date);
-    if (bounds === null) continue;
-    const first = orderedStack(season, day.date, bounds.from, units, log).find(
-      (task) => !openToday.has(task.id),
-    );
-    if (first !== undefined) return { date: day.date, headline: first.headline };
+    const found = firstNotOpenOn(season, day.date, units, log, openToday);
+    if (found !== null) return found;
   }
   return null;
 }

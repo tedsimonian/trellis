@@ -36,6 +36,10 @@ function closesTodayAsSowing(task: Task, at: Date): boolean {
 function writableRank(task: Task, at: Date): number {
   if (task.weather_dependent) return RANK.weather;
   if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
+  return windowRank(task, at);
+}
+
+function windowRank(task: Task, at: Date): number {
   if (taskWindowState(task, at) === 'overdue') return RANK.late;
   return daysLeftIn(task, at) <= CLOSING_WITHIN_DAYS ? RANK.closing : RANK.open;
 }
@@ -91,6 +95,10 @@ export function orderForDay(
   );
 }
 
+function suppliesOf(job: Task, jobOf: ReadonlyMap<Task, Task>): Task[] {
+  return [...jobOf].filter(([, served]) => served === job).map(([supply]) => supply);
+}
+
 function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
   const jobOf = new Map(
     sorted.flatMap((task) => {
@@ -98,11 +106,5 @@ function supplyBeforeItsSowing(sorted: readonly Task[]): Task[] {
       return job === null ? [] : [[task, job] as const];
     }),
   );
-  const placed: Task[] = [];
-  for (const task of sorted) {
-    if (jobOf.has(task)) continue;
-    for (const [supply, job] of jobOf) if (job === task) placed.push(supply);
-    placed.push(task);
-  }
-  return placed;
+  return sorted.flatMap((task) => (jobOf.has(task) ? [] : [...suppliesOf(task, jobOf), task]));
 }
