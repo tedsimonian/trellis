@@ -1,5 +1,5 @@
 import type { Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, isHardeningCheckIn } from '@trellis/task-engine';
 
 const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set([
   'harden_off.first_day',
@@ -8,6 +8,8 @@ const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set([
 
 export function offersEveryDay(task: Task): boolean {
   return (
-    familyOf(task.template_id) === 'harden_off' && !FIRST_DAY_TEMPLATE_IDS.has(task.template_id)
+    familyOf(task.template_id) === 'harden_off' &&
+    !FIRST_DAY_TEMPLATE_IDS.has(task.template_id) &&
+    !isHardeningCheckIn(task.template_id)
   );
 }

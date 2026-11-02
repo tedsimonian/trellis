@@ -78,6 +78,8 @@ function released(
 
 const MIDWAY = { hardening_off_days_done: 5, last_hardened_off_on: '2027-05-14' };
 
+const BEFORE_THE_GAP_IS_ASKED_ABOUT = '2027-05-19';
+
 await test('two crops on the same hardening day share one card for the space', () => {
   const cards = released(
     [
@@ -85,7 +87,7 @@ await test('two crops on the same hardening day share one card for the space', (
       plantingIn('tomato', 'grow-bags', 'cherry-tomato', MIDWAY),
     ],
     warmNights,
-  ).filter((card) => card.family === 'harden_off' && card.on < '2027-05-22');
+  ).filter((card) => card.family === 'harden_off' && card.on < BEFORE_THE_GAP_IS_ASKED_ABOUT);
   const days = new Set(cards.map((card) => card.on));
   assert.ok(days.size > 0);
   assert.equal(cards.length, days.size);
@@ -178,11 +180,13 @@ await test('a shared hardening card gives each crop its own planting-out date', 
   const aloneOn = (planting: Planting) =>
     new Map(
       released([planting], warmNights)
-        .filter((card) => card.family === 'harden_off')
+        .filter((card) => card.family === 'harden_off' && card.on < BEFORE_THE_GAP_IS_ASKED_ABOUT)
         .map((card) => [card.on, card.slot_values['planting_out_date']]),
     );
   const alone = new Map(plantings.map((planting) => [planting.id, aloneOn(planting)]));
-  const together = released(plantings, warmNights).filter((card) => card.family === 'harden_off');
+  const together = released(plantings, warmNights).filter(
+    (card) => card.family === 'harden_off' && card.on < BEFORE_THE_GAP_IS_ASKED_ABOUT,
+  );
   assert.ok(together.length > 0);
   for (const card of together) {
     for (const id of plantingIdsWateredBy(card)) {

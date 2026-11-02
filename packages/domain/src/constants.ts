@@ -122,6 +122,10 @@ export const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
 /** Illinois Extension puts the overnight stretch at a couple of days, the only count either source gives. */
 export const HARDENING_OVERNIGHT_DAYS = 2;
 
+export const HARDENING_MISSED_DAYS_BEFORE_ASKING = 3;
+
+export const HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED = 14;
+
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 

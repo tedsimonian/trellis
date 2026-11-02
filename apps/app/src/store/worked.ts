@@ -9,18 +9,26 @@ import {
 } from '@trellis/domain';
 import {
   hardeningRunLength,
+  isHardeningCheckIn,
   plantingAfterCompletedTask,
   plantingAfterHardeningDay,
   plantingAfterHardeningDays,
   plantingAfterHarvest,
+  plantingHardenedOff,
   plantingIdsWateredBy,
+  plantingStartingHardeningAgain,
   plantingsHardeningOff,
   type HarvestAnswer,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { completions, type AnswerLog } from '../model/answer-log';
+import {
+  standingAnswers,
+  type AnswerLog,
+  type AnswerRecord,
+  type Completion,
+} from '../model/answer-log';
 
 export interface WorkDone {
   readonly spaceId: string;
@@ -29,6 +37,7 @@ export interface WorkDone {
   readonly on: CalendarDay;
   readonly answer: HarvestAnswer;
   readonly everyDay: boolean;
+  readonly startsAgain: boolean;
   readonly since: CalendarDay;
 }
 
@@ -52,6 +61,7 @@ function workBehind(
   on: CalendarDay,
   answer: HarvestAnswer,
   everyDay: boolean,
+  startsAgain: boolean,
 ): readonly WorkDone[] {
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
@@ -66,6 +76,7 @@ function workBehind(
     on,
     answer,
     everyDay,
+    startsAgain,
     since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
   }));
 }
@@ -74,27 +85,49 @@ function plantingIdOf(candidate: TaskCandidate): readonly string[] {
   return candidate.planting_id === null ? [] : [candidate.planting_id];
 }
 
+function workBehindDone(
+  record: Completion,
+  candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
+): readonly WorkDone[] {
+  const answer: HarvestAnswer = record.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
+  const { effectiveOn, everyDay } = record;
+  return workBehind(candidate, firstHardening, effectiveOn, answer, everyDay === true, false);
+}
+
+function workBehindAnswer(
+  record: AnswerRecord,
+  candidate: TaskCandidate | undefined,
+  firstHardening: ReadonlyMap<string, Date>,
+): readonly WorkDone[] {
+  if (record.answer === 'done') return workBehindDone(record, candidate, firstHardening);
+  if (record.answer !== 'declined' || !isHardeningCheckInCard(candidate)) return [];
+  return workBehind(candidate, firstHardening, record.answeredOn, 'the_usual', false, true);
+}
+
 export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
   const byId = candidatesById(season);
   const firstHardening = firstHardeningCards(byId);
-  const done: WorkDone[] = [];
-  for (const completion of completions(log)) {
-    const answer: HarvestAnswer =
-      completion.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
-    done.push(
-      ...workBehind(
-        byId.get(completion.taskId),
-        firstHardening,
-        completion.effectiveOn,
-        answer,
-        completion.everyDay === true,
-      ),
-    );
-  }
-  return done;
+  return standingAnswers(log).flatMap((record) =>
+    workBehindAnswer(record, byId.get(record.taskId), firstHardening),
+  );
 }
 
-function hardenedPlanting(planting: Planting, work: WorkDone, runLength: number): Planting {
+function isHardeningCheckInCard(candidate: TaskCandidate | undefined): boolean {
+  return candidate !== undefined && isHardeningCheckIn(candidate.template_id);
+}
+
+function hardenedPlanting(
+  planting: Planting,
+  crop: CropRecord,
+  work: WorkDone,
+  runLength: number,
+): Planting {
+  if (work.startsAgain) return plantingStartingHardeningAgain(planting, work.on);
+  if (work.answer === 'that_was_the_last_of_it') {
+    const hardened = plantingHardenedOff(planting, work.on, runLength);
+    return plantingAfterCompletedTask(crop, hardened, 'transplant', work.on);
+  }
   return work.everyDay
     ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
     : plantingAfterHardeningDay(planting, work.on);
@@ -104,7 +137,7 @@ function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): Ga
   const runLength = hardeningRunLength(crop);
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
   const plantings = space.plantings.map((planting) =>
-    group.has(planting.id) ? hardenedPlanting(planting, work, runLength) : planting,
+    group.has(planting.id) ? hardenedPlanting(planting, crop, work, runLength) : planting,
   );
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space

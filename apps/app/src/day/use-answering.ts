@@ -30,6 +30,9 @@ export interface Answering {
   readonly done: () => void;
   readonly finish: () => void;
   readonly everyDay: () => void;
+  readonly keptGoing: () => void;
+  readonly startAgain: () => void;
+  readonly alreadyPlanted: () => void;
   readonly sayFinished: () => void;
   readonly sayMoreToCome: () => void;
   readonly endThePlanting: () => void;
@@ -101,14 +104,17 @@ export function useAnswering(
   const record = (
     drafts: readonly [AnswerDraft, ...AnswerDraft[]],
     afterWrite?: () => void,
+    startingAgain = false,
   ): void => {
     const [first] = drafts;
     const held = store.hold(drafts);
-    const done = drafts.filter((draft) => draft.answer === 'done').map((draft) => draft.taskId);
-    say(ANSWER_SAID[saidKeyOf(first, confirmation)], {
+    const kept = drafts
+      .filter((draft) => draft.answer === 'done' || startingAgain)
+      .map((draft) => draft.taskId);
+    say(ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation)], {
       write: () => {
-        store.keepCards(cardsOf(plan, done));
-        season.keepBefore(done, today);
+        store.keepCards(cardsOf(plan, kept));
+        season.keepBefore(kept, today);
         held.write();
         afterWrite?.();
       },
@@ -274,6 +280,40 @@ export function useAnswering(
       }
       setEveryDay(true);
       setAsking(true);
+    },
+    keptGoing: () => {
+      if (subject === null) return;
+      const effectiveOn = filedOn({ kind: 'yesterday' }, today);
+      record([
+        {
+          answer: 'done',
+          taskId: subject.id,
+          effectiveOn,
+          answeredOn: today,
+          source: 'yesterday',
+          everyDay: true,
+        },
+      ]);
+      report(null);
+    },
+    startAgain: () => {
+      if (subject === null) return;
+      record([{ answer: 'declined', taskId: subject.id, answeredOn: today }], undefined, true);
+      report(null);
+    },
+    alreadyPlanted: () => {
+      if (subject === null) return;
+      record([
+        {
+          answer: 'done',
+          taskId: subject.id,
+          effectiveOn: today,
+          answeredOn: today,
+          source: 'just-now',
+          lastOfIt: true,
+        },
+      ]);
+      report(null);
     },
     sayFinished: () => {
       answerAboutThePlant(true);

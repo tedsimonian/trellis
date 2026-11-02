@@ -8,6 +8,7 @@ import type {
   VolumeUnit,
 } from '@trellis/domain';
 
+import { hardeningCheckInTemplateId } from './hardening-check-in.js';
 import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 
 export type MeasurementSlot =
@@ -597,6 +598,7 @@ interface HardeningPlace {
   readonly settles: string;
   readonly goesOut: string;
   readonly ready: string;
+  readonly alreadyOut: string;
 }
 
 const HARDENING_PLACES: readonly HardeningPlace[] = [
@@ -605,17 +607,53 @@ const HARDENING_PLACES: readonly HardeningPlace[] = [
     settles: '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
     goesOut: '{plant_count:it goes|they go} outside for good',
     ready: 'That plant is ready to stay outside.',
+    alreadyOut: "{plant_count:it's|they're} already outside for good",
   },
   {
     suffix: '_bed',
     settles: '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
     goesOut: '{plant_count:it goes|they go} in the ground',
     ready: 'That plant is ready for the ground.',
+    alreadyOut: "{plant_count:it's|they're} already in the ground",
   },
 ];
 
+function hardeningCheckInTemplate(place: HardeningPlace, slid: boolean): TaskTemplate {
+  return {
+    id: hardeningCheckInTemplateId(slid, place.suffix),
+    family: 'harden_off',
+    work_group: 'harden_off.run',
+    required_slots: slid
+      ? ['hardening_names', 'hardening_crops', 'plant_count', 'missed_days', 'planting_out_date']
+      : ['hardening_names', 'hardening_crops', 'plant_count', 'missed_days'],
+    measurement_slots: {},
+    headline: 'Have you kept putting {plant_count:it|them} outside?',
+    card_body:
+      "I haven't heard about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}. If you kept going, I'll count those days. If not, I'll start again at day 1.",
+    instructions: [
+      '{hardening_crops}',
+      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}.",
+      "If you kept putting {plant_count:it|them} outside, say so and I'll count those days.",
+      "If you didn't, say so and I'll start again at day 1, so the plants get used to the sun and wind a little at a time.",
+      ...(slid
+        ? [
+            `Planting out was meant for around {planting_out_date}. If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`,
+          ]
+        : []),
+    ].join('\n'),
+    success_criterion:
+      'Your answer sets where hardening off picks up, so the next card asks for the right amount of time outside.',
+    technique: HARDENING_OFF,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
 function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
   return [
+    hardeningCheckInTemplate(place, false),
+    hardeningCheckInTemplate(place, true),
     {
       id: `harden_off.first_day${place.suffix}`,
       family: 'harden_off',
