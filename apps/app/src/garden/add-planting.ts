@@ -49,6 +49,18 @@ function containerForCrop(space: GardenSpace, crop: CropRecord): Container | nul
   return ranked[0] ?? null;
 }
 
+export function containersFitting(
+  space: GardenSpace,
+  crops: readonly CropRecord[],
+): readonly Container[] {
+  const suited = space.containers.filter((container) =>
+    crops.every((crop) => containerSuitsCrop(crop, containerFactsOf(container))),
+  );
+  const guessed = (container: Container): number =>
+    crops.reduce((total, crop) => total + depthGuessed(crop, container), 0);
+  return [...suited].sort((a, b) => guessed(a) - guessed(b) || roomOrder(space, a, b));
+}
+
 function depthGuessed(crop: CropRecord, container: Container): number {
   const needsDepth = crop.suitability.container_depth_min_cm !== undefined;
   return needsDepth && container.depth_cm === undefined ? 1 : 0;

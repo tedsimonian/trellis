@@ -15,7 +15,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './onboarding-copy';
-import { nowhereToPutAnyLine, roomOnTheRowLine } from './copy';
+import { nowhereToPutAnyLine, roomOnTheRowLine, whereShouldIPutLine } from './copy';
 import {
   ALREADY_GROWING,
   alongChosen,
@@ -26,6 +26,7 @@ import {
   type RouteAsk,
   type StartingChoice,
 } from './starting-route';
+import { whereChoicesFor, type WhereChoice } from './where';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist';
 import type { Phase } from './use-onboarding';
@@ -56,6 +57,13 @@ function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
   return { room: new Map(noRoom ? [] : lines), noRoom };
 }
 
+function pickedCrops(shortlist: Shortlist, picks: readonly string[]): readonly CropRecord[] {
+  const rows = [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles];
+  return picks.flatMap((slug) =>
+    rows.filter((row) => row.crop.slug === slug).map((row) => row.crop),
+  );
+}
+
 export interface AddPlantingHandle {
   readonly shortlist: Shortlist;
   readonly picks: readonly string[];
@@ -63,6 +71,7 @@ export interface AddPlantingHandle {
   readonly room: ReadonlyMap<string, string>;
   readonly noRoom: boolean;
   readonly plantsOpen: boolean;
+  readonly where: WhereAsk | null;
   readonly phase: Phase;
   readonly today: CalendarDay;
   readonly toggle: (slug: string) => void;
@@ -74,6 +83,14 @@ export interface AddPlantingHandle {
   readonly backFromRoute: (() => void) | null;
   readonly finish: () => void;
   readonly failureGone: () => void;
+}
+
+export interface WhereAsk {
+  readonly question: string;
+  readonly choices: readonly WhereChoice[];
+  readonly chosenId: string;
+  readonly choose: (containerId: string) => void;
+  readonly back: () => void;
 }
 
 export interface AddPlantingOptions {
@@ -97,6 +114,8 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
   const [routes, setRoutes] = useState<readonly StartingAnswer[]>([]);
   const [asking, setAsking] = useState<number | null>(null);
+  const [whereOpen, setWhereOpen] = useState(false);
+  const [whereId, setWhereId] = useState<string | null>(null);
   const clock = useClock();
   const store = useSeasonStore();
   const today = deviceDateOf(clock);
@@ -109,6 +128,16 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     units,
     today: dayStartOf(today),
   });
+  const wheres =
+    container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
+  const askingWhere = whereOpen && wheres.length > 0;
+  const chosenWhere = wheres.find((choice) => choice.containerId === whereId) ?? wheres[0];
+  const placedIn =
+    container ??
+    (askingWhere
+      ? space.containers.find((held) => held.id === chosenWhere?.containerId)
+      : undefined) ??
+    null;
   const judgement: RouteJudgement = {
     climate,
     place: space,
@@ -120,7 +149,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
     const chosen = plantingsFor({
       space,
-      container,
+      container: placedIn,
       picks,
       shortlist,
       today,
@@ -188,9 +217,21 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    ...roomNotes(roomForPicks({ space, picks, shortlist, container })),
-    cannotPlace: unplacedIn(space, picks, shortlist, container),
+    ...roomNotes(roomForPicks({ space, picks, shortlist, container: placedIn })),
+    cannotPlace: unplacedIn(space, picks, shortlist, placedIn),
     plantsOpen,
+    where:
+      askingWhere && asking === null && chosenWhere !== undefined
+        ? {
+            question: whereShouldIPutLine(picks.length),
+            choices: wheres,
+            chosenId: chosenWhere.containerId,
+            choose: setWhereId,
+            back: () => {
+              setWhereOpen(false);
+            },
+          }
+        : null,
     phase,
     today,
     toggle: (slug) => {
@@ -221,6 +262,10 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
             setAsking(asking > 0 ? asking - 1 : null);
           },
     finish: () => {
+      if (wheres.length > 0 && !whereOpen) {
+        setWhereOpen(true);
+        return;
+      }
       if (routes.length > 0) setAsking(0);
       else void plant(routes);
     },
