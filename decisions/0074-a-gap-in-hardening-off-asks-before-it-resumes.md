@@ -6,12 +6,13 @@ as if nothing was missed. A plant left indoors for two weeks was asked to take f
 ## What changes
 
 - When more than `HARDENING_MISSED_DAYS_BEFORE_ASKING` days pass since the last confirmed day,
-  the day's card asks "Have you kept putting the plants outside?" in place of the next step.
+  the day's card asks "Have you kept putting them outside?" in place of the next step.
   `hardeningRunNeedsCheckingIn` in `packages/task-engine/src/hardening.ts` decides it.
 - "Yes, I kept going" counts every missed day, the same as "I did this every day".
 - "No, start again" puts the run back to day 1 on the phone, and today's card is the first day.
 - Once planting out is more than `HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED` days past,
-  the card also offers "It's already in the ground". That finishes the run and the move outdoors.
+  the card also offers "It's already in the ground", or "It's already outside for good" for a
+  container that stays outside. That finishes the run and the move outdoors.
 - The question card is not weather-dependent, and it has its own id, so the day's real step can
   follow it on the same day.
 
