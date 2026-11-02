@@ -114,11 +114,13 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
     },
     stage: {
-      alignItems: 'center',
       flexGrow: 1,
-      gap: tokens.space.md,
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.layout.screenGutter,
+    },
+    stageBody: {
+      alignItems: 'center',
+      gap: tokens.space.md,
       paddingTop: tokens.space.lg,
     },
   });
@@ -386,14 +388,16 @@ function StillDay({
     <>
       <ScrollView contentContainerStyle={styles.stage}>
         {header}
-        {notice}
-        <Statement
-          detail={screen.restReason}
-          next={screen.next}
-          sentence={REST_SENTENCE}
-          today={today}
-        />
-        <ClosedSowings lines={screen.closedSowings} />
+        <View style={styles.stageBody}>
+          {notice}
+          <Statement
+            detail={screen.restReason}
+            next={screen.next}
+            sentence={REST_SENTENCE}
+            today={today}
+          />
+          <ClosedSowings lines={screen.closedSowings} />
+        </View>
       </ScrollView>
       <View style={styles.footer}>
         <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
