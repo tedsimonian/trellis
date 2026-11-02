@@ -1,4 +1,4 @@
-# 0061 — Sign-in comes at the end of setup
+# 0067 — Sign-in comes at the end of setup
 
 ## What was chosen
 

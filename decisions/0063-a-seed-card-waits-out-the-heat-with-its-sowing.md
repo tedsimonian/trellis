@@ -2,7 +2,7 @@
 
 Picked on the scenario audit, gap G4. Phoenix autumn beans got "Get bush bean seeds" with "After this
 date, it's too late to sow this year" on the last day of the window, while the heat limit of
-decisions/0055 held the sowing every day of it.
+decisions/0065-a-sowing-waits-out-a-hot-forecast.md held the sowing every day of it.
 
 ## What changes
 

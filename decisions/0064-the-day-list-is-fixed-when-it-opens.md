@@ -1,4 +1,4 @@
-# 0055 — The day's list is fixed when it opens
+# 0064 — The day's list is fixed when it opens
 
 Extends `decisions/0043`. Picked on the UX review, D-UX4.
 

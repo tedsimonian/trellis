@@ -32,7 +32,7 @@ export interface SendingGround {
   readonly cardOf: (taskId: string) => WireCandidate | null;
 }
 
-// Decision 0045: why an answer waits for its space and its planting to reach the account.
+// decisions/0045: why an answer waits for its space and its planting to reach the account.
 export function awaitsTheAccount(record: AnswerRecord, ground: SendingGround): boolean {
   const [space = '', planting = ''] = record.taskId.split(':');
   return ground.nameableSpaces.has(space) || ground.nameablePlantings.has(planting);

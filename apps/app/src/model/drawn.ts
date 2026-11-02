@@ -63,7 +63,7 @@ function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
   return task;
 }
 
-// Decision 0002: what a gardener sees when a card cannot be drawn.
+// decisions/0002: what a gardener sees when a card cannot be drawn.
 export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPreferences): Task {
   try {
     return synthesise(candidate, createdAt, units, DEVICE_DATE_ORDER);
