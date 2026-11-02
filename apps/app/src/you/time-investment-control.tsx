@@ -3,7 +3,14 @@ import { withAmountStep, withUnit, type TimeInvestment, type TimePeriod } from '
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { HIDE_EXACT_TIME, LESS_TIME, MORE_TIME, SET_EXACT_TIME } from './copy';
+import {
+  HIDE_EXACT_TIME,
+  LESS_TIME,
+  MORE_TIME,
+  PERIOD_LABEL,
+  PERIOD_UNDER_DIAL_LABEL,
+  SET_EXACT_TIME,
+} from './copy';
 import { timeInvestmentView } from './time-investment-view';
 import { AnswerStack } from '../ui/answers';
 import { ChoiceButton, ChoiceRow, DisclosureButton } from '../ui/controls';
@@ -50,7 +57,7 @@ export function ExactAmount({
   readonly showFigure?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const view = timeInvestmentView(investment);
+  const view = timeInvestmentView(investment, showFigure ? PERIOD_LABEL : PERIOD_UNDER_DIAL_LABEL);
   return (
     <View style={styles.control}>
       {showFigure ? <Text style={styles.figure}>{view.figure}</Text> : null}
