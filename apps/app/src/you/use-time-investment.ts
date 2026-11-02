@@ -12,6 +12,7 @@ export interface TimeInvestmentHandle {
   readonly saved: TimeInvestment | null;
   readonly setInvestment: (value: TimeInvestment) => void;
   readonly saveFailed: boolean;
+  readonly reload: () => void;
 }
 
 export function useTimeInvestment(): TimeInvestmentHandle {
@@ -22,6 +23,8 @@ export function useTimeInvestment(): TimeInvestmentHandle {
   const [saveFailed, setSaveFailed] = useState(false);
   const [stored, setStored] = useState<TimeInvestment | null>(null);
   const writes = useRef(accountWrites<TimeInvestment>('time_investment'));
+
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let subscribed = true;
@@ -39,7 +42,7 @@ export function useTimeInvestment(): TimeInvestmentHandle {
     return () => {
       subscribed = false;
     };
-  }, []);
+  }, [reads]);
 
   useEffect(() => {
     if (!ready || saveFailed) return;
@@ -64,6 +67,9 @@ export function useTimeInvestment(): TimeInvestmentHandle {
     ready,
     saved: stored,
     saveFailed,
+    reload: () => {
+      setReads((count) => count + 1);
+    },
     setInvestment: (value) => {
       setInvestmentState(value);
       setSaveFailed(false);

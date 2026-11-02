@@ -222,7 +222,11 @@ export type SetupAccess =
       readonly welcomeBack: () => void;
       readonly notice: string | null;
     }
-  | { readonly kind: 'signed-in'; readonly keepUnits: (units: UnitPreferences) => void };
+  | {
+      readonly kind: 'signed-in';
+      readonly keepUnits: (units: UnitPreferences) => void;
+      readonly reloadTime: () => void;
+    };
 
 export function OnboardingScreen({
   units,
@@ -316,6 +320,7 @@ function FirstGardenScreen({
     draft,
     gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
+    ...(access.kind === 'signed-in' ? { onGardenWritten: access.reloadTime } : {}),
   });
   const flow =
     access.kind === 'signed-in' ? keepingUnits(asked, access.keepUnits, answeredIn) : asked;

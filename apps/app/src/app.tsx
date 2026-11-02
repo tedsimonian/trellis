@@ -125,20 +125,29 @@ function SettledGarden(): React.JSX.Element {
 
 export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const { units } = useAccount();
+  const { units, timeInvestment } = useAccount();
   const garden = useGardenRestore();
   if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
-  return <ReadGarden garden={garden} keepUnits={units.choose} units={units.preferences} />;
+  return (
+    <ReadGarden
+      garden={garden}
+      keepUnits={units.choose}
+      reloadTime={timeInvestment.reload}
+      units={units.preferences}
+    />
+  );
 }
 
 function ReadGarden({
   garden,
   units,
   keepUnits,
+  reloadTime,
 }: {
   readonly garden: GardenRestoreState;
   readonly units: UnitPreferences;
   readonly keepUnits: (units: UnitPreferences) => void;
+  readonly reloadTime: () => void;
 }): React.JSX.Element {
   const store = useSeasonStore();
   if (garden.status === 'out-of-reach') {
@@ -156,7 +165,7 @@ function ReadGarden({
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen access={{ kind: 'signed-in', keepUnits }} units={units} />
+        <OnboardingScreen access={{ kind: 'signed-in', keepUnits, reloadTime }} units={units} />
       </HeadStrip>
     );
   }

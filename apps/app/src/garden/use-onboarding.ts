@@ -333,6 +333,7 @@ export interface FlowOptions {
   readonly room: FlowRoom;
   readonly onLeave?: () => void;
   readonly onFinished?: () => void;
+  readonly onGardenWritten?: () => void;
 }
 
 function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
@@ -355,7 +356,17 @@ function useSavedDraft(state: OnboardingState, units: UnitPreferences): void {
 }
 
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const { units, kind, carried, draft = null, gardenCell, room, onLeave, onFinished } = options;
+  const {
+    units,
+    kind,
+    carried,
+    draft = null,
+    gardenCell,
+    room,
+    onLeave,
+    onFinished,
+    onGardenWritten,
+  } = options;
   const [state, dispatch] = useReducer(reduce, startFor(kind, carried, draft));
   const writing = useRef(false);
   const clock = useClock();
@@ -498,6 +509,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       writeFailed();
       return;
     }
+    if (outcome.write.kind === 'written') onGardenWritten?.();
     if (state.kind === 'first-garden') await clearSetupDraft();
     recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
   };

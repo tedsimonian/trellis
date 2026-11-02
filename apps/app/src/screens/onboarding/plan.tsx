@@ -1,9 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import {
-  TIME_INVESTMENT_UNTIL_ASKED,
-  type TimePeriod,
-  type UnitPreferences,
-} from '@trellis/domain';
+import { TIME_INVESTMENT_UNTIL_ASKED, type UnitPreferences } from '@trellis/domain';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,15 +9,13 @@ import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { BandAnswers } from '../../garden/band-answers';
 import { Note, Question } from '../../garden/onboarding';
-import { ExactAmount } from '../../you/time-investment-control';
+import { DAY_OR_WEEK, ExactAmount } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
   control: {
     marginTop: tokens.space.md,
   },
 });
-
-const DAY_OR_WEEK: readonly TimePeriod[] = ['day', 'week'];
 
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const { timeInvestment } = flow.state.answers;
