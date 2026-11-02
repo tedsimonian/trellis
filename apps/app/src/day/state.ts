@@ -35,7 +35,7 @@ export interface DayScreen {
   readonly countLine: string;
   readonly next: NextThing | null;
   readonly restReason: string | null;
-  readonly closedSowings: string | null;
+  readonly closedSowings: readonly string[];
   readonly notice: Notice | null;
   readonly ask: RestAsk | null;
   readonly listed: readonly ListedTask[];
@@ -78,7 +78,7 @@ function stageOf(listing: Listing): Stage {
 }
 
 function emptyStack(date: CalendarDay): DayStack {
-  return { date, ordered: [], next: null, restReason: null, closedSowings: null };
+  return { date, ordered: [], next: null, restReason: null, closedSowings: [] };
 }
 
 export function dayScreen(input: DayInput): DayScreen {
