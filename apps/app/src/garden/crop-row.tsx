@@ -204,9 +204,11 @@ function Words({
   return (
     <View style={styles.words}>
       <Text style={styles.name}>{name}</Text>
-      <Text numberOfLines={1} style={styles.verdict}>
-        {verdict}
-      </Text>
+      {verdict === '' ? null : (
+        <Text numberOfLines={1} style={styles.verdict}>
+          {verdict}
+        </Text>
+      )}
     </View>
   );
 }
@@ -236,7 +238,7 @@ function Summary({
   }
   return (
     <Pressable
-      accessibilityLabel={`${name}. ${verdict}`}
+      accessibilityLabel={verdict === '' ? name : `${name}. ${verdict}`}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onOpen}
