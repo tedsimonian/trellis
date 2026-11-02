@@ -4,7 +4,8 @@ import { createPushSender } from '../notify/push.js';
 import { readClock } from '../clock.js';
 import { inngest } from '../inngest.js';
 import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
-import { runExpirySweep, runSpacePass } from '../pipeline/pass.js';
+import { runExpirySweep } from '../pipeline/expiry-sweep.js';
+import { runSpacePass } from '../pipeline/pass.js';
 import type { CropFault } from '../read/space.js';
 import { createEngineClient } from '../supabase.js';
 
