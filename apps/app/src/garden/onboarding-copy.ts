@@ -416,7 +416,7 @@ export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_t
   rooting_depth: 'Soil depth',
   growing_medium: 'Soil',
   sunlight: 'Sun',
-  sowing_window: 'Sowing dates',
+  sowing_window: 'Time to sow',
 };
 
 export const EXPOSURE_LABEL: Readonly<Record<Exposure, string>> = {
