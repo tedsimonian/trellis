@@ -74,6 +74,7 @@ import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
 import {
   conditionGroups,
+  plantsInsteadIn,
   lacksOnlySowingDates,
   refusingCondition,
   type ConditionReport,
@@ -461,7 +462,12 @@ function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Prob
 }
 
 function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
-  return verdictLine(report.status, problems[0]?.label ?? null, lacksOnlySowingDates(report));
+  return verdictLine(
+    report.status,
+    problems[0]?.label ?? null,
+    lacksOnlySowingDates(report),
+    plantsInsteadIn(report) !== null,
+  );
 }
 
 function Pick({

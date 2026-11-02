@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   calendarDay,
   defaultUnitPreferences,
@@ -17,6 +18,7 @@ import {
   type PurposeAnswer,
 } from '../model/answers';
 import { shortlistFrom } from './facts';
+import { plantsInsteadIn } from './conditions';
 import { shortlistFor, type Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
@@ -125,7 +127,14 @@ void test('a flower garden set up in late August is still offered flowers', () =
   assert.equal(shortlist.offeredNothingBecause, null);
 });
 
-void test('a flower garden whose flowers are past sowing is told the calendar, not the space', () => {
+function withoutYoungPlants(crop: CropRecord): CropRecord {
+  const sowing = Object.fromEntries(
+    Object.entries(crop.sowing).filter(([field]) => field !== 'hardening_off_days'),
+  ) as CropRecord['sowing'];
+  return { ...crop, sowing };
+}
+
+void test('a flower garden whose flowers are past sowing and not sold as plants is told the calendar, not the space', () => {
   const answers = answersAfter(NO_ANSWERS, {
     place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
     ...FULL_SUN,
@@ -134,9 +143,9 @@ void test('a flower garden whose flowers are past sowing is told the calendar, n
   const shortlist = shortlistFrom(
     answers,
     units,
-    Object.values(CROP_CATALOGUE).filter((crop) =>
-      ['celosia', 'radish', 'lettuce'].includes(crop.slug),
-    ),
+    Object.values(CROP_CATALOGUE)
+      .filter((crop) => ['celosia', 'radish', 'lettuce'].includes(crop.slug))
+      .map(withoutYoungPlants),
     new Date('2027-05-20T12:00:00Z'),
   );
   assert.ok(shortlist);
@@ -271,4 +280,35 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
     broccoli.reason,
     /Start the seeds indoors from February 10 to February 24\. Sow it outdoors from March 31 to May 28\./u,
   );
+});
+
+function catalogueRowFor(slug: string, today: string, soldAsPlants = true) {
+  const answers = answersAfter(NO_ANSWERS, {
+    place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+    ...FULL_SUN,
+    purpose: 'food',
+  });
+  const crop = Object.values(CROP_CATALOGUE).find((one) => one.slug === slug);
+  assert.ok(crop);
+  const shortlist = shortlistFrom(
+    answers,
+    units,
+    [soldAsPlants ? crop : withoutYoungPlants(crop)],
+    new Date(`${today}T12:00:00Z`),
+  );
+  const row = shortlist?.catalogue[0];
+  assert.ok(row);
+  return row;
+}
+
+void test('a crop past its sowing date but inside its young-plant date is not marked as struggling', () => {
+  const row = catalogueRowFor('cantaloupe', '2027-06-12');
+  assert.equal(row.report.status, 'fits_here');
+  assert.notEqual(plantsInsteadIn(row.report), null);
+});
+
+void test('a crop past its sowing date with no young plant to buy still struggles', () => {
+  const row = catalogueRowFor('cantaloupe', '2027-06-12', false);
+  assert.equal(row.report.status, 'will_struggle');
+  assert.equal(plantsInsteadIn(row.report), null);
 });

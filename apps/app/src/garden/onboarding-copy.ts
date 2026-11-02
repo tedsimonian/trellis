@@ -371,6 +371,7 @@ export function nothingLeftToSowBody(frost: string): string {
 
 export const FITS_YOUR_SEASON = 'Good fit';
 export const WILL_STRUGGLE_HERE = 'May struggle';
+export const BUY_A_YOUNG_PLANT = 'Buy a young plant';
 
 export function groupHeading(label: string, count: number): string {
   return `${label} · ${String(count)}`;
@@ -401,7 +402,9 @@ export function verdictLine(
   status: CropStatus,
   problem: string | null,
   lacksSowingDates = false,
+  buysPlants = false,
 ): string {
+  if (buysPlants && status === 'fits_here') return BUY_A_YOUNG_PLANT;
   const label = lacksSowingDates ? CANNOT_PLAN_YET : STATUS_LABEL[status];
   return problem === null || label === '' ? label : `${label} · ${problem}`;
 }
@@ -413,7 +416,7 @@ export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_t
   rooting_depth: 'Soil depth',
   growing_medium: 'Soil',
   sunlight: 'Sun',
-  sowing_window: 'Time to sow',
+  sowing_window: 'Sowing dates',
 };
 
 export const EXPOSURE_LABEL: Readonly<Record<Exposure, string>> = {
@@ -689,7 +692,7 @@ export const TAP_THE_WAY_YOU_WANT = 'Tap the way you want to start it.';
 export const STARTING_ROUTE_LABEL = {
   where_it_grows: 'Sow seeds where it will grow',
   under_cover: 'Start seeds indoors in a tray',
-  bought_plants: 'Buy a young plant',
+  bought_plants: BUY_A_YOUNG_PLANT,
 } as const;
 
 export const IT_IS_ALREADY_GROWING = "It's already growing";

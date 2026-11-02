@@ -14,6 +14,7 @@ import type {
   GrowingPlace,
 } from '@trellis/domain';
 import {
+  boughtPlantsStillFit,
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
   depthSuffices,
@@ -45,7 +46,7 @@ import {
 import type { IndoorLight } from './light';
 import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 
-export type ConditionMark = 'met' | 'unmet' | 'not_said' | 'not_asked_yet';
+export type ConditionMark = 'met' | 'plants_instead' | 'unmet' | 'not_said' | 'not_asked_yet';
 
 export type StruggleKind =
   | 'runs_past_your_season'
@@ -98,7 +99,7 @@ interface Asked extends ConditionInput {
   readonly outlook: SowingOutlook;
 }
 
-type Answer = Struggle | 'met' | 'not_said';
+type Answer = Struggle | { readonly plantsInstead: Struggle } | 'met' | 'not_said';
 
 type LightAsked = Pick<ConditionInput, 'crop' | 'facts'>;
 
@@ -176,6 +177,10 @@ export function lacksOnlySowingDates(report: ConditionReport): boolean {
   );
 }
 
+export function plantsInsteadIn(report: ConditionReport): Struggle | null {
+  return report.verdicts.find((verdict) => verdict.mark === 'plants_instead')?.struggle ?? null;
+}
+
 export function firstUnmet(report: ConditionReport): Struggle | null {
   return report.verdicts.find(isUnmet)?.struggle ?? null;
 }
@@ -219,6 +224,9 @@ export function conditionGroups(
 function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdict {
   if (answer === 'met') return { condition, mark: 'met', struggle: null };
   if (answer === 'not_said') return { condition, mark: 'not_said', struggle: null };
+  if ('plantsInstead' in answer) {
+    return { condition, mark: 'plants_instead', struggle: answer.plantsInstead };
+  }
   return { condition, mark: 'unmet', struggle: answer };
 }
 
@@ -315,7 +323,7 @@ function indoorLightMet(asked: LightAsked): Answer {
 
 export function lightStruggleFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
   const answer = sunlightMet({ crop, facts });
-  return answer === 'met' || answer === 'not_said' ? null : answer;
+  return typeof answer === 'string' || 'plantsInstead' in answer ? null : answer;
 }
 
 function sowingWindowMet(asked: Asked): Answer {
@@ -323,9 +331,21 @@ function sowingWindowMet(asked: Asked): Answer {
     return { kind: 'no_sowing_to_stand_behind', reason: noSowingToStandBehindLine() };
   }
   const shut = sowingIsShutFor(asked);
-  if (shut !== null) return shut;
+  if (shut !== null) return orPlantsInstead(asked, shut);
   if (aSowingIsStillAhead(asked.outlook)) return 'met';
-  return tooLateFor(asked) ?? 'met';
+  const late = tooLateFor(asked);
+  return late === null ? 'met' : orPlantsInstead(asked, late);
+}
+
+function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
+  const { crop, facts } = asked;
+  const fits = boughtPlantsStillFit({
+    crop,
+    climate: facts.climate,
+    place: facts,
+    today: facts.today,
+  });
+  return fits ? { plantsInstead: struggle } : struggle;
 }
 
 function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
