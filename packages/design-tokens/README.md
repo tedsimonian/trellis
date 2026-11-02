@@ -19,6 +19,7 @@ hand-maintained TypeScript module, read by the phone app and by `packages/app-ma
 | `border`    | Hairline, meaningful, heavy                                                                              |
 | `elevation` | `flat`, `raised`, `sheet`, `moment`: a shadow and what it is for                                         |
 | `scrim`     | The dim behind a sheet or a moment                                                                       |
+| `opacity`   | The fade of a pressed control and of a planned pot                                                       |
 | `motion`    | Four durations, two easing curves, and the reduced-motion duration                                       |
 | `icon`      | Five sizes, and the two stroke weights                                                                   |
 

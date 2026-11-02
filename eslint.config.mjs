@@ -44,6 +44,11 @@ const NO_HARDCODED_DESIGN_VALUES = [
     message:
       'A size worked out by arithmetic lands on the scale by accident. Name the token you mean: `tokens.space.xs`, `tokens.radius.md`, and so on.',
   },
+  {
+    selector: 'Property[key.name="opacity"] > Literal[value>0][value<1]',
+    message:
+      'A fade a gardener sees comes from `@trellis/design-tokens`: `tokens.opacity.*`. A number typed here cannot move when the system moves.',
+  },
 ];
 
 // Folk measures in gardener-facing prose: decisions/0070.
