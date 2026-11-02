@@ -37,7 +37,6 @@ import type { Shortlist } from './shortlist';
 import type { Phase } from './use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
-import { useSnackbar } from '../ui/snackbar';
 import {
   namesOf,
   plantingsFor,
@@ -120,7 +119,7 @@ export interface AddPlantingOptions {
   readonly roomLeft: number | null;
   // Open-Meteo may serve soil temperature as null on any hour.
   readonly soilTemperatureC: number | null;
-  readonly onFinished: (plantingId: string) => void;
+  readonly onFinished: (plantingId: string, added: string) => void;
 }
 
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
@@ -136,7 +135,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const [whereId, setWhereId] = useState<string | null>(null);
   const clock = useClock();
   const store = useSeasonStore();
-  const say = useSnackbar();
   const today = deviceDateOf(clock);
   const shortlist = shortlistForSpace({
     space,
@@ -183,8 +181,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       const forecast = await forecastFor(space.location, clock);
       store.addPlanting({ spaceId: space.id, ...chosen, forecast, today });
       const first = chosen.plantings[0];
-      if (first !== undefined) onFinished(first.id);
-      say(addedLine(space, chosen));
+      if (first !== undefined) onFinished(first.id, addedLine(space, chosen));
     } catch {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;

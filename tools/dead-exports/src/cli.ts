@@ -16,6 +16,10 @@ const DECLARING = /^(apps|packages|tools)\/[^/]+\/src\//;
 
 const ALLOWANCE_FILE = 'tools/dead-exports/src/dormant-model-layer.ts';
 
+const COMPLEXITY_BASELINE_FILE = 'tools/audit/complexity-baseline.json';
+
+const NOT_A_USE: ReadonlySet<string> = new Set([ALLOWANCE_FILE, COMPLEXITY_BASELINE_FILE]);
+
 const README_FILE = /(^|\/)README\.md$/;
 
 const RE_EXPORT_LIST = /^export\s+(?:type\s+)?\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?\s*;?/gm;
@@ -66,7 +70,7 @@ for (const file of declaringFiles) {
 const atHome = new Map<string, number>();
 const namedElsewhere = new Set<string>();
 for (const file of trackedFiles) {
-  if (!READABLE.test(file) || README_FILE.test(file) || file === ALLOWANCE_FILE) continue;
+  if (!READABLE.test(file) || README_FILE.test(file) || NOT_A_USE.has(file)) continue;
   const text = readOrSkip(file);
   if (text === null) continue;
   for (const word of withoutReExports(file, text).match(WORD) ?? []) {
