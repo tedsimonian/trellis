@@ -3,8 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { nearDayName } from '../model/calendar';
-import { NEXT_LABEL, nextThingLine } from '../day/copy';
+import { NEXT_LABEL, nextDayName, nextThingLine } from '../day/copy';
 import type { NextThing } from '../day/day';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { RingedCheck } from '../ui/icons';
@@ -128,7 +127,7 @@ export function Statement({
         <>
           <Text style={styles.nextLabel}>{NEXT_LABEL}</Text>
           <Text style={styles.next}>
-            {nextThingLine(nearDayName(next.date, today), next.headline)}
+            {nextThingLine(nextDayName(next.date, today), next.headline)}
           </Text>
         </>
       )}

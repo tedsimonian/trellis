@@ -3,12 +3,18 @@ import { frostNightPhrase } from '@trellis/task-engine';
 
 export const NOTHING_TO_DO_TODAY = 'Nothing to do today';
 
-export function nextTaskLine(weekday: string): string {
-  return `Next task: ${weekday}.`;
+export function nextTaskLine(day: string): string {
+  return `Next task: ${day}.`;
+}
+
+export const TOMORROW = 'tomorrow';
+
+export function moreAfterBody(others: number): string {
+  return `Plus ${String(others)} more.`;
 }
 
 export function moreTodayLine(others: number): string {
-  return `+${String(others)} more today`;
+  return `${String(others)} more for today.`;
 }
 
 export function frostTitle(temperature: string, nightsAway: number, night: Date): string {

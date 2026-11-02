@@ -4,12 +4,15 @@ import { z } from 'zod';
 import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
-import { atMostOneUnwritable, DAY_MAX_CARDS, sowingServedBy } from './day';
+import { DAY_MAX_CARDS, sowingServedBy, workGroupOf } from '@trellis/task-engine';
+
+import { atMostOneUnwritable } from './day';
 import type { StageLine } from './stage-line';
 
 export interface ListedTask {
   readonly id: string;
   readonly headline: string;
+  readonly work: string | null;
 }
 
 export interface ListedDay {
@@ -39,7 +42,13 @@ export interface Listing {
 
 const listedDaySchema = z.object({
   date: calendarDaySchema,
-  tasks: z.array(z.object({ id: z.string().min(1), headline: z.string() })),
+  tasks: z.array(
+    z.object({
+      id: z.string().min(1),
+      headline: z.string(),
+      work: z.string().nullable().default(null),
+    }),
+  ),
 });
 
 export function listedDayFrom(stored: unknown, today: CalendarDay): ListedDay | null {
@@ -47,8 +56,34 @@ export function listedDayFrom(stored: unknown, today: CalendarDay): ListedDay | 
   return parsed.success && parsed.data.date === today ? parsed.data : null;
 }
 
+function workOf(task: Task): string {
+  return [task.garden_space_id, task.planting_id ?? '', workGroupOf(task.template_id)].join('|');
+}
+
 function listedOf(task: Task): ListedTask {
-  return { id: task.id, headline: task.headline };
+  return { id: task.id, headline: task.headline, work: workOf(task) };
+}
+
+function carriedOver(
+  stored: readonly ListedTask[],
+  ordered: readonly Task[],
+  answers: Answers,
+): readonly ListedTask[] {
+  const byId = new Map(ordered.map((task) => [task.id, task]));
+  const taken = new Set(stored.map((entry) => entry.id));
+  return stored.flatMap((entry) => {
+    if (answers[entry.id] !== undefined || byId.has(entry.id)) return [entry];
+    const heir = ordered.find(
+      (task) =>
+        entry.work !== null &&
+        workOf(task) === entry.work &&
+        !taken.has(task.id) &&
+        answers[task.id] === undefined,
+    );
+    if (heir === undefined) return [];
+    taken.add(heir.id);
+    return [listedOf(heir)];
+  });
 }
 
 function openedFirst(entries: readonly ListedTask[], answers: Answers): number {
@@ -117,11 +152,14 @@ export function listDay(
   const stored = listedToday === null ? [] : listedToday.tasks;
   const byId = new Map(ordered.map((task) => [task.id, task]));
   const fresh = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS).map(listedOf);
-  const kept = (
+  const kept =
     stored.length === 0
       ? fresh
-      : withSupplies(withWeather(stored, ordered, answers), ordered, answers)
-  ).filter((entry) => answers[entry.id] !== undefined || byId.has(entry.id));
+      : withSupplies(
+          withWeather(carriedOver(stored, ordered, answers), ordered, answers),
+          ordered,
+          answers,
+        );
   const rows = kept.flatMap((entry) => rowOf(entry, byId, answers) ?? []);
   return { rows, listed: kept, more: moreFor(ordered, kept, answers) };
 }

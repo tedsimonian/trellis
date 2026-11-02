@@ -1,22 +1,39 @@
 import {
-  NOTIFICATION_POLICY,
   addDays,
+  formatIsoDate,
+  NOTIFICATION_POLICY,
   taskWindowState,
   type DateOrder,
   type Task,
   type TaskWindowState,
   type UnitPreferences,
 } from '@trellis/domain';
-import { answeredOnThePhone, retell, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
+import {
+  answeredOnThePhone,
+  DAY_MAX_CARDS,
+  orderForDay,
+  retell,
+  type JobGround,
+  type PhoneAnswer,
+} from '@trellis/task-engine';
 
 import { calendarDayIn, weekdayIn } from '../timezone.js';
-import { NOTHING_TO_DO_TODAY, bodyIfItFits, moreTodayLine, nextTaskLine } from './copy.js';
+import {
+  NOTHING_TO_DO_TODAY,
+  TOMORROW,
+  bodyIfItFits,
+  moreAfterBody,
+  moreTodayLine,
+  nextTaskLine,
+} from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
 
 const ASKING_NOW: readonly TaskWindowState[] = ['open', 'approaching', 'overdue'];
 
 const NEXT_THING_HORIZON_DAYS = 7;
+
+const WINDOW_ZONE = 'UTC';
 
 export interface DigestInput {
   readonly tasks: readonly Task[];
@@ -36,14 +53,6 @@ function isAskingNow(task: Task, at: Date): boolean {
   return task.urgency >= NOTIFICATION_POLICY.minimumDigestUrgency && isOpenToday(task, at);
 }
 
-function byNearerEnd(left: Task, right: Task): number {
-  return (
-    left.window_end.getTime() - right.window_end.getTime() ||
-    right.urgency - left.urgency ||
-    left.id.localeCompare(right.id)
-  );
-}
-
 function bySoonerStart(left: Task, right: Task): number {
   return (
     left.window_start.getTime() - right.window_start.getTime() || left.id.localeCompare(right.id)
@@ -59,9 +68,9 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
 }
 
 function moreTodayBody(headline: string, cardBody: string, others: number): string {
-  const more = moreTodayLine(others);
-  if (cardBody === '') return more;
-  return bodyIfItFits(headline, `${cardBody} ${more}`) ?? more;
+  const alone = moreTodayLine(others);
+  if (cardBody === '') return alone;
+  return bodyIfItFits(headline, `${cardBody} ${moreAfterBody(others)}`) ?? alone;
 }
 
 function activeDigest(
@@ -85,8 +94,15 @@ function activeDigest(
   };
 }
 
-function quietDigest(next: Task | null, timeZone: string): Notification {
-  const body = next === null ? null : nextTaskLine(weekdayIn(timeZone, next.window_start));
+function dayNamed(next: Task, at: Date, timeZone: string): string {
+  const tomorrow = addDays(new Date(`${calendarDayIn(timeZone, at)}T00:00:00Z`), 1);
+  return formatIsoDate(next.window_start) === formatIsoDate(tomorrow)
+    ? TOMORROW
+    : weekdayIn(WINDOW_ZONE, next.window_start);
+}
+
+function quietDigest(next: Task | null, at: Date, timeZone: string): Notification {
+  const body = next === null ? null : nextTaskLine(dayNamed(next, at, timeZone));
   return {
     channel: 'digest.quiet',
     title: NOTHING_TO_DO_TODAY,
@@ -106,13 +122,14 @@ function stillAsked(input: DigestInput): readonly Task[] {
 
 export function composeDigest(input: DigestInput): Notification {
   const tasks = stillAsked(input);
-  const named = firstBy(
+  const [named] = orderForDay(
     tasks.filter((task) => isAskingNow(task, input.at)),
-    byNearerEnd,
+    input.at,
   );
-  if (named !== null) {
+  if (named !== undefined) {
     const openToday = tasks.filter((task) => isOpenToday(task, input.at)).length;
-    return activeDigest(named, openToday - 1, input.units, input.dateOrder);
+    const listed = Math.min(openToday, DAY_MAX_CARDS);
+    return activeDigest(named, listed - 1, input.units, input.dateOrder);
   }
-  return quietDigest(nextToOpen(tasks, input.at), input.timeZone);
+  return quietDigest(nextToOpen(tasks, input.at), input.at, input.timeZone);
 }

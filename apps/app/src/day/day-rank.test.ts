@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { Task } from '@trellis/domain';
 
-import { compareForDay, orderForDay } from './day';
+import { compareForDay, orderForDay } from '@trellis/task-engine';
 
 const NOON = new Date('2028-04-20T12:00:00.000Z');
 const TOMORROW = new Date('2028-04-21T00:00:00.000Z');
