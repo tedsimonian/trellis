@@ -9,7 +9,8 @@ import {
   CHOSEN_FOR_YOU,
   HOW_FAR_ALONG,
   HOW_FAR_ALONG_SHORT,
-  HOW_TO_START_EACH_PLANT,
+  HOW_WILL_YOU_START_EACH_PLANT,
+  howWillYouStart,
   NO_RECORD_FOR_THAT_CROP_HEADING,
   NO_RECORD_FOR_THAT_CROP_SENTENCE,
 } from '../../garden/onboarding-copy';
@@ -136,7 +137,7 @@ function StartRows({
   const opened = asked.find((one) => one.slug === open) ?? null;
   return (
     <>
-      <Question body={CHOSEN_FOR_YOU} title={HOW_TO_START_EACH_PLANT} />
+      <Question body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
       <View style={[labels.rows, styles.cards, { maxHeight: LIST_MAX_HEIGHT }]}>
         <ScrollView nestedScrollEnabled>
           {asked.map((one, index) => (
@@ -185,7 +186,7 @@ function StartSheet({
 }): React.JSX.Element {
   return (
     <SheetSurface dismissLabel={CLOSE} onDismiss={onDismiss}>
-      <SheetHead heading={ask.name} />
+      <SheetHead heading={howWillYouStart(ask.name.toLowerCase())} />
       <ScrollView style={styles.sheetBody}>
         <View style={styles.answers}>
           {ask.choices.map((choice) => (

@@ -38,13 +38,16 @@ import {
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
-import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands, lengthIn } from './bands';
+import { bandById, bandLabel, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINER_TYPE_NOUN,
   MY_GARDEN,
+  BAND_JOINER,
+  DEEPER_THAN,
   deepLine,
+  UNDER,
   EITHER_KIND,
 } from './onboarding-copy';
 import { sentenceCase } from '../model/words';
@@ -158,8 +161,9 @@ export function objectNoun(kind: ContainerKind, type: ContainerType | null, coun
 }
 
 export function containerDepthLine(plan: ContainerPlan, units: UnitPreferences): string | null {
-  const depth = depthOf(plan, units);
-  return depth === null ? null : deepLine(lengthIn(depth.cm, units));
+  if (plan.depthBandId === null) return null;
+  const band = bandById(depthBands(units.length), plan.depthBandId);
+  return deepLine(bandLabel(band, units, UNDER, DEEPER_THAN, BAND_JOINER));
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
@@ -325,11 +329,15 @@ function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
   });
 }
 
-export function derivedContainerLabel(
-  plan: ContainerPlan,
-  plans: readonly ContainerPlan[],
-): string {
+export function savedContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
   return defaultNamesFor(plans)[plans.indexOf(plan)] ?? sentenceCase(containerBaseName(plan));
+}
+
+export function shownContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
+  const saved = savedContainerName(plan, plans);
+  if (plan.count === 1) return saved;
+  const base = sentenceCase(containerBaseName(plan));
+  return `${sentenceCase(objectNoun(plan.kind, plan.type, plan.count))}${saved.slice(base.length)}`;
 }
 
 function containerName(plan: ContainerPlan, derived: string): string {

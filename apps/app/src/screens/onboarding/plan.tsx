@@ -7,7 +7,7 @@ import {
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { TIME_BODY, TIME_NOTE, TIME_YOU_HAVE } from '../../garden/onboarding-copy';
+import { TIME_BODY, TIME_NOTE, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/onboarding-copy';
 import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
@@ -31,7 +31,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
   }, [timeInvestment, answer]);
   return (
     <>
-      <Question body={TIME_BODY} title={TIME_YOU_HAVE} />
+      <Question body={TIME_BODY} title={HOW_MUCH_TIME_DO_YOU_HAVE} />
       <View style={styles.control}>
         <ExactAmount
           investment={timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED}
