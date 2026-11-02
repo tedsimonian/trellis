@@ -51,6 +51,17 @@ const removed = {
   planting_jobs_done: [],
 };
 
+const location = {
+  id: LOCATION,
+  label: 'Minneapolis',
+  latitude: 44.98,
+  longitude: -93.27,
+  timezone: 'America/Chicago',
+  country: 'US',
+  admin1: null,
+  source: 'manual',
+};
+
 const tables: Record<string, readonly unknown[]> = {
   garden_spaces: [
     {
@@ -69,18 +80,7 @@ const tables: Record<string, readonly unknown[]> = {
       resting_since: null,
     },
   ],
-  locations: [
-    {
-      id: LOCATION,
-      label: 'Minneapolis',
-      latitude: 44.98,
-      longitude: -93.27,
-      timezone: 'America/Chicago',
-      country: 'US',
-      admin1: null,
-      source: 'manual',
-    },
-  ],
+  locations: [location],
   profiles: [
     {
       id: PROFILE,
@@ -120,4 +120,24 @@ await test('a removed planting in a deleted planter does not stop the read', asy
   assert.ok(state);
   assert.equal(state.space.containers.length, 1);
   assert.equal(state.space.plantings.length, 0);
+});
+
+await test('a planting sown at noon UTC keeps its UTC day for a gardener ahead of UTC', async () => {
+  const live = {
+    ...removed,
+    container_id: LIVE_PLANTER,
+    status: 'active',
+    started_at: '2027-04-01T12:00:00Z',
+  };
+  const aucklandTables = {
+    ...tables,
+    locations: [{ ...location, timezone: 'Pacific/Auckland' }],
+    plantings: [live],
+  };
+  const state = await readSpaceState(clientHolding(aucklandTables), SPACE);
+  assert.ok(state);
+  const planting = state.space.plantings[0];
+  assert.ok(planting);
+  assert.equal(planting.stage_entered_on, '2027-04-01');
+  assert.equal(planting.started_on, '2027-04-01');
 });

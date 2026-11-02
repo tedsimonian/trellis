@@ -1,5 +1,5 @@
 import { cropRecordSchema, type CropRecord } from '@trellis/crop-schema/pure';
-import { gardenSpaceSchema, type GardenSpace } from '@trellis/domain';
+import { formatIsoDate, gardenSpaceSchema, type GardenSpace } from '@trellis/domain';
 import type { z } from 'zod';
 
 import {
@@ -19,7 +19,6 @@ import {
   type SpaceRow,
 } from '../rows.js';
 import { readOne, readRows, type EngineClient } from '../supabase.js';
-import { calendarDayIn } from '../timezone.js';
 
 export interface CropFault {
   readonly slug: string;
@@ -61,14 +60,12 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
 function plantingFrom(
   row: PlantingRow,
   slugById: ReadonlyMap<string, string>,
-  timeZone: string,
 ): Record<string, unknown> {
   const slug = slugById.get(row.crop_id);
   if (slug === undefined) {
     throw new Error(`Planting ${row.id} names crop ${row.crop_id}, which is not published.`);
   }
-  const startedOn =
-    row.started_at === null ? null : calendarDayIn(timeZone, new Date(row.started_at));
+  const startedOn = row.started_at === null ? null : formatIsoDate(new Date(row.started_at));
   return {
     id: row.id,
     container_id: row.container_id,
@@ -77,7 +74,7 @@ function plantingFrom(
     source: row.source,
     status: row.status,
     current_stage_key: row.current_stage_key,
-    stage_entered_on: calendarDayIn(timeZone, new Date(row.stage_entered_at)),
+    stage_entered_on: formatIsoDate(new Date(row.stage_entered_at)),
     planting_year_index: row.planting_year_index,
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
@@ -283,7 +280,7 @@ export async function readSpaceState(
     shade_level: row.shade_level,
     grow_light: row.grow_light,
     containers: containers.map(containerFrom),
-    plantings: plantings.map((planting) => plantingFrom(planting, slugById, location.timezone)),
+    plantings: plantings.map((planting) => plantingFrom(planting, slugById)),
     ...optional('sun_hours_estimate', row.sun_hours_estimate),
     ...optional('purpose', row.purpose),
     ...optional('aspect_degrees', row.aspect_degrees),
