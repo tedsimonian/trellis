@@ -1114,14 +1114,13 @@ function hardeningPlantingOut(context: GenerationContext, { facts, step }: Harde
   return projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
 }
 
-function hardeningSuffix(context: GenerationContext, day: HardeningDay): string {
-  return growsInAPlanter(context, day.item.planting) ? '_planter' : '';
+function hardeningSuffix(context: GenerationContext, round: readonly HardeningDay[]): string {
+  return round.some(({ item }) => growsInAPlanter(context, item.planting)) ? '' : '_bed';
 }
 
 function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
   const { facts, step } = day;
   return [
-    hardeningSuffix(context, day),
     facts.schedule.length,
     step.day,
     step.phase,
@@ -1273,7 +1272,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
     first.step,
     first.facts.schedule.length,
     hardeningPlantingOut(context, first),
-    hardeningSuffix(context, first),
+    hardeningSuffix(context, round),
   );
   const bounds = windowFor('harden_off', passDay(context), 1);
 

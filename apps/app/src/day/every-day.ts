@@ -3,7 +3,7 @@ import { familyOf } from '@trellis/task-engine';
 
 const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set([
   'harden_off.first_day',
-  'harden_off.first_day_planter',
+  'harden_off.first_day_bed',
 ]);
 
 export function offersEveryDay(task: Task): boolean {

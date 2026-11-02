@@ -596,18 +596,21 @@ interface HardeningPlace {
   readonly suffix: string;
   readonly settles: string;
   readonly goesOut: string;
+  readonly ready: string;
 }
 
 const HARDENING_PLACES: readonly HardeningPlace[] = [
   {
     suffix: '',
-    settles: '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
-    goesOut: '{plant_count:it goes|they go} in the ground',
-  },
-  {
-    suffix: '_planter',
     settles: '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
     goesOut: '{plant_count:it goes|they go} outside for good',
+    ready: 'That plant is ready to stay outside.',
+  },
+  {
+    suffix: '_bed',
+    settles: '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
+    goesOut: '{plant_count:it goes|they go} in the ground',
+    ready: 'That plant is ready for the ground.',
   },
 ];
 
@@ -748,7 +751,7 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
         note: `Day {hardening_day}, the last step. ${place.settles}`,
       },
       success_criterion:
-        'The plants stand out all night and look the same in the morning as they did at dusk. That plant is ready for the ground.',
+        `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
       technique: HARDENING_OFF,
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,
