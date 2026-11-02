@@ -8,11 +8,9 @@ import {
 } from '@trellis/config';
 
 import { now } from './clock.js';
-import { loadEngineEnv } from './env.js';
-import { createPushSender } from './notify/push.js';
+import { engineDependencies } from './dependencies.js';
 import { runExpirySweep, type SweepResult } from './pipeline/expiry-sweep.js';
 import { runSpacePass, type PassResult } from './pipeline/pass.js';
-import { createEngineClient } from './supabase.js';
 
 const SUCCESS = 0;
 
@@ -71,13 +69,11 @@ async function refuseAGoneProject(url: string): Promise<void> {
 
 export async function run(argv: readonly string[]): Promise<number> {
   const { spaceId, at } = argumentsFrom(argv);
-  const env = loadEngineEnv();
+  const { env, client, push, settings } = engineDependencies();
   await refuseAGoneProject(env.SUPABASE_URL);
-  const client = createEngineClient();
-  const push = createPushSender(env.EXPO_ACCESS_TOKEN);
 
   const swept = await runExpirySweep(client, spaceId, at);
-  const pass = await runSpacePass(client, push, spaceId, at);
+  const pass = await runSpacePass(client, push, settings, spaceId, at);
   if (pass === null) throw new Error(`${spaceId} names no live garden space in this project.`);
 
   console.log(report(at, swept, pass));

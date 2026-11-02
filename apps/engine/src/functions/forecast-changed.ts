@@ -1,22 +1,18 @@
-import { loadEngineEnv } from '../env.js';
-import { createPushSender } from '../notify/push.js';
-
 import { readClock } from '../clock.js';
+import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
 import { runSpacePass } from '../pipeline/pass.js';
-import { createEngineClient } from '../supabase.js';
 
 export const forecastChanged = inngest.createFunction(
   { id: 'forecast-changed', name: 'Revalidate one space against a moved forecast' },
   { event: 'trellis/forecast.changed' },
   async ({ event, step }) => {
     const at = await readClock(step);
-    const client = createEngineClient();
-    const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
+    const { client, push, settings } = engineDependencies();
     const spaceId = event.data.garden_space_id;
 
     return step.run(`pass-${spaceId}`, async () => {
-      const result = await runSpacePass(client, push, spaceId, at);
+      const result = await runSpacePass(client, push, settings, spaceId, at);
       if (result === null) return { spaceId, found: false };
       return {
         spaceId,

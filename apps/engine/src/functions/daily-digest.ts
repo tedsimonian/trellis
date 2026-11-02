@@ -1,9 +1,9 @@
 import { readClock } from '../clock.js';
+import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
 import { HOURLY_IN_UTC } from '../schedules.js';
 import { composeDigest } from '../notify/digest.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
-import { createPushSender } from '../notify/push.js';
 import { readJobGrounds, readPhoneAnswers } from '../read/answers.js';
 import {
   readDigestSubscribers,
@@ -12,8 +12,7 @@ import {
 } from '../read/recipients.js';
 import { readOwnedSpaceIds } from '../read/space.js';
 import { readOpenTasksAcross } from '../read/tasks.js';
-import { createEngineClient, type EngineClient } from '../supabase.js';
-import { loadEngineEnv } from '../env.js';
+import type { EngineClient } from '../supabase.js';
 import type { PushSender } from '../notify/push.js';
 
 interface DigestReport {
@@ -62,14 +61,13 @@ export const dailyDigest = inngest.createFunction(
   { cron: HOURLY_IN_UTC },
   async ({ step }) => {
     const at = await readClock(step);
-    const client = createEngineClient();
+    const { client, push } = engineDependencies();
 
     const due = await step.run('gardeners-due-now', async () =>
       subscribersDueAt(await readDigestSubscribers(client), at),
     );
     if (due.length === 0) return { at: at.toISOString(), gardeners: 0 };
 
-    const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
     const reports = [];
     for (const subscriber of due) {
       // Inngest retries a failed step on its own, so one refused address costs one gardener.
