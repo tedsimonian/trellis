@@ -223,7 +223,7 @@
     "cyclomatic": 5,
     "cognitive": 2
   },
-  "apps/app/src/garden/publish-edit.ts::sendMove": {
+  "apps/app/src/garden/writes/publish-edit.ts::sendMove": {
     "cyclomatic": 5,
     "cognitive": 4
   },

@@ -13,7 +13,7 @@ import { recordAnalytics } from '../../analytics/use-analytics';
 import { placeFor } from '../../model/identities';
 import { readIdentities, rememberSpace } from '../identity-store';
 import { readMeasuredCell } from '../measured-cell-store';
-import { mintOneAtATime } from '../minting';
+import { mintOneAtATime } from '../writes/mint-one-at-a-time';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { deviceDateOf } from '../../model/calendar';
@@ -62,7 +62,7 @@ import {
 } from './onboarding-flow';
 import { plansFor } from '../recommend';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../grow-anyway';
-import { postGarden, postSpace } from '../post-garden';
+import { postGarden, postSpace } from '../writes/post-garden';
 import {
   finishGarden,
   mintedIn,
@@ -70,7 +70,7 @@ import {
   writeGarden,
   writeSpace,
   type GardenWriteOutcome,
-} from '../publish';
+} from '../writes/publish-garden';
 import { placeFinder } from './place-finder';
 import type { PlaceFailureCause, PlacePhase, WorkingOn } from './place-phase';
 import { forecastFor, plannedSeason } from '../../season/season-for';

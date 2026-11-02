@@ -1,7 +1,7 @@
 import { env } from '../device/env';
 import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
-import { readOwnSpaces } from '../garden/post-planting';
-import { WRITE_TIMEOUT_MS } from '../garden/write-timeout';
+import { readOwnSpaces } from '../garden/writes/post-planting';
+import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';

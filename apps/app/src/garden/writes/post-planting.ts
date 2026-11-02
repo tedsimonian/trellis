@@ -1,5 +1,5 @@
 import { asJson } from '@trellis/db/postgrest';
-import { supabase } from '../backend/supabase';
+import { supabase } from '../../backend/supabase';
 
 import type { AddContainerCall } from './publish-container';
 import type { AddPlantingCall } from './publish-planting';

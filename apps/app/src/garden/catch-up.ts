@@ -10,7 +10,7 @@ import {
   type AddSpaceCall,
   type CreateGardenCall,
   type GardenWriteOutcome,
-} from './publish';
+} from './writes/publish-garden';
 
 import type { AccountNames, GardenIdentities } from '../model/identities';
 import { NO_MEASUREMENT } from '../model/measured-cells';
@@ -23,8 +23,8 @@ import {
   spaceNamingFor,
   type CatchUpPlan,
 } from './account-naming';
-import { mintOneAtATime } from './minting';
-import type { ReadSpacesCall } from './space-identity';
+import { mintOneAtATime } from './writes/mint-one-at-a-time';
+import type { ReadSpacesCall } from './writes/space-identity';
 
 export interface CatchUpSteps extends PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;

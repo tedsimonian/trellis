@@ -13,7 +13,7 @@ import { readAccountNames, readIdentities } from '../garden/identity-store';
 import { heldSpacesFrom, type HeldSpace } from '../garden/link-space';
 import { nameablePlantings, nameableSpaces } from '../garden/account-naming';
 import { readMeasuredCell } from '../garden/measured-cell-store';
-import { readOwnSpaces } from '../garden/post-planting';
+import { readOwnSpaces } from '../garden/writes/post-planting';
 
 import { backFromTheAccount, towardTheAccount, type IdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';

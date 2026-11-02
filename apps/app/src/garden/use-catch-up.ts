@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { postGarden, postSpace } from './post-garden';
+import { postGarden, postSpace } from './writes/post-garden';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 
 import { catchUpGarden } from './catch-up';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { readMeasuredCell } from './measured-cell-store';
-import { postPlanting, readOwnSpaces } from './post-planting';
+import { postPlanting, readOwnSpaces } from './writes/post-planting';
 
 export function useGardenCatchUp(): number {
   const { season } = useSeasonStore();

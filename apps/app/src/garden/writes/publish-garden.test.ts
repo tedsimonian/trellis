@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import type { NewGarden } from '@trellis/db/garden-write';
 import { positiveInt, type TimeInvestment } from '@trellis/domain';
 
-import { SEEDED_SEASON } from '../generated/seeded-season';
-import { writeGarden, type CreateGardenCall } from './publish';
+import { SEEDED_SEASON } from '../../generated/seeded-season';
+import { writeGarden, type CreateGardenCall } from './publish-garden';
 
 const THREE_HOURS: TimeInvestment = { amount: positiveInt(3), unit: 'hour', period: 'week' };
 

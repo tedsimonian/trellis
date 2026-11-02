@@ -17,11 +17,11 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../../crash/log';
 
-import type { ContainerSize } from '../model/season';
-import type { GardenEdit } from './edits';
-import { plantingIdentityFor, withPlantingIdentities } from '../model/identities';
+import type { ContainerSize } from '../../model/season';
+import type { GardenEdit } from '../edits';
+import { plantingIdentityFor, withPlantingIdentities } from '../../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type SetSpaceNameCall = (

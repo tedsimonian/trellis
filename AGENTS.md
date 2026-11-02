@@ -111,8 +111,8 @@ costs a gardener something and nothing goes red.
 4. The four garden-write RPCs — `create_garden`, `add_space`, `add_container`,
    `add_planting` — must never be retried. They call Supabase directly rather
    than through `send()`, which tries three times, and a retried timeout gives
-   the gardener two beds. `apps/app/src/garden/post-garden.ts`,
-   `apps/app/src/garden/post-planting.ts`, `packages/db/src/postgrest.ts`
+   the gardener two beds. `apps/app/src/garden/writes/post-garden.ts`,
+   `apps/app/src/garden/writes/post-planting.ts`, `packages/db/src/postgrest.ts`
 5. An ESLint block that sets `no-restricted-syntax` or `no-restricted-imports`
    replaces the whole option array for those files; flat config does not merge.
    Several blocks carry bans forward by hand. A three-line exemption silently

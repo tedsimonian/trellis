@@ -2,7 +2,7 @@ import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
 import { plantingIdentityFor } from '../model/identities';
-import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
+import { mintedForSpace, type SpaceIdentitySteps } from '../garden/writes/space-identity';
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
 import { SIGN_IN_STAYED } from './copy';

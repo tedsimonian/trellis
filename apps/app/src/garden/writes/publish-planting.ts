@@ -7,8 +7,8 @@ import {
   plantingIdentityFrom,
   plantingTarget,
   withPlantingIdentities,
-} from '../model/identities';
-import { mintOneAtATime } from './minting';
+} from '../../model/identities';
+import { mintOneAtATime } from './mint-one-at-a-time';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
 export type PlantingWriteOutcome =
