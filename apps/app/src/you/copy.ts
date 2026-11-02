@@ -180,3 +180,4 @@ export const APP = 'App';
 export const EMAIL = 'Email';
 export const SIGNED_IN_WITH = 'Signed in with';
 export const GOOGLE = 'Google';
+export const APPLE = 'Apple';

@@ -15,7 +15,7 @@ export const START_A_NEW_GARDEN = 'Start a new garden';
 export const SAVE_YOUR_GARDEN = 'Save your garden';
 
 export const SAVE_YOUR_GARDEN_BODY =
-  "Sign in so I can keep your garden and your answers safe. Then I'll show you today's tasks.";
+  "Sign in so I can keep your garden and your answers safe. Then I'll show you your plan.";
 
 export const SAVE_NOTE = 'I only use your account to save your garden.';
 

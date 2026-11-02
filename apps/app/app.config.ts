@@ -64,6 +64,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     ios: {
       bundleIdentifier: APP_ID,
       supportsTablet: false,
+      usesAppleSignIn: true,
     },
     // google-signin and expo-brightness are deliberately not listed: decisions/0068.
     plugins: [
@@ -71,6 +72,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       ['expo-status-bar', { hidden: true }],
       ['expo-navigation-bar', { hidden: true }],
       ['expo-secure-store', { faceIDPermission: false }],
+      'expo-apple-authentication',
       // No options, deliberately: decisions/0068.
       'expo-notifications',
       [

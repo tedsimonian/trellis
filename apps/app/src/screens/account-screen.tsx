@@ -19,7 +19,6 @@ import {
   APP,
   BACK_TO_YOU,
   EMAIL,
-  GOOGLE,
   NO_ADDRESS,
   SIGNED_IN_WITH,
 } from '../you/copy';
@@ -51,16 +50,17 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export interface AccountScreenProps {
   readonly build: BuildIdentity;
   readonly email: string | null;
+  readonly signedInWith: string;
   readonly onSignOut: EndTheSession;
   readonly answersStillOnThisPhone: boolean;
   readonly onDeleteAccount: () => void;
   readonly onBack: () => void;
 }
 
-function accountRows(email: string | null): readonly PickRowProps[] {
+function accountRows(email: string | null, signedInWith: string): readonly PickRowProps[] {
   return [
     { label: EMAIL, caption: email ?? NO_ADDRESS },
-    { label: SIGNED_IN_WITH, value: GOOGLE },
+    { label: SIGNED_IN_WITH, value: signedInWith },
   ];
 }
 
@@ -74,6 +74,7 @@ function appRows(build: BuildIdentity): readonly PickRowProps[] {
 export function AccountScreen({
   build,
   email,
+  signedInWith,
   onSignOut,
   answersStillOnThisPhone,
   onDeleteAccount,
@@ -88,7 +89,7 @@ export function AccountScreen({
       <ContentBlock style={styles.block}>
         <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
         <ScrollView contentContainerStyle={styles.list}>
-          <PickGroup rows={accountRows(email)} />
+          <PickGroup rows={accountRows(email, signedInWith)} />
           <PickGroup label={APP} rows={appRows(build)} />
           <PickRow
             caption={DELETE_ACCOUNT_ROW.under}

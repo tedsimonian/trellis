@@ -2,7 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { SignInOutcome } from '../account/google-auth';
+import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
+import type { SignIn } from '../account/sign-in-with';
 import { RETURNING_PROVIDER_LINE, RETURNING_TITLE, START_A_NEW_GARDEN } from '../sign-in/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
@@ -52,7 +53,7 @@ export type SignInExit =
 
 export interface SignInScreenProps {
   readonly returning: boolean;
-  readonly onSignIn: () => Promise<SignInOutcome>;
+  readonly onSignIn: SignIn;
   readonly exit: SignInExit;
   readonly notice?: string | null;
 }
@@ -66,8 +67,8 @@ export function SignInScreen({
   const styles = useThemed(THEMES);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const signIn = async (): Promise<SignInOutcome> => {
-    const outcome = await onSignIn();
+  const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
+    const outcome = await onSignIn(provider);
     setProblem(outcome.kind === 'failed' ? outcome.message : null);
     return outcome;
   };

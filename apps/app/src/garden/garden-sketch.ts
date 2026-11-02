@@ -48,6 +48,18 @@ function summaryOf(
   ]);
 }
 
+export function savedFactsOf(
+  answers: OnboardingAnswers,
+  allPlans: readonly ContainerPlan[],
+): readonly string[] {
+  const containers = containerParts(allPlans.filter((plan) => plan.slugs.length > 0));
+  return [
+    ...(answers.place === null ? [] : [answers.place.location.label]),
+    ...(containers.length === 0 ? [] : [containers.join(', ')]),
+    ...(answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)]),
+  ];
+}
+
 export function sketchOf(
   answers: OnboardingAnswers,
   allPlans: readonly ContainerPlan[],
