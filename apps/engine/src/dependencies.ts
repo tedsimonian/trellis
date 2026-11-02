@@ -19,8 +19,8 @@ export function engineDependencies(env: EngineEnv = loadEngineEnv()): EngineDepe
   return {
     env,
     client: createEngineClient(env),
-    push: announcingTickets(createPushSender(env.EXPO_ACCESS_TOKEN), async (tickets) => {
-      await inngest.send({ name: 'trellis/push.sent', data: { tickets } });
+    push: announcingTickets(createPushSender(env.EXPO_ACCESS_TOKEN), async (announcement) => {
+      await inngest.send({ name: 'trellis/push.sent', data: announcement });
     }),
     receipts: createReceiptReader(env.EXPO_ACCESS_TOKEN),
     settings: loadEnv(),

@@ -1,5 +1,7 @@
 import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
+import { tokensHashedTo } from '../notify/token-hash.js';
+import { readPushTokens } from '../read/recipients.js';
 import { forgetDeadTokens } from '../write/push-devices.js';
 
 // Expo asks senders to wait about fifteen minutes before asking for receipts: https://docs.expo.dev/push-notifications/sending-notifications/
@@ -10,16 +12,20 @@ export const pushReceipts = inngest.createFunction(
   { event: 'trellis/push.sent' },
   async ({ event, step }) => {
     const { client, receipts } = engineDependencies();
-    const { tickets } = event.data;
+    const { profile_id: profileId, tickets } = event.data;
 
     await step.sleep('wait-for-receipts', RECEIPT_WAIT);
 
     return step.run('read-receipts', async () => {
       const outcome = await receipts(tickets);
-      await forgetDeadTokens(client, outcome.deadTokens);
+      const deadTokens =
+        outcome.deadTokenHashes.length === 0
+          ? []
+          : tokensHashedTo(await readPushTokens(client, profileId), outcome.deadTokenHashes);
+      await forgetDeadTokens(client, deadTokens);
       return {
         tickets: tickets.length,
-        dead: outcome.deadTokens.length,
+        dead: deadTokens.length,
         failures: outcome.failures,
       };
     });

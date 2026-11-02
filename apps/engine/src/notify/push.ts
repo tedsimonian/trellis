@@ -23,7 +23,11 @@ export interface PushOutcome {
   readonly failures: readonly string[];
 }
 
-export type PushSender = (message: Notification, tokens: readonly string[]) => Promise<PushOutcome>;
+export type PushSender = (
+  message: Notification,
+  tokens: readonly string[],
+  profileId: string,
+) => Promise<PushOutcome>;
 
 function pushPayload(message: Notification, token: string): ExpoPushMessage {
   const channel = NOTIFICATION_CHANNELS[message.channel];

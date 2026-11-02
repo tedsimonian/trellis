@@ -1,12 +1,10 @@
 import { EventSchemas, Inngest } from 'inngest';
 
-import type { PushTicket } from './notify/push.js';
+import type { TicketAnnouncement } from './notify/announce-tickets.js';
 
 interface EngineEvents {
   'trellis/push.sent': {
-    data: {
-      tickets: readonly PushTicket[];
-    };
+    data: TicketAnnouncement;
   };
   'trellis/forecast.changed': {
     data: {

@@ -1,13 +1,13 @@
 import { Expo, type ExpoPushReceipt } from 'expo-server-sdk';
 
-import type { PushTicket } from './push.js';
+import type { AnnouncedTicket } from './announce-tickets.js';
 
 interface ReceiptOutcome {
-  readonly deadTokens: readonly string[];
+  readonly deadTokenHashes: readonly string[];
   readonly failures: readonly string[];
 }
 
-export type ReceiptReader = (tickets: readonly PushTicket[]) => Promise<ReceiptOutcome>;
+export type ReceiptReader = (tickets: readonly AnnouncedTicket[]) => Promise<ReceiptOutcome>;
 
 function isDeadDevice(receipt: ExpoPushReceipt): boolean {
   return receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered';
@@ -16,17 +16,17 @@ function isDeadDevice(receipt: ExpoPushReceipt): boolean {
 // Expo keeps a receipt for a day and has none yet for a ticket it is still working on, so an absent receipt is silence rather than failure: https://docs.expo.dev/push-notifications/sending-notifications/
 function readReceipts(
   receipts: Readonly<Record<string, ExpoPushReceipt>>,
-  tickets: readonly PushTicket[],
+  tickets: readonly AnnouncedTicket[],
 ): ReceiptOutcome {
-  const deadTokens: string[] = [];
+  const deadTokenHashes: string[] = [];
   const failures: string[] = [];
   for (const ticket of tickets) {
     const receipt = receipts[ticket.id];
     if (receipt === undefined || receipt.status === 'ok') continue;
-    if (isDeadDevice(receipt)) deadTokens.push(ticket.token);
+    if (isDeadDevice(receipt)) deadTokenHashes.push(ticket.token_hash);
     else failures.push(receipt.message);
   }
-  return { deadTokens, failures };
+  return { deadTokenHashes, failures };
 }
 
 export function createReceiptReader(accessToken?: string): ReceiptReader {
