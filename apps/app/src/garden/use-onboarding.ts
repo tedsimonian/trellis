@@ -71,7 +71,8 @@ import {
   writeSpace,
   type GardenWriteOutcome,
 } from './publish';
-import { placeFinder, type PlaceFailureCause, type WorkingOn } from './place-finder';
+import { placeFinder } from './place-finder';
+import type { PlaceFailureCause, PlacePhase, WorkingOn } from './place-phase';
 import { forecastFor, plannedSeason } from '../season/season-for';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from '../model/steps';
@@ -87,11 +88,6 @@ export type Phase =
   | { readonly kind: 'asking' }
   | { readonly kind: 'working' }
   | { readonly kind: 'failed'; readonly message: string };
-
-export type PlacePhase =
-  | { readonly kind: 'asking' }
-  | { readonly kind: 'working'; readonly on: WorkingOn }
-  | { readonly kind: 'failed'; readonly message: string; readonly cause: PlaceFailureCause };
 
 export interface OnboardingState {
   readonly kind: FlowKind;

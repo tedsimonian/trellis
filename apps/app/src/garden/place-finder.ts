@@ -13,16 +13,9 @@ import {
   TRY_A_ZIP_CODE,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
+import type { PlaceFailureCause, WorkingOn } from './place-phase';
 import { placeKey } from './place-question';
 import { climateFor } from '../season/season-for';
-
-export type WorkingOn =
-  | { readonly kind: 'location' }
-  | { readonly kind: 'search' }
-  | { readonly kind: 'place'; readonly key: string }
-  | { readonly kind: 'other' };
-
-export type PlaceFailureCause = 'refused' | 'southern' | 'frost-free' | 'unmatched' | 'other';
 
 export interface PlaceFinderSteps {
   readonly working: (on: WorkingOn) => void;

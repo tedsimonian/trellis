@@ -135,7 +135,7 @@ await test('a cool day with no heat run remembered is not asked about', async ()
   assert.deepEqual(asked, []);
 });
 
-await test('the question after a heat run is its headline alone', async () => {
+await test('the question after a heat run gives the reason for asking', async () => {
   const space = await bedOf('lettuce', '2027-06-10');
   const heat = await heatCardsOn(space, HOT_DAY);
   const [card] = await questionsOn(space, DAY_AFTER_THE_RUN, {}, { recentlyReleased: heat });
@@ -147,7 +147,7 @@ await test('the question after a heat run is its headline alone', async () => {
     'month_first',
   );
   assert.equal(task.headline, 'Is the lettuce still worth picking?');
-  assert.equal(task.card_body, '');
+  assert.equal(task.card_body, 'Hot weather can end the picking. Taste one first.');
 });
 
 await test('an answer to the long-range question does not stop the question after a heat run', async () => {

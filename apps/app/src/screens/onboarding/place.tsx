@@ -19,7 +19,7 @@ import {
   noTownCalled,
 } from '../../garden/onboarding-copy';
 import { recordLines } from '../../garden/give-back';
-import type { WorkingOn } from '../../garden/place-finder';
+import type { WorkingOn } from '../../garden/place-phase';
 import { placeKey, type PlaceSearchHandle } from '../../garden/place-question';
 import type { OnboardingHandle } from '../../garden/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';

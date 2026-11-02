@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { canBeBoughtAsPlants } from './acquire.js';
+import { canBeBoughtAsPlants } from './bought-plants.js';
 import {
   sowingWaysFor,
   type SowingContainers,

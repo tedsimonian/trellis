@@ -1,6 +1,7 @@
 export * from './acquire.js';
 export * from './answered-day.js';
 export * from './batch.js';
+export * from './bought-plants.js';
 export * from './capacity.js';
 export * from './context.js';
 export * from './dates.js';
