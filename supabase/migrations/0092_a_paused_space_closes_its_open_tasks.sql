@@ -152,28 +152,39 @@ $$;
 -- What was paused before this file.
 -- ---------------------------------------------------------------------------
 --
--- Closed once here, the same way a pause now closes them. A rest the product
+-- Closed once here. A migration has no signed-in gardener, so the actor is
+-- `system`, and a system cancellation writes both diary lines in the shape
+-- `cancelledLines` writes in `apps/engine/src/copy.ts`. A rest the product
 -- recorded while the gardener was away is left alone, as above.
 
 DO $migration$
 DECLARE
-  v_rested record;
+  v_task record;
 BEGIN
-  FOR v_rested IN
-    SELECT s.id AS space_id, NULL::uuid AS container_id
-      FROM garden_spaces s
-     WHERE s.resting_since IS NOT NULL
-       AND s.rested_while_away_on IS NULL
+  FOR v_task IN
+    SELECT t.id, t.headline,
+           (s.resting_since IS NOT NULL AND s.rested_while_away_on IS NULL) AS space_paused
+      FROM tasks t
+      JOIN garden_spaces s ON s.id = t.garden_space_id
+      LEFT JOIN plantings p ON p.id = t.planting_id
+      LEFT JOIN containers c ON c.id = p.container_id
+     WHERE t.status = 'released'
        AND s.archived_at IS NULL
-    UNION ALL
-    SELECT c.garden_space_id, c.id
-      FROM containers c
-      JOIN garden_spaces s ON s.id = c.garden_space_id
-     WHERE c.resting_since IS NOT NULL
-       AND c.archived_at IS NULL
-       AND s.archived_at IS NULL
+       AND (
+             (s.resting_since IS NOT NULL AND s.rested_while_away_on IS NULL)
+             OR (c.resting_since IS NOT NULL AND c.archived_at IS NULL)
+           )
   LOOP
-    PERFORM close_open_tasks_of_rested(v_rested.space_id, v_rested.container_id);
+    PERFORM set_task_status(
+      v_task.id,
+      'cancelled',
+      'system',
+      'space_rested',
+      CASE WHEN v_task.space_paused THEN 'you paused this space' ELSE 'you paused this container' END,
+      now(),
+      'Cancelled: ' || v_task.headline,
+      CASE WHEN v_task.space_paused THEN 'You paused this space.' ELSE 'You paused this container.' END
+    );
   END LOOP;
 END;
 $migration$;
