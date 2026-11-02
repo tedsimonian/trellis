@@ -30,17 +30,9 @@ import { OnboardingScreen } from './screens/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
+import { useAnswersIntoSeason } from './season/use-answers-into-season';
 import { useGrowingPlants } from './season/use-growth';
-import { useObservedPlantings } from './season/use-observed';
-import { useResownPlantings } from './season/use-resown';
-import { usePickingAnswers } from './season/use-picking';
-import { useSownPlantings } from './season/use-sown';
-import { useSettleOneTimeJobs } from './season/use-once';
-import { useStockedSupplies } from './season/use-stocked';
 import { useRetimedSeason } from './use-retimed-season';
-import { useShadedBeds } from './season/use-shaded';
-import { useWateredPlants } from './season/use-watered';
-import { useWorkedPlantings } from './season/use-worked';
 import { SystemBars } from './ui/system-bars';
 import { ThemeProvider, useScheme, useThemed } from './ui/theme';
 import { useHeadPadding } from './ui/screen-edges';
@@ -182,53 +174,13 @@ function ForecastRefresh(): null {
   return null;
 }
 
-function SownPlantings(): null {
-  useSownPlantings();
-  return null;
-}
-
-function StockedSupplies(): null {
-  useStockedSupplies();
-  return null;
-}
-
-function ObservedPlantings(): null {
-  useObservedPlantings();
-  return null;
-}
-
-function ResownPlantings(): null {
-  useResownPlantings();
-  return null;
-}
-
-function WorkedPlantings(): null {
-  useWorkedPlantings();
-  return null;
-}
-
-function SettledJobs(): null {
-  useSettleOneTimeJobs();
-  return null;
-}
-
-function PickingAnswered(): null {
-  usePickingAnswers();
-  return null;
-}
-
-function WateredPlants(): null {
-  useWateredPlants();
-  return null;
-}
-
-function ShadedBeds(): null {
-  useShadedBeds();
-  return null;
-}
-
 function RetimedSeason(): null {
   useRetimedSeason();
+  return null;
+}
+
+function AnswersIntoSeason(): null {
+  useAnswersIntoSeason();
   return null;
 }
 
@@ -273,15 +225,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
       <RecordProvider>
         <SeasonProvider>
           <PushRegistration />
-          <SownPlantings />
-          <StockedSupplies />
-          <ObservedPlantings />
-          <ResownPlantings />
-          <WorkedPlantings />
-          <SettledJobs />
-          <PickingAnswered />
-          <WateredPlants />
-          <ShadedBeds />
+          <AnswersIntoSeason />
           <GrowingPlants />
           <RetimedSeason />
           <ForecastRefresh />
