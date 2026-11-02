@@ -311,6 +311,8 @@ export const START_GROWING = 'Start growing';
 
 export const PLANT_NOTHING_YET = 'Add at least one plant to continue';
 
+export const PICK_A_PLANT = 'Pick a plant';
+
 export const PLANT_NONE_OF_THESE = 'Pick a plant that fits this space';
 
 export const PLANTING_YOUR_GARDEN = 'Saving…';

@@ -1,6 +1,6 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -23,6 +23,7 @@ import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../garden/space-index';
 import { SpaceViewBody } from '../garden/space-view';
+import { ScrollToPlantProvider } from '../garden/scroll-to-plant';
 import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
@@ -101,16 +102,24 @@ function OpenSpace({
   space,
   waysOut,
   onUp,
+  showPlantingId,
 }: {
   readonly space: SpaceView;
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
+  readonly showPlantingId: string | null;
 }): React.JSX.Element {
   const { onOpenContainer, onOpenPlant, onOpenName, onOpenSettings, onOpenSetup, onResume } =
     waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const refused = useEditRefused();
+  const scroll = useRef<ScrollView>(null);
+  const content = useRef<View>(null);
+  const scrollTarget = useMemo(
+    () => (showPlantingId === null ? null : { scroll, content, plantingId: showPlantingId }),
+    [showPlantingId],
+  );
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
@@ -140,28 +149,32 @@ function OpenSpace({
             </BarActions>
           }
         />
-        <ScrollView>
-          {refused.has(space.spaceId) ? (
-            <View accessibilityLiveRegion="polite">
-              <StandingFailure
-                heading={EDIT_NOT_SAVED_HEADING}
-                sentence={EDIT_NOT_SAVED_SENTENCE}
+        <ScrollView ref={scroll}>
+          <ScrollToPlantProvider value={scrollTarget}>
+            <View collapsable={false} ref={content}>
+              {refused.has(space.spaceId) ? (
+                <View accessibilityLiveRegion="polite">
+                  <StandingFailure
+                    heading={EDIT_NOT_SAVED_HEADING}
+                    sentence={EDIT_NOT_SAVED_SENTENCE}
+                  />
+                </View>
+              ) : null}
+              <SpaceViewBody
+                onOpenContainer={(containerId) => {
+                  onOpenContainer(space.spaceId, containerId);
+                }}
+                onOpenSetup={onOpenSetup}
+                onOpenPlant={(plantingId) => {
+                  onOpenPlant(space.spaceId, plantingId);
+                }}
+                onStartAgain={() => {
+                  onResume(space.spaceId);
+                }}
+                space={space}
               />
             </View>
-          ) : null}
-          <SpaceViewBody
-            onOpenContainer={(containerId) => {
-              onOpenContainer(space.spaceId, containerId);
-            }}
-            onOpenSetup={onOpenSetup}
-            onOpenPlant={(plantingId) => {
-              onOpenPlant(space.spaceId, plantingId);
-            }}
-            onStartAgain={() => {
-              onResume(space.spaceId);
-            }}
-            space={space}
-          />
+          </ScrollToPlantProvider>
         </ScrollView>
       </ContentBlock>
     </View>
@@ -173,11 +186,13 @@ function Shown({
   screen,
   onLeave,
   waysOut,
+  showPlantingId,
 }: {
   readonly garden: GardenHandle;
   readonly screen: GardenScreenModel;
   readonly onLeave: (() => void) | null;
   readonly waysOut: GardenWaysOut;
+  readonly showPlantingId: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (screen.index !== null) {
@@ -193,17 +208,26 @@ function Shown({
     );
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return <OpenSpace onUp={onLeave ?? garden.openIndex} space={screen.space} waysOut={waysOut} />;
+  return (
+    <OpenSpace
+      onUp={onLeave ?? garden.openIndex}
+      showPlantingId={showPlantingId}
+      space={screen.space}
+      waysOut={waysOut}
+    />
+  );
 }
 
 export function GardenScreen({
   units,
   openSpaceId,
+  showPlantingId = null,
   onLeave,
   ...waysOut
 }: {
   readonly units: UnitPreferences;
   readonly openSpaceId: string | null;
+  readonly showPlantingId?: string | null;
   readonly onLeave: (() => void) | null;
 } & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -213,5 +237,13 @@ export function GardenScreen({
   useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
 
   if (screen === null) return <View style={styles.page} />;
-  return <Shown garden={garden} onLeave={onLeave} screen={screen} waysOut={waysOut} />;
+  return (
+    <Shown
+      garden={garden}
+      onLeave={onLeave}
+      screen={screen}
+      showPlantingId={showPlantingId}
+      waysOut={waysOut}
+    />
+  );
 }
