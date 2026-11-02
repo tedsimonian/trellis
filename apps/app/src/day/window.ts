@@ -44,13 +44,11 @@ function windowLength(task: Task): number {
 }
 
 function closingHatchShare(task: Task): UnitInterval {
-  const length = windowLength(task);
-  if (length <= MILLISECONDS_PER_DAY) return WHOLE_TRACK;
-  return clampToUnitInterval(MILLISECONDS_PER_DAY / length);
+  return clampToUnitInterval(MILLISECONDS_PER_DAY / windowLength(task));
 }
 
 export function spentShare(task: Task, at: Date): UnitInterval {
-  const length = task.window_end.getTime() - task.window_start.getTime();
+  const length = windowLength(task);
   if (length <= 0) return WHOLE_TRACK;
   const elapsed = at.getTime() - task.window_start.getTime();
   return clampToUnitInterval(elapsed / length);

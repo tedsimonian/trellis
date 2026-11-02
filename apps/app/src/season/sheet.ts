@@ -157,7 +157,7 @@ function compareJobs(left: Job, right: Job): number {
 
 function observationLabel(job: Job, at: Date): string {
   if (job.due <= windowDateOf(at)) return WHEN_TODAY;
-  return windowFromLabel(dayAndShortMonth(job.due));
+  return windowFromLabel(calendarDayAndShortMonth(job.due));
 }
 
 function whenLabel(job: Job, at: Date): string {

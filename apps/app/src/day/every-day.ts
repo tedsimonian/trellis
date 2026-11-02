@@ -1,8 +1,11 @@
 import type { Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
-const FIRST_DAY_TEMPLATE_ID = 'harden_off.first_day';
+const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set([
+  'harden_off.first_day',
+  'harden_off.first_day_planter',
+]);
 
 export function offersEveryDay(task: Task): boolean {
-  return familyOf(task.template_id) === 'harden_off' && task.template_id !== FIRST_DAY_TEMPLATE_ID;
+  return familyOf(task.template_id) === 'harden_off' && !FIRST_DAY_TEMPLATE_IDS.has(task.template_id);
 }

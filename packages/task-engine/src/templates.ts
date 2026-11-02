@@ -592,6 +592,173 @@ function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
   };
 }
 
+interface HardeningPlace {
+  readonly suffix: string;
+  readonly settles: string;
+  readonly goesOut: string;
+}
+
+const HARDENING_PLACES: readonly HardeningPlace[] = [
+  {
+    suffix: '',
+    settles: '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
+    goesOut: '{plant_count:it goes|they go} in the ground',
+  },
+  {
+    suffix: '_planter',
+    settles: '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
+    goesOut: '{plant_count:it goes|they go} outside for good',
+  },
+];
+
+function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
+  return [
+    {
+      id: `harden_off.first_day${place.suffix}`,
+      family: 'harden_off',
+      work_group: 'harden_off.run',
+      required_slots: [
+        'hardening_names',
+        'hardening_crops',
+        'plant_count',
+        'hardening_days',
+        'planting_out_date',
+      ],
+      measurement_slots: {},
+      headline: 'Start hardening off the {hardening_names}',
+      card_body:
+        'Put the {hardening_names} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.',
+      instructions: [
+        '{hardening_crops}',
+        '{connective_weather_clause}',
+        'Put {plant_count:the plant|the plants} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.',
+        'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
+        place.settles,
+      ].join('\n'),
+      diary: {
+        headline: 'Started hardening off the {hardening_names}',
+        note: `1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before ${place.goesOut}.`,
+      },
+      success_criterion:
+        'The plants look just as they did when they went out. Wilted or bleached leaves mean the spot was too bright or windy for a first day.',
+      technique: HARDENING_OFF,
+      model_writable_slots: ['connective_weather_clause'],
+      safety_critical: false,
+      fallback_clauses: {
+        connective_weather_clause:
+          'A plant moved straight from indoors to the garden can get a shock it may not recover from.',
+      },
+    },
+    {
+      id: `harden_off.sheltered${place.suffix}`,
+      family: 'harden_off',
+      work_group: 'harden_off.run',
+      required_slots: [
+        'hardening_names',
+        'hardening_crops',
+        'plant_count',
+        'hardening_day',
+        'outdoor_hours',
+        'planting_out_date',
+      ],
+      measurement_slots: {},
+      headline: 'Harden off the {hardening_names}, day {hardening_day}',
+      card_body:
+        `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. ${place.settles}`,
+      instructions: [
+        '{hardening_crops}',
+        '{connective_weather_clause}',
+        'Put {plant_count:the plant|the plants} outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot. Then bring {plant_count:it|them} in.',
+        "If you can't get to it today, do this day tomorrow instead. You'll pick up where you left off.",
+      ].join('\n'),
+      diary: {
+        headline: 'Hardened off the {hardening_names}, day {hardening_day}',
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. ${place.settles}`,
+      },
+      success_criterion:
+        'The leaves stay firm and green through the whole session. A plant that wilts in the shade needs water, not more shelter.',
+      technique: HARDENING_OFF,
+      model_writable_slots: ['connective_weather_clause'],
+      safety_critical: false,
+      fallback_clauses: {
+        connective_weather_clause: 'Day {hardening_day}, and a little longer than yesterday.',
+      },
+    },
+    {
+      id: `harden_off.open_sun${place.suffix}`,
+      family: 'harden_off',
+      work_group: 'harden_off.run',
+      required_slots: [
+        'hardening_names',
+        'hardening_crops',
+        'plant_count',
+        'hardening_day',
+        'outdoor_hours',
+        'planting_out_date',
+      ],
+      measurement_slots: {},
+      headline: 'Harden off the {hardening_names}, day {hardening_day}',
+      card_body:
+        `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. ${place.settles}`,
+      instructions: [
+        '{hardening_crops}',
+        '{connective_weather_clause}',
+        'Put {plant_count:the plant|the plants} outside in full sun today for {outdoor_hours} {outdoor_hours:hour|hours}.',
+        'Bring {plant_count:the plant|the plants} in for the night.',
+        "Keep the potting mix just damp. {plant_count:It'll|They'll} dry out faster outside than indoors.",
+      ].join('\n'),
+      diary: {
+        headline: 'Hardened off the {hardening_names}, day {hardening_day}',
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. ${place.settles}`,
+      },
+      success_criterion:
+        'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
+      technique: HARDENING_OFF,
+      model_writable_slots: ['connective_weather_clause'],
+      safety_critical: false,
+      fallback_clauses: {
+        connective_weather_clause:
+          "{plant_count:It's|They've} had enough gradual sun to stand a full day of it now.",
+      },
+    },
+    {
+      id: `harden_off.overnight${place.suffix}`,
+      family: 'harden_off',
+      work_group: 'harden_off.run',
+      required_slots: [
+        'hardening_names',
+        'hardening_crops',
+        'plant_count',
+        'hardening_day',
+        'planting_out_date',
+      ],
+      measurement_slots: {},
+      headline: 'Leave the {hardening_names} out overnight',
+      card_body:
+        `Leave the {hardening_names} outside tonight. This is the last step. ${place.settles}`,
+      instructions: [
+        '{hardening_crops}',
+        '{connective_weather_clause}',
+        'Leave {plant_count:the plant|the plants} outside tonight.',
+        'This is the last step.',
+        place.settles,
+      ].join('\n'),
+      diary: {
+        headline: 'Left the {hardening_names} out overnight',
+        note: `Day {hardening_day}, the last step. ${place.settles}`,
+      },
+      success_criterion:
+        'The plants stand out all night and look the same in the morning as they did at dusk. That plant is ready for the ground.',
+      technique: HARDENING_OFF,
+      model_writable_slots: ['connective_weather_clause'],
+      safety_critical: false,
+      fallback_clauses: {
+        connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',
+      },
+    },
+  ];
+}
+
 const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   ...SOW_DIRECT_PLACES.flatMap(sowDirectTemplates),
   sowIndoorTemplate({
@@ -634,149 +801,7 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-  {
-    id: 'harden_off.first_day',
-    family: 'harden_off',
-    work_group: 'harden_off.run',
-    required_slots: [
-      'hardening_names',
-      'hardening_crops',
-      'plant_count',
-      'hardening_days',
-      'planting_out_date',
-    ],
-    measurement_slots: {},
-    headline: 'Start hardening off the {hardening_names}',
-    card_body:
-      'Put the {hardening_names} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.',
-    instructions: [
-      '{hardening_crops}',
-      '{connective_weather_clause}',
-      'Put {plant_count:the plant|the plants} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.',
-      'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
-      '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    ].join('\n'),
-    diary: {
-      headline: 'Started hardening off the {hardening_names}',
-      note: '1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before {plant_count:it goes|they go} outside for good.',
-    },
-    success_criterion:
-      'The plants look just as they did when they went out. Wilted or bleached leaves mean the spot was too bright or windy for a first day.',
-    technique: HARDENING_OFF,
-    model_writable_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause:
-        'A plant moved straight from indoors to the garden can get a shock it may not recover from.',
-    },
-  },
-  {
-    id: 'harden_off.sheltered',
-    family: 'harden_off',
-    work_group: 'harden_off.run',
-    required_slots: [
-      'hardening_names',
-      'hardening_crops',
-      'plant_count',
-      'hardening_day',
-      'outdoor_hours',
-      'planting_out_date',
-    ],
-    measurement_slots: {},
-    headline: 'Harden off the {hardening_names}, day {hardening_day}',
-    card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    instructions: [
-      '{hardening_crops}',
-      '{connective_weather_clause}',
-      'Put {plant_count:the plant|the plants} outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot. Then bring {plant_count:it|them} in.',
-      "If you can't get to it today, do this day tomorrow instead. You'll pick up where you left off.",
-    ].join('\n'),
-    diary: {
-      headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    },
-    success_criterion:
-      'The leaves stay firm and green through the whole session. A plant that wilts in the shade needs water, not more shelter.',
-    technique: HARDENING_OFF,
-    model_writable_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'Day {hardening_day}, and a little longer than yesterday.',
-    },
-  },
-  {
-    id: 'harden_off.open_sun',
-    family: 'harden_off',
-    work_group: 'harden_off.run',
-    required_slots: [
-      'hardening_names',
-      'hardening_crops',
-      'plant_count',
-      'hardening_day',
-      'outdoor_hours',
-      'planting_out_date',
-    ],
-    measurement_slots: {},
-    headline: 'Harden off the {hardening_names}, day {hardening_day}',
-    card_body:
-      '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    instructions: [
-      '{hardening_crops}',
-      '{connective_weather_clause}',
-      'Put {plant_count:the plant|the plants} outside in full sun today for {outdoor_hours} {outdoor_hours:hour|hours}.',
-      'Bring {plant_count:the plant|the plants} in for the night.',
-      "Keep the potting mix just damp. {plant_count:It'll|They'll} dry out faster outside than indoors.",
-    ].join('\n'),
-    diary: {
-      headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-      note: '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    },
-    success_criterion:
-      'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
-    technique: HARDENING_OFF,
-    model_writable_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause:
-        "{plant_count:It's|They've} had enough gradual sun to stand a full day of it now.",
-    },
-  },
-  {
-    id: 'harden_off.overnight',
-    family: 'harden_off',
-    work_group: 'harden_off.run',
-    required_slots: [
-      'hardening_names',
-      'hardening_crops',
-      'plant_count',
-      'hardening_day',
-      'planting_out_date',
-    ],
-    measurement_slots: {},
-    headline: 'Leave the {hardening_names} out overnight',
-    card_body:
-      'Leave the {hardening_names} outside tonight. This is the last step. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    instructions: [
-      '{hardening_crops}',
-      '{connective_weather_clause}',
-      'Leave {plant_count:the plant|the plants} outside tonight.',
-      'This is the last step.',
-      '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    ].join('\n'),
-    diary: {
-      headline: 'Left the {hardening_names} out overnight',
-      note: 'Day {hardening_day}, the last step. {plant_count:It can|They can} stay outside from around {planting_out_date}.',
-    },
-    success_criterion:
-      'The plants stand out all night and look the same in the morning as they did at dusk. That plant is ready for the ground.',
-    technique: HARDENING_OFF,
-    model_writable_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',
-    },
-  },
+  ...HARDENING_PLACES.flatMap(hardeningTemplates),
   {
     id: 'transplant.plant_out',
     family: 'transplant',

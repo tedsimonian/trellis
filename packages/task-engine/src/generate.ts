@@ -1114,9 +1114,14 @@ function hardeningPlantingOut(context: GenerationContext, { facts, step }: Harde
   return projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
 }
 
+function hardeningSuffix(context: GenerationContext, day: HardeningDay): string {
+  return growsInAPlanter(context, day.item.planting) ? '_planter' : '';
+}
+
 function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
   const { facts, step } = day;
   return [
+    hardeningSuffix(context, day),
     facts.schedule.length,
     step.day,
     step.phase,
@@ -1229,24 +1234,25 @@ function hardeningCopy(
   step: HardeningStep,
   totalDays: number,
   plantingOut: Date,
+  suffix: string,
 ): HardeningCopy {
   const planting_out_date = formatIsoDate(plantingOut);
   if (step.day === 1) {
     return {
-      templateId: 'harden_off.first_day',
+      templateId: `harden_off.first_day${suffix}`,
       slots: { ...names, hardening_days: totalDays, planting_out_date },
       precondition: 'the plants are still under cover and have not been outside yet',
     };
   }
   if (step.phase === 'overnight') {
     return {
-      templateId: 'harden_off.overnight',
+      templateId: `harden_off.overnight${suffix}`,
       slots: { ...names, hardening_day: step.day, planting_out_date },
       precondition: 'no frost is forecast tonight',
     };
   }
   return {
-    templateId: step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered',
+    templateId: `${step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered'}${suffix}`,
     slots: {
       ...names,
       hardening_day: step.day,
@@ -1267,6 +1273,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
     first.step,
     first.facts.schedule.length,
     hardeningPlantingOut(context, first),
+    hardeningSuffix(context, first),
   );
   const bounds = windowFor('harden_off', passDay(context), 1);
 
