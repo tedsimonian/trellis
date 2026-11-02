@@ -1,0 +1,67 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import process from 'node:process';
+import {
+  buildBaseline,
+  findRegressions,
+  type Baseline,
+  type FunctionComplexity,
+} from './complexity-baseline.js';
+
+const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
+const BASELINE_FILE = new URL('../complexity-baseline.json', import.meta.url);
+const SCORE_EVERY_FUNCTION = [
+  '--max-cyclomatic',
+  '0',
+  '--max-cognitive',
+  '0',
+  '--max-crap',
+  '100000',
+];
+const SAVE_FLAG = '--save';
+const REPORT_BUFFER_BYTES = 256 * 1024 * 1024;
+
+const measure = (): FunctionComplexity[] => {
+  const [command = 'fallow', ...fixed] = FALLOW.split(' ').filter(Boolean);
+  const run = spawnSync(
+    command,
+    [...fixed, 'health', '--complexity', ...SCORE_EVERY_FUNCTION, '--format', 'json', '--quiet'],
+    { encoding: 'utf8', maxBuffer: REPORT_BUFFER_BYTES },
+  );
+  if (run.error) {
+    process.stderr.write(`complexity: could not run ${command}: ${run.error.message}\n`);
+    process.exit(1);
+  }
+  // fallow health exits 1 whenever it reports a finding, which is every function here.
+  const report = JSON.parse(run.stdout) as { findings: FunctionComplexity[] };
+  return report.findings;
+};
+
+const functions = measure();
+
+if (process.argv.includes(SAVE_FLAG)) {
+  const baseline = buildBaseline(functions);
+  writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`);
+  process.stdout.write(`complexity: saved ${Object.keys(baseline).length} functions\n`);
+  process.exit(0);
+}
+
+const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Baseline;
+const regressions = findRegressions(baseline, functions);
+
+for (const { key, was, now } of regressions) {
+  process.stderr.write(
+    `complexity: ${key} cyclomatic ${was.cyclomatic} -> ${now.cyclomatic}, cognitive ${was.cognitive} -> ${now.cognitive}\n`,
+  );
+}
+
+if (regressions.length > 0) {
+  process.stderr.write(
+    `complexity: ${regressions.length} function(s) got more complex than the baseline. Simplify them; run pnpm complexity:save only after a function moved or was renamed.\n`,
+  );
+  process.exit(1);
+}
+
+process.stdout.write(
+  `complexity: ${Object.keys(baseline).length} baselined functions, none worse\n`,
+);

@@ -67,6 +67,13 @@ jobs:
           FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
         run: pnpm run audit:check -- --base "${{ steps.base.outputs.sha }}"
 
+      # fallow audit passes a grandfathered function that gets worse, so this
+      # holds each one to its saved score.
+      - name: Hold complexity to the saved baseline
+        env:
+          FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
+        run: pnpm run complexity:check
+
       # fallow reads a package's `export *` barrel as published surface, so it
       # cannot report anything behind one as dead. This covers that gap.
       - name: Check for dead exports
