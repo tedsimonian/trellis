@@ -1,5 +1,5 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
+import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -125,20 +125,29 @@ function SettledGarden(): React.JSX.Element {
 
 export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const { units } = useAccount();
+  const { units, timeInvestment } = useAccount();
   const garden = useGardenRestore();
   if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
-  return <ReadGarden garden={garden} keepUnits={units.choose} units={units.preferences} />;
+  return (
+    <ReadGarden
+      garden={garden}
+      keepUnits={units.choose}
+      afterSetup={timeInvestment.afterSetup}
+      units={units.preferences}
+    />
+  );
 }
 
 function ReadGarden({
   garden,
   units,
   keepUnits,
+  afterSetup,
 }: {
   readonly garden: GardenRestoreState;
   readonly units: UnitPreferences;
   readonly keepUnits: (units: UnitPreferences) => void;
+  readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
 }): React.JSX.Element {
   const store = useSeasonStore();
   if (garden.status === 'out-of-reach') {
@@ -156,7 +165,7 @@ function ReadGarden({
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen access={{ kind: 'signed-in', keepUnits }} units={units} />
+        <OnboardingScreen access={{ kind: 'signed-in', keepUnits, afterSetup }} units={units} />
       </HeadStrip>
     );
   }

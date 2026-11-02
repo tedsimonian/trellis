@@ -1,8 +1,26 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TimeInvestment } from '@trellis/domain';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { TIME_BODY } from '../garden/onboarding-copy';
 import { PushedScreen } from '../ui/pushed-screen';
+import { textStyle, useThemed } from '../ui/theme';
 import { BACK_TO_YOU, TIME_INVESTMENT } from '../you/copy';
-import { TimeInvestmentControl } from '../you/time-investment-control';
+import { DAY_OR_WEEK, TimeInvestmentControl } from '../you/time-investment-control';
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    page: {
+      gap: tokens.space.md,
+    },
+    purpose: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function TimeInvestmentScreen({
   investment,
@@ -13,9 +31,13 @@ export function TimeInvestmentScreen({
   readonly onChange: (value: TimeInvestment) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
+  const styles = useThemed(THEMES);
   return (
     <PushedScreen backLabel={BACK_TO_YOU} listed onBack={onBack} title={TIME_INVESTMENT}>
-      <TimeInvestmentControl investment={investment} onChange={onChange} />
+      <View style={styles.page}>
+        <Text style={styles.purpose}>{TIME_BODY}</Text>
+        <TimeInvestmentControl investment={investment} onChange={onChange} periods={DAY_OR_WEEK} />
+      </View>
     </PushedScreen>
   );
 }

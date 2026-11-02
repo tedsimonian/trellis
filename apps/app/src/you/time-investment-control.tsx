@@ -24,6 +24,8 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+export const DAY_OR_WEEK: readonly TimePeriod[] = ['day', 'week'];
+
 function Choices({
   inRows,
   children,
@@ -79,7 +81,9 @@ export function ExactAmount({
       </Choices>
       <Choices inRows={inRows}>
         {view.periods
-          .filter((period) => periods === undefined || periods.includes(period.value))
+          .filter(
+            (period) => periods === undefined || periods.includes(period.value) || period.selected,
+          )
           .map((period) => (
             <ChoiceButton
               key={period.value}
@@ -99,9 +103,11 @@ export function ExactAmount({
 export function TimeInvestmentControl({
   investment,
   onChange,
+  periods,
 }: {
   readonly investment: TimeInvestment;
   readonly onChange: (value: TimeInvestment) => void;
+  readonly periods: readonly TimePeriod[];
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
@@ -128,7 +134,9 @@ export function TimeInvestmentControl({
           setShowingExact(!showingExact);
         }}
       />
-      {showingExact ? <ExactAmount investment={investment} onChange={onChange} /> : null}
+      {showingExact ? (
+        <ExactAmount investment={investment} onChange={onChange} periods={periods} />
+      ) : null}
     </View>
   );
 }
