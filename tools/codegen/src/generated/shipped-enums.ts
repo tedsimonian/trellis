@@ -246,6 +246,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     'agent_vetoed',
     'planting_removed',
     'space_archived',
+    'space_rested',
     'account_purged',
   ],
   succession_habit: ['interval', 'single_sowing'],
