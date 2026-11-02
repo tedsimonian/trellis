@@ -126,9 +126,7 @@ function OpenSpace({
   }, []);
   const scrollTarget = useMemo(
     () =>
-      showPlantingId === null
-        ? null
-        : { scroll, content, plantingId: showPlantingId, clearance },
+      showPlantingId === null ? null : { scroll, content, plantingId: showPlantingId, clearance },
     [showPlantingId, clearance],
   );
   return (
