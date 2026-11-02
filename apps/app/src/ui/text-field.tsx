@@ -3,11 +3,16 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
-import { SearchIcon } from './icons';
+import { CrossIcon, SearchIcon } from './icons';
+import { Pressable } from './pressable';
 
 const SEARCH_ICON_SIZE = tokens.icon.size.md;
 
 const SEARCH_FIELD_INSET = tokens.space.md + SEARCH_ICON_SIZE + tokens.space.xs;
+
+const CLEAR_ICON_SIZE = tokens.icon.size.sm;
+
+const CLEAR_FIELD_INSET = tokens.touch.min;
 
 const COUNTER_ALIGN = 'right' as const;
 
@@ -37,6 +42,18 @@ function createStyles(scheme: ColorScheme) {
     // to separate out and the ring draws on a tap as well.
     fieldSearching: {
       paddingLeft: SEARCH_FIELD_INSET,
+    },
+    fieldClearable: {
+      paddingRight: CLEAR_FIELD_INSET,
+    },
+    clear: {
+      alignItems: 'center',
+      bottom: 0,
+      justifyContent: 'center',
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      width: tokens.touch.min,
     },
     focused: {
       boxShadow: [
@@ -102,12 +119,35 @@ function SearchMark(): React.JSX.Element {
   );
 }
 
+function ClearButton({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.clear}
+    >
+      <CrossIcon color={color('text.muted', scheme)} size={CLEAR_ICON_SIZE} />
+    </Pressable>
+  );
+}
+
 function Entry({
   input,
   searching,
+  clearable,
 }: {
   readonly input: TextInputProps;
   readonly searching: boolean;
+  readonly clearable: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [focused, setFocused] = useState(false);
@@ -120,7 +160,12 @@ function Entry({
       onFocus={() => {
         setFocused(true);
       }}
-      style={[styles.field, searching && styles.fieldSearching, focused && styles.focused]}
+      style={[
+        styles.field,
+        searching && styles.fieldSearching,
+        clearable && styles.fieldClearable,
+        focused && styles.focused,
+      ]}
     />
   );
 }
@@ -137,6 +182,7 @@ export function TextField({
   verbatim = false,
   counted = null,
   searchPlaceholder = null,
+  clearLabel = null,
 }: {
   readonly label: string;
   readonly labelled?: boolean;
@@ -149,6 +195,7 @@ export function TextField({
   readonly verbatim?: boolean;
   readonly counted?: string | null;
   readonly searchPlaceholder?: string | null;
+  readonly clearLabel?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
@@ -171,9 +218,18 @@ export function TextField({
             spellCheck: verbatim ? false : undefined,
             value,
           }}
+          clearable={clearLabel !== null}
           searching={searchPlaceholder !== null}
         />
         {searchPlaceholder === null ? null : <SearchMark />}
+        {clearLabel === null || value.length === 0 ? null : (
+          <ClearButton
+            label={clearLabel}
+            onPress={() => {
+              onChange('');
+            }}
+          />
+        )}
       </View>
       {counted === null ? null : <Text style={styles.counter}>{counted}</Text>}
     </View>

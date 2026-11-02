@@ -52,12 +52,17 @@ export const FIND_THIS_PLACE = 'Search';
 
 export const LOOKING = 'Searching…';
 
-export const NO_SUCH_PLACE = "Couldn't find that place. Try a nearby town.";
+export const TRY_A_ZIP_CODE = 'Try a ZIP code.';
+
+export function noTownCalled(town: string): string {
+  return `No town called '${town}'`;
+}
 
 export const COULD_NOT_LOOK = "Couldn't search right now. Check your connection and try again.";
 
-export const PLACE_NOT_COVERED =
-  "Trellis doesn't cover this place yet. It plans for gardens in the northern hemisphere with a frost season.";
+export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
+
+export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
 
 export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
@@ -69,8 +74,11 @@ export const COULD_NOT_PLANT_THAT = "Couldn't add that plant";
 
 export const COULD_NOT_FINISH = 'Nothing is lost. Check your connection and try again.';
 
-export const LOCATION_REFUSED =
-  'No problem. Type your town instead. Your frost dates will be the same.';
+export const TYPE_YOUR_TOWN_INSTEAD = 'Type your town instead';
+
+export const LOCATION_REFUSED = 'Your frost dates will be the same.';
+
+export const CLEAR_TOWN = 'Clear town';
 
 export const LOCATION_FAILED = "Couldn't get your location. Type your town instead.";
 

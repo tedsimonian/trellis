@@ -37,11 +37,11 @@ export function useChangeCity(
 
   const finder = placeFinder(
     {
-      working: () => {
-        dispatch({ type: 'working' });
+      working: (on) => {
+        dispatch({ type: 'working', on });
       },
-      failed: (message) => {
-        dispatch({ type: 'failed', message });
+      failed: (message, cause) => {
+        dispatch({ type: 'failed', message, cause });
       },
       found: (place) => {
         const { cell, warning } = guardFrostDates(place.climate);
@@ -50,15 +50,20 @@ export function useChangeCity(
           city: { location: place.location, climate: cell, climateWarning: warning },
         });
       },
-      matched: (matches) => {
-        dispatch({ type: 'matches', matches });
+      matched: (matches, unmatched) => {
+        dispatch({ type: 'matches', matches, unmatched });
       },
     },
     clock,
   );
 
   return {
-    state: { phase: state.phase, town: state.town, matches: state.matches },
+    state: {
+      phase: state.phase,
+      town: state.town,
+      matches: state.matches,
+      unmatched: state.unmatched,
+    },
     step: state.step,
     found: state.found,
     useMyLocation: () => {
@@ -97,7 +102,7 @@ export function useChangeCity(
       if (place === null) return;
       const attempt = {};
       move.current = attempt;
-      dispatch({ type: 'working' });
+      dispatch({ type: 'working', on: { kind: 'other' } });
       void forecastFor(place.location, clock).then(
         (forecast) => {
           if (move.current !== attempt) return;
@@ -114,7 +119,11 @@ export function useChangeCity(
         () => {
           if (move.current !== attempt) return;
           move.current = null;
-          dispatch({ type: 'failed', message: couldNotGetWeather(place.location.label) });
+          dispatch({
+            type: 'failed',
+            message: couldNotGetWeather(place.location.label),
+            cause: 'other',
+          });
         },
       );
     },
