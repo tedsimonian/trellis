@@ -13,7 +13,7 @@ import {
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { bandOptionsFor } from '../../garden/band-choices';
+import { bandOptionsFor } from '../../garden/containers/size-band-choices';
 import { LENGTH, NOT_SAID_YET, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
@@ -41,8 +41,8 @@ import {
   WHAT_WILL_THEY_GROW_IN,
 } from '../../garden/setup/onboarding-copy';
 import { Card, Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
-import { depthOfferFor } from '../../garden/offered-depth';
-import { ContainerRoom } from '../../garden/container-room';
+import { depthOfferFor } from '../../garden/containers/offered-depth';
+import { ContainerRoom } from '../../garden/containers/container-room';
 import {
   containerDepthLine,
   objectNoun,

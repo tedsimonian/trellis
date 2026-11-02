@@ -5,7 +5,7 @@ import { useTextScale } from '../layout/use-width';
 import { Pressable } from '../ui/pressable';
 import { textStyle, useThemed } from '../ui/theme';
 import { stripPotLabel } from './copy';
-import { Vessel } from './pot';
+import { Vessel } from './containers/pot-drawing';
 import { StageDrawing } from './stage/stage-drawing';
 import type { StripPot } from './strip';
 

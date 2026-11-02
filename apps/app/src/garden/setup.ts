@@ -10,7 +10,12 @@ import {
   plantersLine,
 } from './copy';
 import type { Garden } from './garden';
-import { containerSpecs, outstandingCount, unansweredCount, type ContainerSpec } from './spec';
+import {
+  containerSpecs,
+  outstandingCount,
+  unansweredCount,
+  type ContainerSpec,
+} from './containers/container-spec';
 
 export interface SetupCall {
   readonly spaceId: string;

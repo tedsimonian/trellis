@@ -39,7 +39,14 @@ import {
   type SunHoursAnswer,
 } from '../model/answers';
 import { EXPOSURE_WORDS } from './copy';
-import { bandById, bandLabel, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
+import {
+  bandById,
+  bandLabel,
+  bedVolumeLitres,
+  depthBands,
+  figureOf,
+  lengthBands,
+} from './containers/size-bands';
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,

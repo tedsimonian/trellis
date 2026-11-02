@@ -18,14 +18,14 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from './copy';
+import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from '../copy';
 import {
   aboutDeep,
   orBigger,
   planterChosenLabel,
   PLANTER_SIZE_NAME,
-} from './setup/onboarding-copy';
-import { andList, sentenceCase } from '../model/words';
+} from '../setup/onboarding-copy';
+import { andList, sentenceCase } from '../../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
 

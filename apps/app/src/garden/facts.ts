@@ -10,7 +10,7 @@ import {
   type ContainerPlan,
   type OnboardingAnswers,
 } from '../model/answers';
-import { bandById, depthBands, figureOf, lengthIn } from './bands';
+import { bandById, depthBands, figureOf, lengthIn } from './containers/size-bands';
 import { indoorLightAnswered } from './light';
 import { EITHER_KIND } from './setup/onboarding-copy';
 import {

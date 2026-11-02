@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { depthSuffices } from '@trellis/task-engine';
 
-import { depthBands, figureOf } from './bands';
+import { depthBands, figureOf } from './containers/size-bands';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { COUNT_OPENS_AT, KINDS_BY_EXPOSURE } from './questions';
 import { plantCountIn } from './space';

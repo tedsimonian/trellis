@@ -5,7 +5,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { CONTAINER_TYPE_LABEL, usuallyThisDeep } from './setup/onboarding-copy';
+import { CONTAINER_TYPE_LABEL, usuallyThisDeep } from '../setup/onboarding-copy';
 
 interface SourcedDepth {
   readonly from: LengthMeasurement;

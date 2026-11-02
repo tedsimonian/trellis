@@ -3,9 +3,9 @@ import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { textStyle } from '../ui/theme';
-import { CropIcon, cropLook, type CropLook } from './crop-icon';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
+import { textStyle } from '../../ui/theme';
+import { CropIcon, cropLook, type CropLook } from '../crop-icon';
 
 export const VESSEL_WIDTH = 46;
 const VESSEL_HEIGHT = 16;

@@ -20,7 +20,7 @@ import {
   growingPlantings,
   opensTheGrowingList,
 } from '../../garden/already-growing';
-import { lengthIn } from '../../garden/bands';
+import { lengthIn } from '../../garden/containers/size-bands';
 import {
   containerAsk,
   containerList,
@@ -28,7 +28,7 @@ import {
   containerSubtitle,
   containerSizeAfter,
   type ContainerQuestion,
-} from '../../garden/containers';
+} from '../../garden/containers/container-model';
 import {
   ADD_A_CONTAINER,
   BACK_FROM_CONTAINER_ANSWER,
