@@ -20,7 +20,13 @@ const MIGRATION_EXTENSION = '.sql';
 const LINE_COMMENT = /^\s*--.*$/gm;
 
 const STATEMENT =
-  /^\s*(create(?:\s+or\s+replace)?|drop)\s+function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gim;
+  /^\s*(create(?:\s+or\s+replace)?|drop)\s+function\s+(?:if\s+exists\s+)?(?:"?[a-z_][a-z0-9_]*"?\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gim;
+
+const OPEN_PAREN = '(';
+
+const CLOSE_PAREN = ')';
+
+const ARGUMENT_SEPARATOR = ',';
 
 const DROP_WORD = 'drop';
 
@@ -35,8 +41,14 @@ export interface FunctionEntry {
   readonly definitions: number;
 }
 
+interface Statement {
+  readonly name: string;
+  readonly arity: number;
+  readonly drops: boolean;
+}
+
 interface Tally {
-  liveIn: string | null;
+  readonly liveIn: Map<number, string>;
   definitions: number;
 }
 
@@ -44,10 +56,25 @@ export function isMigrationFile(name: string): boolean {
   return name.endsWith(MIGRATION_EXTENSION);
 }
 
-function statementsIn(file: MigrationFile): readonly { name: string; drops: boolean }[] {
+function arityAt(text: string, start: number): number {
+  let depth = 1;
+  let separators = 0;
+  let empty = true;
+  for (const character of text.slice(start)) {
+    if (character === OPEN_PAREN) depth += 1;
+    if (character === CLOSE_PAREN) depth -= 1;
+    if (depth === 0) break;
+    if (depth === 1 && character === ARGUMENT_SEPARATOR) separators += 1;
+    if (character.trim() !== '') empty = false;
+  }
+  return empty ? 0 : separators + 1;
+}
+
+function statementsIn(file: MigrationFile): readonly Statement[] {
   const text = file.text.replace(LINE_COMMENT, '');
   return [...text.matchAll(STATEMENT)].map((match) => ({
     name: match[2] ?? '',
+    arity: arityAt(text, match.index + match[0].length),
     drops: (match[1] ?? '').toLowerCase() === DROP_WORD,
   }));
 }
@@ -56,11 +83,11 @@ export function readFunctions(files: readonly MigrationFile[]): readonly Functio
   const tallies = new Map<string, Tally>();
   for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
     for (const statement of statementsIn(file)) {
-      const tally = tallies.get(statement.name) ?? { liveIn: null, definitions: 0 };
+      const tally = tallies.get(statement.name) ?? { liveIn: new Map(), definitions: 0 };
       if (statement.drops) {
-        tally.liveIn = null;
+        tally.liveIn.delete(statement.arity);
       } else {
-        tally.liveIn = file.name;
+        tally.liveIn.set(statement.arity, file.name);
         tally.definitions += 1;
       }
       tallies.set(statement.name, tally);
@@ -68,9 +95,13 @@ export function readFunctions(files: readonly MigrationFile[]): readonly Functio
   }
   return [...tallies]
     .flatMap(([name, tally]) =>
-      tally.liveIn === null ? [] : [{ name, liveIn: tally.liveIn, definitions: tally.definitions }],
+      [...tally.liveIn.values()].map((liveIn) => ({
+        name,
+        liveIn,
+        definitions: tally.definitions,
+      })),
     )
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name) || a.liveIn.localeCompare(b.liveIn));
 }
 
 export function functionIndex(entries: readonly FunctionEntry[]): GeneratedArtefact {

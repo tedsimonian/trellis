@@ -18,7 +18,7 @@ const COMMAND: ArtefactCommand = {
 
 async function readMigrations(): Promise<readonly MigrationFile[]> {
   const directory = path.join(REPO_ROOT, MIGRATIONS_PATH);
-  const names = (await readdir(directory)).filter(isMigrationFile).sort();
+  const names = (await readdir(directory)).filter(isMigrationFile);
   return Promise.all(
     names.map(async (name) => ({ name, text: await readFile(path.join(directory, name), 'utf8') })),
   );
