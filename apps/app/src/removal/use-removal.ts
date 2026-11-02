@@ -18,6 +18,8 @@ import { typedNameMatches, type TypedName } from './typed-name';
 import type { Removal } from '../model/what-goes';
 import { performRemoval, type RemovalGarden, type RemovalSteps } from './write';
 
+export type RemovalEnd = 'removed' | 'kept';
+
 export interface RemovalHandle {
   readonly ask: RemovalAsk | null;
   readonly working: boolean;
@@ -111,7 +113,7 @@ function accountEntries(
 
 export function useRemoval(
   removal: Removal,
-  onDone: () => void,
+  onDone: (end: RemovalEnd) => void,
   steps: RemovalSteps = removalSteps,
 ): RemovalHandle {
   const shown = useSeason();
@@ -155,7 +157,7 @@ export function useRemoval(
         store.releaseRemoval(removal);
       },
     });
-    onDone();
+    onDone('removed');
   };
 
   const run = async (): Promise<void> => {
@@ -180,7 +182,7 @@ export function useRemoval(
     for (const reason of outcome.unfinished) logFailure('removal', reason);
     leaveTheGarden(store, removal, today, say);
     setWorking(false);
-    onDone();
+    onDone('removed');
   };
 
   return {
@@ -208,7 +210,7 @@ export function useRemoval(
       void run();
     },
     keep: () => {
-      if (!working) onDone();
+      if (!working) onDone('kept');
     },
   };
 }
