@@ -2,11 +2,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, UnitPreferences } from '@trellis/domain';
 
 import {
-  DO_YOU_HAVE_PLANTERS,
+  PLANTER_QUESTION_LINE,
   SAY_WHAT_YOU_HAVE,
   SEE_WHAT_YOU_NEED,
   WHAT_YOU_NEED_TO_GET,
-  planterQuestionLine,
+  planterQuestionHeading,
 } from './copy';
 import type { Garden } from './garden';
 import { containerSpecs, outstandingCount, unansweredCount, type ContainerSpec } from './spec';
@@ -43,13 +43,14 @@ export function setupCallFor(
 export interface UnansweredMark {
   readonly spaceId: string;
   readonly plantingId: string;
+  readonly cropName: string;
 }
 
 export function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
   return garden.spaces.flatMap((space) =>
     containerSpecs(space, garden.crops, units)
       .filter((spec) => spec.mark === 'not_said')
-      .map((spec) => ({ spaceId: space.id, plantingId: spec.plantingId })),
+      .map((spec) => ({ spaceId: space.id, plantingId: spec.plantingId, cropName: spec.cropName })),
   );
 }
 
@@ -70,8 +71,10 @@ export function planterQuestion(garden: Garden, units: UnitPreferences): Planter
   if (first === undefined) return null;
   return {
     spaceId: first.spaceId,
-    heading: DO_YOU_HAVE_PLANTERS,
-    line: planterQuestionLine(unanswered.length),
+    heading: planterQuestionHeading(unanswered.length, [
+      ...new Set(unanswered.map((mark) => mark.cropName)),
+    ]),
+    line: PLANTER_QUESTION_LINE,
     unanswered,
   };
 }

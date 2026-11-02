@@ -8,6 +8,7 @@ import {
   mediaForContainer,
   PLANTER_SIZES,
   planterAcrossCm,
+  planterSizeOf,
   readinessMarkFor,
   type Container,
   type GardenSpace,
@@ -18,7 +19,7 @@ import {
 } from '@trellis/domain';
 
 import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from './copy';
-import { aboutDeep, orBigger, PLANTER_SIZE_NAME } from './onboarding-copy';
+import { aboutDeep, orBigger, planterChosenLabel, PLANTER_SIZE_NAME } from './onboarding-copy';
 import { andList, sentenceCase } from '../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
@@ -69,7 +70,9 @@ function sizeLine(crop: CropRecord, units: UnitPreferences): string | null {
   return size === 'large' ? PLANTER_SIZE_NAME[size] : orBigger(PLANTER_SIZE_NAME[size]);
 }
 
-function summaryOf(crop: CropRecord, units: UnitPreferences): string {
+function summaryOf(crop: CropRecord, container: Container, units: UnitPreferences): string {
+  const chosen = planterSizeOf(container);
+  if (chosen !== null) return planterChosenLabel(chosen, units);
   const kinds = crop.suitability.container_kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
@@ -77,7 +80,7 @@ function summaryOf(crop: CropRecord, units: UnitPreferences): string {
     depthLine(crop.suitability.container_depth_min_cm, units),
     sizeLine(crop, units),
   ].filter((part) => part !== null);
-  return [sentenceCase(orList(kinds)), ...floors].join(', ') + '.';
+  return [sentenceCase(orList(kinds)), ...floors].join(' · ');
 }
 
 function growsInBlock(crop: CropRecord): SpecBlock {
@@ -119,7 +122,7 @@ function specOf(
   return {
     plantingId: planting.id,
     cropName: crop.common_name,
-    summary: summaryOf(crop, units),
+    summary: summaryOf(crop, container, units),
     mark,
     blocks: [growsInBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };

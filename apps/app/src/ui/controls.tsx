@@ -163,7 +163,7 @@ function createStyles(scheme: ColorScheme) {
     },
     countedLabel: {
       ...textStyle('counted'),
-      color: color('text.muted', scheme),
+      color: color('text.primary', scheme),
     },
     disclosure: {
       alignSelf: 'flex-start',
