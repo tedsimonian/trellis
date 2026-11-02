@@ -76,7 +76,7 @@ export function planterLine(garden: Garden, units: UnitPreferences): PlanterLine
   const planted = containerMarks(garden, units, () => true);
   const first = planted[0];
   if (first === undefined) return null;
-  return { spaceId: first.spaceId, label: plantersLine(cropNamesOf(planted)) };
+  return { spaceId: first.spaceId, label: plantersLine(planted.length, cropNamesOf(planted)) };
 }
 
 export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): readonly string[] {
