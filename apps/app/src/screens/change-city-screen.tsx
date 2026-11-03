@@ -18,6 +18,7 @@ import { useClock } from '../device/use-clock';
 import type { AccountCity } from '../you/city';
 import {
   A_LONGER_SEASON,
+  A_SHORTER_SEASON,
   BACK_TO_YOU,
   COULD_NOT_MOVE_SPACES,
   keepPlace,
@@ -42,12 +43,13 @@ function createStyles(scheme: ColorScheme) {
     },
     foot: {
       gap: tokens.space.xs,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.sm,
     },
     now: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
+      marginBottom: tokens.space.md,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -63,15 +65,20 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function seasonComparison(days: number, standing: AccountCity): string {
+  const current = standing.climate.growing_season_days;
+  if (days > current) return ` ${A_LONGER_SEASON}`;
+  if (days < current) return ` ${A_SHORTER_SEASON}`;
+  return '';
+}
+
 function foundRecordLines(
   city: AccountCity,
   standing: AccountCity,
   today: CalendarDay,
 ): RecordLines {
   const { climate } = city;
-  const longer =
-    climate.growing_season_days > standing.climate.growing_season_days ? ` ${A_LONGER_SEASON}` : '';
-  return recordLines(climate, today, longer);
+  return recordLines(climate, today, seasonComparison(climate.growing_season_days, standing));
 }
 
 function MoveQuestion({
@@ -91,7 +98,12 @@ function MoveQuestion({
   return (
     <View style={styles.body}>
       <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
-      <Card body={MOVE_BODY} heading={moveGardenQuestion(found.location.label)} rule="growth" />
+      <Card
+        asHeader
+        body={MOVE_BODY}
+        heading={moveGardenQuestion(found.location.label)}
+        rule="growth"
+      />
       <Card {...foundRecordLines(found, standing, today)} rule="growth" />
       {phase.kind === 'failed' ? (
         <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />

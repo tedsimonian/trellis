@@ -3,6 +3,8 @@ import type { Location as GardenLocation } from '@trellis/domain';
 import type { PlaceFailureCause, WorkingOn } from '../garden/setup/place-phase';
 import type { PlacePhase } from '../garden/setup/place-phase';
 
+import { SEARCH_FROM } from '../garden/setup/use-place-suggestions';
+
 import type { AccountCity } from './city';
 
 export type ChangeCityStep = 'place' | 'move';
@@ -61,12 +63,16 @@ export function reduceChangeCity(
       return {
         ...state,
         phase: { kind: 'asking' },
-        matches: [],
         found: action.city,
         step: 'move',
       };
     case 'setTown':
-      return { ...state, town: action.town, unmatched: null };
+      return {
+        ...state,
+        town: action.town,
+        unmatched: null,
+        matches: action.town.trim().length < SEARCH_FROM ? [] : state.matches,
+      };
     case 'back':
       return backOneStep(state);
   }

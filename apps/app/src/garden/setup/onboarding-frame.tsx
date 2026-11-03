@@ -358,12 +358,14 @@ export function Card({
   body = null,
   rule = null,
   taken = false,
+  asHeader = false,
   children = null,
 }: {
   readonly heading: string;
   readonly body?: string | null;
   readonly rule?: CardRule | null;
   readonly taken?: boolean;
+  readonly asHeader?: boolean;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -375,7 +377,7 @@ export function Card({
         taken && styles.cardTaken,
       ]}
     >
-      <CardTitle body={body} heading={heading} />
+      <CardTitle asHeader={asHeader} body={body} heading={heading} />
       {children}
     </View>
   );
@@ -384,15 +386,19 @@ export function Card({
 function CardTitle({
   heading,
   body,
+  asHeader,
 }: {
   readonly heading: string;
   readonly body: string | null;
+  readonly asHeader: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (body === null) return <Text style={styles.cardAnswer}>{heading}</Text>;
   return (
     <>
-      <Text style={styles.cardHeading}>{heading}</Text>
+      <Text accessibilityRole={asHeader ? 'header' : undefined} style={styles.cardHeading}>
+        {heading}
+      </Text>
       <Text style={styles.cardBody}>{body}</Text>
     </>
   );
