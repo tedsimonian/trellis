@@ -15,7 +15,7 @@ import {
 } from '@trellis/task-engine';
 import { z } from 'zod';
 
-import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season';
+import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 
 const answerBeforeSchema = z.strictObject({
   answeredOn: calendarDaySchema,

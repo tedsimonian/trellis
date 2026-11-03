@@ -1,6 +1,6 @@
 import type { CalendarDay } from '@trellis/domain';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import { withStillTending } from '../model/season';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import { withPlantingEnded, type Ending } from './ended';

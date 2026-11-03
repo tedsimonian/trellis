@@ -39,14 +39,6 @@ function headerFor(forecast: Forecast): string {
 import { calendarDay, positiveInt, unitInterval } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
-
-export type {
-  WireCandidate,
-  WireReplan,
-  WireReplanAdded,
-  WireSeededDay,
-  WireSeededSeason,
-} from '../model/wire-season';
 `;
 }
 

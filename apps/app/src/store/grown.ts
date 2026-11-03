@@ -1,7 +1,7 @@
 import { type CalendarDay, forecastDays } from '@trellis/domain';
 import { settledSpace } from '@trellis/task-engine';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 
 export function withGrowth(
   wire: WireSeededSeason,

@@ -8,7 +8,7 @@ import {
 } from '@trellis/domain';
 import { standingOn } from '@trellis/task-engine';
 
-import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 
 export interface StageCorrection {
   readonly spaceId: string;

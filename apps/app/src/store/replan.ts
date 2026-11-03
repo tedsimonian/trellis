@@ -12,7 +12,7 @@ import type {
   WireReplanAdded,
   WireSeededDay,
   WireSeededSeason,
-} from '../generated/seeded-season';
+} from '../model/wire-season';
 
 export interface ReplanInput {
   readonly wire: WireSeededSeason;

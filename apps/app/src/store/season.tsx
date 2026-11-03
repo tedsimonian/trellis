@@ -46,7 +46,7 @@ import {
 import { answerSettles } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
 import { useSettledJobs } from './answers';
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import { withGrowth } from './grown';
 import type { Observation } from './observed';
 import type { Resowing } from './resown';

@@ -1,6 +1,6 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import type { Removal } from '../model/what-goes';
 
 function withoutContainer(space: GardenSpace, containerId: string): GardenSpace {

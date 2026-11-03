@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { calendarDay, type Planting } from '@trellis/domain';
 
-import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season';
+import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 import { revivedCard } from '../model/answered-cards';
 import type { Season } from '../model/season';

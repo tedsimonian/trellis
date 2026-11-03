@@ -1,6 +1,6 @@
 import { sameInvestment, type TimeInvestment } from '@trellis/domain';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 
 export function withInvestment(
   wire: WireSeededSeason,

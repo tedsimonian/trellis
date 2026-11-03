@@ -1,6 +1,6 @@
 import type { CalendarDay, GardenSpace, PlantingStatus } from '@trellis/domain';
 
-import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 import type { PlantEnding } from '../model/what-goes';
 
 export interface Ending {

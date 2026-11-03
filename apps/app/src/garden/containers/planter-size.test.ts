@@ -13,7 +13,7 @@ import {
 import { plantCountFor, plantsPerContainerFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
-import type { WireSeededSeason } from '../../generated/seeded-season';
+import type { WireSeededSeason } from '../../model/wire-season';
 import type { ContainerPlan } from '../../model/answers';
 import { withContainerQuantity, withContainerSize } from '../../model/season';
 import { containerAsk, containerSizeAfter } from './container-model';

@@ -10,7 +10,7 @@ import {
 import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog, type Completion } from '../model/answer-log';
 import { forecastCarriesARebuild } from './replan';
 import { resowingPositions } from './resown';

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { calendarDay, type Planting } from '@trellis/domain';
 
-import type { WireSeededDay, WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 import { stagesToPick, withStageCorrected } from './corrected';
 
 const TODAY = calendarDay('2027-06-20');
