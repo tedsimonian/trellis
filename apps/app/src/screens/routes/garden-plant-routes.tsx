@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { GardenSpace } from '@trellis/domain';
+import { positiveInt, type GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
 import { useAccount } from '../../account/account';
@@ -10,6 +10,7 @@ import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { gardenOf, spaceNamed } from '../../garden/garden';
 import { plantGroups } from '../../garden/group';
 import {
+  movedSomeToLine,
   movedToLine,
   ADD_A_PLANT,
   BACK_FROM_CHANGE_COUNT,
@@ -19,7 +20,13 @@ import {
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
 } from '../../garden/copy';
-import { moveSpaceScreen, moveToScreen, openSpacesFor } from '../../garden/move';
+import {
+  countThatFits,
+  moveSpaceScreen,
+  moveToScreen,
+  openSpacesFor,
+  suitedBy,
+} from '../../garden/move';
 import type { PlantAction } from '../../garden/plant-actions';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
@@ -218,8 +225,22 @@ export function MovePlantToSpaceRoute({
   const finish = (to: GardenSpace, containerId: string, screens: number): void => {
     const stays = to.id === from.id;
     if (!(stays && containerId === planting.container_id)) {
+      const place = stays ? labelOf(to, containerId) : to.name;
+      const fits = countThatFits(to, planting, crop, containerId);
+      if (fits !== null) store.setCount(from.id, planting.id, () => positiveInt(fits));
       store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
-      say(movedToLine(stays ? labelOf(to, containerId) : to.name));
+      say(fits === null ? movedToLine(place) : movedSomeToLine(fits, place), {
+        write: () => undefined,
+        undo: () => {
+          store.movePlanting(
+            to.id,
+            planting.id,
+            { spaceId: from.id, containerId: planting.container_id },
+            today,
+          );
+          if (fits !== null) store.setCount(from.id, planting.id, () => planting.quantity);
+        },
+      });
     }
     navigation.pop(stays ? screens - 1 : screens);
     if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
@@ -229,6 +250,9 @@ export function MovePlantToSpaceRoute({
       <MoveScreen
         onAnswer={(containerId) => {
           finish(destination, containerId, screensOpened);
+        }}
+        onAdd={() => {
+          navigation.navigate('AddContainer', { spaceId: destination.id });
         }}
         onBack={back}
         state={moveToScreen(destination, planting, crop, units.preferences)}
@@ -242,7 +266,8 @@ export function MovePlantToSpaceRoute({
         const chosen = spaceNamed(garden, chosenId);
         if (chosen === null) return;
         const only = chosen.containers.length === 1 ? chosen.containers[0] : undefined;
-        if (only === undefined) {
+        const suited = suitedBy(chosen, planting, crop);
+        if (only === undefined || !suited.some((one) => one.id === only.id)) {
           navigation.push('MovePlant', { spaceId, plantingId, toSpaceId: chosen.id });
         } else {
           finish(chosen, only.id, 2);

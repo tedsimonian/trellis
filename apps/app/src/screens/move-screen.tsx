@@ -6,16 +6,21 @@ export function MoveScreen({
   title,
   state,
   onAnswer,
+  onAdd,
   onBack,
 }: {
   readonly title: string;
   readonly state: MoveScreenModel;
   readonly onAnswer: (containerId: string) => void;
+  readonly onAdd?: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
     <AskedScreen
       backLabel={BACK_FROM_MOVE}
+      {...(state.add === null || onAdd === undefined
+        ? {}
+        : { add: { label: state.add, onPress: onAdd } })}
       body={state.body}
       choices={state.choices.map((choice) => ({
         key: choice.containerId,
