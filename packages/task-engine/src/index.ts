@@ -172,6 +172,7 @@ export {
   supplyAcquiredBy,
 } from './supply.js';
 export {
+  renderedSlots,
   retell,
   slotNamesIn,
   synthesise,
@@ -210,6 +211,10 @@ export {
   plantingAfterWatering,
   plantingIdsWateredBy,
 } from './watering.js';
+export {
+  establishedWeatherClauses,
+  jobWeather,
+} from './weather-clauses.js';
 export {
   frostNightHasGone,
   supersededWeatherTasks,
