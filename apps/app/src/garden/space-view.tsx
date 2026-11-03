@@ -5,7 +5,7 @@ import { RESTING_BAND } from '../ui/band-appearance';
 import type { SpaceView } from './screen';
 import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
-import { SetupCard } from './setup-card';
+import { SetupCard } from './space-setup-card';
 import { NothingPlanted } from './nothing-planted';
 import { ContainerSections } from './containers/container-sections';
 

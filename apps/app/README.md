@@ -36,8 +36,8 @@ a word more than one feature reads lives in `apps/app/src/model/`. The shared di
 `model/`, `ui/`, `layout/`, `device/`, `crash/`, `analytics/`, `backend/`, `store/` and `generated/`
 (written by `pnpm generate`, never by hand). Each is read by the features and reads none of them
 back. `screens/` and the `src/` root compose them all, and no directory reads a root file back.
-Every other directory is a feature. No two directories may import each other both ways;
-`decisions/0008` to `decisions/0013` say how that was reached. Check a change with `pnpm gate`.
+Every other directory is a feature, which may group files in sub-folders, and `tools/cycles` treats
+them as one feature. No two directories may import each other both ways; `decisions/0008` to `decisions/0013` say how that was reached. Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 

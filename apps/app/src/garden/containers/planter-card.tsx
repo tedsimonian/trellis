@@ -3,7 +3,7 @@ import type { ReadinessMark } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { HIDE_THE_LIST, I_HAVE_SOME_OF_THEM, I_HAVE_THEM, I_NEED_THEM } from '../copy';
-import type { PlanterLine, PlanterQuestion } from '../setup';
+import type { PlanterLine, PlanterQuestion } from '../space-setup';
 import { useShortWindow } from '../../layout/use-width';
 import { OutlineButton, QuietButton } from '../../ui/controls';
 import { Pressable } from '../../ui/pressable';
