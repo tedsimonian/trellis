@@ -90,3 +90,17 @@ await test('a lone crop keeps its own heat card', () => {
     assert.equal(card.task.slot_values['plant_name'], 'spinach');
   }
 });
+
+await test('the heat card body leads with the first hot day', () => {
+  const cards = heatCardsFor([growing('spinach', 'vegetative')]);
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    const startsOn = String(card.task.slot_values['heat_starts_on']);
+    const from = String(card.task.slot_values['heat_from']);
+    assert.ok(
+      startsOn >= String(card.releasedOn),
+      `${startsOn} starts before the card is released`,
+    );
+    assert.ok(card.task.card_body.startsWith(`Heat from ${from}: `), card.task.card_body);
+  }
+});

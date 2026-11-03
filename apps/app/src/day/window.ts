@@ -1,4 +1,5 @@
 import {
+  type CalendarDay,
   clampToUnitInterval,
   lastUsableDate,
   type Task,
@@ -19,6 +20,7 @@ import {
 import {
   daysPastSentence,
   deadlineKicker,
+  type HeatStart,
   WINDOW_OPENS_TODAY,
   windowFromLabel,
   windowLastDayLabel,
@@ -63,6 +65,17 @@ export function daysLeft(task: WindowClosing, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 
+const HEAT_STARTS_ON_SLOT = 'heat_starts_on';
+
+function heatStartOf(task: Task, at: Date): HeatStart | null {
+  const slot = task.slot_values[HEAT_STARTS_ON_SLOT];
+  if (typeof slot !== 'string') return null;
+  const startsOn = slot as CalendarDay;
+  const today = windowDateOf(at);
+  if (startsOn < today) return null;
+  return { today: startsOn === today, weekday: calendarWeekdayName(startsOn) };
+}
+
 export function deadlinePhrase(task: Task, at: Date): string {
   const last = lastUsableDate(task);
   const tag = weatherTag(task);
@@ -70,6 +83,7 @@ export function deadlinePhrase(task: Task, at: Date): string {
     { days: daysLeft(task, at), weekday: calendarWeekdayName(last), date: longDate(last) },
     tag === null ? null : tag.word,
     familyOf(task.template_id),
+    heatStartOf(task, at),
   );
 }
 

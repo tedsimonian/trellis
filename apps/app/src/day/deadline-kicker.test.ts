@@ -26,3 +26,17 @@ void test('weather keeps its own wording, even for watering', () => {
 void test('routine care with a long window keeps the open-window wording', () => {
   assert.equal(deadlineKicker(deadline(4), null, 'water.outdoor'), 'Any day until Fri');
 });
+
+void test('heat names the day it starts, not the day to act by', () => {
+  assert.equal(
+    deadlineKicker(deadline(3), 'Heat coming', 'heat.protect', {
+      today: false,
+      weekday: 'Tuesday',
+    }),
+    'Heat from Tuesday',
+  );
+  assert.equal(
+    deadlineKicker(deadline(3), 'Heat coming', 'heat.protect', { today: true, weekday: 'Monday' }),
+    'Heat from today',
+  );
+});

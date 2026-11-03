@@ -29,6 +29,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   hardening_day: 3,
   hardening_names: 24,
   hardening_days: 3,
+  heat_from: 'Wednesday'.length,
   job: 26,
   medium_name: 16,
   medium_volume: 13,
