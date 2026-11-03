@@ -96,7 +96,7 @@ function CheckInRowView({
 }): React.JSX.Element {
   return (
     <RaisedCard heading={row.name} lines={row.where === null ? [] : [row.where]}>
-      <ChoiceRow>
+      <ChoiceRow alwaysStacked={pick?.answer !== undefined}>
         {ANSWERS.map(({ answer, label }) => (
           <ChoiceButton
             key={answer}
