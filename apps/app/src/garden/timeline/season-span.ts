@@ -107,16 +107,15 @@ function monthName(date: Date): string {
 }
 
 export function monthMarks(opens: Date, season: number): readonly MonthMark[] {
-  const marks: MonthMark[] = [];
-  let lastAt = -MARK_ROOM;
+  const every: MonthMark[] = [];
   for (let month = opens.getUTCMonth() + 1; ; month += 1) {
     const first = new Date(Date.UTC(opens.getUTCFullYear(), month, 1));
     const at = differenceInDays(opens, first) / season;
     if (at > 1 - MARK_ROOM) break;
-    if (at - lastAt < MARK_ROOM) continue;
-    marks.push({ name: monthName(first), at: clampToUnitInterval(at) });
-    lastAt = at;
+    every.push({ name: monthName(first), at: clampToUnitInterval(at) });
   }
+  const stride = Math.max(1, Math.ceil((every.length * MARK_ROOM) / (1 - MARK_ROOM)));
+  const marks = every.filter((_, index) => index % stride === 0);
   const next = marks[0];
   return next === undefined || next.at >= MARK_ROOM
     ? [{ name: monthName(opens), at: clampToUnitInterval(0) }, ...marks]
