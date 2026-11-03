@@ -22,10 +22,6 @@ found. It is keyed by file path and function name, not by line, so an edit above
 does not move it. Two functions with one name in one file share a key and the worse score
 is held.
 
-A baseline key that matches no function also fails the check, and names the keys. A move
-or a rename leaves one behind, and it would otherwise hold nothing while the function
-at its new path went unwatched. `pnpm complexity:save` clears it.
-
 A function not in the baseline is not this check's business. The audit already refuses a
 new function that reaches cyclomatic 5.
 
