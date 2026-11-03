@@ -15,23 +15,17 @@ edited by hand.
 | `packages/domain/src/generated/enum-json-schema.ts` | JSON Schema `$defs`, so a structured model output can be held to the same values |
 | `tools/codegen/src/generated/shipped-enums.ts`      | What the migrations have already put in front of a deployed database             |
 
-When a vocabulary with a Postgres type is added or grows it writes a fifth
-migration, `NNNN_enum_catchup.sql` under `supabase/migrations/`. That one is history:
-written once, never rewritten.
-
-A catch-up is for a database that applied `0001_enums.sql` before these labels existed.
-`0001` is rewritten in place every time the catalogue grows, so a project that has already
-recorded it as applied never receives a later type or label from it, and the ledger reads as
-current on both sides. Every statement in a catch-up is additive and idempotent: nothing drops,
-renames or reorders a label, and a database built from the current `0001` already holds all of
-it. Each new label states the neighbour it goes next to, so an upgraded database ends with the
-same label order a fresh one gets from `0001`.
+When a vocabulary with a Postgres type is added or grows it writes a fifth migration,
+`NNNN_enum_catchup.sql` under `supabase/migrations/`, for a database that applied `0001_enums.sql`
+before those labels existed. That one is history: written once, never rewritten. Every statement in
+it is additive and idempotent, and each new label states the neighbour it goes next to, so an
+upgraded database ends with the label order a fresh one gets from `0001`.
 
 It also reads the newest migrations declaring `trellis_approaching_window()` and
-`trellis_name_ceiling()` and compares what they return with `APPROACHING_WINDOW_HOURS`
-in `packages/domain/src/constants.ts` and `NAME_MAX_CHARS` in
-`packages/domain/src/task.ts`. Both commands fail when either pair disagrees.
-Nothing is written for those two, because a migration is written by hand.
+`trellis_name_ceiling()` and compares what they return with `APPROACHING_WINDOW_HOURS` in
+`packages/domain/src/constants.ts` and `NAME_MAX_CHARS` in `packages/domain/src/task.ts`. Both
+commands fail when either pair disagrees. Nothing is written for those two, because a migration is
+written by hand.
 
 `pnpm generate` writes them. `pnpm generate:check` fails if any disagrees with its source.
 

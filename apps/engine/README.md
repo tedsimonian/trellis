@@ -16,10 +16,9 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                    |
 | `pushReceipts`    | `trellis/push.sent`        | Fifteen minutes on, reads Expo's receipts and deletes the dead tokens        |
 
-`dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`.
-
-A crop record the schema refuses, or whose prose will not render, costs that crop and nothing more.
-`dailyPass` then fails once every space is done (`decisions/0001-the-stored-crop-record-is-a-copy.md`).
+`dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`. A crop
+record the schema refuses, or whose prose will not render, costs that crop and nothing more.
+`dailyPass` then fails once every space is done (`decisions/0001`).
 
 ```
 pnpm engine:dev                                              serve both routes on port 3010
@@ -27,17 +26,17 @@ pnpm engine:pass --space <garden space id> [--at <instant>]  run one pass and pr
 ```
 
 Both need `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the repository `.env` and check `process.env`
-against the `TRELLIS_*` schema `@trellis/config` owns (`decisions/0006`).
-`apps/engine/src/schedules.ts` keeps both crons off a `preview` deployment.
+against the `TRELLIS_*` schema `@trellis/config` owns (`decisions/0006`). `apps/engine/src/schedules.ts`
+keeps both crons off a `preview` deployment.
 
 ## Contributing
 
 The judgment is not here: when a task appears and what it says belong to `@trellis/task-engine`.
 Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass and `notify/`
-composes and sends.
-`apps/engine/src/clock.ts` is the only file here allowed to read the wall clock. A route needs an
-entry under `apps/engine/api/` and a target in `apps/engine/build.ts`; Vercel matches `api/` against
-the cloned tree before it builds, so those entries are committed and the bundles are not.
+composes and sends. `apps/engine/src/clock.ts` is the only file here allowed to read the wall clock.
+A route needs an entry under `apps/engine/api/` and a target in `apps/engine/build.ts`; Vercel
+matches `api/` against the cloned tree before it builds, so those entries are committed and the
+bundles are not.
 
 ## Running it locally
 

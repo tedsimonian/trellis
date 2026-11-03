@@ -7,9 +7,9 @@ the day the task engine decided. It declares Android and iOS, and only Android i
 
 `apps/app/index.ts` registers the root component and `apps/app/src/app.tsx` is the tree behind it.
 `apps/app/src/navigation.tsx` holds the four tabs a signed-in gardener moves between: Tasks, Garden,
-Diary and You, each one a stack of screens from `apps/app/src/screens/`. The Tasks, Garden and You stacks, the root stack, the tab bar
-and the param lists live in `apps/app/src/screens/routes/`. The native side is
-`apps/app/app.config.ts` alone: `android` and `ios` are generated from it rather than kept in git.
+Diary and You, each one a stack of screens from `apps/app/src/screens/`. The stacks, the tab bar and
+the param lists live in `apps/app/src/screens/routes/`. The native side is `apps/app/app.config.ts`
+alone: `android` and `ios` are generated from it rather than kept in git.
 
 ```
 pnpm app:start        serve a bundle to a development build on the phone
@@ -17,7 +17,7 @@ pnpm eas <arguments>  run eas in apps/app, with one guard in front of it
 pnpm app:env:push     copy the public environment up to EAS
 ```
 
-`apps/app/eas.json` declares these three build profiles, all of them Android only.
+`apps/app/eas.json` declares three Android-only build profiles:
 
 | Profile       | What it makes                                               |
 | ------------- | ----------------------------------------------------------- |
@@ -37,7 +37,8 @@ a word more than one feature reads lives in `apps/app/src/model/`. The shared di
 (written by `pnpm generate`, never by hand). Each is read by the features and reads none of them
 back. `screens/` and the `src/` root compose them all, and no directory reads a root file back.
 Every other directory is a feature, which may group files in sub-folders, and `tools/cycles` treats
-them as one feature. No two directories may import each other both ways; `decisions/0008` to `decisions/0013` say how that was reached. Check a change with `pnpm gate`.
+them as one feature. No two may import each other both ways (`decisions/0008` to `decisions/0013`).
+Check a change with `pnpm gate`.
 
 ## Putting the app on a phone
 
