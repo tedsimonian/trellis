@@ -150,11 +150,18 @@ function valueOf(
   return options.find((option) => option.value === plan[field])?.label ?? NOT_SAID_YET;
 }
 
-const PLOT_FIELDS: readonly PickedField[] = ['lengthBandId', 'widthBandId', 'alreadyFilled'];
+const PLOT_FIELDS: readonly PickedField[] = [
+  'lengthBandId',
+  'widthBandId',
+  'depthBandId',
+  'type',
+  'alreadyFilled',
+];
+
+const CONTAINER_FIELDS: readonly PickedField[] = ['depthBandId', 'type'];
 
 function fieldsOf(plan: ContainerPlan): readonly PickedField[] {
-  const shared: readonly PickedField[] = ['depthBandId', 'type'];
-  return isPlot(plan.kind) ? [...shared, ...PLOT_FIELDS] : shared;
+  return isPlot(plan.kind) ? PLOT_FIELDS : CONTAINER_FIELDS;
 }
 
 type SheetView = PickedField | 'name' | null;

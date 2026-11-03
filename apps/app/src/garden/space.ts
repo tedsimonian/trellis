@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   beginningFor,
   canBeBoughtAsPlants,
+  capacityFor,
   plantCountFor,
   type StartingRoute,
 } from '@trellis/task-engine';
@@ -405,6 +406,20 @@ export function plantCountIn(
     crop,
     sharing: plan.slugs.length,
   });
+}
+
+export function plantCountKnownIn(
+  plan: ContainerPlan,
+  crop: CropRecord | undefined,
+  units: UnitPreferences,
+): PositiveInt | null {
+  const { basis } = capacityFor({
+    container: containerFrom(plan, plan.key, units, sentenceCase(containerBaseName(plan))),
+    crop,
+    sharing: plan.slugs.length,
+  });
+  const unsizedBed = isPlot(plan.kind) && basis === 'one_for_each_container';
+  return unsizedBed ? null : plantCountIn(plan, crop, units);
 }
 
 export function spaceFrom(input: SpaceInput): GardenSpace {

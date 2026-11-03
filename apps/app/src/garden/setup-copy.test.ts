@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { calendarDay, type ClimateCell } from '@trellis/domain';
 
-import { gardenSoFar, verdictLine } from './setup/onboarding-copy';
+import { containerRowDetail, gardenSoFar, verdictLine } from './setup/onboarding-copy';
 import { recordLines } from './give-back';
 import { monthMarks } from './timeline/season-span';
 
@@ -51,5 +51,16 @@ void test('the garden so far reads as one line without a comma clash', () => {
   assert.equal(
     gardenSoFar(['Minneapolis, Minnesota', 'Outdoors', '1 planter']),
     'Minneapolis, Minnesota · Outdoors · 1 planter',
+  );
+});
+
+void test('a bed with no size gives no plant count and asks for its size', () => {
+  const plants = [
+    { name: 'radish', count: null },
+    { name: 'basil', count: null },
+  ];
+  assert.equal(
+    containerRowDetail(null, plants),
+    'Radish, Basil · Add its size so I can count plants',
   );
 });

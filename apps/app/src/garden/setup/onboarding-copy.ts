@@ -198,12 +198,23 @@ export function containerRowTitle(count: number, noun: string, size: PlanterSize
   return size === null ? counted : `${counted} · ${PLANTER_SIZE_NAME[size]}`;
 }
 
+export const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
+
 export function containerRowDetail(
   deep: string | null,
-  plants: readonly { readonly name: string; readonly count: number }[],
+  plants: readonly { readonly name: string; readonly count: number | null }[],
 ): string {
-  const grown = plants.map((plant) => `${sentenceCase(plant.name)} ${String(plant.count)}`);
-  return [...(deep === null ? [] : [deep]), grown.join(', ')].join(' · ');
+  const unsized = plants.some((plant) => plant.count === null);
+  const grown = plants.map((plant) =>
+    plant.count === null
+      ? sentenceCase(plant.name)
+      : `${sentenceCase(plant.name)} ${String(plant.count)}`,
+  );
+  return [
+    ...(deep === null ? [] : [deep]),
+    grown.join(', '),
+    ...(unsized ? [ADD_ITS_SIZE_TO_COUNT] : []),
+  ].join(' · ');
 }
 
 export function deepLine(depth: string): string {
