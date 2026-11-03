@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { roomForPicks, unplacedIn } from './add-planting';
+import { fullRowsIn, roomForPicks, unplacedIn } from './add-planting';
 import type { Shortlist, ShortlistRow } from './shortlist';
 
 const TODAY = calendarDay('2027-04-10');
@@ -89,6 +89,7 @@ void test('with the only deep container full, no container is picked', () => {
     'c1',
   );
   assert.deepEqual(unplacedIn(roomy, ['kale'], shortlist), []);
+  assert.deepEqual(fullRowsIn(roomy, shortlist), []);
   const crowd = Array.from({ length: 40 }, (_, index) => planting(`p${index}`, 'active'));
   const crowded = space(crowd);
   assert.equal(roomForPicks({ space: crowded, picks: ['kale'], shortlist }).get('kale'), undefined);
@@ -96,4 +97,5 @@ void test('with the only deep container full, no container is picked', () => {
     unplacedIn(crowded, ['kale'], shortlist).map((pick) => pick.reason),
     ['every_container_full'],
   );
+  assert.deepEqual(fullRowsIn(crowded, shortlist), ['kale']);
 });

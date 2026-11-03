@@ -17,6 +17,7 @@ import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-an
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {
   EACH_ONE_IS_FULL,
+  FULL_ON_THE_ROW,
   MORE_THAN_ONE_CONTAINER_FITS,
   nowhereToPutAnyLine,
   plantsAddedLine,
@@ -40,6 +41,7 @@ import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
+  fullRowsIn,
   namesOf,
   noPickHasRoom,
   plantingsFor,
@@ -55,7 +57,10 @@ import { readAccountNames, readIdentities, rememberSpace } from './identity-stor
 import { postPlanting, readOwnSpaces } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
 
-function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
+function roomNotes(
+  rooms: ReadonlyMap<string, CropRoom>,
+  fullRows: readonly string[],
+): {
   readonly room: ReadonlyMap<string, string>;
   readonly noRoom: boolean;
 } {
@@ -64,7 +69,8 @@ function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
     slug,
     roomOnTheRowLine(held.count, held.basis),
   ]);
-  return { room: new Map(noRoom ? [] : lines), noRoom };
+  const fullLines = fullRows.map((slug): [string, string] => [slug, FULL_ON_THE_ROW]);
+  return { room: new Map([...(noRoom ? [] : lines), ...fullLines]), noRoom };
 }
 
 function pickedCrops(shortlist: Shortlist, picks: readonly string[]): readonly CropRecord[] {
@@ -242,7 +248,10 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    ...roomNotes(roomForPicks({ space, picks, shortlist, container: placedIn })),
+    ...roomNotes(
+      roomForPicks({ space, picks, shortlist, container: placedIn }),
+      placedIn === null ? fullRowsIn(space, shortlist) : [],
+    ),
     cannotPlace: full ? [] : unplacedIn(space, picks, shortlist, placedIn),
     plantsOpen,
     where:

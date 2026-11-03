@@ -313,6 +313,8 @@ export function crowdedHereLine(room: number, total: number, basis: CapacityBasi
 
 const NO_ROOM_LEFT = 0;
 
+export const FULL_ON_THE_ROW = 'Each container that suits it is full.';
+
 export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
   if (count > NO_ROOM_LEFT) return ROOM_BY_BASIS[basis](count);
   return `${NO_ROOM_BY_BASIS[basis]} ${PLANT_HERE_ANYWAY}`;

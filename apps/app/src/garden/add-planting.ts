@@ -246,6 +246,16 @@ function placePicks(
   return { placed, unplaced };
 }
 
+export function fullRowsIn(space: GardenSpace, shortlist: Shortlist): readonly string[] {
+  return everyRowOf(shortlist)
+    .filter(
+      (row) =>
+        containerForCrop(space, row.crop) === null &&
+        unplacedReason(space, row.crop) === 'every_container_full',
+    )
+    .map((row) => row.crop.slug);
+}
+
 export function unplacedIn(
   space: GardenSpace,
   picks: readonly string[],
