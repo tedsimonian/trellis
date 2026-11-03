@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -254,8 +254,10 @@ export function OnboardingFrame({
   listed = false,
   preview = null,
   onBack = null,
+  stepKey,
 }: {
   readonly steps: StepProgress;
+  readonly stepKey: string;
   readonly onBack?: (() => void) | null;
   readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
@@ -265,9 +267,14 @@ export function OnboardingFrame({
   const styles = useThemed(THEMES);
 
   const footPadding = useFootPadding(tokens.space.lg);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolledStep, setScrolledStep] = useState<string | null>(null);
+  const scrolled = scrolledStep === stepKey;
+  const scroll = useRef<ScrollView>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [stepKey]);
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    setScrolled(event.nativeEvent.contentOffset.y > 0);
+    setScrolledStep(event.nativeEvent.contentOffset.y > 0 ? stepKey : null);
   };
   return (
     <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
@@ -278,7 +285,9 @@ export function OnboardingFrame({
           <View style={[styles.edge, scrolled && styles.edgeShown]} />
           <ScrollView
             contentContainerStyle={listed ? styles.stageList : styles.stage}
+            keyboardShouldPersistTaps="handled"
             onScroll={onScroll}
+            ref={scroll}
             scrollEventThrottle={SCROLL_EVENT_INTERVAL}
             style={styles.scroll}
           >

@@ -78,6 +78,7 @@ export function PushedScreen({
             listed ? styles.bodyListed : styles.body,
             foot === null && { paddingBottom: footPadding },
           ]}
+          keyboardShouldPersistTaps="handled"
           testID={PUSHED_SCREEN_BODY_ID}
         >
           {children}

@@ -195,7 +195,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
   return (
     <View style={[styles.page, { paddingTop: headPadding }]} testID={REMOVAL_SCREEN_ID}>
       <ContentBlock style={styles.block}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.middle}>
             <Text style={styles.question}>{ask.ask}</Text>
             <View style={styles.goes}>

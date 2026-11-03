@@ -388,7 +388,7 @@ function MainView({
   return (
     <>
       <SheetHead heading={heading} />
-      <ScrollView style={styles.scroll}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
         {kinds.length > 1 ? (
           <View style={styles.group}>
             <Note>{WHAT_IS_IT}</Note>
@@ -465,7 +465,7 @@ function FieldView({
   return (
     <>
       <SheetHead boundary={boundary} heading={FIELD_HEADING[field]} />
-      <ScrollView style={styles.scroll}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
         {options.map((option, index) => (
           <PickRow
             divided={index > 0}

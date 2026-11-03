@@ -180,6 +180,7 @@ function FlowScreen({
       listed={listed}
       onBack={backOf(flow)}
       preview={<GardenPreview flow={flow} slim={!flow.routeEndsTheFlow} />}
+      stepKey={cursor.route}
       steps={stepProgress(cursor, answers, kind)}
     >
       {notice !== null && cursor.route === 'Place' && answers.place === null ? (
@@ -208,6 +209,7 @@ function SaveStep({
     <OnboardingFrame
       foot={foot}
       onBack={onBack}
+      stepKey="Save"
       steps={{ ...reached, count: DONE, filled: reached.total }}
     >
       <SaveBody flow={flow} />

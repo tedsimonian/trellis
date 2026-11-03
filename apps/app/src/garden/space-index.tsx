@@ -164,7 +164,7 @@ export function SpaceIndex({
             </BarActions>
           }
         />
-        <ScrollView contentContainerStyle={styles.pageContent}>
+        <ScrollView contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
           <FindField onFind={onFind} search={search} />
           <GroupView
             heading={NEEDS_YOU_THIS_WEEK}
