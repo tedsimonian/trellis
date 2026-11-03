@@ -154,9 +154,9 @@ costs a gardener something and nothing goes red.
     garden", so a change to the stored wire shape needs a new `SEASON_KEY`
     version. Without one, every returning gardener is offered setup again.
     `apps/app/src/store/season.tsx`, `apps/app/src/device/device-keys.ts`
-14. Two allow-lists in `eslint.config.mjs` name every file the product speaks
-    from. A new copy file missing from them is unlinted, so folk measures and
-    hardcoded units ship to a gardener who chose the other unit system.
+14. One allow-list in `eslint.config.mjs` names every engine file the product
+    speaks from. A new copy file missing from it is unlinted, so folk measures
+    and hardcoded units ship to a gardener who chose the other unit system.
 
 ## Adding one
 
