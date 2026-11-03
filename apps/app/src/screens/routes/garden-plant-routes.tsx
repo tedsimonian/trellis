@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CommonActions } from '@react-navigation/native';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
@@ -40,7 +41,7 @@ import { PlanHeldScreen } from '../plan-held-screen';
 import { PlantScreen } from '../plant-screen';
 import { StageScreen } from '../stage-screen';
 import { backToSpace } from './back-to-space';
-import type { GardenStackParamList } from './params';
+import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
@@ -55,6 +56,7 @@ export function PlantRoute({
   const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const openRemoval = useOpenRemoval();
+  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
   const back = (): void => {
     navigation.goBack();
@@ -98,6 +100,9 @@ export function PlantRoute({
       onChoose={choose}
       onOpenContainer={(containerId) => {
         navigation.navigate('Container', { spaceId, containerId });
+      }}
+      onOpenTask={(taskId) => {
+        tabs.navigate('Tasks', { screen: 'Task', params: { taskId }, initial: false });
       }}
       plant={plant}
       units={units.preferences}

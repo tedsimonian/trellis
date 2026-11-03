@@ -4,7 +4,8 @@ import type { AddContainerAnswers } from '../../garden/add-container';
 import type { ContainerQuestion } from '../../garden/containers/container-model';
 import type { SunQuestion, SunRun } from '../../garden/sun';
 
-export type TabParamList = Record<'Tasks' | 'Diary' | 'You', undefined> & {
+export type TabParamList = Record<'Diary' | 'You', undefined> & {
+  Tasks: NavigatorScreenParams<TasksStackParamList> | undefined;
   Garden: NavigatorScreenParams<GardenStackParamList> | undefined;
 };
 

@@ -191,7 +191,7 @@ export const NOTHING_ELSE_COMING_UP = 'Nothing else planned yet.';
 
 export const HOW_MANY = 'How many';
 
-export const MORE_ABOUT_THIS_PLANT = 'More about this plant';
+export const MORE_OPTIONS = 'More options';
 
 export const CLOSE_THIS_MENU = 'Close this menu';
 

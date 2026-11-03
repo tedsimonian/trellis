@@ -5,6 +5,8 @@ export interface SheetAction<T extends string> {
   readonly action: T;
   readonly label: string;
   readonly caption?: string;
+  readonly danger?: boolean;
+  readonly divided?: boolean;
 }
 
 export function ActionSheet<T extends string>({
@@ -25,10 +27,11 @@ export function ActionSheet<T extends string>({
       <SheetHead heading={heading} />
       {actions.map((one, index) => (
         <PickRow
-          divided={index > 0}
+          divided={one.divided ?? index > 0}
           key={one.action}
           label={one.label}
           {...(one.caption === undefined ? {} : { caption: one.caption })}
+          {...(one.danger === true ? { danger: true } : {})}
           onPress={() => {
             onPick(one.action);
           }}
