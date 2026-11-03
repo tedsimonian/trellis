@@ -150,7 +150,7 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
       </View>
       <View style={styles.months}>
         {span.months.map((mark) => (
-          <Text key={mark.name} style={[styles.month, { left: share(mark.at) }]}>
+          <Text key={mark.at} style={[styles.month, { left: share(mark.at) }]}>
             {mark.name}
           </Text>
         ))}
