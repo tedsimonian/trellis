@@ -90,7 +90,7 @@ await test('a sized planter gets a seed card for every plant it holds', () => {
   assert.ok(medium.every((count) => count > 1));
 });
 
-await test('the potting-mix card names every pot it fills, in a whole amount', () => {
+await test('the potting-mix card says what each pot takes, in a whole amount', () => {
   const pots: Container = {
     ...pot('medium'),
     volume_l: 31.4,
@@ -120,5 +120,5 @@ await test('the potting-mix card names every pot it fills, in a whole amount', (
     entry.task.template_id.startsWith('acquire.growing_medium'),
   );
   assert.ok(card, 'no potting-mix card was made');
-  assert.match(card.task.card_body, /^About 17 gallons of .+ to fill your 2 pots\./);
+  assert.match(card.task.card_body, /^About 8 gallons each of .+ to fill your pots\./);
 });

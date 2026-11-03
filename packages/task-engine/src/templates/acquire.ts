@@ -4,7 +4,7 @@ const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
   'acquire.seed.sowing_open':
     'Enough for {plant_count} {plant_count:plant|plants}. Get it by the due date, the last day to sow it.',
   'acquire.growing_medium.sowing_open':
-    'About {medium_volume} to fill {container_label}. Get it by the due date, the last day to sow.',
+    'About {medium_volume}{container_count:| each} to fill {container_label}. Get it by the due date, the last day to sow.',
   'acquire.plant.run_open':
     'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':
@@ -216,6 +216,7 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
       'plant_name',
       'medium_name',
       'medium_volume',
+      'container_count',
       'container_label',
       'container_name',
       'needed_by',
@@ -223,15 +224,15 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for {container_name}',
     card_body:
-      'About {medium_volume} of {medium_name} to fill {container_label}. Have it before you sow.',
+      'About {medium_volume}{container_count:| each} of {medium_name} to fill {container_label}. Have it before you sow.',
     instructions: [
-      'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
+      'It takes about {medium_volume}{container_count:| each} of {medium_name} to fill {container_label}.',
       'Have it by {needed_by}, before the first sowing.',
       "Don't use garden soil in a container.",
     ].join('\n'),
     diary: {
       headline: 'Got {medium_name}',
-      note: 'About {medium_volume} for {container_label}, before sowing.',
+      note: 'About {medium_volume}{container_count:| each} for {container_label}, before sowing.',
     },
     success_criterion:
       'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',
@@ -247,21 +248,23 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
       'plant_name',
       'medium_name',
       'medium_volume',
+      'container_count',
       'container_label',
       'container_name',
       'needed_by',
     ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for {container_name}',
-    card_body: 'About {medium_volume} to fill {container_label}. The sowing is on your list.',
+    card_body:
+      'About {medium_volume}{container_count:| each} to fill {container_label}. The sowing is on your list.',
     instructions: [
-      'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
+      'It takes about {medium_volume}{container_count:| each} of {medium_name} to fill {container_label}.',
       "Have it by {needed_by}, the last day to sow. Nothing goes into {container_label} before it's filled.",
       "Don't use garden soil in a container.",
     ].join('\n'),
     diary: {
       headline: 'Got {medium_name}',
-      note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
+      note: 'About {medium_volume}{container_count:| each} for {container_label}, with the sowing still to go in.',
     },
     success_criterion:
       'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',
@@ -277,21 +280,22 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
       'plant_name',
       'medium_name',
       'medium_volume',
+      'container_count',
       'container_label',
       'container_name',
     ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for {container_name}',
     card_body:
-      'About {medium_volume} to fill {container_label}. The sowing task is waiting on it, and you can sow any time.',
+      'About {medium_volume}{container_count:| each} to fill {container_label}. The sowing task is waiting on it, and you can sow any time.',
     instructions: [
-      'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
+      'It takes about {medium_volume}{container_count:| each} of {medium_name} to fill {container_label}.',
       "Nothing goes into {container_label} before it's filled.",
       "Don't use garden soil in a container.",
     ].join('\n'),
     diary: {
       headline: 'Got {medium_name}',
-      note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
+      note: 'About {medium_volume}{container_count:| each} for {container_label}, with the sowing still to go in.',
     },
     success_criterion:
       'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',

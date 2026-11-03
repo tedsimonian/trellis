@@ -88,6 +88,7 @@ export type SupplyNeed =
       readonly sowing: SowingFamily;
       readonly citedField: string;
       readonly litres: number;
+      readonly containers: number;
       readonly medium: GrowingMedium;
       readonly containerLabel: string;
       readonly containerName: string;
@@ -388,7 +389,7 @@ function fillVolume(container: Container): number | null {
   if (!needsFilling(container)) return null;
   if (container.growing_medium !== undefined) return null;
   if (container.volume_l === undefined) return null;
-  return container.volume_l * container.quantity;
+  return container.volume_l;
 }
 
 function plural(container: Container): string {
@@ -432,6 +433,7 @@ function mediumNeedFor(
       sowing: start.family,
       citedField: start.field,
       litres,
+      containers: container.quantity,
       medium,
       containerLabel: allOf(container),
       containerName: nameInAHeadline(container, group),
