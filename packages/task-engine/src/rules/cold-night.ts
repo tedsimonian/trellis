@@ -1,18 +1,22 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
   DAYS_PER_WEEK,
   type ForecastDay,
   formatIsoDate,
   type FrostTolerance,
-  OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
-  OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
   type Planting,
 } from '@trellis/domain';
 import { type GenerationContext, passDay } from '../context.js';
 import { isUnheated } from '../greenhouse.js';
 import { stageFor, stated } from './builder.js';
+
+// The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
+const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
+
+// The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
+const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
+const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
 function isColdTender(crop: CropRecord, planting: Planting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'tender' || tolerance === 'very_tender';

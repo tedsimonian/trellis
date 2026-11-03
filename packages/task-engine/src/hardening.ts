@@ -4,15 +4,25 @@ import {
   type CalendarDay,
   differenceInDays,
   formatIsoDate,
-  HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED,
-  HARDENING_FIRST_DAY_HOURS,
-  HARDENING_FULL_DAY_HOURS,
-  HARDENING_MISSED_DAYS_BEFORE_ASKING,
-  HARDENING_OVERNIGHT_DAYS,
-  HARDENING_STEP_HOURS,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
+
+/** Michigan State starts transplants with one hour outdoors. https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy */
+const HARDENING_FIRST_DAY_HOURS = 1;
+
+/** Michigan State publishes the ramp as 1 to 2 hours more each day, so both rates here are published ones. */
+const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
+
+/** Illinois Extension works the plants up to 10 to 12 hours a day before the nights out. https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings */
+const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
+
+/** Illinois Extension puts the overnight stretch at a couple of days, the only count either source gives. */
+const HARDENING_OVERNIGHT_DAYS = 2;
+
+const HARDENING_MISSED_DAYS_BEFORE_ASKING = 3;
+
+const HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED = 14;
 
 export type HardeningPhase = 'sheltered' | 'open_sun' | 'overnight';
 

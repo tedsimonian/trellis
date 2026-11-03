@@ -1,13 +1,8 @@
 import { type CropHeat } from '@trellis/crop-schema/pure';
-import {
-  HEAT_RUN_LOOKAHEAD_DAYS,
-  type SlotValue,
-  standsInTheOutdoorForecast,
-  type Urgency,
-} from '@trellis/domain';
+import { type SlotValue, standsInTheOutdoorForecast, type Urgency } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
-import { firstHeatRun, type HeatRun } from '../heat-run.js';
+import { firstHeatRun, type HeatRun, HEAT_RUN_LOOKAHEAD_DAYS } from '../heat-run.js';
 import { shadeStandingUntil } from '../shade.js';
 import { isUnderCover } from '../stage.js';
 import { containerKey, cropInContainerKey } from '../subject.js';

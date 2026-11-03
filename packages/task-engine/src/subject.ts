@@ -1,8 +1,6 @@
 import {
-  JOB_SUBJECT_BY_FAMILY,
   type Container,
   type GardenSpace,
-  type JobSubject,
   type Planting,
   type SlotValue,
   type TaskFamily,
@@ -11,6 +9,35 @@ import {
 
 import { familyOf, workGroupOf } from './templates.js';
 import { plantingIdsWateredBy } from './watering.js';
+
+type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_container';
+
+const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
+  'frost.protect': 'the_container',
+  'heat.protect': 'the_container',
+  'water.outdoor': 'the_container',
+  'water.indoor': 'the_crop_in_the_container',
+  'water.greenhouse': 'the_container',
+  'sow.indoor': 'the_planting',
+  'sow.direct': 'the_planting',
+  'sow.succession': 'the_planting',
+  harden_off: 'the_planting',
+  transplant: 'the_planting',
+  graft: 'the_planting',
+  pot_on: 'the_planting',
+  thin: 'the_planting',
+  support: 'the_planting',
+  'prune.pinch': 'the_planting',
+  pollinate: 'the_planting',
+  'light.adjust': 'the_planting',
+  harvest: 'the_planting',
+  acquire: 'the_planting',
+  'greenhouse.condition': 'the_planting',
+  'greenhouse.vent': 'the_planting',
+  'greenhouse.read': 'the_planting',
+  'observe.confirm': 'the_planting',
+  end_of_life: 'the_planting',
+};
 
 export interface JobGround {
   readonly id: string;

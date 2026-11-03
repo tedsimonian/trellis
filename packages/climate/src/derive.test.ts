@@ -5,9 +5,6 @@ import {
   AUTUMN_FROST_DERIVATION_THRESHOLD_C,
   AUTUMN_FROST_SAFETY_MARGIN_DAYS,
   SOIL_TEMPERATURE_GATE_C,
-} from '@trellis/domain';
-
-import {
   deriveClimateCell,
   PlaceNotCoveredError,
   percentile,

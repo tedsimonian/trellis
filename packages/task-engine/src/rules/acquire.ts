@@ -7,7 +7,6 @@ import {
   formatIsoDate,
   type GardenSpace,
   GROWING_MEDIUM_NAMES,
-  HEAT_RUN_LOOKAHEAD_DAYS,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   lastUsableDate,
@@ -34,6 +33,7 @@ import { type BandedWindow, windowWithinBand } from '../window-band.js';
 import { type Builder, hold, push, todaysForecast } from './builder.js';
 import { coldNightHold } from './cold-night.js';
 import { sowingHeatHold } from './sowing-heat.js';
+import { HEAT_RUN_LOOKAHEAD_DAYS } from '../heat-run.js';
 const PLAIN_SUPPLY_LABELS: Readonly<Record<'seed' | 'plant', string>> = {
   seed: 'seed',
   plant: 'plants',

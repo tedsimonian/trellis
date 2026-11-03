@@ -4,7 +4,6 @@ import {
   type CalendarDay,
   facesTheOutdoorNight,
   type ForecastDay,
-  type FreezeKilledTolerance,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
@@ -25,7 +24,7 @@ import {
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { carriesOverBetweenSeasons } from '../finished.js';
-import { isAnAutumnNight, isFrostyNight } from '../frost-anchor.js';
+import { isAnAutumnNight, isFrostyNight, type FreezeKilledTolerance } from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
 import { isUnderCover } from '../stage.js';

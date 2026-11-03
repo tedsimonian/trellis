@@ -1,12 +1,7 @@
 import { type CropHeat, type CropRecord } from '@trellis/crop-schema/pure';
-import {
-  HEAT_RUN_LOOKAHEAD_DAYS,
-  standsInTheOutdoorForecast,
-  type ForecastDay,
-  type StageKey,
-} from '@trellis/domain';
+import { standsInTheOutdoorForecast, type ForecastDay, type StageKey } from '@trellis/domain';
 import { type GenerationContext } from '../context.js';
-import { firstHeatRun } from '../heat-run.js';
+import { firstHeatRun, HEAT_RUN_LOOKAHEAD_DAYS } from '../heat-run.js';
 import { type HoldDecision, daysAhead, stated, todaysForecast } from './builder.js';
 const EMERGES_AS: StageKey = 'seedling';
 

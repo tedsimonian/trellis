@@ -1,6 +1,5 @@
 import {
   ENUM_DEFINITIONS,
-  MIN_BAND_CLAMPED_WINDOW_HOURS,
   TASK_VOLUME_CAPS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
@@ -28,6 +27,8 @@ import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
 import { fundsJob } from './supply.js';
 import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
+
+const MIN_BAND_CLAMPED_WINDOW_HOURS = 0;
 
 const ENUM_TYPED_SLOTS: Readonly<Record<string, string>> = {
   support_kind: 'support_required',
