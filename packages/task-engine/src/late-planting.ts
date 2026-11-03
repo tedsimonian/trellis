@@ -19,7 +19,7 @@ interface SeasonPlace {
   readonly space: GrowingPlace;
 }
 
-function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
+export function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;
   if (crop.sowing.days_to_maturity_basis === 'transplant') return maturity;
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;

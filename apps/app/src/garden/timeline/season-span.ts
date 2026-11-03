@@ -10,7 +10,14 @@ import {
   MONTH_SHORT_NAMES,
   type UnitInterval,
 } from '@trellis/domain';
-import { averageLastFrost, growingSeasonDays, seasonYearFor } from '@trellis/task-engine';
+import {
+  averageLastFrost,
+  daysFromPlantingOutToHarvest,
+  daysFromSowingToHarvest,
+  growingSeasonDays,
+  seasonYearFor,
+  type StartingRoute,
+} from '@trellis/task-engine';
 
 import { startPlanFor } from '../setup/starting-route';
 
@@ -28,14 +35,25 @@ export interface SeasonSpan {
 
 export type ShortlistOpening = Date | 'any_time' | null;
 
-export function rowStartOf(
+interface RowStart {
+  readonly route: StartingRoute;
+  readonly on: Date;
+}
+
+function rowStartOf(
   crop: CropRecord,
   climate: ClimateCell,
   at: Date,
   place: GrowingPlace,
-): Date | null {
+): RowStart | null {
   const plan = startPlanFor(crop, { climate, place, at, soilTemperatureC: null });
-  return plan === null ? null : (plan.opens ?? at);
+  return plan === null ? null : { route: plan.route, on: plan.opens ?? at };
+}
+
+function daysToLastPick(crop: CropRecord, route: StartingRoute): number {
+  const toHarvest =
+    route === 'bought_plants' ? daysFromPlantingOutToHarvest(crop) : daysFromSowingToHarvest(crop);
+  return (toHarvest ?? crop.sowing.days_to_maturity.max) + crop.harvest.harvest_window_days.max;
 }
 
 export interface SeasonAxis {
@@ -62,9 +80,9 @@ export function seasonAxisOf(
   const starts: number[] = [];
   const ends: number[] = [];
   for (const crop of crops) {
-    const goesIn = rowStartOf(crop, climate, at, place);
-    if (goesIn === null) continue;
-    starts.push(goesIn.getTime());
+    const row = rowStartOf(crop, climate, at, place);
+    if (row === null) continue;
+    starts.push(row.on.getTime());
     ends.push(seasonEndFor(crop, climate, at, place).getTime());
   }
   if (starts.length === 0) return null;
@@ -110,14 +128,12 @@ export function seasonSpanFor(
   axis: SeasonAxis | null,
 ): SeasonSpan | null {
   if (axis === null || !keepsAnOutdoorSeason(place)) return null;
-  const goesIn = rowStartOf(crop, climate, at, place);
-  if (goesIn === null) return null;
+  const row = rowStartOf(crop, climate, at, place);
+  if (row === null) return null;
   const from = axis.start;
   const axisDays = Math.max(differenceInDays(from, axis.end), 1);
-  const lastPick = addDays(
-    goesIn,
-    crop.sowing.days_to_maturity.max + crop.harvest.harvest_window_days.max,
-  );
+  const goesIn = row.on;
+  const lastPick = addDays(goesIn, daysToLastPick(crop, row.route));
   const start = clampToUnitInterval(differenceInDays(from, goesIn) / axisDays);
   const finish = differenceInDays(from, lastPick) / axisDays;
   return {

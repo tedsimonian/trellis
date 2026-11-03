@@ -50,6 +50,7 @@ export {
   latestSeasonEnd,
 } from './frost-anchor.js';
 export { frostNightPhrase } from './frost-night.js';
+export { daysFromPlantingOutToHarvest } from './late-planting.js';
 export { generateCandidates } from './generate.js';
 export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
 export {
