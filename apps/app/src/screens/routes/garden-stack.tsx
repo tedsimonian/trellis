@@ -30,6 +30,7 @@ import {
   SunRoute,
 } from './garden-space-routes';
 import { ChangeCityRoute } from './change-city-route';
+import { shownIn } from './back-to-space';
 import type { GardenStackParamList } from './params';
 import { ResumeView } from './resume-view';
 import { SpaceSetupRoute } from './space-setup-route';
@@ -54,7 +55,7 @@ function SpaceRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={back}
       openSpaceId={spaceId}
-      showPlantingId={route.params.plantingId ?? null}
+      show={shownIn(route.params)}
       units={units.preferences}
     />
   );
@@ -77,8 +78,11 @@ function gardenWaysOut(
     onAddContainer: (spaceId) => {
       navigation.navigate('AddContainer', { spaceId });
     },
-    onAddPlanting: (spaceId) => {
-      navigation.navigate('AddPlanting', { spaceId });
+    onAddPlanting: (spaceId, containerId) => {
+      navigation.navigate(
+        'AddPlanting',
+        containerId === undefined ? { spaceId } : { spaceId, containerId },
+      );
     },
     onAddSpace: () => {
       navigation.navigate('AddSpace');
@@ -120,7 +124,7 @@ function GardenScreenRoute({
       {...gardenWaysOut(navigation, resume)}
       onLeave={null}
       openSpaceId={null}
-      showPlantingId={route.params?.plantingId ?? null}
+      show={shownIn(route.params)}
       units={units.preferences}
     />
   );

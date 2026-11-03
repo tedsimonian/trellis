@@ -38,12 +38,18 @@ export const START_OVER_WORDS = {
   wayBack: 'Keep my garden',
 } as const;
 
-export const REMOVED = 'Removed';
+export const DONE_BY_KIND: Readonly<
+  Record<Exclude<RemovalKind, 'account'>, (name: string) => string>
+> = {
+  space: (name) => `${name} deleted`,
+  container: (name) => `${name} removed`,
+  planting: (name) => `${name} removed`,
+};
 
-export const MARKED_AS: Readonly<Record<PlantEnding, string>> = {
-  died: 'Marked as died',
-  'pulled-out': 'Marked as pulled out',
-  finished: 'Marked as finished',
+export const DONE_BY_ENDING: Readonly<Record<PlantEnding, (name: string) => string>> = {
+  died: (name) => `${name} marked as died`,
+  'pulled-out': (name) => `${name} marked as pulled out`,
+  finished: (name) => `${name} marked as finished`,
 };
 
 export const WORDS_BY_KIND: Readonly<

@@ -19,6 +19,7 @@ import {
   BACK_FROM_STAGE,
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
+  stageReached,
 } from '../../garden/copy';
 import { moveSpaceScreen, moveToScreen, openSpacesFor, suitedBy } from '../../garden/move';
 import type { PlantAction } from '../../garden/plant-actions';
@@ -149,6 +150,7 @@ export function StageRoute({
   const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const correct = useStageCorrection(spaceId, plantingId);
+  const say = useSnackbar();
   const styles = useThemed(THEMES);
   const back = (): void => {
     navigation.goBack();
@@ -165,14 +167,17 @@ export function StageRoute({
       />
     );
   }
+  const { plant } = opened;
   return (
     <StageScreen
       onBack={back}
       onPick={(stageKey) => {
         correct(stageKey);
         back();
+        const picked = plant.stages.find((stage) => stage.stageKey === stageKey);
+        if (picked !== undefined) say(stageReached(plant.cropName, picked.label));
       }}
-      plant={opened.plant}
+      plant={plant}
     />
   );
 }
@@ -336,7 +341,7 @@ export function AddPlantingRoute({
       container={container}
       groups={plantGroups(space, season.crops, season.climate, today)}
       onFinished={(plantingId) => {
-        backToSpace(navigation, spaceId, true, plantingId);
+        backToSpace(navigation, spaceId, true, { plantingId });
       }}
       onAddContainer={() => {
         navigation.navigate('AddContainer', { spaceId });

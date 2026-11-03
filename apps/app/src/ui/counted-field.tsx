@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { COUNT_NEEDS_ONE } from './copy';
 import { textStyle, useScheme, useThemed } from './theme';
 import { MinusIcon, PlusIcon } from './icons';
 import { Pressable } from './pressable';
@@ -20,6 +21,11 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
+    },
+    hint: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+      textAlign: 'center',
     },
     noun: {
       ...textStyle('bodyMedium'),
@@ -110,14 +116,17 @@ export function StepTarget({
 function NumberEntry({
   value,
   label,
+  draft,
+  onDraft,
   onType,
 }: {
   readonly value: number;
   readonly label: string;
+  readonly draft: string | null;
+  readonly onDraft: (draft: string | null) => void;
   readonly onType: (count: number) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const [draft, setDraft] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
@@ -125,17 +134,16 @@ function NumberEntry({
       inputMode="numeric"
       maxLength={COUNT_DIGITS}
       onBlur={() => {
-        setDraft(null);
         setFocused(false);
       }}
       onChangeText={(text) => {
         const digits = text.replace(/\D/g, '');
         const typed = Number.parseInt(digits, 10);
         if (Number.isNaN(typed) || typed === NOT_A_COUNT) {
-          setDraft(digits);
+          onDraft(digits);
           return;
         }
-        setDraft(null);
+        onDraft(null);
         onType(typed);
       }}
       onFocus={() => {
@@ -159,6 +167,7 @@ export function CountedField({
   onFewer,
   onMore,
   onType = null,
+  onBlank = null,
 }: {
   readonly value: number;
   readonly noun: string;
@@ -169,11 +178,25 @@ export function CountedField({
   readonly onFewer: () => void;
   readonly onMore: () => void;
   readonly onType?: ((count: number) => void) | null;
+  readonly onBlank?: ((blank: boolean) => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [draft, setDraft] = useState<string | null>(null);
+  const draftAs = (next: string | null): void => {
+    setDraft(next);
+    onBlank?.(next !== null);
+  };
   return (
     <View style={styles.field}>
-      <StepTarget disabled={fewerDisabled} glyph={MinusIcon} label={fewerLabel} onPress={onFewer} />
+      <StepTarget
+        disabled={fewerDisabled}
+        glyph={MinusIcon}
+        label={fewerLabel}
+        onPress={() => {
+          draftAs(null);
+          onFewer();
+        }}
+      />
       {onType === null ? (
         <View
           accessibilityLabel={`${String(value)} ${noun}`}
@@ -186,11 +209,24 @@ export function CountedField({
         </View>
       ) : (
         <View style={styles.value}>
-          <NumberEntry label={noun} onType={onType} value={value} />
+          <NumberEntry draft={draft} label={noun} onDraft={draftAs} onType={onType} value={value} />
           <Text style={styles.noun}>{noun}</Text>
+          {draft === null ? null : (
+            <Text accessibilityLiveRegion="polite" style={styles.hint}>
+              {COUNT_NEEDS_ONE}
+            </Text>
+          )}
         </View>
       )}
-      <StepTarget disabled={moreDisabled} glyph={PlusIcon} label={moreLabel} onPress={onMore} />
+      <StepTarget
+        disabled={moreDisabled}
+        glyph={PlusIcon}
+        label={moreLabel}
+        onPress={() => {
+          draftAs(null);
+          onMore();
+        }}
+      />
     </View>
   );
 }

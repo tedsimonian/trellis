@@ -223,6 +223,10 @@ export const PICK_THE_STAGE = 'Pick the stage it has really reached. I plan its 
 
 export const IT_HAS_REACHED = 'It has reached';
 
+export function stageReached(cropName: string, stageLabel: string): string {
+  return `${sentenceCase(cropName)} has reached ${stageLabel.toLowerCase()}`;
+}
+
 interface StageName {
   readonly label: string;
   readonly helper: string | null;
@@ -681,6 +685,10 @@ export function spokenForPlant(plantName: string, label: string): string {
 }
 
 export const ADD_A_CONTAINER = 'Add a container';
+
+export function containerAdded(label: string): string {
+  return `${label} added`;
+}
 
 export const CONTAINER = 'Container';
 export const SIZE = 'Size';

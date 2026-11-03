@@ -1,4 +1,7 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type Container, type GardenSpace, positiveInt } from '@trellis/domain';
 
@@ -35,6 +38,7 @@ import {
   BACK_FROM_CONTAINER_RESTING,
   BACK_FROM_CONTAINERS,
   CONTAINERS,
+  containerAdded,
   RESTING,
 } from '../../garden/copy';
 import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/rest/resting-model';
@@ -42,7 +46,8 @@ import type { Question } from '../../garden/questions';
 import { cropsNamed, writeContainer } from '../../garden/writes/write-container';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { IT_IS_ALREADY_FILLED } from '../../model/answers';
-import { useSeason, useSeasonStore } from '../../store/season';
+import { useSeason, useSeasonStore, type SeasonHandle } from '../../store/season';
+import { useSnackbar } from '../../ui/snackbar';
 import { AddContainerGrowingScreen, AddContainerScreen } from '../add-container-screen';
 import { AskScreen } from '../ask-screen';
 import { ContainerListScreen, ContainerScreen } from '../containers-screen';
@@ -249,13 +254,27 @@ export function ContainerAnswerRoute({
   );
 }
 
+type NewContainer = Parameters<SeasonHandle['addContainer']>[0];
+
+function useAddContainer(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+): (added: NewContainer) => void {
+  const store = useSeasonStore();
+  const say = useSnackbar();
+  return (added) => {
+    store.addContainer(added);
+    backToSpace(navigation, added.spaceId, true, { containerId: added.container.id });
+    say(containerAdded(added.container.label));
+  };
+}
+
 export function AddContainerRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
-  const store = useSeasonStore();
+  const addContainer = useAddContainer(navigation);
   const today = deviceDateOf(useClock());
   const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
   const space = useHeldSpace(spaceId);
@@ -298,14 +317,13 @@ export function AddContainerRoute({
       named: answers.growing,
       today,
     });
-    store.addContainer({
+    addContainer({
       spaceId,
       container,
       growing,
       crops: cropsNamed(answers.growing),
       today,
     });
-    backToSpace(navigation, spaceId, true);
     void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
   };
 

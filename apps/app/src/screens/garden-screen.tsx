@@ -23,7 +23,7 @@ import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../garden/space-index';
 import { SpaceViewBody } from '../garden/space-view';
-import { ScrollToPlantProvider } from '../garden/scroll-to-plant';
+import { ScrollToShownProvider, type ShownKey } from '../garden/scroll-to-shown';
 import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
@@ -37,7 +37,7 @@ export interface GardenWaysOut {
   readonly onOpenName: (target: NameTarget) => void;
   readonly onOpenSettings: (spaceId: string) => void;
   readonly onAddSpace: () => void;
-  readonly onAddPlanting: (spaceId: string) => void;
+  readonly onAddPlanting: (spaceId: string, containerId?: string) => void;
   readonly onAddContainer: (spaceId: string) => void;
   readonly onResume: (spaceId: string) => void;
   readonly onOpenSetup: (spaceId: string) => void;
@@ -103,15 +103,22 @@ function OpenSpace({
   space,
   waysOut,
   onUp,
-  showPlantingId,
+  show,
 }: {
   readonly space: SpaceView;
   readonly waysOut: GardenWaysOut;
   readonly onUp: () => void;
-  readonly showPlantingId: string | null;
+  readonly show: ShownKey | null;
 }): React.JSX.Element {
-  const { onOpenContainer, onOpenPlant, onOpenName, onOpenSettings, onOpenSetup, onResume } =
-    waysOut;
+  const {
+    onAddPlanting,
+    onOpenContainer,
+    onOpenPlant,
+    onOpenName,
+    onOpenSettings,
+    onOpenSetup,
+    onResume,
+  } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   const refused = useEditRefused();
@@ -125,9 +132,8 @@ function OpenSpace({
     });
   }, []);
   const scrollTarget = useMemo(
-    () =>
-      showPlantingId === null ? null : { scroll, content, plantingId: showPlantingId, clearance },
-    [showPlantingId, clearance],
+    () => (show === null ? null : { scroll, content, shown: show, clearance }),
+    [show, clearance],
   );
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -159,7 +165,7 @@ function OpenSpace({
           }
         />
         <ScrollView onLayout={onViewport} ref={scroll}>
-          <ScrollToPlantProvider value={scrollTarget}>
+          <ScrollToShownProvider value={scrollTarget}>
             <View collapsable={false} ref={content}>
               {refused.has(space.spaceId) ? (
                 <View accessibilityLiveRegion="polite">
@@ -173,6 +179,9 @@ function OpenSpace({
                 onOpenContainer={(containerId) => {
                   onOpenContainer(space.spaceId, containerId);
                 }}
+                onAddPlant={(containerId) => {
+                  onAddPlanting(space.spaceId, containerId);
+                }}
                 onOpenSetup={onOpenSetup}
                 onOpenPlant={(plantingId) => {
                   onOpenPlant(space.spaceId, plantingId);
@@ -184,7 +193,7 @@ function OpenSpace({
               />
             </View>
             <View style={{ height: clearance }} />
-          </ScrollToPlantProvider>
+          </ScrollToShownProvider>
         </ScrollView>
       </ContentBlock>
     </View>
@@ -196,13 +205,13 @@ function Shown({
   screen,
   onLeave,
   waysOut,
-  showPlantingId,
+  show,
 }: {
   readonly garden: GardenHandle;
   readonly screen: GardenScreenModel;
   readonly onLeave: (() => void) | null;
   readonly waysOut: GardenWaysOut;
-  readonly showPlantingId: string | null;
+  readonly show: ShownKey | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (screen.index !== null) {
@@ -221,7 +230,7 @@ function Shown({
   return (
     <OpenSpace
       onUp={onLeave ?? garden.openIndex}
-      showPlantingId={showPlantingId}
+      show={show}
       space={screen.space}
       waysOut={waysOut}
     />
@@ -231,13 +240,13 @@ function Shown({
 export function GardenScreen({
   units,
   openSpaceId,
-  showPlantingId = null,
+  show = null,
   onLeave,
   ...waysOut
 }: {
   readonly units: UnitPreferences;
   readonly openSpaceId: string | null;
-  readonly showPlantingId?: string | null;
+  readonly show?: ShownKey | null;
   readonly onLeave: (() => void) | null;
 } & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -247,13 +256,5 @@ export function GardenScreen({
   useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
 
   if (screen === null) return <View style={styles.page} />;
-  return (
-    <Shown
-      garden={garden}
-      onLeave={onLeave}
-      screen={screen}
-      showPlantingId={showPlantingId}
-      waysOut={waysOut}
-    />
-  );
+  return <Shown garden={garden} onLeave={onLeave} screen={screen} show={show} waysOut={waysOut} />;
 }

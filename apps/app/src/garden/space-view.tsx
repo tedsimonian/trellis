@@ -21,15 +21,18 @@ function PlantsView({
   space,
   onOpenContainer,
   onOpenPlant,
+  onAddPlant,
 }: {
   readonly space: SpaceView;
   readonly onOpenContainer: ((containerId: string) => void) | null;
   readonly onOpenPlant: ((plantingId: string) => void) | null;
+  readonly onAddPlant: ((containerId: string) => void) | null;
 }): React.JSX.Element {
   return (
     <>
       {space.empty ? <NothingPlanted /> : null}
       <ContainerSections
+        onAddPlant={onAddPlant}
         onOpenContainer={onOpenContainer}
         onOpenPlant={onOpenPlant}
         sections={space.sections}
@@ -54,12 +57,14 @@ export function SpaceViewBody({
   space,
   onOpenContainer = null,
   onOpenPlant = null,
+  onAddPlant = null,
   onStartAgain = null,
   onOpenSetup = null,
 }: {
   readonly space: SpaceView;
   readonly onOpenContainer?: ((containerId: string) => void) | null;
   readonly onOpenPlant?: ((plantingId: string) => void) | null;
+  readonly onAddPlant?: ((containerId: string) => void) | null;
   readonly onStartAgain?: (() => void) | null;
   readonly onOpenSetup?: ((spaceId: string) => void) | null;
 }): React.JSX.Element {
@@ -72,7 +77,12 @@ export function SpaceViewBody({
         <SetupCard onOpenSetup={onOpenSetup} setup={space.setup} />
       )}
       <RestingControl onStartAgain={onStartAgain} space={space} />
-      <PlantsView onOpenContainer={onOpenContainer} onOpenPlant={onOpenPlant} space={space} />
+      <PlantsView
+        onAddPlant={onAddPlant}
+        onOpenContainer={onOpenContainer}
+        onOpenPlant={onOpenPlant}
+        space={space}
+      />
     </View>
   );
 }
