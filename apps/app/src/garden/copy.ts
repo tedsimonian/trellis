@@ -807,6 +807,11 @@ export function nowhereToPutSomeLine(names: readonly string[]): string {
   return `Nothing in this space suits ${orList(names.map((name) => `the ${name}`))}. Add a container that does, then add ${them}.`;
 }
 
+export function fullForLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Each container that suits ${orList(names.map((name) => `the ${name}`))} is full. Add a container, then add ${them}.`;
+}
+
 export function nowhereToPutAnyLine(names: readonly string[]): string {
   return `Nothing in this space suits ${orList(names.map((name) => `the ${name}`))}. Add a container that does, or pick a plant that fits this space.`;
 }

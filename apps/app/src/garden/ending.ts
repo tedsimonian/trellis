@@ -1,4 +1,9 @@
-import { nowhereToPutAnyLine, nowhereToPutHeading, nowhereToPutSomeLine } from './copy';
+import {
+  fullForLine,
+  nowhereToPutAnyLine,
+  nowhereToPutHeading,
+  nowhereToPutSomeLine,
+} from './copy';
 import {
   ADDING_THIS_SPACE,
   ADD_THIS_SPACE,
@@ -25,6 +30,7 @@ export interface EndingState {
   readonly picks: number;
   readonly phase: Phase;
   readonly cannotPlace?: readonly string[];
+  readonly full?: readonly string[];
   readonly answered?: boolean;
 }
 
@@ -87,13 +93,24 @@ function problemFor(state: EndingState): EndingProblem | null {
   }
   const cannot = state.cannotPlace ?? [];
   if (cannot.length === 0) return null;
-  const anythingGoing = plantableIn(state) > 0;
   return {
     heading: nowhereToPutHeading(cannot.length),
-    sentence: anythingGoing ? nowhereToPutSomeLine(cannot) : nowhereToPutAnyLine(cannot),
+    sentence: cannotPlaceLine(state, cannot),
     hue: 'rest',
     standing: true,
   };
+}
+
+function cannotPlaceLine(state: EndingState, cannot: readonly string[]): string {
+  const full = state.full ?? [];
+  const unsuited = cannot.filter((name) => !full.includes(name));
+  const anythingGoing = plantableIn(state) > 0;
+  const unsuitedLine =
+    unsuited.length === 0
+      ? []
+      : [anythingGoing ? nowhereToPutSomeLine(unsuited) : nowhereToPutAnyLine(unsuited)];
+  const fullLine = full.length === 0 ? [] : [fullForLine(full)];
+  return [...unsuitedLine, ...fullLine].join(' ');
 }
 
 const FAILED_HEADING: Readonly<Record<EndingKind, string>> = {

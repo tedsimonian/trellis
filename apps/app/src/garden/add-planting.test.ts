@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { everyContainerFull, roomForPicks } from './add-planting';
+import { roomForPicks, unplacedIn } from './add-planting';
 import type { Shortlist, ShortlistRow } from './shortlist';
 
 const TODAY = calendarDay('2027-04-10');
@@ -69,7 +69,7 @@ void test('plantings still in the planter share its room', () => {
   }
 });
 
-void test('a container with no room is not offered the crop', () => {
+void test('with the only deep container full, no container is picked', () => {
   const tiny = containerSchema.parse({
     id: 'c1',
     kind: 'container',
@@ -79,10 +79,21 @@ void test('a container with no room is not offered the crop', () => {
     ...planterSides('small', 'pot'),
     quantity: 1,
   });
-  const space = (held: readonly Planting[], containers = [tiny]): GardenSpace =>
-    ({ id: 's1', name: 'Balcony', containers, plantings: held }) as unknown as GardenSpace;
-  assert.ok(KALE !== undefined);
+  const row = { crop: KALE, reason: '', report: {}, struggle: null } as unknown as ShortlistRow;
+  const shortlist = { offered: [row], fits: [], struggles: [] } as unknown as Shortlist;
+  const space = (held: readonly Planting[]): GardenSpace =>
+    ({ id: 's1', name: 'Balcony', containers: [tiny], plantings: held }) as unknown as GardenSpace;
+  const roomy = space([]);
+  assert.equal(
+    roomForPicks({ space: roomy, picks: ['kale'], shortlist }).get('kale')?.container.id,
+    'c1',
+  );
+  assert.deepEqual(unplacedIn(roomy, ['kale'], shortlist), []);
   const crowd = Array.from({ length: 40 }, (_, index) => planting(`p${index}`, 'active'));
-  assert.equal(everyContainerFull(space([]), [KALE]), false);
-  assert.equal(everyContainerFull(space(crowd), [KALE]), true);
+  const crowded = space(crowd);
+  assert.equal(roomForPicks({ space: crowded, picks: ['kale'], shortlist }).get('kale'), undefined);
+  assert.deepEqual(
+    unplacedIn(crowded, ['kale'], shortlist).map((pick) => pick.reason),
+    ['every_container_full'],
+  );
 });

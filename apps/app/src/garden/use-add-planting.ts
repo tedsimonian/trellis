@@ -40,8 +40,8 @@ import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
-  everyContainerFull,
   namesOf,
+  noPickHasRoom,
   plantingsFor,
   roomForPicks,
   shortlistForSpace,
@@ -152,7 +152,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   });
   const wheres =
     container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
-  const full = container === null && everyContainerFull(space, pickedCrops(shortlist, picks));
+  const full = container === null && noPickHasRoom(picks, unplacedIn(space, picks, shortlist));
   const askingWhere = whereOpen && (full || wheres.length > 0);
   const offered = full ? [] : wheres;
   const chosenWhere = offered.find((choice) => choice.containerId === whereId) ?? offered[0];
@@ -243,7 +243,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     shortlist,
     picks,
     ...roomNotes(roomForPicks({ space, picks, shortlist, container: placedIn })),
-    cannotPlace: unplacedIn(space, picks, shortlist, placedIn),
+    cannotPlace: full ? [] : unplacedIn(space, picks, shortlist, placedIn),
     plantsOpen,
     where:
       askingWhere && asking === null && (full || chosenWhere !== undefined)

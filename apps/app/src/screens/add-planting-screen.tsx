@@ -22,7 +22,7 @@ import {
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
 import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
-import { cropsHereBy, namesOf } from '../garden/add-planting';
+import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import type { PlantGroup } from '../garden/group';
 import { AlreadyHere } from '../garden/already-here';
@@ -106,6 +106,7 @@ function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
         kind: 'a-plant-here',
         picks: flow.picks.length,
         cannotPlace: namesOf(flow.cannotPlace),
+        full: fullNamesOf(flow.cannotPlace),
         phase: flow.phase,
       }}
     />

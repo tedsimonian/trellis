@@ -52,13 +52,6 @@ function hasRoomFor(space: GardenSpace, crop: CropRecord, container: Container):
   return capacityFor({ container, crop, sharing: cropsIn(space, container) + 1 }).count > 0;
 }
 
-export function everyContainerFull(space: GardenSpace, crops: readonly CropRecord[]): boolean {
-  return crops.some((crop) => {
-    const suited = suitedFor(space, crop);
-    return suited.length > 0 && !suited.some((container) => hasRoomFor(space, crop, container));
-  });
-}
-
 function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
   const roomy = suitedFor(space, crop).filter((container) => hasRoomFor(space, crop, container));
   const ranked = [...roomy].sort(
@@ -72,7 +65,10 @@ export function containersFitting(
   crops: readonly CropRecord[],
 ): readonly Container[] {
   const suited = space.containers.filter((container) =>
-    crops.every((crop) => containerSuitsCrop(crop, containerFactsOf(container))),
+    crops.every(
+      (crop) =>
+        containerSuitsCrop(crop, containerFactsOf(container)) && hasRoomFor(space, crop, container),
+    ),
   );
   const guessed = (container: Container): number =>
     crops.reduce((total, crop) => total + depthGuessed(crop, container), 0);
@@ -161,7 +157,7 @@ interface NewPlantingInput {
   readonly othersArriving?: number;
   readonly route?: StartingRoute | null;
   readonly along?: HowFarAlong | null;
-  readonly container?: Container | null;
+  readonly container: Container;
 }
 
 function sharingFor(input: NewPlantingInput, container: Container): number {
@@ -171,9 +167,8 @@ function sharingFor(input: NewPlantingInput, container: Container): number {
   return standing + (input.othersArriving ?? 0) + 1;
 }
 
-function plantingFor(input: NewPlantingInput): Planting | null {
-  const container = input.container ?? containerForCrop(input.space, input.crop);
-  if (container === null) return null;
+function plantingFor(input: NewPlantingInput): Planting {
+  const { container } = input;
   return {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
@@ -202,7 +197,7 @@ export interface ChosenPlants {
   readonly unplaced: readonly UnplacedPick[];
 }
 
-export type UnplacedReason = 'no_container_suits';
+export type UnplacedReason = 'no_container_suits' | 'every_container_full';
 
 export interface UnplacedPick {
   readonly crop: CropRecord;
@@ -227,6 +222,10 @@ interface PlacedPicks {
   readonly unplaced: readonly UnplacedPick[];
 }
 
+function unplacedReason(space: GardenSpace, crop: CropRecord): UnplacedReason {
+  return suitedFor(space, crop).length > 0 ? 'every_container_full' : 'no_container_suits';
+}
+
 function placePicks(
   space: GardenSpace,
   picks: readonly string[],
@@ -240,7 +239,8 @@ function placePicks(
     const row = rows.get(slug);
     if (row === undefined) continue;
     const container = chosen ?? containerForCrop(space, row.crop);
-    if (container === null) unplaced.push({ crop: row.crop, reason: 'no_container_suits' });
+    if (container === null)
+      unplaced.push({ crop: row.crop, reason: unplacedReason(space, row.crop) });
     else placed.push({ row, container });
   }
   return { placed, unplaced };
@@ -312,7 +312,6 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
 
   const plantings: Planting[] = [];
   const crops = new Map<string, CropRecord>();
-  const left = [...unplaced];
   for (const { row, container } of placed) {
     const planting = plantingFor({
       space,
@@ -324,18 +323,29 @@ export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
       route: routeFor(input.routes ?? [], row.crop.slug),
       along: alongFor(input.routes ?? [], row.crop.slug),
     });
-    if (planting === null) {
-      left.push({ crop: row.crop, reason: 'no_container_suits' });
-      continue;
-    }
     plantings.push(planting);
     crops.set(row.crop.slug, row.crop);
   }
-  return { plantings, crops, unplaced: left };
+  return { plantings, crops, unplaced };
 }
 
 export function namesOf(unplaced: readonly UnplacedPick[]): readonly string[] {
   return unplaced.map((pick) => pick.crop.common_name.toLowerCase());
+}
+
+export function fullNamesOf(unplaced: readonly UnplacedPick[]): readonly string[] {
+  return namesOf(unplaced.filter((pick) => pick.reason === 'every_container_full'));
+}
+
+export function noPickHasRoom(
+  picks: readonly string[],
+  unplaced: readonly UnplacedPick[],
+): boolean {
+  return (
+    picks.length > 0 &&
+    unplaced.length === picks.length &&
+    unplaced.every((pick) => pick.reason === 'every_container_full')
+  );
 }
 
 function containerNamesByCrop(space: GardenSpace): ReadonlyMap<string, ReadonlySet<string>> {
