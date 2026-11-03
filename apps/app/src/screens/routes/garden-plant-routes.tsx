@@ -277,7 +277,7 @@ export function MovePlantToSpaceRoute({
         if (only === undefined || !suited.some((one) => one.id === only.id)) {
           navigation.push('MovePlant', { spaceId, plantingId, toSpaceId: chosen.id });
         } else {
-          finish(chosen, only.id, 2);
+          finish(chosen, only.id, SCREENS_OPENED_TO_CHOOSE_CONTAINER);
         }
       }}
       onAdd={() => {
