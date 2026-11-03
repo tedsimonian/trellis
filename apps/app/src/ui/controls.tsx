@@ -422,14 +422,17 @@ const ChoiceWrapContext = createContext<(() => void) | null>(null);
 
 export function ChoiceRow({
   children,
+  alwaysStacked = false,
 }: {
   readonly children: readonly React.ReactNode[];
+  readonly alwaysStacked?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const [stacked, setStacked] = useState(false);
+  const [wrapped, setWrapped] = useState(false);
+  const stacked = wrapped || alwaysStacked;
   const [width, setWidth] = useState(0);
   const stack = useCallback(() => {
-    setStacked(true);
+    setWrapped(true);
   }, []);
   return (
     <View
@@ -437,7 +440,7 @@ export function ChoiceRow({
         const next = event.nativeEvent.layout.width;
         if (next === width) return;
         setWidth(next);
-        if (width !== 0 && stacked) setStacked(false);
+        if (width !== 0 && wrapped) setWrapped(false);
       }}
       style={[styles.choiceRow, stacked && styles.choiceRowStacked]}
     >
