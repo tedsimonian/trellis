@@ -470,6 +470,7 @@ export default tseslint.config(
         'error',
         ...NO_WALL_CLOCK,
         ...NO_HARDCODED_DESIGN_VALUES,
+        ...NO_FOLK_MEASURES,
         ...NO_HARDCODED_UNITS,
       ],
     },
@@ -478,14 +479,19 @@ export default tseslint.config(
     // Google's branding rules fix this button's colours and sizes: decisions/0070.
     files: ['apps/app/src/ui/google-button.tsx'],
     rules: {
-      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
+      'no-restricted-syntax': [
+        'error',
+        ...NO_WALL_CLOCK,
+        ...NO_FOLK_MEASURES,
+        ...NO_HARDCODED_UNITS,
+      ],
     },
   },
   {
     // The two edges that hand the engine a clock: AGENTS.md invariant 6.
     files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...NO_HARDCODED_UNITS],
+      'no-restricted-syntax': ['error', ...NO_FOLK_MEASURES, ...NO_HARDCODED_UNITS],
     },
   },
   {
@@ -509,32 +515,9 @@ export default tseslint.config(
     },
   },
   {
-    // Add a file here the moment the app speaks from a new one: AGENTS.md invariant 14, decisions/0070.
-    files: [
-      'apps/app/src/screens/attribution-copy.ts',
-      'apps/app/src/screens/build-copy.ts',
-      'apps/app/src/account/apple-auth.ts',
-      'apps/app/src/account/google-auth.ts',
-      'apps/app/src/account/id-token-sign-in.ts',
-      'apps/app/src/account/profile.ts',
-      'apps/app/src/account/sign-out.ts',
-      'apps/app/src/crash/copy.ts',
-      'apps/app/src/day/copy.ts',
-      'apps/app/src/diary/copy.ts',
-      'apps/app/src/entitlement/copy.ts',
-      'apps/app/src/garden/copy.ts',
-      'apps/app/src/garden/setup/onboarding-copy.ts',
-      'apps/app/src/garden/screen.ts',
-      'apps/app/src/held/spoken.ts',
-      'apps/app/src/model/drawn.ts',
-      'apps/app/src/model/words.ts',
-      'apps/app/src/notify/copy.ts',
-      'apps/app/src/removal/copy.ts',
-      'apps/app/src/season/copy.ts',
-      'apps/app/src/sign-in/copy.ts',
-      'apps/app/src/ui/copy.ts',
-      'apps/app/src/you/copy.ts',
-    ],
+    // Every app source file is gardener prose: decisions/0080.
+    files: ['apps/app/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/generated/**', 'apps/app/src/device/clock.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
