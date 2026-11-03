@@ -1,0 +1,59 @@
+import {
+  DAYS_PER_WEEK,
+  differenceInDays,
+  formatIsoDate,
+  keepsAnOutdoorSeason,
+} from '@trellis/domain';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { plantOutDate } from '../dates.js';
+import { wasRaisedUnderCover } from '../stage.js';
+import { windowFor } from '../window-band.js';
+import { type Builder, hold, push, stageWanting } from './builder.js';
+
+const POT_ON_MINIMUM_LEAD_DAYS = 14;
+
+function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
+  if (!keepsAnOutdoorSeason(context.space)) {
+    return 'the plants move straight into their own container, so a bigger pot would only be moved again';
+  }
+  const plantOut = plantOutDate(context, item);
+  if (plantOut === null) return null;
+  if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;
+  return `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`;
+}
+
+export function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  // No extension source publishes a lead time from germination to potting on, so the stage decides.
+  if (stageWanting(crop, planting, 'pot_on') === null) return;
+  if (!wasRaisedUnderCover(crop, planting)) return;
+
+  const soon = potOnHold(context, item);
+  if (soon !== null) {
+    hold(builder, 'pot_on', item, soon);
+    return;
+  }
+
+  const bounds = windowFor('pot_on', passDay(context), DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'pot_on',
+    rule_id: 'pot_on.into_a_bigger_pot',
+    template_id: 'pot_on.into_a_bigger_pot',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      plant_count: planting.quantity,
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: ['stages.actions'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the roots have filled the container the plant was raised in',
+    },
+  });
+}
