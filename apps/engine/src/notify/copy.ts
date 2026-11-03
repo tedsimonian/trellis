@@ -7,7 +7,12 @@ export function tasksTodayTitle(count: number): string {
   return `${String(count)} ${count === 1 ? 'task' : 'tasks'} today`;
 }
 
+const ENDS_A_SENTENCE = /[.!?]$/;
+
 export function namedTaskLine(headline: string, others: number): string {
+  if (ENDS_A_SENTENCE.test(headline)) {
+    return others > 0 ? `${headline} And ${String(others)} more.` : headline;
+  }
   return others > 0 ? `${headline}, and ${String(others)} more.` : `${headline}.`;
 }
 

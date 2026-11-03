@@ -112,19 +112,16 @@ function dayNamed(next: Task, at: Date, timeZone: string): string {
 }
 
 function openButNotUrgent(
-  open: readonly Task[],
-  at: Date,
+  named: Task,
+  listed: number,
   units: UnitPreferences,
   order: DateOrder,
 ): Notification {
-  const [named] = orderForDay(open, at);
-  const listed = Math.min(open.length, DAY_MAX_CARDS);
   const title = tasksTodayTitle(listed);
-  const headline = named === undefined ? '' : retell(named, units, order).headline;
   return {
     channel: 'digest.quiet',
     title,
-    body: bodyIfItFits(title, namedTaskLine(headline, listed - 1)),
+    body: bodyIfItFits(title, namedTaskLine(retell(named, units, order).headline, listed - 1)),
     taskIds: [],
     gardenSpaceId: null,
   };
@@ -161,6 +158,10 @@ export function composeDigest(input: DigestInput): Notification {
     return activeDigest(named, listed - 1, input.units, input.dateOrder);
   }
   const open = tasks.filter((task) => isOpenToday(task, input.at));
-  if (open.length > 0) return openButNotUrgent(open, input.at, input.units, input.dateOrder);
+  const [first] = orderForDay(open, input.at);
+  if (first !== undefined) {
+    const listed = Math.min(open.length, DAY_MAX_CARDS);
+    return openButNotUrgent(first, listed, input.units, input.dateOrder);
+  }
   return quietDigest(nextToOpen(tasks, input.at), input.at, input.timeZone);
 }
