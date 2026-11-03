@@ -823,14 +823,6 @@
     "cyclomatic": 5,
     "cognitive": 6
   },
-  "packages/task-engine/src/generate.ts::ruleGreenhouseCondition": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::ruleGreenhouseVent": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
   "packages/task-engine/src/generate.ts::ruleHardenOff": {
     "cyclomatic": 5,
     "cognitive": 5
