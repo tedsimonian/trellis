@@ -8,7 +8,7 @@ import {
   CLOSE_THIS_MENU,
   COMING_UP,
   CONTAINER,
-  MORE_ABOUT_THIS_PLANT,
+  MORE_OPTIONS,
   NOTHING_ASKING_FOR_THIS_PLANT,
   HOW_MANY,
   NOTHING_COMING_UP,
@@ -66,10 +66,12 @@ function AskingView({
   plant,
   at,
   units,
+  onOpenTask,
 }: {
   readonly plant: PlantDetail;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly onOpenTask: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -82,7 +84,16 @@ function AskingView({
       ) : (
         <View style={styles.tasks}>
           {plant.tasks.map(({ task, batch }) => (
-            <TaskCard at={at} batch={batch} key={task.id} task={task} units={units} />
+            <TaskCard
+              at={at}
+              batch={batch}
+              key={task.id}
+              onPress={() => {
+                onOpenTask(task.id);
+              }}
+              task={task}
+              units={units}
+            />
           ))}
         </View>
       )}
@@ -94,7 +105,9 @@ function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
   const styles = useThemed(THEMES);
   return (
     <View style={styles.group}>
-      <Text style={styles.heading}>{COMING_UP}</Text>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {COMING_UP}
+      </Text>
       {plant.comingUp.length === 0 ? (
         <Text style={styles.sentence}>
           {plant.tasks.length === 0 ? NOTHING_COMING_UP : NOTHING_ELSE_COMING_UP}
@@ -188,15 +201,17 @@ function StandingView({
   plant,
   at,
   units,
+  onOpenTask,
 }: {
   readonly plant: PlantDetail;
   readonly at: Date;
   readonly units: UnitPreferences;
+  readonly onOpenTask: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
-      <AskingView at={at} plant={plant} units={units} />
+      <AskingView at={at} onOpenTask={onOpenTask} plant={plant} units={units} />
       {plant.waiting === null ? null : (
         <Text style={styles.sentence}>{plant.waiting.sentence}</Text>
       )}
@@ -227,7 +242,15 @@ function MenuControl({
   readonly onOpen: () => void;
 }): React.JSX.Element | null {
   if (actions.length === 0) return null;
-  return <GlyphControl glyph={MoreIcon} label={MORE_ABOUT_THIS_PLANT} onPress={onOpen} />;
+  return <GlyphControl glyph={MoreIcon} label={MORE_OPTIONS} onPress={onOpen} />;
+}
+
+type MenuGroup = 'edit' | 'ending' | 'remove';
+
+function groupOf(action: PlantAction | undefined): MenuGroup {
+  if (action === 'remove') return 'remove';
+  if (action === 'died' || action === 'pulled-out' || action === 'finished') return 'ending';
+  return 'edit';
 }
 
 function PlantMenu({
@@ -241,7 +264,12 @@ function PlantMenu({
 }): React.JSX.Element {
   return (
     <ActionSheet
-      actions={plant.actions.map((action) => ({ action, label: PLANT_ACTION_LABEL[action] }))}
+      actions={plant.actions.map((action, index) => ({
+        action,
+        label: PLANT_ACTION_LABEL[action],
+        divided: index > 0 && groupOf(action) !== groupOf(plant.actions[index - 1]),
+        danger: action === 'remove',
+      }))}
       dismissLabel={CLOSE_THIS_MENU}
       heading={plant.cropName}
       onDismiss={onDismiss}
@@ -260,19 +288,25 @@ function PlantBody({
   units,
   onChangeCount,
   onOpenContainer,
+  onOpenTask,
 }: {
   readonly plant: PlantDetail;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onChangeCount: () => void;
   readonly onOpenContainer: (containerId: string) => void;
+  readonly onOpenTask: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const ended = isEnded(plant);
   return (
     <View style={styles.body}>
       <TimelineView plant={plant} />
-      {ended ? <EndedView plant={plant} /> : <StandingView at={at} plant={plant} units={units} />}
+      {ended ? (
+        <EndedView plant={plant} />
+      ) : (
+        <StandingView at={at} onOpenTask={onOpenTask} plant={plant} units={units} />
+      )}
       <HowManyView
         onChangeCount={plant.actions.includes('count') ? onChangeCount : null}
         plant={plant}
@@ -290,6 +324,7 @@ export function PlantScreen({
   onChangeCount,
   onChoose,
   onOpenContainer,
+  onOpenTask,
   onBack,
 }: {
   readonly plant: PlantDetail;
@@ -298,6 +333,7 @@ export function PlantScreen({
   readonly onChangeCount: () => void;
   readonly onChoose: (action: PlantAction) => void;
   readonly onOpenContainer: (containerId: string) => void;
+  readonly onOpenTask: (taskId: string) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -321,6 +357,7 @@ export function PlantScreen({
         at={at}
         onChangeCount={onChangeCount}
         onOpenContainer={onOpenContainer}
+        onOpenTask={onOpenTask}
         plant={plant}
         units={units}
       />
