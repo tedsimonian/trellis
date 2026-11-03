@@ -391,14 +391,23 @@ function fillVolume(container: Container): number | null {
   return container.volume_l * container.quantity;
 }
 
+function plural(container: Container): string {
+  return container.quantity === 1 ? '' : 's';
+}
+
+function allOf(container: Container): string {
+  const label = containerInASentence(container);
+  const base = containerBaseName(container);
+  return label === `your ${base}` ? `${label}${plural(container)}` : label;
+}
+
 function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[]): string {
   const label = containerInASentence(container);
   const base = containerBaseName(container);
-  const generic = label === `your ${base}`;
-  if (!generic && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
-  const crops = namePhrase(group.map((item) => item.crop.common_name));
-  const byCrops = `the ${crops} ${base}${container.quantity === 1 ? '' : 's'}`;
-  return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : label;
+  if (label !== `your ${base}` && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
+  const crops = namePhrase([...new Set(group.map((item) => item.crop.common_name))]);
+  const byCrops = `the ${crops} ${base}${plural(container)}`;
+  return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
 function mediumNeedFor(
@@ -424,7 +433,7 @@ function mediumNeedFor(
       citedField: start.field,
       litres,
       medium,
-      containerLabel: containerInASentence(container),
+      containerLabel: allOf(container),
       containerName: nameInAHeadline(container, group),
     };
   }
