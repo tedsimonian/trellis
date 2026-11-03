@@ -30,8 +30,7 @@ reads and writes `data/climate/`.
 
 ## Contributing
 
-Change the counting in `packages/climate/src/derive.ts`; its thresholds are
-constants in `packages/domain/src/constants.ts`. Keep file work in
+Change the counting and its thresholds in `packages/climate/src/derive.ts`. Keep file work in
 `packages/climate/src/store.ts`: Metro bundles `packages/climate/src/pure.ts`
 into the phone app, so no file that entry point reaches may import a Node
 builtin, and `pnpm lint` refuses one. A file in `data/climate/` is generated, so
