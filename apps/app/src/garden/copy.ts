@@ -647,9 +647,9 @@ export const YES_PICK_IT_UP = 'Yes, resume';
 
 export const NO_LEAVE_IT_RESTING = 'No, keep it paused';
 
-export const STILL_GROWING = 'Growing';
+export const STILL_GROWING = 'Still growing';
 
-export const HARVESTED = 'Picked';
+export const HARVESTED = 'Finished';
 
 export const GONE = 'Gone';
 
