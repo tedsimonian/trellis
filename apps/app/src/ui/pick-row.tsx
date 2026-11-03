@@ -169,6 +169,25 @@ function labelStyle(
   return [styles.label, danger === true && styles.labelDanger, disabled && styles.labelDisabled];
 }
 
+function FactRow({
+  label,
+  value,
+  caption,
+}: {
+  readonly label: string;
+  readonly value: string | undefined;
+  readonly caption: string | undefined;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View accessible style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      {value === undefined ? null : <Text style={styles.factValue}>{value}</Text>}
+      {caption === undefined ? null : <Text style={styles.factCaption}>{caption}</Text>}
+    </View>
+  );
+}
+
 export function PickRow(props: PickRowProps): React.JSX.Element {
   const {
     label,
@@ -188,13 +207,7 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
   const act = onOpen ?? onPress;
 
   if (act === undefined && selected === undefined) {
-    return (
-      <View accessible style={styles.fact}>
-        <Text style={styles.factLabel}>{label}</Text>
-        {value === undefined ? null : <Text style={styles.factValue}>{value}</Text>}
-        {caption === undefined ? null : <Text style={styles.factCaption}>{caption}</Text>}
-      </View>
-    );
+    return <FactRow caption={caption} label={label} value={value} />;
   }
 
   const content = (

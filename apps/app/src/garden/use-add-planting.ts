@@ -90,6 +90,157 @@ function addedLine(space: GardenSpace, chosen: ChosenPlants): string {
   return plantsAddedLine(names, [...new Set(containers)]);
 }
 
+function answerAt(
+  routes: readonly StartingAnswer[],
+  asking: number | null,
+): StartingAnswer | undefined {
+  return asking === null ? undefined : routes[asking];
+}
+
+interface WhereAskInput {
+  readonly picks: readonly string[];
+  readonly full: boolean;
+  readonly offered: readonly WhereChoice[];
+  readonly chosen: WhereChoice | undefined;
+  readonly choose: (containerId: string) => void;
+  readonly back: () => void;
+}
+
+function whereAskFor(input: WhereAskInput): WhereAsk {
+  const { picks, full, offered, chosen, choose, back } = input;
+  return {
+    question: whereShouldIPutLine(picks.length),
+    body: full ? EACH_ONE_IS_FULL : MORE_THAN_ONE_CONTAINER_FITS,
+    full,
+    choices: offered,
+    chosenId: chosen?.containerId ?? '',
+    choose,
+    back,
+  };
+}
+
+interface PlacementInput {
+  readonly space: GardenSpace;
+  readonly container: Container | null;
+  readonly picks: readonly string[];
+  readonly shortlist: Shortlist;
+  readonly units: UnitPreferences;
+  readonly whereOpen: boolean;
+  readonly whereId: string | null;
+}
+
+interface Placement {
+  readonly wheres: readonly WhereChoice[];
+  readonly full: boolean;
+  readonly askingWhere: boolean;
+  readonly offered: readonly WhereChoice[];
+  readonly chosenWhere: WhereChoice | undefined;
+  readonly placedIn: Container | null;
+}
+
+function placedInFor(input: PlacementInput, askingWhere: boolean, chosen: WhereChoice | undefined) {
+  const { space, container } = input;
+  if (container !== null) return container;
+  if (!askingWhere) return null;
+  return space.containers.find((held) => held.id === chosen?.containerId) ?? null;
+}
+
+function isFull(input: PlacementInput): boolean {
+  const { space, container, picks, shortlist } = input;
+  return container === null && noPickHasRoom(picks, unplacedIn(space, picks, shortlist));
+}
+
+function wheresFor(input: PlacementInput): readonly WhereChoice[] {
+  const { space, container, picks, shortlist, units } = input;
+  return container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
+}
+
+type AfterFinish = 'where' | 'route' | 'plant';
+
+function nextAfterFinish(input: {
+  readonly wheresToAsk: boolean;
+  readonly whereOpen: boolean;
+  readonly routes: readonly StartingAnswer[];
+}): AfterFinish {
+  if (input.wheresToAsk && !input.whereOpen) return 'where';
+  return input.routes.length > 0 ? 'route' : 'plant';
+}
+
+function containersIn(space: GardenSpace, container: Container | null): readonly Container[] {
+  return container === null ? space.containers : [container];
+}
+
+interface PlacedPicks {
+  readonly space: GardenSpace;
+  readonly picks: readonly string[];
+  readonly shortlist: Shortlist;
+  readonly placedIn: Container | null;
+}
+
+function roomNotesFor({
+  space,
+  picks,
+  shortlist,
+  placedIn,
+}: PlacedPicks): ReturnType<typeof roomNotes> {
+  return roomNotes(
+    roomForPicks({ space, picks, shortlist, container: placedIn }),
+    placedIn === null ? fullRowsIn(space, shortlist) : [],
+  );
+}
+
+function cannotPlaceFor(input: PlacedPicks & { readonly full: boolean }): readonly UnplacedPick[] {
+  const { space, picks, shortlist, placedIn, full } = input;
+  return full ? [] : unplacedIn(space, picks, shortlist, placedIn);
+}
+
+function isAskingWhere(input: {
+  readonly askingWhere: boolean;
+  readonly asking: number | null;
+  readonly full: boolean;
+  readonly chosen: WhereChoice | undefined;
+}): boolean {
+  return input.askingWhere && input.asking === null && (input.full || input.chosen !== undefined);
+}
+
+function stepBack(asking: number): number | null {
+  return asking > 0 ? asking - 1 : null;
+}
+
+function chosenAmong(
+  offered: readonly WhereChoice[],
+  whereId: string | null,
+): WhereChoice | undefined {
+  return offered.find((choice) => choice.containerId === whereId) ?? offered[0];
+}
+
+function placementFor(input: PlacementInput): Placement {
+  const wheres = wheresFor(input);
+  const full = isFull(input);
+  const askingWhere = input.whereOpen && (full || wheres.length > 0);
+  const offered = full ? [] : wheres;
+  const chosenWhere = chosenAmong(offered, input.whereId);
+  const placedIn = placedInFor(input, askingWhere, chosenWhere);
+  return { wheres, full, askingWhere, offered, chosenWhere, placedIn };
+}
+
+async function publishChosen(
+  space: GardenSpace,
+  cellKey: string,
+  chosen: ChosenPlants,
+): Promise<void> {
+  await publishPlantings(
+    {
+      readIdentities,
+      readAccountNames,
+      readSpaces: readOwnSpaces,
+      addPlanting: postPlanting,
+      remember: rememberSpace,
+    },
+    { space, cellKey, plantings: chosen.plantings, crops: chosen.crops },
+  );
+}
+
 export interface AddPlantingHandle {
   readonly shortlist: Shortlist;
   readonly picks: readonly string[];
@@ -156,22 +307,19 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     units,
     today: dayStartOf(today),
   });
-  const wheres =
-    container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
-  const full = container === null && noPickHasRoom(picks, unplacedIn(space, picks, shortlist));
-  const askingWhere = whereOpen && (full || wheres.length > 0);
-  const offered = full ? [] : wheres;
-  const chosenWhere = offered.find((choice) => choice.containerId === whereId) ?? offered[0];
-  const placedIn =
-    container ??
-    (askingWhere
-      ? space.containers.find((held) => held.id === chosenWhere?.containerId)
-      : undefined) ??
-    null;
+  const { wheres, full, askingWhere, offered, chosenWhere, placedIn } = placementFor({
+    space,
+    container,
+    picks,
+    shortlist,
+    units,
+    whereOpen,
+    whereId,
+  });
   const judgement: RouteJudgement = {
     climate,
     place: space,
-    containers: container === null ? space.containers : [container],
+    containers: containersIn(space, container),
     at: dayStartOf(today),
     soilTemperatureC: options.soilTemperatureC,
   };
@@ -199,21 +347,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;
     }
-    await publishPlantings(
-      {
-        readIdentities,
-        readAccountNames,
-        readSpaces: readOwnSpaces,
-        addPlanting: postPlanting,
-        remember: rememberSpace,
-      },
-      {
-        space,
-        cellKey: climate.cell_key,
-        plantings: chosen.plantings,
-        crops: chosen.crops,
-      },
-    );
+    await publishChosen(space, climate.cell_key, chosen);
   };
 
   const added = (next: readonly string[]): void => {
@@ -223,8 +357,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   };
 
   const askedNow = (): RouteAsk | null => {
-    if (asking === null) return null;
-    const answer = routes[asking];
+    const answer = answerAt(routes, asking);
     return answer === undefined ? null : routeAsk(answer, CATALOGUE, judgement);
   };
 
@@ -238,7 +371,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   };
 
   const choose = (route: StartingChoice): void => {
-    const answer = asking === null ? undefined : routes[asking];
+    const answer = answerAt(routes, asking);
     if (answer === undefined) return;
     const next = routeChosen(routes, answer.slug, route);
     setRoutes(next);
@@ -248,26 +381,21 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    ...roomNotes(
-      roomForPicks({ space, picks, shortlist, container: placedIn }),
-      placedIn === null ? fullRowsIn(space, shortlist) : [],
-    ),
-    cannotPlace: full ? [] : unplacedIn(space, picks, shortlist, placedIn),
+    ...roomNotesFor({ space, picks, shortlist, placedIn }),
+    cannotPlace: cannotPlaceFor({ space, picks, shortlist, placedIn, full }),
     plantsOpen,
-    where:
-      askingWhere && asking === null && (full || chosenWhere !== undefined)
-        ? {
-            question: whereShouldIPutLine(picks.length),
-            body: full ? EACH_ONE_IS_FULL : MORE_THAN_ONE_CONTAINER_FITS,
-            full,
-            choices: offered,
-            chosenId: chosenWhere?.containerId ?? '',
-            choose: setWhereId,
-            back: () => {
-              setWhereOpen(false);
-            },
-          }
-        : null,
+    where: isAskingWhere({ askingWhere, asking, full, chosen: chosenWhere })
+      ? whereAskFor({
+          picks,
+          full,
+          offered,
+          chosen: chosenWhere,
+          choose: setWhereId,
+          back: () => {
+            setWhereOpen(false);
+          },
+        })
+      : null,
     phase,
     today,
     toggle: (slug) => {
@@ -285,7 +413,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     routeAsked: askedNow(),
     chooseRoute: choose,
     chooseAlong: (along) => {
-      const answer = asking === null ? undefined : routes[asking];
+      const answer = answerAt(routes, asking);
       if (answer === undefined) return;
       const next = alongChosen(routes, answer.slug, along);
       setRoutes(next);
@@ -295,14 +423,12 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       asking === null
         ? null
         : () => {
-            setAsking(asking > 0 ? asking - 1 : null);
+            setAsking(stepBack(asking));
           },
     finish: () => {
-      if ((full || wheres.length > 0) && !whereOpen) {
-        setWhereOpen(true);
-        return;
-      }
-      if (routes.length > 0) setAsking(0);
+      const next = nextAfterFinish({ wheresToAsk: full || wheres.length > 0, whereOpen, routes });
+      if (next === 'where') setWhereOpen(true);
+      else if (next === 'route') setAsking(0);
       else void plant(routes);
     },
     failureGone: () => {
