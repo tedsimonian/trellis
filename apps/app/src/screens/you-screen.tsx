@@ -31,7 +31,7 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
-  OFF_IN_PHONE_SETTINGS,
+  NOTIFICATIONS_BLOCKED,
   notificationsSummary,
   NO_EMAIL,
   TEMPERATURE,
@@ -169,7 +169,7 @@ function SaveFailure({
 }
 
 function notificationsCaption(reach: ReachHandle, notificationsOn: boolean): string | undefined {
-  if (!notificationsOn) return OFF_IN_PHONE_SETTINGS;
+  if (!notificationsOn) return NOTIFICATIONS_BLOCKED;
   if (!reach.ready) return undefined;
   return notificationsSummary(
     wants(reach.reach, 'daily_message') ? reach.reach.hourLocal : null,

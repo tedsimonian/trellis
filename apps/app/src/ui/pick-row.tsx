@@ -102,6 +102,9 @@ function createStyles(scheme: ColorScheme) {
       flexShrink: 1,
       textAlign: 'right',
     },
+    valueDisabled: {
+      color: color('text.disabled', scheme),
+    },
   });
 }
 
@@ -140,15 +143,22 @@ function accessibleName({ label, value, caption, on }: PickRowProps): string {
 function RowMark({
   selected,
   leads,
+  disabled,
 }: {
   readonly selected: boolean | undefined;
   readonly leads: boolean;
+  readonly disabled: boolean;
 }): React.JSX.Element | null {
   const scheme = useScheme();
   if (selected !== undefined) {
     return selected ? <CheckIcon color={color('text.primary', scheme)} size={TICK_SIZE} /> : null;
   }
-  return leads ? <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} /> : null;
+  return leads ? (
+    <ChevronIcon
+      color={color(disabled ? 'text.disabled' : 'text.muted', scheme)}
+      size={CHEVRON_SIZE}
+    />
+  ) : null;
 }
 
 function labelStyle(
@@ -196,10 +206,12 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
             <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
           )}
         </View>
-        {value === undefined || on !== undefined ? null : <Text style={styles.value}>{value}</Text>}
+        {value === undefined || on !== undefined ? null : (
+          <Text style={[styles.value, disabled && styles.valueDisabled]}>{value}</Text>
+        )}
       </View>
       {on === undefined ? null : <Switch disabled={disabled} on={on} />}
-      <RowMark leads={onOpen !== undefined} selected={selected} />
+      <RowMark disabled={disabled} leads={onOpen !== undefined} selected={selected} />
     </>
   );
 
