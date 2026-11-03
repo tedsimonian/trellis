@@ -2589,6 +2589,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             container_label: 'your back raised bed',
+            heat_from: 'Thursday',
+            heat_starts_on: '2026-08-20',
             run_days: 2,
             peak_temperature: 28.6,
             onset_temperature: 26.7,
@@ -2623,6 +2625,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             container_label: 'your back raised bed',
+            heat_from: 'Thursday',
+            heat_starts_on: '2026-08-20',
             run_days: 2,
             peak_temperature: 28.6,
             onset_temperature: 26.7,

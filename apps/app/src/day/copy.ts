@@ -41,11 +41,21 @@ export interface DeadlineDays {
   readonly date: string;
 }
 
+export interface HeatStart {
+  readonly today: boolean;
+  readonly weekday: string;
+}
+
 function dayOrDate({ days, weekday, date }: DeadlineDays): string {
   return days >= DATE_FROM_DAYS ? date : weekday;
 }
 
-function weatherKicker(deadline: DeadlineDays, weather: string): string {
+function weatherKicker(
+  deadline: DeadlineDays,
+  weather: string,
+  heatStart: HeatStart | null,
+): string {
+  if (heatStart !== null) return `Heat from ${heatStart.today ? 'today' : heatStart.weekday}`;
   if (deadline.days <= 0) return `${weather}. Last day to do this`;
   return `${weather}. Do by ${dayOrDate(deadline)}`;
 }
@@ -80,8 +90,9 @@ export function deadlineKicker(
   deadline: DeadlineDays,
   weather: string | null,
   family: TaskFamily,
+  heatStart: HeatStart | null = null,
 ): string {
-  if (weather !== null) return weatherKicker(deadline, weather);
+  if (weather !== null) return weatherKicker(deadline, weather, heatStart);
   if (isRoutineLastDays(deadline, family)) return 'Today';
   return LAST_DAY_KICKERS[Math.max(deadline.days, 0)] ?? unweatheredKicker(deadline);
 }

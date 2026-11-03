@@ -33,6 +33,8 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'heat_from',
+      'heat_starts_on',
       'run_days',
       'peak_temperature',
       'onset_temperature',
@@ -41,7 +43,7 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} {run_days:day|days} up to {peak_temperature} are coming. Heat like that makes the {plant_name} in {container_label} flower and turn bitter.',
+      'Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. It makes the {plant_name} in {container_label} flower and turn bitter.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       'Heat like that sends this plant to seed. It puts up a flower stalk and turns bitter.',
@@ -63,6 +65,8 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'heat_from',
+      'heat_starts_on',
       'run_days',
       'peak_temperature',
       'onset_temperature',
@@ -71,7 +75,7 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in {container_label} will drop its open flowers.',
+      'Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. The {plant_name} in {container_label} will drop its open flowers.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       "Flowers that are open in that heat don't get pollinated. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.",
@@ -94,6 +98,8 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'heat_from',
+      'heat_starts_on',
       'run_days',
       'peak_temperature',
       'onset_temperature',
@@ -102,7 +108,7 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      "{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in {container_label} will open flowers that can't fruit.",
+      "Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. The {plant_name} in {container_label} will open flowers that can't fruit.",
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       "This plant carries two kinds of flower. Heat pushes it toward the kind that never becomes fruit. You'll see plenty of flowers and very little behind them. Bees also stop working in that heat, so the few that could set often don't.",
@@ -125,6 +131,8 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
+      'heat_from',
+      'heat_starts_on',
       'run_days',
       'peak_temperature',
       'onset_temperature',
@@ -133,7 +141,7 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect the {plant_name} from the heat',
     card_body:
-      '{run_days} {run_days:day|days} reaching {peak_temperature} are coming. The {plant_name} in {container_label} will set fewer, poorer pods.',
+      'Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. The {plant_name} in {container_label} will set fewer, poorer pods.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       'Heat cuts the pods this plant sets. Fewer fill, and the ones that do are poorer.',
@@ -155,6 +163,8 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_names',
       'container_label',
+      'heat_from',
+      'heat_starts_on',
       'run_days',
       'peak_temperature',
       'onset_temperature',
@@ -163,7 +173,7 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: { peak_temperature: TEMPERATURE, onset_temperature: TEMPERATURE },
     headline: 'Protect {plant_names} from heat',
     card_body:
-      '{run_days} {run_days:day|days} up to {peak_temperature} are coming. The {plant_names} in {container_label} will suffer.',
+      'Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. The {plant_names} in {container_label} will suffer.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
       '{relief_steps}',

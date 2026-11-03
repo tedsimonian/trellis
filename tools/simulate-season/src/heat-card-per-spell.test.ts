@@ -4,7 +4,16 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, type GardenSpace, type Planting } from '@trellis/domain';
+import {
+  addDays,
+  calendarDay,
+  forecastSchema,
+  formatIsoDate,
+  type GardenSpace,
+  parseIsoDate,
+  type Planting,
+  weekdayName,
+} from '@trellis/domain';
 import {
   loadGuardedCell,
   loadSpaceFiles,
@@ -88,5 +97,30 @@ await test('a lone crop keeps its own heat card', () => {
   for (const card of cards) {
     assert.equal(card.task.template_id, 'heat.protect.bolt');
     assert.equal(card.task.slot_values['plant_name'], 'spinach');
+  }
+});
+
+await test('the heat card body leads with the first hot day', () => {
+  const onset = crops.get('spinach')?.heat?.day_max_temp_c.min;
+  assert.ok(onset !== undefined);
+  const hot = new Set(
+    recording.days.filter((day) => day.temperature_max_c >= onset).map((day) => day.date),
+  );
+  const firstHotDayFrom = (releasedOn: string): string | undefined =>
+    recording.days
+      .map((day) => day.date)
+      .find(
+        (date) =>
+          date >= releasedOn &&
+          hot.has(date) &&
+          hot.has(formatIsoDate(addDays(parseIsoDate(date), 1))),
+      );
+  const cards = heatCardsFor([growing('spinach', 'vegetative')]);
+  assert.ok(cards.length > 0);
+  for (const card of cards) {
+    const firstHot = firstHotDayFrom(card.releasedOn);
+    assert.ok(firstHot !== undefined, `no heat follows ${card.releasedOn}`);
+    const expected = `Heat from ${weekdayName(parseIsoDate(firstHot))}: `;
+    assert.ok(card.task.card_body.startsWith(expected), card.task.card_body);
   }
 });

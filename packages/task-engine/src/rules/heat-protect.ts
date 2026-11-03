@@ -1,5 +1,11 @@
 import { type CropHeat } from '@trellis/crop-schema/pure';
-import { type SlotValue, standsInTheOutdoorForecast, type Urgency } from '@trellis/domain';
+import {
+  parseIsoDate,
+  type SlotValue,
+  standsInTheOutdoorForecast,
+  type Urgency,
+  weekdayName,
+} from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { firstHeatRun, type HeatRun, HEAT_RUN_LOOKAHEAD_DAYS } from '../heat-run.js';
@@ -152,6 +158,8 @@ function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<str
       ? { plant_name: [...names].join('') }
       : { plant_names: namePhrase([...names]) }),
     container_label: containerLabel(context, spell.item.planting.container_id),
+    heat_from: weekdayName(parseIsoDate(run.startsOn)),
+    heat_starts_on: run.startsOn,
     run_days: run.days,
     peak_temperature: run.peakTemperatureC,
     onset_temperature: spell.heat.day_max_temp_c.min,
