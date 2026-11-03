@@ -1,4 +1,4 @@
-# 0078 — A baseline key that matches no function fails
+# 0079 — A baseline key that matches no function fails
 
 This amends `decisions/0075`. It said a move or a rename should be followed by
 `pnpm complexity:save`, but nothing made that happen.
