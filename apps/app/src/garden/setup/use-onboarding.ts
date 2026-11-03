@@ -72,15 +72,12 @@ import {
   type GardenWriteOutcome,
 } from '../writes/publish-garden';
 import { placeFinder } from './place-finder';
+import { SEARCH_FROM, usePlaceSuggestions } from './use-place-suggestions';
 import type { PlaceFailureCause, PlacePhase, WorkingOn } from './place-phase';
 import { forecastFor, plannedSeason } from '../../season/season-for';
 import { isComplete, spaceFrom, spaceLabelForPlans, type CompletedAnswers } from '../space';
 import type { FlowKind, OnboardingRoute } from '../../model/steps';
 import { stepOf, totalSteps } from '../../model/steps';
-
-const SEARCH_FROM = 2;
-
-const SEARCH_AFTER_MS = 350;
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -408,24 +405,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     clock,
   );
 
-  const suggestion = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wanted = useRef<string | null>(null);
-  const cancelSuggestion = (): void => {
-    if (suggestion.current !== null) clearTimeout(suggestion.current);
-    suggestion.current = null;
-    wanted.current = null;
-  };
-  useEffect(() => cancelSuggestion, []);
-  const suggestLater = (town: string): void => {
-    cancelSuggestion();
-    const asked = town.trim();
-    if (asked.length < SEARCH_FROM) return;
-    wanted.current = asked;
-    suggestion.current = setTimeout(() => {
-      suggestion.current = null;
-      void finder.suggest(asked, () => wanted.current === asked);
-    }, SEARCH_AFTER_MS);
-  };
+  const { suggestLater, cancelSuggestion } = usePlaceSuggestions(finder);
 
   const plans = plansFor(state.answers, units, room.containers);
   const takenNames = store?.season?.spaces.map((space) => space.name) ?? [];

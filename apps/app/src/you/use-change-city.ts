@@ -4,6 +4,7 @@ import type { MovedBeds } from '../store/season-folds';
 
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
 import { placeFinder } from '../garden/setup/place-finder';
+import { SEARCH_FROM, usePlaceSuggestions } from '../garden/setup/use-place-suggestions';
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';
@@ -56,6 +57,8 @@ export function useChangeCity(
     clock,
   );
 
+  const { suggestLater, cancelSuggestion } = usePlaceSuggestions(finder);
+
   return {
     state: {
       phase: state.phase,
@@ -66,15 +69,21 @@ export function useChangeCity(
     step: state.step,
     found: state.found,
     useMyLocation: () => {
+      cancelSuggestion();
       void finder.useMyLocation();
     },
     setTown: (town) => {
       dispatch({ type: 'setTown', town });
+      suggestLater(town);
     },
     findTown: () => {
-      void finder.findTown(state.town);
+      cancelSuggestion();
+      const asked = state.town.trim();
+      if (asked.length < SEARCH_FROM) return;
+      void finder.findTown(asked);
     },
     takeMatch: (place) => {
+      cancelSuggestion();
       void finder.takeMatch(place);
     },
     back: () => {

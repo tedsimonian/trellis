@@ -177,6 +177,8 @@ export function movedTo(label: string): string {
 
 export const A_LONGER_SEASON = 'That place has a longer growing season than your current one.';
 
+export const A_SHORTER_SEASON = 'That place has a shorter growing season than your current one.';
+
 export const SIGN_OUT = 'Sign out';
 
 export const ANSWERS_STILL_ON_THIS_PHONE =
