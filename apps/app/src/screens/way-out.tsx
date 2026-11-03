@@ -124,6 +124,7 @@ export type StandingScreenProps =
   | {
       readonly surface: SurfaceHeldByTheApp;
       readonly onSignOut: EndTheSession;
+      readonly answersStillOnThisPhone: boolean;
       readonly children: React.ReactNode;
     };
 
@@ -132,14 +133,17 @@ export function StandingScreen(props: StandingScreenProps): React.JSX.Element {
 
   const footPadding = useFootPadding(tokens.space.md);
 
-  const endTheSession = 'onSignOut' in props ? props.onSignOut : null;
+  const wayOut = 'onSignOut' in props ? props : null;
   return (
     <View style={styles.page}>
       <View style={styles.surface}>{props.children}</View>
-      {endTheSession === null ? null : (
+      {wayOut === null ? null : (
         <View testID={WAY_OUT_FOOT_ID}>
           <ContentBlock style={[styles.foot, { paddingBottom: footPadding }]}>
-            <WayOut answersStillOnThisPhone={false} onSignOut={endTheSession} />
+            <WayOut
+              answersStillOnThisPhone={wayOut.answersStillOnThisPhone}
+              onSignOut={wayOut.onSignOut}
+            />
           </ContentBlock>
         </View>
       )}

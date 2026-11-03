@@ -23,7 +23,7 @@ import { useSnackbar } from './ui/snackbar';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './store/answers';
-import { AnswerSyncProvider } from './record/answer-sync';
+import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
 import { SafeArea } from './ui/safe-area';
 import { SnackbarProvider } from './ui/snackbar';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
@@ -166,6 +166,7 @@ function ReadGarden({
   readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
 }): React.JSX.Element {
   const store = useSeasonStore();
+  const { owing } = useAnswerSync();
   if (garden.status === 'out-of-reach') {
     return (
       <HeadStrip>
@@ -174,6 +175,7 @@ function ReadGarden({
           onRetry={garden.retry}
           rereading={garden.rereading}
           onSignOut={signOutWithinTheBudget}
+          answersStillOnThisPhone={owing}
         />
       </HeadStrip>
     );
