@@ -61,6 +61,16 @@ function isLater(spine: readonly StageKey[], stage: StageKey, than: StageKey): b
   return at >= 0 && standingAt >= 0 && at > standingAt;
 }
 
+function predatesSetting(
+  setting: StageSetting | null,
+  spine: readonly StageKey[],
+  job: DoneJob,
+): boolean {
+  const stage = SEEN_STAGE[job.templateId];
+  if (setting === null || stage === undefined || job.on >= setting.on) return false;
+  return stage === setting.stage || isLater(spine, stage, setting.stage);
+}
+
 function settingRow(setting: StageSetting): readonly TimelineRow[] {
   const name = stageName(setting.stage);
   return name === null ? [] : [{ label: name.label, on: setting.on, about: false }];
@@ -87,7 +97,9 @@ export function plantTimeline(input: {
     input.setting === null || !passed(input.setting.stage) ? [] : settingRow(input.setting);
   const seen = input.done.flatMap((job) => {
     const label = labelOf(job);
-    return label === null || !passed(SEEN_STAGE[job.templateId])
+    return label === null ||
+      !passed(SEEN_STAGE[job.templateId]) ||
+      predatesSetting(input.setting, input.spine, job)
       ? []
       : [{ label, on: job.on, about: false }];
   });
