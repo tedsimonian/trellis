@@ -57,7 +57,7 @@ export function ExactAmount({
   readonly showFigure?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const view = timeInvestmentView(investment, showFigure ? PERIOD_LABEL : PERIOD_UNDER_DIAL_LABEL);
+  const view = timeInvestmentView(investment, inRows ? PERIOD_UNDER_DIAL_LABEL : PERIOD_LABEL);
   return (
     <View style={styles.control}>
       {showFigure ? <Text style={styles.figure}>{view.figure}</Text> : null}
@@ -144,7 +144,7 @@ export function TimeInvestmentControl({
         }}
       />
       {showingExact ? (
-        <ExactAmount investment={investment} onChange={onChange} periods={periods} />
+        <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
       ) : null}
     </View>
   );
