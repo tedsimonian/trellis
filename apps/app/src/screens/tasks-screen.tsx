@@ -273,18 +273,24 @@ interface Settled {
   readonly countLine: string;
 }
 
-function useSettled(screen: DayScreenModel, season: Season): Settled {
+function useObserved(season: Season): (taskId: string) => boolean {
   const { cards } = useRecord();
   const byId = useMemo(() => candidatesById(season), [season]);
+  return observedIn(cards, byId);
+}
+
+function useSettled(screen: DayScreenModel, season: Season): Settled {
+  const observed = useObserved(season);
   const stage = screen.stage;
   if (stage.kind !== 'list') return { head: '', countLine: screen.countLine };
-  const observed = observedIn(cards, byId);
-  const seen = stage.rows.some((row) => row.answer !== null && observed(row.id));
-  const allDone = stage.allDone && !seen;
+  const seen = stage.rows.some((row) => row.answer === 'done' && observed(row.id));
   const total = stage.rows.length;
   return {
-    head: settledHead(total, allDone),
-    countLine: seen ? dayCountLine(0, total, false) : screen.countLine,
+    head: settledHead(total, stage.allDone && !seen),
+    countLine:
+      seen && stage.first === null
+        ? dayCountLine(0, total, false, stage.moreCount)
+        : screen.countLine,
   };
 }
 
@@ -298,9 +304,7 @@ function DayList({
   readonly open: Task | null;
   readonly onChoose: (taskId: string) => void;
 }): React.JSX.Element {
-  const { cards } = useRecord();
-  const byId = useMemo(() => candidatesById(opened.season), [opened.season]);
-  const observed = observedIn(cards, byId);
+  const observed = useObserved(opened.season);
   return (
     <>
       {rows.map((row) => {

@@ -216,13 +216,13 @@ export function settledHead(total: number, allDone: boolean): string {
   return total === 1 ? 'Answered' : `All ${String(total)} answered`;
 }
 
-function allAnsweredLine(total: number, allDone: boolean): string {
-  return allDone && total === 1 ? ALL_DONE_FOR_TODAY : settledHead(total, allDone);
+function allAnsweredLine(total: number, allDone: boolean, more: number): string {
+  return allDone && total === 1 && more === 0 ? ALL_DONE_FOR_TODAY : settledHead(total, allDone);
 }
 
-export function dayCountLine(open: number, total: number, allDone: boolean): string {
+export function dayCountLine(open: number, total: number, allDone: boolean, more: number): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (open <= 0) return allAnsweredLine(total, allDone);
+  if (open <= 0) return allAnsweredLine(total, allDone, more);
   return open >= total
     ? `${String(total)} ${tasksWord(total)} today`
     : `${String(open)} of ${String(total)} left`;

@@ -102,6 +102,7 @@ export function dayScreen(input: DayInput): DayScreenModel {
       openCount(listing.rows),
       listing.rows.length,
       stage.kind === 'list' && stage.allDone,
+      listing.more.length,
     ),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
