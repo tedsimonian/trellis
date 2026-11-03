@@ -129,3 +129,9 @@ export function noticeOn(screen: DayScreenModel | null): Notice | null {
 export function askOn(screen: DayScreenModel | null): RestAsk | null {
   return screen === null ? null : screen.ask;
 }
+
+export function resumableOn(screen: DayScreenModel): PausedSpaces['spaces'] {
+  if (!screen.paused.all) return [];
+  const asked = screen.ask?.kind === 'comingBack' ? screen.ask.comingBack.spaceId : null;
+  return screen.paused.spaces.filter(({ id }) => id !== asked);
+}

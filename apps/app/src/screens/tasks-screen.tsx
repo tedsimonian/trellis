@@ -34,7 +34,7 @@ import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answers';
 import type { Removal } from '../model/what-goes';
 import type { PausedSpaces } from '../day/day';
-import { askOn, noticeOn, type DayScreenModel, type Stage } from '../day/state';
+import { askOn, noticeOn, resumableOn, type DayScreenModel, type Stage } from '../day/state';
 import type { DayRow } from '../day/listing';
 import { batchLine } from '../day/batch';
 import { confirmationOf } from '../day/confirmation';
@@ -155,6 +155,29 @@ function PausedNote({ paused }: { readonly paused: PausedSpaces }): React.JSX.El
     <Text style={styles.closedSowing}>
       {tasksPausedLine(paused.spaces.map(({ name }) => name))}
     </Text>
+  );
+}
+
+function ResumeButtons({
+  screen,
+  onResume,
+}: {
+  readonly screen: DayScreenModel;
+  readonly onResume: (spaceId: string) => void;
+}): React.JSX.Element {
+  const single = screen.paused.spaces.length === 1;
+  return (
+    <>
+      {resumableOn(screen).map(({ id, name }) => (
+        <ChoiceButton
+          key={id}
+          label={single ? RESUME : resumeSpaceLabel(name)}
+          onPress={() => {
+            onResume(id);
+          }}
+        />
+      ))}
+    </>
   );
 }
 
@@ -427,17 +450,7 @@ function StillDay({
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        {paused.all
-          ? paused.spaces.map(({ id, name }) => (
-              <ChoiceButton
-                key={id}
-                label={paused.spaces.length === 1 ? RESUME : resumeSpaceLabel(name)}
-                onPress={() => {
-                  onResume(id);
-                }}
-              />
-            ))
-          : null}
+        <ResumeButtons onResume={onResume} screen={screen} />
         <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
       </View>
     </>
@@ -597,6 +610,7 @@ function DayView({
             {header}
             {notice}
             <PausedNote paused={screen.paused} />
+            <ResumeButtons onResume={onResume} screen={screen} />
             <ClosedSowings lines={screen.closedSowings} />
             <DayList
               at={screen.at}
