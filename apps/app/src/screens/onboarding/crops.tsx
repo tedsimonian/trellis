@@ -681,6 +681,7 @@ function CatalogueChrome({
       <ScrollView
         contentContainerStyle={styles.filters}
         horizontal
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
       >
         {CATALOGUE_FILTERS.map((each) => (
