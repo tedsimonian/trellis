@@ -29,6 +29,7 @@ import {
   SpaceSettingsRoute,
   SunRoute,
 } from './garden-space-routes';
+import { ChangeCityRoute } from './change-city-route';
 import type { GardenStackParamList } from './params';
 import { ResumeView } from './resume-view';
 import { SpaceSetupRoute } from './space-setup-route';
@@ -125,6 +126,18 @@ function GardenScreenRoute({
   );
 }
 
+function GardenCityRoute({
+  navigation,
+}: NativeStackScreenProps<GardenStackParamList, 'City'>): React.JSX.Element {
+  return (
+    <ChangeCityRoute
+      onLeave={() => {
+        navigation.goBack();
+      }}
+    />
+  );
+}
+
 function GardenResumeRoute({
   navigation,
   route,
@@ -153,6 +166,7 @@ export function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
       <GardenStack.Screen component={SpaceSettingsRoute} name="Settings" />
+      <GardenStack.Screen component={GardenCityRoute} name="City" />
       <GardenStack.Screen component={RestingRoute} name="Resting" />
       <GardenStack.Screen component={GardenResumeRoute} name="Resume" />
       <GardenStack.Screen component={ContainerRestingRoute} name="ContainerResting" />

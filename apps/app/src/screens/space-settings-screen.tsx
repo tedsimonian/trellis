@@ -1,19 +1,37 @@
-import { tokens } from '@trellis/design-tokens';
-import { StyleSheet, View } from 'react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { BACK_FROM_SETTINGS } from '../garden/copy';
 import type { Fitting, SettingsGroup, SettingsRow } from '../garden/space-settings';
+import { BackBar } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
-import { PushedScreen } from '../ui/pushed-screen';
+import { useFootPadding } from '../ui/screen-edges';
+import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
+import { useThemed } from '../ui/theme';
 
-const styles = StyleSheet.create({
-  group: {
-    paddingTop: tokens.space.md,
-  },
-});
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    block: {
+      flex: 1,
+    },
+    list: {
+      gap: tokens.space.md,
+      paddingHorizontal: SETTINGS_LIST_INSET,
+      paddingTop: tokens.space.xs,
+    },
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export interface SettingsActs {
   readonly onName: () => void;
+  readonly onCity: () => void;
   readonly onSun: () => void;
   readonly onGoal: () => void;
   readonly onContainers: () => void;
@@ -45,7 +63,12 @@ const ROW_DRAWN: {
   name: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onName }),
   sun: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onSun }),
   goal: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onGoal }),
-  city: (row) => ({ label: row.label, value: row.value, caption: row.caption }),
+  city: (row, acts) => ({
+    label: row.label,
+    value: row.value,
+    caption: row.caption,
+    onOpen: acts.onCity,
+  }),
   stated: (row) => ({ label: row.label, value: row.value }),
   containers: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onContainers }),
   setup: (row, acts) => ({ label: row.label, onOpen: acts.onSetup }),
@@ -65,22 +88,6 @@ function rowFor(row: SettingsRow, acts: SettingsActs): PickRowProps {
   return drawn(row, acts);
 }
 
-function SettingsBlock({
-  group,
-  acts,
-  first,
-}: {
-  readonly group: SettingsGroup;
-  readonly acts: SettingsActs;
-  readonly first: boolean;
-}): React.JSX.Element {
-  return (
-    <View style={first ? undefined : styles.group}>
-      <PickGroup label={group.heading} rows={group.rows.map((row) => rowFor(row, acts))} />
-    </View>
-  );
-}
-
 export function SpaceSettingsScreen({
   title,
   groups,
@@ -92,13 +99,22 @@ export function SpaceSettingsScreen({
   readonly acts: SettingsActs;
   readonly onBack: () => void;
 }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.lg);
   return (
-    <PushedScreen backLabel={BACK_FROM_SETTINGS} listed onBack={onBack} title={title}>
-      <View>
-        {groups.map((group, index) => (
-          <SettingsBlock acts={acts} first={index === 0} group={group} key={group.heading} />
-        ))}
-      </View>
-    </PushedScreen>
+    <View style={styles.page}>
+      <ContentBlock style={styles.block}>
+        <BackBar backLabel={BACK_FROM_SETTINGS} onBack={onBack} title={title} />
+        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
+          {groups.map((group) => (
+            <PickGroup
+              key={group.heading ?? ''}
+              rows={group.rows.map((row) => rowFor(row, acts))}
+              {...(group.heading === null ? {} : { label: group.heading })}
+            />
+          ))}
+        </ScrollView>
+      </ContentBlock>
+    </View>
   );
 }

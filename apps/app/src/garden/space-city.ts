@@ -1,6 +1,6 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import { CHANGE_IN_YOU_LOCATION, CITY } from './copy';
+import { MOVES_YOUR_WHOLE_GARDEN, CITY } from './copy';
 
 export interface CityRow {
   readonly label: string;
@@ -9,5 +9,5 @@ export interface CityRow {
 }
 
 export function cityRow(space: GardenSpace): CityRow {
-  return { label: CITY, value: space.location.label, caption: CHANGE_IN_YOU_LOCATION };
+  return { label: CITY, value: space.location.label, caption: MOVES_YOUR_WHOLE_GARDEN };
 }

@@ -173,6 +173,9 @@ export function SpaceSettingsRoute({
         onName: () => {
           navigation.navigate('Name', { spaceId });
         },
+        onCity: () => {
+          navigation.navigate('City');
+        },
         onSun: () => {
           navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
