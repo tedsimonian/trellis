@@ -80,7 +80,7 @@ export function AccountScreen({
             {answersStillOnThisPhone ? (
               <Band hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
             ) : null}
-            <WayOut onSignOut={onSignOut} />
+            <WayOut answersStillOnThisPhone={answersStillOnThisPhone} onSignOut={onSignOut} />
           </View>
           <PickRow
             caption={DELETE_ACCOUNT_ROW.under}

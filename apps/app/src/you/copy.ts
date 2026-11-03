@@ -182,6 +182,12 @@ export const SIGN_OUT = 'Sign out';
 export const ANSWERS_STILL_ON_THIS_PHONE =
   "Some of your answers aren't saved to your account yet. If you sign out now, you'll lose them.";
 
+export const SIGN_OUT_AND_LOSE_ANSWERS = 'Sign out and lose some answers?';
+
+export const SIGN_OUT_LOSES_UNSAVED_ANSWERS = 'Answers not saved to your account are lost.';
+
+export const STAY_SIGNED_IN = 'Stay signed in';
+
 export const SIGNING_YOU_OUT = 'Signing out…';
 
 export const COULD_NOT_SIGN_YOU_OUT = "Couldn't sign out";

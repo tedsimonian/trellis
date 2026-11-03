@@ -37,16 +37,22 @@ export function GardenOutOfReachScreen({
   onRetry,
   rereading = false,
   onSignOut,
+  answersStillOnThisPhone,
 }: {
   readonly failure: GardenReadCase;
   readonly onRetry: () => void;
   readonly rereading?: boolean;
   readonly onSignOut: EndTheSession;
+  readonly answersStillOnThisPhone: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const statement = statementForReadFailure(failure);
   return (
-    <StandingScreen onSignOut={onSignOut} surface="garden-out-of-reach">
+    <StandingScreen
+      answersStillOnThisPhone={answersStillOnThisPhone}
+      onSignOut={onSignOut}
+      surface="garden-out-of-reach"
+    >
       <View style={styles.page} testID={GARDEN_OUT_OF_REACH_ID}>
         <ContentBlock style={styles.block}>
           <StandingFailure
