@@ -15,6 +15,7 @@ import {
   ADD_A_SPACE,
   CAPTION_JOINER,
   ITS_TASKS_FOLLOW_IT,
+  ITS_TASKS_MOVE_WITH_IT,
   MOVE_IT_AND_EVERYTHING_FOLLOWS,
   NO_ROOM_THERE,
   NOTHING_HERE_LOOKS_RIGHT,
@@ -23,7 +24,7 @@ import {
   spaceChoiceLabel,
   whereIsItStandingLine,
   whereShouldItGoLine,
-  whichContainerLine,
+  WHICH_CONTAINER,
   YOU_CAN_MOVE_IT_AGAIN,
 } from './copy';
 
@@ -167,14 +168,15 @@ export function openSpacesFor(
 
 export function moveToScreen(
   space: GardenSpace,
+  from: GardenSpace,
   planting: Planting,
   crop: CropRecord,
   units: UnitPreferences,
 ): MoveScreenModel {
   const suited = suitedBy(space, planting, crop);
   return {
-    question: whichContainerLine(space.name),
-    body: ITS_TASKS_FOLLOW_IT,
+    question: WHICH_CONTAINER,
+    body: space.exposure === from.exposure ? ITS_TASKS_MOVE_WITH_IT : ITS_TASKS_FOLLOW_IT,
     reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
     choices: offered(space, planting, suited).map((container) => ({
       containerId: container.id,

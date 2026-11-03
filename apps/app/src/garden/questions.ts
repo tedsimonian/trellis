@@ -5,8 +5,6 @@ import {
   type Exposure,
 } from '@trellis/domain';
 
-import { LENGTH, WIDTH } from './copy';
-
 import {
   ACROSS_THE_TOP,
   ALREADY_FILLED_LABEL,
@@ -27,7 +25,9 @@ import {
   IS_IT_COVERED,
   IS_THERE_SOIL_IN_IT_ALREADY,
   NEAR_ENOUGH_IS_FINE,
-  SOIL_DEPTH,
+  HOW_DEEP_IS_THE_SOIL,
+  HOW_LONG_IS_IT,
+  HOW_WIDE_IS_IT,
   SUN_HOURS_LABEL,
   WHAT_A_GROW_LIGHT_IS,
   WHAT_IS_IT_MOST_LIKE,
@@ -195,7 +195,7 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
   const depth: Question = {
     id: 'depthBandId',
     question: 2,
-    title: SOIL_DEPTH,
+    title: HOW_DEEP_IS_THE_SOIL,
     body: NEAR_ENOUGH_IS_FINE,
     answered: { kind: 'band', dimension: 'depth' },
   };
@@ -215,14 +215,14 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
     {
       id: 'lengthBandId',
       question: 2,
-      title: LENGTH,
+      title: HOW_LONG_IS_IT,
       body: NEAR_ENOUGH_IS_FINE,
       answered: { kind: 'band', dimension: 'length' },
     },
     {
       id: 'widthBandId',
       question: 2,
-      title: WIDTH,
+      title: HOW_WIDE_IS_IT,
       body: NEAR_ENOUGH_IS_FINE,
       answered: { kind: 'band', dimension: 'width' },
     },

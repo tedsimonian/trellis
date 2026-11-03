@@ -12,7 +12,8 @@ import type { CapacityBasis } from '@trellis/task-engine';
 
 import { calendarDayAndShortMonth } from '../model/calendar';
 import { andList, sentenceCase } from '../model/words';
-import { PLANTER_SIZE_NAME, READY_TO_PICK } from './setup/onboarding-copy';
+import { sunHoursAnswerFor } from '../model/answers';
+import { PLANTER_SIZE_NAME, READY_TO_PICK, SUN_HOURS_LABEL } from './setup/onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage/growth-stage';
 
@@ -146,10 +147,8 @@ export function gardenMeta(spaces: number, plants: number): string {
 export const CAPTION_JOINER = ' · ';
 
 export function spaceMeta(exposure: string, sunHours: number | undefined): string {
-  const sun =
-    sunHours === undefined
-      ? null
-      : `${String(sunHours)} ${sunHours === 1 ? 'hour' : 'hours'} of sun`;
+  const answer = sunHoursAnswerFor(sunHours);
+  const sun = answer === 'not_sure' ? null : `${SUN_HOURS_LABEL[answer]} of sun`;
   const parts = [exposure, sun];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
@@ -360,6 +359,7 @@ export const CHIP_VERB_BY_FAMILY: Readonly<Partial<Record<TaskFamily, string>>> 
   thin: 'Thin',
   harvest: 'Pick',
   acquire: 'Get',
+  'observe.confirm': 'Check',
 };
 
 export function groupCaption(size: string, plants: string): string {
@@ -688,10 +688,11 @@ export const SIZE = 'Size';
 export const QUANTITY = 'Quantity';
 export const NAME = 'Name';
 
-export const LENGTH = 'Length';
-export const WIDTH = 'Width';
-
 export const VOLUME = 'Volume';
+
+export function volumeLine(amount: string, quantity: number): string {
+  return quantity > 1 ? `About ${amount} each` : `About ${amount}`;
+}
 
 export const PLANTS = 'Plants';
 
@@ -726,43 +727,27 @@ export const NOTHING_GROWING_YET = 'Nothing growing yet';
 
 export const NOTHING_GROWING_NOW = 'Nothing growing now';
 
-function soilDepthClause(depth: Measurement | null, units: UnitPreferences): string | null {
-  if (depth === null) return null;
-  return `${formatMeasurement(depth, units)} of soil`;
-}
-
-export function deepClause(depth: string): string {
-  return `${depth} deep`;
-}
-
 const SIZE_NOT_SAID_YET = 'size not set';
 
-export function containerSizeClause(
-  size: {
-    readonly depth: Measurement | null;
-    readonly length: Measurement | null;
-    readonly width: Measurement | null;
-    readonly planter: PlanterSize | null;
-  },
-  units: UnitPreferences,
-): string {
+export function containerSizeClause(size: {
+  readonly depth: string | null;
+  readonly length: string | null;
+  readonly width: string | null;
+  readonly planter: PlanterSize | null;
+}): string {
   const said = [
     size.planter === null
-      ? acrossClause(size.length, size.width, units)
+      ? acrossClause(size.length, size.width)
       : PLANTER_SIZE_NAME[size.planter].toLowerCase(),
-    soilDepthClause(size.depth, units),
+    size.depth?.toLowerCase() ?? null,
   ];
   const clauses = said.filter((clause) => clause !== null);
   return clauses.length === 0 ? SIZE_NOT_SAID_YET : clauses.join(', ');
 }
 
-function acrossClause(
-  length: Measurement | null,
-  width: Measurement | null,
-  units: UnitPreferences,
-): string | null {
+function acrossClause(length: string | null, width: string | null): string | null {
   if (length === null || width === null) return null;
-  return `${formatMeasurement(length, units)} by ${formatMeasurement(width, units)}`;
+  return `${length.toLowerCase()} by ${width.toLowerCase()}`;
 }
 
 export const BACK_FROM_MOVE = 'Back';
@@ -771,8 +756,9 @@ export function whereIsItStandingLine(plantName: string): string {
   return `Where is the ${plantName} now?`;
 }
 
-export const MOVE_IT_AND_EVERYTHING_FOLLOWS =
-  "Pick the container it's in now. Its tasks will move with it.";
+export const ITS_TASKS_MOVE_WITH_IT = 'Its tasks will move with it.';
+
+export const MOVE_IT_AND_EVERYTHING_FOLLOWS = `Pick the container it's in now. ${ITS_TASKS_MOVE_WITH_IT}`;
 
 export const NOTHING_HERE_LOOKS_RIGHT =
   "None of these seem to suit it. Pick the one it's really in.";
@@ -798,9 +784,7 @@ export function roomForLine(room: number): string {
 
 export const NO_ROOM_THERE = 'No room';
 
-export function whichContainerLine(spaceName: string): string {
-  return `Which container in ${spaceName}?`;
-}
+export const WHICH_CONTAINER = 'Which container?';
 
 export function spaceChoiceLabel(spaceName: string, exposure: Exposure): string {
   return [spaceName, COVER_WORD[exposure]].join(CAPTION_JOINER);
