@@ -34,6 +34,27 @@ export const THIN_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'thin.seedlings_indoors',
+    family: 'thin',
+    work_group: 'thin.seedlings',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: 'Thin the {plant_name} seedlings',
+    card_body: 'In the pot or tray, snip out the smaller seedlings so each one left has room.',
+    instructions:
+      'In the pot or tray, snip out the smaller seedlings so each one left standing has room on every side.',
+    diary: {
+      headline: 'Thinned the {plant_name} seedlings',
+      note: 'The ones left standing in the pot or tray have room on every side.',
+    },
+    success_criterion:
+      'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upward.',
+    technique: THINNING,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'thin.seedlings',
     family: 'thin',
     work_group: 'thin.seedlings',

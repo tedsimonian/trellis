@@ -5,6 +5,8 @@ const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
     'Enough for {plant_count} {plant_count:plant|plants}. Get it by the due date, the last day to sow it.',
   'acquire.growing_medium.sowing_open':
     'About {medium_volume} to fill {container_label}. Get it by the due date, the last day to sow.',
+  'acquire.growing_medium.transplant':
+    'About {medium_volume} to fill {container_label}. Get it by the due date, before the {plant_name} moves in.',
   'acquire.plant.run_open':
     'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':
@@ -262,6 +264,37 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     diary: {
       headline: 'Got {medium_name}',
       note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
+    },
+    success_criterion:
+      'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'acquire.growing_medium.transplant',
+    family: 'acquire',
+    work_group: 'acquire.growing_medium',
+    required_slots: [
+      'plant_name',
+      'medium_name',
+      'medium_volume',
+      'container_label',
+      'container_name',
+      'needed_by',
+    ],
+    measurement_slots: { medium_volume: LITRES_TO_BUY },
+    headline: 'Get {medium_name} for {container_name}',
+    card_body:
+      'About {medium_volume} to fill {container_label}. The {plant_name} starts indoors and moves in later.',
+    instructions: [
+      'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
+      'Have it by {needed_by}, before the {plant_name} moves into {container_label}.',
+      "Don't use garden soil in a container.",
+    ].join('\n'),
+    diary: {
+      headline: 'Got {medium_name}',
+      note: 'About {medium_volume} for {container_label}, before the {plant_name} moves in.',
     },
     success_criterion:
       'You have enough {medium_name} to fill {container_label} to the top, with no garden soil mixed in.',

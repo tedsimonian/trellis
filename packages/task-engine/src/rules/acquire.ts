@@ -132,14 +132,19 @@ function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): Acquisi
   };
 }
 
+function growingMediumTemplate(need: NeedFor<'growing_medium'>, terms: AcquisitionTerms): string {
+  if (need.movesInto) return 'acquire.growing_medium.transplant';
+  return terms.whileTheJobStands
+    ? sowingOpenTemplate('growing_medium', terms.place)
+    : 'acquire.growing_medium';
+}
+
 function growingMediumCopy(
   need: NeedFor<'growing_medium'>,
   terms: AcquisitionTerms,
 ): AcquisitionCopy {
   return {
-    templateId: terms.whileTheJobStands
-      ? sowingOpenTemplate('growing_medium', terms.place)
-      : 'acquire.growing_medium',
+    templateId: growingMediumTemplate(need, terms),
     slots: {
       plant_name: terms.plantName,
       medium_name: supplyLabel(need),
@@ -330,6 +335,7 @@ function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date |
 function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): AcquisitionDates {
   const dates = acquisitionDates(need, passDay(context));
   if (!dates.whileTheJobStands) return dates;
+  if (need.supply === 'growing_medium' && need.movesInto) return dates;
   const lastDay = openSowingLastDay(context, need);
   return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
 }

@@ -137,6 +137,13 @@ export function wasRaisedUnderCover(crop: CropRecord, planting: Planting): boole
   return planting.raised_under_cover ?? raisedOnlyUnderCover(crop, planting);
 }
 
+export function stillIndoors(crop: CropRecord, planting: Planting): boolean {
+  if (!wasRaisedUnderCover(crop, planting)) return false;
+  const here = crop.stages.findIndex((stage) => stage.stage_key === planting.current_stage_key);
+  const outdoors = stageBeforePlantingOut(crop);
+  return outdoors !== undefined && here >= 0 && here <= crop.stages.indexOf(outdoors);
+}
+
 function entryConditionOf(stage: CropStage, underCover: boolean): StageEntryCondition {
   if (underCover) return stage.entry_condition;
   return stage.entry_condition_direct_sown ?? stage.entry_condition;

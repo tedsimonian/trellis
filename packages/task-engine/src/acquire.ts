@@ -91,6 +91,7 @@ export type SupplyNeed =
       readonly medium: GrowingMedium;
       readonly containerLabel: string;
       readonly containerName: string;
+      readonly movesInto: boolean;
     };
 
 type SowingFamily = 'sow.direct' | 'sow.indoor';
@@ -410,6 +411,14 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
+function movesIntoTheContainer(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  sowing: SowingStart,
+): SowingStart | null {
+  return sowing.family === 'sow.indoor' ? finalPositionFor(context, item) : null;
+}
+
 function mediumNeedFor(
   context: GenerationContext,
   container: Container,
@@ -420,21 +429,24 @@ function mediumNeedFor(
 
   let need: SupplyNeed | null = null;
   for (const item of group) {
-    const start = sowingOpensFor(context, item);
+    const sowing = sowingOpensFor(context, item);
     const medium = mediumFor(container, item.crop);
-    if (start === null || medium === null) continue;
+    if (sowing === null || medium === null) continue;
+    const moves = movesIntoTheContainer(context, item, sowing);
+    const start = moves ?? sowing;
     if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
     need = {
       supply: 'growing_medium',
       item,
       neededOn: start.on,
       usableUntil: start.closes,
-      sowing: start.family,
+      sowing: sowing.family,
       citedField: start.field,
       litres,
       medium,
       containerLabel: allOf(container),
       containerName: nameInAHeadline(container, group),
+      movesInto: moves !== null,
     };
   }
   return need;
