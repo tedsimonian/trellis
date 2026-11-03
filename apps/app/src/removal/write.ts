@@ -5,7 +5,7 @@ import { plantingIdentityFor } from '../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from '../garden/writes/space-identity';
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
-import { SIGN_IN_STAYED } from './copy';
+import { signInStayed } from './copy';
 import type { Removal } from '../model/what-goes';
 
 export interface RemovalCallAnswer {
@@ -98,12 +98,12 @@ async function handOverTheDeparture(
 }
 
 // `supabase.auth.signOut` tells its subscribers before it resolves, so the sign-in screen has already mounted and read the note by the time the call returns.
-async function deleteAccount(steps: RemovalSteps): Promise<RemovalOutcome> {
+async function deleteAccount(steps: RemovalSteps, provider: string): Promise<RemovalOutcome> {
   const purged = await answered(steps.purgeAccount);
   if (purged.kind === 'failed') return purged;
 
   const identity = await answered(steps.deleteIdentity);
-  if (identity.kind === 'failed') steps.leaveNote(SIGN_IN_STAYED);
+  if (identity.kind === 'failed') steps.leaveNote(signInStayed(provider));
 
   const handset = await handOverTheDeparture(steps, identity.kind === 'failed');
   if (identity.kind === 'failed') {
@@ -166,8 +166,9 @@ export async function performRemoval(
   removal: Removal,
   garden: RemovalGarden,
   on: string,
+  provider: string,
 ): Promise<RemovalOutcome> {
-  if (removal.kind === 'account') return await deleteAccount(steps);
+  if (removal.kind === 'account') return await deleteAccount(steps, provider);
   if (removal.kind === 'planting' && removal.ending !== undefined) {
     return { kind: 'removed', unfinished: [] };
   }

@@ -14,6 +14,7 @@ import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 import { MARKED_AS, REMOVED } from './copy';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
+import { signInProviderName } from '../you/provider';
 import { typedNameMatches, type TypedName } from './typed-name';
 import type { Removal } from '../model/what-goes';
 import { performRemoval, type RemovalGarden, type RemovalSteps } from './write';
@@ -84,6 +85,7 @@ interface HeldRemoval {
   readonly garden: RemovalGarden;
   readonly clock: Date;
   readonly failure: string;
+  readonly provider: string;
 }
 
 async function removeAfterUndo(
@@ -91,8 +93,8 @@ async function removeAfterUndo(
   say: SaySnackbar,
   held: HeldRemoval,
 ): Promise<void> {
-  const { steps, removal, garden, clock } = held;
-  const outcome = await performRemoval(steps, removal, garden, clock.toISOString());
+  const { steps, removal, garden, clock, provider } = held;
+  const outcome = await performRemoval(steps, removal, garden, clock.toISOString(), provider);
   store.releaseRemoval(removal);
   if (outcome.kind === 'failed') {
     logFailure('removal', outcome.reason);
@@ -127,7 +129,8 @@ export function useRemoval(
   const season = store.season ?? shown;
   const record = useRecord();
   const clock = useClock();
-  const { units } = useAccount();
+  const { units, session } = useAccount();
+  const provider = signInProviderName(session.user.app_metadata.provider);
   const say = useSnackbar();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -152,6 +155,7 @@ export function useRemoval(
       garden: { spaces: season.spaces, cellKey: season.climate.cell_key },
       clock,
       failure: asked.failure.sentence,
+      provider,
     };
     setHeld(asked);
     store.holdRemoval(removal, today);
@@ -178,6 +182,7 @@ export function useRemoval(
       removal,
       { spaces: season.spaces, cellKey: season.climate.cell_key },
       clock.toISOString(),
+      provider,
     );
     if (outcome.kind === 'failed') {
       logFailure('removal', outcome.reason);

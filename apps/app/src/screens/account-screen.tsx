@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { DELETE_ACCOUNT_ROW } from '../removal/copy';
+import { DELETE_ACCOUNT_LABEL, deleteAccountUnder } from '../removal/copy';
 import { useThemed } from '../ui/theme';
 import { BackBar } from '../ui/app-bar';
 import { Band } from '../ui/band';
@@ -15,7 +15,7 @@ import {
   ANSWERS_STILL_ON_THIS_PHONE,
   BACK_TO_YOU,
   EMAIL,
-  NO_ADDRESS,
+  NO_EMAIL,
   SIGNED_IN_WITH,
 } from '../you/copy';
 
@@ -53,7 +53,7 @@ export interface AccountScreenProps {
 
 function accountRows(email: string | null, signedInWith: string): readonly PickRowProps[] {
   return [
-    { label: EMAIL, value: email ?? NO_ADDRESS },
+    { label: EMAIL, value: email ?? NO_EMAIL },
     { label: SIGNED_IN_WITH, value: signedInWith },
   ];
 }
@@ -83,9 +83,9 @@ export function AccountScreen({
             <WayOut answersStillOnThisPhone={answersStillOnThisPhone} onSignOut={onSignOut} />
           </View>
           <PickRow
-            caption={DELETE_ACCOUNT_ROW.under}
+            caption={deleteAccountUnder(signedInWith)}
             danger
-            label={DELETE_ACCOUNT_ROW.label}
+            label={DELETE_ACCOUNT_LABEL}
             onOpen={onDeleteAccount}
           />
         </ScrollView>

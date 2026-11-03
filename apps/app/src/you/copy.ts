@@ -43,9 +43,9 @@ export const THEME_CHOICE_LABEL: Readonly<Record<ThemeChoice, string>> = {
 
 export const UNIT_SYSTEM_CAPTION: Readonly<Record<UnitSystem, string>> = {
   // eslint-disable-next-line no-restricted-syntax -- These name the units each system uses; no figure is stated.
-  imperial: 'inches, feet, gallons',
+  imperial: 'inches, feet, US gallons',
   // eslint-disable-next-line no-restricted-syntax -- These name the units each system uses; no figure is stated.
-  metric: 'centimetres, metres, litres',
+  metric: 'centimeters, meters, liters',
 };
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
@@ -64,8 +64,6 @@ export function notificationsSummary(
     dailyHour === null ? 'Daily message off' : `Daily message at ${hourLabel(dailyHour)}`;
   return `${daily} · Frost warnings ${frostWarningsOn ? 'on' : 'off'}`;
 }
-
-export const NO_ADDRESS = 'no email on this account';
 
 export const NO_EMAIL = 'No email';
 
@@ -200,5 +198,3 @@ export const ABOUT = 'About';
 
 export const EMAIL = 'Email';
 export const SIGNED_IN_WITH = 'Signed in with';
-export const GOOGLE = 'Google';
-export const APPLE = 'Apple';
