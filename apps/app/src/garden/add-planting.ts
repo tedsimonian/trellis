@@ -42,11 +42,26 @@ import { containerStoodIn } from './naming';
 
 const NOT_SAID: SpacePurpose = 'trying_it';
 
-function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
-  const suited = space.containers.filter((container) =>
+function suitedFor(space: GardenSpace, crop: CropRecord): readonly Container[] {
+  return space.containers.filter((container) =>
     containerSuitsCrop(crop, containerFactsOf(container)),
   );
-  const ranked = [...suited].sort(
+}
+
+function hasRoomFor(space: GardenSpace, crop: CropRecord, container: Container): boolean {
+  return capacityFor({ container, crop, sharing: cropsIn(space, container) + 1 }).count > 0;
+}
+
+export function everyContainerFull(space: GardenSpace, crops: readonly CropRecord[]): boolean {
+  return crops.some((crop) => {
+    const suited = suitedFor(space, crop);
+    return suited.length > 0 && !suited.some((container) => hasRoomFor(space, crop, container));
+  });
+}
+
+function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
+  const roomy = suitedFor(space, crop).filter((container) => hasRoomFor(space, crop, container));
+  const ranked = [...roomy].sort(
     (a, b) => depthGuessed(crop, a) - depthGuessed(crop, b) || roomOrder(space, a, b),
   );
   return ranked[0] ?? null;

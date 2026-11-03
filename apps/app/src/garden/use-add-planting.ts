@@ -16,6 +16,8 @@ import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {
+  EACH_ONE_IS_FULL,
+  MORE_THAN_ONE_CONTAINER_FITS,
   nowhereToPutAnyLine,
   plantsAddedLine,
   roomOnTheRowLine,
@@ -38,6 +40,7 @@ import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
+  everyContainerFull,
   namesOf,
   plantingsFor,
   roomForPicks,
@@ -104,6 +107,8 @@ export interface AddPlantingHandle {
 
 export interface WhereAsk {
   readonly question: string;
+  readonly body: string;
+  readonly full: boolean;
   readonly choices: readonly WhereChoice[];
   readonly chosenId: string;
   readonly choose: (containerId: string) => void;
@@ -147,8 +152,10 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   });
   const wheres =
     container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
-  const askingWhere = whereOpen && wheres.length > 0;
-  const chosenWhere = wheres.find((choice) => choice.containerId === whereId) ?? wheres[0];
+  const full = container === null && everyContainerFull(space, pickedCrops(shortlist, picks));
+  const askingWhere = whereOpen && (full || wheres.length > 0);
+  const offered = full ? [] : wheres;
+  const chosenWhere = offered.find((choice) => choice.containerId === whereId) ?? offered[0];
   const placedIn =
     container ??
     (askingWhere
@@ -239,11 +246,13 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     cannotPlace: unplacedIn(space, picks, shortlist, placedIn),
     plantsOpen,
     where:
-      askingWhere && asking === null && chosenWhere !== undefined
+      askingWhere && asking === null && (full || chosenWhere !== undefined)
         ? {
             question: whereShouldIPutLine(picks.length),
-            choices: wheres,
-            chosenId: chosenWhere.containerId,
+            body: full ? EACH_ONE_IS_FULL : MORE_THAN_ONE_CONTAINER_FITS,
+            full,
+            choices: offered,
+            chosenId: chosenWhere?.containerId ?? '',
             choose: setWhereId,
             back: () => {
               setWhereOpen(false);
@@ -280,7 +289,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
             setAsking(asking > 0 ? asking - 1 : null);
           },
     finish: () => {
-      if (wheres.length > 0 && !whereOpen) {
+      if ((full || wheres.length > 0) && !whereOpen) {
         setWhereOpen(true);
         return;
       }

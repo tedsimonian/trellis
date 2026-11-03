@@ -311,6 +311,9 @@ export function AddPlantingRoute({
       onFinished={(plantingId) => {
         backToSpace(navigation, spaceId, true, plantingId);
       }}
+      onAddContainer={() => {
+        navigation.navigate('AddContainer', { spaceId });
+      }}
       onLeave={back}
       roomLeft={caps.plantings.left}
       soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}

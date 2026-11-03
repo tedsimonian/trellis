@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { roomForPicks } from './add-planting';
+import { everyContainerFull, roomForPicks } from './add-planting';
 import type { Shortlist, ShortlistRow } from './shortlist';
 
 const TODAY = calendarDay('2027-04-10');
@@ -67,4 +67,22 @@ void test('plantings still in the planter share its room', () => {
     const shared = roomWith([planting('p1', status)]);
     assert.ok(shared !== undefined && shared < empty, status);
   }
+});
+
+void test('a container with no room is not offered the crop', () => {
+  const tiny = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 30,
+    ...planterSides('small', 'pot'),
+    quantity: 1,
+  });
+  const space = (held: readonly Planting[], containers = [tiny]): GardenSpace =>
+    ({ id: 's1', name: 'Balcony', containers, plantings: held }) as unknown as GardenSpace;
+  assert.ok(KALE !== undefined);
+  const crowd = Array.from({ length: 40 }, (_, index) => planting(`p${index}`, 'active'));
+  assert.equal(everyContainerFull(space([]), [KALE]), false);
+  assert.equal(everyContainerFull(space(crowd), [KALE]), true);
 });

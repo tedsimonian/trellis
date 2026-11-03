@@ -67,6 +67,8 @@ export const BEST_FIT = 'Best fit';
 export const MORE_THAN_ONE_CONTAINER_FITS =
   "More than one container fits. I've marked the best one.";
 
+export const EACH_ONE_IS_FULL = 'Each one is full.';
+
 export function whereShouldIPutLine(plants: number): string {
   return plants === 1 ? 'Where should I put it?' : 'Where should I put them?';
 }
