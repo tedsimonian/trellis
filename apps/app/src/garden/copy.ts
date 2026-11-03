@@ -739,7 +739,7 @@ export function containerSizeClause(size: {
     size.planter === null
       ? acrossClause(size.length, size.width)
       : PLANTER_SIZE_NAME[size.planter].toLowerCase(),
-    size.depth,
+    size.depth?.toLowerCase() ?? null,
   ];
   const clauses = said.filter((clause) => clause !== null);
   return clauses.length === 0 ? SIZE_NOT_SAID_YET : clauses.join(', ');
@@ -747,7 +747,7 @@ export function containerSizeClause(size: {
 
 function acrossClause(length: string | null, width: string | null): string | null {
   if (length === null || width === null) return null;
-  return `${length} by ${width}`;
+  return `${length.toLowerCase()} by ${width.toLowerCase()}`;
 }
 
 export const BACK_FROM_MOVE = 'Back';

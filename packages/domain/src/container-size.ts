@@ -55,13 +55,13 @@ export function bandLabel(
   return `${withoutSharedUnit(low, high)} ${joiner} ${high}`;
 }
 
-function unitOfText(text: string): string {
-  return text.slice(text.lastIndexOf(' ') + 1);
-}
+const FIGURE_AND_UNIT = 2;
 
 function withoutSharedUnit(low: string, high: string): string {
-  const unit = unitOfText(high);
-  return unitOfText(low) === unit ? low.slice(0, low.length - unit.length).trimEnd() : low;
+  const lowWords = low.split(' ');
+  const highWords = high.split(' ');
+  const bothSimple = lowWords.length === FIGURE_AND_UNIT && highWords.length === FIGURE_AND_UNIT;
+  return bothSimple && lowWords[1] === highWords[1] ? (lowWords[0] ?? low) : low;
 }
 
 function metres(value: number): LengthMeasurement {

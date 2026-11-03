@@ -640,7 +640,7 @@ export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,
   '4h_to_6h': `${String(SUN_BOUNDARY.few)} to ${String(SUN_BOUNDARY.most)} hours`,
   '6h_to_8h': `${String(SUN_BOUNDARY.most)} to ${String(SUN_BOUNDARY.all)} hours`,
-  over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
+  over_8h: `${String(SUN_BOUNDARY.all)} or more hours`,
   not_sure: 'Not sure',
 };
 
