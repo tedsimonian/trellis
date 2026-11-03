@@ -78,3 +78,10 @@ export function ventingIsManual(profile: GreenhouseProfile): boolean {
 export function isUnheated(space: GardenSpace): boolean {
   return space.exposure === 'greenhouse' && (space.greenhouse?.heating ?? 'none') === 'none';
 }
+
+export function greenhouseTargetFor(
+  crop: CropRecord,
+  stageKey: string,
+): GreenhouseTarget | undefined {
+  return crop.greenhouse.targets.find((target) => target.stage_key === stageKey);
+}

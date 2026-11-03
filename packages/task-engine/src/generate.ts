@@ -1,11 +1,9 @@
-import { type CropRecord, type GreenhouseTarget } from '@trellis/crop-schema/pure';
+import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
   DAYS_PER_WEEK,
   differenceInDays,
-  type ForecastDay,
   formatIsoDate,
-  type GreenhouseProfile,
   isResting,
   keepsAnOutdoorSeason,
   lastUsableDate,
@@ -13,11 +11,12 @@ import {
   type PinchStyle,
   type Planting,
   type SlotValue,
-  type Task,
   type TaskCandidate,
   type Urgency,
 } from '@trellis/domain';
 import { ruleAcquire } from './rules/acquire.js';
+import { ruleGreenhouseCondition } from './rules/greenhouse-condition.js';
+import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
 import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
 
 import { type ConfirmationRequest, confirmationsDue } from './confirm.js';
@@ -29,17 +28,6 @@ import {
 } from './context.js';
 import { plantOutDate } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
-import {
-  brightness,
-  callsForVenting,
-  firstToSuffer,
-  greenhouseProfileOf,
-  hasReadableThermometer,
-  isUnheated,
-  lastDayOfTheVentingSpell,
-  type VentCeiling,
-  ventingIsManual,
-} from './greenhouse.js';
 import { firstHeatRun } from './heat-run.js';
 import { type ObservationRequest, observationsDue } from './observe.js';
 import {
@@ -51,11 +39,7 @@ import {
   hold,
   push,
   spacingSlots,
-  stageFor,
   stageWanting,
-  stated,
-  todaysForecast,
-  weatherRowKey,
 } from './rules/builder.js';
 import { plantingsHardeningOff, ruleHardenOff } from './rules/harden-off.js';
 import { frostUrgencyForBand, ruleFrostProtect } from './rules/frost-protect.js';
@@ -74,7 +58,7 @@ import {
 import { wasRaisedUnderCover } from './stage.js';
 import { familyOf } from './templates.js';
 import { plantingIdsWateredBy } from './watering.js';
-import { windowFor, windowWithinBand } from './window-band.js';
+import { windowFor } from './window-band.js';
 
 export { frostUrgencyForBand, plantingsHardeningOff };
 export type { HeldCandidate };
@@ -84,10 +68,6 @@ const OBSERVATION_URGENCY: Urgency = 3;
 export interface GenerationResult {
   readonly candidates: readonly TaskCandidate[];
   readonly held: readonly HeldCandidate[];
-}
-
-function greenhouseTargetFor(crop: CropRecord, stageKey: string): GreenhouseTarget | undefined {
-  return crop.greenhouse.targets.find((target) => target.stage_key === stageKey);
 }
 
 function ruleThin(builder: Builder, item: ResolvedPlanting): void {
@@ -265,235 +245,6 @@ function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
       weather_rows: [],
       observations: [],
       precondition: 'the plant is in flower and no fruit has set yet',
-    },
-  });
-}
-
-function activeGreenhouseOf(
-  context: GenerationContext,
-  planting: ResolvedPlanting['planting'],
-): GreenhouseProfile | null {
-  return planting.status === 'active' ? greenhouseProfileOf(context.space) : null;
-}
-
-function conditionTargetFor(
-  builder: Builder,
-  item: ResolvedPlanting,
-): GreenhouseTarget | undefined {
-  const { crop, planting } = item;
-  const profile = activeGreenhouseOf(builder.context, planting);
-  if (profile === null) return undefined;
-  if (!hasReadableThermometer(profile)) {
-    hold(
-      builder,
-      'greenhouse.condition',
-      item,
-      'the greenhouse has no thermometer, so a temperature to hold it to is one the gardener cannot check',
-    );
-    return undefined;
-  }
-  const target = greenhouseTargetFor(crop, planting.current_stage_key);
-  if (target === undefined) {
-    hold(
-      builder,
-      'greenhouse.condition',
-      item,
-      `no curated greenhouse target for the ${planting.current_stage_key} stage, so the engine has no number to state`,
-    );
-  }
-  return target;
-}
-
-const UNTIMED_STAGE_DAYS = 14;
-
-function stageDaysOf(crop: CropRecord, stageKey: string): number {
-  return stageFor(crop, stageKey)?.typical_duration_days?.max ?? UNTIMED_STAGE_DAYS;
-}
-
-function doneAndStillStanding(
-  context: GenerationContext,
-  plantingId: string,
-  templateId: string,
-  slotValues: Readonly<Record<string, SlotValue>>,
-): boolean {
-  return (context.completedInWindow ?? []).some(
-    (task) =>
-      task.planting_id === plantingId &&
-      task.template_id === templateId &&
-      lastUsableDate(task) >= context.today &&
-      Object.entries(slotValues).every(([key, value]) => task.slot_values[key] === value),
-  );
-}
-
-function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  const { crop, planting } = item;
-  const target = conditionTargetFor(builder, item);
-  if (target === undefined) return;
-  const unheated = isUnheated(context.space);
-  const templateId = unheated
-    ? 'greenhouse.condition.vent_above'
-    : 'greenhouse.condition.hold_band';
-  const slotValues: Record<string, SlotValue> = unheated
-    ? { day_temp_max: target.air_temp_day_c.max }
-    : {
-        plant_name: crop.common_name.toLowerCase(),
-        day_temp_min: target.air_temp_day_c.min,
-        day_temp_max: target.air_temp_day_c.max,
-        night_temp_min: target.air_temp_night_c.min,
-        night_temp_max: target.air_temp_night_c.max,
-        damage_temp_min: target.damage_temp_min_c,
-      };
-  if (doneAndStillStanding(context, planting.id, templateId, slotValues)) return;
-  const stageDays = stageDaysOf(crop, planting.current_stage_key);
-  const bounds = windowFor('greenhouse.condition', passDay(context), stageDays);
-
-  push(builder, {
-    planting_id: planting.id,
-    family: 'greenhouse.condition',
-    rule_id: 'greenhouse.condition.hold_band',
-    template_id: templateId,
-    slot_values: slotValues,
-    weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [`greenhouse.targets.${planting.current_stage_key}`],
-      crop_version: crop.version,
-      weather_rows: [],
-      observations: [],
-      precondition: `the planting is still at the ${planting.current_stage_key} stage`,
-    },
-  });
-}
-
-function ventCeilings(items: readonly ResolvedPlanting[]): VentCeiling[] {
-  const ceilings: VentCeiling[] = [];
-  for (const { crop, planting } of items) {
-    if (planting.status !== 'active') continue;
-    const target = greenhouseTargetFor(crop, planting.current_stage_key);
-    if (target !== undefined) ceilings.push({ crop, target });
-  }
-  return ceilings;
-}
-
-function ventHold(context: GenerationContext, day: ForecastDay, ceiling: number): string | null {
-  const sun = brightness(day);
-  if (sun === 'unknown')
-    return `the forecast for ${day.date} does not say how much sun it will carry`;
-  if (sun === 'dull')
-    return `${day.date} is not forecast to carry enough sun to heat a closed house`;
-  if (!callsForVenting(day, ceiling)) {
-    return `the outdoor high on ${day.date} is ${stated(context, day.temperature_max_c, 'C')}, which is not a hot enough day to carry a closed house up to the ${stated(context, ceiling, 'C')} this crop is held under`;
-  }
-  return null;
-}
-
-function openVentCards(context: GenerationContext, day: ForecastDay): readonly Task[] {
-  return context.openTasks.filter(
-    (task) => familyOf(task.template_id) === 'greenhouse.vent' && lastUsableDate(task) >= day.date,
-  );
-}
-
-function anOpenVentSpellCarriesOn(
-  context: GenerationContext,
-  day: ForecastDay,
-  ceiling: number,
-): boolean {
-  return openVentCards(context, day).some((task) => {
-    if (brightness(day) === 'unknown') return true;
-    return [...context.forecast.days.narrowedTo(day.date, lastUsableDate(task)).inDateOrder()].some(
-      (one) => callsForVenting(one, ceiling),
-    );
-  });
-}
-
-function ventSpeaker(
-  context: GenerationContext,
-  items: readonly ResolvedPlanting[],
-  day: ForecastDay,
-  lowest: VentCeiling,
-): ResolvedPlanting | undefined {
-  const open = new Set(openVentCards(context, day).map((task) => task.planting_id));
-  return (
-    items.find((entry) => entry.planting.status === 'active' && open.has(entry.planting.id)) ??
-    items.find((entry) => entry.crop.slug === lowest.crop.slug) ??
-    items[0]
-  );
-}
-
-function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const { context } = builder;
-  const profile = greenhouseProfileOf(context.space);
-  if (profile === null || !ventingIsManual(profile)) return;
-  const today = todaysForecast(context);
-  if (today === undefined) return;
-
-  const lowest = firstToSuffer(ventCeilings(items));
-  if (lowest === null) return;
-  pushOrHoldVent(builder, items, profile, { day: today, lowest });
-}
-
-interface VentDecision {
-  readonly day: ForecastDay;
-  readonly lowest: VentCeiling;
-}
-
-function ventTemplateFor(profile: GreenhouseProfile, spellDays: number): string {
-  const span = spellDays > 1 ? 'greenhouse.vent.hot_spell' : 'greenhouse.vent.hot_day';
-  return hasReadableThermometer(profile) ? span : `${span}_unread`;
-}
-
-function pushOrHoldVent(
-  builder: Builder,
-  items: readonly ResolvedPlanting[],
-  profile: GreenhouseProfile,
-  decision: VentDecision,
-): void {
-  const { context } = builder;
-  const { day, lowest } = decision;
-  const ceiling = lowest.target.ventilation_trigger_temp_c;
-  const speaker = ventSpeaker(context, items, day, lowest);
-  if (speaker === undefined) return;
-
-  const reason = ventHold(context, day, ceiling);
-  if (reason !== null && !anOpenVentSpellCarriesOn(context, day, ceiling)) {
-    hold(builder, 'greenhouse.vent', speaker, reason);
-    return;
-  }
-
-  const last = lastDayOfTheVentingSpell(context.forecast.days, day, ceiling);
-  const spell = context.forecast.days.spanning(day.date, last.date).datesHeld;
-  const hottest = Math.max(
-    ...[...context.forecast.days.narrowedTo(day.date, last.date).inDateOrder()].map(
-      (one) => one.temperature_max_c,
-    ),
-  );
-  const bounds = windowWithinBand(
-    'greenhouse.vent',
-    passDay(context),
-    spell.length,
-    parseIsoDate(last.date),
-  );
-  push(builder, {
-    planting_id: speaker.planting.id,
-    family: 'greenhouse.vent',
-    rule_id: 'greenhouse.vent.hot_spell',
-    template_id: ventTemplateFor(profile, spell.length),
-    slot_values: {
-      plant_name: lowest.crop.common_name.toLowerCase(),
-      outdoor_max: hottest,
-      crop_ceiling: ceiling,
-    },
-    weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
-    justification: {
-      crop_fields: [`greenhouse.targets.${lowest.target.stage_key}`],
-      crop_version: lowest.crop.version,
-      weather_rows: spell.map((date) => weatherRowKey(context, date)),
-      observations: [],
-      precondition: `the hot spell from ${day.date} to ${last.date} stays bright, with outdoor highs that carry a closed house past ${stated(context, ceiling, 'C')}`,
     },
   });
 }
