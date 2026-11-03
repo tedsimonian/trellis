@@ -1,16 +1,18 @@
-import {
-  AUTUMN_FROST_DERIVATION_THRESHOLD_C,
-  AUTUMN_FROST_SAFETY_MARGIN_DAYS,
-  SOIL_TEMPERATURE_GATE_C,
-  SPRING_FROST_DERIVATION_THRESHOLD_C,
-  dayOfYear,
-  parseIsoDate,
-  type ClimateCell,
-  type FrostDateBand,
-} from '@trellis/domain';
+import { dayOfYear, parseIsoDate, type ClimateCell, type FrostDateBand } from '@trellis/domain';
 
 import { climateCellKey } from './cell.js';
 import { deriveHardinessZone } from './zone.js';
+
+// The error has no fixed sign across stations, so nothing downstream may assume a direction.
+const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
+
+/** A grid cell reads air at two metres, and a still clear night is colder at ground level than that. */
+export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
+
+export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
+
+/** Extension services publish warm-soil germination guidance against ten degrees at this depth. */
+export const SOIL_TEMPERATURE_GATE_C = 10;
 
 // Day 182 is the start of July, past the last spring frost and before the first autumn frost everywhere the product runs.
 const MIDSUMMER_DAY_OF_YEAR = 182;

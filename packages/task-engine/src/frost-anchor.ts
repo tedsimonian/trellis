@@ -10,19 +10,30 @@ import {
   formatIsoDate,
   type FrostBand,
   type FrostDateBand,
-  type FreezeKilledTolerance,
   type FrostTolerance,
   fromDayOfYear,
   FROST_THRESHOLD_C,
   frostWasAnswered,
-  DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE,
-  KILLING_LOW_C,
   type GrowingPlace,
   MAX_DAY_OF_YEAR,
   parseIsoDate,
-  UNHEATED_GREENHOUSE_EXTENSION_DAYS,
   DAYS_PER_WEEK,
 } from '@trellis/domain';
+
+export type FreezeKilledTolerance = Extract<FrostTolerance, 'half_hardy' | 'hardy' | 'very_hardy'>;
+
+// The forecast low that ends an annual of each hardiness: decisions/0054.
+const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
+  half_hardy: -2,
+  hardy: -4,
+  very_hardy: -8,
+};
+
+// How long after the average first frost a hardy annual is ended when no weather shows its freeze: decisions/0054.
+const DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE = 21;
+
+// How far unheated glass moves the frost dates at each end of the season: decisions/0042.
+const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
 

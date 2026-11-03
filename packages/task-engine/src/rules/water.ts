@@ -12,7 +12,6 @@ import {
   rainBefore,
   RECENT_RAIN_DAYS,
   REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
-  WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE,
 } from '@trellis/domain';
 import { silencingField } from '../confidence.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -49,6 +48,9 @@ import {
   type WateringFamily,
   weatherRowKey,
 } from './builder.js';
+
+/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. */
+const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 

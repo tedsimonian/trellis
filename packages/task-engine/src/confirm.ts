@@ -1,14 +1,38 @@
-import {
-  CONFIRMATION_GRACE_DAYS_BY_FAMILY,
-  CONFIRMATION_WINDOW_DAYS,
-  differenceInDays,
-  type Task,
-} from '@trellis/domain';
+import { differenceInDays, type Task, type TaskFamily } from '@trellis/domain';
 
 import { passDay, type GenerationContext } from './context.js';
 import { familyOf } from './templates.js';
 import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import { completionWordsFor } from './verbs.js';
+
+const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, number | null>> = {
+  'water.outdoor': 1,
+  'water.indoor': 1,
+  'water.greenhouse': 1,
+  'frost.protect': 1,
+  'heat.protect': 1,
+  'greenhouse.vent': 1,
+  harden_off: 1,
+  'sow.direct': 3,
+  'sow.indoor': 3,
+  'sow.succession': 3,
+  transplant: 3,
+  graft: 3,
+  pot_on: 3,
+  thin: 3,
+  support: 3,
+  'prune.pinch': 3,
+  pollinate: 3,
+  'light.adjust': 3,
+  'greenhouse.condition': 3,
+  harvest: 3,
+  acquire: 3,
+  end_of_life: 3,
+  'observe.confirm': null,
+  'greenhouse.read': null,
+};
+
+const CONFIRMATION_WINDOW_DAYS = 3;
 
 export interface ConfirmationRequest {
   readonly missed: Task;

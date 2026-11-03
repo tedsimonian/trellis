@@ -1,4 +1,4 @@
-import { CLIMATE_NORMAL_PERIOD_YEARS, SOIL_TEMPERATURE_DEPTH_CM } from '@trellis/domain';
+import { SOIL_TEMPERATURE_DEPTH_CM } from '@trellis/domain';
 import {
   readOpenMeteo,
   SOIL_TEMPERATURE_VARIABLE,
@@ -7,6 +7,9 @@ import {
 import { z } from 'zod';
 
 import type { ArchiveDay } from './derive.js';
+
+/** Thirty years is the standard climate-normal period NOAA and ECCC publish against. */
+const CLIMATE_NORMAL_PERIOD_YEARS = 30;
 
 /** ERA5-Land runs at a roughly 9 km grid, finer than ERA5, and resolves the surface a garden sits on. */
 const ARCHIVE_MODEL = 'era5_land';

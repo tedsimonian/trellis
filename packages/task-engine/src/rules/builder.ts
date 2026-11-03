@@ -1,6 +1,5 @@
 import { type CropRecord, type CropStage, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
-  BASE_URGENCY_BY_FAMILY,
   type Container,
   type ForecastDay,
   type ForecastSpan,
@@ -26,6 +25,33 @@ import { type GenerationContext, type ResolvedPlanting } from '../context.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
 import { passDay } from '../context.js';
+
+const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
+  'frost.protect': 5,
+  'heat.protect': 4,
+  'sow.direct': 3,
+  'sow.indoor': 3,
+  transplant: 3,
+  graft: 3,
+  harvest: 3,
+  acquire: 3,
+  'sow.succession': 2,
+  harden_off: 2,
+  'water.outdoor': 2,
+  'water.indoor': 2,
+  'water.greenhouse': 2,
+  thin: 2,
+  pot_on: 2,
+  support: 2,
+  'prune.pinch': 2,
+  pollinate: 1,
+  'light.adjust': 2,
+  'greenhouse.condition': 2,
+  'greenhouse.vent': 3,
+  'observe.confirm': 2,
+  end_of_life: 1,
+  'greenhouse.read': 1,
+};
 
 export interface HeldCandidate {
   readonly family: TaskFamily;

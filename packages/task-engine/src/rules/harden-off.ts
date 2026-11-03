@@ -4,7 +4,6 @@ import {
   formatIsoDate,
   frostWasAnswered,
   type GardenSpace,
-  HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   type Planting,
   type SlotValue,
 } from '@trellis/domain';
@@ -40,6 +39,9 @@ import {
   todaysForecast,
   weatherRowKey,
 } from './builder.js';
+
+/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
+const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
