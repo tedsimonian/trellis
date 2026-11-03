@@ -12,7 +12,7 @@ import {
 import { capacityFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { countThatFits, moveToScreen } from './move';
+import { moveToScreen, suitedBy } from './move';
 
 const TODAY = calendarDay('2027-04-10');
 const KALE = CROP_CATALOGUE['kale'];
@@ -76,9 +76,12 @@ void test('a move says nothing suits when every other container is full', () => 
   assert.equal(screen.choices.length, 3);
 });
 
-void test('a move carries only as many plants as the container has room for', () => {
+void test('a container with room for only some of the plants is not offered as suited', () => {
   const moving = planting('p1', 'c1', WHOLE_POT + 2);
   const space = spaceWith([moving]);
-  assert.equal(countThatFits(space, moving, KALE, 'c2'), WHOLE_POT);
-  assert.equal(countThatFits(space, planting('p1', 'c1', 1), KALE, 'c2'), null);
+  assert.deepEqual(suitedBy(space, moving, KALE), []);
+  const room = moveToScreen(space, moving, KALE, METRIC).choices.find(
+    (choice) => choice.containerId === 'c2',
+  );
+  assert.ok(room?.label.endsWith(`Room for ${String(WHOLE_POT)}`));
 });

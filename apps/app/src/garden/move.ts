@@ -84,26 +84,18 @@ function roomIn(
   return capacityFor({ container, crop, sharing: others.length + 1 }).count;
 }
 
+function holdsAll(room: number, planting: Planting): boolean {
+  return room >= planting.quantity;
+}
+
 export function suitedBy(
   space: GardenSpace,
   planting: Planting,
   crop: CropRecord,
 ): readonly Container[] {
-  return fittingCrop(space, crop).filter(
-    (container) => roomIn(space, planting, crop, container) > NO_ROOM,
+  return fittingCrop(space, crop).filter((container) =>
+    holdsAll(roomIn(space, planting, crop, container), planting),
   );
-}
-
-export function countThatFits(
-  space: GardenSpace,
-  planting: Planting,
-  crop: CropRecord,
-  containerId: string,
-): number | null {
-  const container = space.containers.find((held) => held.id === containerId);
-  if (container === undefined || container.id === planting.container_id) return null;
-  const room = roomIn(space, planting, crop, container);
-  return room > NO_ROOM && room < planting.quantity ? room : null;
 }
 
 function roomCaption(
@@ -115,8 +107,8 @@ function roomCaption(
   const holdsIt = containerSuitsCrop(crop, containerFactsOf(container));
   if (!holdsIt || container.id === planting.container_id) return null;
   const room = roomIn(space, planting, crop, container);
-  if (room <= NO_ROOM) return NO_ROOM_THERE;
-  return room < planting.quantity ? roomForLine(room) : null;
+  if (holdsAll(room, planting)) return null;
+  return room > NO_ROOM ? roomForLine(room) : NO_ROOM_THERE;
 }
 
 function offered(

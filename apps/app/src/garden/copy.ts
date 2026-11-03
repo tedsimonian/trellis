@@ -788,10 +788,6 @@ export function movedToLine(placeName: string): string {
   return `Moved to ${placeName}`;
 }
 
-export function movedSomeToLine(count: number, placeName: string): string {
-  return `Moved ${String(count)} to ${placeName}`;
-}
-
 export function roomForLine(room: number): string {
   return `Room for ${String(room)}`;
 }

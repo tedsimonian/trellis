@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { positiveInt, type GardenSpace } from '@trellis/domain';
+import { CommonActions } from '@react-navigation/native';
+import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
 import { useAccount } from '../../account/account';
@@ -10,7 +11,6 @@ import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { gardenOf, spaceNamed } from '../../garden/garden';
 import { plantGroups } from '../../garden/group';
 import {
-  movedSomeToLine,
   movedToLine,
   ADD_A_PLANT,
   BACK_FROM_CHANGE_COUNT,
@@ -20,13 +20,7 @@ import {
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
 } from '../../garden/copy';
-import {
-  countThatFits,
-  moveSpaceScreen,
-  moveToScreen,
-  openSpacesFor,
-  suitedBy,
-} from '../../garden/move';
+import { moveSpaceScreen, moveToScreen, openSpacesFor, suitedBy } from '../../garden/move';
 import type { PlantAction } from '../../garden/plant-actions';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
@@ -221,15 +215,23 @@ export function MovePlantToSpaceRoute({
   }
   const labelOf = (to: GardenSpace, containerId: string): string =>
     to.containers.find((held) => held.id === containerId)?.label ?? to.name;
+  const returnPlantScreen = (movedTo: string): void => {
+    const opened = navigation.getState().routes.find((held) => {
+      const params = held.params as { spaceId?: string; plantingId?: string } | undefined;
+      return (
+        held.name === 'Plant' && params?.spaceId === movedTo && params.plantingId === plantingId
+      );
+    });
+    if (opened === undefined) return;
+    navigation.dispatch({ ...CommonActions.setParams({ spaceId: from.id }), source: opened.key });
+  };
   // Leaves the stack as it was before the move began, then opens the plant where it now stands.
   const finish = (to: GardenSpace, containerId: string, screens: number): void => {
     const stays = to.id === from.id;
     if (!(stays && containerId === planting.container_id)) {
       const place = stays ? labelOf(to, containerId) : to.name;
-      const fits = countThatFits(to, planting, crop, containerId);
-      if (fits !== null) store.setCount(from.id, planting.id, () => positiveInt(fits));
       store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
-      say(fits === null ? movedToLine(place) : movedSomeToLine(fits, place), {
+      say(movedToLine(place), {
         write: () => undefined,
         undo: () => {
           store.movePlanting(
@@ -238,7 +240,7 @@ export function MovePlantToSpaceRoute({
             { spaceId: from.id, containerId: planting.container_id },
             today,
           );
-          if (fits !== null) store.setCount(from.id, planting.id, () => planting.quantity);
+          if (!stays) returnPlantScreen(to.id);
         },
       });
     }
