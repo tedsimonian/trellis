@@ -16,6 +16,12 @@ function paramOf(route: StackRoute, key: string): unknown {
   return (route.params as Record<string, unknown> | undefined)?.[key];
 }
 
+const PLANT_ROUTES: ReadonlySet<string> = new Set(['Plant', 'ChangeCount', 'Stage', 'MovePlant']);
+
+function plantingIdOf(route: StackRoute): unknown {
+  return PLANT_ROUTES.has(route.name) ? paramOf(route, 'plantingId') : undefined;
+}
+
 export function landingFor(spaces: readonly GardenSpace[], removal: Removal): Landing {
   const plantingsGone = new Set<string>();
   if (removal.kind === 'container') {
@@ -35,14 +41,14 @@ function namesTheRemoved(route: StackRoute, { removal, plantingsGone }: Landing)
     case 'space':
       return paramOf(route, 'spaceId') === removal.spaceId;
     case 'container': {
-      const plantingId = paramOf(route, 'plantingId');
+      const plantingId = plantingIdOf(route);
       return (
         paramOf(route, 'containerId') === removal.containerId ||
         (typeof plantingId === 'string' && plantingsGone.has(plantingId))
       );
     }
     case 'planting':
-      return paramOf(route, 'plantingId') === removal.plantingId;
+      return plantingIdOf(route) === removal.plantingId;
   }
 }
 
