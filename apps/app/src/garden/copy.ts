@@ -788,6 +788,12 @@ export function movedToLine(placeName: string): string {
   return `Moved to ${placeName}`;
 }
 
+export function roomForLine(room: number): string {
+  return `Room for ${String(room)}`;
+}
+
+export const NO_ROOM_THERE = 'No room';
+
 export function whichContainerLine(spaceName: string): string {
   return `Which container in ${spaceName}?`;
 }

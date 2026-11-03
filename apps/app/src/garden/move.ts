@@ -1,21 +1,25 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   isResting,
+  takesRoom,
   type Container,
   type GardenSpace,
   type Planting,
   type UnitPreferences,
 } from '@trellis/domain';
-import { containerFactsOf, containerSuitsCrop } from '@trellis/task-engine';
+import { capacityFor, containerFactsOf, containerSuitsCrop } from '@trellis/task-engine';
 
 import { containerRowFor } from './containers/container-model';
 import {
+  ADD_A_CONTAINER,
   ADD_A_SPACE,
   CAPTION_JOINER,
   ITS_TASKS_FOLLOW_IT,
   MOVE_IT_AND_EVERYTHING_FOLLOWS,
+  NO_ROOM_THERE,
   NOTHING_HERE_LOOKS_RIGHT,
   NOTHING_THERE_LOOKS_RIGHT,
+  roomForLine,
   spaceChoiceLabel,
   whereIsItStandingLine,
   whereShouldItGoLine,
@@ -34,6 +38,7 @@ export interface MoveScreenModel {
   readonly body: string;
   readonly reason: string | null;
   readonly choices: readonly MoveChoice[];
+  readonly add: string | null;
   readonly promise: string;
 }
 
@@ -43,7 +48,7 @@ export function moveScreen(
   crop: CropRecord,
   plantName: string,
 ): MoveScreenModel {
-  const suited = suitedBy(space, crop);
+  const suited = fittingCrop(space, crop);
   const nothingSuits = suited.length === 0;
   return {
     question: whereIsItStandingLine(plantName),
@@ -54,14 +59,56 @@ export function moveScreen(
       label: container.label,
       standing: container.id === planting.container_id,
     })),
+    add: null,
     promise: YOU_CAN_MOVE_IT_AGAIN,
   };
 }
 
-function suitedBy(space: GardenSpace, crop: CropRecord): readonly Container[] {
+function fittingCrop(space: GardenSpace, crop: CropRecord): readonly Container[] {
   return space.containers.filter((container) =>
     containerSuitsCrop(crop, containerFactsOf(container)),
   );
+}
+
+const NO_ROOM = 0;
+
+function roomIn(
+  space: GardenSpace,
+  planting: Planting,
+  crop: CropRecord,
+  container: Container,
+): number {
+  const others = space.plantings.filter(
+    (held) => held.id !== planting.id && held.container_id === container.id && takesRoom(held),
+  );
+  return capacityFor({ container, crop, sharing: others.length + 1 }).count;
+}
+
+function holdsAll(room: number, planting: Planting): boolean {
+  return room >= planting.quantity;
+}
+
+export function suitedBy(
+  space: GardenSpace,
+  planting: Planting,
+  crop: CropRecord,
+): readonly Container[] {
+  return fittingCrop(space, crop).filter((container) =>
+    holdsAll(roomIn(space, planting, crop, container), planting),
+  );
+}
+
+function roomCaption(
+  space: GardenSpace,
+  planting: Planting,
+  crop: CropRecord,
+  container: Container,
+): string | null {
+  const holdsIt = containerSuitsCrop(crop, containerFactsOf(container));
+  if (!holdsIt || container.id === planting.container_id) return null;
+  const room = roomIn(space, planting, crop, container);
+  if (holdsAll(room, planting)) return null;
+  return room > NO_ROOM ? roomForLine(room) : NO_ROOM_THERE;
 }
 
 function offered(
@@ -124,21 +171,28 @@ export function moveToScreen(
   crop: CropRecord,
   units: UnitPreferences,
 ): MoveScreenModel {
-  const suited = suitedBy(space, crop);
+  const suited = suitedBy(space, planting, crop);
   return {
     question: whichContainerLine(space.name),
     body: ITS_TASKS_FOLLOW_IT,
     reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
     choices: offered(space, planting, suited).map((container) => ({
       containerId: container.id,
-      label: captionedLabel(space, container, units),
+      label: captionedLabel(space, container, units, roomCaption(space, planting, crop, container)),
       standing: container.id === planting.container_id,
     })),
+    add: ADD_A_CONTAINER,
     promise: YOU_CAN_MOVE_IT_AGAIN,
   };
 }
 
-function captionedLabel(space: GardenSpace, container: Container, units: UnitPreferences): string {
+function captionedLabel(
+  space: GardenSpace,
+  container: Container,
+  units: UnitPreferences,
+  room: string | null,
+): string {
   const row = containerRowFor(space, container.id, units);
-  return row === null ? container.label : [row.label, row.caption].join(CAPTION_JOINER);
+  const parts = row === null ? [container.label] : [row.label, row.caption];
+  return (room === null ? parts : [...parts, room]).join(CAPTION_JOINER);
 }
