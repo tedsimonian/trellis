@@ -174,8 +174,8 @@ export function StageRoute({
       onPick={(stageKey) => {
         correct(stageKey);
         back();
-        const picked = plant.stages.find((stage) => stage.stageKey === stageKey);
-        if (picked !== undefined) say(stageReached(plant.cropName, picked.label));
+        const reached = stageReached(plant.cropName, stageKey);
+        if (reached !== null) say(reached);
       }}
       plant={plant}
     />
