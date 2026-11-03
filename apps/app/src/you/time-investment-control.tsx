@@ -144,7 +144,7 @@ export function TimeInvestmentControl({
         }}
       />
       {showingExact ? (
-        <ExactAmount investment={investment} onChange={onChange} periods={periods} />
+        <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
       ) : null}
     </View>
   );
