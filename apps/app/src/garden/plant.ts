@@ -21,7 +21,6 @@ import { plantStatusLine, plantSubtitle, stageName } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
-import { startingStageFor } from './space';
 import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './timeline/sowing-opens';
 import type { DoneJob } from '../model/planting-jobs';
@@ -154,8 +153,7 @@ function timelineOf(
 }
 
 function stageSetBy(planting: Planting): StageSetting | null {
-  const startsAt = startingStageFor(planting.source);
-  if (planting.status !== 'active' || planting.current_stage_key === startsAt) return null;
+  if (planting.status !== 'active') return null;
   return { stage: planting.current_stage_key, on: planting.stage_entered_on };
 }
 

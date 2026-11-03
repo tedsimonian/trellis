@@ -1,6 +1,7 @@
 import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis/domain';
 
 import type { DoneJob } from '../../model/planting-jobs';
+import { startingStageFor } from '../space';
 import { FAMILY_LABEL, PLANTED, SEEDS_SOWN, stageLabel, stageName } from '../copy';
 
 export interface TimelineRow {
@@ -94,7 +95,11 @@ export function plantTimeline(input: {
   const passed = (stage: StageKey | undefined): boolean =>
     stage === undefined || input.standing === null || !isLater(input.spine, stage, input.standing);
   const set: readonly TimelineRow[] =
-    input.setting === null || !passed(input.setting.stage) ? [] : settingRow(input.setting);
+    input.setting === null ||
+    input.setting.stage === startingStageFor(input.source) ||
+    !passed(input.setting.stage)
+      ? []
+      : settingRow(input.setting);
   const seen = input.done.flatMap((job) => {
     const label = labelOf(job);
     return label === null ||
