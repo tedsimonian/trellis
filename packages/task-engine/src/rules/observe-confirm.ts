@@ -1,0 +1,114 @@
+import { type CropRecord } from '@trellis/crop-schema/pure';
+import { lastUsableDate, type Planting, type Urgency } from '@trellis/domain';
+import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { type ObservationRequest, observationsDue } from '../observe.js';
+import { windowFor } from '../window-band.js';
+import { type Builder, containerLabel, push } from './builder.js';
+
+const OBSERVATION_URGENCY: Urgency = 3;
+
+export function ruleConfirm(builder: Builder, over: ReadonlyMap<string, Date>): void {
+  const { context } = builder;
+  for (const request of confirmationsDue(context)) {
+    if (request.missed.planting_id !== null && over.has(request.missed.planting_id)) continue;
+    pushConfirmation(builder, request);
+  }
+}
+
+function plantingAndCrop(
+  context: GenerationContext,
+  plantingId: string | null,
+): { planting: Planting; crop: CropRecord } | null {
+  const planting = context.space.plantings.find((row) => row.id === plantingId);
+  const crop = planting === undefined ? undefined : context.crops.get(planting.crop_slug);
+  return planting === undefined || crop === undefined ? null : { planting, crop };
+}
+
+function pushConfirmation(builder: Builder, request: ConfirmationRequest): void {
+  const { context } = builder;
+  const { missed, job } = request;
+  const found = plantingAndCrop(context, missed.planting_id);
+  if (found === null) return;
+  const { planting, crop } = found;
+
+  const bounds = windowFor('observe.confirm', passDay(context), request.windowDays);
+
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      subject_task_id: missed.id,
+      family: 'observe.confirm',
+      rule_id: 'observe.confirm.missed_job',
+      template_id: 'observe.confirm.missed_job',
+      slot_values: {
+        job,
+        plant_name: crop.common_name.toLowerCase(),
+        container_label: containerLabel(context, planting.container_id),
+        closed_on: lastUsableDate(missed),
+      },
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: [],
+        crop_version: missed.crop_version ?? 0,
+        weather_rows: [],
+        observations: [],
+        precondition: `nothing has been said about the ${missed.template_id} job whose window closed on ${lastUsableDate(missed)}`,
+      },
+    },
+    `:${missed.id}`,
+  );
+}
+
+export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const pass = observationsDue(builder.context, items);
+  for (const skipped of pass.held) {
+    builder.held.push({
+      family: 'observe.confirm',
+      crop_slug: skipped.planting.crop_slug,
+      planting_id: skipped.planting.id,
+      reason: skipped.reason,
+      note: null,
+      said: null,
+      about_day: null,
+    });
+  }
+  const first = pass.due[0];
+  if (first !== undefined) pushObservation(builder, first);
+}
+
+function pushObservation(builder: Builder, request: ObservationRequest): void {
+  const { context } = builder;
+  const { planting, crop } = request;
+  const bounds = windowFor('observe.confirm', passDay(context), request.windowDays);
+
+  push(
+    builder,
+    {
+      planting_id: planting.id,
+      family: 'observe.confirm',
+      urgency: OBSERVATION_URGENCY,
+      rule_id: request.templateId,
+      template_id: request.templateId,
+      slot_values: {
+        plant_name: crop.common_name.toLowerCase(),
+        container_label: containerLabel(context, planting.container_id),
+        observation: request.prompt,
+      },
+      weather_dependent: false,
+      window_start: bounds.start,
+      window_end: bounds.end,
+      justification: {
+        crop_fields: [],
+        crop_version: crop.version,
+        weather_rows: [],
+        observations: [],
+        precondition: `the ${crop.slug} is still standing on ${request.standingOnStage}`,
+      },
+    },
+    '.stage',
+  );
+}
