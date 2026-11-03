@@ -18,7 +18,6 @@ import {
   removePlantLabel,
   SPAN_CAPTION,
   SPAN_END_LEGEND,
-  SPAN_START_LEGEND,
 } from './setup/onboarding-copy';
 import type { SeasonSpan } from './timeline/season-span';
 
@@ -114,7 +113,7 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.xs,
-      justifyContent: 'space-between',
+      justifyContent: 'flex-end',
       marginTop: tokens.space['2xs'],
     },
     spanLegendEnd: {
@@ -151,13 +150,12 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
       </View>
       <View style={styles.months}>
         {span.months.map((mark) => (
-          <Text key={mark.name} style={[styles.month, { left: share(mark.at) }]}>
+          <Text key={mark.at} style={[styles.month, { left: share(mark.at) }]}>
             {mark.name}
           </Text>
         ))}
       </View>
       <View style={styles.spanLegend}>
-        <Text style={styles.spanLegendEnd}>{SPAN_START_LEGEND}</Text>
         <Text style={styles.spanLegendEnd}>{SPAN_END_LEGEND}</Text>
       </View>
     </View>
@@ -212,11 +210,7 @@ function Words({
           {verdict}
         </Text>
       )}
-      {starts === null ? null : (
-        <Text numberOfLines={1} style={styles.verdict}>
-          {starts}
-        </Text>
-      )}
+      {starts === null ? null : <Text style={styles.verdict}>{starts}</Text>}
       {here === null ? null : <Text style={styles.caption}>{here}</Text>}
     </View>
   );
