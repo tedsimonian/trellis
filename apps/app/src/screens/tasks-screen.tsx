@@ -23,6 +23,9 @@ import {
   GO_TO_GARDEN,
   MORE_FOR_TODAY,
   REST_SENTENCE,
+  RESUME,
+  resumeSpaceLabel,
+  tasksPausedLine,
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
@@ -30,6 +33,7 @@ import type { AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answers';
 import type { Removal } from '../model/what-goes';
+import type { PausedSpaces } from '../day/day';
 import { askOn, noticeOn, type DayScreenModel, type Stage } from '../day/state';
 import type { DayRow } from '../day/listing';
 import { batchLine } from '../day/batch';
@@ -141,6 +145,16 @@ function ClosedSowings({ lines }: { readonly lines: readonly string[] }): React.
         </Text>
       ))}
     </View>
+  );
+}
+
+function PausedNote({ paused }: { readonly paused: PausedSpaces }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (paused.spaces.length === 0) return null;
+  return (
+    <Text style={styles.closedSowing}>
+      {tasksPausedLine(paused.spaces.map(({ name }) => name))}
+    </Text>
   );
 }
 
@@ -294,6 +308,7 @@ interface DayViewProps {
   readonly onOpenTask: (taskId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
+  readonly onResume: (spaceId: string) => void;
   readonly askAnswers: RestAskAnswers;
   readonly onMovePlant: (taskId: string) => void;
 }
@@ -376,30 +391,53 @@ function StillDay({
   notice,
   today,
   onOpenGarden,
+  onResume,
 }: {
   readonly screen: DayScreenModel;
   readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
+  readonly onResume: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const { paused } = screen;
   return (
     <>
       <ScrollView contentContainerStyle={styles.stage}>
         {header}
         <View style={styles.stageBody}>
           {notice}
-          <Statement
-            detail={screen.restReason}
-            next={screen.next}
-            sentence={REST_SENTENCE}
-            today={today}
-          />
+          {paused.all ? (
+            <Statement
+              next={null}
+              sentence={tasksPausedLine(paused.spaces.map(({ name }) => name))}
+              today={today}
+            />
+          ) : (
+            <Statement
+              detail={screen.restReason}
+              next={screen.next}
+              sentence={REST_SENTENCE}
+              today={today}
+            />
+          )}
+          {paused.all ? null : <PausedNote paused={paused} />}
           <ClosedSowings lines={screen.closedSowings} />
         </View>
       </ScrollView>
       <View style={styles.footer}>
+        {paused.all
+          ? paused.spaces.map(({ id, name }) => (
+              <ChoiceButton
+                key={id}
+                label={paused.spaces.length === 1 ? RESUME : resumeSpaceLabel(name)}
+                onPress={() => {
+                  onResume(id);
+                }}
+              />
+            ))
+          : null}
         <ChoiceButton label={GO_TO_GARDEN} onPress={onOpenGarden} />
       </View>
     </>
@@ -517,6 +555,7 @@ function DayView({
   onOpenTask,
   onOpenPlant,
   onTakeOut,
+  onResume,
   askAnswers,
   onMovePlant,
 }: DayViewProps): React.JSX.Element {
@@ -557,6 +596,7 @@ function DayView({
           >
             {header}
             {notice}
+            <PausedNote paused={screen.paused} />
             <ClosedSowings lines={screen.closedSowings} />
             <DayList
               at={screen.at}
@@ -587,6 +627,7 @@ function DayView({
             header={header}
             notice={notice}
             onOpenGarden={onOpenGarden}
+            onResume={onResume}
             screen={screen}
             today={day.today}
           />
@@ -628,6 +669,7 @@ function TasksDay({
     <DayView
       {...waysOut}
       askAnswers={askAnswers}
+      onResume={onResume}
       day={day}
       key={screen.date}
       cards={{

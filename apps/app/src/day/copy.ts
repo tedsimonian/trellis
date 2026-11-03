@@ -174,6 +174,16 @@ const NOTHING_TODAY = 'Nothing today';
 
 export const REST_SENTENCE = 'Nothing to do today.';
 
+export function tasksPausedLine(names: readonly string[]): string {
+  return `Tasks are paused for ${andList(names)}.`;
+}
+
+export const RESUME = 'Resume';
+
+export function resumeSpaceLabel(name: string): string {
+  return `Resume ${name}`;
+}
+
 export function nextTaskClause(opensOn: string): string {
   return `your next task opens on ${opensOn}`;
 }

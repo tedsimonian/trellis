@@ -29,6 +29,16 @@ function isPaused(season: Season, candidate: TaskCandidate): boolean {
   return container !== undefined && isContainerResting(container);
 }
 
+export interface PausedSpaces {
+  readonly spaces: readonly { readonly id: string; readonly name: string }[];
+  readonly all: boolean;
+}
+
+export function pausedSpacesIn(season: Season): PausedSpaces {
+  const spaces = season.spaces.filter(isResting).map(({ id, name }) => ({ id, name }));
+  return { spaces, all: spaces.length > 0 && spaces.length === season.spaces.length };
+}
+
 function releasedBy(season: Season, date: CalendarDay): readonly TaskCandidate[] {
   return season.days.filter((day) => day.date <= date).flatMap((day: SeededDay) => day.released);
 }
