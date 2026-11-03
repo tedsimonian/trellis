@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calendarDay } from '@trellis/domain';
+import { calendarDay, type StageKey } from '@trellis/domain';
 
 import { batchRowLabel } from '../../day/copy';
 import { plantRowLabel } from '../copy';
@@ -11,6 +11,8 @@ import { plantTimeline } from './plant-timeline';
 const SOWN = calendarDay('2027-04-17');
 const UP = calendarDay('2027-04-22');
 const READY = calendarDay('2027-05-12');
+
+const SPINE: readonly StageKey[] = ['sown', 'germinated', 'seedling', 'vegetative', 'harvest'];
 
 const sowing: DoneJob = { family: 'sow.direct', templateId: 'sow.direct.row', on: SOWN };
 const cameUp: DoneJob = {
@@ -29,6 +31,9 @@ void test('the timeline puts answered jobs in the past and later stages ahead', 
     source: 'seed',
     startedOn: SOWN,
     done: [cameUp, sowing],
+    spine: SPINE,
+    standing: null,
+    setting: null,
     stagesAhead: ['vegetative', 'harvest'],
     readyAbout: READY,
     ended: false,
@@ -54,6 +59,9 @@ void test('a plant set up as already growing still shows when it started', () =>
     source: 'seedling',
     startedOn: SOWN,
     done: [],
+    spine: SPINE,
+    standing: null,
+    setting: null,
     stagesAhead: [],
     readyAbout: null,
     ended: false,
@@ -69,6 +77,9 @@ void test('an ended plant shows no future', () => {
     source: 'seed',
     startedOn: SOWN,
     done: [sowing],
+    spine: SPINE,
+    standing: null,
+    setting: null,
     stagesAhead: ['harvest'],
     readyAbout: READY,
     ended: true,
@@ -81,6 +92,9 @@ void test('a stage already seen is not listed again as still to come', () => {
     source: 'seed',
     startedOn: SOWN,
     done: [sowing, { ...cameUp, templateId: 'observe.confirm.harvest', on: READY }],
+    spine: SPINE,
+    standing: null,
+    setting: null,
     stagesAhead: ['harvest'],
     readyAbout: null,
     ended: false,

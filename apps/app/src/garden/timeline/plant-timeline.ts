@@ -33,6 +33,11 @@ function labelOf(job: DoneJob): string | null {
   return stage === undefined ? (FAMILY_LABEL[job.family] ?? null) : stageLabel(stage);
 }
 
+export interface StageSetting {
+  readonly stage: StageKey;
+  readonly on: CalendarDay;
+}
+
 function sownLabel(source: PlantingSource): string {
   return source === 'seedling' ? PLANTED : SEEDS_SOWN;
 }
@@ -50,10 +55,24 @@ function firstOfEach(rows: readonly TimelineRow[]): readonly TimelineRow[] {
   });
 }
 
+function isLater(spine: readonly StageKey[], stage: StageKey, than: StageKey): boolean {
+  const at = spine.indexOf(stage);
+  const standingAt = spine.indexOf(than);
+  return at >= 0 && standingAt >= 0 && at > standingAt;
+}
+
+function settingRow(setting: StageSetting): readonly TimelineRow[] {
+  const name = stageName(setting.stage);
+  return name === null ? [] : [{ label: name.label, on: setting.on, about: false }];
+}
+
 export function plantTimeline(input: {
   readonly source: PlantingSource;
   readonly startedOn: CalendarDay | null;
   readonly done: readonly DoneJob[];
+  readonly spine: readonly StageKey[];
+  readonly standing: StageKey | null;
+  readonly setting: StageSetting | null;
   readonly stagesAhead: readonly StageKey[];
   readonly readyAbout: CalendarDay | null;
   readonly ended: boolean;
@@ -62,11 +81,17 @@ export function plantTimeline(input: {
   const sownOn = sowings.length > 0 ? sowings.reduce((a, b) => (a < b ? a : b)) : input.startedOn;
   const sown: readonly TimelineRow[] =
     sownOn === null ? [] : [{ label: sownLabel(input.source), on: sownOn, about: false }];
+  const passed = (stage: StageKey | undefined): boolean =>
+    stage === undefined || input.standing === null || !isLater(input.spine, stage, input.standing);
+  const set: readonly TimelineRow[] =
+    input.setting === null || !passed(input.setting.stage) ? [] : settingRow(input.setting);
   const seen = input.done.flatMap((job) => {
     const label = labelOf(job);
-    return label === null ? [] : [{ label, on: job.on, about: false }];
+    return label === null || !passed(SEEN_STAGE[job.templateId])
+      ? []
+      : [{ label, on: job.on, about: false }];
   });
-  const past = byDay([...sown, ...firstOfEach(seen)]);
+  const past = byDay([...sown, ...firstOfEach([...seen, ...set])]);
   if (input.ended) return { past, ahead: [] };
   const reached = new Set(past.map((row) => row.label));
   const ahead = input.stagesAhead.flatMap((stage) => {

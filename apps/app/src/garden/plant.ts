@@ -21,10 +21,11 @@ import { plantStatusLine, plantSubtitle, stageName } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
+import { startingStageFor } from './space';
 import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './timeline/sowing-opens';
 import type { DoneJob } from '../model/planting-jobs';
-import { plantTimeline, type Timeline } from './timeline/plant-timeline';
+import { plantTimeline, type StageSetting, type Timeline } from './timeline/plant-timeline';
 
 export interface PlantContainer {
   readonly containerId: string;
@@ -143,10 +144,19 @@ function timelineOf(
     source: planting.source,
     startedOn: planting.started_on ?? null,
     done: context.done,
+    spine: crop === undefined ? [] : crop.stages.map((stage) => stage.stage_key),
+    standing: crop === undefined ? null : standingOn(crop, planting, context.shown).stageKey,
+    setting: stageSetBy(planting),
     stagesAhead: crop === undefined ? [] : stagesAhead(crop, planting, context.shown),
     readyAbout: context.readyAbout,
     ended: isOver(planting.status),
   });
+}
+
+function stageSetBy(planting: Planting): StageSetting | null {
+  const startsAt = startingStageFor(planting.source);
+  if (planting.status !== 'active' || planting.current_stage_key === startsAt) return null;
+  return { stage: planting.current_stage_key, on: planting.stage_entered_on };
 }
 
 function isOver(status: PlantingStatus): boolean {
