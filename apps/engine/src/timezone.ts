@@ -1,9 +1,11 @@
 import {
+  addDays,
   clockHour,
+  formatIsoDate,
+  parseIsoDate,
   type CalendarDay,
   type ClockHour,
   MILLISECONDS_PER_MINUTE,
-  MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
 
 // `en-CA` is the locale whose short date format is exactly `YYYY-MM-DD`.
@@ -55,13 +57,21 @@ export interface DayBounds {
   readonly end: Date;
 }
 
-export function zonedDayBounds(timeZone: string, at: Date): DayBounds {
-  const midnightUtc = Date.parse(`${calendarDayIn(timeZone, at)}T00:00:00Z`);
+function startOfLocalDay(timeZone: string, day: CalendarDay): Date {
+  const midnightUtc = Date.parse(`${day}T00:00:00Z`);
   let start = new Date(midnightUtc);
   for (let pass = 0; pass < OFFSET_PASSES; pass += 1) {
     start = new Date(midnightUtc - offsetMinutesAt(timeZone, start) * MILLISECONDS_PER_MINUTE);
   }
-  return { start, end: new Date(start.getTime() + MILLISECONDS_PER_DAY) };
+  return start;
+}
+
+export function zonedDayBounds(timeZone: string, at: Date): DayBounds {
+  const day = calendarDayIn(timeZone, at);
+  return {
+    start: startOfLocalDay(timeZone, day),
+    end: startOfLocalDay(timeZone, formatIsoDate(addDays(parseIsoDate(day), 1))),
+  };
 }
 
 const WEEKDAY_LOCALE = 'en-GB';
