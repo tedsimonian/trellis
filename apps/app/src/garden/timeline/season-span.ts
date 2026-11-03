@@ -10,13 +10,9 @@ import {
   MONTH_SHORT_NAMES,
   type UnitInterval,
 } from '@trellis/domain';
-import {
-  averageLastFrost,
-  dateFromLastFrost,
-  growingSeasonDays,
-  nextSowWindow,
-  seasonYearFor,
-} from '@trellis/task-engine';
+import { averageLastFrost, growingSeasonDays, seasonYearFor } from '@trellis/task-engine';
+
+import { startPlanFor } from '../setup/starting-route';
 
 export interface MonthMark {
   readonly name: string;
@@ -30,49 +26,29 @@ export interface SeasonSpan {
   readonly overruns: boolean;
 }
 
-function goesInOn(
-  crop: CropRecord,
-  climate: ClimateCell,
-  place: GrowingPlace,
-  year: number,
-): Date | null {
-  const offset =
-    crop.sowing.sow_outdoor_weeks_relative_to_last_frost ??
-    crop.sowing.transplant_weeks_relative_to_last_frost;
-  if (offset === undefined) return null;
-  return dateFromLastFrost(
-    climate,
-    calendarOf(place),
-    year,
-    offset.min,
-    crop.suitability.frost_tolerance,
-  );
-}
-
-function nextGoesInOn(
-  crop: CropRecord,
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
-): Date | null {
-  const opens = nextOpeningFor(crop, climate, at, place);
-  if (opens === null) return null;
-  return opens.getTime() > at.getTime() ? opens : at;
-}
-
-function nextOpeningFor(
-  crop: CropRecord,
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
-): Date | null {
-  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (outdoor === undefined)
-    return goesInOn(crop, climate, place, seasonYearFor({ crop, climate, place }, at));
-  return nextSowWindow({ crop, climate, place, weeks: outdoor }, at)?.opens ?? null;
-}
-
 export type ShortlistOpening = Date | 'any_time' | null;
+
+export function rowStartOf(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  place: GrowingPlace,
+): Date | null {
+  const plan = startPlanFor(crop, { climate, place, at, soilTemperatureC: null });
+  return plan === null ? null : (plan.opens ?? at);
+}
+
+export function earliestStartOf(
+  crops: readonly CropRecord[],
+  climate: ClimateCell,
+  at: Date,
+  place: GrowingPlace,
+): Date | null {
+  const days = crops
+    .map((crop) => rowStartOf(crop, climate, at, place))
+    .filter((day): day is Date => day !== null);
+  return days.length === 0 ? null : new Date(Math.min(...days.map((day) => day.getTime())));
+}
 
 // Whether a space with no frost has a season to show: decisions/0039, decisions/0042.
 export function shortlistOpensOn(
@@ -82,11 +58,7 @@ export function shortlistOpensOn(
   place: GrowingPlace,
 ): ShortlistOpening {
   if (!keepsAnOutdoorSeason(place)) return 'any_time';
-  const days = crops
-    .map((crop) => nextGoesInOn(crop, climate, at, place))
-    .filter((day): day is Date => day !== null);
-  const earliest = Math.min(...days.map((day) => day.getTime()));
-  return days.length === 0 ? null : new Date(earliest);
+  return earliestStartOf(crops, climate, at, place);
 }
 
 const MARK_ROOM = 0.1;
@@ -114,18 +86,28 @@ export function seasonSpanFor(
   climate: ClimateCell,
   at: Date,
   place: GrowingPlace,
+  axisStart: Date | null,
 ): SeasonSpan | null {
   if (!keepsAnOutdoorSeason(place)) return null;
-  const goesIn = nextGoesInOn(crop, climate, at, place);
+  const goesIn = rowStartOf(crop, climate, at, place);
   if (goesIn === null) return null;
   const calendar = calendarOf(place);
-  const opens = averageLastFrost(climate, calendar, seasonYearFor({ crop, climate, place }, at));
-  const season = growingSeasonDays(climate, calendar);
-  const ready = addDays(goesIn, crop.sowing.days_to_maturity.max);
-  const start = clampToUnitInterval(differenceInDays(opens, goesIn) / season);
-  const finish = differenceInDays(opens, ready) / season;
+  const lastFrost = averageLastFrost(
+    climate,
+    calendar,
+    seasonYearFor({ crop, climate, place }, at),
+  );
+  const axisEnd = addDays(lastFrost, growingSeasonDays(climate, calendar));
+  const from = axisStart !== null && axisStart.getTime() < goesIn.getTime() ? axisStart : goesIn;
+  const axisDays = Math.max(differenceInDays(from, axisEnd), 1);
+  const lastPick = addDays(
+    goesIn,
+    crop.sowing.days_to_maturity.max + crop.harvest.harvest_window_days.max,
+  );
+  const start = clampToUnitInterval(differenceInDays(from, goesIn) / axisDays);
+  const finish = differenceInDays(from, lastPick) / axisDays;
   return {
-    months: monthMarks(opens, season),
+    months: monthMarks(from, axisDays),
     start,
     length: clampToUnitInterval(Math.min(1 - start, finish - start)),
     overruns: finish > 1,

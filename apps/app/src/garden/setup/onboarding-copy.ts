@@ -266,10 +266,17 @@ const START_PHRASE: Readonly<Record<StartingRoute, string>> = {
   bought_plants: 'Plant out',
 };
 
+const GREENHOUSE_START_PHRASE: Readonly<Record<StartingRoute, string>> = {
+  where_it_grows: 'Sow in the greenhouse',
+  under_cover: 'Sow in the greenhouse',
+  bought_plants: 'Plant in the greenhouse',
+};
+
 export const START_ANY_TIME = 'Start any time';
 
-export function startLine(how: StartingRoute, from: string | null): string {
-  return from === null ? `${START_PHRASE[how]} now` : `${START_PHRASE[how]} from ${from}`;
+export function startLine(how: StartingRoute, from: string | null, exposure: Exposure): string {
+  const phrase = (exposure === 'greenhouse' ? GREENHOUSE_START_PHRASE : START_PHRASE)[how];
+  return from === null ? `${phrase} now` : `${phrase} from ${from}`;
 }
 
 export const ALL_PLANTS_BODY = 'Everything I know about. Add the ones you want.';
@@ -306,7 +313,6 @@ export function planForSpringBody(month: string | null): AroundTheTown {
 }
 
 export const SPAN_CAPTION = 'When it grows';
-export const SPAN_START_LEGEND = 'Last spring frost';
 export const SPAN_END_LEGEND = 'First fall frost';
 
 export function addPlantLabel(name: string): string {

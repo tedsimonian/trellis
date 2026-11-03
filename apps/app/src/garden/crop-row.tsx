@@ -18,7 +18,6 @@ import {
   removePlantLabel,
   SPAN_CAPTION,
   SPAN_END_LEGEND,
-  SPAN_START_LEGEND,
 } from './setup/onboarding-copy';
 import type { SeasonSpan } from './timeline/season-span';
 
@@ -114,7 +113,7 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.xs,
-      justifyContent: 'space-between',
+      justifyContent: 'flex-end',
       marginTop: tokens.space['2xs'],
     },
     spanLegendEnd: {
@@ -157,7 +156,6 @@ function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Eleme
         ))}
       </View>
       <View style={styles.spanLegend}>
-        <Text style={styles.spanLegendEnd}>{SPAN_START_LEGEND}</Text>
         <Text style={styles.spanLegendEnd}>{SPAN_END_LEGEND}</Text>
       </View>
     </View>
