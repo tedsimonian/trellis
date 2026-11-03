@@ -5,8 +5,7 @@ record's enumerations are declared; two numbers in `packages/domain` are repeate
 
 ## What it does
 
-Reads every `data/enums/*.yaml` and writes four artefacts, none of which may be
-edited by hand.
+Reads every `data/enums/*.yaml` and writes four artefacts, none of which may be edited by hand.
 
 | Artefact                                            | What it buys                                                                     |
 | --------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -31,14 +30,14 @@ written by hand.
 
 ## Contributing
 
-Change `data/enums/*.yaml`, never a generated file. The one exception is the
-ledger, and only when a value is being removed; see below. The generator is
-`src/generate.ts` and `src/enum-source.ts` is the schema a source file is held to.
+Change `data/enums/*.yaml`, never a generated file. The one exception is the ledger, and only when
+a value is being removed; see below. The generator is `src/generate.ts` and `src/enum-source.ts` is
+the schema a source file is held to.
 
-Changing `APPROACHING_WINDOW_HOURS` fails `generate:check` until a new migration
-redeclares `trellis_approaching_window()` with the new number; copy
-`supabase/migrations/0060_the_approaching_window_is_one_number.sql`. `NAME_MAX_CHARS` works the
-same way, with `supabase/migrations/0061_a_name_a_caption_can_hold.sql`.
+Changing `APPROACHING_WINDOW_HOURS` fails `generate:check` until a new migration redeclares
+`trellis_approaching_window()` with the new number; copy
+`supabase/migrations/0060_the_approaching_window_is_one_number.sql`. `NAME_MAX_CHARS` works the same
+way, with `supabase/migrations/0061_a_name_a_caption_can_hold.sql`.
 
 ## Extending a vocabulary
 
