@@ -18,7 +18,7 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { sowingRouteFor } from './closed-sowing.js';
-import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
+import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
   allYearIn,
@@ -36,7 +36,7 @@ import {
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
-import type { SeedRoute } from './starting.js';
+import type { SeedRoute } from './starting-routes.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 import { windowWithinBand } from './window-band.js';
 

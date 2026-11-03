@@ -78,7 +78,7 @@ A crop can have more than one. Not a task window, which is one card's deadline.
 
 **Starting route** — How a planting begins: under cover, where it grows, or
 bought as plants. Not a navigation route, which is a screen the app opens.
-`packages/task-engine/src/starting.ts`, `apps/app/src/garden/setup/starting-route.ts`
+`packages/task-engine/src/starting-routes.ts`, `apps/app/src/garden/setup/starting-route.ts`
 
 **Confidence** — How well sourced a crop's field is. Low confidence stops the
 task being generated at all, because silence is safer than invention. Watering

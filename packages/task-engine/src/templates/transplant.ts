@@ -1,0 +1,226 @@
+import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { CENTIMETRES } from './measurement-slots.js';
+
+const TRANSPLANTING: TaskTechnique = {
+  question: 'How do I transplant one?',
+  hide: 'Hide how to transplant one',
+  method: [
+    'Water the plant in its pot an hour beforehand, then tip the pot over and let the root ball slide out instead of pulling the plant up by its stem.',
+    'Set it in the hole as deep as it was growing before. Press the soil back around it, then water it well right away so the soil settles against the roots.',
+  ].join(' '),
+};
+
+export const TRANSPLANT_TEMPLATES: readonly TaskTemplate[] = [
+  {
+    id: 'transplant.plant_out',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Dig a hole a little wider than the pot and set the plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the soil around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go outside now.',
+    },
+  },
+  {
+    id: 'transplant.plant_out_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
+      'Firm the mix around the roots.',
+      'Water until water runs from the bottom.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go outside now.',
+    },
+  },
+  {
+    id: 'transplant.plant_out_greenhouse_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+    instructions: [
+      '{connective_weather_clause}',
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
+      'Firm the mix around the roots.',
+      'Water until water runs from the bottom.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go in now.',
+    },
+  },
+  {
+    id: 'transplant.plant_out_greenhouse',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    instructions: [
+      '{connective_weather_clause}',
+      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
+      'Dig a hole a little wider than the pot and set the plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the soil around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    technique: TRANSPLANTING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'The frosts have finished, so these can go in now.',
+    },
+  },
+  {
+    id: 'transplant.indoors',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    instructions: [
+      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
+      'Make a hole in the potting mix a little wider than the root ball, and set each plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.indoors_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+    instructions: [
+      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.heated_greenhouse',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'spacing'],
+    measurement_slots: { spacing: CENTIMETRES },
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    instructions: [
+      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
+      'Make a hole a little wider than the root ball, and set each plant in as deep as it was growing before.',
+      'Space the plants about {spacing} apart.',
+      'Firm the soil around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'transplant.heated_greenhouse_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+    measurement_slots: {},
+    headline: 'Transplant the {plant_name}',
+    card_body:
+      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+    instructions: [
+      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
+      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
+      'Firm the mix around each one and water it well.',
+    ].join('\n'),
+    diary: {
+      headline: 'Transplanted the {plant_name}',
+      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label} in the greenhouse, as deep as {plants_per_container:it was|they were} growing before.',
+    },
+    success_criterion:
+      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+];

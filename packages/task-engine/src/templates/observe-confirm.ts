@@ -1,0 +1,99 @@
+import {
+  type TaskTemplate,
+  type DiaryPair,
+  type StageObservation,
+  STAGE_OBSERVATIONS,
+} from './task-template.js';
+
+const STAGE_OBSERVATION_SUCCESS: Readonly<Record<StageObservation, string>> = {
+  'observe.confirm.germinated': 'You can see the first {plant_name} shoots.',
+  'observe.confirm.seedling': 'You can see the {plant_name} seedlings.',
+  'observe.confirm.vegetative': 'The {plant_name} is growing new leaves.',
+  'observe.confirm.flowering': 'You can see flowers on the {plant_name}.',
+  'observe.confirm.fruiting': 'You can see fruit on the {plant_name}.',
+  'observe.confirm.harvest': 'The {plant_name} is ready to pick.',
+};
+
+const STAGE_OBSERVATION_HEADLINES: Readonly<Record<StageObservation, string>> = {
+  'observe.confirm.germinated': 'Look for the first {plant_name} shoots',
+  'observe.confirm.seedling': 'Look at the {plant_name} seedlings',
+  'observe.confirm.vegetative': 'Check how the {plant_name} is growing',
+  'observe.confirm.flowering': 'Look for flowers on the {plant_name}',
+  'observe.confirm.fruiting': 'Look for fruit on the {plant_name}',
+  'observe.confirm.harvest': 'Check whether the {plant_name} is ready',
+};
+
+const STAGE_OBSERVATION_DIARY: Readonly<Record<StageObservation, DiaryPair>> = {
+  'observe.confirm.germinated': {
+    headline: 'The {plant_name} came up',
+    note: 'First shoots in {container_label}.',
+  },
+  'observe.confirm.seedling': {
+    headline: 'The {plant_name} seedlings are growing',
+    note: 'Seen in {container_label}.',
+  },
+  'observe.confirm.vegetative': {
+    headline: 'The {plant_name} is growing new leaves',
+    note: 'Seen in {container_label}.',
+  },
+  'observe.confirm.flowering': {
+    headline: 'The {plant_name} flowered',
+    note: 'First flowers in {container_label}.',
+  },
+  'observe.confirm.fruiting': {
+    headline: 'The {plant_name} set fruit',
+    note: 'First fruit in {container_label}.',
+  },
+  'observe.confirm.harvest': {
+    headline: 'The {plant_name} is ready to pick',
+    note: 'Seen in {container_label}.',
+  },
+};
+
+function stageObservationTemplate(id: StageObservation): TaskTemplate {
+  return {
+    id,
+    family: 'observe.confirm',
+    work_group: id,
+    required_slots: ['plant_name', 'container_label', 'observation'],
+    measurement_slots: {},
+    headline: STAGE_OBSERVATION_HEADLINES[id],
+    card_body: '{observation}',
+    diary: STAGE_OBSERVATION_DIARY[id],
+    instructions: [
+      'Look at the {plant_name} in {container_label}.',
+      '{observation}',
+      'If you see it, say so and the next tasks will start.',
+      "Not yet? I'll ask again in a few days.",
+    ].join('\n'),
+    success_criterion: STAGE_OBSERVATION_SUCCESS[id],
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
+export const OBSERVE_CONFIRM_TEMPLATES: readonly TaskTemplate[] = [
+  {
+    id: 'observe.confirm.missed_job',
+    family: 'observe.confirm',
+    work_group: 'observe.confirm.missed_job',
+    required_slots: ['job', 'plant_name', 'container_label', 'closed_on'],
+    measurement_slots: {},
+    headline: 'Did you {job}?',
+    card_body:
+      'The {plant_name} in {container_label}, due by {closed_on}. Tell me either way so your diary is right.',
+    instructions: [
+      "This was due by {closed_on}, and you didn't say whether you did it.",
+      'Either answer settles it. If it was done, tell me which day and it goes in the diary on that day.',
+      "If it wasn't, say so and I'll stop asking about it instead of guessing.",
+      'Everything after it depends on the answer: when the {plant_name} is next due, and what I write down about this week.',
+    ].join('\n'),
+    success_criterion:
+      'The task leaves your list either way. The diary shows it on the day you said, not the day you answered.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
+];

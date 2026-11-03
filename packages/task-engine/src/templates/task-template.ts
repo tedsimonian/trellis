@@ -1,0 +1,77 @@
+import type { LengthUnit, MeasurementUnit, TaskFamily, VolumeUnit } from '@trellis/domain';
+
+export type MeasurementSlot =
+  | { readonly unit: MeasurementUnit; readonly rendering: 'figure' }
+  | { readonly unit: LengthUnit; readonly rendering: 'water_over_area' }
+  | { readonly unit: VolumeUnit; readonly rendering: 'amount_to_buy' };
+
+export interface TaskTechnique {
+  readonly question: string;
+  readonly hide: string;
+  readonly method: string;
+}
+
+export type WorkGroup =
+  | 'sow.direct'
+  | 'sow.indoor'
+  | 'sow.succession'
+  | 'harden_off.run'
+  | 'transplant.plant_out'
+  | 'water.outdoor'
+  | 'water.indoor'
+  | 'water.greenhouse'
+  | 'thin.seedlings'
+  | 'pot_on'
+  | 'support.stake'
+  | 'prune.pinch.side_shoots'
+  | 'prune.pinch.growing_tip'
+  | 'pollinate.by_insects'
+  | 'frost.protect.cover'
+  | 'frost.protect.bring_in'
+  | 'frost.protect.last_picking'
+  | 'heat.protect'
+  | 'greenhouse.condition.hold_band'
+  | 'greenhouse.vent'
+  | 'graft'
+  | 'acquire.seed'
+  | 'acquire.plant'
+  | 'acquire.growing_medium'
+  | 'acquire.support'
+  | 'harvest'
+  | 'observe.confirm.missed_job'
+  | 'end_of_life.is_it_finished'
+  | 'end_of_life.too_late'
+  | StageObservation;
+
+export interface TaskTemplate {
+  readonly id: string;
+  readonly family: TaskFamily;
+  readonly work_group: WorkGroup;
+  readonly required_slots: readonly string[];
+  readonly measurement_slots: Readonly<Record<string, MeasurementSlot>>;
+  readonly headline: string;
+  readonly card_body: string;
+  readonly instructions: string;
+  readonly diary?: DiaryPair;
+  readonly success_criterion: string;
+  readonly technique?: TaskTechnique;
+  readonly model_writable_slots: readonly string[];
+  readonly safety_critical: boolean;
+  readonly fallback_clauses: Readonly<Record<string, string>>;
+}
+
+export const STAGE_OBSERVATIONS = [
+  'observe.confirm.germinated',
+  'observe.confirm.seedling',
+  'observe.confirm.vegetative',
+  'observe.confirm.flowering',
+  'observe.confirm.fruiting',
+  'observe.confirm.harvest',
+] as const;
+
+export type StageObservation = (typeof STAGE_OBSERVATIONS)[number];
+
+export interface DiaryPair {
+  readonly headline: string;
+  readonly note: string;
+}

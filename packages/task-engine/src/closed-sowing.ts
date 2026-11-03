@@ -20,7 +20,7 @@ import {
   type IndoorSowWindow,
   type SowWindow,
 } from './dates.js';
-import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
+import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
 import { reachesTheGround } from './planting-out.js';
 import { sowingWaysFor } from './sowing-outlook.js';
 import {
@@ -29,7 +29,7 @@ import {
   seedRouteOf,
   startingRoutesFor,
   type SeedRoute,
-} from './starting.js';
+} from './starting-routes.js';
 
 const ONE_ROUTE = 1;
 

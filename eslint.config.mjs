@@ -417,6 +417,7 @@ export default tseslint.config(
       'packages/task-engine/src/generate.ts',
       'packages/task-engine/src/rules/*.ts',
       'packages/task-engine/src/templates.ts',
+      'packages/task-engine/src/templates/*.ts',
       'packages/task-engine/src/verbs.ts',
       'packages/task-engine/src/weather-clauses.ts',
       'packages/climate/src/frost-confidence.ts',
