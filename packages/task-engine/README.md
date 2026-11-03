@@ -15,7 +15,8 @@ and a family has its own file in `rules/<family>.ts` (`decisions/0077`). `rules/
 `rules/sowing-heat.ts` and `rules/sowing-opens.ts` hold the holds more than one family reads.
 Their judgments live one to a file: `frost-anchor.ts` anchors a sowing window to a frost date,
 `capacity.ts` decides whether a crop fits a container, `watering.ts` and `hardening.ts` and the
-rest each own one task's state. `templates.ts` holds the wording, `synthesise.ts` fills its slots.
+rest each own one task's state. `templates.ts` joins the wording, which lives one family to a file in
+`templates/<family>.ts`, and `synthesise.ts` fills its slots.
 
 `orderForDay` in `day-order.ts` puts the open tasks in the order the day screen lists them, so the
 app and the daily digest name the same first task.
@@ -29,11 +30,11 @@ There is no command. `pnpm simulate:season` drives it over a recorded season.
 
 To change when a task appears, change its rule in `rules/`. `validate.ts` can still refuse a
 candidate the rule raised, so a task that never appears may be refused there instead. To change
-what it says, change `templates.ts`. To add a kind of task, add its family to
+what it says, change its family's file in `templates/`. To add a kind of task, add its family to
 `data/enums/task_family.yaml` and run `pnpm generate`. Every record that covers every `TaskFamily`
 needs an entry for the new family. `pnpm typecheck` names the ones that are still missing. Write
 the rule in its own file under `rules/` and put it in the rule list it belongs in. Give it a template in
-`templates.ts`. A template's headline and card body have to fit the card at their widest, and
+`templates/<family>.ts`, listed in `templates.ts`. A template's headline and card body have to fit the card at their widest, and
 `pnpm copy:check` is the gate step that proves it; `tools/copy-fit/README.md` is how a slot is
 budgeted.
 

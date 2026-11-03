@@ -1,0 +1,94 @@
+import type { CropCategory } from '@trellis/domain';
+import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+
+const JUDGING_RIPENESS: TaskTechnique = {
+  question: 'How do I pick one?',
+  hide: 'Hide how to pick one',
+  method: [
+    "Hold the stem steady and lift or twist the fruit away from it, so you don't pull the plant about.",
+    "Anything that doesn't come away easily isn't ready yet.",
+    "Pick while it's still cool in the morning. Take what's ready, but don't clear the plant.",
+  ].join(' '),
+};
+
+export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory, string>>> = {
+  flowering_annual: 'harvest.cut',
+};
+
+export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
+
+export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
+
+export const HARVEST_TEMPLATES: readonly TaskTemplate[] = [
+  {
+    id: 'harvest.pick',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Harvest the {plant_name}',
+    card_body: '{ripeness_cue}',
+    instructions: [
+      'What to look for in the {plant_name} in {container_label}:',
+      '{ripeness_detail}',
+      "Take what's ready and leave the rest to keep growing.",
+    ].join('\n'),
+    diary: {
+      headline: 'Picked the {plant_name}',
+      note: 'From {container_label}.',
+    },
+    success_criterion:
+      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
+    technique: JUDGING_RIPENESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'harvest.cut',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Cut the {plant_name}',
+    card_body: '{ripeness_cue}',
+    instructions: [
+      'What to look for in the {plant_name} in {container_label}:',
+      '{ripeness_detail}',
+      "Cut what's ready and leave anything still in bud.",
+    ].join('\n'),
+    diary: {
+      headline: 'Cut the {plant_name}',
+      note: 'From {container_label}.',
+    },
+    success_criterion:
+      'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'harvest.round',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_names', 'planting_ids', 'ripeness_details'],
+    measurement_slots: {},
+    headline: 'Harvest the {plant_names}',
+    card_body: "Take what's ready and leave the rest to keep growing.",
+    instructions: [
+      'What to look for:',
+      '{ripeness_details}',
+      "Take what's ready and leave the rest to keep growing.",
+    ].join('\n'),
+    diary: {
+      headline: 'Harvested the {plant_names}',
+      note: 'What was ready.',
+    },
+    success_criterion:
+      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
+    technique: JUDGING_RIPENESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+];

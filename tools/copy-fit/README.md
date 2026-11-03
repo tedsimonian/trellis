@@ -5,8 +5,8 @@ rendering a single real task.
 
 ## What it does
 
-`pnpm copy:check` measures the `headline` and `card_body` of every template in
-`packages/task-engine/src/templates.ts` at its widest, and fails the gate naming each
+`pnpm copy:check` measures the `headline` and `card_body` of every template that
+`packages/task-engine/src/templates.ts` joins at its widest, and fails the gate naming each
 template that does not fit and by how much.
 
 The widest rendering is the template's fixed text plus a declared character budget for
