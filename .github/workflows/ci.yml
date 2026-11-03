@@ -1,8 +1,6 @@
 name: CI
 
-# CI is started by hand, once a set of features is built, approved and tested
-# locally and is ready to move to main. It never starts on a push or a pull
-# request, because the free Actions minutes run out and block the account.
+# CI starts only by hand: decisions/0081.
 on:
   workflow_dispatch:
     inputs:

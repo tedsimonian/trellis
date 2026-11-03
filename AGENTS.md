@@ -35,7 +35,7 @@ written for a research ticket and kept because a decision record points at it.
 does not: `.github/workflows/ci.yml` lists the same checks again as its own
 steps, so a step added to the gate script and not there never runs. CI starts
 only by hand, once a set of features is ready, so run the gate on `main` after
-a merge too: `decisions/0038`.
+a merge too: `decisions/0081`.
 
 `pnpm run audit:check` fails only on findings a change introduces.
 `decisions/0004` has what it holds and what it does not, and `decisions/0007`
