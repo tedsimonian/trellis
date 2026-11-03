@@ -14,7 +14,6 @@ import {
   PICK_A_PLANT,
   PLANTING_YOUR_GARDEN,
   PLANT_NONE_OF_THESE,
-  PLANT_NOTHING_YET,
   START_GROWING,
   pickedAnd,
   plantLabel,
@@ -43,7 +42,6 @@ export interface EndingProblem {
 
 export interface EndingControl {
   readonly label: string;
-  readonly hint: string | null;
   readonly working: boolean;
   readonly disabled: boolean;
   readonly problem: EndingProblem | null;
@@ -71,11 +69,6 @@ function plantableLabel(state: EndingState): string {
 function nothingPickedLabel(kind: EndingKind): string {
   if (kind === 'first-garden') return START_GROWING;
   return kind === 'a-plant-here' ? PICK_A_PLANT : plantLabel(0);
-}
-
-function hintFor(state: EndingState): string | null {
-  const nothingPicked = state.kind !== 'another-space' && state.picks === 0;
-  return nothingPicked ? PLANT_NOTHING_YET : null;
 }
 
 function plantableIn(state: EndingState): number {
@@ -123,7 +116,6 @@ export function endingControl(state: EndingState): EndingControl {
   const working = state.phase.kind === 'working';
   return {
     label: labelFor(state, working),
-    hint: hintFor(state),
     working,
     disabled:
       state.answered === false || (state.kind !== 'another-space' && plantableIn(state) === 0),

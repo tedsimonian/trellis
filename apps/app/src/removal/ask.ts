@@ -158,12 +158,13 @@ function plantingSubject(
   today: CalendarDay,
   space: GardenSpace,
   plantingId: string,
+  ended: boolean,
 ): Subject | null {
   const planting = space.plantings.find((row) => row.id === plantingId);
   if (planting === undefined) return null;
   const crop = season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
-  const sown = planting.started_on;
+  const sown = ended ? undefined : planting.started_on;
   const jobs = jobsStillPlanned(
     season,
     log,
@@ -245,7 +246,7 @@ function subjectOf(
   if (removal.kind === 'container') {
     return containerSubject(season, log, today, space, removal.containerId);
   }
-  return plantingSubject(season, log, today, space, removal.plantingId);
+  return plantingSubject(season, log, today, space, removal.plantingId, endingOf(removal) !== null);
 }
 
 export interface RemovalAskInput {

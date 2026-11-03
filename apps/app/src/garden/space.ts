@@ -39,7 +39,6 @@ import {
   type OnboardingAnswers,
   type SunHoursAnswer,
 } from '../model/answers';
-import { EXPOSURE_WORDS } from './copy';
 import {
   bandById,
   bandLabel,
@@ -55,9 +54,9 @@ import {
   MY_GARDEN,
   BAND_JOINER,
   DEEPER_THAN,
-  deepLine,
   UNDER,
   EITHER_KIND,
+  ofSoil,
 } from './setup/onboarding-copy';
 import { sentenceCase } from '../model/words';
 import { struggleFrom } from './facts';
@@ -172,12 +171,9 @@ function freeName(word: string, taken: readonly string[]): string {
 
 export function spaceLabelForPlans(
   plans: readonly ContainerPlan[],
-  exposure: Exposure | null,
   taken: readonly string[],
 ): string {
-  if (plans.length === 0) return '';
-  if (taken.length === 0 || exposure === null) return MY_GARDEN;
-  return freeName(EXPOSURE_WORDS[exposure], taken);
+  return plans.length === 0 ? '' : freeName(MY_GARDEN, taken);
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -194,7 +190,8 @@ export function objectNoun(kind: ContainerKind, type: ContainerType | null, coun
 export function containerDepthLine(plan: ContainerPlan, units: UnitPreferences): string | null {
   if (plan.depthBandId === null) return null;
   const band = bandById(depthBands(units.length), plan.depthBandId);
-  return deepLine(bandLabel(band, units, UNDER, DEEPER_THAN, BAND_JOINER));
+  const label = bandLabel(band, units, UNDER, DEEPER_THAN, BAND_JOINER);
+  return band.to === null ? label : ofSoil(label);
 }
 
 function spaceName(answers: CompletedAnswers, label: string): string {
@@ -428,7 +425,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const containers = plans.map((plan, at) =>
     containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
   );
-  const name = spaceName(answers, spaceLabelForPlans(plans, answers.exposure, input.takenNames));
+  const name = spaceName(answers, spaceLabelForPlans(plans, input.takenNames));
   const purpose = purposeOf(answers);
   return gardenSpaceSchema.parse({
     id,

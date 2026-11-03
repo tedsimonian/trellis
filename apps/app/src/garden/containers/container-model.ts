@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   CONTAINER_KIND_NAMES,
+  formatAmountToBuy,
   formatMeasurement,
   isPlot,
   planterSizeOf,
@@ -37,6 +38,7 @@ import {
   CONTAINER_TYPE_LABEL,
   DEEPER_THAN,
   LONGER_THAN,
+  ofSoil,
   planterSizeLabel,
   UNDER,
   WIDER_THAN,
@@ -47,7 +49,6 @@ import {
   CONTAINER,
   containerRestingClause,
   containerSizeClause,
-  deepClause,
   CONTAINERS,
   CONTENTS,
   NAME,
@@ -65,6 +66,7 @@ import {
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   VOLUME,
+  volumeLine,
 } from '../copy';
 import { plantCount } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
@@ -118,6 +120,8 @@ function plantingsIn(space: GardenSpace, container: Container): readonly Plantin
   return space.plantings.filter((planting) => planting.container_id === container.id);
 }
 
+const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
+
 function plantsIn(space: GardenSpace, container: Container): number {
   return plantCount(plantingsIn(space, container));
 }
@@ -136,20 +140,32 @@ function sizeFigureOf(
   return figureInUnit(cm, unitOfAnswer(answer, dimension, units.length));
 }
 
+function sizeTextOf(
+  container: Container,
+  dimension: SizeDimension,
+  units: UnitPreferences,
+): string | null {
+  const answer = sizeAnswerFor(container, dimension);
+  if (answer === null) return null;
+  return sizeRowValue(answer, container, dimension, OPEN_HIGH[dimension], units);
+}
+
+function soilDepthOf(container: Container, units: UnitPreferences): string | null {
+  const answer = sizeAnswerFor(container, 'depth');
+  const depth = sizeTextOf(container, 'depth', units);
+  if (answer === null || depth === null) return null;
+  return answer.kind === 'band' && answer.band.to === null ? depth : ofSoil(depth);
+}
+
 function sizeFiguresOf(
   container: Container,
   units: UnitPreferences,
-): {
-  readonly depth: Measurement | null;
-  readonly length: Measurement | null;
-  readonly width: Measurement | null;
-  readonly planter: PlanterSize | null;
-} {
+): Parameters<typeof containerSizeClause>[0] {
   const plot = isPlot(container.kind);
   return {
-    depth: sizeFigureOf(container, 'depth', units),
-    length: plot ? sizeFigureOf(container, 'length', units) : null,
-    width: plot ? sizeFigureOf(container, 'width', units) : null,
+    depth: soilDepthOf(container, units),
+    length: plot ? sizeTextOf(container, 'length', units) : null,
+    width: plot ? sizeTextOf(container, 'width', units) : null,
     planter: planterSizeOf(container),
   };
 }
@@ -184,7 +200,7 @@ export function containerRowFor(
 }
 
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {
-  const size = sentenceCase(containerSizeClause(sizeFiguresOf(container, units), units));
+  const size = sentenceCase(containerSizeClause(sizeFiguresOf(container, units)));
   const since = container.resting_since;
   if (since !== undefined) return `${size}, ${containerRestingClause(since)}`;
   const held = plantingsIn(space, container);
@@ -288,7 +304,7 @@ function volumeRows(container: Container, units: UnitPreferences): readonly Cont
     {
       kind: 'stated',
       label: VOLUME,
-      value: formatMeasurement({ value: litres, unit: 'l' }, units),
+      value: volumeLine(formatAmountToBuy({ value: litres, unit: 'l' }, units), container.quantity),
     },
   ];
 }
@@ -351,15 +367,8 @@ function manyClause(container: Container): string | null {
   return `${String(container.quantity)} ${noun}`;
 }
 
-function deepClauseOf(container: Container, units: UnitPreferences): string | null {
-  const answer = sizeAnswerFor(container, 'depth');
-  if (answer === null) return null;
-  const depth = sizeRowValue(answer, container, 'depth', DEEPER_THAN, units);
-  return answer.kind === 'band' && answer.band.to === null ? depth : deepClause(depth);
-}
-
 export function containerSubtitle(container: Container, units: UnitPreferences): string | null {
-  const said = [manyClause(container), deepClauseOf(container, units)].filter(
+  const said = [manyClause(container), soilDepthOf(container, units)].filter(
     (clause) => clause !== null,
   );
   return said.length === 0 ? null : said.join(' · ');
@@ -387,8 +396,6 @@ export interface ContainerAsk {
 
 export type ContainerQuestion =
   'count' | 'length' | 'width' | 'depth' | 'planterSize' | 'alreadyFilled';
-
-const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
 
 function questionFor(kind: Container['kind'], question: ContainerQuestion): Question | undefined {
   return questionsFor('outdoor', kind).find((asked) =>

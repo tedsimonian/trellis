@@ -130,7 +130,9 @@ export const HOW_MUCH_SUN = 'How much sun does it get?';
 export const HOW_BIG_IS_IT = 'How big is it?';
 export const ACROSS_THE_TOP = 'Across the top. A rough guess is fine.';
 
-export const SOIL_DEPTH = 'Soil depth';
+export const HOW_LONG_IS_IT = 'How long is it?';
+export const HOW_WIDE_IS_IT = 'How wide is it?';
+export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
 
 export const SKIP_THIS_FOR_NOW = 'Skip';
 
@@ -217,15 +219,15 @@ export function containerRowDetail(
   ].join(' · ');
 }
 
-export function deepLine(depth: string): string {
-  return `${SOIL_DEPTH}: ${depth}`;
-}
-
 export function planterAcrossNote(size: PlanterSize, units: UnitPreferences): string {
   return `${PLANTER_SIZE_NAME[size]} is about ${formatMeasurement(
     { value: planterAcrossCm(size), unit: 'cm' },
     units,
   )} across.`;
+}
+
+export function ofSoil(depth: string): string {
+  return `${depth} of soil`;
 }
 
 export function aboutDeep(depth: string): string {
@@ -339,8 +341,6 @@ export function plantLabel(count: number): string {
 }
 
 export const START_GROWING = 'Start growing';
-
-export const PLANT_NOTHING_YET = 'Add at least one plant to continue';
 
 export const PICK_A_PLANT = 'Pick a plant';
 

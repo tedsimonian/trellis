@@ -257,7 +257,7 @@ export function MovePlantToSpaceRoute({
           navigation.navigate('AddContainer', { spaceId: destination.id });
         }}
         onBack={back}
-        state={moveToScreen(destination, planting, crop, units.preferences)}
+        state={moveToScreen(destination, from, planting, crop, units.preferences)}
         title={crop.common_name}
       />
     );

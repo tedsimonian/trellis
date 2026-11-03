@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { bandOptionsFor } from '../../garden/containers/size-band-choices';
-import { LENGTH, NOT_SAID_YET, ONE_FEWER, ONE_MORE, WIDTH } from '../../garden/copy';
+import { NOT_SAID_YET, ONE_FEWER, ONE_MORE } from '../../garden/copy';
 import {
   ALREADY_FILLED_LABEL,
   askWhatYouCall,
@@ -33,7 +33,9 @@ import {
   NAME_ROW_LABEL,
   PLANTER_SIZE_NAME,
   planterAcrossNote,
-  SOIL_DEPTH,
+  HOW_DEEP_IS_THE_SOIL,
+  HOW_LONG_IS_IT,
+  HOW_WIDE_IS_IT,
   SOME_WILL_STRUGGLE_BODY,
   SOME_WILL_STRUGGLE_NOW,
   WHAT_IS_IT,
@@ -108,9 +110,9 @@ type PickedField = 'type' | 'depthBandId' | 'lengthBandId' | 'widthBandId' | 'al
 
 const FIELD_HEADING: Readonly<Record<PickedField, string>> = {
   type: WHAT_IS_IT_MOST_LIKE,
-  depthBandId: SOIL_DEPTH,
-  lengthBandId: LENGTH,
-  widthBandId: WIDTH,
+  depthBandId: HOW_DEEP_IS_THE_SOIL,
+  lengthBandId: HOW_LONG_IS_IT,
+  widthBandId: HOW_WIDE_IS_IT,
   alreadyFilled: IS_THERE_SOIL_IN_IT_ALREADY,
 };
 

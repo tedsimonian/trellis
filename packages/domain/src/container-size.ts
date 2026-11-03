@@ -52,7 +52,16 @@ export function bandLabel(
   if (band.to === null) return `${openHigh} ${low}`;
   const high = formatMeasurement(band.to, units);
   if (band.from.value === NOTHING_AT_ALL) return `${openLow} ${high}`;
-  return `${low} ${joiner} ${high}`;
+  return `${withoutSharedUnit(low, high)} ${joiner} ${high}`;
+}
+
+function unitOfText(text: string): string {
+  return text.slice(text.lastIndexOf(' ') + 1);
+}
+
+function withoutSharedUnit(low: string, high: string): string {
+  const unit = unitOfText(high);
+  return unitOfText(low) === unit ? low.slice(0, low.length - unit.length).trimEnd() : low;
 }
 
 function metres(value: number): LengthMeasurement {
