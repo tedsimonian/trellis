@@ -91,9 +91,10 @@ import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
 import { shortlistFrom } from '../../garden/facts';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
 import {
-  earliestStartOf,
+  seasonAxisOf,
   seasonSpanFor,
   shortlistOpensOn,
+  type SeasonAxis,
 } from '../../garden/timeline/season-span';
 import { startPlanFor } from '../../garden/setup/starting-route';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
@@ -380,7 +381,7 @@ function Narrowing({
 
 function PickList(props: PickListProps): React.JSX.Element | null {
   if (props.rows.length === 0) return null;
-  const axisStart = earliestStartOf(
+  const axis = seasonAxisOf(
     props.rows.map((row) => row.crop),
     props.climate,
     props.at,
@@ -389,7 +390,7 @@ function PickList(props: PickListProps): React.JSX.Element | null {
   return (
     <View>
       {props.rows.map((row) => (
-        <Pick {...props} axisStart={axisStart} key={row.crop.slug} row={row} />
+        <Pick {...props} axis={axis} key={row.crop.slug} row={row} />
       ))}
     </View>
   );
@@ -510,7 +511,7 @@ function verdictFor(report: ConditionReport, problems: readonly Problem[]): stri
 
 function Pick({
   row,
-  axisStart,
+  axis,
   picks,
   onToggle,
   climate,
@@ -520,7 +521,7 @@ function Pick({
   place,
 }: PickListProps & {
   readonly row: ShortlistRow;
-  readonly axisStart: Date | null;
+  readonly axis: SeasonAxis | null;
 }): React.JSX.Element {
   const problems = problemsOf(row.report, place);
   return (
@@ -535,7 +536,7 @@ function Pick({
       problems={problems}
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
-      span={seasonSpanFor(row.crop, climate, at, place, axisStart)}
+      span={seasonSpanFor(row.crop, climate, at, place, axis)}
       starts={startsFor(row, climate, at, place)}
       verdict={verdictFor(row.report, problems)}
     />
@@ -720,7 +721,7 @@ function CatalogueRows({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (rows.length === 0) return <Note>{nothingMatchedLine(search)}</Note>;
-  const axisStart = earliestStartOf(
+  const axis = seasonAxisOf(
     rows.map((row) => row.crop),
     climate,
     at,
@@ -731,7 +732,7 @@ function CatalogueRows({
       {rows.map((row) => (
         <CataloguePick
           at={at}
-          axisStart={axisStart}
+          axis={axis}
           chosen={picks.includes(row.crop.slug)}
           climate={climate}
           place={place}
@@ -757,7 +758,7 @@ function growRefusal(
 
 function CataloguePick({
   row,
-  axisStart,
+  axis,
   chosen,
   climate,
   at,
@@ -767,7 +768,7 @@ function CataloguePick({
   onToggle,
 }: {
   readonly row: CatalogueRow;
-  readonly axisStart: Date | null;
+  readonly axis: SeasonAxis | null;
   readonly chosen: boolean;
   readonly climate: ClimateCell;
   readonly at: Date;
@@ -790,7 +791,7 @@ function CataloguePick({
       problems={problems}
       refusal={chosen ? null : refusal}
       room={room}
-      span={seasonSpanFor(row.crop, climate, at, place, axisStart)}
+      span={seasonSpanFor(row.crop, climate, at, place, axis)}
       starts={null}
       verdict={verdictFor(row.report, problems)}
     />

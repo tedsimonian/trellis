@@ -38,16 +38,37 @@ export function rowStartOf(
   return plan === null ? null : (plan.opens ?? at);
 }
 
-export function earliestStartOf(
+export interface SeasonAxis {
+  readonly start: Date;
+  readonly end: Date;
+}
+
+function seasonEndFor(crop: CropRecord, climate: ClimateCell, at: Date, place: GrowingPlace): Date {
+  const calendar = calendarOf(place);
+  const lastFrost = averageLastFrost(
+    climate,
+    calendar,
+    seasonYearFor({ crop, climate, place }, at),
+  );
+  return addDays(lastFrost, growingSeasonDays(climate, calendar));
+}
+
+export function seasonAxisOf(
   crops: readonly CropRecord[],
   climate: ClimateCell,
   at: Date,
   place: GrowingPlace,
-): Date | null {
-  const days = crops
-    .map((crop) => rowStartOf(crop, climate, at, place))
-    .filter((day): day is Date => day !== null);
-  return days.length === 0 ? null : new Date(Math.min(...days.map((day) => day.getTime())));
+): SeasonAxis | null {
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (const crop of crops) {
+    const goesIn = rowStartOf(crop, climate, at, place);
+    if (goesIn === null) continue;
+    starts.push(goesIn.getTime());
+    ends.push(seasonEndFor(crop, climate, at, place).getTime());
+  }
+  if (starts.length === 0) return null;
+  return { start: new Date(Math.min(...starts)), end: new Date(Math.max(...ends)) };
 }
 
 // Whether a space with no frost has a season to show: decisions/0039, decisions/0042.
@@ -58,7 +79,7 @@ export function shortlistOpensOn(
   place: GrowingPlace,
 ): ShortlistOpening {
   if (!keepsAnOutdoorSeason(place)) return 'any_time';
-  return earliestStartOf(crops, climate, at, place);
+  return seasonAxisOf(crops, climate, at, place)?.start ?? null;
 }
 
 const MARK_ROOM = 0.1;
@@ -86,20 +107,13 @@ export function seasonSpanFor(
   climate: ClimateCell,
   at: Date,
   place: GrowingPlace,
-  axisStart: Date | null,
+  axis: SeasonAxis | null,
 ): SeasonSpan | null {
-  if (!keepsAnOutdoorSeason(place)) return null;
+  if (axis === null || !keepsAnOutdoorSeason(place)) return null;
   const goesIn = rowStartOf(crop, climate, at, place);
   if (goesIn === null) return null;
-  const calendar = calendarOf(place);
-  const lastFrost = averageLastFrost(
-    climate,
-    calendar,
-    seasonYearFor({ crop, climate, place }, at),
-  );
-  const axisEnd = addDays(lastFrost, growingSeasonDays(climate, calendar));
-  const from = axisStart !== null && axisStart.getTime() < goesIn.getTime() ? axisStart : goesIn;
-  const axisDays = Math.max(differenceInDays(from, axisEnd), 1);
+  const from = axis.start;
+  const axisDays = Math.max(differenceInDays(from, axis.end), 1);
   const lastPick = addDays(
     goesIn,
     crop.sowing.days_to_maturity.max + crop.harvest.harvest_window_days.max,
