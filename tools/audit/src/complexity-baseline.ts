@@ -59,3 +59,11 @@ export const findRegressions = (
     return now !== undefined && isWorse(was, now) ? [{ key, was, now }] : [];
   });
 };
+
+export const findOrphans = (
+  baseline: Baseline,
+  functions: readonly FunctionComplexity[],
+): string[] => {
+  const scores = scoresByKey(functions);
+  return Object.keys(baseline).filter((key) => !scores.has(key));
+};

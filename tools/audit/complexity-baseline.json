@@ -175,10 +175,6 @@
     "cyclomatic": 5,
     "cognitive": 3
   },
-  "apps/app/src/garden/ending.ts::plantableLabel": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
   "apps/app/src/garden/ending.ts::problemFor": {
     "cyclomatic": 5,
     "cognitive": 4
@@ -190,22 +186,6 @@
   "apps/app/src/garden/light-warnings.ts::<arrow>": {
     "cyclomatic": 5,
     "cognitive": 4
-  },
-  "apps/app/src/garden/rest/offer-to-rest.ts::restOffer": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "apps/app/src/garden/setup/onboarding-copy.ts::maturityClause": {
-    "cyclomatic": 6,
-    "cognitive": 6
-  },
-  "apps/app/src/garden/setup/onboarding-copy.ts::verdictLine": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "apps/app/src/garden/setup/place-finder.ts::suggest": {
-    "cyclomatic": 5,
-    "cognitive": 3
   },
   "apps/app/src/garden/plant-actions.ts::plantActionsFor": {
     "cyclomatic": 5,
@@ -223,9 +203,13 @@
     "cyclomatic": 5,
     "cognitive": 2
   },
-  "apps/app/src/garden/writes/publish-edit.ts::sendMove": {
+  "apps/app/src/garden/rest/offer-to-rest.ts::restOffer": {
     "cyclomatic": 5,
     "cognitive": 4
+  },
+  "apps/app/src/garden/rest/use-rest-while-away.ts::<arrow>": {
+    "cyclomatic": 5,
+    "cognitive": 3
   },
   "apps/app/src/garden/rows.ts::compareAsking": {
     "cyclomatic": 5,
@@ -239,53 +223,25 @@
     "cyclomatic": 5,
     "cognitive": 5
   },
+  "apps/app/src/garden/setup/onboarding-copy.ts::maturityClause": {
+    "cyclomatic": 6,
+    "cognitive": 6
+  },
+  "apps/app/src/garden/setup/onboarding-copy.ts::verdictLine": {
+    "cyclomatic": 6,
+    "cognitive": 5
+  },
+  "apps/app/src/garden/setup/place-finder.ts::suggest": {
+    "cyclomatic": 5,
+    "cognitive": 3
+  },
   "apps/app/src/garden/setup/setup-draft.ts::cursor": {
     "cyclomatic": 5,
     "cognitive": 2
   },
-  "apps/app/src/garden/shortlist.ts::emptyBecause": {
-    "cyclomatic": 10,
-    "cognitive": 13
-  },
-  "apps/app/src/garden/space.ts::raisedUnderCoverFor": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "apps/app/src/garden/timeline/season-span.ts::monthMarks": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "apps/app/src/garden/stage/stage-bar.test.ts::<arrow>": {
-    "cyclomatic": 6,
-    "cognitive": 3
-  },
-  "apps/app/src/garden/stage/stage-bar.ts::stageBarFor": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "apps/app/src/garden/stage/growth-stage.ts::drawnStateOf": {
-    "cyclomatic": 8,
-    "cognitive": 1
-  },
   "apps/app/src/garden/setup/starting-route.ts::routesAfterPicks": {
     "cyclomatic": 5,
     "cognitive": 7
-  },
-  "apps/app/src/garden/sun.ts::sunAnswer": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "apps/app/src/garden/timeline/coming-up.ts::nextDayBy": {
-    "cyclomatic": 6,
-    "cognitive": 9
-  },
-  "apps/app/src/garden/use-add-planting.ts::useAddPlanting": {
-    "cyclomatic": 12,
-    "cognitive": 18
-  },
-  "apps/app/src/garden/use-edits.ts::<arrow>": {
-    "cyclomatic": 6,
-    "cognitive": 5
   },
   "apps/app/src/garden/setup/use-onboarding.ts::handOver": {
     "cyclomatic": 5,
@@ -299,9 +255,49 @@
     "cyclomatic": 5,
     "cognitive": 1
   },
-  "apps/app/src/garden/rest/use-rest-while-away.ts::<arrow>": {
+  "apps/app/src/garden/shortlist.ts::emptyBecause": {
+    "cyclomatic": 10,
+    "cognitive": 13
+  },
+  "apps/app/src/garden/space.ts::raisedUnderCoverFor": {
     "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "apps/app/src/garden/stage/growth-stage.ts::drawnStateOf": {
+    "cyclomatic": 8,
+    "cognitive": 1
+  },
+  "apps/app/src/garden/stage/stage-bar.test.ts::<arrow>": {
+    "cyclomatic": 6,
     "cognitive": 3
+  },
+  "apps/app/src/garden/stage/stage-bar.ts::stageBarFor": {
+    "cyclomatic": 6,
+    "cognitive": 5
+  },
+  "apps/app/src/garden/sun.ts::sunAnswer": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "apps/app/src/garden/timeline/coming-up.ts::nextDayBy": {
+    "cyclomatic": 6,
+    "cognitive": 9
+  },
+  "apps/app/src/garden/timeline/season-span.ts::monthMarks": {
+    "cyclomatic": 5,
+    "cognitive": 5
+  },
+  "apps/app/src/garden/use-add-planting.ts::useAddPlanting": {
+    "cyclomatic": 12,
+    "cognitive": 18
+  },
+  "apps/app/src/garden/use-edits.ts::<arrow>": {
+    "cyclomatic": 6,
+    "cognitive": 5
+  },
+  "apps/app/src/garden/writes/publish-edit.ts::sendMove": {
+    "cyclomatic": 5,
+    "cognitive": 4
   },
   "apps/app/src/held/spoken.ts::sowingWindowLine": {
     "cyclomatic": 6,
@@ -330,34 +326,6 @@
   "apps/app/src/model/season.ts::withContainerSize": {
     "cyclomatic": 8,
     "cognitive": 7
-  },
-  "apps/app/src/navigation.tsx::AddContainerRoute": {
-    "cyclomatic": 7,
-    "cognitive": 12
-  },
-  "apps/app/src/navigation.tsx::AddPlantingRoute": {
-    "cyclomatic": 9,
-    "cognitive": 10
-  },
-  "apps/app/src/navigation.tsx::ContainerAnswerRoute": {
-    "cyclomatic": 5,
-    "cognitive": 9
-  },
-  "apps/app/src/navigation.tsx::MovePlantToSpaceRoute": {
-    "cyclomatic": 12,
-    "cognitive": 16
-  },
-  "apps/app/src/navigation.tsx::choose": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "apps/app/src/navigation.tsx::finish": {
-    "cyclomatic": 6,
-    "cognitive": 6
-  },
-  "apps/app/src/navigation.tsx::popGardenToSurvivor": {
-    "cyclomatic": 8,
-    "cognitive": 3
   },
   "apps/app/src/record/answer-sync.tsx::<arrow>": {
     "cyclomatic": 5,
@@ -446,6 +414,34 @@
   "apps/app/src/screens/removal-screen.tsx::RemovalScreen": {
     "cyclomatic": 6,
     "cognitive": 9
+  },
+  "apps/app/src/screens/routes/garden-container-routes.tsx::AddContainerRoute": {
+    "cyclomatic": 7,
+    "cognitive": 12
+  },
+  "apps/app/src/screens/routes/garden-container-routes.tsx::ContainerAnswerRoute": {
+    "cyclomatic": 5,
+    "cognitive": 9
+  },
+  "apps/app/src/screens/routes/garden-plant-routes.tsx::AddPlantingRoute": {
+    "cyclomatic": 9,
+    "cognitive": 10
+  },
+  "apps/app/src/screens/routes/garden-plant-routes.tsx::MovePlantToSpaceRoute": {
+    "cyclomatic": 12,
+    "cognitive": 16
+  },
+  "apps/app/src/screens/routes/garden-plant-routes.tsx::choose": {
+    "cyclomatic": 5,
+    "cognitive": 5
+  },
+  "apps/app/src/screens/routes/garden-plant-routes.tsx::finish": {
+    "cyclomatic": 6,
+    "cognitive": 6
+  },
+  "apps/app/src/screens/routes/root-stack.tsx::popGardenToSurvivor": {
+    "cyclomatic": 8,
+    "cognitive": 3
   },
   "apps/app/src/screens/sign-in-screen.tsx::SignInScreen": {
     "cyclomatic": 7,
@@ -540,8 +536,8 @@
     "cognitive": 8
   },
   "apps/app/src/ui/pick-row.tsx::PickRow": {
-    "cyclomatic": 18,
-    "cognitive": 20
+    "cyclomatic": 17,
+    "cognitive": 19
   },
   "apps/app/src/ui/pushed-screen.tsx::PushedScreen": {
     "cyclomatic": 5,
@@ -767,77 +763,9 @@
     "cyclomatic": 18,
     "cognitive": 13
   },
-  "packages/task-engine/src/generate.ts::finishedTemplateFor": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
   "packages/task-engine/src/generate.ts::generateCandidates": {
     "cyclomatic": 5,
     "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::hardeningCopy": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::hardeningDayOf": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::hardeningFactsOf": {
-    "cyclomatic": 9,
-    "cognitive": 7
-  },
-  "packages/task-engine/src/generate.ts::hardeningHold": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "packages/task-engine/src/generate.ts::hardeningWeatherHold": {
-    "cyclomatic": 7,
-    "cognitive": 9
-  },
-  "packages/task-engine/src/generate.ts::heatCardEndedOn": {
-    "cyclomatic": 8,
-    "cognitive": 9
-  },
-  "packages/task-engine/src/generate.ts::heatRunOverOn": {
-    "cyclomatic": 7,
-    "cognitive": 6
-  },
-  "packages/task-engine/src/generate.ts::latestSown": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
-  "packages/task-engine/src/generate.ts::offerSuccession": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::pushConfirmation": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::pushFrostCards": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
-  "packages/task-engine/src/generate.ts::ruleFrostProtect": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
-  "packages/task-engine/src/generate.ts::ruleHardenOff": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "packages/task-engine/src/generate.ts::ruleSowSuccession": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "packages/task-engine/src/generate.ts::spacingSlots": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/generate.ts::successionChain": {
-    "cyclomatic": 7,
-    "cognitive": 2
   },
   "packages/task-engine/src/hardening.ts::hardeningSchedule": {
     "cyclomatic": 6,
@@ -938,10 +866,6 @@
   "tools/artefacts/src/command.ts::runArtefactCommand": {
     "cyclomatic": 5,
     "cognitive": 4
-  },
-  "tools/audit/src/complexity-baseline.ts::findRegressions": {
-    "cyclomatic": 5,
-    "cognitive": 5
   },
   "tools/codegen/src/enum-source.ts::assertWellFormed": {
     "cyclomatic": 6,
