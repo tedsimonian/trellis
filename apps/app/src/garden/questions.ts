@@ -17,7 +17,7 @@ import {
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
   HOW_MUCH_SUN,
   HOW_BIG_IS_IT,
-  HOW_MANY,
+  HOW_MANY_CONTAINERS,
   IF_IT_IS_COVERED,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
@@ -186,7 +186,7 @@ export function typeQuestion(kind: ContainerKind): Question {
 const COUNT_QUESTION: Question = {
   id: 'count',
   question: 1,
-  title: HOW_MANY,
+  title: HOW_MANY_CONTAINERS,
   body: null,
   answered: { kind: 'count' },
 };

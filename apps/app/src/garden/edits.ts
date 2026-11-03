@@ -17,6 +17,7 @@ import type {
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../model/season';
+import type { SunAnswer } from './sun';
 
 const TERMINAL_STATUSES: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
 
@@ -239,11 +240,6 @@ export interface GardenAnswers {
   readonly purposes: Readonly<Record<string, SpacePurpose | null>>;
   readonly containerSizes: Readonly<Record<string, ContainerSize>>;
   readonly containerCounts: Readonly<Record<string, number>>;
-}
-
-export interface SunAnswer {
-  readonly hours: number | undefined;
-  readonly shade: ShadeLevel;
 }
 
 function orNull<TValue>(value: TValue | undefined): TValue | null {

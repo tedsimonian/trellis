@@ -27,7 +27,7 @@ import {
   FILLED_IN_FROM_YOUR_PICKS,
   GO_BACK_TO_THE_PLANTS,
   HOW_BIG_IS_EACH_ONE,
-  HOW_MANY,
+  HOW_MANY_CONTAINERS,
   IS_THERE_SOIL_IN_IT_ALREADY,
   KIND_CHOICE_LABEL,
   NAME_ROW_LABEL,
@@ -422,7 +422,7 @@ function MainView({
           </View>
         )}
         <View style={styles.count}>
-          <Note>{HOW_MANY}</Note>
+          <Note>{HOW_MANY_CONTAINERS}</Note>
           <CountedField
             fewerDisabled={plan.count <= COUNT_OPENS_AT}
             fewerLabel={ONE_FEWER}

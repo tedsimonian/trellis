@@ -17,13 +17,13 @@ import {
   withContainerFilled,
   withContainerLabel,
   withContainerQuantity,
-  withContainerResting,
+  withWireContainerResting,
   withContainerSize,
   withFitting,
   withPlanMovedSaid,
   withPlantingCount,
   withPlantingMovedToSpace,
-  withRestedWhileAway,
+  withWireRestedWhileAway,
   withRestOffered,
   withSpaceName,
   withSpaceResting,
@@ -411,7 +411,7 @@ export function SeasonProvider({
     update((current) =>
       rebuiltAround(
         current,
-        withContainerResting(current, spaceId, containerId, since),
+        withWireContainerResting(current, spaceId, containerId, since),
         today,
         restedSeason,
         answered.current,
@@ -422,7 +422,7 @@ export function SeasonProvider({
   const restWhileAway = (spaceIds: readonly string[], today: CalendarDay): void => {
     setWire((current) => {
       if (current === null) return current;
-      const rested = withRestedWhileAway(current, spaceIds, today);
+      const rested = withWireRestedWhileAway(current, spaceIds, today);
       return rested === current
         ? current
         : rebuiltAround(current, rested, today, restedSeason, answered.current);

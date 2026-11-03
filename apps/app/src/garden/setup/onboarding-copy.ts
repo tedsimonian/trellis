@@ -124,7 +124,7 @@ export const WHAT_IT_SITS_IN = 'A pot, tub or tray, or a bed in the ground.';
 
 export const WHAT_IS_IT_MOST_LIKE = 'What type is it?';
 
-export const HOW_MANY = 'How many?';
+export const HOW_MANY_CONTAINERS = 'How many?';
 
 export const HOW_MUCH_SUN = 'How much sun does it get?';
 export const HOW_BIG_IS_IT = 'How big is it?';

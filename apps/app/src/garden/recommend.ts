@@ -167,7 +167,7 @@ export interface PlantPlace {
   readonly sharedWith: readonly string[];
 }
 
-export interface PlantRow {
+export interface ShortlistRow {
   readonly slug: string;
   readonly name: string;
   readonly total: number;
@@ -191,7 +191,7 @@ export function plantAmountsIn(
 export function plantRowsOf(
   plans: readonly ContainerPlan[],
   units: UnitPreferences,
-): readonly PlantRow[] {
+): readonly ShortlistRow[] {
   const slugs = [...new Set(plans.flatMap((plan) => plan.slugs))];
   return slugs.map((slug) => {
     const places = plans
