@@ -21,13 +21,15 @@ import {
 import { nearDayName } from '../model/calendar';
 import {
   GO_TO_GARDEN,
-  MORE_FOR_TODAY,
   REST_SENTENCE,
   RESUME,
   resumeSpaceLabel,
   tasksPausedLine,
+  dayCountLine,
   filedOnLine,
   finishedSentence,
+  settledHead,
+  showMoreLabel,
 } from '../day/copy';
 import type { AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
@@ -266,6 +268,26 @@ function observedIn(
   };
 }
 
+interface Settled {
+  readonly head: string;
+  readonly countLine: string;
+}
+
+function useSettled(screen: DayScreenModel, season: Season): Settled {
+  const { cards } = useRecord();
+  const byId = useMemo(() => candidatesById(season), [season]);
+  const stage = screen.stage;
+  if (stage.kind !== 'list') return { head: '', countLine: screen.countLine };
+  const observed = observedIn(cards, byId);
+  const seen = stage.rows.some((row) => row.answer !== null && observed(row.id));
+  const allDone = stage.allDone && !seen;
+  const total = stage.rows.length;
+  return {
+    head: settledHead(total, allDone),
+    countLine: seen ? dayCountLine(0, total, false) : screen.countLine,
+  };
+}
+
 function DayList({
   rows,
   open,
@@ -459,12 +481,14 @@ function StillDay({
 
 function DayEnd({
   screen,
+  settled,
   stage,
   filed,
   today,
   onMore,
 }: {
   readonly screen: DayScreenModel;
+  readonly settled: string;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
@@ -477,13 +501,15 @@ function DayEnd({
         <View style={styles.finished}>
           <Statement
             detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
-            next={screen.next}
-            sentence={finishedSentence(stage.moreCount)}
+            next={stage.moreCount === 0 ? screen.next : null}
+            sentence={finishedSentence(settled, stage.moreCount)}
             today={today}
           />
         </View>
       )}
-      {stage.moreCount === 0 ? null : <ChoiceButton label={MORE_FOR_TODAY} onPress={onMore} />}
+      {stage.moreCount === 0 ? null : (
+        <ChoiceButton label={showMoreLabel(stage.moreCount)} onPress={onMore} />
+      )}
     </>
   );
 }
@@ -578,6 +604,7 @@ function DayView({
   const [chosen, setChosen] = useState<string | null>(null);
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
+  const settled = useSettled(screen, day.season);
   const scroll = useRef<ScrollView | null>(null);
   const clear = useClearOfSnackbar(scroll);
   const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
@@ -592,7 +619,7 @@ function DayView({
         weather={screen.weather}
       />
       <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
-      <DayCount label={screen.countLine} />
+      <DayCount label={settled.countLine} />
     </View>
   );
 
@@ -631,6 +658,7 @@ function DayView({
               filed={filed}
               onMore={day.showMore}
               screen={screen}
+              settled={settled.head}
               stage={stage}
               today={day.today}
             />
