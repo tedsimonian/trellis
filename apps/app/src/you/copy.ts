@@ -29,8 +29,8 @@ export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>>
 };
 
 export const NOTIFICATION_KIND_CAPTION: Readonly<Record<NotificationKind, string>> = {
-  daily_message: 'Each morning, what to do today',
-  frost_warning: "When frost is coming and your plants aren't covered",
+  daily_message: 'Once a day, what to do today',
+  frost_warning: "When frost is coming and your plants aren't covered, at any hour",
 };
 
 export const THEME = 'Theme';
@@ -54,7 +54,7 @@ export const NOTIFICATIONS_OFF_FOR_TRELLIS = 'Notifications are off for Trellis'
 
 export const TURN_ON = 'Turn on';
 
-export const OFF_IN_PHONE_SETTINGS = 'Off in phone settings';
+export const NOTIFICATIONS_BLOCKED = 'Off';
 
 export function notificationsSummary(
   dailyHour: ClockHour | null,
@@ -80,15 +80,13 @@ export function hourLabel(hour: ClockHour): string {
 
 export const WHEN_IT_ARRIVES = 'Time';
 
-const NONE_AT_NIGHT = 'No notifications at night.';
-
 export function hourBoundLine(hours: readonly ClockHour[]): string {
   const first = hours.at(0);
   const last = hours.at(-1);
   if (first === undefined || last === undefined) {
     throw new Error('The daily message has no hours to offer, so there is no bound to state.');
   }
-  return `Any time from ${hourLabel(first)} to ${hourLabel(last)}. ${NONE_AT_NIGHT}`;
+  return `Any time from ${hourLabel(first)} to ${hourLabel(last)}.`;
 }
 
 export const COULD_NOT_SAVE_NOTIFICATIONS = "Couldn't save. Try again.";
