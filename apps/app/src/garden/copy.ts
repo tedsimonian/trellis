@@ -689,7 +689,7 @@ export function spokenForPlant(plantName: string, label: string): string {
 export const ADD_A_CONTAINER = 'Add a container';
 
 export function containerAdded(label: string): string {
-  return `${label} added`;
+  return `${sentenceCase(label)} added`;
 }
 
 export const CONTAINER = 'Container';
