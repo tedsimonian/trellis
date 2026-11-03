@@ -269,7 +269,6 @@ function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
   });
 }
 
-
 function activeGreenhouseOf(
   context: GenerationContext,
   planting: ResolvedPlanting['planting'],
