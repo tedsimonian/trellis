@@ -64,7 +64,7 @@ export type SettingsRow =
     };
 
 export interface SettingsGroup {
-  readonly heading: string;
+  readonly heading: string | null;
   readonly rows: readonly SettingsRow[];
 }
 
@@ -92,11 +92,14 @@ function goalRows(space: GardenSpace): readonly SettingsRow[] {
   ];
 }
 
+function named(space: GardenSpace): SettingsGroup {
+  return { heading: null, rows: [{ kind: 'name', label: NAME, value: space.name }] };
+}
+
 function environment(space: GardenSpace): SettingsGroup {
   return {
     heading: ENVIRONMENT,
     rows: [
-      { kind: 'name', label: NAME, value: space.name },
       lightRow(space),
       ...goalRows(space),
       { kind: 'city', ...cityRow(space) },
@@ -184,6 +187,7 @@ export function fittingAfterPress(
 export function spaceSettings(space: GardenSpace, spaces: number): readonly SettingsGroup[] {
   const fitted = greenhouse(space);
   return [
+    named(space),
     environment(space),
     contents(space),
     ...(fitted === null ? [] : [fitted]),

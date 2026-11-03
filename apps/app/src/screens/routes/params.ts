@@ -36,6 +36,7 @@ export interface GardenStackParamList extends Record<string, object | undefined>
   MovePlant: { spaceId: string; plantingId: string; toSpaceId?: string };
   Setup: { spaceId: string };
   Settings: { spaceId: string };
+  City: undefined;
   Resting: { spaceId: string };
   Resume: { spaceId: string };
   Containers: { spaceId: string };

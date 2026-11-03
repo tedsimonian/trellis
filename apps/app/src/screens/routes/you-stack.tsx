@@ -7,16 +7,14 @@ import { useAccount } from '../../account/account';
 import { signOutWithinTheBudget } from '../../account/google-auth';
 import { readBuildIdentity } from '../../device/read-build-identity';
 import { useAnswerSync } from '../../record/answer-sync';
-import { useSeason, useSeasonStore } from '../../store/season';
-import { useSnackbar } from '../../ui/snackbar';
+import { useSeason } from '../../store/season';
 import { gardenCity } from '../../you/city';
-import { APPLE, GOOGLE, movedTo } from '../../you/copy';
-import { useChangeCity } from '../../you/use-change-city';
+import { APPLE, GOOGLE } from '../../you/copy';
 import { AccountScreen } from '../account-screen';
-import { ChangeCityScreen } from '../change-city-screen';
 import { NotificationSettingsScreen } from '../notification-settings-screen';
 import { TimeInvestmentScreen } from '../time-investment-screen';
 import { YouScreen } from '../you-screen';
+import { ChangeCityRoute } from './change-city-route';
 import type { YouStackParamList } from './params';
 import { useOpenRemoval } from './use-open-removal';
 
@@ -53,22 +51,16 @@ function YouScreenRoute({
   );
 }
 
-function ChangeCityRoute({
+function YouCityRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'City'>): React.JSX.Element {
-  const season = useSeason();
-  const { moveBeds } = useSeasonStore();
-  const say = useSnackbar();
-  const flow = useChangeCity(
-    (moved) => {
-      moveBeds(moved);
-      say(movedTo(moved.location.label));
-    },
-    () => {
-      navigation.popTo('You');
-    },
+  return (
+    <ChangeCityRoute
+      onLeave={() => {
+        navigation.popTo('You');
+      }}
+    />
   );
-  return <ChangeCityScreen flow={flow} standing={gardenCity(season)} />;
 }
 
 function TimeInvestmentRoute({
@@ -126,7 +118,7 @@ export function YouTab(): React.JSX.Element {
   return (
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
-      <YouStack.Screen component={ChangeCityRoute} name="City" />
+      <YouStack.Screen component={YouCityRoute} name="City" />
       <YouStack.Screen component={TimeInvestmentRoute} name="Time" />
       <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
       <YouStack.Screen component={AccountRoute} name="Account" />
