@@ -9,7 +9,7 @@ import { readBuildIdentity } from '../../device/read-build-identity';
 import { useAnswerSync } from '../../record/answer-sync';
 import { useSeason } from '../../store/season';
 import { gardenCity } from '../../you/city';
-import { APPLE, GOOGLE } from '../../you/copy';
+import { signInProviderName } from '../../you/provider';
 import { AccountScreen } from '../account-screen';
 import { NotificationSettingsScreen } from '../notification-settings-screen';
 import { TimeInvestmentScreen } from '../time-investment-screen';
@@ -105,7 +105,7 @@ function AccountRoute({
       onBack={() => {
         navigation.popTo('You');
       }}
-      signedInWith={session.user.app_metadata.provider === 'apple' ? APPLE : GOOGLE}
+      signedInWith={signInProviderName(session.user.app_metadata.provider)}
       onDeleteAccount={() => {
         openRemoval({ kind: 'account' });
       }}

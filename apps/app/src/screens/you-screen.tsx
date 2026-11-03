@@ -2,12 +2,12 @@ import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CANCEL, FAILED_HEADING } from '../day/copy';
 import type { BuildIdentity } from '../device/build-identity';
 import { CITY } from '../garden/copy';
-import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from './attribution-copy';
+import { WEATHER_DATA, WEATHER_LICENSE_URL, WEATHER_SOURCE_CAPTION } from './attribution-copy';
 import { VERSION, versionLine } from './build-copy';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
@@ -82,28 +82,28 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 function gardenRows(
   city: AccountCity,
   time: TimeInvestmentHandle,
+  notifications: PickRowProps,
   onOpenCity: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
   const place: PickRowProps = { label: CITY, caption: city.location.label, onOpen: onOpenCity };
-  if (!time.ready) return [place];
+  if (!time.ready) return [place, notifications];
   return [
     place,
     { label: TIME_INVESTMENT, caption: investmentPhrase(time.investment), onOpen: onOpenTime },
+    notifications,
   ];
 }
 
-function notificationRows(
+function notificationsRow(
   caption: string | undefined,
   onOpenNotifications: () => void,
-): readonly PickRowProps[] {
-  return [
-    {
-      label: NOTIFICATIONS,
-      onOpen: onOpenNotifications,
-      ...(caption === undefined ? {} : { caption }),
-    },
-  ];
+): PickRowProps {
+  return {
+    label: NOTIFICATIONS,
+    onOpen: onOpenNotifications,
+    ...(caption === undefined ? {} : { caption }),
+  };
 }
 
 type DisplayChoice = 'theme' | 'length' | 'temperature';
@@ -117,21 +117,21 @@ function displayRows(
   return [
     {
       label: THEME,
-      value: THEME_CHOICE_LABEL[theme.choice],
+      caption: THEME_CHOICE_LABEL[theme.choice],
       onOpen: () => {
         onOpenChoice('theme');
       },
     },
     {
       label: MEASUREMENTS,
-      value: settingValueLabel(preferences.length),
+      caption: settingValueLabel(preferences.length),
       onOpen: () => {
         onOpenChoice('length');
       },
     },
     {
       label: TEMPERATURE,
-      value: settingValueLabel(preferences.temperature),
+      caption: settingValueLabel(preferences.temperature),
       onOpen: () => {
         onOpenChoice('temperature');
       },
@@ -140,13 +140,17 @@ function displayRows(
 }
 
 function accountRows(session: Session, onOpenAccount: () => void): readonly PickRowProps[] {
-  return [{ label: session.user.email ?? NO_EMAIL, onOpen: onOpenAccount }];
+  return [{ label: ACCOUNT, caption: session.user.email ?? NO_EMAIL, onOpen: onOpenAccount }];
+}
+
+function openWeatherLicense(): void {
+  Linking.openURL(WEATHER_LICENSE_URL).catch(() => undefined);
 }
 
 function aboutRows(build: BuildIdentity): readonly PickRowProps[] {
   return [
     { label: VERSION, value: versionLine(build.version) },
-    { label: WEATHER_DATA, value: WEATHER_SOURCE, caption: WEATHER_SOURCE_TERMS },
+    { label: WEATHER_DATA, caption: WEATHER_SOURCE_CAPTION, onOpen: openWeatherLicense },
   ];
 }
 
@@ -177,18 +181,30 @@ function notificationsCaption(reach: ReachHandle, notificationsOn: boolean): str
   );
 }
 
-function NotificationsGroup({
+function GardenGroup({
+  city,
+  time,
   reach,
+  onOpenCity,
   onOpenNotifications,
+  onOpenTime,
 }: {
+  readonly city: AccountCity;
+  readonly time: TimeInvestmentHandle;
   readonly reach: ReachHandle;
+  readonly onOpenCity: () => void;
   readonly onOpenNotifications: () => void;
+  readonly onOpenTime: () => void;
 }): React.JSX.Element {
   const notificationsOn = notificationsAreOn(useNotificationPermission());
+  const notifications = notificationsRow(
+    notificationsCaption(reach, notificationsOn),
+    onOpenNotifications,
+  );
   return (
     <PickGroup
-      label={NOTIFICATIONS}
-      rows={notificationRows(notificationsCaption(reach, notificationsOn), onOpenNotifications)}
+      label={GARDEN}
+      rows={gardenRows(city, time, notifications, onOpenCity, onOpenTime)}
     />
   );
 }
@@ -295,11 +311,17 @@ export function YouScreen({
             sentence={couldNotSaveTimeInvestment(time.investment)}
             shown={time.saveFailed}
           />
-          <PickGroup label={GARDEN} rows={gardenRows(city, time, onOpenCity, onOpenTime)} />
-          <NotificationsGroup reach={reach} onOpenNotifications={onOpenNotifications} />
+          <GardenGroup
+            city={city}
+            onOpenCity={onOpenCity}
+            onOpenNotifications={onOpenNotifications}
+            onOpenTime={onOpenTime}
+            reach={reach}
+            time={time}
+          />
           <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />
           <DisplayGroup units={units} />
-          <PickGroup label={ACCOUNT} rows={accountRows(session, onOpenAccount)} />
+          <PickGroup rows={accountRows(session, onOpenAccount)} />
           <PickGroup label={ABOUT} rows={aboutRows(build)} />
         </ScrollView>
       </ContentBlock>

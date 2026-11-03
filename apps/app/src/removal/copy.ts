@@ -87,13 +87,15 @@ export function stillHereSentence(name: string): string {
   return `${name} wasn't deleted. Check your connection and try again.`;
 }
 
-export const SIGN_IN_STAYED =
-  "Your garden data is deleted. Your Google sign-in couldn't be removed. Try again later.";
+export function signInStayed(provider: string): string {
+  return `Your garden data is deleted. Your ${provider} sign-in couldn't be removed. Try again later.`;
+}
 
-export const DELETE_ACCOUNT_ROW = {
-  label: 'Delete account',
-  under: 'Deletes your garden and Trellis account. Your Google account is not affected.',
-} as const;
+export const DELETE_ACCOUNT_LABEL = 'Delete account';
+
+export function deleteAccountUnder(provider: string): string {
+  return `Deletes your garden and Trellis account. Your ${provider} account is not affected.`;
+}
 
 export const ALREADY_GONE = 'Already deleted';
 
