@@ -1,41 +1,161 @@
-export * from './acquire.js';
-export * from './answered-day.js';
-export * from './batch.js';
-export * from './bought-plants.js';
-export * from './capacity.js';
-export * from './context.js';
-export * from './dates.js';
-export * from './day-order.js';
-export * from './end.js';
-export * from './finished.js';
-export * from './frost-anchor.js';
-export * from './frost-night.js';
-export * from './weather-supersession.js';
-export * from './weather-clauses.js';
-export * from './hardening.js';
-export * from './hardening-check-in.js';
-export * from './held.js';
-export * from './insisted-sow-window.js';
-export * from './observe.js';
-export * from './one-time-jobs.js';
-export * from './phone-answer.js';
-export * from './plant-count.js';
-export * from './planting-out.js';
-export * from './templates.js';
-export * from './too-late-notice.js';
-export * from './verbs.js';
-export * from './watering.js';
-export * from './withdrawal.js';
-export * from './generate.js';
-export * from './replay.js';
-export * from './resow.js';
-export * from './sowing-confidence.js';
-export * from './sowing-outlook.js';
-export * from './stage.js';
-export * from './starting-routes.js';
-export * from './shade.js';
-export * from './subject.js';
-export * from './supply.js';
-export * from './validate.js';
-export * from './synthesise.js';
+export { CONTAINER_NAME_MAX_CHARS, IN_HAND_LEAD_DAYS } from './acquire.js';
+export { batchPlantingId, batchSownBySuccession, spaceAfterSuccessionSowing } from './batch.js';
+export { boughtPlantsStillFit, canBeBoughtAsPlants } from './bought-plants.js';
+export {
+  type Capacity,
+  type CapacityBasis,
+  capacityFor,
+  type ContainerFacts,
+  containerFactsOf,
+  containerSuitsCrop,
+  depthSuffices,
+  plantsPerContainerFor,
+} from './capacity.js';
 export { confirmationOpportunityDays } from './confirm.js';
+export { type ForecastReach, type GenerationContext, RECENT_RELEASE_DAYS } from './context.js';
+export {
+  daysFromSowingToHarvest,
+  lastSowingThatMatures,
+  nextSowWindow,
+  seasonYearFor,
+  sowWindowsWhereItGrows,
+} from './dates.js';
+export {
+  CLOSING_WITHIN_DAYS,
+  compareForDay,
+  DAY_MAX_CARDS,
+  orderForDay,
+  sowingServedBy,
+} from './day-order.js';
+export {
+  type HarvestAnswer,
+  plantingAfterHarvest,
+  seasonEndedOn,
+  seasonYearOf,
+  settledSpace,
+} from './end.js';
+export {
+  plantingAfterFinished,
+  plantingAfterMorePickingToCome,
+  plantingAfterPickings,
+} from './finished.js';
+export {
+  averageLastFrost,
+  dateFromLastFrost,
+  dateOfFirstAutumnFrost,
+  endOfTheGrowingSeason,
+  firstAutumnFrostNight,
+  firstKillingFreezeNight,
+  growingSeasonDays,
+  latestSeasonEnd,
+} from './frost-anchor.js';
+export { frostNightPhrase } from './frost-night.js';
+export { generateCandidates } from './generate.js';
+export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
+export {
+  hardeningRunLength,
+  plantingAfterHardeningDay,
+  plantingAfterHardeningDays,
+  plantingHardenedOff,
+  plantingStartingHardeningAgain,
+} from './hardening.js';
+export {
+  DAYS_HELD_BEFORE_JUMPING,
+  heldAfter,
+  type HeldEvent,
+  heldEventsOf,
+  heldKeysOf,
+  type HeldSince,
+  NOTHING_HELD,
+  WEEKLY_BUDGET_REFUSAL,
+  weeklyBudgetRefusal,
+} from './held.js';
+export { isStageObservation, plantingAfterObservation, stageObservedBy } from './observe.js';
+export { plantingAfterOneTimeJob } from './one-time-jobs.js';
+export {
+  answeredOnThePhone,
+  PHONE_ANSWER_KINDS,
+  type PhoneAnswer,
+  type PhoneAnswerKind,
+  settledOnThePhone,
+  settlingAnswer,
+} from './phone-answer.js';
+export { plantCountFor } from './plant-count.js';
+export {
+  type DayInput,
+  type DayOutcome,
+  type ReplayedSeason,
+  replaySeason,
+  runDay,
+  type SeasonInput,
+  type SeededDay,
+} from './replay.js';
+export { plantingAfterResowing, sowAgainOffered } from './resow.js';
+export { type HeldCandidate } from './rules/builder.js';
+export { frostUrgencyForBand } from './rules/frost-protect.js';
+export { plantingsHardeningOff } from './rules/harden-off.js';
+export { plantingAfterShading } from './shade.js';
+export {
+  type SowingContainers,
+  type SowingOutlook,
+  sowingOutlookFor,
+  type SowingSpan,
+} from './sowing-outlook.js';
+export {
+  harvestTakesTheWholePlant,
+  plantingAfterCompletedTask,
+  plantingAfterSowing,
+  SOWING_FAMILIES,
+  standingOn,
+} from './stage.js';
+export {
+  beginningFor,
+  insistedRouteFor,
+  offerFor,
+  type RouteReason,
+  type StartingRoute,
+  type StartingRoutes,
+  startingRoutesFor,
+} from './starting-routes.js';
+export { type JobGround } from './subject.js';
+export {
+  acquireRuleId,
+  acquiringStarts,
+  countsTowardTheWeek,
+  plantingAfterAcquiring,
+  plantingsCoveredBy,
+  releasedAgainstTheWeek,
+  supplyAcquiredBy,
+} from './supply.js';
+export { renderedSlots, retell, slotNamesIn, synthesise, widestFill } from './synthesise.js';
+export {
+  diaryPairOf,
+  familyOf,
+  jobMovesThePlant,
+  techniqueFor,
+  TEMPLATES,
+  TEMPLATES_BY_ID,
+  workGroupOf,
+} from './templates.js';
+export { HARVEST_ROUND_TEMPLATE } from './templates/harvest.js';
+export {
+  type MeasurementSlot,
+  type TaskTechnique,
+  type TaskTemplate,
+} from './templates/task-template.js';
+export { plantingsToldTooLate, TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
+export { validateCandidates } from './validate.js';
+export { completionWordsFor } from './verbs.js';
+export {
+  mixDepthCm,
+  planterCadenceDays,
+  plantingAfterWatering,
+  plantingIdsWateredBy,
+} from './watering.js';
+export { establishedWeatherClauses, jobWeather } from './weather-clauses.js';
+export {
+  frostNightHasGone,
+  supersededWeatherTasks,
+  supersessionsHonoured,
+} from './weather-supersession.js';
+export { unjustifiedWeatherTasks } from './withdrawal.js';
