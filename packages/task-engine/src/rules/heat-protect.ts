@@ -148,15 +148,6 @@ function shadeDays(context: GenerationContext, run: HeatRun): number {
 
 const MIXED_HEAT_TEMPLATE = 'heat.protect.mixed';
 
-const TOMORROW_IN_DAYS = 1;
-
-function heatStartPhrase(context: GenerationContext, run: HeatRun): string {
-  const daysAway = daysAhead(context, run.startsOn);
-  if (daysAway <= 0) return 'today';
-  if (daysAway === TOMORROW_IN_DAYS) return 'tomorrow';
-  return weekdayName(parseIsoDate(run.startsOn));
-}
-
 function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<string, SlotValue> {
   const { spell, covered } = heat;
   const { run } = spell;
@@ -167,7 +158,7 @@ function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<str
       ? { plant_name: [...names].join('') }
       : { plant_names: namePhrase([...names]) }),
     container_label: containerLabel(context, spell.item.planting.container_id),
-    heat_from: heatStartPhrase(context, run),
+    heat_from: weekdayName(parseIsoDate(run.startsOn)),
     heat_starts_on: run.startsOn,
     run_days: run.days,
     peak_temperature: run.peakTemperatureC,
