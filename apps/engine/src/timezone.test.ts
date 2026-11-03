@@ -29,3 +29,14 @@ await test('a day is 23 hours when the clocks go forward', () => {
 await test('a day is 24.5 hours at a half-hour clock change', () => {
   assert.equal(hoursInDay('Australia/Lord_Howe', '2026-04-05T00:00:00Z'), 24.5);
 });
+
+await test('the day before a skipped midnight is 24 hours', () => {
+  assert.equal(hoursInDay('America/Havana', '2026-03-07T12:00:00Z'), 24);
+  assert.equal(hoursInDay('America/Santiago', '2026-09-05T12:00:00Z'), 24);
+});
+
+await test('a day with a skipped midnight starts at the jump', () => {
+  const { start, end } = zonedDayBounds('America/Havana', new Date('2026-03-08T12:00:00Z'));
+  assert.equal(start.toISOString(), '2026-03-08T05:00:00.000Z');
+  assert.equal(end.toISOString(), '2026-03-09T04:00:00.000Z');
+});
