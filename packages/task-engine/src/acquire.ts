@@ -260,7 +260,7 @@ function needsPerCrop(
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item.planting, supply) || !alsoWanted(item)) continue;
+    if (!wantsSupply(item.crop, item.planting, supply) || !alsoWanted(item)) continue;
     const key = supplyGroupKey(item.planting, supply);
     const group = byCrop.get(key) ?? [];
     group.push(item);
@@ -411,12 +411,8 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
-function movesIntoTheContainer(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  sowing: SowingStart,
-): SowingStart | null {
-  return sowing.family === 'sow.indoor' ? finalPositionFor(context, item) : null;
+function startsIndoors(item: ResolvedPlanting, sowing: SowingStart | null): boolean {
+  return item.planting.status === 'active' || sowing?.family === 'sow.indoor';
 }
 
 function mediumNeedFor(
@@ -431,16 +427,17 @@ function mediumNeedFor(
   for (const item of group) {
     const sowing = sowingOpensFor(context, item);
     const medium = mediumFor(container, item.crop);
-    if (sowing === null || medium === null) continue;
-    const moves = movesIntoTheContainer(context, item, sowing);
+    if (medium === null) continue;
+    const moves = startsIndoors(item, sowing) ? finalPositionFor(context, item) : null;
     const start = moves ?? sowing;
+    if (start === null) continue;
     if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
     need = {
       supply: 'growing_medium',
       item,
       neededOn: start.on,
       usableUntil: start.closes,
-      sowing: sowing.family,
+      sowing: moves === null ? start.family : 'sow.indoor',
       citedField: start.field,
       litres,
       medium,
@@ -458,7 +455,7 @@ function growingMediumNeeds(
 ): readonly SupplyNeed[] {
   const byContainer = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item.planting, 'growing_medium')) continue;
+    if (!wantsSupply(item.crop, item.planting, 'growing_medium')) continue;
     const key = supplyGroupKey(item.planting, 'growing_medium');
     const group = byContainer.get(key) ?? [];
     group.push(item);

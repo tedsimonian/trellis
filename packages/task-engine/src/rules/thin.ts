@@ -1,6 +1,6 @@
 import { DAYS_PER_WEEK } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
-import { stillIndoors } from '../stage.js';
+import { isUnderCover } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import {
   type Builder,
@@ -12,7 +12,7 @@ import {
 } from './builder.js';
 
 function thinTemplateFor(builder: Builder, item: ResolvedPlanting): string {
-  if (stillIndoors(item.crop, item.planting)) return 'thin.seedlings_indoors';
+  if (isUnderCover(item.crop, item.planting)) return 'thin.seedlings_indoors';
   return growsInAPlanter(builder.context, item.planting)
     ? 'thin.seedlings_planter'
     : 'thin.seedlings';

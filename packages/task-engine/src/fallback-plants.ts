@@ -58,7 +58,7 @@ function fallbackGroups(
     group.push(item);
     byCrop.set(item.planting.crop_slug, group);
   }
-  for (const item of items.filter((one) => wantsSupply(one.planting, 'plant'))) {
+  for (const item of items.filter((one) => wantsSupply(one.crop, one.planting, 'plant'))) {
     byCrop.get(item.planting.crop_slug)?.push(item);
   }
   return [...byCrop.values()];

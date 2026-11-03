@@ -27,7 +27,7 @@ const space = {
 const card = { planting_id: 'last-year', slot_values: {}, rule_id: acquireRuleId('plant') };
 
 void test('a Buy answer covers only the plantings planned when it was answered', () => {
-  const covered = plantingsCoveredBy(space, card, 'plant', calendarDay('2026-11-20'));
+  const covered = plantingsCoveredBy(space, new Map(), card, 'plant', calendarDay('2026-11-20'));
   assert.deepEqual(
     covered.map((one) => one.id),
     ['last-year'],
@@ -35,6 +35,6 @@ void test('a Buy answer covers only the plantings planned when it was answered',
 });
 
 void test('a Buy card not yet answered covers every matching planting', () => {
-  const covered = plantingsCoveredBy(space, card, 'plant', null);
+  const covered = plantingsCoveredBy(space, new Map(), card, 'plant', null);
   assert.equal(covered.length, 2);
 });

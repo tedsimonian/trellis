@@ -357,7 +357,7 @@ function unwithholdableIn(
   const funded = [...unwithholdable];
   for (const candidate of candidates) {
     if (unwithholdable.has(candidate)) continue;
-    if (funded.some((job) => fundsJob(context.space, candidate, job))) {
+    if (funded.some((job) => fundsJob(context.space, context.crops, candidate, job))) {
       unwithholdable.add(candidate);
     }
   }
@@ -415,7 +415,9 @@ function orderForRelease(
   const ordered: TaskCandidate[] = [];
   const emitted = new Set<TaskCandidate>();
   for (const candidate of byUrgency) {
-    const funders = byUrgency.filter((other) => fundsJob(context.space, other, candidate));
+    const funders = byUrgency.filter((other) =>
+      fundsJob(context.space, context.crops, other, candidate),
+    );
     for (const funder of funders) emitInto(ordered, emitted, funder);
     emitInto(ordered, emitted, candidate);
   }
