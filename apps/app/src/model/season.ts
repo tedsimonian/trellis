@@ -26,8 +26,8 @@ import {
   timeInvestmentForBand,
   weeklyTimeBudgetSchema,
   withContainer,
-  withContainerResting as restedContainer,
-  withRestedWhileAway as restedWhileAway,
+  withContainerResting,
+  withRestedWhileAway,
   withResting,
   withSupplyMark,
   takesRoom,
@@ -263,7 +263,7 @@ export function withContainerFilled(
   return withContainerAnswer(wire, spaceId, containerId, { already_filled: filled });
 }
 
-export function withContainerResting(
+export function withWireContainerResting(
   wire: WireSeededSeason,
   spaceId: string,
   containerId: string,
@@ -272,7 +272,7 @@ export function withContainerResting(
   const held = wire.spaces.find((one) => one.id === spaceId);
   const container = held?.containers.find((one) => one.id === containerId);
   if (container === undefined) return wire;
-  const rested = restedContainer(container, since);
+  const rested = withContainerResting(container, since);
   if (rested === container) return wire;
   return {
     ...wire,
@@ -316,13 +316,15 @@ export function withSpaceResting(
     : { ...wire, spaces: wire.spaces.map((one) => (one.id === spaceId ? rested : one)) };
 }
 
-export function withRestedWhileAway(
+export function withWireRestedWhileAway(
   wire: WireSeededSeason,
   spaceIds: readonly string[],
   on: CalendarDay,
 ): WireSeededSeason {
   const resting = new Set(spaceIds);
-  const spaces = wire.spaces.map((one) => (resting.has(one.id) ? restedWhileAway(one, on) : one));
+  const spaces = wire.spaces.map((one) =>
+    resting.has(one.id) ? withRestedWhileAway(one, on) : one,
+  );
   const moved = spaces.some((one, index) => one !== wire.spaces[index]);
   return moved ? { ...wire, spaces } : wire;
 }
