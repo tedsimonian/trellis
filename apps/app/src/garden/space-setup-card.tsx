@@ -1,5 +1,5 @@
 import { HIDE_THE_LIST } from './copy';
-import type { SetupCall } from './setup';
+import type { SetupCall } from './space-setup';
 import { OutlineButton, QuietButton } from '../ui/controls';
 import { RaisedCard } from '../ui/raised-card';
 

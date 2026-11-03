@@ -29,7 +29,7 @@ import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { objectNoun } from './space';
 import { restingBand, type RestingBand } from './rest/resting-model';
-import { setupCallFor, type SetupCall } from './setup';
+import { setupCallFor, type SetupCall } from './space-setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { spaceRung, type SpaceRung } from './scale';
 import { isReadyToPick, type StageBar } from './stage/stage-bar';

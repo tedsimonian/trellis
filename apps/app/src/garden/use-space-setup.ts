@@ -2,7 +2,7 @@ import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
 
 import { useSeason, useSeasonStore } from '../store/season';
 import { gardenOf, spaceNamed } from './garden';
-import { setupScreen, type SetupScreenModel } from './setup';
+import { setupScreen, type SetupScreenModel } from './space-setup';
 
 export interface SetupHandle {
   readonly setup: SetupScreenModel | null;

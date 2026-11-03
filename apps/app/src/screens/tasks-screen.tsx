@@ -49,8 +49,8 @@ import {
   unansweredPlantingIds,
   type PlanterLine,
   type PlanterQuestion,
-} from '../garden/setup';
-import { SetupCard } from '../garden/setup-card';
+} from '../garden/space-setup';
+import { SetupCard } from '../garden/space-setup-card';
 import { useSeasonStore } from '../store/season';
 import { useSeasonSheet } from '../season/use-sheet';
 import { usePlanMoved } from '../day/use-plan-moved';
