@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calendarDay, type ClimateCell } from '@trellis/domain';
+import { calendarDay, defaultUnitPreferences, type ClimateCell } from '@trellis/domain';
 
 import { containerRowDetail, gardenSoFar, verdictLine } from './setup/onboarding-copy';
 import { recordLines } from './give-back';
+import { plantAmountsIn } from './recommend';
+import type { ContainerPlan } from '../model/answers';
 import { monthMarks } from './timeline/season-span';
 
 const MINNEAPOLIS: ClimateCell = {
@@ -54,13 +56,33 @@ void test('the garden so far reads as one line without a comma clash', () => {
   );
 });
 
+const units = defaultUnitPreferences('US');
+
+function bedPlan(sides: string | null): ContainerPlan {
+  return {
+    key: 'bed',
+    slugs: ['radish', 'basil'],
+    kind: 'plot',
+    type: 'raised_bed',
+    planterSize: null,
+    depthBandId: null,
+    lengthBandId: sides,
+    widthBandId: sides,
+    alreadyFilled: null,
+    count: 1,
+    name: null,
+  };
+}
+
 void test('a bed with no size gives no plant count and asks for its size', () => {
-  const plants = [
-    { name: 'radish', count: null },
-    { name: 'basil', count: null },
-  ];
   assert.equal(
-    containerRowDetail(null, plants),
+    containerRowDetail(null, plantAmountsIn(bedPlan(null), units)),
     'Radish, Basil · Add its size so I can count plants',
   );
+});
+
+void test('a bed with a size counts its plants', () => {
+  const amounts = plantAmountsIn(bedPlan('3ft-6ft'), units);
+  assert.ok(amounts.every((plant) => typeof plant.count === 'number' && plant.count > 0));
+  assert.match(containerRowDetail(null, amounts), /^Radish \d+, Basil \d+$/);
 });

@@ -198,7 +198,7 @@ export function containerRowTitle(count: number, noun: string, size: PlanterSize
   return size === null ? counted : `${counted} · ${PLANTER_SIZE_NAME[size]}`;
 }
 
-export const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
+const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
 
 export function containerRowDetail(
   deep: string | null,
