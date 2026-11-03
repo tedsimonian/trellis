@@ -32,9 +32,9 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` is the check a set of features has to pass before it goes to `main`: the fallow audit, the dead-export check, the dead-pointer check, the crop data validation, the card copy fit, the generated artefacts, the import cycles and the phone app's directory shape, the typecheck, the lint, the formatting and the tests, in that order. About a minute and a half.
+`pnpm gate` is the check a set of features has to pass before it goes to `main`. It runs the steps `package.json` lists under `gate`, in that order.
 
-Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened, and `decisions/0007` says why `tools/audit/README.md` runs it over a rename-detected diff. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports/README.md` names a symbol nothing outside its own file mentions, and naming it in the package README is how a package says an export is surface waiting on a caller.
+Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened, and `decisions/0007` says why `tools/audit/README.md` runs it over a rename-detected diff. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports/README.md` has what it reads and what does not count as use.
 
 ## The phone check
 
