@@ -67,6 +67,8 @@ export const BEST_FIT = 'Best fit';
 export const MORE_THAN_ONE_CONTAINER_FITS =
   "More than one container fits. I've marked the best one.";
 
+export const EACH_ONE_IS_FULL = 'Each one is full.';
+
 export function whereShouldIPutLine(plants: number): string {
   return plants === 1 ? 'Where should I put it?' : 'Where should I put them?';
 }
@@ -310,6 +312,8 @@ export function crowdedHereLine(room: number, total: number, basis: CapacityBasi
 }
 
 const NO_ROOM_LEFT = 0;
+
+export const FULL_ON_THE_ROW = 'Each container that suits it is full.';
 
 export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
   if (count > NO_ROOM_LEFT) return ROOM_BY_BASIS[basis](count);
@@ -809,6 +813,11 @@ export function nowhereToPutHeading(count: number): string {
 export function nowhereToPutSomeLine(names: readonly string[]): string {
   const them = names.length === 1 ? 'it' : 'them';
   return `Nothing in this space suits ${orList(names.map((name) => `the ${name}`))}. Add a container that does, then add ${them}.`;
+}
+
+export function fullForLine(names: readonly string[]): string {
+  const them = names.length === 1 ? 'it' : 'them';
+  return `Each container that suits ${orList(names.map((name) => `the ${name}`))} is full. Add a container, then add ${them}.`;
 }
 
 export function nowhereToPutAnyLine(names: readonly string[]): string {

@@ -16,6 +16,9 @@ import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {
+  EACH_ONE_IS_FULL,
+  FULL_ON_THE_ROW,
+  MORE_THAN_ONE_CONTAINER_FITS,
   nowhereToPutAnyLine,
   plantsAddedLine,
   roomOnTheRowLine,
@@ -38,7 +41,9 @@ import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
+  fullRowsIn,
   namesOf,
+  noPickHasRoom,
   plantingsFor,
   roomForPicks,
   shortlistForSpace,
@@ -52,7 +57,10 @@ import { readAccountNames, readIdentities, rememberSpace } from './identity-stor
 import { postPlanting, readOwnSpaces } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
 
-function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
+function roomNotes(
+  rooms: ReadonlyMap<string, CropRoom>,
+  fullRows: readonly string[],
+): {
   readonly room: ReadonlyMap<string, string>;
   readonly noRoom: boolean;
 } {
@@ -61,7 +69,8 @@ function roomNotes(rooms: ReadonlyMap<string, CropRoom>): {
     slug,
     roomOnTheRowLine(held.count, held.basis),
   ]);
-  return { room: new Map(noRoom ? [] : lines), noRoom };
+  const fullLines = fullRows.map((slug): [string, string] => [slug, FULL_ON_THE_ROW]);
+  return { room: new Map([...(noRoom ? [] : lines), ...fullLines]), noRoom };
 }
 
 function pickedCrops(shortlist: Shortlist, picks: readonly string[]): readonly CropRecord[] {
@@ -104,6 +113,8 @@ export interface AddPlantingHandle {
 
 export interface WhereAsk {
   readonly question: string;
+  readonly body: string;
+  readonly full: boolean;
   readonly choices: readonly WhereChoice[];
   readonly chosenId: string;
   readonly choose: (containerId: string) => void;
@@ -147,8 +158,10 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   });
   const wheres =
     container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
-  const askingWhere = whereOpen && wheres.length > 0;
-  const chosenWhere = wheres.find((choice) => choice.containerId === whereId) ?? wheres[0];
+  const full = container === null && noPickHasRoom(picks, unplacedIn(space, picks, shortlist));
+  const askingWhere = whereOpen && (full || wheres.length > 0);
+  const offered = full ? [] : wheres;
+  const chosenWhere = offered.find((choice) => choice.containerId === whereId) ?? offered[0];
   const placedIn =
     container ??
     (askingWhere
@@ -235,15 +248,20 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   return {
     shortlist,
     picks,
-    ...roomNotes(roomForPicks({ space, picks, shortlist, container: placedIn })),
-    cannotPlace: unplacedIn(space, picks, shortlist, placedIn),
+    ...roomNotes(
+      roomForPicks({ space, picks, shortlist, container: placedIn }),
+      placedIn === null ? fullRowsIn(space, shortlist) : [],
+    ),
+    cannotPlace: full ? [] : unplacedIn(space, picks, shortlist, placedIn),
     plantsOpen,
     where:
-      askingWhere && asking === null && chosenWhere !== undefined
+      askingWhere && asking === null && (full || chosenWhere !== undefined)
         ? {
             question: whereShouldIPutLine(picks.length),
-            choices: wheres,
-            chosenId: chosenWhere.containerId,
+            body: full ? EACH_ONE_IS_FULL : MORE_THAN_ONE_CONTAINER_FITS,
+            full,
+            choices: offered,
+            chosenId: chosenWhere?.containerId ?? '',
             choose: setWhereId,
             back: () => {
               setWhereOpen(false);
@@ -280,7 +298,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
             setAsking(asking > 0 ? asking - 1 : null);
           },
     finish: () => {
-      if (wheres.length > 0 && !whereOpen) {
+      if ((full || wheres.length > 0) && !whereOpen) {
         setWhereOpen(true);
         return;
       }

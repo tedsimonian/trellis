@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { roomForPicks } from './add-planting';
+import { fullRowsIn, roomForPicks, unplacedIn } from './add-planting';
 import type { Shortlist, ShortlistRow } from './shortlist';
 
 const TODAY = calendarDay('2027-04-10');
@@ -67,4 +67,35 @@ void test('plantings still in the planter share its room', () => {
     const shared = roomWith([planting('p1', status)]);
     assert.ok(shared !== undefined && shared < empty, status);
   }
+});
+
+void test('with the only deep container full, no container is picked', () => {
+  const tiny = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 30,
+    ...planterSides('small', 'pot'),
+    quantity: 1,
+  });
+  const row = { crop: KALE, reason: '', report: {}, struggle: null } as unknown as ShortlistRow;
+  const shortlist = { offered: [row], fits: [], struggles: [] } as unknown as Shortlist;
+  const space = (held: readonly Planting[]): GardenSpace =>
+    ({ id: 's1', name: 'Balcony', containers: [tiny], plantings: held }) as unknown as GardenSpace;
+  const roomy = space([]);
+  assert.equal(
+    roomForPicks({ space: roomy, picks: ['kale'], shortlist }).get('kale')?.container.id,
+    'c1',
+  );
+  assert.deepEqual(unplacedIn(roomy, ['kale'], shortlist), []);
+  assert.deepEqual(fullRowsIn(roomy, shortlist), []);
+  const crowd = Array.from({ length: 40 }, (_, index) => planting(`p${index}`, 'active'));
+  const crowded = space(crowd);
+  assert.equal(roomForPicks({ space: crowded, picks: ['kale'], shortlist }).get('kale'), undefined);
+  assert.deepEqual(
+    unplacedIn(crowded, ['kale'], shortlist).map((pick) => pick.reason),
+    ['every_container_full'],
+  );
+  assert.deepEqual(fullRowsIn(crowded, shortlist), ['kale']);
 });

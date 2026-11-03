@@ -1,4 +1,4 @@
-import { tokens } from '@trellis/design-tokens';
+import { color, tokens } from '@trellis/design-tokens';
 import { Alert, StyleSheet, View } from 'react-native';
 import type {
   ClimateCell,
@@ -10,22 +10,24 @@ import type {
 
 import { BACK } from '../ui/copy';
 import { ChoiceButton } from '../ui/controls';
+import { PlusIcon } from '../ui/icons';
 import { QuestionHeading } from '../garden/setup/onboarding-frame';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
   DISCARD_PICKS,
   DISCARD_YOUR_PICKS,
+  ADD_A_CONTAINER,
   KEEP_PICKING,
-  MORE_THAN_ONE_CONTAINER_FITS,
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
 import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
-import { cropsHereBy, namesOf } from '../garden/add-planting';
+import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import type { PlantGroup } from '../garden/group';
 import { AlreadyHere } from '../garden/already-here';
 import { useSnackbar } from '../ui/snackbar';
+import { useScheme } from '../ui/theme';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
@@ -47,6 +49,7 @@ export interface AddPlantingScreenProps {
   readonly roomLeft: number | null;
   readonly groups: readonly PlantGroup[];
   readonly soilTemperatureC: number | null;
+  readonly onAddContainer: () => void;
   readonly onLeave: () => void;
   readonly onFinished: (plantingId: string) => void;
 }
@@ -94,7 +97,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
 }
 
 function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
-  if (flow.routeAsked !== null) return null;
+  if (flow.routeAsked !== null || flow.where?.full === true) return null;
   return (
     <FlowFoot
       onFailureGone={flow.failureGone}
@@ -103,6 +106,7 @@ function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
         kind: 'a-plant-here',
         picks: flow.picks.length,
         cannotPlace: namesOf(flow.cannotPlace),
+        full: fullNamesOf(flow.cannotPlace),
         phase: flow.phase,
       }}
     />
@@ -130,15 +134,23 @@ function Body(input: {
       />
     );
   }
-  if (flow.where !== null) return <WhereBody where={flow.where} />;
+  if (flow.where !== null)
+    return <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />;
   const narrowing = narrowingFrom(flow, props);
   return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
 }
 
-function WhereBody({ where }: { readonly where: WhereAsk }): React.JSX.Element {
+function WhereBody({
+  where,
+  onAddContainer,
+}: {
+  readonly where: WhereAsk;
+  readonly onAddContainer: () => void;
+}): React.JSX.Element {
+  const scheme = useScheme();
   return (
     <View>
-      <QuestionHeading body={MORE_THAN_ONE_CONTAINER_FITS} title={where.question} />
+      <QuestionHeading body={where.body} title={where.question} />
       <View style={styles.answers}>
         {where.choices.map((choice) => (
           <ChoiceButton
@@ -151,6 +163,14 @@ function WhereBody({ where }: { readonly where: WhereAsk }): React.JSX.Element {
             selected={choice.containerId === where.chosenId}
           />
         ))}
+        {where.full ? (
+          <ChoiceButton
+            icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+            label={ADD_A_CONTAINER}
+            leading
+            onPress={onAddContainer}
+          />
+        ) : null}
       </View>
     </View>
   );
