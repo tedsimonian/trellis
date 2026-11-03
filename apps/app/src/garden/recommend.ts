@@ -14,7 +14,7 @@ import { depthSuffices } from '@trellis/task-engine';
 import { depthBands, figureOf } from './containers/size-bands';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { COUNT_OPENS_AT, KINDS_BY_EXPOSURE } from './questions';
-import { plantCountIn } from './space';
+import { plantCountIn, plantCountKnownIn } from './space';
 import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
 
 // Why the picks are grouped by depth rather than sized to the deepest: decisions/0020.
@@ -181,10 +181,10 @@ function nameOf(slug: string): string {
 export function plantAmountsIn(
   plan: ContainerPlan,
   units: UnitPreferences,
-): readonly { readonly name: string; readonly count: number }[] {
+): readonly { readonly name: string; readonly count: number | null }[] {
   return plan.slugs.map((slug) => ({
     name: nameOf(slug),
-    count: plantCountIn(plan, recordFor(slug), units),
+    count: plantCountKnownIn(plan, recordFor(slug), units),
   }));
 }
 
