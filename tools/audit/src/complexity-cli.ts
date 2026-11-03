@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import {
   buildBaseline,
+  findOrphans,
   findRegressions,
   type Baseline,
   type FunctionComplexity,
@@ -55,10 +56,25 @@ for (const { key, was, now } of regressions) {
   );
 }
 
+const orphans = findOrphans(baseline, functions);
+
+for (const key of orphans) {
+  process.stderr.write(`complexity: ${key} is in the baseline and matches no function\n`);
+}
+
+if (orphans.length > 0) {
+  process.stderr.write(
+    `complexity: ${orphans.length} baseline key(s) match no function. The function moved or was renamed; run pnpm complexity:save.\n`,
+  );
+}
+
 if (regressions.length > 0) {
   process.stderr.write(
     `complexity: ${regressions.length} function(s) got more complex than the baseline. Simplify them; run pnpm complexity:save only after a function moved or was renamed.\n`,
   );
+}
+
+if (regressions.length > 0 || orphans.length > 0) {
   process.exit(1);
 }
 
