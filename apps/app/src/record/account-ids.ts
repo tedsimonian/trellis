@@ -1,4 +1,4 @@
-import type { WireCandidate } from '../generated/seeded-season';
+import type { WireCandidate } from '../model/wire-season';
 import type { SowAgain } from '../model/answer-log';
 import type { GardenIdentities } from '../model/identities';
 

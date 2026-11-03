@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { WireCandidate } from '../generated/seeded-season';
+import type { WireCandidate } from '../model/wire-season';
 import { answerKey, type AnswerLog, type AnswerRecord, type SowAgain } from '../model/answer-log';
 import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
 

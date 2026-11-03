@@ -16,10 +16,10 @@ of which may be edited by hand.
 | `data/crops/`                                        | Every curated crop record, validated and linted before use                    |
 | `data/climate/`                                      | The frost dates and hardiness for the cell, after the terrain guard           |
 
-| Artefact                                   | What is in it                                                                                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/app/src/generated/seeded-season.ts`  | `SEEDED_SEASON`, and a re-export of the five wire types from `apps/app/src/model/wire-season.ts`, where they are written by hand |
-| `apps/app/src/generated/crop-catalogue.ts` | `CROP_CATALOGUE`, every curated record keyed by slug, in slug order                                                              |
+| Artefact                                   | What is in it                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `apps/app/src/generated/seeded-season.ts`  | `SEEDED_SEASON`, typed by the wire types in `apps/app/src/model/wire-season.ts`, which are written by hand |
+| `apps/app/src/generated/crop-catalogue.ts` | `CROP_CATALOGUE`, every curated record keyed by slug, in slug order                                        |
 
 The app reads the five wire types, and only as types; it imports `SEEDED_SEASON`
 nowhere, which is what the `ignoreExports` entry in `.fallowrc.json` records.

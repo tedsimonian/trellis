@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, TaskCandidate } from '@trellis/domain';
 
-import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season';
+import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 import type { PlannedSeason } from './season-for';
 
 export interface PlannedWire {

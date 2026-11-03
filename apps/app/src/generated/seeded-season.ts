@@ -7,14 +7,6 @@ import { calendarDay, positiveInt, unitInterval } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 
-export type {
-  WireCandidate,
-  WireReplan,
-  WireReplanAdded,
-  WireSeededDay,
-  WireSeededSeason,
-} from '../model/wire-season';
-
 /** The season the curated data produces, run through the task engine one day at a time. */
 export const SEEDED_SEASON: WireSeededSeason = {
   spaces: [

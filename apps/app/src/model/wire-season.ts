@@ -17,14 +17,7 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
 
 /** What the last rebuild of a plan moved, which is the one thing a re-plan owes the gardener. */
 export interface WireReplan {
-  /**
-   * The day the line about this rebuild was first said, or null for never.
-   *
-   * It moves one way: never said, then said on this date, and never rewritten.
-   * The day the rebuild happened is not recorded, because keying the line to it
-   * loses the line for a gardener who adds a space in the evening and does not
-   * open the day again before midnight.
-   */
+  /** The day the line was first said, or null for never. Set once, never rewritten. */
   readonly saidOn: CalendarDay | null;
   /** How many jobs already promised changed the day or the window they sat on. */
   readonly movedJobs: number;
@@ -44,24 +37,11 @@ export interface WireReplanAdded {
 export interface WireSeededDay {
   readonly date: CalendarDay;
   readonly released: readonly WireCandidate[];
-  /**
-   * What the day decided not to ask for, filtered to the closed vocabulary.
-   *
-   * Never the engine's own sentence: only a value `held.ts` in `@trellis/domain`
-   * closes reaches a phone. See `SeededDay` in `packages/task-engine`.
-   */
+  /** What the day decided not to ask for, as the closed vocabulary in `held.ts` of `@trellis/domain`. */
   readonly held: readonly HeldNote[];
-  /**
-   * The jobs the weekly budget held back on this day and had not released by
-   * its end, each named by its hold key. Never drawn: a rebuild reads it to
-   * learn how long each job has already waited.
-   */
+  /** Hold keys of the jobs the weekly budget held back all day. Never drawn. */
   readonly heldByBudget: readonly string[];
-  /**
-   * What this day released and a later rebuild took back. Never drawn, but kept
-   * because a card that went out goes on spending its slot of the gardener's
-   * week. See `SeededDay` in `packages/task-engine`.
-   */
+  /** What this day released and a later rebuild took back. Never drawn. */
   readonly withdrawn: readonly WireCandidate[];
 }
 

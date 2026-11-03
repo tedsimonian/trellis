@@ -3,7 +3,7 @@ import type { CalendarDay, GardenSpace, Planting, StageKey, TaskCandidate } from
 import { plantingAfterObservation, stageObservedBy } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import { completions, type AnswerLog } from '../model/answer-log';
 
 export interface Observation {

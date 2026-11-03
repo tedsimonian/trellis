@@ -7,7 +7,7 @@ import {
   type AnswerRecord,
 } from '../model/answer-log';
 import { cardFrom, type AnsweredCards } from '../model/answered-cards';
-import type { WireCandidate } from '../generated/seeded-season';
+import type { WireCandidate } from '../model/wire-season';
 import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
 import type { Outbox } from './outbox';
 

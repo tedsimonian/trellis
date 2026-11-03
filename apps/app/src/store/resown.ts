@@ -1,7 +1,7 @@
 import type { CalendarDay } from '@trellis/domain';
 import { plantingAfterResowing } from '@trellis/task-engine';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog } from '../model/answer-log';
 
 export interface Resowing {

@@ -12,7 +12,7 @@ import {
 import type { StartingRoute } from '@trellis/task-engine';
 
 import { sentenceCase } from '../../model/words';
-import type { WireReplanAdded } from '../../generated/seeded-season';
+import type { WireReplanAdded } from '../../model/wire-season';
 
 import {
   SUN_BOUNDARY,
