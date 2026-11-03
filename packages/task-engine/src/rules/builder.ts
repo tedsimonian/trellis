@@ -224,3 +224,17 @@ export function heldAsTooLate(
   hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
   return true;
 }
+
+export function groupedBy(
+  items: readonly ResolvedPlanting[],
+  keyOf: (planting: Planting) => string,
+): readonly (readonly ResolvedPlanting[])[] {
+  const groups = new Map<string, ResolvedPlanting[]>();
+  for (const item of items) {
+    const key = keyOf(item.planting);
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}

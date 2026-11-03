@@ -18,7 +18,7 @@ import {
   firstKillingFreezeNight,
   type SeasonWeather,
 } from './frost-anchor.js';
-import { endsAtTheAutumnFrost, hardFreezeToleranceOf } from './generate.js';
+import { endsAtTheAutumnFrost, hardFreezeToleranceOf } from './rules/frost-protect.js';
 import { advancedPlanting, harvestTakesTheWholePlant } from './stage.js';
 
 export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';
