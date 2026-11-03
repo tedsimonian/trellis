@@ -22,9 +22,12 @@ import {
   NOTHING_TO_DO_TODAY,
   TOMORROW,
   bodyIfItFits,
+  firstSentence,
   moreAfterBody,
   moreTodayLine,
+  namedTaskLine,
   nextTaskLine,
+  tasksTodayTitle,
 } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
@@ -70,7 +73,14 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
 function moreTodayBody(headline: string, cardBody: string, others: number): string {
   const alone = moreTodayLine(others);
   if (cardBody === '') return alone;
-  return bodyIfItFits(headline, `${cardBody} ${moreAfterBody(others)}`) ?? alone;
+  const more = moreAfterBody(others);
+  const lead = firstSentence(cardBody);
+  return (
+    bodyIfItFits(headline, `${cardBody} ${more}`) ??
+    bodyIfItFits(headline, `${lead} ${more}`) ??
+    bodyIfItFits(headline, lead) ??
+    alone
+  );
 }
 
 function activeDigest(
@@ -99,6 +109,22 @@ function dayNamed(next: Task, at: Date, timeZone: string): string {
   return formatIsoDate(next.window_start) === formatIsoDate(tomorrow)
     ? TOMORROW
     : weekdayIn(WINDOW_ZONE, next.window_start);
+}
+
+function openButNotUrgent(
+  named: Task,
+  listed: number,
+  units: UnitPreferences,
+  order: DateOrder,
+): Notification {
+  const title = tasksTodayTitle(listed);
+  return {
+    channel: 'digest.quiet',
+    title,
+    body: bodyIfItFits(title, namedTaskLine(retell(named, units, order).headline, listed - 1)),
+    taskIds: [],
+    gardenSpaceId: null,
+  };
 }
 
 function quietDigest(next: Task | null, at: Date, timeZone: string): Notification {
@@ -130,6 +156,12 @@ export function composeDigest(input: DigestInput): Notification {
     const openToday = tasks.filter((task) => isOpenToday(task, input.at)).length;
     const listed = Math.min(openToday, DAY_MAX_CARDS);
     return activeDigest(named, listed - 1, input.units, input.dateOrder);
+  }
+  const open = tasks.filter((task) => isOpenToday(task, input.at));
+  const [first] = orderForDay(open, input.at);
+  if (first !== undefined) {
+    const listed = Math.min(open.length, DAY_MAX_CARDS);
+    return openButNotUrgent(first, listed, input.units, input.dateOrder);
   }
   return quietDigest(nextToOpen(tasks, input.at), input.at, input.timeZone);
 }

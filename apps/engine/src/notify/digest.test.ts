@@ -189,3 +189,11 @@ await test('the quiet message says tomorrow when the next task opens tomorrow', 
   const afterThat = { ...later, window_start: addDays(OPENED, 3), window_end: addDays(OPENED, 5) };
   assert.equal(digestWith([], [afterThat]).body, 'Next task: Thursday.');
 });
+
+await test('the quiet message never says nothing to do while tasks are open', () => {
+  const lowUrgency = (id: string): Task => ({ ...alsoOpen(id), urgency: 2 });
+  const message = digestWith([], [lowUrgency('a'), lowUrgency('b'), lowUrgency('c')]);
+  assert.equal(message.channel, 'digest.quiet');
+  assert.equal(message.title, '3 tasks today');
+  assert.match(message.body ?? '', /, and 2 more\.$/);
+});

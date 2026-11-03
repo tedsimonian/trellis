@@ -3,6 +3,25 @@ import { frostNightPhrase } from '@trellis/task-engine';
 
 export const NOTHING_TO_DO_TODAY = 'Nothing to do today';
 
+export function tasksTodayTitle(count: number): string {
+  return `${String(count)} ${count === 1 ? 'task' : 'tasks'} today`;
+}
+
+const ENDS_A_SENTENCE = /[.!?]$/;
+
+export function namedTaskLine(headline: string, others: number): string {
+  if (ENDS_A_SENTENCE.test(headline)) {
+    return others > 0 ? `${headline} And ${String(others)} more.` : headline;
+  }
+  return others > 0 ? `${headline}, and ${String(others)} more.` : `${headline}.`;
+}
+
+const FIRST_SENTENCE = /^.*?[.!?](?=\s|$)/;
+
+export function firstSentence(text: string): string {
+  return FIRST_SENTENCE.exec(text)?.[0] ?? text;
+}
+
 export function nextTaskLine(day: string): string {
   return `Next task: ${day}.`;
 }
