@@ -67,12 +67,7 @@ export function reduceChangeCity(
         step: 'move',
       };
     case 'setTown':
-      return {
-        ...state,
-        town: action.town,
-        unmatched: null,
-        matches: action.town.trim().length < SEARCH_FROM ? [] : state.matches,
-      };
+      return withTown(state, action.town);
     case 'back':
       return backOneStep(state);
   }
@@ -86,5 +81,14 @@ function backOneStep(state: ChangeCityState): ChangeCityState {
     phase: { kind: 'asking' },
     step: behind,
     found: null,
+  };
+}
+
+function withTown(state: ChangeCityState, town: string): ChangeCityState {
+  return {
+    ...state,
+    town,
+    unmatched: null,
+    matches: town.trim().length < SEARCH_FROM ? [] : state.matches,
   };
 }
