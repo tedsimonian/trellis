@@ -14,7 +14,7 @@ export interface BandAppearance {
 export const RESTING_BAND: BandAppearance = { hue: 'rest', mark: 'leaf' };
 
 const BAND_APPEARANCE = {
-  away: { hue: 'rest', mark: 'leaf' },
+  away: { hue: 'rest', mark: 'clock' },
   neverKnown: { hue: 'due', mark: 'cloud' },
   offline: { hue: 'rest', mark: 'cloud' },
   replanned: { hue: 'rest', mark: 'clock' },

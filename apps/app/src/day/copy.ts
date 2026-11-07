@@ -302,8 +302,11 @@ export function backstopSentence(dayPhrase: string, boundedByTask: boolean): str
   return boundedByTask ? `${stem}, when you got this task.` : `${stem}.`;
 }
 
-export function filedOnLine(day: string): string {
-  return `Saved as done on ${day}.`;
+export function filedOnLine(filed: CalendarDay, today: CalendarDay): string {
+  const day = nearDayName(filed, today);
+  return daysBetween(filed, today) === ONE_DAY
+    ? `Saved as done ${day}.`
+    : `Saved as done on ${day}.`;
 }
 
 export const DETAILS = 'Details';
@@ -445,14 +448,22 @@ export const TAB_LABELS = {
 
 export const ANSWER_SAID: Readonly<
   Record<
-    'done' | 'seen' | 'declined' | 'not-today' | 'not-yet' | 'sow-again' | 'started-again',
+    | 'done'
+    | 'seen'
+    | 'declined'
+    | 'not-today'
+    | 'not-today-last-day'
+    | 'not-yet'
+    | 'sow-again'
+    | 'started-again',
     string
   >
 > = {
   done: 'Marked done',
   seen: 'Noted',
   declined: "Noted that you didn't do it",
-  'not-today': "I'll ask again later",
+  'not-today': "I'll ask again tomorrow",
+  'not-today-last-day': 'OK, not today',
   'not-yet': "I'll ask again later",
   'sow-again': "I'll plan a new sowing",
   'started-again': "I'll start again at day 1",

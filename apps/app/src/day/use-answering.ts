@@ -17,6 +17,7 @@ import {
   type CompletionDay,
   type CompletionPicker,
 } from './completion';
+import { isOnLastDay } from './window';
 
 const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
   'just-now': 'just-now',
@@ -54,15 +55,30 @@ function countedMessageOf(task: Task): string | undefined {
   return typeof missed === 'number' ? countedDays(missed) : undefined;
 }
 
+type SaidKey = keyof typeof ANSWER_SAID;
+
+function observingOf(confirmation: Confirmation | null | undefined, task: Task | null): boolean {
+  return confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
+}
+
+function doneKeyOf(confirmation: Confirmation | null | undefined, task: Task | null): SaidKey {
+  return observingOf(confirmation, task) ? 'seen' : 'done';
+}
+
+function deferKeyOf(answer: AnswerDraft['answer'], lastDay: boolean): SaidKey {
+  return answer === 'not-today' && lastDay ? 'not-today-last-day' : answer;
+}
+
 function saidKeyOf(
   draft: AnswerDraft,
   confirmation: Confirmation | null | undefined,
   task: Task | null,
-): keyof typeof ANSWER_SAID {
+  lastDay: boolean,
+): SaidKey {
   if ('sowAgain' in draft) return 'sow-again';
-  const observing =
-    confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
-  return draft.answer === 'done' && observing ? 'seen' : draft.answer;
+  return draft.answer === 'done'
+    ? doneKeyOf(confirmation, task)
+    : deferKeyOf(draft.answer, lastDay);
 }
 
 function observationDraft(
@@ -120,18 +136,17 @@ export function useAnswering(
     const kept = drafts
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
-    say(
-      saying ?? ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task)],
-      {
-        write: () => {
-          store.keepCards(cardsOf(plan, kept));
-          season.keepBefore(kept, today);
-          held.write();
-          afterWrite?.();
-        },
-        undo: held.undo,
+    const lastDay = task !== null && isOnLastDay(task, today);
+    const said = startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task, lastDay);
+    say(saying ?? ANSWER_SAID[said], {
+      write: () => {
+        store.keepCards(cardsOf(plan, kept));
+        season.keepBefore(kept, today);
+        held.write();
+        afterWrite?.();
       },
-    );
+      undo: held.undo,
+    });
   };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
