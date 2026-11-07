@@ -292,13 +292,13 @@ sowing:
         Utah State gives 2 feet between rows and Clemson's planting chart gives
         36 inches. The range covers both.
     - field: block_spacing_cm
-      resolution: widened_range
+      resolution: unresolved
       note: >-
         NC State's intensive table gives 6 inches in every direction and its
         square-foot sheet stands kale 8 inches apart. Kansas State's intensive
-        table gives 6 to 8 inches. All three are equal-distance figures and the
-        range covers them. Virginia Tech's intensive guide gives 15 to 18 inches
-        for kale; it is a lone wider figure and the record does not follow it.
+        table gives 6 to 8 inches. The range covers those three. Virginia Tech's
+        intensive guide gives 15 to 18 inches, which the range does not cover,
+        so the sources are not settled.
 
 water:
   water_need: moderate
