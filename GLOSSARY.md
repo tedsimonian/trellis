@@ -105,6 +105,9 @@ limit, and a subscription limit. `packages/domain/src/time-investment.ts`,
 also called a pass, and so is a body of future work in the crop data.
 `apps/engine/src/pipeline/pass.ts`
 
+**`/pure` entry point** — Safe for Metro to bundle, so no Node builtins. It may
+still read the network. `decisions/0070`, `packages/crop-schema/package.json`
+
 **Season** — The replayable world the app reads from. The growing season is a
 number of days and is not this. `apps/app/src/model/season.ts`
 
