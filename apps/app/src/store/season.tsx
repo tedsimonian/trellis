@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   CalendarDay,
   PositiveInt,
@@ -12,7 +11,6 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 
 import {
   seasonFromWire,
-  storedSeasonFrom,
   withContainerAdded,
   withContainerFilled,
   withContainerLabel,
@@ -35,7 +33,7 @@ import {
   type GardenFitting,
   type Season,
 } from '../model/season';
-import { ANSWER_BEFORE_KEY, ANSWER_REVERSALS_KEY, SEASON_KEY } from '../device/device-keys';
+import { ANSWER_BEFORE_KEY, ANSWER_REVERSALS_KEY } from '../device/device-keys';
 import {
   NO_REVERSALS,
   reversalsBetween,
@@ -103,7 +101,8 @@ import {
   type MovedBeds,
   type RefreshedForecast,
 } from './season-folds';
-import { ignoreFailure } from '../crash/log';
+import { useStoredSeason } from './use-stored-season';
+import { useStoredOnPhone } from '../device/use-stored-on-phone';
 
 export interface SeasonHandle {
   readonly season: Season | null;
@@ -193,31 +192,17 @@ export interface SeasonHandle {
 
 const SeasonContext = createContext<SeasonHandle | null>(null);
 
-// A `Date` does not survive `JSON.stringify` and back, so what is stored is the wire shape rather than the drawn season.
-async function readStored(): Promise<WireSeededSeason | null> {
-  try {
-    const raw = await AsyncStorage.getItem(SEASON_KEY);
-    if (raw === null) return null;
-    return storedSeasonFrom(JSON.parse(raw));
-  } catch {
-    return null;
-  }
-}
-
 export function SeasonProvider({
   children,
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const [wire, setWire] = useState<WireSeededSeason | null>(null);
-  const [reading, setReading] = useState(true);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const { wire, setWire, reading, planted: plant, saveFailed } = useStoredSeason();
   const settled = useSettledJobs();
   const answered = useRef(settled);
   useEffect(() => {
     answered.current = settled;
   }, [settled]);
-  const opened = useRef<WireSeededSeason | null>(null);
   const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
   const latest = useRef(wire);
   useEffect(() => {
@@ -236,43 +221,6 @@ export function SeasonProvider({
     reversalsKept,
   );
 
-  useEffect(() => {
-    let alive = true;
-    void readStored().then((stored) => {
-      if (!alive) return;
-      opened.current = stored;
-      setWire(stored);
-      setReading(false);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reading) return;
-    let alive = true;
-    if (wire === null) {
-      void AsyncStorage.removeItem(SEASON_KEY).catch(() => {
-        if (alive) setSaveFailed(true);
-      });
-      return () => {
-        alive = false;
-      };
-    }
-    if (wire === opened.current) return;
-    void AsyncStorage.setItem(SEASON_KEY, JSON.stringify(wire))
-      .then(() => {
-        if (alive) setSaveFailed(false);
-      })
-      .catch(() => {
-        if (alive) setSaveFailed(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [reading, wire]);
-
   const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
     setWire((current) => (current === null ? current : fold(current)));
   };
@@ -283,11 +231,6 @@ export function SeasonProvider({
     change: (current: WireSeededSeason) => WireSeededSeason,
   ): void => {
     update((current) => rebuiltAround(current, change(current), today, rebuild, answered.current));
-  };
-
-  const plant = (planted: WireSeededSeason): void => {
-    setWire(planted);
-    setReading(false);
   };
 
   const setSpaceName = (spaceId: string, name: string): void => {
@@ -635,40 +578,4 @@ export function useSeasonStore(): SeasonHandle {
   const handle = useContext(SeasonContext);
   if (handle === null) throw new Error('useSeasonStore outside SeasonProvider.');
   return handle;
-}
-
-function useStoredOnPhone<TStored>(
-  key: string,
-  readFrom: (raw: string | null) => TStored,
-  empty: TStored,
-  merged: (read: TStored, held: TStored) => TStored,
-): readonly [TStored, (change: (stored: TStored) => TStored) => void] {
-  const [value, setValue] = useState<TStored | null>(null);
-  const stored = useRef<TStored | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    void AsyncStorage.getItem(key).then((raw) => {
-      if (!alive) return;
-      const read = readFrom(raw);
-      stored.current = read;
-      setValue((current) => (current === null ? read : merged(read, current)));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [key, readFrom, merged]);
-
-  useEffect(() => {
-    if (value === null || stored.current === null || value === stored.current) return;
-    stored.current = value;
-    AsyncStorage.setItem(key, JSON.stringify(value)).catch(ignoreFailure);
-  }, [key, value]);
-
-  return [
-    value ?? empty,
-    (change) => {
-      setValue((current) => change(current ?? empty));
-    },
-  ];
 }

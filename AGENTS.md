@@ -154,7 +154,7 @@ costs a gardener something and nothing goes red.
 13. The device season store reads any parse failure as "this phone has no
     garden", so a change to the stored wire shape needs a new `SEASON_KEY`
     version. Without one, every returning gardener is offered setup again.
-    `apps/app/src/store/season.tsx`, `apps/app/src/device/device-keys.ts`
+    `apps/app/src/store/use-stored-season.ts`, `apps/app/src/device/device-keys.ts`
 14. One allow-list in `eslint.config.mjs` names every engine file the product
     speaks from. A new copy file missing from it is unlinted, so folk measures
     and hardcoded units ship to a gardener who chose the other unit system.
