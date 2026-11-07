@@ -12,7 +12,7 @@ import {
 
 import type { StartingRoute } from '@trellis/task-engine';
 
-import { sentenceCase } from '../../model/words';
+import { andList, sentenceCase } from '../../model/words';
 import type { WireReplanAdded } from '../../model/wire-season';
 
 import {
@@ -52,7 +52,7 @@ export const TOWN_FIELD_LABEL = 'Town or ZIP code';
 export const TRY_A_ZIP_CODE = 'Try a ZIP code.';
 
 export function noTownCalled(town: string): string {
-  return `No town called '${town}'`;
+  return `No town called "${town}"`;
 }
 
 export const COULD_NOT_LOOK = "Couldn't search right now. Check your connection and try again.";
@@ -196,12 +196,14 @@ export const NAME_ROW_LABEL = 'Name';
 
 export const KIND_CHOICE_LABEL = {
   container: 'Planters',
-  plot: 'A bed',
+  plot: 'Beds',
 } as const;
+
+const DOT_SEPARATOR = '\u00A0· ';
 
 export function containerRowTitle(count: number, noun: string, size: PlanterSize | null): string {
   const counted = `${String(count)} ${noun}`;
-  return size === null ? counted : `${counted} · ${PLANTER_SIZE_NAME[size]}`;
+  return size === null ? counted : `${counted}${DOT_SEPARATOR}${PLANTER_SIZE_NAME[size]}`;
 }
 
 const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
@@ -211,16 +213,17 @@ export function containerRowDetail(
   plants: readonly { readonly name: string; readonly count: number | null }[],
 ): string {
   const unsized = plants.some((plant) => plant.count === null);
-  const grown = plants.map((plant) =>
-    plant.count === null
-      ? sentenceCase(plant.name)
-      : `${sentenceCase(plant.name)} ${String(plant.count)}`,
+  const room = plants.flatMap((plant) =>
+    plant.count === null ? [] : [`${String(plant.count)} ${plant.name.toLowerCase()}`],
   );
+  const grown = unsized
+    ? plants.map((plant) => sentenceCase(plant.name)).join(', ')
+    : `Room for ${andList(room)}`;
   return [
     ...(deep === null ? [] : [deep]),
-    grown.join(', '),
+    grown,
     ...(unsized ? [ADD_ITS_SIZE_TO_COUNT] : []),
-  ].join(' · ');
+  ].join(DOT_SEPARATOR);
 }
 
 export function planterAcrossNote(size: PlanterSize, units: UnitPreferences): string {
@@ -349,6 +352,8 @@ export function plantLabel(count: number): string {
 
 export const START_GROWING = 'Start growing';
 
+export const PLANT_NOTHING_YET = 'Add at least one plant to continue';
+
 export const PICK_A_PLANT = 'Pick a plant';
 
 export const PLANT_NONE_OF_THESE = 'Pick a plant that fits this space';
@@ -401,6 +406,8 @@ export const NOT_ENOUGH_LIGHT_FOR_ANY_BODY =
   'Every plant I know needs a grow light to grow well indoors. You can still pick any plant.';
 
 export const HERBS_FOR_A_WINDOW = 'Herbs may struggle here';
+
+export const MAY_STRUGGLE_WITHOUT_A_LIGHT = 'These may struggle without a grow light';
 
 export const HERBS_FOR_A_WINDOW_BODY =
   'A window gives them less light than a grow light. They may struggle, but you can still pick them.';
@@ -773,8 +780,10 @@ export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
 
 const NOTHING_YET = 'Nothing yet';
 
+export const ADD_AN_ANSWER = 'Add';
+
 export function gardenSoFar(parts: readonly string[]): string {
-  return parts.length === 0 ? NOTHING_YET : parts.join(' · ');
+  return parts.length === 0 ? NOTHING_YET : parts.join(DOT_SEPARATOR);
 }
 
 export const PLANTER_SIZE_NAME: Readonly<Record<PlanterSize, string>> = {

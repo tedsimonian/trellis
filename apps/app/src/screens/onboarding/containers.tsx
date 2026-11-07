@@ -14,8 +14,9 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { bandOptionsFor } from '../../garden/containers/size-band-choices';
-import { NOT_SAID_YET, ONE_FEWER, ONE_MORE } from '../../garden/copy';
+import { ONE_FEWER, ONE_MORE } from '../../garden/copy';
 import {
+  ADD_AN_ANSWER,
   ALREADY_FILLED_LABEL,
   askWhatYouCall,
   CONTAINER_ROW_LABEL,
@@ -86,6 +87,7 @@ const styles = StyleSheet.create({
   },
   rows: {
     gap: tokens.space.xs,
+    marginTop: tokens.space.md,
   },
   scroll: {
     flexShrink: 1,
@@ -142,7 +144,7 @@ function valueOf(
   field: PickedField,
   options: readonly ChoiceOption[],
 ): string {
-  return options.find((option) => option.value === plan[field])?.label ?? NOT_SAID_YET;
+  return options.find((option) => option.value === plan[field])?.label ?? ADD_AN_ANSWER;
 }
 
 const PLOT_FIELDS: readonly PickedField[] = [

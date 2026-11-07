@@ -158,9 +158,10 @@ function stripPlantsOf(sketch: GardenSketch): readonly string[] {
 
 function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const icons = stripPlantsOf(sketch);
   return (
     <View style={styles.strip}>
-      <Plants size={STRIP_PLANT_SIZE} slugs={stripPlantsOf(sketch)} />
+      {icons.length === 0 ? null : <Plants size={STRIP_PLANT_SIZE} slugs={icons} />}
       <Text style={styles.stripText}>{sketch.summary}</Text>
     </View>
   );

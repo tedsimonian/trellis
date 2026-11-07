@@ -25,7 +25,7 @@ import {
 import type { OnboardingRoute } from '../model/steps';
 import { Band } from '../ui/band';
 import { QuietButton } from '../ui/controls';
-import { stepCount } from '../garden/setup/onboarding-copy';
+import { PLANT_NOTHING_YET, stepCount } from '../garden/setup/onboarding-copy';
 import type { SetupDraft } from '../garden/setup/setup-draft';
 import { readSetupDraft } from '../garden/setup/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/setup/use-onboarding';
@@ -105,7 +105,13 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <LastFoot flow={flow} picked={flow.state.answers.picks.length} />,
+    foot: (
+      <LastFoot
+        flow={flow}
+        picked={flow.state.answers.picks.length}
+        unansweredHint={PLANT_NOTHING_YET}
+      />
+    ),
     listed: true,
   }),
   Route: (flow) => ({
@@ -127,12 +133,14 @@ function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Eleme
 function LastFoot({
   flow,
   picked = 0,
+  unansweredHint = null,
 }: {
   readonly flow: OnboardingHandle;
   readonly picked?: number;
+  readonly unansweredHint?: string | null;
 }): React.JSX.Element {
   if (flow.routeEndsTheFlow) return <EndFoot flow={flow} />;
-  return <NextFoot flow={flow} picked={picked} />;
+  return <NextFoot flow={flow} picked={picked} unansweredHint={unansweredHint} />;
 }
 
 function endingStateOf(flow: OnboardingHandle): EndingState {

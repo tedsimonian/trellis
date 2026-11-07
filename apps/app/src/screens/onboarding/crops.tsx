@@ -46,6 +46,7 @@ import {
   CHANGE_YOUR_ANSWER,
   HERBS_FOR_A_WINDOW,
   HERBS_FOR_A_WINDOW_BODY,
+  MAY_STRUGGLE_WITHOUT_A_LIGHT,
   NOT_ENOUGH_LIGHT_FOR_ANY,
   NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
   NOT_ENOUGH_SUN_FOR_ANY,
@@ -220,12 +221,15 @@ export function ShortlistScreen({
 export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   const at = dayStartOf(props.today);
   const styles = useThemed(THEMES);
+  const rows = shortlistRows(props.shortlist, props.picks);
+  const struggleSaid = everyOfferedStruggles(props.shortlist);
   return (
     <View style={styles.screen}>
       {props.growing}
       <View style={styles.suggestion}>
         <Narrowing
           climate={props.climate}
+          rows={rows}
           shortlist={props.shortlist}
           today={props.today}
           town={props.town}
@@ -241,17 +245,27 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           picks={props.picks}
           here={props.here}
           room={props.room}
-          rows={shortlistRows(props.shortlist, props.picks)}
+          rows={rows}
+          struggleSaid={struggleSaid}
         />
       </View>
-      {props.goal === undefined ||
-      props.shortlist.offered.length === 0 ||
-      props.picks.length > 0 ? null : (
-        <QuietButton label={PICK_THREE_FOR_ME} onPress={props.goal.onPickThree} />
-      )}
+      <PickThree goal={props.goal} offered={props.shortlist.offered.length} picks={props.picks} />
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
     </View>
   );
+}
+
+function PickThree({
+  goal,
+  offered,
+  picks,
+}: {
+  readonly goal: GoalChips | undefined;
+  readonly offered: number;
+  readonly picks: readonly string[];
+}): React.JSX.Element | null {
+  if (goal === undefined || offered < PICK_COUNT || picks.length > 0) return null;
+  return <QuietButton label={PICK_THREE_FOR_ME} onPress={goal.onPickThree} />;
 }
 
 function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
@@ -339,13 +353,19 @@ function EmptyNarrowing({
   return <NothingOffered climate={climate} shortlist={shortlist} today={today} />;
 }
 
+function everyOfferedStruggles({ offered }: Shortlist): boolean {
+  return offered.length > 0 && offered.every((row) => row.struggle !== null);
+}
+
 function Narrowing({
   shortlist,
+  rows,
   climate,
   today,
   town,
 }: {
   readonly shortlist: Shortlist;
+  readonly rows: readonly ShortlistRow[];
   readonly climate: ClimateCell;
   readonly today: CalendarDay;
   readonly town: string;
@@ -355,8 +375,14 @@ function Narrowing({
   if (offered.length === 0) {
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
   }
-  if (offered.every((row) => row.struggle !== null)) {
-    return <QuestionHeading body={HERBS_FOR_A_WINDOW_BODY} title={HERBS_FOR_A_WINDOW} />;
+  if (everyOfferedStruggles(shortlist)) {
+    const allHerbs = rows.every((row) => row.crop.crop_category === 'herb');
+    return (
+      <QuestionHeading
+        body={HERBS_FOR_A_WINDOW_BODY}
+        title={allHerbs ? HERBS_FOR_A_WINDOW : MAY_STRUGGLE_WITHOUT_A_LIGHT}
+      />
+    );
   }
   const { title, line } = shortlistSaid(
     offered,
@@ -405,6 +431,7 @@ interface PickListProps {
   readonly room?: ReadonlyMap<string, string> | undefined;
   readonly here?: ReadonlyMap<string, string> | undefined;
   readonly place: GrowingPlace;
+  readonly struggleSaid?: boolean;
 }
 
 function EscapeRoute({
@@ -509,6 +536,16 @@ function verdictFor(report: ConditionReport, problems: readonly Problem[]): stri
   );
 }
 
+function pickVerdict(
+  row: ShortlistRow,
+  problems: readonly Problem[],
+  struggleSaid: boolean,
+): string {
+  return struggleSaid && row.struggle?.kind === 'needs_a_grow_light'
+    ? ''
+    : verdictFor(row.report, problems);
+}
+
 function Pick({
   row,
   axis,
@@ -519,6 +556,7 @@ function Pick({
   room,
   here,
   place,
+  struggleSaid,
 }: PickListProps & {
   readonly row: ShortlistRow;
   readonly axis: SeasonAxis | null;
@@ -538,7 +576,7 @@ function Pick({
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place, axis)}
       starts={startsFor(row, climate, at, place)}
-      verdict={verdictFor(row.report, problems)}
+      verdict={pickVerdict(row, problems, struggleSaid === true)}
     />
   );
 }

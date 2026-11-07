@@ -364,8 +364,7 @@ export function savedContainerName(plan: ContainerPlan, plans: readonly Containe
 export function shownContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
   const saved = savedContainerName(plan, plans);
   if (plan.count === 1) return saved;
-  const base = sentenceCase(containerBaseName(plan));
-  return `${sentenceCase(objectNoun(plan.kind, plan.type, plan.count))}${saved.slice(base.length)}`;
+  return sentenceCase(objectNoun(plan.kind, plan.type, plan.count));
 }
 
 function containerName(plan: ContainerPlan, derived: string): string {
