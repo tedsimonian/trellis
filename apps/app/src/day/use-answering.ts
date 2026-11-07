@@ -8,7 +8,7 @@ import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID } from './copy';
+import { ANSWER_SAID, countedDays } from './copy';
 import {
   asksWhen,
   completionPicker,
@@ -46,6 +46,11 @@ export interface Answering {
 
 function subjectOf(task: Task | null, confirmation: Confirmation | null): Task | null {
   return confirmation === null ? task : confirmation.subject;
+}
+
+function countedMessageOf(task: Task): string | undefined {
+  const missed = task.slot_values['missed_days'];
+  return typeof missed === 'number' ? countedDays(missed) : undefined;
 }
 
 function saidKeyOf(
@@ -105,13 +110,14 @@ export function useAnswering(
     drafts: readonly [AnswerDraft, ...AnswerDraft[]],
     afterWrite?: () => void,
     startingAgain = false,
+    saying?: string,
   ): void => {
     const [first] = drafts;
     const held = store.hold(drafts);
     const kept = drafts
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
-    say(ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation)], {
+    say(saying ?? ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation)], {
       write: () => {
         store.keepCards(cardsOf(plan, kept));
         season.keepBefore(kept, today);
@@ -284,16 +290,21 @@ export function useAnswering(
     keptGoing: () => {
       if (subject === null) return;
       const effectiveOn = filedOn({ kind: 'yesterday' }, today);
-      record([
-        {
-          answer: 'done',
-          taskId: subject.id,
-          effectiveOn,
-          answeredOn: today,
-          source: 'yesterday',
-          everyDay: true,
-        },
-      ]);
+      record(
+        [
+          {
+            answer: 'done',
+            taskId: subject.id,
+            effectiveOn,
+            answeredOn: today,
+            source: 'yesterday',
+            everyDay: true,
+          },
+        ],
+        undefined,
+        false,
+        countedMessageOf(subject),
+      );
       report(null);
     },
     startAgain: () => {
