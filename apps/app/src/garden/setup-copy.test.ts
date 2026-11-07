@@ -52,7 +52,7 @@ void test('the garden so far reads as one line without a comma clash', () => {
   assert.equal(gardenSoFar([]), 'Nothing yet');
   assert.equal(
     gardenSoFar(['Minneapolis, Minnesota', 'Outdoors', '1 planter']),
-    'Minneapolis, Minnesota · Outdoors · 1 planter',
+    'Minneapolis, Minnesota\u00A0· Outdoors\u00A0· 1 planter',
   );
 });
 
@@ -84,5 +84,5 @@ void test('a bed with no size gives no plant count and asks for its size', () =>
 void test('a bed with a size counts its plants', () => {
   const amounts = plantAmountsIn(bedPlan('3ft-6ft'), units);
   assert.ok(amounts.every((plant) => typeof plant.count === 'number' && plant.count > 0));
-  assert.match(containerRowDetail(null, amounts), /^Radish \d+, Basil \d+$/);
+  assert.match(containerRowDetail(null, amounts), /^Room for \d+ radish and \d+ basil$/);
 });

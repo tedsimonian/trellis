@@ -22,6 +22,9 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
+    fieldFromTop: {
+      alignItems: 'flex-start',
+    },
     hint: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -187,7 +190,7 @@ export function CountedField({
     onBlank?.(next !== null);
   };
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, onType !== null && styles.fieldFromTop]}>
       <StepTarget
         disabled={fewerDisabled}
         glyph={MinusIcon}
