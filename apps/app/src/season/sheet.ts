@@ -117,11 +117,13 @@ function isOpenObservation(task: Task, at: Date): boolean {
   return familyOf(task.template_id) === 'observe.confirm' && daysLeft(task, at) >= 0;
 }
 
+function hasNotOpened(task: Task, at: Date): boolean {
+  return windowDateOf(task.window_start) > windowDateOf(at);
+}
+
 function dueOf(task: Task, at: Date): CalendarDay {
-  if (!isOpenObservation(task, at)) return lastUsableDate(task);
-  const today = windowDateOf(at);
-  const opens = windowDateOf(task.window_start);
-  return opens > today ? opens : today;
+  if (hasNotOpened(task, at)) return windowDateOf(task.window_start);
+  return isOpenObservation(task, at) ? windowDateOf(at) : lastUsableDate(task);
 }
 
 interface Job {
@@ -155,19 +157,13 @@ function compareJobs(left: Job, right: Job): number {
   return byUrgency === 0 ? left.key.localeCompare(right.key) : byUrgency;
 }
 
-function observationLabel(job: Job, at: Date): string {
-  if (job.due <= windowDateOf(at)) return WHEN_TODAY;
-  return windowFromLabel(calendarDayAndShortMonth(job.due));
-}
-
 function whenLabel(job: Job, at: Date): string {
   if (job.done) return WHEN_DONE;
-  if (isOpenObservation(job.governing, at)) return observationLabel(job, at);
+  if (hasNotOpened(job.governing, at)) return windowFromLabel(calendarDayAndShortMonth(job.due));
+  if (isOpenObservation(job.governing, at)) return WHEN_TODAY;
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
-  const opens = windowDateOf(job.governing.window_start);
-  if (opens > windowDateOf(at)) return windowFromLabel(calendarDayAndShortMonth(opens));
   return whenByDate(`${shortWeekdayName(job.due)} ${calendarDayAndShortMonth(job.due)}`);
 }
 
