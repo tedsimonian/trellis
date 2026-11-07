@@ -40,18 +40,17 @@ function beginningWants(planting: Planting, supply: SupplyKind): boolean {
   return true;
 }
 
+function isGrowingOnUnderCover(crop: CropRecord | undefined, planting: Planting): boolean {
+  return planting.status === 'active' && crop !== undefined && isUnderCover(crop, planting);
+}
+
 function waitsForSupply(
   crop: CropRecord | undefined,
   planting: Planting,
   supply: SupplyKind,
 ): boolean {
   if (planting.status === 'planned') return true;
-  return (
-    supply === 'growing_medium' &&
-    planting.status === 'active' &&
-    crop !== undefined &&
-    isUnderCover(crop, planting)
-  );
+  return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
 
 export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
@@ -106,6 +105,18 @@ function standsInFor(slots: Readonly<Record<string, SlotValue>>): readonly strin
   return typeof named === 'string' ? named.split(STANDS_IN_FOR_SEPARATOR) : null;
 }
 
+function answerReaches(
+  planting: Planting,
+  namedPlantingId: string | null,
+  answeredOn: CalendarDay | null,
+): boolean {
+  return (
+    answeredOn === null ||
+    planting.id === namedPlantingId ||
+    (planting.started_on ?? planting.stage_entered_on) <= answeredOn
+  );
+}
+
 export function plantingsCoveredBy(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
@@ -120,9 +131,7 @@ export function plantingsCoveredBy(
   return space.plantings.filter(
     (one) =>
       waitsForSupply(crops.get(one.crop_slug), one, supply) &&
-      (answeredOn === null ||
-        one.id === card.planting_id ||
-        (one.started_on ?? one.stage_entered_on) <= answeredOn) &&
+      answerReaches(one, card.planting_id, answeredOn) &&
       (standing === null
         ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
         : standing.includes(one.id)),

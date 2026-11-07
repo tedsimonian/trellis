@@ -19,6 +19,7 @@ import {
   type AcquisitionDates,
   acquisitionDates,
   collectSupplyNeeds,
+  isDatedByTheMove,
   type SupplyNeed,
 } from '../acquire.js';
 import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
@@ -335,7 +336,7 @@ function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date |
 function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): AcquisitionDates {
   const dates = acquisitionDates(need, passDay(context));
   if (!dates.whileTheJobStands) return dates;
-  if (need.supply === 'growing_medium' && need.movesInto) return dates;
+  if (isDatedByTheMove(need)) return dates;
   const lastDay = openSowingLastDay(context, need);
   return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
 }
