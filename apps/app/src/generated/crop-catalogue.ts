@@ -10776,7 +10776,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kale: {
     slug: 'kale',
-    version: 6,
+    version: 7,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
