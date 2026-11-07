@@ -21,6 +21,7 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.min,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     linePressed: {
       backgroundColor: color('bg.sunken', scheme),
@@ -52,22 +53,18 @@ export function PlanterCard({
   return (
     <RaisedCard heading={question.heading} lines={[question.line]}>
       <ChoiceRow>
-        {[
-          <OutlineButton
-            key="have_it"
-            label={I_HAVE_THEM}
-            onPress={() => {
-              onAnswerAll('have_it');
-            }}
-          />,
-          <OutlineButton
-            key="need_it"
-            label={I_NEED_THEM}
-            onPress={() => {
-              onAnswerAll('need_it');
-            }}
-          />,
-        ]}
+        <OutlineButton
+          label={I_HAVE_THEM}
+          onPress={() => {
+            onAnswerAll('have_it');
+          }}
+        />
+        <OutlineButton
+          label={I_NEED_THEM}
+          onPress={() => {
+            onAnswerAll('need_it');
+          }}
+        />
       </ChoiceRow>
       <QuietButton label={I_HAVE_SOME_OF_THEM} onPress={openList} />
       <QuietButton label={HIDE_THE_LIST} onPress={onHide} />
@@ -93,9 +90,7 @@ export function SettledPlanterLine({
       }}
       style={({ pressed }) => [styles.line, pressed && styles.linePressed]}
     >
-      <Text numberOfLines={1} style={styles.lineLabel}>
-        {line.label}
-      </Text>
+      <Text style={styles.lineLabel}>{line.label}</Text>
     </Pressable>
   );
 }

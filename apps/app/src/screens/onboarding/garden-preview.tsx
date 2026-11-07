@@ -12,11 +12,13 @@ import {
 } from '../../garden/garden-sketch';
 import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
-import { useTextScale } from '../../layout/use-width';
+import { useContainerWidth, useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
 import { textStyle, useThemed } from '../../ui/theme';
 
 const SCENE_HEIGHT = 58;
+const SCENE_GAP = tokens.space.xs;
+const MORE_MARK_SLOTS = 1;
 const STRIP_PLANT_SIZE = 16;
 const STROKE = 1.2;
 
@@ -31,8 +33,7 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.md,
       flexDirection: 'row',
-      gap: tokens.space.xs,
-      height: SCENE_HEIGHT,
+      gap: SCENE_GAP,
       justifyContent: 'center',
       overflow: 'hidden',
       paddingBottom: tokens.space['2xs'],
@@ -40,7 +41,6 @@ function createStyles(scheme: ColorScheme) {
     frame: StyleSheet.absoluteFill,
     tile: {
       alignItems: 'center',
-      width: VESSEL_WIDTH,
     },
     more: {
       ...textStyle('label'),
@@ -69,11 +69,22 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function Tile({ tile }: { readonly tile: SketchTile }): React.JSX.Element {
+function usePreviewScale(): number {
+  const room = useContainerWidth(WIZARD_GUTTER) - MOST_TILES * SCENE_GAP;
+  const fullest = (MOST_TILES + MORE_MARK_SLOTS) * VESSEL_WIDTH;
+  return Math.min(useTextScale(), room / fullest);
+}
+
+function Tile({
+  tile,
+  scale,
+}: {
+  readonly tile: SketchTile;
+  readonly scale: number;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scale = useTextScale();
   return (
-    <View style={styles.tile}>
+    <View style={[styles.tile, { width: VESSEL_WIDTH * scale }]}>
       <Plants slugs={tile.plants} />
       <Vessel count={tile.count} kind={tile.kind} scale={scale} />
     </View>
@@ -151,17 +162,14 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
 
 function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scale = usePreviewScale();
   return (
     <>
-      {sketch.town === null ? null : (
-        <Text numberOfLines={1} style={styles.caption}>
-          {sketch.town}
-        </Text>
-      )}
-      <View style={styles.scene}>
+      {sketch.town === null ? null : <Text style={styles.caption}>{sketch.town}</Text>}
+      <View style={[styles.scene, { height: SCENE_HEIGHT * scale }]}>
         <Frame frame={sketch.frame} />
         {sketch.tiles.map((tile) => (
-          <Tile key={tile.key} tile={tile} />
+          <Tile key={tile.key} scale={scale} tile={tile} />
         ))}
         {sketch.tiles.length === 0 ? <Plants slugs={sketch.loosePlants} /> : null}
         {sketch.hiddenTiles > 0 ? (

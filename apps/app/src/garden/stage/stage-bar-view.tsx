@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { stageBarLabel } from '../copy';
@@ -47,6 +48,13 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
       textAlign: 'center',
     },
+    labelsFlowing: {
+      columnGap: tokens.space.sm,
+      flexWrap: 'wrap',
+    },
+    labelFlowing: {
+      flex: 0,
+    },
     labelCurrent: {
       color: color('text.primary', scheme),
     },
@@ -63,6 +71,7 @@ export function StageBarView({
   readonly tint: string;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
+  const [flowing, setFlowing] = useState(false);
   if (bar === null) return null;
   const total = bar.steps.length;
   const current = bar.steps[bar.reached - 1] ?? '';
@@ -90,12 +99,18 @@ export function StageBarView({
           <View key={step} style={[styles.segment, at < bar.reached && styles.segmentReached]} />
         ))}
       </View>
-      <View style={styles.labels}>
+      <View style={[styles.labels, flowing && styles.labelsFlowing]}>
         {bar.steps.map((step, at) => (
           <Text
             key={step}
-            numberOfLines={1}
-            style={[styles.label, at === bar.reached - 1 && styles.labelCurrent]}
+            onTextLayout={(event) => {
+              if (event.nativeEvent.lines.length > 1) setFlowing(true);
+            }}
+            style={[
+              styles.label,
+              flowing && styles.labelFlowing,
+              at === bar.reached - 1 && styles.labelCurrent,
+            ]}
           >
             {step}
           </Text>

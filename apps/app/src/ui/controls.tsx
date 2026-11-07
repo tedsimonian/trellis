@@ -62,6 +62,9 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space.sm,
     },
+    choiceBodyBounded: {
+      maxWidth: '100%',
+    },
     choiceBodyTicked: {
       gap: tokens.space.xs,
     },
@@ -433,6 +436,7 @@ function ChoiceFace({
     <View
       style={[
         styles.choiceBody,
+        (!drawing.ticked || leading) && styles.choiceBodyBounded,
         drawing.ticked && styles.choiceBodyTicked,
         drawing.wide && styles.choiceBodyWide,
       ]}
