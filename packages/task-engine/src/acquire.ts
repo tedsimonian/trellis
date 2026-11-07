@@ -17,6 +17,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
+import { namePhrase } from './crop-copy.js';
 import { sowingRouteFor } from './closed-sowing.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
@@ -390,17 +391,23 @@ function fillVolume(container: Container): number | null {
   return container.volume_l * container.quantity;
 }
 
-function allOf(container: Container): string {
-  return container.quantity === 1
-    ? containerInASentence(container)
-    : `your ${String(container.quantity)} ${containerBaseName(container)}s`;
+function plural(container: Container): string {
+  return container.quantity === 1 ? '' : 's';
 }
 
-function nameInAHeadline(container: Container): string {
-  const name = allOf(container);
-  return name.length <= CONTAINER_NAME_MAX_CHARS
-    ? name
-    : `your ${containerBaseName(container)}${container.quantity === 1 ? '' : 's'}`;
+function allOf(container: Container): string {
+  const label = containerInASentence(container);
+  const base = containerBaseName(container);
+  return label === `your ${base}` ? `${label}${plural(container)}` : label;
+}
+
+function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[]): string {
+  const label = containerInASentence(container);
+  const base = containerBaseName(container);
+  if (label !== `your ${base}` && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
+  const crops = namePhrase([...new Set(group.map((item) => item.crop.common_name))]);
+  const byCrops = `the ${crops} ${base}${plural(container)}`;
+  return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
 function mediumNeedFor(
@@ -427,7 +434,7 @@ function mediumNeedFor(
       litres,
       medium,
       containerLabel: allOf(container),
-      containerName: nameInAHeadline(container),
+      containerName: nameInAHeadline(container, group),
     };
   }
   return need;
