@@ -7,7 +7,7 @@ import {
 import { z } from 'zod';
 
 import { applyStep } from './apply.js';
-import { openCatalogue } from './catalogue.js';
+import { openCatalogue, publishFlagsFrom } from './catalogue.js';
 import type { PublishedCrop, PublishStep } from './plan.js';
 import { rowsForCrop } from './rows.js';
 import { readPublishedCatalogue } from './state.js';
@@ -115,7 +115,8 @@ async function applyRebuilds(
 }
 
 export async function rebuild(argv: readonly string[]): Promise<number> {
-  const opened = await openCatalogue(argv);
+  const { expectProjectRef, dryRun } = publishFlagsFrom(argv);
+  const opened = await openCatalogue(expectProjectRef);
   if (opened === null) return FAILURE;
 
   const { client, records } = opened;
@@ -132,5 +133,5 @@ export async function rebuild(argv: readonly string[]): Promise<number> {
     return FAILURE;
   }
 
-  return await applyRebuilds(client, verdicts.filter(isRebuild), argv.includes('--dry-run'));
+  return await applyRebuilds(client, verdicts.filter(isRebuild), dryRun);
 }

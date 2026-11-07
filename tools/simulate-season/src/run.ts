@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 
-import { argument, argumentList, required } from '@trellis/config';
+import { requiredFlag } from '@trellis/config';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   TASK_FAMILY_VALUES,
@@ -11,6 +12,7 @@ import {
   type Forecast,
 } from '@trellis/domain';
 import {
+  GARDEN_FLAG_OPTIONS,
   loadGuardedCell,
   loadSpaceFiles,
   loadValidatedCrops,
@@ -25,13 +27,22 @@ import { simulateSeason, type SeasonResult } from './simulate.js';
 
 const DEFAULT_SEED = 'trellis';
 
-function dayArgument(name: string): CalendarDay | undefined {
-  const given = argument(name);
+const SIMULATE_OPTIONS = {
+  ...GARDEN_FLAG_OPTIONS,
+  space: { type: 'string', multiple: true },
+  recording: { type: 'string' },
+  behaviour: { type: 'string' },
+  seed: { type: 'string' },
+  from: { type: 'string' },
+  to: { type: 'string' },
+} as const;
+
+function dayFrom(given: string | undefined): CalendarDay | undefined {
   return given === undefined ? undefined : calendarDay(given);
 }
 
-function behaviourFrom(): BehaviourName {
-  const given = argument('behaviour') ?? 'realistic';
+function behaviourFrom(flag: string | undefined): BehaviourName {
+  const given = flag ?? 'realistic';
   if (!(BEHAVIOUR_NAMES as readonly string[]).includes(given)) {
     throw new Error(`Unknown behaviour ${given}. One of: ${BEHAVIOUR_NAMES.join(', ')}.`);
   }
@@ -45,8 +56,8 @@ async function loadRecording(name: string): Promise<Forecast> {
 
 const SUCCESS = 0;
 
-function firstDayOf(recording: Forecast): CalendarDay {
-  const given = dayArgument('from') ?? recording.days[0]?.date;
+function firstDayOf(recording: Forecast, from: CalendarDay | undefined): CalendarDay {
+  const given = from ?? recording.days[0]?.date;
   if (given === undefined) {
     throw new Error(
       'The recording holds no days, so there is no first day to derive a climate cell for.',
@@ -71,26 +82,28 @@ function printReport(
   console.log(`silent all season: ${silent.length === 0 ? 'nothing' : silent.join(', ')}`);
 }
 
-export async function run(): Promise<number> {
-  const spaces = await loadSpaceFiles(argumentList('space'));
+export async function run(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({ args: [...argv.slice(2)], options: SIMULATE_OPTIONS });
+  const spaces = await loadSpaceFiles(values.space ?? []);
   const [account] = spaces;
   const records = await loadValidatedCrops();
-  const recording = await loadRecording(required('recording'));
-  const { cell: climate, warning } = await loadGuardedCell(account, firstDayOf(recording));
-  const behaviour = behaviourFrom();
-  const seed = argument('seed') ?? DEFAULT_SEED;
+  const recording = await loadRecording(requiredFlag('recording', values.recording));
+  const from = dayFrom(values.from);
+  const { cell: climate, warning } = await loadGuardedCell(account, firstDayOf(recording, from));
+  const behaviour = behaviourFrom(values.behaviour);
+  const seed = values.seed ?? DEFAULT_SEED;
 
   const result = simulateSeason({
     spaces,
     crops: indexCropsBySlug(records),
     climate,
     recording,
-    units: unitPreferencesFrom(account),
-    timeBudget: timeBudgetFrom(),
+    units: unitPreferencesFrom(account, values),
+    timeBudget: timeBudgetFrom(values['time-budget']),
     behaviour,
     seed,
-    from: dayArgument('from'),
-    to: dayArgument('to'),
+    from,
+    to: dayFrom(values.to),
   });
 
   printReport(result, { behaviour, seed, provenance: recording.provenance }, warning);

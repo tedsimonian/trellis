@@ -1,17 +1,22 @@
-import { argument, loadEnv, required } from '@trellis/config';
+import { parseArgs } from 'node:util';
+
+import { loadEnv, requiredFlag } from '@trellis/config';
 
 import { archiveSourceNote, climateNormalWindow, fetchArchive } from './archive.js';
 import type { ClimateCell } from '@trellis/domain';
 import { deriveClimateCell } from './derive.js';
 import { frostDatesAreUntrustworthy } from './frost-confidence.js';
-import { placeFromArguments } from './place.js';
+import { PLACE_OPTIONS, placeFromFlags } from './place.js';
 import { writeClimateCell } from './store.js';
 
 const SUCCESS = 0;
 
-function officialZoneFromArguments() {
-  const zone = argument('zone');
-  const zoneSource = argument('zone-source');
+interface ZoneFlags {
+  readonly zone?: string | undefined;
+  readonly 'zone-source'?: string | undefined;
+}
+
+function officialZoneFrom({ zone, 'zone-source': zoneSource }: ZoneFlags) {
   if (zone === undefined) return undefined;
   return zoneSource === 'usda_phzm' || zoneSource === 'nrcan'
     ? ({ zone, source: zoneSource } as const)
@@ -34,10 +39,19 @@ function reportCell(cell: ClimateCell): void {
   );
 }
 
-export async function run(): Promise<number> {
+export async function run(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: [...argv.slice(2)],
+    options: {
+      ...PLACE_OPTIONS,
+      today: { type: 'string' },
+      zone: { type: 'string' },
+      'zone-source': { type: 'string' },
+    },
+  });
   const env = loadEnv();
-  const place = placeFromArguments();
-  const today = new Date(`${required('today')}T00:00:00Z`);
+  const place = placeFromFlags(values);
+  const today = new Date(`${requiredFlag('today', values.today)}T00:00:00Z`);
 
   const { startDate, endDate } = climateNormalWindow(today);
   const request = {
@@ -53,7 +67,7 @@ export async function run(): Promise<number> {
     latitude: place.latitude,
     longitude: place.longitude,
     days,
-    officialZone: officialZoneFromArguments(),
+    officialZone: officialZoneFrom(values),
     sourceNote: archiveSourceNote(request),
     computedAt: today.toISOString(),
   });

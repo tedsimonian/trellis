@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
+import { parseArgs } from 'node:util';
 import {
   buildBaseline,
   findOrphans,
@@ -21,7 +22,6 @@ const SCORE_EVERY_FUNCTION = [
   '--max-crap',
   '100000',
 ];
-const SAVE_FLAG = '--save';
 const REPORT_BUFFER_BYTES = 256 * 1024 * 1024;
 
 const measure = (): FunctionComplexity[] => {
@@ -42,7 +42,13 @@ const measure = (): FunctionComplexity[] => {
 
 const functions = measure();
 
-if (process.argv.includes(SAVE_FLAG)) {
+const { values: flags } = parseArgs({
+  args: process.argv.slice(2),
+  options: { save: { type: 'boolean' } },
+  strict: false,
+});
+
+if (flags.save) {
   const baseline = buildBaseline(functions);
   writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`);
   process.stdout.write(`complexity: saved ${Object.keys(baseline).length} functions\n`);

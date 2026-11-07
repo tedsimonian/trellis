@@ -1,5 +1,7 @@
-import { climateCellKey, placeFromArguments, type Place } from '@trellis/climate';
-import { argument, loadEnv, required, type TrellisEnv } from '@trellis/config';
+import { parseArgs } from 'node:util';
+
+import { climateCellKey, PLACE_OPTIONS, placeFromFlags, type Place } from '@trellis/climate';
+import { loadEnv, requiredFlag, type TrellisEnv } from '@trellis/config';
 import { percentOf, type Forecast, type ForecastDay } from '@trellis/domain';
 
 import { frostProviderFor } from './frost.js';
@@ -9,12 +11,25 @@ import { SEASON_FIXTURE_DIR, writeRecording } from './source.js';
 
 const SUCCESS = 0;
 
+const WEATHER_OPTIONS = {
+  ...PLACE_OPTIONS,
+  now: { type: 'string' },
+  days: { type: 'string' },
+  'observed-from': { type: 'string' },
+  'replay-as': { type: 'string' },
+} as const;
+
+interface RecordedFlags {
+  readonly observedFrom: string;
+  readonly replayAs: string | undefined;
+  readonly days: number | undefined;
+}
+
 function fetchRecorded(
   env: TrellisEnv,
   place: Place,
   now: Date,
-  observedFrom: string,
-  days: number | undefined,
+  { observedFrom, replayAs, days }: RecordedFlags,
 ): Promise<Forecast> {
   return fetchObserved(
     {
@@ -24,7 +39,7 @@ function fetchRecorded(
       timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
       startDate: observedFrom,
       days,
-      replayAs: argument('replay-as'),
+      replayAs,
     },
     now,
   );
@@ -63,29 +78,36 @@ function fetchFor(
   env: TrellisEnv,
   place: Place,
   now: Date,
-  days: number | undefined,
+  recorded: Omit<RecordedFlags, 'observedFrom'>,
+  observedFrom: string | undefined,
 ): Promise<Forecast> {
-  const observedFrom = argument('observed-from');
   return observedFrom === undefined
     ? fetchUpcoming(env, place, now)
-    : fetchRecorded(env, place, now, observedFrom, days);
+    : fetchRecorded(env, place, now, { ...recorded, observedFrom });
 }
 
-function daysFromArguments(): number | undefined {
-  return argument('days') === undefined ? undefined : Number(required('days'));
+function daysFrom(days: string | undefined): number | undefined {
+  return days === undefined ? undefined : Number(days);
 }
 
 function printDays(forecast: Forecast): void {
   for (const day of forecast.days) console.log(dayLine(day));
 }
 
-export async function run(): Promise<number> {
+export async function run(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({ args: [...argv.slice(2)], options: WEATHER_OPTIONS });
   const env = loadEnv();
-  const place = placeFromArguments();
-  const now = new Date(`${required('now')}T00:00:00Z`);
-  const days = daysFromArguments();
+  const place = placeFromFlags(values);
+  const now = new Date(`${requiredFlag('now', values.now)}T00:00:00Z`);
+  const days = daysFrom(values.days);
 
-  const forecast = await fetchFor(env, place, now, days);
+  const forecast = await fetchFor(
+    env,
+    place,
+    now,
+    { replayAs: values['replay-as'], days },
+    values['observed-from'],
+  );
   const written = await writeRecording(
     forecast,
     days === undefined ? undefined : SEASON_FIXTURE_DIR,

@@ -29,7 +29,7 @@ answers. `refuseAProjectThatIsGone` throws when the name does not exist and warn
 
 `runCommandLine(run)` hands `process.argv` to `run`, a `(argv: readonly string[]) => Promise<number>`,
 sets `process.exitCode` to that number, and returns nothing. A throw prints its message and sets the
-code to 1. `argument`, `required` and `argumentList` read `--name value` pairs out of that argv.
+code to 1. `requiredFlag(name, value)` throws `Missing --name.` for a flag `parseArgs` left unset.
 
 ## Contributing
 
