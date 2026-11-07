@@ -187,7 +187,7 @@ function FlowScreen({
     >
       {notice !== null && cursor.route === 'Place' && answers.place === null ? (
         <>
-          <Band hue="rest" mark="question" sentence={notice} />
+          <Band hue="rest" mark="leaf" sentence={notice} />
           {useAnotherAccount === null ? null : (
             <QuietButton label={USE_ANOTHER_ACCOUNT} onPress={useAnotherAccount} />
           )}

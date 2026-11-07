@@ -113,7 +113,7 @@ export function SignInScreen({
             </Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            {notice === null ? null : <Band hue="rest" mark="question" sentence={notice} />}
+            {notice === null ? null : <Band hue="rest" mark="leaf" sentence={notice} />}
             {returning ? (
               <Band
                 hue="rest"
