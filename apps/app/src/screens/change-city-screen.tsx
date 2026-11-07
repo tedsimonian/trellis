@@ -1,12 +1,12 @@
 import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
 import { recordLines, type RecordLines } from '../garden/give-back';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
-import { BackBar } from '../ui/app-bar';
+import { TitledScroll } from '../ui/titled-scroll';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
@@ -159,8 +159,13 @@ export function ChangeCityScreen({
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={flow.back} title={CITY} />
-        <ScrollView contentContainerStyle={styles.stage} keyboardShouldPersistTaps="handled">
+        <TitledScroll
+          backLabel={BACK_TO_YOU}
+          contentStyle={styles.stage}
+          keyboardShouldPersistTaps="handled"
+          onBack={flow.back}
+          title={CITY}
+        >
           {found === null ? (
             <>
               <Text style={styles.now}>{nowIn(standing.location.label)}</Text>
@@ -169,7 +174,7 @@ export function ChangeCityScreen({
           ) : (
             <MoveQuestion flow={flow} found={found} standing={standing} today={today} />
           )}
-        </ScrollView>
+        </TitledScroll>
         {found === null ? null : (
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
             <MoveFoot flow={flow} standing={standing} />

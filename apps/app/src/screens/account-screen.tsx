@@ -1,9 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { DELETE_ACCOUNT_LABEL, deleteAccountUnder } from '../removal/copy';
 import { useThemed } from '../ui/theme';
-import { BackBar } from '../ui/app-bar';
+import { TitledScroll } from '../ui/titled-scroll';
 import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
@@ -73,8 +73,12 @@ export function AccountScreen({
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
-        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
+        <TitledScroll
+          backLabel={BACK_TO_YOU}
+          contentStyle={[styles.list, { paddingBottom: footPadding }]}
+          onBack={onBack}
+          title={ACCOUNT_TITLE}
+        >
           <PickGroup rows={accountRows(email, signedInWith)} />
           <View style={styles.signOut}>
             {answersStillOnThisPhone ? (
@@ -88,7 +92,7 @@ export function AccountScreen({
             label={DELETE_ACCOUNT_LABEL}
             onOpen={onDeleteAccount}
           />
-        </ScrollView>
+        </TitledScroll>
       </ContentBlock>
     </View>
   );
