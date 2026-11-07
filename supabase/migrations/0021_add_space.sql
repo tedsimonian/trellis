@@ -73,7 +73,7 @@
 -- It is not idempotent and it does not try to be, for the reason `create_garden`
 -- is not: a space carries no identity of its own before this call, and a
 -- gardener who really does have two identical beds must be able to say so. The
--- caller therefore never retries; `apps/app/src/garden/sync/catch-up.ts` reads the
+-- caller therefore never retries; `apps/app/src/garden/catch-up.ts` reads the
 -- account and hands over only a bed no row answers to.
 --
 -- It writes no climate cell. The place it attaches to already names one, and
@@ -274,7 +274,7 @@ GRANT EXECUTE ON FUNCTION add_space(jsonb) TO authenticated;
 -- identity of exactly that kind, and it was thrown away for the same reason
 -- until a later write needed it. A build already in a gardener's hand reads the
 -- answer with a schema that refuses a field it does not know, so it records no
--- identities at all and falls back to `apps/app/src/garden/sync/link-space.ts`,
+-- identities at all and falls back to `apps/app/src/garden/link-space.ts`,
 -- which is the path that exists for a garden whose identities were never kept.
 
 CREATE OR REPLACE FUNCTION create_garden(p_garden jsonb) RETURNS jsonb

@@ -164,7 +164,7 @@ CREATE INDEX planting_stage_events_planting_idx
 -- of order or the first never arrived at all. Answering it quietly would let
 -- the phone mark the advance as told and drop it; refusing leaves it owed, and
 -- the next run carries the sowing and then the stage. `plantOwes` in
--- `apps/app/src/garden/sync/edits.ts` lists them in that order for the same reason.
+-- `apps/app/src/garden/edits.ts` lists them in that order for the same reason.
 --
 -- **The day travels, not the moment we heard.** `effective_at` and
 -- `stage_entered_at` both take the day the gardener looked, as the instant

@@ -265,7 +265,7 @@ GRANT EXECUTE ON FUNCTION create_garden(jsonb) TO authenticated;
 -- carry the phone's own key would not reach those rows either, because no
 -- gardener's device would ever have sent one. The app finds a garden of that age
 -- by asking for the spaces it owns and reading the answer; see
--- `apps/app/src/garden/sync/link-space.ts`, which is bounded to gardens of that age
+-- `apps/app/src/garden/link-space.ts`, which is bounded to gardens of that age
 -- and links nothing once the identities are held.
 --
 -- No second grant, no second write path and no change to `add_planting`. The
