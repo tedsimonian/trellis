@@ -1,4 +1,4 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type IdentifiedTemplate, type TaskTechnique, type TaskTemplate } from './task-template.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
 
@@ -12,15 +12,15 @@ const HARDENING_OFF: TaskTechnique = {
   ].join(' '),
 };
 
-interface HardeningPlace {
-  readonly suffix: string;
+interface HardeningPlace<Suffix extends string = string> {
+  readonly suffix: Suffix;
   readonly settles: string;
   readonly goesOut: string;
   readonly ready: string;
   readonly alreadyOut: string;
 }
 
-const HARDENING_PLACES: readonly HardeningPlace[] = [
+const HARDENING_PLACES = [
   {
     suffix: '',
     settles: '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
@@ -35,9 +35,12 @@ const HARDENING_PLACES: readonly HardeningPlace[] = [
     ready: 'That plant is ready for the ground.',
     alreadyOut: "{plant_count:it's|they're} already in the ground",
   },
-];
+] as const satisfies readonly HardeningPlace[];
 
-function hardeningCheckInTemplate(place: HardeningPlace, slid: boolean): TaskTemplate {
+function hardeningCheckInTemplate<const Suffix extends string>(
+  place: HardeningPlace<Suffix>,
+  slid: boolean,
+): IdentifiedTemplate<ReturnType<typeof hardeningCheckInTemplateId<Suffix>>> {
   return {
     id: hardeningCheckInTemplateId(slid, place.suffix),
     family: 'harden_off',
@@ -69,7 +72,15 @@ function hardeningCheckInTemplate(place: HardeningPlace, slid: boolean): TaskTem
   };
 }
 
-function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
+export type HardeningSuffix = (typeof HARDENING_PLACES)[number]['suffix'];
+
+type HardeningTemplateId<Suffix extends string> =
+  | ReturnType<typeof hardeningCheckInTemplateId<Suffix>>
+  | `harden_off.${'first_day' | 'sheltered' | 'open_sun' | 'overnight'}${Suffix}`;
+
+function hardeningTemplates<const Suffix extends string>(
+  place: HardeningPlace<Suffix>,
+): readonly IdentifiedTemplate<HardeningTemplateId<Suffix>>[] {
   return [
     hardeningCheckInTemplate(place, false),
     hardeningCheckInTemplate(place, true),
@@ -214,6 +225,6 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
   ];
 }
 
-export const HARDEN_OFF_TEMPLATES: readonly TaskTemplate[] = [
-  ...HARDENING_PLACES.flatMap(hardeningTemplates),
-];
+export const HARDEN_OFF_TEMPLATES = HARDENING_PLACES.flatMap(
+  hardeningTemplates,
+) satisfies readonly TaskTemplate[];

@@ -1,4 +1,5 @@
 import type { TaskCandidate } from '@trellis/domain';
+import type { TemplateId } from '@trellis/task-engine';
 
 export type FirstKind = 'sowing' | 'shoots' | 'thinning' | 'plant-out' | 'pick';
 
@@ -20,7 +21,7 @@ const FIRSTS_BY_FAMILY: Readonly<Record<string, FirstKind>> = {
   harvest: 'pick',
 };
 
-const SHOOTS_TEMPLATE = 'observe.confirm.germinated';
+const SHOOTS_TEMPLATE = 'observe.confirm.germinated' satisfies TemplateId;
 
 export type Milestone = 'first' | 'second-sowing';
 

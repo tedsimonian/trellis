@@ -10,11 +10,12 @@ import {
 import { stageFor } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, hold, push } from './builder.js';
+import type { TemplateId } from '../templates.js';
 
 const UNTIMED_STAGE_DAYS = 14;
 
 interface ConditionCard {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly slotValues: Record<string, SlotValue>;
 }
 

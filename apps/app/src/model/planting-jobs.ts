@@ -1,3 +1,4 @@
+import { HARVEST_OBSERVATION_TEMPLATE } from '@trellis/task-engine';
 import type { CalendarDay, TaskCandidate, TaskFamily } from '@trellis/domain';
 
 import type { AnswerLog } from './answer-log';
@@ -35,7 +36,7 @@ export function readyAbout(
     const ready = day.released.some(
       (candidate) =>
         candidate.planting_id === plantingId &&
-        (candidate.family === 'harvest' || candidate.template_id === 'observe.confirm.harvest'),
+        (candidate.family === 'harvest' || candidate.template_id === HARVEST_OBSERVATION_TEMPLATE),
     );
     if (ready) return day.date;
   }

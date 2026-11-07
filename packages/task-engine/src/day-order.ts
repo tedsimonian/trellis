@@ -6,7 +6,7 @@ import {
   taskWindowState,
 } from '@trellis/domain';
 
-import { familyOf, workGroupOf } from './templates.js';
+import { familyOf, templateIdOf, workGroupOf } from './templates.js';
 
 export const DAY_MAX_CARDS = 4;
 
@@ -51,11 +51,11 @@ function rankOf(task: Task, at: Date, unwritable: UnwritableTest): number {
 const SUPPLY_GROUPS: readonly string[] = ['acquire.seed', 'acquire.growing_medium'];
 
 function isSupplyForSowing(task: Task): boolean {
-  return SUPPLY_GROUPS.includes(workGroupOf(task.template_id));
+  return SUPPLY_GROUPS.includes(workGroupOf(templateIdOf(task)));
 }
 
 function isSowing(task: Task): boolean {
-  return familyOf(task.template_id).startsWith('sow.');
+  return familyOf(templateIdOf(task)).startsWith('sow.');
 }
 
 function servesSowing(supply: Task, job: Task): boolean {

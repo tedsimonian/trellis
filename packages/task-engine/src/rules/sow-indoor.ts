@@ -16,6 +16,7 @@ import { windowWithinBand } from '../window-band.js';
 import { endingWithItsSupply } from './acquire.js';
 import { type Builder, type HoldDecision, hold, push } from './builder.js';
 import { sowingOpensNote, sowingRangesFor } from './sowing-opens.js';
+import type { TemplateId } from '../templates.js';
 
 function sowIndoorHold(
   context: GenerationContext,
@@ -96,7 +97,7 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
 }
 
 interface SowIndoorCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly slots: Record<string, SlotValue>;
   readonly precondition: string;
 }

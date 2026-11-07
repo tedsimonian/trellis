@@ -1,5 +1,5 @@
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, templateIdOf } from '@trellis/task-engine';
 
 import { calendarDayAndShortMonth, shortWeekdayName } from '../model/calendar';
 import { statusRole, type StatusRole } from '../day/card';
@@ -27,7 +27,7 @@ export function needOf(task: Task, at: Date): Need {
         weekday: shortWeekdayName(last),
         date: calendarDayAndShortMonth(last),
       },
-      CHIP_VERB_BY_FAMILY[familyOf(task.template_id)],
+      CHIP_VERB_BY_FAMILY[familyOf(templateIdOf(task))],
     ),
   };
 }

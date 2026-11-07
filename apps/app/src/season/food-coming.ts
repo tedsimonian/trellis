@@ -1,3 +1,4 @@
+import { HARVEST_OBSERVATION_TEMPLATE } from '@trellis/task-engine';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
   CalendarDay,
@@ -54,7 +55,7 @@ function openCardsFor(
 }
 
 function isHarvestCard(candidate: TaskCandidate): boolean {
-  return candidate.family === 'harvest' || candidate.template_id === 'observe.confirm.harvest';
+  return candidate.family === 'harvest' || candidate.template_id === HARVEST_OBSERVATION_TEMPLATE;
 }
 
 function earliest(days: readonly CalendarDay[]): CalendarDay | null {
@@ -95,7 +96,7 @@ function plannedOn(
 function firstPickStillToCome(input: FoodComingInput, planting: Planting): boolean {
   if (OVER.includes(planting.status)) return false;
   return !doneJobsFor(input.season, input.log, planting.id).some(
-    (job) => job.family === 'harvest' || job.templateId === 'observe.confirm.harvest',
+    (job) => job.family === 'harvest' || job.templateId === HARVEST_OBSERVATION_TEMPLATE,
   );
 }
 

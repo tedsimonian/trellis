@@ -9,7 +9,7 @@ import {
   type WindowClosing,
   MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, templateIdOf } from '@trellis/task-engine';
 import {
   calendarDayAndShortMonth,
   daysBetween,
@@ -86,7 +86,7 @@ export function deadlinePhrase(task: Task, at: Date): string {
   return deadlineKicker(
     { days: daysLeft(task, at), weekday: calendarWeekdayName(last), date: longDate(last) },
     tag === null ? null : tag.word,
-    familyOf(task.template_id),
+    familyOf(templateIdOf(task)),
     heatStartOf(task, at),
   );
 }

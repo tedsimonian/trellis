@@ -1,4 +1,5 @@
 import {
+  type IdentifiedTemplate,
   type TaskTemplate,
   type DiaryPair,
   type StageObservation,
@@ -50,7 +51,9 @@ const STAGE_OBSERVATION_DIARY: Readonly<Record<StageObservation, DiaryPair>> = {
   },
 };
 
-function stageObservationTemplate(id: StageObservation): TaskTemplate {
+function stageObservationTemplate<const Id extends StageObservation>(
+  id: Id,
+): IdentifiedTemplate<Id> {
   return {
     id,
     family: 'observe.confirm',
@@ -73,7 +76,7 @@ function stageObservationTemplate(id: StageObservation): TaskTemplate {
   };
 }
 
-export const OBSERVE_CONFIRM_TEMPLATES: readonly TaskTemplate[] = [
+export const OBSERVE_CONFIRM_TEMPLATES = [
   {
     id: 'observe.confirm.missed_job',
     family: 'observe.confirm',
@@ -96,4 +99,4 @@ export const OBSERVE_CONFIRM_TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
-];
+] as const satisfies readonly TaskTemplate[];

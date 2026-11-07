@@ -25,7 +25,7 @@ import { foodComing } from './food-coming';
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { daysLeft } from '../day/window';
-import { familyOf, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
+import { familyOf, templateIdOf, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 import { placeOf, seasonPosition, type Season } from '../model/season';
 import { completions, type AnswerLog } from '../model/answer-log';
 import {
@@ -114,7 +114,7 @@ function jobsOfSeason(
 }
 
 function isOpenObservation(task: Task, at: Date): boolean {
-  return familyOf(task.template_id) === 'observe.confirm' && daysLeft(task, at) >= 0;
+  return familyOf(templateIdOf(task)) === 'observe.confirm' && daysLeft(task, at) >= 0;
 }
 
 function hasNotOpened(task: Task, at: Date): boolean {

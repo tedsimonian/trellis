@@ -21,7 +21,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { familyOf, runDay, sowingOutlookFor } from '@trellis/task-engine';
+import { familyOf, runDay, sowingOutlookFor, templateIdOf } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -57,7 +57,7 @@ await test('the seed card for lettuce in Minneapolis is needed by the last day o
   for (const card of seedCards) {
     const sowing = tasks.find(
       (task) =>
-        task.planting_id === card.planting_id && familyOf(task.template_id).startsWith('sow.'),
+        task.planting_id === card.planting_id && familyOf(templateIdOf(task)).startsWith('sow.'),
     );
     assert.ok(sowing, card.id);
     assert.equal(card.slot_values['needed_by'], lastUsableDate(sowing), card.id);
@@ -93,7 +93,7 @@ await test('a seed card and the sowing beside it name the same last day when the
     const beside = tasks.filter(
       (task) =>
         task.planting_id === card.planting_id &&
-        familyOf(task.template_id).startsWith('sow.') &&
+        familyOf(templateIdOf(task)).startsWith('sow.') &&
         task.window_start < card.window_end &&
         card.window_start < task.window_end,
     );
@@ -190,7 +190,7 @@ await test('on setup day no supply card is due after the sowing it serves', asyn
   for (const supply of supplies) {
     for (const sowing of tasks.filter(
       (task) =>
-        task.planting_id === supply.planting_id && familyOf(task.template_id).startsWith('sow.'),
+        task.planting_id === supply.planting_id && familyOf(templateIdOf(task)).startsWith('sow.'),
     )) {
       assert.ok(lastUsableDate(supply) <= lastUsableDate(sowing), supply.id);
     }

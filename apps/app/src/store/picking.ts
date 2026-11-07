@@ -7,6 +7,8 @@ import {
   plantingAfterPickings,
   plantingIdsWateredBy,
   TOO_LATE_TEMPLATE_ID,
+  templateIdOf,
+  type TemplateId,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
@@ -24,7 +26,7 @@ export interface PickingAnswers {
 type PickingSays = 'empty_handed' | 'in_hand' | 'more_to_come' | 'finished';
 
 function saysWhat(
-  templateId: string,
+  templateId: TemplateId,
   answer: 'done' | 'declined' | 'not-today' | 'not-yet',
   lastOfIt: boolean,
 ): PickingSays | null {
@@ -77,7 +79,7 @@ function sayingsOf(
 ): PickingSays | null {
   if (candidate.template_id === TOO_LATE_TEMPLATE_ID) return null;
   const lastOfIt = record.answer === 'done' && record.lastOfIt === true;
-  return saysWhat(candidate.template_id, record.answer, lastOfIt);
+  return saysWhat(templateIdOf(candidate), record.answer, lastOfIt);
 }
 
 export function pickingAnswersFrom(season: Season, log: AnswerLog): readonly PickingAnswers[] {

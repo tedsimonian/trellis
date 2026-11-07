@@ -38,6 +38,8 @@ import {
   todaysForecast,
   weatherRowKey,
 } from './builder.js';
+import type { TemplateId } from '../templates.js';
+import type { HardeningSuffix } from '../templates/harden-off.js';
 
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
@@ -173,7 +175,10 @@ function hardeningPlantingOut(context: GenerationContext, { facts, step }: Harde
   return projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
 }
 
-function hardeningSuffix(context: GenerationContext, round: readonly HardeningDay[]): string {
+function hardeningSuffix(
+  context: GenerationContext,
+  round: readonly HardeningDay[],
+): HardeningSuffix {
   const anyInAPlanter = round.some(({ item }) =>
     plantingsHardeningOff(context.space, item.crop).some((planting) =>
       growsInAPlanter(context, planting),
@@ -310,7 +315,7 @@ function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): 
 }
 
 interface HardeningCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly slots: Record<string, SlotValue>;
   readonly precondition: string;
 }
@@ -335,7 +340,7 @@ function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   };
 }
 
-function daytimeTemplateBase(step: HardeningStep): string {
+function daytimeTemplateBase(step: HardeningStep): 'harden_off.open_sun' | 'harden_off.sheltered' {
   return step.phase === 'open_sun' ? 'harden_off.open_sun' : 'harden_off.sheltered';
 }
 
@@ -344,7 +349,7 @@ function hardeningCopy(
   step: HardeningStep,
   totalDays: number,
   plantingOut: Date,
-  suffix: string,
+  suffix: HardeningSuffix,
 ): HardeningCopy {
   const planting_out_date = formatIsoDate(plantingOut);
   if (step.day === 1) {
@@ -378,7 +383,7 @@ function hardeningCheckInCopy(
   { slid }: HardeningCheckInFacts,
   chain: HardeningChain,
   plantOut: Date,
-  suffix: string,
+  suffix: HardeningSuffix,
 ): HardeningCopy {
   return {
     templateId: hardeningCheckInTemplateId(slid, suffix),

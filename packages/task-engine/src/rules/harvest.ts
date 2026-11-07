@@ -14,9 +14,10 @@ import { firstRipenessCue, namePhrase, ripenessDetail } from '../crop-copy.js';
 import { harvestTakesTheWholePlant, standingOn, stageFor, stageWanting } from '../stage.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
-  familyOf,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
+  familyOf,
+  templateIdOf,
 } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
@@ -39,7 +40,7 @@ function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
 export function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
   return context.openTasks.some(
     (task) =>
-      familyOf(task.template_id) === 'harvest' &&
+      familyOf(templateIdOf(task)) === 'harvest' &&
       lastUsableDate(task) >= context.today &&
       plantingIdsWateredBy(task).includes(item.planting.id),
   );
@@ -166,7 +167,8 @@ function readyWithinTheLookahead(context: GenerationContext, item: ResolvedPlant
 function harvestedLately(context: GenerationContext): boolean {
   const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
   return (context.cardsThisWeek ?? []).some(
-    (task) => familyOf(task.template_id) === 'harvest' && formatIsoDate(task.window_start) > since,
+    (task) =>
+      familyOf(templateIdOf(task)) === 'harvest' && formatIsoDate(task.window_start) > since,
   );
 }
 

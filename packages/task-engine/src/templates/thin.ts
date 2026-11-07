@@ -10,7 +10,7 @@ export const THINNING: TaskTechnique = {
   ].join(' '),
 };
 
-export const THIN_TEMPLATES: readonly TaskTemplate[] = [
+export const THIN_TEMPLATES = [
   {
     id: 'thin.seedlings_planter',
     family: 'thin',
@@ -76,4 +76,4 @@ export const THIN_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

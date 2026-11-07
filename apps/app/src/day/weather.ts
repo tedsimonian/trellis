@@ -1,5 +1,5 @@
 import type { Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, templateIdOf } from '@trellis/task-engine';
 
 import { FROST_FAMILY, WEATHER_TAGS } from './copy';
 
@@ -9,7 +9,7 @@ export interface WeatherTag {
 }
 
 export function weatherTag(task: Task): WeatherTag | null {
-  const family = familyOf(task.template_id);
+  const family = familyOf(templateIdOf(task));
   const word = WEATHER_TAGS[family];
   return word === undefined ? null : { word, frost: family === FROST_FAMILY };
 }

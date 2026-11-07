@@ -8,7 +8,7 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, techniqueFor, type TaskTechnique } from '@trellis/task-engine';
+import { familyOf, type TaskTechnique, techniqueFor, templateIdOf } from '@trellis/task-engine';
 
 import { measured, words, type TableFigure } from '../ui/figures';
 import {
@@ -178,7 +178,7 @@ export function taskDetail(
   const candidate = candidateFor(season, task);
   const crop = candidate === null ? null : cropFor(season, candidate);
   const whyNow = whyNowFrom(task);
-  const family = familyOf(task.template_id);
+  const family = familyOf(templateIdOf(task));
   return {
     task,
     kicker: statusKicker(task, at),
@@ -189,7 +189,7 @@ export function taskDetail(
       candidate === null || crop === null
         ? []
         : figuresFrom(candidate.justification.crop_fields, crop, family, units),
-    technique: techniqueFor(task.template_id),
+    technique: techniqueFor(templateIdOf(task)),
     whyNow,
   };
 }

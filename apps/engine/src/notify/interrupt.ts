@@ -11,7 +11,13 @@ import {
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, frostNightHasGone, frostUrgencyForBand, retell } from '@trellis/task-engine';
+import {
+  familyOf,
+  frostNightHasGone,
+  frostUrgencyForBand,
+  retell,
+  templateIdOf,
+} from '@trellis/task-engine';
 
 import { calendarDayIn } from '../timezone.js';
 import { bodyIfItFits, frostTitle, nightLow } from './copy.js';
@@ -28,7 +34,7 @@ export interface InterruptInput {
 
 function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): readonly Task[] {
   return tasks.filter(
-    (task) => familyOf(task.template_id) === 'frost.protect' && !frostNightHasGone(task, today),
+    (task) => familyOf(templateIdOf(task)) === 'frost.protect' && !frostNightHasGone(task, today),
   );
 }
 

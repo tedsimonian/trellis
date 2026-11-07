@@ -12,7 +12,7 @@ import { firstHeatRun, type HeatRun, HEAT_RUN_LOOKAHEAD_DAYS } from '../heat-run
 import { shadeStandingUntil } from '../shade.js';
 import { isUnderCover } from '../stage.js';
 import { containerKey, cropInContainerKey } from '../subject.js';
-import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from '../templates.js';
+import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps, type TemplateId } from '../templates.js';
 import { windowFor } from '../window-band.js';
 import {
   type Builder,
@@ -167,7 +167,7 @@ function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<str
   };
 }
 
-function heatTemplateFor(heat: HeatSpell): string {
+function heatTemplateFor(heat: HeatSpell): TemplateId {
   const responses = new Set(heat.covered.map(({ heat: one }) => one.response));
   if (heat.covered.length === 1 && responses.size === 1) {
     return HEAT_TEMPLATE_BY_RESPONSE[heat.spell.heat.response];

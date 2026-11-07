@@ -17,6 +17,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { consistencyFaultPhraseAtStage } from '../crop-copy.js';
 import { isUnderCover, stageWanting } from '../stage.js';
 import { plantingsWateredWith } from '../subject.js';
+import { type TemplateId } from '../templates.js';
 import { lastWateredAcross, mixDepthCm, planterCadenceDays } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
@@ -53,7 +54,7 @@ function wateringCopy(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
-): { templateId: string; faultNames: string | null } {
+): { templateId: TemplateId; faultNames: string | null } {
   const faultNames = consistencyFaultPhraseAtStage(crop, planting.current_stage_key);
   const templates =
     OUTDOOR_WATERING_TEMPLATES[growsInAPlanter(context, planting) ? 'planter' : 'bed'];
@@ -397,7 +398,7 @@ export function pushWaterGreenhouse(
   const { crop, planting } = item;
   const bounds = windowFor('water.greenhouse', passDay(context), 1);
   const depth = Number(facts.needOverCadence.toFixed(1));
-  const templateId = growsInAPlanter(context, planting)
+  const templateId: TemplateId = growsInAPlanter(context, planting)
     ? 'water.greenhouse.planter'
     : 'water.greenhouse.under_cover';
 

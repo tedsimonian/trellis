@@ -60,6 +60,8 @@ export interface TaskTemplate {
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }
 
+export type IdentifiedTemplate<Id extends string> = TaskTemplate & { readonly id: Id };
+
 export const STAGE_OBSERVATIONS = [
   'observe.confirm.germinated',
   'observe.confirm.seedling',

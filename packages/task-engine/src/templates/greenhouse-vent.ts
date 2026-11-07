@@ -1,20 +1,20 @@
-import { type TaskTemplate } from './task-template.js';
+import { type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
-interface VentPlace {
-  readonly suffix: string;
+interface VentPlace<Suffix extends string = string> {
+  readonly suffix: Suffix;
   readonly required: readonly string[];
   readonly body: string;
   readonly why: string;
 }
 
-interface VentSpan {
-  readonly id: string;
+interface VentSpan<Id extends string = string> {
+  readonly id: Id;
   readonly when: string;
   readonly note: string;
 }
 
-const VENT_SPANS: readonly VentSpan[] = [
+const VENT_SPANS = [
   {
     id: 'greenhouse.vent.hot_day',
     when: 'today',
@@ -25,16 +25,19 @@ const VENT_SPANS: readonly VentSpan[] = [
     when: 'over the next few days',
     note: 'A hot, bright spell, reaching {outdoor_max} outside at its hottest.',
   },
-];
+] as const satisfies readonly VentSpan[];
 
-function ventTemplates(place: VentPlace): readonly TaskTemplate[] {
+function ventTemplates<const Suffix extends string>(place: VentPlace<Suffix>) {
   return VENT_SPANS.map((span) => ventTemplate(place, span));
 }
 
-function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
+function ventTemplate<const Suffix extends string, const Id extends string>(
+  place: VentPlace<Suffix>,
+  span: VentSpan<Id>,
+): IdentifiedTemplate<`${Id}${Suffix}`> {
   const when = (line: string): string => line.replace('{when}', span.when);
   return {
-    id: `${span.id}${place.suffix}`,
+    id: `${span.id}${place.suffix}` as const,
     family: 'greenhouse.vent',
     work_group: 'greenhouse.vent',
     required_slots: place.required,
@@ -60,7 +63,7 @@ function ventTemplate(place: VentPlace, span: VentSpan): TaskTemplate {
   };
 }
 
-export const GREENHOUSE_VENT_TEMPLATES: readonly TaskTemplate[] = [
+export const GREENHOUSE_VENT_TEMPLATES = [
   ...ventTemplates({
     suffix: '',
     required: ['plant_name', 'outdoor_max', 'crop_ceiling'],
@@ -73,4 +76,4 @@ export const GREENHOUSE_VENT_TEMPLATES: readonly TaskTemplate[] = [
     body: "It'll reach {outdoor_max} outside {when}, with lots of sun. A closed greenhouse gets much hotter.",
     why: 'A closed greenhouse gets much hotter than that, and a hot greenhouse wilts the {plant_name} by the afternoon.',
   }),
-];
+] as const satisfies readonly TaskTemplate[];

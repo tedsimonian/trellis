@@ -11,7 +11,11 @@ const JUDGING_RIPENESS: TaskTechnique = {
   ].join(' '),
 };
 
-export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<Readonly<Record<CropCategory, string>>> = {
+type HarvestTemplateId = (typeof HARVEST_TEMPLATES)[number]['id'];
+
+export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<
+  Readonly<Record<CropCategory, HarvestTemplateId>>
+> = {
   flowering_annual: 'harvest.cut',
 };
 
@@ -19,7 +23,7 @@ export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
 
 export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
 
-export const HARVEST_TEMPLATES: readonly TaskTemplate[] = [
+export const HARVEST_TEMPLATES = [
   {
     id: 'harvest.pick',
     family: 'harvest',
@@ -91,4 +95,4 @@ export const HARVEST_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

@@ -1,6 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Task } from '@trellis/domain';
-import { familyOf, harvestTakesTheWholePlant, plantingIdsWateredBy } from '@trellis/task-engine';
+import {
+  familyOf,
+  harvestTakesTheWholePlant,
+  plantingIdsWateredBy,
+  templateIdOf,
+} from '@trellis/task-engine';
 
 import type { Season } from '../model/season';
 
@@ -14,7 +19,7 @@ function harvestedCrop(task: Task, season: Season): CropRecord | null {
 }
 
 function isOneCropsHarvest(task: Task): boolean {
-  return familyOf(task.template_id) === 'harvest' && plantingIdsWateredBy(task).length === 1;
+  return familyOf(templateIdOf(task)) === 'harvest' && plantingIdsWateredBy(task).length === 1;
 }
 
 function cropBehind(task: Task, season: Season): CropRecord | null {

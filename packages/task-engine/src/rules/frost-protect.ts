@@ -42,6 +42,7 @@ import {
   stated,
   weatherRowKey,
 } from './builder.js';
+import type { TemplateId } from '../templates.js';
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 
@@ -189,7 +190,7 @@ function coverFirstFrostyNight(builder: Builder, frost: FrostGroup): void {
   }
 }
 
-function frostTemplateFor(context: GenerationContext): string {
+function frostTemplateFor(context: GenerationContext): TemplateId {
   return context.space.exposure === 'greenhouse'
     ? 'frost.protect.cover_greenhouse'
     : 'frost.protect.cover';
@@ -229,7 +230,7 @@ interface FrostGroup {
 interface FrostCard {
   readonly item: ResolvedPlanting;
   readonly ruleId: string;
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly named: Record<string, SlotValue>;
   readonly variant: string;
 }

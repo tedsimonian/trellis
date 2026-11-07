@@ -1,5 +1,10 @@
 import type { GardenSpace, Planting, Task, TaskFamily } from '@trellis/domain';
-import { familyOf, HARVEST_ROUND_TEMPLATE } from '@trellis/task-engine';
+import {
+  familyOf,
+  HARVEST_ROUND_TEMPLATE,
+  templateIdOf,
+  type TemplateId,
+} from '@trellis/task-engine';
 
 import { batchOrdinals } from '../model/batches';
 import { batchRowLabel } from './copy';
@@ -45,14 +50,14 @@ const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'end_of_life',
 ]);
 
-const GROUP_TEMPLATES: ReadonlySet<string> = new Set([
+const GROUP_TEMPLATES: ReadonlySet<string> = new Set<TemplateId>([
   HARVEST_ROUND_TEMPLATE,
   'observe.confirm.missed_job',
 ]);
 
 function namesOneSowing(task: Task): boolean {
   if (GROUP_TEMPLATES.has(task.template_id)) return false;
-  return ONE_SOWING_FAMILIES.has(familyOf(task.template_id));
+  return ONE_SOWING_FAMILIES.has(familyOf(templateIdOf(task)));
 }
 
 export function batchLine(task: Task, season: Planted): string | null {

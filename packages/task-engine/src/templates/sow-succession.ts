@@ -1,7 +1,7 @@
 import { type TaskTemplate } from './task-template.js';
 import { MILLIMETRES } from './measurement-slots.js';
 
-export const SOW_SUCCESSION_TEMPLATES: readonly TaskTemplate[] = [
+export const SOW_SUCCESSION_TEMPLATES = [
   {
     id: 'sow.succession.next_batch',
     family: 'sow.succession',
@@ -24,4 +24,4 @@ export const SOW_SUCCESSION_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

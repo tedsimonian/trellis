@@ -19,7 +19,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { familyOf, plantsPerContainerFor } from '@trellis/task-engine';
+import { familyOf, plantsPerContainerFor, templateIdOf } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -77,7 +77,7 @@ function seedCardsFor(container: Container): readonly number[] {
     to: LAST,
   });
   return result.resolutions
-    .filter((entry) => familyOf(entry.task.template_id) === 'acquire')
+    .filter((entry) => familyOf(templateIdOf(entry.task)) === 'acquire')
     .map((entry) => Number(entry.task.slot_values['plant_count']));
 }
 

@@ -7,7 +7,7 @@ import {
   type TaskFamily,
   type UnitPreferences,
 } from '@trellis/domain';
-import { completionWordsFor } from '@trellis/task-engine';
+import { completionWordsFor, type TemplateId } from '@trellis/task-engine';
 
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 import type { Answer } from '../model/job-answer';
@@ -291,7 +291,7 @@ export const YESTERDAY = 'Yesterday';
 
 export const PICK_A_DAY = 'Pick a day';
 
-export function whichDayQuestion(templateId: string): string {
+export function whichDayQuestion(templateId: TemplateId): string {
   return `Which day did you ${completionWordsFor(templateId).asked}?`;
 }
 

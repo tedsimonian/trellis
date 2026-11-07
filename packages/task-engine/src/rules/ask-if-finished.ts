@@ -10,7 +10,7 @@ import {
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { askIfFinished, type FinishedTriggers } from '../finished.js';
 import { firstHeatRun } from '../heat-run.js';
-import { familyOf } from '../templates.js';
+import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
 import { plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, hold, push } from './builder.js';
@@ -27,13 +27,13 @@ const FINISHED_TEMPLATE = {
   after_heat: 'end_of_life.is_it_finished.after_heat',
 } as const;
 
-function emptyHandedTemplateFor(triggers: FinishedTriggers): string {
+function emptyHandedTemplateFor(triggers: FinishedTriggers): TemplateId {
   return triggers.pickingRanOutOn === null
     ? FINISHED_TEMPLATE.nothing_to_pick
     : FINISHED_TEMPLATE.both;
 }
 
-function finishedTemplateFor(triggers: FinishedTriggers): string {
+function finishedTemplateFor(triggers: FinishedTriggers): TemplateId {
   if (triggers.emptyHanded !== null) return emptyHandedTemplateFor(triggers);
   if (triggers.pickingRanOutOn !== null) return FINISHED_TEMPLATE.picking_time_over;
   return triggers.pickingDays === null
@@ -60,7 +60,7 @@ function finishedSlotValues(
 }
 
 function isHeatCardIn(context: GenerationContext, task: Task, containerId: string): boolean {
-  if (familyOf(task.template_id) !== 'heat.protect') return false;
+  if (familyOf(templateIdOf(task)) !== 'heat.protect') return false;
   const spoken = context.space.plantings.find((one) => one.id === task.planting_id);
   return spoken?.container_id === containerId;
 }

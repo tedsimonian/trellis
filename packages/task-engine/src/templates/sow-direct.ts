@@ -1,4 +1,8 @@
-import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
+import {
+  type IdentifiedTemplate,
+  type MeasurementSlot,
+  type TaskTemplate,
+} from './task-template.js';
 import { MILLIMETRES, CENTIMETRES, TEMPERATURE } from './measurement-slots.js';
 import { THINNING } from './thin.js';
 
@@ -65,7 +69,7 @@ const SOW_IN_THE_GREENHOUSE_TIMING = {
   noMinimum: "It's the right time to sow this in the greenhouse.",
 };
 
-const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
+const SOW_DIRECT_PLACES = [
   {
     id: 'sow.direct.open_window',
     headline: 'Sow {plant_name} outdoors',
@@ -106,7 +110,7 @@ const SOW_DIRECT_PLACES: readonly SowDirectPlace[] = [
     timing: null,
     sowing: SOWN_IN_A_PLANTER,
   },
-];
+] as const satisfies readonly SowDirectPlace[];
 
 interface SoilMinimum {
   readonly required: readonly string[];
@@ -136,12 +140,12 @@ function weatherClause(clause: string): WeatherClause {
   };
 }
 
-function sowDirectTemplate(
+function sowDirectTemplate<const Id extends string>(
   place: SowDirectPlace,
-  id: string,
+  id: Id,
   soil: SoilMinimum,
   clause: WeatherClause,
-): TaskTemplate {
+): IdentifiedTemplate<Id> {
   return {
     id,
     family: 'sow.direct',
@@ -169,6 +173,15 @@ function sowDirectTemplate(
   };
 }
 
+type SowDirectTemplatesOf<Place extends SowDirectPlace> = Place extends { readonly timing: null }
+  ? readonly [IdentifiedTemplate<Place['id']>]
+  : Place extends { readonly timing: { readonly minimumStated: null } }
+    ? readonly [IdentifiedTemplate<`${Place['id']}_unread`>]
+    : readonly [IdentifiedTemplate<Place['id']>, IdentifiedTemplate<`${Place['id']}_unread`>];
+
+function sowDirectTemplates<const Place extends SowDirectPlace>(
+  place: Place,
+): SowDirectTemplatesOf<Place>;
 function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
   const { id, timing } = place;
   if (timing === null) return [sowDirectTemplate(place, id, NO_SOIL_MINIMUM, NO_WEATHER_CLAUSE)];
@@ -185,6 +198,6 @@ function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
   ];
 }
 
-export const SOW_DIRECT_TEMPLATES: readonly TaskTemplate[] = [
-  ...SOW_DIRECT_PLACES.flatMap(sowDirectTemplates),
-];
+export const SOW_DIRECT_TEMPLATES = SOW_DIRECT_PLACES.map((place) =>
+  sowDirectTemplates(place),
+).flat() satisfies readonly TaskTemplate[];

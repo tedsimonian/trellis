@@ -1,7 +1,7 @@
 import { type TaskTemplate } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
-export const GREENHOUSE_CONDITION_TEMPLATES: readonly TaskTemplate[] = [
+export const GREENHOUSE_CONDITION_TEMPLATES = [
   {
     id: 'greenhouse.condition.hold_band',
     family: 'greenhouse.condition',
@@ -60,4 +60,4 @@ export const GREENHOUSE_CONDITION_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];
