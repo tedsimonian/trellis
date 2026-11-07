@@ -5,7 +5,7 @@ hand-maintained TypeScript module, read by the phone app and by `packages/app-ma
 
 ## What it does
 
-`packages/design-tokens/src/index.ts` exports one object, `tokens`, in twelve groups. Nothing here is generated, so a value is added by editing that file.
+`packages/design-tokens/src/index.ts` exports one object, `tokens`, in thirteen groups. Nothing here is generated, so a value is added by editing that file.
 
 | Group       | What it holds                                                                                                                        |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -20,6 +20,7 @@ hand-maintained TypeScript module, read by the phone app and by `packages/app-ma
 | `elevation` | `flat`, `raised`, `sheet`, `moment`: a shadow and what it is for                                                                     |
 | `scrim`     | The dim behind a sheet or a moment                                                                                                   |
 | `opacity`   | The fade of a pressed control and of a planned pot                                                                                   |
+| `working`   | The size and fades of the three pips that show a control is working                                                                  |
 | `motion`    | Four durations, two easing curves, and the reduced-motion duration                                                                   |
 | `icon`      | Five sizes, and the two stroke weights                                                                                               |
 

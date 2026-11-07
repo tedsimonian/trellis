@@ -10,39 +10,46 @@ import { Pressable } from './pressable';
 // Google's branding guidelines fix this control's fill, stroke, radius, label face, padding and
 // mark, and say following them is required for app verification:
 // https://developers.google.com/identity/branding-guidelines
-// Google's Don't column refuses the standard colour 'G' on any background but light, dark or neutral.
 // Google's dimensioned drawing states each figure below at a 40dp button, and Google requires the
 // aspect ratio be preserved so the logo is not stretched, so every figure moves together or not at all.
 
-// Google's 40.
+const GOOGLE_DRAWN_HEIGHT = 40;
+
 const CONTROL_HEIGHT = 48;
 
-// Google's 4, the square of the two corner shapes Google permits.
-const CONTROL_RADIUS = 4.8;
+function scaled(googleFigure: number): number {
+  return (googleFigure * CONTROL_HEIGHT) / GOOGLE_DRAWN_HEIGHT;
+}
 
-// Google's 12.
-const CONTROL_PADDING = 14.4;
+const GOOGLE_RADIUS = 4;
 
-// Google's 20, and Google states you cannot change the size or colour of the 'G' logo.
-const MARK_SIZE = 24;
+const GOOGLE_PADDING = 12;
 
-// Google's 10.
-const MARK_GAP = 12;
+const GOOGLE_MARK_SIZE = 20;
 
-// Google states Google Sans Medium 14 / 20.
-const LABEL_SIZE = 16.8;
+const GOOGLE_MARK_GAP = 10;
 
-// Google's 20.
-const LABEL_LINE_HEIGHT = 24;
+const GOOGLE_LABEL_SIZE = 14;
 
-// Google names the Medium cut, which is 500.
+const GOOGLE_LABEL_LINE_HEIGHT = 20;
+
+const CONTROL_RADIUS = scaled(GOOGLE_RADIUS);
+
+const CONTROL_PADDING = scaled(GOOGLE_PADDING);
+
+const MARK_SIZE = scaled(GOOGLE_MARK_SIZE);
+
+const MARK_GAP = scaled(GOOGLE_MARK_GAP);
+
+const LABEL_SIZE = scaled(GOOGLE_LABEL_SIZE);
+
+const LABEL_LINE_HEIGHT = scaled(GOOGLE_LABEL_LINE_HEIGHT);
+
 const LABEL_WEIGHT = '500';
 
-// Google states no tracking on the label.
 const LABEL_TRACKING = 0;
 
-// Google states the stroke as "1px inside" in the colour table rather than in the dimensioned
-// drawing, so it is a property of the colour and does not scale with the rest.
+// Google states the stroke as "1px inside" in the colour table, so it does not scale with the rest.
 const STROKE_WIDTH = 1;
 
 // Google's Light theme fill.

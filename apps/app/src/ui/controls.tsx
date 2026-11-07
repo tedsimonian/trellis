@@ -12,7 +12,6 @@ import {
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
-import { WORKING_PIP_GAP, WORKING_PIP_OPACITIES, WORKING_PIP_SIZE } from './working-mark';
 
 // `TouchableOpacity` fades the whole control, dropping its contrast at the moment it is being watched; a `Pressable` steps a pressed style instead.
 
@@ -44,7 +43,7 @@ const WORKING_MARK = StyleSheet.create({
     alignItems: 'center',
     bottom: 0,
     flexDirection: 'row',
-    gap: WORKING_PIP_GAP,
+    gap: tokens.space['2xs'],
     position: 'absolute',
     top: 0,
   },
@@ -230,8 +229,8 @@ function createStyles(scheme: ColorScheme) {
     },
     workingPip: {
       borderRadius: tokens.radius.pill,
-      height: WORKING_PIP_SIZE,
-      width: WORKING_PIP_SIZE,
+      height: tokens.working.pip.size,
+      width: tokens.working.pip.size,
     },
     quiet: {
       alignItems: 'center',
@@ -266,7 +265,7 @@ export function WorkingMark({
   const styles = useThemed(THEMES);
   return (
     <View style={[WORKING_MARK, { right: inset }]}>
-      {WORKING_PIP_OPACITIES.map((opacity) => (
+      {tokens.working.pip.opacities.map((opacity) => (
         <View key={opacity} style={[styles.workingPip, { backgroundColor: ink, opacity }]} />
       ))}
     </View>
