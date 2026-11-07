@@ -16,9 +16,9 @@ import { declaredNameCeiling } from './name-ceiling.js';
 
 const CATCH_UP_SUFFIX = '_enum_catchup.sql';
 
-const CONSTANT = 'APPROACHING_WINDOW_HOURS in packages/domain/src/constants.ts';
+const APPROACHING_WINDOW_CONSTANT = 'APPROACHING_WINDOW_HOURS in packages/domain/src/constants.ts';
 
-const CEILING_CONSTANT = 'NAME_MAX_CHARS in packages/domain/src/task.ts';
+const NAME_CEILING_CONSTANT = 'NAME_MAX_CHARS in packages/domain/src/task.ts';
 
 const COMMAND: ArtefactCommand = {
   writeWord: 'generate',
@@ -34,44 +34,57 @@ function catchUpNote(artefacts: readonly GeneratedArtefact[]): string {
   return `\n${migration.path} is the catch-up step for a database that already applied 0001_enums.sql.`;
 }
 
-function approachingWindowAgrees(migrations: readonly ReadMigration[]): boolean {
-  const declared = declaredApproachingWindow(migrations);
-  if (declared !== null && declared.hours === APPROACHING_WINDOW_HOURS) {
+interface RepeatedConstant {
+  readonly functionName: string;
+  readonly constantName: string;
+  readonly constantValue: number;
+  readonly unit: string;
+  readonly declared: { readonly migration: string; readonly value: number } | null;
+  readonly absentConsequence: string;
+}
+
+function repeatedConstantAgrees(rule: RepeatedConstant): boolean {
+  const { declared } = rule;
+  if (declared !== null && declared.value === rule.constantValue) {
     console.log(
-      `trellis_approaching_window() in supabase/migrations/${declared.migration} matches ${CONSTANT}.`,
+      `${rule.functionName}() in supabase/migrations/${declared.migration} matches ${rule.constantName}.`,
     );
     return true;
   }
 
   console.error(
     declared === null
-      ? '\nNo migration declares trellis_approaching_window(), so nothing holds the database to the approaching band.'
-      : `\nsupabase/migrations/${declared.migration} declares trellis_approaching_window() as ${String(declared.hours)} hours, and ${CONSTANT} is ${String(APPROACHING_WINDOW_HOURS)}.`,
+      ? `\nNo migration declares ${rule.functionName}(), so ${rule.absentConsequence}.`
+      : `\nsupabase/migrations/${declared.migration} declares ${rule.functionName}() as ${String(declared.value)} ${rule.unit}, and ${rule.constantName} is ${String(rule.constantValue)}.`,
   );
   console.error(
-    'A migration is history, so add a new one redeclaring trellis_approaching_window() with the number the constant now holds.',
+    `A migration is history, so add a new one redeclaring ${rule.functionName}() with the number the constant now holds.`,
   );
   return false;
 }
 
+function approachingWindowAgrees(migrations: readonly ReadMigration[]): boolean {
+  const declared = declaredApproachingWindow(migrations);
+  return repeatedConstantAgrees({
+    functionName: 'trellis_approaching_window',
+    constantName: APPROACHING_WINDOW_CONSTANT,
+    constantValue: APPROACHING_WINDOW_HOURS,
+    unit: 'hours',
+    declared: declared === null ? null : { migration: declared.migration, value: declared.hours },
+    absentConsequence: 'nothing holds the database to the approaching band',
+  });
+}
+
 function nameCeilingAgrees(migrations: readonly ReadMigration[]): boolean {
   const declared = declaredNameCeiling(migrations);
-  if (declared !== null && declared.chars === NAME_MAX_CHARS) {
-    console.log(
-      `trellis_name_ceiling() in supabase/migrations/${declared.migration} matches ${CEILING_CONSTANT}.`,
-    );
-    return true;
-  }
-
-  console.error(
-    declared === null
-      ? '\nNo migration declares trellis_name_ceiling(), so nothing holds the database to the name ceiling.'
-      : `\nsupabase/migrations/${declared.migration} declares trellis_name_ceiling() as ${String(declared.chars)} characters, and ${CEILING_CONSTANT} is ${String(NAME_MAX_CHARS)}.`,
-  );
-  console.error(
-    'A migration is history, so add a new one redeclaring trellis_name_ceiling() with the number the constant now holds.',
-  );
-  return false;
+  return repeatedConstantAgrees({
+    functionName: 'trellis_name_ceiling',
+    constantName: NAME_CEILING_CONSTANT,
+    constantValue: NAME_MAX_CHARS,
+    unit: 'characters',
+    declared: declared === null ? null : { migration: declared.migration, value: declared.chars },
+    absentConsequence: 'nothing holds the database to the name ceiling',
+  });
 }
 
 function headersAgree(migrations: readonly ReadMigration[]): boolean {
