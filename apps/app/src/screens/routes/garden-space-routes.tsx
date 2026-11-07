@@ -27,7 +27,12 @@ import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
 import { restingScreenModel, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
-import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreenModel } from '../../garden/shortlist/sun';
+import {
+  sunAnswer,
+  sunQuestionAfter,
+  sunRunAfter,
+  sunScreenModel,
+} from '../../garden/shortlist/sun';
 import { useResume } from '../../garden/use-resume';
 import { isResting } from '@trellis/domain';
 import { deviceDateOf } from '../../model/calendar';
