@@ -3,6 +3,7 @@ import { DAYS_PER_WEEK, formatIsoDate, keepsAnOutdoorSeason, type Planting } fro
 import { standsInAFinalPosition } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate, readyToMoveIndoorsOn } from '../dates.js';
+import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { plantOutFields } from '../planting-out.js';
 import { isUnderCover, stageBeforePlantingOut } from '../stage.js';
 import { windowFor } from '../window-band.js';
@@ -16,7 +17,6 @@ import {
   push,
   spacingSlots,
 } from './builder.js';
-import { hardeningRunOf, hardensOffHere } from './harden-off.js';
 
 export function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
   if (heldAsTooLate(builder, 'transplant', item)) return;

@@ -20,8 +20,8 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { type ForecastReach, RECENT_RELEASE_DAYS } from './context.js';
-import { generateCandidates, type HeldCandidate } from './generate.js';
+import { type ForecastReach, type HeldCandidate, RECENT_RELEASE_DAYS } from './context.js';
+import { generateCandidates } from './generate.js';
 import { settledSpace } from './end.js';
 import {
   heldAfter,

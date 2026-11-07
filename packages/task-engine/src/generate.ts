@@ -6,8 +6,13 @@ import { ruleGreenhouseCondition } from './rules/greenhouse-condition.js';
 import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
 import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
 
-import { type GenerationContext, type ResolvedPlanting, resolvePlantings } from './context.js';
-import { type Builder, type HeldCandidate } from './rules/builder.js';
+import {
+  type GenerationContext,
+  type HeldCandidate,
+  type ResolvedPlanting,
+  resolvePlantings,
+} from './context.js';
+import { type Builder } from './rules/builder.js';
 import { reportHardeningTooLate, ruleHardenOff } from './rules/harden-off.js';
 import { ruleFrostProtect } from './rules/frost-protect.js';
 import { ruleHeatProtect } from './rules/heat-protect.js';
@@ -27,8 +32,6 @@ import {
   ruleWaterOutdoor,
   ruleWaterRounds,
 } from './rules/water.js';
-
-export type { HeldCandidate };
 
 export interface GenerationResult {
   readonly candidates: readonly TaskCandidate[];

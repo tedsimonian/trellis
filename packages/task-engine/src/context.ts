@@ -1,4 +1,10 @@
-import { type CalendarDay, isContainerResting, parseIsoDate } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type HeldReason,
+  isContainerResting,
+  parseIsoDate,
+  type TaskFamily,
+} from '@trellis/domain';
 import type {
   ClimateCell,
   ForecastReading,
@@ -59,4 +65,14 @@ export function resolvePlantings(context: GenerationContext): readonly ResolvedP
     if (crop !== undefined) resolved.push({ planting, crop });
   }
   return resolved;
+}
+
+export interface HeldCandidate {
+  readonly family: TaskFamily;
+  readonly crop_slug: string;
+  readonly planting_id: string;
+  readonly reason: string;
+  readonly said: string | null;
+  readonly note: HeldReason | null;
+  readonly about_day: string | null;
 }

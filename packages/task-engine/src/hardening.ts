@@ -4,9 +4,13 @@ import {
   type CalendarDay,
   differenceInDays,
   formatIsoDate,
+  type GardenSpace,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
+import type { GenerationContext } from './context.js';
+import { hardensOffIn } from './planting-out.js';
+import { stageWanting } from './stage.js';
 
 /** Michigan State starts transplants with one hour outdoors. https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy */
 export const HARDENING_FIRST_DAY_HOURS = 1;
@@ -167,4 +171,20 @@ export function hardeningRunLength(crop: CropRecord): number {
 export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number): Date {
   const finishes = addDays(at, stepsLeft);
   return finishes.getTime() > plantOut.getTime() ? finishes : plantOut;
+}
+
+export function hardensOffHere(context: GenerationContext): boolean {
+  return hardensOffIn(context.space.exposure);
+}
+
+export function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
+  const days = crop.sowing.hardening_off_days;
+  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
+}
+
+export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {
+  return space.plantings.filter(
+    (planting) =>
+      planting.crop_slug === crop.slug && stageWanting(crop, planting, 'harden_off') !== null,
+  );
 }

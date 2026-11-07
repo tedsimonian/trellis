@@ -4,8 +4,10 @@ import {
   formatIsoDate,
   parseIsoDate,
   type CalendarDay,
+  type FrostTolerance,
   type HarvestMethod,
   type Planting,
+  type StageAction,
   type StageEntryConditionKind,
   type StageKey,
   type TaskFamily,
@@ -222,4 +224,23 @@ export function isUnderCover(crop: CropRecord, planting: Planting): boolean {
   if (waiting === undefined) return false;
   if (!isWaitingToBePlantedOut(crop, waiting, planting)) return false;
   return wasRaisedUnderCover(crop, planting);
+}
+
+export function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
+  return crop.stages.find((stage) => stage.stage_key === stageKey);
+}
+
+export function stageWanting(
+  crop: CropRecord,
+  planting: Planting,
+  action: StageAction,
+): CropStage | null {
+  if (planting.status !== 'active') return null;
+  const stage = stageFor(crop, planting.current_stage_key);
+  return stage?.actions.includes(action) === true ? stage : null;
+}
+
+export function frostToleranceAtStage(crop: CropRecord, planting: Planting): FrostTolerance {
+  const stage = stageFor(crop, planting.current_stage_key);
+  return stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
 }
