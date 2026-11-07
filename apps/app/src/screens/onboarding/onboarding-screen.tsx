@@ -3,16 +3,16 @@ import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 
-import type { FlowRoom } from '../entitlement/caps';
-import { roomForAFirstGarden } from '../entitlement/caps';
-import { CURRENT_ALLOWANCES } from '../entitlement/plan';
-import type { CarriedAnswers } from '../garden/setup/carry-over';
-import type { EndingState } from '../garden/ending';
-import { stepProgress } from '../garden/setup/onboarding-flow';
-import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
-import type { SignIn } from '../account/sign-in-with';
-import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../sign-in/copy';
-import { SIGNING_YOU_OUT } from '../you/copy';
+import type { FlowRoom } from '../../entitlement/caps';
+import { roomForAFirstGarden } from '../../entitlement/caps';
+import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
+import type { CarriedAnswers } from '../../garden/setup/carry-over';
+import type { EndingState } from '../../garden/ending';
+import { stepProgress } from '../../garden/setup/onboarding-flow';
+import type { IdTokenProvider, SignInOutcome } from '../../account/id-token-sign-in';
+import type { SignIn } from '../../account/sign-in-with';
+import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../../sign-in/copy';
+import { SIGNING_YOU_OUT } from '../../you/copy';
 import {
   holdSetupForSignIn,
   releaseSetup,
@@ -21,27 +21,27 @@ import {
   startSavingSetup,
   useSetupHandoff,
   type Handoff,
-} from '../garden/setup/setup-handoff';
-import type { OnboardingRoute } from '../model/steps';
-import { Band } from '../ui/band';
-import { QuietButton } from '../ui/controls';
-import { PLANT_NOTHING_YET, stepCount } from '../garden/setup/onboarding-copy';
-import type { SetupDraft } from '../garden/setup/setup-draft';
-import { readSetupDraft } from '../garden/setup/setup-draft-store';
-import { useOnboarding, type OnboardingHandle } from '../garden/setup/use-onboarding';
-import { OnboardingFrame } from '../garden/setup/onboarding-frame';
-import { SignOutProblem, StandingScreen, useSessionEnding, type EndTheSession } from './way-out';
-import { PlaceScreen } from './onboarding/place';
-import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
-import { GardenPreview } from './onboarding/garden-preview';
-import { FlowFoot } from './onboarding/flow-foot';
-import { NameScreen } from './onboarding/name';
-import { RouteScreen } from './onboarding/starting-route';
-import { backOf, DoneFoot, NextFoot } from './onboarding/step-foot';
-import { SunScreen, TimeScreen } from './onboarding/plan';
-import { GrowScreen, HeatedScreen, ThermometerScreen } from './onboarding/space';
-import { ContainersScreen } from './onboarding/containers';
-import { SaveBody, SavingFoot, SignInFoot } from './onboarding/save';
+} from '../../garden/setup/setup-handoff';
+import type { OnboardingRoute } from '../../model/steps';
+import { Band } from '../../ui/band';
+import { QuietButton } from '../../ui/controls';
+import { PLANT_NOTHING_YET, stepCount } from '../../garden/setup/onboarding-copy';
+import type { SetupDraft } from '../../garden/setup/setup-draft';
+import { readSetupDraft } from '../../garden/setup/setup-draft-store';
+import { useOnboarding, type OnboardingHandle } from '../../garden/setup/use-onboarding';
+import { OnboardingFrame } from '../../garden/setup/onboarding-frame';
+import { SignOutProblem, StandingScreen, useSessionEnding, type EndTheSession } from '../way-out';
+import { PlaceScreen } from './place';
+import { PlantsScreen, ShortlistScreen } from './crops';
+import { GardenPreview } from './garden-preview';
+import { FlowFoot } from './flow-foot';
+import { NameScreen } from './name';
+import { RouteScreen } from './starting-route';
+import { backOf, DoneFoot, NextFoot } from './step-foot';
+import { SunScreen, TimeScreen } from './plan';
+import { GrowScreen, HeatedScreen, ThermometerScreen } from './space';
+import { ContainersScreen } from './containers';
+import { SaveBody, SavingFoot, SignInFoot } from './save';
 
 interface Stage {
   readonly body: React.JSX.Element;

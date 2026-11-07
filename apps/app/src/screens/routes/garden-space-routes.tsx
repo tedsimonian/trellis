@@ -40,7 +40,7 @@ import type { PurposeAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore } from '../../store/season';
 import { BACK } from '../../ui/copy';
 import { useSnackbar } from '../../ui/snackbar';
-import { AddSpaceScreen } from '../onboarding-screen';
+import { AddSpaceScreen } from '../onboarding/onboarding-screen';
 import { AskScreen } from '../ask-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { NamingScreen } from '../naming-screen';
