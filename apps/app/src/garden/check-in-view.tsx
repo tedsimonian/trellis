@@ -14,7 +14,7 @@ import {
   spokenForPlant,
 } from './copy';
 import type { CheckInHandle } from './use-check-in';
-import { ChoiceList } from '../ui/answers';
+import { ChoiceList } from '../ui/answer-choices';
 import { ChoiceButton, ChoiceRow, DisclosureButton, QuietButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
 import { RaisedCard } from '../ui/raised-card';

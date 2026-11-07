@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { timeNote, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/setup/onboarding-copy';
-import type { GrowLightAnswer, SunHoursAnswer } from '../../model/answers';
+import type { GrowLightAnswer, SunHoursAnswer } from '../../model/onboarding-answers';
 import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { BandAnswers } from '../../garden/containers/size-band-answers';

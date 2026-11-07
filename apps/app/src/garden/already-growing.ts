@@ -18,7 +18,7 @@ import {
   HOW_FAR_ALONG_ANSWERS,
   type HowFarAlong,
   SOMETHING_IS_ALREADY_GROWING,
-} from '../model/answers';
+} from '../model/onboarding-answers';
 import { stageLabel } from './copy';
 import { conditionsFor, firstUnmet } from './conditions';
 import { indoorLightOf } from './light';

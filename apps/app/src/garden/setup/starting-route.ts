@@ -14,7 +14,11 @@ import {
 
 import { dayAndMonth, windowDateOf } from '../../model/calendar';
 
-import { JUST_STARTED, type HowFarAlong, type StartingAnswer } from '../../model/answers';
+import {
+  JUST_STARTED,
+  type HowFarAlong,
+  type StartingAnswer,
+} from '../../model/onboarding-answers';
 import { alongOffered, alongLabel } from '../already-growing';
 import {
   BOTH_START_ON_THE_SAME_DAY,

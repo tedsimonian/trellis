@@ -1,6 +1,12 @@
-import { PLANTER_SIZES, type PlanterSize, type UnitPreferences } from '@trellis/domain';
+import {
+  PLANTER_SIZES,
+  type PlanterSize,
+  type UnitPreferences,
+  bandLabel,
+  depthBands,
+  lengthBands,
+} from '@trellis/domain';
 
-import { bandLabel, depthBands, lengthBands } from './size-bands';
 import {
   BAND_JOINER,
   DEEPER_THAN,

@@ -4,8 +4,8 @@ import {
   NOTHING_BY_THAT_NAME_SENTENCE,
   foundSummary,
 } from './copy';
-import type { GardenIndex, SpaceRow } from './rows';
-import type { SpaceRung } from './scale';
+import type { GardenIndex, SpaceRow } from './garden-index';
+import type { SpaceRung } from './space-rung';
 
 export interface IndexSearch {
   readonly typed: string;

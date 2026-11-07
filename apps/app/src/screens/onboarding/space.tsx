@@ -19,11 +19,11 @@ import {
   THERMOMETER_ANSWERS,
   type GreenhouseHeatedAnswer,
   type ThermometerAnswer,
-} from '../../model/answers';
+} from '../../model/onboarding-answers';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
-import { AnswerStack, ChoiceList } from '../../ui/answers';
+import { AnswerStack, ChoiceList } from '../../ui/answer-choices';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { QuestionHeading } from '../../garden/setup/onboarding-frame';
 

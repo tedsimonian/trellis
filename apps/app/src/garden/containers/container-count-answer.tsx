@@ -7,7 +7,7 @@ import { ONE_FEWER, ONE_MORE } from '../copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../questions';
 import { containerCountNoun } from '../space';
 import { ContainerRoom } from './container-room';
-import { AnswerStack } from '../../ui/answers';
+import { AnswerStack } from '../../ui/answer-choices';
 import { PrimaryButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
 

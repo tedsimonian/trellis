@@ -23,7 +23,7 @@ import {
   growingPlantings,
   opensTheGrowingList,
 } from '../../garden/already-growing';
-import { lengthIn } from '../../garden/containers/size-bands';
+import { lengthIn } from '../../garden/containers/length-in';
 import {
   containerAsk,
   containerList,
@@ -45,7 +45,7 @@ import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/r
 import type { Question } from '../../garden/questions';
 import { cropsNamed, writeContainer } from '../../garden/writes/write-container';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
-import { IT_IS_ALREADY_FILLED } from '../../model/answers';
+import { IT_IS_ALREADY_FILLED } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../../store/season';
 import { useSnackbar } from '../../ui/snackbar';
 import { AddContainerGrowingScreen, AddContainerScreen } from '../add-container-screen';

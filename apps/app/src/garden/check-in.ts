@@ -98,7 +98,7 @@ export function resumeCheckIn(season: Season, spaceId: string, today: CalendarDa
   return asked === null ? null : { lead: resumeLead(space.name), spaces: [asked] };
 }
 
-export function withAnswer(
+export function withCheckInAnswer(
   picks: CheckInPicks,
   plantingId: string,
   answer: CheckInAnswer,

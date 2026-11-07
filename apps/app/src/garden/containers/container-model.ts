@@ -11,11 +11,6 @@ import {
   type GardenSpace,
   type PlanterSize,
   type Planting,
-} from '@trellis/domain';
-import type { Measurement, UnitPreferences } from '@trellis/domain';
-
-import { planterSizeOptions } from './size-band-choices';
-import {
   bandById,
   bandLabel,
   bandsFor,
@@ -28,8 +23,11 @@ import {
   unitOfAnswer,
   type SizeAnswer,
   type SizeDimension,
-} from './size-bands';
-import type { AlreadyFilledAnswer } from '../../model/answers';
+} from '@trellis/domain';
+import type { Measurement, UnitPreferences } from '@trellis/domain';
+
+import { planterSizeOptions } from './size-band-choices';
+import type { AlreadyFilledAnswer } from '../../model/onboarding-answers';
 import { questionsFor, type Answered, type Question } from '../questions';
 import {
   ALREADY_FILLED_LABEL,

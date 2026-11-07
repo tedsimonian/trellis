@@ -6,7 +6,7 @@ import { revivedCard, wireCard } from '../model/answered-cards';
 import { candidatesById, lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
-import { useRecord } from '../store/answers';
+import { useRecord } from '../store/answer-record';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';

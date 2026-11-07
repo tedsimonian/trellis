@@ -14,12 +14,12 @@ import { plantCountFor, plantsPerContainerFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import type { WireSeededSeason } from '../../model/wire-season';
-import type { ContainerPlan } from '../../model/answers';
+import type { ContainerPlan } from '../../model/onboarding-answers';
 import { withContainerQuantity, withContainerSize } from '../../model/season';
 import { containerAsk, containerSizeAfter } from './container-model';
 import { plansFor, plantRowsOf } from '../recommend';
 import { plantCountIn } from '../space';
-import { NO_ANSWERS } from '../../model/answers';
+import { NO_ANSWERS } from '../../model/onboarding-answers';
 
 const units = defaultUnitPreferences('US');
 

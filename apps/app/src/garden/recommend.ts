@@ -8,14 +8,15 @@ import {
   type PlanterSize,
   type UnitPreferences,
   type UnitSystem,
+  depthBands,
+  figureOf,
 } from '@trellis/domain';
 import { depthSuffices } from '@trellis/task-engine';
 
-import { depthBands, figureOf } from './containers/size-bands';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { COUNT_OPENS_AT, KINDS_BY_EXPOSURE } from './questions';
 import { plantCountIn, plantCountKnownIn } from './space';
-import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
+import type { ContainerPlan, OnboardingAnswers } from '../model/onboarding-answers';
 
 // Why the picks are grouped by depth rather than sized to the deepest: decisions/0020.
 const NO_DEPTH_STATED = 'no-depth-stated';

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
-import { recordLines, type RecordLines } from '../garden/give-back';
+import { recordLines, type RecordLines } from '../garden/record-lines';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
 import { useHardwareBack } from '../ui/use-hardware-back';

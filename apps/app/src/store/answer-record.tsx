@@ -8,7 +8,7 @@ import {
   answersFrom,
   settledTasks,
   stamp,
-  withAnswer,
+  withAnswerLogged,
   withAnswersArrived,
   type AnswerDraft,
   type AnswerLog,
@@ -85,7 +85,7 @@ export function RecordProvider({
 
   const write = (answers: readonly AnswerRecord[]): void => {
     for (const answer of answers) recordAnalytics({ name: 'job.answered', answer: answer.answer });
-    setLog((current) => answers.reduce(withAnswer, current ?? []));
+    setLog((current) => answers.reduce(withAnswerLogged, current ?? []));
     setSaveFailed(false);
   };
 

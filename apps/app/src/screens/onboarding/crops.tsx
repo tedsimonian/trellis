@@ -77,7 +77,7 @@ import {
   type AroundTheTown,
 } from '../../garden/setup/onboarding-copy';
 import { catalogueCounts, narrowedCatalogue } from '../../garden/catalogue';
-import { plantListGroups, shortlistRows } from '../../garden/chosen';
+import { plantListGroups, shortlistRows } from '../../garden/plant-list-groups';
 import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
 import {
@@ -89,7 +89,7 @@ import {
   type Problem,
 } from '../../garden/conditions';
 import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
-import { shortlistFrom } from '../../garden/facts';
+import { shortlistFrom } from '../../garden/shortlist-from';
 import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
 import {
   seasonAxisOf,
@@ -103,7 +103,7 @@ import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
-import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/answers';
+import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/onboarding-answers';
 import {
   Card,
   MissingAnswer,

@@ -22,7 +22,7 @@ import {
   WRONG_PLACE,
   noTownCalled,
 } from '../../garden/setup/onboarding-copy';
-import { recordLines } from '../../garden/give-back';
+import { recordLines } from '../../garden/record-lines';
 import type { WorkingOn } from '../../garden/setup/place-phase';
 import { placeKey, type PlaceSearchHandle } from '../../garden/setup/place-question';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';

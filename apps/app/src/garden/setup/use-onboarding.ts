@@ -36,7 +36,7 @@ import {
   type OnboardingAnswers,
   type PurposeAnswer,
   type StartingAnswer,
-} from '../../model/answers';
+} from '../../model/onboarding-answers';
 import {
   alongChosen,
   routeChosen,

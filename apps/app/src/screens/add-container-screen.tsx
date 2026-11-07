@@ -19,12 +19,12 @@ import {
   TELL_ME_HOW_FAR_ALONG,
 } from '../garden/setup/onboarding-copy';
 import { alongChoicesFor } from '../garden/setup/starting-route';
-import { JUST_STARTED, type GrowingAnswer, type HowFarAlong } from '../model/answers';
+import { JUST_STARTED, type GrowingAnswer, type HowFarAlong } from '../model/onboarding-answers';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import type { StepProgress } from '../garden/setup/onboarding-flow';
 import { sentenceCase } from '../model/words';
 import { BandAnswers } from '../garden/containers/size-band-answers';
-import { AnswerStack } from '../ui/answers';
+import { AnswerStack } from '../ui/answer-choices';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/containers/container-count-answer';
 import { Card, QuestionHeading, StepBar } from '../garden/setup/onboarding-frame';

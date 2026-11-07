@@ -11,8 +11,8 @@ import {
   RESTING,
   gardenMeta,
 } from './copy';
-import type { IndexSearch } from './find';
-import type { GardenIndex, SpaceRow } from './rows';
+import type { IndexSearch } from './index-found';
+import type { GardenIndex, SpaceRow } from './garden-index';
 import { textStyle, useThemed } from '../ui/theme';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { AppBar, BarActions, GlyphControl, UpLabel } from '../ui/app-bar';

@@ -16,7 +16,7 @@ import { endsThePlanting } from '../day/finished';
 import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers/container-model';
 import { tooShallowLine } from './conditions';
-import { lengthIn } from './containers/size-bands';
+import { lengthIn } from './containers/length-in';
 import { plantStatusLine, plantSubtitle, stageName } from './copy';
 import type { Garden } from './garden';
 import { groupNamed, plantGroups } from './group';

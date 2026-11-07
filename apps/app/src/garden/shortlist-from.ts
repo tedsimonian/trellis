@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
+import {
+  CONTAINER_KIND_NAMES,
+  type UnitPreferences,
+  bandById,
+  depthBands,
+  figureOf,
+} from '@trellis/domain';
 import type { ContainerFacts } from '@trellis/task-engine';
 
 import {
@@ -9,8 +15,8 @@ import {
   sunHoursFrom,
   type ContainerPlan,
   type OnboardingAnswers,
-} from '../model/answers';
-import { bandById, depthBands, figureOf, lengthIn } from './containers/size-bands';
+} from '../model/onboarding-answers';
+import { lengthIn } from './containers/length-in';
 import { indoorLightAnswered } from './light';
 import { EITHER_KIND } from './setup/onboarding-copy';
 import {

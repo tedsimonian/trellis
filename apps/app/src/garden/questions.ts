@@ -40,7 +40,7 @@ import {
   COVERED_ANSWERS,
   GROW_LIGHT_ANSWERS,
   SUN_HOURS_ANSWERS,
-} from '../model/answers';
+} from '../model/onboarding-answers';
 
 export type QuestionId =
   | 'containerKind'

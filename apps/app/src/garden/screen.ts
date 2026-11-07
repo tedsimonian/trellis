@@ -20,7 +20,7 @@ import {
   readyOnDay,
   spaceMeta,
 } from './copy';
-import { indexFound, type IndexSearch } from './find';
+import { indexFound, type IndexSearch } from './index-found';
 import { spaceOf, type Garden } from './garden';
 import type { CropLook } from './crop-icon';
 import { hasEnded, plantGroups } from './group';
@@ -30,8 +30,8 @@ import { plantTally } from './planting';
 import { objectNoun } from './space';
 import { restingBand, type RestingBand } from './rest/resting-model';
 import { setupCallFor, type SetupCall } from './space-setup';
-import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
-import { spaceRung, type SpaceRung } from './scale';
+import { gardenIndex, type GardenIndex, type SpaceTasks } from './garden-index';
+import { spaceRung, type SpaceRung } from './space-rung';
 import { isReadyToPick, type StageBar } from './stage/stage-bar';
 import { readyAbout } from '../model/planting-jobs';
 import { nextDayBySpace } from './timeline/coming-up';
