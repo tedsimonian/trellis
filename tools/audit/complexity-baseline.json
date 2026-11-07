@@ -639,17 +639,9 @@
     "cyclomatic": 8,
     "cognitive": 6
   },
-  "packages/crop-schema/src/lint.ts::checkProblemIdentity": {
-    "cyclomatic": 5,
-    "cognitive": 6
-  },
   "packages/crop-schema/src/lint.ts::checkPropagationCompleteness": {
     "cyclomatic": 5,
     "cognitive": 4
-  },
-  "packages/crop-schema/src/lint.ts::checkSourceIdentity": {
-    "cyclomatic": 7,
-    "cognitive": 7
   },
   "packages/crop-schema/src/lint.ts::checkSpacingPath": {
     "cyclomatic": 6,
@@ -668,6 +660,14 @@
     "cognitive": 4
   },
   "packages/crop-schema/src/lint.ts::formatLintIssues": {
+    "cyclomatic": 7,
+    "cognitive": 7
+  },
+  "packages/crop-schema/src/lint/cross-set.ts::checkProblemIdentity": {
+    "cyclomatic": 5,
+    "cognitive": 6
+  },
+  "packages/crop-schema/src/lint/cross-set.ts::checkSourceIdentity": {
     "cyclomatic": 7,
     "cognitive": 7
   },
@@ -728,30 +728,6 @@
     "cognitive": 7
   },
   "packages/domain/src/units.ts::inchStep": {
-    "cyclomatic": 5,
-    "cognitive": 3
-  },
-  "packages/task-engine/src/supply-needs.ts::cropWideNeed": {
-    "cyclomatic": 6,
-    "cognitive": 7
-  },
-  "packages/task-engine/src/supply-needs.ts::growingMediumNeeds": {
-    "cyclomatic": 7,
-    "cognitive": 9
-  },
-  "packages/task-engine/src/supply-needs.ts::mediumNeedFor": {
-    "cyclomatic": 7,
-    "cognitive": 8
-  },
-  "packages/task-engine/src/supply-needs.ts::needsPerCrop": {
-    "cyclomatic": 7,
-    "cognitive": 8
-  },
-  "packages/task-engine/src/supply-needs.ts::plantNeedOutdoors": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/task-engine/src/supply-needs.ts::sowingOpensFor": {
     "cyclomatic": 5,
     "cognitive": 3
   },
@@ -818,6 +794,30 @@
   "packages/task-engine/src/starting-routes.ts::windowsOf": {
     "cyclomatic": 8,
     "cognitive": 6
+  },
+  "packages/task-engine/src/supply-needs.ts::cropWideNeed": {
+    "cyclomatic": 6,
+    "cognitive": 7
+  },
+  "packages/task-engine/src/supply-needs.ts::growingMediumNeeds": {
+    "cyclomatic": 7,
+    "cognitive": 9
+  },
+  "packages/task-engine/src/supply-needs.ts::mediumNeedFor": {
+    "cyclomatic": 7,
+    "cognitive": 8
+  },
+  "packages/task-engine/src/supply-needs.ts::needsPerCrop": {
+    "cyclomatic": 7,
+    "cognitive": 8
+  },
+  "packages/task-engine/src/supply-needs.ts::plantNeedOutdoors": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "packages/task-engine/src/supply-needs.ts::sowingOpensFor": {
+    "cyclomatic": 5,
+    "cognitive": 3
   },
   "packages/task-engine/src/supply.ts::<arrow>": {
     "cyclomatic": 5,

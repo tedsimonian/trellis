@@ -1,12 +1,10 @@
 import {
   CARD_BODY_MAX_CHARS,
-  FROST_TOLERANCE_VALUES,
   STAGE_KEY_VALUES,
   mediaForContainer,
   renderMeasurementProse,
   type ContainerKind,
   type CropCategory,
-  type CropFamily,
   type DaysToMaturityBasis,
   type PlantArchetype,
   type StageKey,
@@ -15,8 +13,9 @@ import {
 } from '@trellis/domain';
 import { FAMILY_MIN_ROOTING_DEPTH_CM, SUN_HOURS_BY_REQUIREMENT } from './bounds.js';
 import { lintBounds } from './lint/bounds.js';
-import { citedGroups } from './lint/cited-groups.js';
+import { checkCrossSetRecord, checkFamilySpread, emptyRegistry } from './lint/cross-set.js';
 import { collectEnumUsage, lintEnumCoverage } from './lint/enum-coverage.js';
+import { frostToleranceIndex } from './lint/frost-tolerance.js';
 import type { LintIssue } from './lint/lint-issue.js';
 import { EVERY_UNIT_SETTING, walkProse } from './lint/prose.js';
 import { cropRecordSchema, fieldConfidence, type CropRecord, type CropStage } from './schema.js';
@@ -24,8 +23,6 @@ import { findUnrenderablePlaceholder, unrenderablePlaceholderMessage } from './u
 
 export { findProseThatWillNotRender, type ProseRenderFailure } from './lint/prose.js';
 export type { LintIssue };
-
-const MAX_FROST_TOLERANCE_SPREAD_WITHIN_FAMILY = 2;
 
 // The opening flush on a cucurbit is male and drops, which reads as failure to a beginner.
 const FLOWER_SEX_WORRY_STAGE: StageKey = 'flowering';
@@ -48,10 +45,6 @@ const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
 function stageIndex(stage: StageKey): number {
   return STAGE_KEY_VALUES.indexOf(stage);
-}
-
-function frostToleranceIndex(value: string): number {
-  return FROST_TOLERANCE_VALUES.indexOf(value as (typeof FROST_TOLERANCE_VALUES)[number]);
 }
 
 type Push = (rule: string, path: string, message: string) => void;
@@ -851,153 +844,6 @@ function lintRecordConsistency(record: CropRecord): LintIssue[] {
   return issues;
 }
 
-interface CrossSetRegistry {
-  readonly bySlug: Map<string, string>;
-  readonly byScientificName: Map<string, string>;
-  readonly familyTolerance: Map<CropFamily, { crop: string; index: number }[]>;
-  readonly sourceIdentity: Map<string, { crop: string; tier: number; publisher: string }>;
-  readonly problemIdentity: Map<string, { crop: string; kind: string; severity: string }>;
-  readonly drawing: Map<string, string>;
-}
-
-function emptyRegistry(): CrossSetRegistry {
-  return {
-    bySlug: new Map(),
-    byScientificName: new Map(),
-    familyTolerance: new Map(),
-    sourceIdentity: new Map(),
-    problemIdentity: new Map(),
-    drawing: new Map(),
-  };
-}
-
-function checkIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
-  const issues: LintIssue[] = [];
-
-  if (registry.bySlug.has(record.slug)) {
-    issues.push({
-      rule: 'unique-slug',
-      crop: record.slug,
-      path: 'slug',
-      message: 'Two records share this slug.',
-    });
-  }
-  registry.bySlug.set(record.slug, record.slug);
-
-  const sameSpecies = registry.byScientificName.get(record.scientific_name);
-  if (sameSpecies !== undefined) {
-    issues.push({
-      rule: 'unique-species',
-      crop: record.slug,
-      path: 'scientific_name',
-      message: `${sameSpecies} already covers ${record.scientific_name}. Cultivars belong in one record, not two.`,
-    });
-  }
-  registry.byScientificName.set(record.scientific_name, record.slug);
-
-  const family = registry.familyTolerance.get(record.crop_family) ?? [];
-  family.push({
-    crop: record.slug,
-    index: frostToleranceIndex(record.suitability.frost_tolerance),
-  });
-  registry.familyTolerance.set(record.crop_family, family);
-
-  return issues;
-}
-
-function checkSourceIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
-  const issues: LintIssue[] = [];
-  const allSources = [
-    ...citedGroups(record).flatMap((group) => group.sources),
-    ...record.greenhouse.sources,
-    ...(record.perennial?.sources ?? []),
-  ];
-
-  for (const source of allSources) {
-    const known = registry.sourceIdentity.get(source.url);
-    if (known === undefined) {
-      registry.sourceIdentity.set(source.url, {
-        crop: record.slug,
-        tier: source.tier,
-        publisher: source.publisher,
-      });
-      continue;
-    }
-    if (known.tier !== source.tier || known.publisher !== source.publisher) {
-      issues.push({
-        rule: 'source-identity',
-        crop: record.slug,
-        path: 'sources',
-        message: `${source.url} is recorded here as tier ${String(source.tier)} from ${source.publisher}, and in ${known.crop} as tier ${String(known.tier)} from ${known.publisher}. One reference cannot be two tiers, because the tier decides the confidence.`,
-      });
-    }
-  }
-
-  return issues;
-}
-
-function checkProblemIdentity(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
-  const issues: LintIssue[] = [];
-
-  for (const problem of record.problems) {
-    const known = registry.problemIdentity.get(problem.name);
-    if (known === undefined) {
-      registry.problemIdentity.set(problem.name, {
-        crop: record.slug,
-        kind: problem.kind,
-        severity: problem.severity,
-      });
-      continue;
-    }
-    if (known.kind !== problem.kind || known.severity !== problem.severity) {
-      issues.push({
-        rule: 'problem-identity',
-        crop: record.slug,
-        path: `problems.${problem.name}`,
-        message: `${problem.name} is a ${problem.kind} of ${problem.severity} severity here, and a ${known.kind} of ${known.severity} severity in ${known.crop}.`,
-      });
-    }
-  }
-
-  return issues;
-}
-
-function checkSharedSilhouette(record: CropRecord, registry: CrossSetRegistry): LintIssue[] {
-  const drawing = `${record.appearance.archetype}:${record.appearance.leaf}:${record.appearance.crop_part}`;
-  const known = registry.drawing.get(drawing);
-  registry.drawing.set(drawing, known ?? record.slug);
-  if (known === undefined) return [];
-
-  return [
-    {
-      rule: 'shared-silhouette',
-      crop: record.slug,
-      path: 'appearance',
-      message: `${known} is already drawn as a ${record.appearance.archetype} in these two colours, so the two crops would be one drawing. Give this record a leaf tone or a crop part colour of its own.`,
-    },
-  ];
-}
-
-function checkFamilySpread(registry: CrossSetRegistry): LintIssue[] {
-  const issues: LintIssue[] = [];
-
-  for (const [family, members] of registry.familyTolerance) {
-    if (members.length < 2) continue;
-    const indices = members.map((member) => member.index);
-    const spread = Math.max(...indices) - Math.min(...indices);
-    if (spread > MAX_FROST_TOLERANCE_SPREAD_WITHIN_FAMILY) {
-      issues.push({
-        rule: 'family-frost-tolerance',
-        crop: members.map((member) => member.crop).join(', '),
-        path: 'suitability.frost_tolerance',
-        message: `The ${family} family spans ${String(spread)} frost tolerance bands, which is wider than a real family and is almost certainly a transcription error.`,
-      });
-    }
-  }
-
-  return issues;
-}
-
 export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
   const issues: LintIssue[] = [];
   const usage = new Map<string, Set<string>>();
@@ -1007,10 +853,7 @@ export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
     issues.push(...lintBounds(record));
     issues.push(...lintRecordConsistency(record));
     collectEnumUsage(record, usage);
-    issues.push(...checkIdentity(record, registry));
-    issues.push(...checkSourceIdentity(record, registry));
-    issues.push(...checkProblemIdentity(record, registry));
-    issues.push(...checkSharedSilhouette(record, registry));
+    issues.push(...checkCrossSetRecord(record, registry));
   }
 
   issues.push(...checkFamilySpread(registry));
