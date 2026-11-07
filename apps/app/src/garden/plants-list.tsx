@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SEE_HOW_THIS_PLANT_IS_DOING } from './copy';
 import type { PlantRow } from './screen';
 import { PlantCard } from './plant-card';
-import { PlantAnchor } from './scroll-to-plant';
+import { ShownAnchor } from './scroll-to-shown';
 
 const styles = StyleSheet.create({
   cards: {
@@ -23,7 +23,7 @@ export function PlantCards({
   return (
     <View style={styles.cards}>
       {plants.map((plant) => (
-        <PlantAnchor key={plant.plantingId} plantingId={plant.plantingId}>
+        <ShownAnchor key={plant.plantingId} shown={{ kind: 'planting', id: plant.plantingId }}>
           <PlantCard
             count={plant.count}
             hint={SEE_HOW_THIS_PLANT_IS_DOING}
@@ -42,7 +42,7 @@ export function PlantCards({
             }
             where={plant.where}
           />
-        </PlantAnchor>
+        </ShownAnchor>
       ))}
     </View>
   );

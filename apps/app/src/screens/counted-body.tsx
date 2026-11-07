@@ -36,11 +36,13 @@ export function CountedBody({
   value,
   onStep,
   onType,
+  onBlank,
 }: {
   readonly fields: CountedBodyFields;
   readonly value: number;
   readonly onStep: (step: number) => void;
   readonly onType: (count: number) => void;
+  readonly onBlank: (blank: boolean) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -54,6 +56,7 @@ export function CountedBody({
         onFewer={() => {
           onStep(-GROUP_STEP);
         }}
+        onBlank={onBlank}
         onMore={() => {
           onStep(GROUP_STEP);
         }}

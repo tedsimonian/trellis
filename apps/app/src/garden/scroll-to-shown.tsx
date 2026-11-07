@@ -1,16 +1,21 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from 'react';
 import { View, type ScrollView } from 'react-native';
 
+export interface ShownKey {
+  readonly kind: 'planting' | 'container';
+  readonly id: string;
+}
+
 interface ScrollTarget {
   readonly scroll: RefObject<ScrollView | null>;
   readonly content: RefObject<View | null>;
-  readonly plantingId: string;
+  readonly shown: ShownKey;
   readonly clearance: number;
 }
 
 const ScrollTargetContext = createContext<ScrollTarget | null>(null);
 
-export const ScrollToPlantProvider = ScrollTargetContext.Provider;
+export const ScrollToShownProvider = ScrollTargetContext.Provider;
 
 function scrollToAnchor(target: ScrollTarget, anchor: View | null): void {
   const inner = target.content.current;
@@ -20,20 +25,22 @@ function scrollToAnchor(target: ScrollTarget, anchor: View | null): void {
   });
 }
 
-export function PlantAnchor({
-  plantingId,
+export function ShownAnchor({
+  shown,
   children,
 }: {
-  readonly plantingId: string;
+  readonly shown: ShownKey;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const target = useContext(ScrollTargetContext);
   const anchor = useRef<View>(null);
   const settled = useRef(false);
   useEffect(() => {
-    if (settled.current || target?.plantingId !== plantingId) return;
+    if (settled.current || target?.shown.kind !== shown.kind || target.shown.id !== shown.id) {
+      return;
+    }
     settled.current = target.clearance > 0;
     scrollToAnchor(target, anchor.current);
-  }, [plantingId, target]);
+  }, [shown.kind, shown.id, target]);
   return <View ref={anchor}>{children}</View>;
 }

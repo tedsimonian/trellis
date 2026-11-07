@@ -22,11 +22,13 @@ export function CountAnswer({
   count,
   room,
   onCount,
+  onBlank,
 }: {
   readonly kind: ContainerKind | null;
   readonly count: number | null;
   readonly room: number | null;
   readonly onCount: (count: number) => void;
+  readonly onBlank: (blank: boolean) => void;
 }): React.JSX.Element {
   const value = countWithin(count ?? COUNT_OPENS_AT, room);
   const capped = countIsCapped(value, room);
@@ -39,6 +41,7 @@ export function CountAnswer({
           fewerLabel={ONE_FEWER}
           moreDisabled={capped}
           moreLabel={ONE_MORE}
+          onBlank={onBlank}
           noun={containerCountNoun(kind, value)}
           onFewer={() => {
             onCount(countWithin(value - 1, room));
@@ -70,11 +73,13 @@ export function CountConfirm({
   readonly onConfirm: (value: string) => void;
 }): React.JSX.Element {
   const [count, setCount] = useState(standing ?? COUNT_OPENS_AT);
+  const [blank, setBlank] = useState(false);
   return (
     <>
-      <CountAnswer count={count} kind={kind} onCount={setCount} room={room} />
+      <CountAnswer count={count} kind={kind} onBlank={setBlank} onCount={setCount} room={room} />
       <AnswerStack>
         <PrimaryButton
+          disabled={blank}
           label={confirm}
           onPress={() => {
             onConfirm(String(count));

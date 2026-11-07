@@ -225,16 +225,17 @@ export const IT_HAS_REACHED = 'It has reached';
 interface StageName {
   readonly label: string;
   readonly helper: string | null;
+  readonly reached: string;
 }
 
 const STAGE_NAMES: Readonly<Partial<Record<StageKey, StageName>>> = {
-  sown: { label: 'Sown', helper: 'Nothing showing yet' },
-  germinated: { label: 'Up', helper: 'First shoots' },
-  seedling: { label: 'Seedling', helper: 'True leaves' },
-  vegetative: { label: 'Growing', helper: null },
-  flowering: { label: 'Flowering', helper: null },
-  fruiting: { label: 'Fruiting', helper: null },
-  harvest: { label: 'Ready', helper: READY_TO_PICK },
+  sown: { label: 'Sown', helper: 'Nothing showing yet', reached: 'is sown' },
+  germinated: { label: 'Up', helper: 'First shoots', reached: 'is up' },
+  seedling: { label: 'Seedling', helper: 'True leaves', reached: 'is a seedling' },
+  vegetative: { label: 'Growing', helper: null, reached: 'is growing' },
+  flowering: { label: 'Flowering', helper: null, reached: 'is flowering' },
+  fruiting: { label: 'Fruiting', helper: null, reached: 'is fruiting' },
+  harvest: { label: 'Ready', helper: READY_TO_PICK, reached: 'is ready' },
 };
 
 const STAGE_ON_STRIP_OTHERS: Readonly<Partial<Record<StageKey, string>>> = {
@@ -257,6 +258,11 @@ export function stripPotLabel(cropName: string, stage: string): string {
 
 export function stageName(stage: StageKey): StageName | null {
   return STAGE_NAMES[stage] ?? null;
+}
+
+export function stageReached(cropName: string, stage: StageKey): string | null {
+  const name = STAGE_NAMES[stage];
+  return name === undefined ? null : `${sentenceCase(cropName)} ${name.reached}`;
 }
 
 export function stageLabel(stage: StageKey): string {
@@ -681,6 +687,10 @@ export function spokenForPlant(plantName: string, label: string): string {
 }
 
 export const ADD_A_CONTAINER = 'Add a container';
+
+export function containerAdded(label: string): string {
+  return `${sentenceCase(label)} added`;
+}
 
 export const CONTAINER = 'Container';
 export const SIZE = 'Size';

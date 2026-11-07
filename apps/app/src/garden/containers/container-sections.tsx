@@ -1,12 +1,14 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SEE_WHAT_THIS_CONTAINER_IS } from '../copy';
+import { ADD_A_PLANT, SEE_WHAT_THIS_CONTAINER_IS } from '../copy';
 import type { ContainerSection } from '../screen';
+import { OutlineButton } from '../../ui/controls';
 import { ChevronIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { PlantCards } from '../plants-list';
+import { ShownAnchor } from '../scroll-to-shown';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
 
@@ -93,20 +95,35 @@ export function ContainerSections({
   sections,
   onOpenContainer,
   onOpenPlant,
+  onAddPlant,
 }: {
   readonly sections: readonly ContainerSection[];
   readonly onOpenContainer: ((containerId: string) => void) | null;
   readonly onOpenPlant: ((plantingId: string) => void) | null;
+  readonly onAddPlant: ((containerId: string) => void) | null;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   if (sections.length === 0) return null;
   return (
     <View style={styles.sections}>
       {sections.map((section) => (
-        <View key={section.containerId} style={styles.section}>
-          <SectionHead onOpen={onOpenContainer} section={section} />
-          <PlantCards onOpenPlant={onOpenPlant} plants={section.plants} />
-        </View>
+        <ShownAnchor
+          key={section.containerId}
+          shown={{ kind: 'container', id: section.containerId }}
+        >
+          <View style={styles.section}>
+            <SectionHead onOpen={onOpenContainer} section={section} />
+            <PlantCards onOpenPlant={onOpenPlant} plants={section.plants} />
+            {section.plants.length > 0 || onAddPlant === null ? null : (
+              <OutlineButton
+                label={ADD_A_PLANT}
+                onPress={() => {
+                  onAddPlant(section.containerId);
+                }}
+              />
+            )}
+          </View>
+        </ShownAnchor>
       ))}
     </View>
   );

@@ -366,6 +366,7 @@ function MainView({
   readonly onOpen: (view: SheetView) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
+  const [countBlank, setCountBlank] = useState(false);
   const room = roomLeftFor(flow.plans, plan.key, flow.room.containers);
   const kinds = KINDS_BY_EXPOSURE[exposure].map((kind) => ({
     value: kind,
@@ -429,6 +430,7 @@ function MainView({
             moreDisabled={countIsCapped(plan.count, room)}
             moreLabel={ONE_MORE}
             noun={objectNoun(plan.kind, plan.type, plan.count)}
+            onBlank={setCountBlank}
             onFewer={() => {
               flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
             }}
@@ -444,7 +446,7 @@ function MainView({
         <PickGroup rows={rows} />
       </ScrollView>
       <View style={styles.foot}>
-        <PrimaryButton label={DONE_WITH_IT} onPress={onDismiss} />
+        <PrimaryButton disabled={countBlank} label={DONE_WITH_IT} onPress={onDismiss} />
       </View>
     </>
   );

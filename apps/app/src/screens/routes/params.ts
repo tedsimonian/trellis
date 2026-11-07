@@ -25,9 +25,14 @@ export interface YouStackParamList extends Record<string, object | undefined> {
   Account: undefined;
 }
 
+export interface ShownParams {
+  readonly plantingId?: string | undefined;
+  readonly containerId?: string | undefined;
+}
+
 export interface GardenStackParamList extends Record<string, object | undefined> {
-  Garden: { plantingId?: string | undefined } | undefined;
-  Space: { spaceId: string; plantingId?: string | undefined };
+  Garden: ShownParams | undefined;
+  Space: { spaceId: string } & ShownParams;
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string; containerId?: string };

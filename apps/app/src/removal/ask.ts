@@ -2,6 +2,7 @@ import type { CalendarDay, GardenSpace, Planting, TaskCandidate } from '@trellis
 
 import { calendarDayAndShortMonth } from '../model/calendar';
 import { pastPlantCount, plantCount } from '../model/plant-count';
+import { sentenceCase } from '../model/words';
 import { jobKey } from '../model/job-key';
 import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
@@ -14,6 +15,8 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  DONE_BY_ENDING,
+  DONE_BY_KIND,
   ENDING_CLOSING,
   ENDING_HEADING,
   PLACE_CLOSING,
@@ -35,6 +38,7 @@ export interface RemovalAsk {
   readonly heading: string;
   readonly rows: readonly TableFigure[];
   readonly closing: string;
+  readonly done: string;
   readonly act: string;
   readonly working: string;
   readonly wayBack: string;
@@ -185,6 +189,13 @@ function failureFor(name: string): RemovalCardWords {
   return { heading: COULD_NOT, sentence: stillHereSentence(name) };
 }
 
+function doneSentence(removal: Removal, name: string): string {
+  const said = sentenceCase(name);
+  if (removal.kind === 'account') return said;
+  const ending = endingOf(removal);
+  return ending === null ? DONE_BY_KIND[removal.kind](said) : DONE_BY_ENDING[ending](said);
+}
+
 function startsOver(season: Season, removal: Removal): boolean {
   return removal.kind === 'space' && isTheOnlySpace(season.spaces);
 }
@@ -269,6 +280,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
     heading: wording.heading,
     rows: subject.rows,
     closing: wording.closing,
+    done: doneSentence(removal, subject.name),
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,

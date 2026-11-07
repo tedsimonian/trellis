@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type { ChangeCountForm } from '../garden/change-count';
 import { BACK_FROM_CHANGE_COUNT, HOW_MANY_PLANTS, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
 import { PrimaryButton } from '../ui/controls';
@@ -17,15 +19,22 @@ export function ChangeCountScreen({
   readonly onSave: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
+  const [blank, setBlank] = useState(false);
   return (
     <PushedScreen
       backLabel={BACK_FROM_CHANGE_COUNT}
-      foot={<PrimaryButton label={THAT_IS_HOW_MANY_NOW} onPress={onSave} />}
+      foot={<PrimaryButton disabled={blank} label={THAT_IS_HOW_MANY_NOW} onPress={onSave} />}
       listed
       onBack={onBack}
       title={HOW_MANY_PLANTS}
     >
-      <CountedBody fields={form} onStep={onStep} onType={onType} value={form.total} />
+      <CountedBody
+        fields={form}
+        onBlank={setBlank}
+        onStep={onStep}
+        onType={onType}
+        value={form.total}
+      />
     </PushedScreen>
   );
 }

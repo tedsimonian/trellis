@@ -11,7 +11,6 @@ import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 
-import { MARKED_AS, REMOVED } from './copy';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { signInProviderName } from '../you/provider';
@@ -58,21 +57,16 @@ function settle(store: SeasonHandle, removal: Removal, today: CalendarDay): void
   store.remove(removal, today);
 }
 
-function doneWords(removal: Removal): string {
-  return removal.kind === 'planting' && removal.ending !== undefined
-    ? MARKED_AS[removal.ending]
-    : REMOVED;
-}
-
 function leaveTheGarden(
   store: SeasonHandle,
   removal: Removal,
   today: CalendarDay,
   say: SaySnackbar,
+  done: string,
 ): void {
   if (removal.kind === 'account') return;
   settle(store, removal, today);
-  say(doneWords(removal));
+  say(done);
 }
 
 function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
@@ -159,7 +153,7 @@ export function useRemoval(
     };
     setHeld(asked);
     store.holdRemoval(removal, today);
-    say(doneWords(removal), {
+    say(asked.done, {
       write: () => {
         void removeAfterUndo(store, say, held);
       },
@@ -171,7 +165,8 @@ export function useRemoval(
   };
 
   const run = async (): Promise<void> => {
-    if (ask !== null && waitsForUndo(removal, ask)) {
+    if (ask === null) return;
+    if (waitsForUndo(removal, ask)) {
       holdForUndo(ask);
       return;
     }
@@ -191,7 +186,7 @@ export function useRemoval(
       return;
     }
     for (const reason of outcome.unfinished) logFailure('removal', reason);
-    leaveTheGarden(store, removal, today, say);
+    leaveTheGarden(store, removal, today, say, ask.done);
     setWorking(false);
     onDone('removed');
   };
