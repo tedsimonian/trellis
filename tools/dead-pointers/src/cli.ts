@@ -8,6 +8,10 @@ import { MIGRATIONS_PATH_PREFIX, isNewMigrationFile } from '@trellis/config';
 // Which shapes this reads and which it refuses: decisions/0009.
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
+const SPELLED_NUMBER = /\bdecision\s+\d{4}\b/gi;
+
+const TYPESCRIPT_FILE = /\.tsx?$/;
+
 const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml', 'sh', 'toml'];
 
 // NodeNext writes the specifier of a TypeScript module with a .js suffix.
@@ -107,6 +111,7 @@ function points(candidate: string, from: string): boolean {
 }
 
 const dead = new Map<string, Set<string>>();
+const spelledNumber = new Map<string, Set<string>>();
 const sourceInNewMigration = new Map<string, Set<string>>();
 const counted = { document: 0, source: 0 };
 let read = 0;
@@ -129,6 +134,14 @@ for (const file of tracked) {
     let where = dead.get(shown);
     if (!where) dead.set(shown, (where = new Set()));
     where.add(file);
+  }
+
+  if (TYPESCRIPT_FILE.test(file)) {
+    for (const match of text.matchAll(SPELLED_NUMBER)) {
+      let where = spelledNumber.get(match[0]);
+      if (!where) spelledNumber.set(match[0], (where = new Set()));
+      where.add(file);
+    }
   }
 
   if (PATTERNS.has(path.posix.basename(file))) continue;
@@ -179,6 +192,16 @@ if (duplicated.length > 0) {
     console.error(`  ${number}: ${records.join(', ')}`);
   }
   console.error('\nA number names one record. Give the later record the next free number on main.');
+  process.exitCode = 1;
+}
+
+if (spelledNumber.size > 0) {
+  const lines = [...spelledNumber]
+    .map(([candidate, where]) => `  ${candidate}\n    named by ${[...where].sort().join(', ')}`)
+    .sort();
+  console.error('\nA TypeScript file names a decision record in a shape this check cannot read:\n');
+  console.error(lines.join('\n'));
+  console.error('\nWrite `decisions/NNNN` so the number is checked against the records.');
   process.exitCode = 1;
 }
 
