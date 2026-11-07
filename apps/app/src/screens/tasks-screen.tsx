@@ -18,7 +18,6 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import { nearDayName } from '../model/calendar';
 import {
   GO_TO_GARDEN,
   REST_SENTENCE,
@@ -259,16 +258,15 @@ function openTaskOf(
   return picked?.answer === null ? picked.task : first;
 }
 
+function isObservation(templateId: string | undefined): boolean {
+  return templateId !== undefined && (isStageObservation(templateId) || watchesFlowers(templateId));
+}
+
 function observedIn(
   cards: AnsweredCards,
   byId: ReadonlyMap<string, TaskCandidate>,
 ): (taskId: string) => boolean {
-  return (taskId) => {
-    const templateId = cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
-    return (
-      templateId !== undefined && (isStageObservation(templateId) || watchesFlowers(templateId))
-    );
-  };
+  return (taskId) => isObservation(cards[taskId]?.template_id ?? byId.get(taskId)?.template_id);
 }
 
 interface Settled {
@@ -501,23 +499,46 @@ function DayEnd({
   readonly today: CalendarDay;
   readonly onMore: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <>
-      {stage.first !== null ? null : (
-        <View style={styles.finished}>
-          <Statement
-            detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
-            next={stage.moreCount === 0 ? screen.next : null}
-            sentence={finishedSentence(settled, stage.waitingCount)}
-            today={today}
-          />
-        </View>
-      )}
+      <FinishedStatement
+        filed={filed}
+        screen={screen}
+        settled={settled}
+        stage={stage}
+        today={today}
+      />
       {stage.moreCount === 0 ? null : (
         <ChoiceButton label={showMoreLabel(stage.moreCount)} onPress={onMore} />
       )}
     </>
+  );
+}
+
+function FinishedStatement({
+  screen,
+  settled,
+  stage,
+  filed,
+  today,
+}: {
+  readonly screen: DayScreenModel;
+  readonly settled: string;
+  readonly stage: Extract<Stage, { readonly kind: 'list' }>;
+  readonly filed: CalendarDay | null;
+  readonly today: CalendarDay;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (stage.first !== null) return null;
+  return (
+    <View style={styles.finished}>
+      <Statement
+        detail={filed === null ? null : filedOnLine(filed, today)}
+        next={stage.moreCount === 0 ? screen.next : null}
+        sentence={finishedSentence(settled, stage.waitingCount)}
+        today={today}
+      />
+    </View>
   );
 }
 

@@ -14,7 +14,7 @@ import { CLOSING_WITHIN_DAYS, orderForDay, type SeededDay } from '@trellis/task-
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
-import { dayAndMonth, dayBounds } from '../model/calendar';
+import { dayAndMonth, dayBounds, daysBetween } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
 import { dayOf, spaceIn, type Season } from '../model/season';
@@ -257,6 +257,17 @@ function closedSowingsFor(
   ];
 }
 
+function nothingDueClauseFor(
+  season: Season,
+  date: CalendarDay,
+  held: readonly HeldNote[],
+  next: NextThing | null,
+): readonly string[] {
+  const nothingDue =
+    !anythingClosingThisWeek(season, date) && !nextIsBeyondThisWeek(held, next, date);
+  return nothingDue ? [NOTHING_CLOSING_CLAUSE] : [];
+}
+
 function restReasonFor(
   season: Season,
   date: CalendarDay,
@@ -268,8 +279,26 @@ function restReasonFor(
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
     ...(nextTask === null ? [] : [nextTask]),
-    ...(anythingClosingThisWeek(season, date) ? [] : [NOTHING_CLOSING_CLAUSE]),
+    ...nothingDueClauseFor(season, date, held, next),
   ]);
+}
+
+function daysUntilNext(
+  held: readonly HeldNote[],
+  next: NextThing | null,
+  date: CalendarDay,
+): number | null {
+  const soonest = next?.date ?? soonestOpening(held);
+  return soonest === null ? null : daysBetween(date, soonest);
+}
+
+function nextIsBeyondThisWeek(
+  held: readonly HeldNote[],
+  next: NextThing | null,
+  date: CalendarDay,
+): boolean {
+  const days = daysUntilNext(held, next, date);
+  return days !== null && days > CLOSING_WITHIN_DAYS;
 }
 
 export interface DayStack {

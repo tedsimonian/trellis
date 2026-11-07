@@ -217,12 +217,20 @@ export function weekdayAndDate(date: CalendarDay): string {
   return withWeekday(calendarWeekdayName(date), dayAndMonth(date));
 }
 
+const ONE_DAY_BEFORE = 1;
+
+function relativeDayWord(days: number): string | null {
+  if (days === 0) return 'today';
+  return days === ONE_DAY_BEFORE ? 'yesterday' : null;
+}
+
 export function nearDayName(date: CalendarDay, from: CalendarDay): string {
   const days = daysBetween(date, from);
   if (days === null) return date;
-  return Math.abs(days) < DAYS_PER_WEEK
-    ? calendarWeekdayName(date)
-    : calendarDayAndShortMonth(date);
+  return (
+    relativeDayWord(days) ??
+    (Math.abs(days) < DAYS_PER_WEEK ? calendarWeekdayName(date) : calendarDayAndShortMonth(date))
+  );
 }
 
 export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDay | null {

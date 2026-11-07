@@ -195,9 +195,11 @@ function LaneRow({
 const CHANGES: readonly ChangedTo[] = ['not-today', 'declined'];
 
 function ChangeSheet({
+  lastDay,
   onPick,
   onDismiss,
 }: {
+  readonly lastDay: boolean;
   readonly onPick: (to: ChangedTo) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
@@ -206,7 +208,7 @@ function ChangeSheet({
       actions={CHANGES.map((action) => ({
         action,
         label: CHANGED_TO[action],
-        caption: CHANGED_TO_HINT[action],
+        ...(lastDay && action === 'not-today' ? {} : { caption: CHANGED_TO_HINT[action] }),
       }))}
       dismissLabel={KEEP_THIS_ANSWER}
       heading={CHANGE_YOUR_ANSWER}
@@ -305,6 +307,7 @@ export function DiaryScreen({ units }: { readonly units: UnitPreferences }): Rea
       />
       {changing === null ? null : (
         <ChangeSheet
+          lastDay={diary.isOnLastDay(changing)}
           onDismiss={() => {
             setChanging(null);
           }}
