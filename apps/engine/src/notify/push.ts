@@ -85,7 +85,6 @@ async function sendEveryChunk(
   return outcomes;
 }
 
-// Expo requires an access token only when the project has enhanced push security switched on: https://docs.expo.dev/push-notifications/sending-notifications/
 export function createPushSender(accessToken?: string): PushSender {
   const expo = new Expo(accessToken === undefined ? {} : { accessToken });
 

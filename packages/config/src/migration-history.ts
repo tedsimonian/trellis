@@ -1,4 +1,3 @@
-/** Supabase applies a migration in the version order of the digits its filename opens with. */
 export const MIGRATION_ID_DIGITS = 4;
 
 const MIGRATION_NUMBER_PATTERN = new RegExp(`^(\\d{${String(MIGRATION_ID_DIGITS)}})_`);

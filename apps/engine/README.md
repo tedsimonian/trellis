@@ -34,9 +34,7 @@ keeps both crons off a `preview` deployment.
 The judgment is not here: when a task appears and what it says belong to `@trellis/task-engine`.
 Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass and `notify/`
 composes and sends. `apps/engine/src/clock.ts` is the only file here allowed to read the wall clock.
-A route needs an entry under `apps/engine/api/` and a target in `apps/engine/build.ts`; Vercel
-matches `api/` against the cloned tree before it builds, so those entries are committed and the
-bundles are not.
+A route needs a committed entry under `apps/engine/api/` and a target in `apps/engine/build.ts`.
 
 ## Running it locally
 

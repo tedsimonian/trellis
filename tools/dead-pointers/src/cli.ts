@@ -14,7 +14,6 @@ const TYPESCRIPT_FILE = /\.tsx?$/;
 
 const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml', 'sh', 'toml'];
 
-// NodeNext writes the specifier of a TypeScript module with a .js suffix.
 const COMPILED = '.js';
 
 const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]/;
