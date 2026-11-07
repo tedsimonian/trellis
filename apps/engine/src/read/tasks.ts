@@ -24,7 +24,7 @@ import type { z } from 'zod';
 
 import { calendarDayIn } from '../timezone.js';
 import { taskRowSchema, type TaskRow } from '../rows.js';
-import { readRows, type EngineClient } from '../supabase.js';
+import { readRows, type EngineClient, type RespondedWithData } from '../supabase.js';
 
 const TASK_COLUMNS =
   'id,garden_space_id,planting_id,subject_task_id,candidate_id,template_id,slot_values,crop_version,' +
@@ -61,22 +61,27 @@ function tasksFrom(rows: readonly TaskRow[]): readonly Task[] {
   return rows.filter((row) => TEMPLATES_BY_ID.has(row.template_id)).map(taskFrom);
 }
 
+function selectTasks(client: EngineClient) {
+  return client.from('tasks').select(TASK_COLUMNS);
+}
+
+type TaskSelection = ReturnType<typeof selectTasks>;
+
+async function readTaskRows(
+  client: EngineClient,
+  narrow: (tasks: TaskSelection) => PromiseLike<RespondedWithData>,
+): Promise<readonly Task[]> {
+  const rows = await readRows('tasks', () => narrow(selectTasks(client)), taskRowSchema);
+  return tasksFrom(rows);
+}
+
 export async function readOpenTasks(
   client: EngineClient,
   spaceId: string,
 ): Promise<readonly Task[]> {
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .eq('garden_space_id', spaceId)
-        .eq('status', 'released')
-        .order('created_at'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks.eq('garden_space_id', spaceId).eq('status', 'released').order('created_at'),
   );
-  return tasksFrom(rows);
 }
 
 export async function readCompletedInWindow(
@@ -84,19 +89,13 @@ export async function readCompletedInWindow(
   spaceId: string,
   at: Date,
 ): Promise<readonly Task[]> {
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .eq('garden_space_id', spaceId)
-        .eq('status', 'completed')
-        .gte('window_end', at.toISOString())
-        .order('created_at'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks
+      .eq('garden_space_id', spaceId)
+      .eq('status', 'completed')
+      .gte('window_end', at.toISOString())
+      .order('created_at'),
   );
-  return tasksFrom(rows);
 }
 
 export async function readCardsThisWeek(
@@ -105,18 +104,9 @@ export async function readCardsThisWeek(
   at: Date,
 ): Promise<readonly Task[]> {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS);
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .eq('garden_space_id', spaceId)
-        .gt('created_at', from.toISOString())
-        .order('created_at'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks.eq('garden_space_id', spaceId).gt('created_at', from.toISOString()).order('created_at'),
   );
-  return tasksFrom(rows);
 }
 
 export async function readRecentlyReleasedTasks(
@@ -124,19 +114,13 @@ export async function readRecentlyReleasedTasks(
   spaceId: string,
   at: Date,
 ): Promise<readonly Task[]> {
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .eq('garden_space_id', spaceId)
-        .in('status', ['released', 'completed', 'expired'])
-        .gt('created_at', addDays(at, -RECENT_RELEASE_DAYS).toISOString())
-        .order('created_at'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks
+      .eq('garden_space_id', spaceId)
+      .in('status', ['released', 'completed', 'expired'])
+      .gt('created_at', addDays(at, -RECENT_RELEASE_DAYS).toISOString())
+      .order('created_at'),
   );
-  return tasksFrom(rows);
 }
 
 export async function readUnansweredTasks(
@@ -144,19 +128,13 @@ export async function readUnansweredTasks(
   spaceId: string,
   at: Date,
 ): Promise<readonly Task[]> {
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .eq('garden_space_id', spaceId)
-        .eq('status', 'released')
-        .lt('window_end', at.toISOString())
-        .order('window_end'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks
+      .eq('garden_space_id', spaceId)
+      .eq('status', 'released')
+      .lt('window_end', at.toISOString())
+      .order('window_end'),
   );
-  return tasksFrom(rows);
 }
 
 const noticeSchema = taskRowSchema.pick({
@@ -238,18 +216,12 @@ export async function readOpenTasksAcross(
   spaceIds: readonly string[],
 ): Promise<readonly Task[]> {
   if (spaceIds.length === 0) return [];
-  const rows = await readRows(
-    'tasks',
-    () =>
-      client
-        .from('tasks')
-        .select(TASK_COLUMNS)
-        .in('garden_space_id', [...spaceIds])
-        .eq('status', 'released')
-        .order('created_at'),
-    taskRowSchema,
+  return readTaskRows(client, (tasks) =>
+    tasks
+      .in('garden_space_id', [...spaceIds])
+      .eq('status', 'released')
+      .order('created_at'),
   );
-  return tasksFrom(rows);
 }
 
 const HELD_LOOKBACK_DAYS = 3 * DAYS_HELD_BEFORE_JUMPING;
