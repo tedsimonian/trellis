@@ -161,7 +161,10 @@ function whenLabel(job: Job, at: Date): string {
   if (job.done) return WHEN_DONE;
   if (hasNotOpened(job.governing, at)) return windowFromLabel(calendarDayAndShortMonth(job.due));
   if (isOpenObservation(job.governing, at)) return WHEN_TODAY;
-  const ahead = daysLeft(job.governing, at);
+  return whenByDaysLeft(job, daysLeft(job.governing, at));
+}
+
+function whenByDaysLeft(job: Job, ahead: number): string {
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
   return whenByDate(`${shortWeekdayName(job.due)} ${calendarDayAndShortMonth(job.due)}`);
