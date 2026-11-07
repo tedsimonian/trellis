@@ -21,6 +21,7 @@ import {
   A_SHORTER_SEASON,
   BACK_TO_YOU,
   COULD_NOT_MOVE_SPACES,
+  FROST_DATES_MOVED,
   keepPlace,
   MOVE,
   MOVE_BODY,
@@ -78,7 +79,13 @@ function foundRecordLines(
   today: CalendarDay,
 ): RecordLines {
   const { climate } = city;
-  return recordLines(climate, today, seasonComparison(climate.growing_season_days, standing));
+  const lines = recordLines(
+    climate,
+    today,
+    seasonComparison(climate.growing_season_days, standing),
+  );
+  if (city.climateWarning === null) return lines;
+  return { ...lines, body: [lines.body, FROST_DATES_MOVED].filter(Boolean).join(' ') };
 }
 
 function MoveQuestion({

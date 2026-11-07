@@ -1,7 +1,8 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 
+import { isOnLastDay } from '../day/window';
 import { deviceDateOf } from '../model/calendar';
-import { wireCard } from '../model/answered-cards';
+import { revivedCard, wireCard } from '../model/answered-cards';
 import { candidatesById, lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
@@ -21,6 +22,7 @@ export interface DiaryHandle {
   readonly today: CalendarDay;
   readonly retry: () => void;
   readonly change: (taskId: string, to: ChangedTo) => void;
+  readonly isOnLastDay: (taskId: string) => boolean;
 }
 
 export function useDiary(units: UnitPreferences): DiaryHandle {
@@ -61,5 +63,12 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     away: null,
   });
 
-  return { chrome, rows, notice, today, retry: record.retry, change };
+  const onLastDay = (taskId: string): boolean => {
+    const kept = record.cards[taskId];
+    const card =
+      candidatesById(SEASON).get(taskId) ?? (kept === undefined ? undefined : revivedCard(kept));
+    return card === undefined || isOnLastDay(card, today);
+  };
+
+  return { chrome, rows, notice, today, retry: record.retry, change, isOnLastDay: onLastDay };
 }

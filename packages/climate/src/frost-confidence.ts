@@ -8,7 +8,7 @@ import { halfZoneIndex } from './zone.js';
 /** One half-zone, 5 F, is the finest distinction the published USDA map makes, so the gap must exceed it to fire. */
 const TRUSTED_HARDINESS_GAP_HALF_ZONES = 1;
 
-const UNTRUSTED_TERRAIN_MARGIN_DAYS = 34;
+export const UNTRUSTED_TERRAIN_MARGIN_DAYS = 34;
 
 export function hardinessGapHalfZones(cell: ClimateCell): number | null {
   if (cell.zone_source === 'derived' || cell.derived_hardiness_zone === undefined) return null;

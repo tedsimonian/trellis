@@ -2,7 +2,7 @@ import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
 
 const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
   'acquire.seed.sowing_open':
-    'Enough for {plant_count} {plant_count:plant|plants}. Get it by the due date, the last day to sow it.',
+    'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, the last day to sow.',
   'acquire.growing_medium.sowing_open':
     'About {medium_volume} to fill {container_label}. Get it by the due date, the last day to sow.',
   'acquire.plant.run_open':
@@ -120,7 +120,7 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      'If you miss this date, {needed_by} is the last day that leaves {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
+      '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
       'Have {plant_count:it|them} by {needed_by}. Getting used to outdoors takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.',
@@ -168,7 +168,7 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
-      "It's too late to sow seed, but a young plant still fits. If you miss this date, {needed_by} is the last day {hardening_days} {hardening_days:day|days} outside still fit.",
+      "It's too late to sow seed, but a young plant still fits. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
       'Have {plant_count:it|them} by {needed_by}. Getting used to outdoors takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.',
