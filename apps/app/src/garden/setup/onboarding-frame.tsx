@@ -8,6 +8,8 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 
 import type { StepProgress } from './onboarding-flow';
@@ -251,6 +253,16 @@ export function StepBar({
   );
 }
 
+type FrameStyles = ReturnType<typeof createStyles>;
+
+function stageStyleOf(
+  styles: FrameStyles,
+  { listed, shortWindow }: { readonly listed: boolean; readonly shortWindow: boolean },
+): StyleProp<ViewStyle> {
+  if (listed) return styles.stageList;
+  return shortWindow ? [styles.stage, styles.stageShort] : styles.stage;
+}
+
 const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 const ONBOARDING_COLUMN_ID = 'onboarding-column';
@@ -293,9 +305,7 @@ export function OnboardingFrame({
           {steps.filled > 1 ? preview : null}
           <View style={[styles.edge, scrolled && styles.edgeShown]} />
           <ScrollView
-            contentContainerStyle={
-              listed ? styles.stageList : [styles.stage, shortWindow && styles.stageShort]
-            }
+            contentContainerStyle={stageStyleOf(styles, { listed, shortWindow })}
             keyboardShouldPersistTaps="handled"
             onScroll={onScroll}
             ref={scroll}
