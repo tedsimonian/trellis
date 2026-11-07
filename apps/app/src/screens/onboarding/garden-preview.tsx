@@ -10,7 +10,12 @@ import {
   type GardenSketch,
   type SketchTile,
 } from '../../garden/garden-sketch';
-import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/containers/pot-drawing';
+import {
+  Plants,
+  VESSEL_WIDTH,
+  Vessel,
+  type CountBelow,
+} from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useContainerWidth, useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
@@ -82,7 +87,7 @@ function Tile({
 }: {
   readonly tile: SketchTile;
   readonly scale: number;
-  readonly countBelow: boolean;
+  readonly countBelow: CountBelow | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -130,6 +135,10 @@ function Frame({ frame }: { readonly frame: GardenSketch['frame'] }): React.JSX.
   );
 }
 
+function countBelowOn(frame: GardenSketch['frame']): CountBelow {
+  return frame === 'indoor' || frame === 'greenhouse' ? 'onPaleFrame' : 'onTheme';
+}
+
 function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -166,7 +175,10 @@ function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   const styles = useThemed(THEMES);
   const scale = usePreviewScale();
   const textOutgrowsVessel = useTextScale() > scale;
-  const countBelow = textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1);
+  const countBelow =
+    textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1)
+      ? countBelowOn(sketch.frame)
+      : null;
   return (
     <>
       {sketch.town === null ? null : <Text style={styles.caption}>{sketch.town}</Text>}

@@ -12,10 +12,16 @@ const VESSEL_HEIGHT = 16;
 const PLANT_SIZE = 20;
 const STROKE = 1.2;
 
+export type CountBelow = 'onTheme' | 'onPaleFrame';
+
 const styles = StyleSheet.create({
   count: {
     ...textStyle('label'),
     color: tokens.color.earth.bulb,
+  },
+  countOnPaleFrame: {
+    ...textStyle('label'),
+    color: tokens.color.earth.soilWet,
   },
   plants: {
     flexDirection: 'row',
@@ -68,12 +74,12 @@ export function Vessel({
   kind,
   count,
   scale = 1,
-  countBelow = false,
+  countBelow = null,
 }: {
   readonly kind: ContainerKind;
   readonly count: number;
   readonly scale?: number;
-  readonly countBelow?: boolean;
+  readonly countBelow?: CountBelow | null;
 }): React.JSX.Element {
   const themed = useThemed(COUNT_BELOW_THEMES);
   const bed = kind === 'plot';
@@ -104,9 +110,15 @@ export function Vessel({
             />
           )}
         </Svg>
-        {!countBelow && countLabel !== null ? <Text style={styles.count}>{countLabel}</Text> : null}
+        {countBelow === null && countLabel !== null ? (
+          <Text style={styles.count}>{countLabel}</Text>
+        ) : null}
       </View>
-      {countBelow ? <Text style={themed.countBelow}>{countLabel ?? ' '}</Text> : null}
+      {countBelow === null ? null : (
+        <Text style={countBelow === 'onPaleFrame' ? styles.countOnPaleFrame : themed.countBelow}>
+          {countLabel ?? ' '}
+        </Text>
+      )}
     </>
   );
 }
