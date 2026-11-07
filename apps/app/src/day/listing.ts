@@ -38,6 +38,7 @@ export interface Listing {
   readonly rows: readonly DayRow[];
   readonly listed: readonly ListedTask[];
   readonly more: readonly ListedTask[];
+  readonly waitingCount: number;
 }
 
 const listedDaySchema = z.object({
@@ -121,16 +122,16 @@ function withSupplies(
   });
 }
 
-function moreFor(
+function waitingAfter(
   ordered: readonly Task[],
   listed: readonly ListedTask[],
   answers: Answers,
-): readonly ListedTask[] {
+): readonly Task[] {
   const held = new Set(listed.map((entry) => entry.id));
   const unwritableListed = ordered.some((task) => held.has(task.id) && couldNotBeWritten(task));
   const waiting = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
   const allowed = unwritableListed ? waiting.filter((task) => !couldNotBeWritten(task)) : waiting;
-  return atMostOneUnwritable(allowed).slice(0, DAY_MAX_CARDS).map(listedOf);
+  return atMostOneUnwritable(allowed);
 }
 
 function rowOf(
@@ -161,5 +162,11 @@ export function listDay(
           answers,
         );
   const rows = kept.flatMap((entry) => rowOf(entry, byId, answers) ?? []);
-  return { rows, listed: kept, more: moreFor(ordered, kept, answers) };
+  const waiting = waitingAfter(ordered, kept, answers);
+  return {
+    rows,
+    listed: kept,
+    more: waiting.slice(0, DAY_MAX_CARDS).map(listedOf),
+    waitingCount: waiting.length,
+  };
 }

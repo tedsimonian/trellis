@@ -24,6 +24,7 @@ export type Stage =
       readonly first: Task | null;
       readonly allDone: boolean;
       readonly moreCount: number;
+      readonly waitingCount: number;
     }
   | { readonly kind: 'rest' };
 
@@ -75,6 +76,7 @@ function stageOf(listing: Listing): Stage {
     first: firstOpen(rows),
     allDone: rows.every((row) => row.answer === 'done'),
     moreCount: listing.more.length,
+    waitingCount: listing.waitingCount,
   };
 }
 
@@ -102,6 +104,7 @@ export function dayScreen(input: DayInput): DayScreenModel {
       openCount(listing.rows),
       listing.rows.length,
       stage.kind === 'list' && stage.allDone,
+      listing.more.length,
     ),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,

@@ -21,13 +21,15 @@ import {
 import { nearDayName } from '../model/calendar';
 import {
   GO_TO_GARDEN,
-  MORE_FOR_TODAY,
   REST_SENTENCE,
   RESUME,
   resumeSpaceLabel,
   tasksPausedLine,
+  dayCountLine,
   filedOnLine,
   finishedSentence,
+  settledHead,
+  showMoreLabel,
 } from '../day/copy';
 import type { AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
@@ -266,6 +268,32 @@ function observedIn(
   };
 }
 
+interface Settled {
+  readonly head: string;
+  readonly countLine: string;
+}
+
+function useObserved(season: Season): (taskId: string) => boolean {
+  const { cards } = useRecord();
+  const byId = useMemo(() => candidatesById(season), [season]);
+  return observedIn(cards, byId);
+}
+
+function useSettled(screen: DayScreenModel, season: Season): Settled {
+  const observed = useObserved(season);
+  const stage = screen.stage;
+  if (stage.kind !== 'list') return { head: '', countLine: screen.countLine };
+  const seen = stage.rows.some((row) => row.answer === 'done' && observed(row.id));
+  const total = stage.rows.length;
+  return {
+    head: settledHead(total, stage.allDone && !seen),
+    countLine:
+      seen && stage.first === null
+        ? dayCountLine(0, total, false, stage.moreCount)
+        : screen.countLine,
+  };
+}
+
 function DayList({
   rows,
   open,
@@ -276,9 +304,7 @@ function DayList({
   readonly open: Task | null;
   readonly onChoose: (taskId: string) => void;
 }): React.JSX.Element {
-  const { cards } = useRecord();
-  const byId = useMemo(() => candidatesById(opened.season), [opened.season]);
-  const observed = observedIn(cards, byId);
+  const observed = useObserved(opened.season);
   return (
     <>
       {rows.map((row) => {
@@ -459,12 +485,14 @@ function StillDay({
 
 function DayEnd({
   screen,
+  settled,
   stage,
   filed,
   today,
   onMore,
 }: {
   readonly screen: DayScreenModel;
+  readonly settled: string;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
@@ -477,13 +505,15 @@ function DayEnd({
         <View style={styles.finished}>
           <Statement
             detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
-            next={screen.next}
-            sentence={finishedSentence(stage.moreCount)}
+            next={stage.moreCount === 0 ? screen.next : null}
+            sentence={finishedSentence(settled, stage.waitingCount)}
             today={today}
           />
         </View>
       )}
-      {stage.moreCount === 0 ? null : <ChoiceButton label={MORE_FOR_TODAY} onPress={onMore} />}
+      {stage.moreCount === 0 ? null : (
+        <ChoiceButton label={showMoreLabel(stage.moreCount)} onPress={onMore} />
+      )}
     </>
   );
 }
@@ -578,6 +608,7 @@ function DayView({
   const [chosen, setChosen] = useState<string | null>(null);
   const [filed, setFiled] = useState<CalendarDay | null>(null);
   const stage = screen.stage;
+  const settled = useSettled(screen, day.season);
   const scroll = useRef<ScrollView | null>(null);
   const clear = useClearOfSnackbar(scroll);
   const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
@@ -592,7 +623,7 @@ function DayView({
         weather={screen.weather}
       />
       <GardenStrip onOpenPlant={onOpenPlant} pots={gardenStrip(gardenOf(day.season))} />
-      <DayCount label={screen.countLine} />
+      <DayCount label={settled.countLine} />
     </View>
   );
 
@@ -631,6 +662,7 @@ function DayView({
               filed={filed}
               onMore={day.showMore}
               screen={screen}
+              settled={settled.head}
               stage={stage}
               today={day.today}
             />
