@@ -4,6 +4,8 @@ import process from 'node:process';
 import {
   buildBaseline,
   findOrphans,
+  findOverlong,
+  NEW_FUNCTION_MAX_LINES,
   findRegressions,
   type Baseline,
   type FunctionComplexity,
@@ -52,7 +54,21 @@ const regressions = findRegressions(baseline, functions);
 
 for (const { key, was, now } of regressions) {
   process.stderr.write(
-    `complexity: ${key} cyclomatic ${was.cyclomatic} -> ${now.cyclomatic}, cognitive ${was.cognitive} -> ${now.cognitive}\n`,
+    `complexity: ${key} cyclomatic ${was.cyclomatic} -> ${now.cyclomatic}, cognitive ${was.cognitive} -> ${now.cognitive}, lines ${was.lines} -> ${now.lines}\n`,
+  );
+}
+
+const overlong = findOverlong(baseline, functions);
+
+for (const { key, lines } of overlong) {
+  process.stderr.write(
+    `complexity: ${key} is ${lines} lines; a new function stops at ${NEW_FUNCTION_MAX_LINES}\n`,
+  );
+}
+
+if (overlong.length > 0) {
+  process.stderr.write(
+    `complexity: ${overlong.length} new function(s) run over ${NEW_FUNCTION_MAX_LINES} lines. Split them.\n`,
   );
 }
 
@@ -70,11 +86,11 @@ if (orphans.length > 0) {
 
 if (regressions.length > 0) {
   process.stderr.write(
-    `complexity: ${regressions.length} function(s) got more complex than the baseline. Simplify them; run pnpm complexity:save only after a function moved or was renamed.\n`,
+    `complexity: ${regressions.length} function(s) got more complex or longer than the baseline. Simplify them; run pnpm complexity:save only after a function moved or was renamed.\n`,
   );
 }
 
-if (regressions.length > 0 || orphans.length > 0) {
+if (regressions.length > 0 || orphans.length > 0 || overlong.length > 0) {
   process.exit(1);
 }
 
