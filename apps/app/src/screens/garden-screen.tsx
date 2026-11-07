@@ -24,7 +24,6 @@ import {
   GlyphControl,
   PinnedBar,
   ScrollTitle,
-  TITLE_SCROLL_MILLISECONDS,
   UpPill,
   useTitleCollapse,
 } from '../ui/app-bar';
@@ -35,6 +34,7 @@ import { ScrollToShownProvider, type ShownKey } from '../garden/scroll-to-shown'
 import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { useSnackbarClearance } from '../ui/snackbar';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
@@ -129,6 +129,7 @@ function OpenSpace({
   } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
+  const edges = useScrollEdges();
   const refused = useEditRefused();
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
@@ -164,11 +165,18 @@ function OpenSpace({
             </BarActions>
           }
         />
+        <ScrollEdge shown={edges.above} />
         <ScrollView
-          onLayout={onViewport}
-          onScroll={onScroll}
+          {...edges.scrollProps}
+          onLayout={(event) => {
+            edges.scrollProps.onLayout(event);
+            onViewport();
+          }}
+          onScroll={(event) => {
+            edges.scrollProps.onScroll(event);
+            onScroll(event);
+          }}
           ref={scroll}
-          scrollEventThrottle={TITLE_SCROLL_MILLISECONDS}
         >
           <ScrollToShownProvider value={scrollTarget}>
             <View collapsable={false} ref={content}>

@@ -14,6 +14,7 @@ import {
 import type { IndexSearch } from './find';
 import type { GardenIndex, SpaceRow } from './rows';
 import { textStyle, useThemed } from '../ui/theme';
+import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { AppBar, BarActions, GlyphControl, UpLabel } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { PlusIcon } from '../ui/icons';
@@ -147,6 +148,7 @@ export function SpaceIndex({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
+  const edges = useScrollEdges();
   const spaces = index.spaces;
 
   return (
@@ -164,7 +166,12 @@ export function SpaceIndex({
             </BarActions>
           }
         />
-        <ScrollView contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
+        <ScrollEdge shown={edges.above} />
+        <ScrollView
+          {...edges.scrollProps}
+          contentContainerStyle={styles.pageContent}
+          keyboardShouldPersistTaps="handled"
+        >
           <FindField onFind={onFind} search={search} />
           <GroupView
             heading={NEEDS_YOU_THIS_WEEK}
