@@ -6,13 +6,13 @@ const READ_TIMEOUT_MS = 10_000;
 
 // `locations!inner` is PostgREST's inner join on an embedded table, so a space with no
 // place does not come back at all.
-const HELD_SPACE_COLUMNS =
+const STORED_SPACE_COLUMNS =
   'id,device_id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,device_id,kind,label),plantings(id,container_id,device_id)';
 
 export const readOwnSpaces: ReadSpacesCall = async () => {
   const { data, error } = await supabase
     .from('garden_spaces')
-    .select(HELD_SPACE_COLUMNS)
+    .select(STORED_SPACE_COLUMNS)
     .is('archived_at', null)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   return { data, error };

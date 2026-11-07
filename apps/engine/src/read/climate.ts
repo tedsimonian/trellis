@@ -1,5 +1,5 @@
 import { climateCellKey, guardFrostDates, type GuardedClimate } from '@trellis/climate/pure';
-import { climateCellFrom, HELD_CELL_COLUMNS, storedCellRowSchema } from '@trellis/db/garden-read';
+import { climateCellFrom, STORED_CELL_COLUMNS, storedCellRowSchema } from '@trellis/db/garden-read';
 
 import { readOne, type EngineClient } from '../supabase.js';
 
@@ -11,7 +11,7 @@ export async function readClimateCell(
   const key = climateCellKey(latitude, longitude);
   const row = await readOne(
     'climate_cells',
-    () => client.from('climate_cells').select(HELD_CELL_COLUMNS).eq('cell_key', key),
+    () => client.from('climate_cells').select(STORED_CELL_COLUMNS).eq('cell_key', key),
     storedCellRowSchema,
   );
   if (row === null) {

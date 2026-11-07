@@ -21,7 +21,7 @@ greenhouse or `null`, and the containers and plantings, each already carrying th
 gave it. `newSpace(input)` is the same without the cell and the location, and `newPlanting(input)`
 is one planting in a space that exists. The `*Columns` functions build one row apiece.
 
-Coming back, the `HELD_*_COLUMNS` exports in `packages/db/src/garden-read.ts` are the selects, the
+Coming back, the `STORED_*_COLUMNS` exports in `packages/db/src/garden-read.ts` are the selects, the
 `stored*RowSchema` exports parse what they return, and `gardenSpaceFrom(space, greenhouse, readings)`
 and `climateCellFrom(row)` turn what they parsed into a `GardenSpace` and a `ClimateCell`.
 
@@ -35,7 +35,7 @@ A migration that reaches the hosted project is followed by `pnpm db:types`, whic
 that accepts null is added to `packages/db/src/database.ts`.
 
 A column added to a migration is added to the interface and the function beside it in
-`packages/db/src/garden-write.ts`, and to the matching `HELD_*_COLUMNS` and `stored*RowSchema`
+`packages/db/src/garden-write.ts`, and to the matching `STORED_*_COLUMNS` and `stored*RowSchema`
 in `packages/db/src/garden-read.ts` as well when it is read back.
 `pnpm typecheck` names the callers that no longer match.
 

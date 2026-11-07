@@ -29,9 +29,9 @@ async function clearedToGo(
 ): Promise<Result<string, IdentityRemoval>> {
   const caller = await steps.readCaller(token);
   if (!caller.ok) return err(refused('no_session', caller.error));
-  const held = await steps.accountIsStillHere(caller.value);
-  if (!held.ok) return err(refused('the_product_could_not_be_asked', held.error));
-  return held.value
+  const stillHere = await steps.accountIsStillHere(caller.value);
+  if (!stillHere.ok) return err(refused('the_product_could_not_be_asked', stillHere.error));
+  return stillHere.value
     ? err(refused('the_account_is_still_here', ACCOUNT_STILL_HERE))
     : ok(caller.value);
 }

@@ -1,7 +1,7 @@
 import {
-  HELD_CELL_COLUMNS,
-  HELD_GREENHOUSE_COLUMNS,
-  HELD_SPACE_COLUMNS,
+  STORED_CELL_COLUMNS,
+  STORED_GREENHOUSE_COLUMNS,
+  STORED_SPACE_COLUMNS,
 } from '@trellis/db/garden-read';
 
 import { forecastFor } from '../../season/season-for';
@@ -19,7 +19,7 @@ const PROFILE_COLUMNS = 'time_investment_amount,time_investment_unit,time_invest
 async function readSpaces(): Promise<ReadAnswer> {
   const { data, error, status } = await supabase
     .from('garden_spaces')
-    .select(HELD_SPACE_COLUMNS)
+    .select(STORED_SPACE_COLUMNS)
     .is('archived_at', null)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   return { data, error, status };
@@ -28,7 +28,7 @@ async function readSpaces(): Promise<ReadAnswer> {
 async function readGreenhouses(): Promise<ReadAnswer> {
   const { data, error, status } = await supabase
     .from('greenhouse_profiles')
-    .select(HELD_GREENHOUSE_COLUMNS)
+    .select(STORED_GREENHOUSE_COLUMNS)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   return { data, error, status };
 }
@@ -44,7 +44,7 @@ async function readProfile(): Promise<ReadAnswer> {
 async function readCell(cellKey: string): Promise<ReadAnswer> {
   const { data, error, status } = await supabase
     .from('climate_cells')
-    .select(HELD_CELL_COLUMNS)
+    .select(STORED_CELL_COLUMNS)
     .eq('cell_key', cellKey)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   return { data, error, status };

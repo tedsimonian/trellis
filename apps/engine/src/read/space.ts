@@ -1,9 +1,9 @@
 import { cropRecordSchema, type CropRecord } from '@trellis/crop-schema/pure';
 import {
   gardenSpaceFrom,
-  HELD_GREENHOUSE_COLUMNS,
-  HELD_GREENHOUSE_READING_COLUMNS,
-  HELD_SPACE_COLUMNS,
+  STORED_GREENHOUSE_COLUMNS,
+  STORED_GREENHOUSE_READING_COLUMNS,
+  STORED_SPACE_COLUMNS,
   storedGreenhouseReadingRowSchema,
   storedGreenhouseRowSchema,
   storedSpaceIdentityRowSchema,
@@ -34,7 +34,7 @@ const ownedSpaceRowSchema = storedSpaceRowSchema.extend({ profile_id: z.uuid() }
 
 type OwnedSpaceRow = z.infer<typeof ownedSpaceRowSchema>;
 
-const LIVE_SPACE_COLUMNS = `${HELD_SPACE_COLUMNS},profile_id`;
+const LIVE_SPACE_COLUMNS = `${STORED_SPACE_COLUMNS},profile_id`;
 
 const PROFILE_COLUMNS =
   'id,timezone,locale,length_unit_system,temperature_unit,' +
@@ -75,7 +75,7 @@ async function readGreenhouse(
     () =>
       client
         .from('greenhouse_profiles')
-        .select(HELD_GREENHOUSE_COLUMNS)
+        .select(STORED_GREENHOUSE_COLUMNS)
         .eq('garden_space_id', spaceId),
     storedGreenhouseRowSchema,
   );
@@ -85,7 +85,7 @@ async function readGreenhouse(
     () =>
       client
         .from('greenhouse_readings')
-        .select(HELD_GREENHOUSE_READING_COLUMNS)
+        .select(STORED_GREENHOUSE_READING_COLUMNS)
         .eq('garden_space_id', spaceId)
         .order('observed_at', { ascending: true }),
     storedGreenhouseReadingRowSchema,
