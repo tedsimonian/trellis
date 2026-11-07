@@ -56,7 +56,7 @@ function taskFrom(row: TaskRow): Task {
   };
 }
 
-// Decision 0002: a stored task this build has no template for is a stale row, not a card.
+// decisions/0002: a stored task this build has no template for is a stale row, not a card.
 function tasksFrom(rows: readonly TaskRow[]): readonly Task[] {
   return rows.filter((row) => TEMPLATES_BY_ID.has(row.template_id)).map(taskFrom);
 }

@@ -234,7 +234,7 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   return { night: laterOf(nightAfter(clear.date), ending.average), lastClearNight: clear.date };
 }
 
-// Decision 0046: which night ends a tender plant, and what stands in when the weather shows no frost.
+// decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.
 export function firstAutumnFrostNight(
   season: SeasonWeather,
   calendar: Calendar,
@@ -248,7 +248,7 @@ export function firstAutumnFrostNight(
   });
 }
 
-// Decision 0054: which night ends a frost-tolerant annual, or null where no night is cold enough.
+// decisions/0054: which night ends a frost-tolerant annual, or null where no night is cold enough.
 export function firstKillingFreezeNight(
   season: SeasonWeather,
   calendar: Calendar,

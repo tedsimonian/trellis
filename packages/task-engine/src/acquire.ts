@@ -382,7 +382,7 @@ function mediumFor(container: Container, crop: CropRecord): GrowingMedium | null
 }
 
 // Open ground and a raised bed are one kind, so a plot nobody has answered may be ground, and
-// ground needs nothing bought. A container nobody has answered is empty, which 0036 states.
+// ground needs nothing bought. A container nobody has answered is empty, which decisions/0036 states.
 function needsFilling(container: Container): boolean {
   return isPlot(container.kind)
     ? container.already_filled === false

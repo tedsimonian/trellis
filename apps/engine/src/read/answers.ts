@@ -69,7 +69,7 @@ async function readSpaceOwners(
   return new Map(rows.map((row) => [row.id, row.profile_id]));
 }
 
-// Decision 0050: which answers can reach these tasks.
+// decisions/0050: which answers can reach these tasks.
 export async function readPhoneAnswers(
   client: EngineClient,
   spaceIds: readonly string[],
