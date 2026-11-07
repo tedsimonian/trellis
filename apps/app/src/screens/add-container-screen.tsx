@@ -30,7 +30,7 @@ import { CountConfirm } from '../garden/containers/container-count-answer';
 import { Card, QuestionHeading, StepBar } from '../garden/setup/onboarding-frame';
 import { GrowingBody } from './onboarding/crops';
 import { AlongChoices } from './onboarding/starting-route';
-import type { Shortlist } from '../garden/shortlist';
+import type { Shortlist } from '../garden/shortlist/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 
 function stepsOf(

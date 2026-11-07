@@ -7,10 +7,10 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { lengthIn } from './containers/length-in';
+import { lengthIn } from '../containers/length-in';
 import { struggleFor, type Struggle } from './shortlist';
-import { containerNameFor, factsForSpace } from './add-planting';
-import { PLANNED } from './stage/growth-stage';
+import { containerNameFor, factsForSpace } from '../add-planting';
+import { PLANNED } from '../stage/growth-stage';
 
 export function chosenAnyway(
   planting: Planting,

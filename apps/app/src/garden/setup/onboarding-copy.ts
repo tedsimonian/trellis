@@ -21,7 +21,7 @@ import {
   type GrowLightAnswer,
   type SunHoursAnswer,
 } from '../../model/onboarding-answers';
-import type { CatalogueFilter, CropStatus, GrowingCondition } from '../verdicts';
+import type { CatalogueFilter, CropStatus, GrowingCondition } from '../shortlist/verdicts';
 
 export function stepCount(step: number, total: number): string {
   return `${String(step)} of ${String(total)}`;

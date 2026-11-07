@@ -17,7 +17,7 @@ import type { WireSeededSeason } from '../../model/wire-season';
 import type { ContainerPlan } from '../../model/onboarding-answers';
 import { withContainerQuantity, withContainerSize } from '../../model/season';
 import { containerAsk, containerSizeAfter } from './container-model';
-import { plansFor, plantRowsOf } from '../recommend';
+import { plansFor, plantRowsOf } from '../shortlist/recommend';
 import { plantCountIn } from '../space';
 import { NO_ANSWERS } from '../../model/onboarding-answers';
 

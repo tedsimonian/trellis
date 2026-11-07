@@ -5,7 +5,7 @@ import { calendarDay, defaultUnitPreferences, type ClimateCell } from '@trellis/
 
 import { containerRowDetail, gardenSoFar, verdictLine } from './setup/onboarding-copy';
 import { recordLines } from './record-lines';
-import { plantAmountsIn } from './recommend';
+import { plantAmountsIn } from './shortlist/recommend';
 import type { ContainerPlan } from '../model/onboarding-answers';
 import { monthMarks } from './timeline/season-span';
 

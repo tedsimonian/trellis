@@ -52,7 +52,7 @@ import {
   savedContainerName,
   shownContainerName,
 } from '../../garden/space';
-import { plantAmountsIn, roomLeftFor } from '../../garden/recommend';
+import { plantAmountsIn, roomLeftFor } from '../../garden/shortlist/recommend';
 import {
   countIsCapped,
   countWithin,
@@ -60,7 +60,7 @@ import {
   KINDS_BY_EXPOSURE,
   type ChoiceOption,
 } from '../../garden/questions';
-import { containerStruggleFrom } from '../../garden/shortlist-from';
+import { containerStruggleFrom } from '../../garden/shortlist/shortlist-from';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import {
   ALREADY_FILLED_ANSWERS,

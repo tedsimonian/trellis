@@ -19,7 +19,7 @@ import {
   type HowFarAlong,
   type StartingAnswer,
 } from '../model/onboarding-answers';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './shortlist/grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {
   EACH_ONE_IS_FULL,
@@ -42,7 +42,7 @@ import {
 } from './setup/starting-route';
 import { whereChoicesFor, type WhereChoice } from './where';
 import { forecastFor } from '../season/season-for';
-import type { Shortlist } from './shortlist';
+import type { Shortlist } from './shortlist/shortlist';
 import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';

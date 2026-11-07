@@ -7,7 +7,7 @@ import {
 
 import { sunHoursAnswerFor } from '../model/onboarding-answers';
 import type { GardenFitting } from '../model/season';
-import { goalAnswered, goalAsked } from './goal';
+import { goalAnswered, goalAsked } from './shortlist/goal';
 import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL } from './setup/onboarding-copy';
 
 import {

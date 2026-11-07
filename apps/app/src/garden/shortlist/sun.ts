@@ -7,11 +7,11 @@ import {
   sunHoursFrom,
   type CoveredAnswer,
   type SunHoursAnswer,
-} from '../model/onboarding-answers';
-import { COVERED_QUESTION, questionsFor, type Question } from './questions';
+} from '../../model/onboarding-answers';
+import { COVERED_QUESTION, questionsFor, type Question } from '../questions';
 
-import type { Ask } from './ask';
-import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
+import type { Ask } from '../ask';
+import { THINGS_GROW_AND_FENCES_GO_UP } from '../copy';
 
 export type SunQuestion = 'sunHours' | 'covered';
 

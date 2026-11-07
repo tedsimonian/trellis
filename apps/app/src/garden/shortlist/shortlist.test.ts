@@ -10,13 +10,13 @@ import {
   type Location,
 } from '@trellis/domain';
 
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import {
   answersAfter,
   NO_ANSWERS,
   type OnboardingAnswers,
   type PurposeAnswer,
-} from '../model/onboarding-answers';
+} from '../../model/onboarding-answers';
 import { shortlistFrom } from './shortlist-from';
 import { conditionGroups, plantsInsteadIn } from './conditions';
 import { shortlistFor, type Shortlist } from './shortlist';

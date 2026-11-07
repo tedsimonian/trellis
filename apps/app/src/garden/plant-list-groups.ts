@@ -1,4 +1,4 @@
-import type { Shortlist, ShortlistRow } from './shortlist';
+import type { Shortlist, ShortlistRow } from './shortlist/shortlist';
 
 export interface PlantListGroups {
   readonly ticked: readonly ShortlistRow[];

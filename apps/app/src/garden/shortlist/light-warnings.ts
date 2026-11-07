@@ -1,10 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { takesRoom, type ClimateCell, type GardenSpace, type GrowLight } from '@trellis/domain';
 
-import type { SaySnackbar } from '../ui/snackbar';
+import type { SaySnackbar } from '../../ui/snackbar';
 import { lightStruggleFor } from './conditions';
-import { factsForSpace } from './add-planting';
-import { plantNeedsAGrowLightLine, plantNeedsSunLine } from './setup/onboarding-copy';
+import { factsForSpace } from '../add-planting';
+import { plantNeedsAGrowLightLine, plantNeedsSunLine } from '../setup/onboarding-copy';
 
 export type LightChange =
   | { readonly kind: 'sun'; readonly hours: number | undefined }

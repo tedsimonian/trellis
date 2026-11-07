@@ -20,14 +20,14 @@ import {
   WHAT_YOU_CALL,
 } from '../../garden/copy';
 import { gardenOf } from '../../garden/garden';
-import { goalScreenModel } from '../../garden/goal';
+import { goalScreenModel } from '../../garden/shortlist/goal';
 import { rememberAccountName } from '../../garden/sync/identity-store';
-import { sayWhoNoLongerFits } from '../../garden/light-warnings';
+import { sayWhoNoLongerFits } from '../../garden/shortlist/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
 import { restingScreenModel, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
-import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreenModel } from '../../garden/sun';
+import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreenModel } from '../../garden/shortlist/sun';
 import { useResume } from '../../garden/use-resume';
 import { isResting } from '@trellis/domain';
 import { deviceDateOf } from '../../model/calendar';

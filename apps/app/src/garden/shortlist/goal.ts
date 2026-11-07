@@ -1,9 +1,9 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import { PURPOSE_ANSWERS, type PurposeAnswer } from '../model/onboarding-answers';
+import { PURPOSE_ANSWERS, type PurposeAnswer } from '../../model/onboarding-answers';
 
-import type { Ask } from './ask';
-import { PURPOSE_LABEL, WHAT_TO_GROW } from './setup/onboarding-copy';
+import type { Ask } from '../ask';
+import { PURPOSE_LABEL, WHAT_TO_GROW } from '../setup/onboarding-copy';
 
 export function goalAnswered(space: GardenSpace): PurposeAnswer | null {
   return PURPOSE_ANSWERS.find((answer) => answer === space.purpose) ?? null;

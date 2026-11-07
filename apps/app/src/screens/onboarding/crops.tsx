@@ -76,7 +76,7 @@ import {
   verdictLine,
   type AroundTheTown,
 } from '../../garden/setup/onboarding-copy';
-import { catalogueCounts, narrowedCatalogue } from '../../garden/catalogue';
+import { catalogueCounts, narrowedCatalogue } from '../../garden/shortlist/catalogue';
 import { plantListGroups, shortlistRows } from '../../garden/plant-list-groups';
 import { cropLook } from '../../garden/crop-icon';
 import { CropRow, type Refusal } from '../../garden/crop-row';
@@ -87,10 +87,10 @@ import {
   refusingCondition,
   type ConditionReport,
   type Problem,
-} from '../../garden/conditions';
-import type { GrowOutcome, GrowRequest } from '../../garden/grow-anyway';
-import { shortlistFrom } from '../../garden/shortlist-from';
-import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist';
+} from '../../garden/shortlist/conditions';
+import type { GrowOutcome, GrowRequest } from '../../garden/shortlist/grow-anyway';
+import { shortlistFrom } from '../../garden/shortlist/shortlist-from';
+import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist/shortlist';
 import {
   seasonAxisOf,
   seasonSpanFor,
@@ -99,7 +99,7 @@ import {
 } from '../../garden/timeline/season-span';
 import { startPlanFor } from '../../garden/setup/starting-route';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
-import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/verdicts';
+import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/shortlist/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';

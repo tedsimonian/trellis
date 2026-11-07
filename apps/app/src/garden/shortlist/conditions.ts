@@ -42,7 +42,7 @@ import {
   underCoverWindowShutLine,
   wrongContainerLine,
   wrongFillLine,
-} from './setup/onboarding-copy';
+} from '../setup/onboarding-copy';
 import type { IndoorLight } from './light';
 import { GROWING_CONDITIONS, type CropStatus, type GrowingCondition } from './verdicts';
 

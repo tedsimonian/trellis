@@ -8,8 +8,11 @@ import { StepTarget } from '../ui/counted-field';
 import { CrossIcon, ChevronIcon, MinusIcon, PlusIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
-import { CONDITION_SHAPE_SIZE, CONDITION_SHAPE_TO_WORD_GAP } from './condition-appearance';
-import type { Problem } from './conditions';
+import {
+  CONDITION_SHAPE_SIZE,
+  CONDITION_SHAPE_TO_WORD_GAP,
+} from './shortlist/condition-appearance';
+import type { Problem } from './shortlist/conditions';
 import { CropIcon, type CropLook } from './crop-icon';
 import { share } from './setup/onboarding-frame';
 import {
