@@ -1,6 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  lastUsableDate,
   type CalendarDay,
   type Planting,
   type TaskCandidate,
@@ -8,7 +7,12 @@ import {
 } from '@trellis/domain';
 import { stageObservedBy, type SeededDay } from '@trellis/task-engine';
 
-import { addCalendarDays, calendarDayAndShortMonth, daysBetween } from '../model/calendar';
+import {
+  addCalendarDays,
+  calendarDayAndShortMonth,
+  daysBetween,
+  windowDateOf,
+} from '../model/calendar';
 import {
   daysFromSeed,
   firstPickAbout,
@@ -41,7 +45,7 @@ export type StageCrop = Pick<CropRecord, 'common_name'> & {
 
 export interface NextStep {
   readonly headline: string;
-  readonly by: CalendarDay;
+  readonly opens: CalendarDay;
 }
 
 export function sowDateOf(planting: Pick<Planting, 'source' | 'started_on'>): CalendarDay | null {
@@ -95,7 +99,7 @@ export function nextStepAfter(
   );
   for (const candidate of steps) {
     const headline = headlineOf(candidate);
-    if (headline !== null) return { headline, by: lastUsableDate(candidate) };
+    if (headline !== null) return { headline, opens: windowDateOf(candidate.window_start) };
   }
   return null;
 }
@@ -129,7 +133,7 @@ function movedLine({ moment, crop, sown, on, next }: MovedInput): StageLine {
   const sentences = [
     written(sown, (day) => sownOn(calendarDayAndShortMonth(day))),
     words.happened(calendarDayAndShortMonth(on)),
-    written(next, (step) => nextStep(step.headline, calendarDayAndShortMonth(step.by))),
+    written(next, (step) => nextStep(step.headline, calendarDayAndShortMonth(step.opens))),
     written(food, (day) => firstPickAbout(calendarDayAndShortMonth(day))),
   ];
   return {

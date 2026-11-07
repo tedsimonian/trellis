@@ -166,6 +166,8 @@ function whenLabel(job: Job, at: Date): string {
   const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
   if (ahead < 0) return WHEN_LATE;
+  const opens = windowDateOf(job.governing.window_start);
+  if (opens > windowDateOf(at)) return windowFromLabel(calendarDayAndShortMonth(opens));
   return whenByDate(`${shortWeekdayName(job.due)} ${calendarDayAndShortMonth(job.due)}`);
 }
 

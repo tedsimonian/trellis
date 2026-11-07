@@ -75,15 +75,16 @@ function unweatheredKicker(deadline: DeadlineDays): string {
 
 const LAST_DAY_KICKERS = [TODAY_IS_THE_LAST_DAY, TOMORROW_IS_THE_LAST_DAY] as const;
 
-const ROUTINE_CARE_FAMILIES: readonly TaskFamily[] = [
+const NO_RUSH_FAMILIES: readonly TaskFamily[] = [
+  'observe.confirm',
   'water.outdoor',
   'water.indoor',
   'water.greenhouse',
   'harden_off',
 ];
 
-function isRoutineLastDays(deadline: DeadlineDays, family: TaskFamily): boolean {
-  return ROUTINE_CARE_FAMILIES.includes(family) && deadline.days < LAST_DAY_KICKERS.length;
+function isNoRushLastDays(deadline: DeadlineDays, family: TaskFamily): boolean {
+  return NO_RUSH_FAMILIES.includes(family) && deadline.days < LAST_DAY_KICKERS.length;
 }
 
 export function deadlineKicker(
@@ -93,7 +94,7 @@ export function deadlineKicker(
   heatStart: HeatStart | null = null,
 ): string {
   if (weather !== null) return weatherKicker(deadline, weather, heatStart);
-  if (isRoutineLastDays(deadline, family)) return 'Today';
+  if (isNoRushLastDays(deadline, family)) return 'Today';
   return LAST_DAY_KICKERS[Math.max(deadline.days, 0)] ?? unweatheredKicker(deadline);
 }
 
@@ -468,9 +469,9 @@ function startsWithAWord(headline: string): boolean {
   return /^[A-Z][a-z]/.test(headline);
 }
 
-export function nextStep(headline: string, by: string): string {
+export function nextStep(headline: string, from: string): string {
   const step = startsWithAWord(headline)
     ? `${headline.charAt(0).toLowerCase()}${headline.slice(1)}`
     : headline;
-  return `Next: ${step} by ${by}.`;
+  return `Next: ${step} from ${from}.`;
 }
