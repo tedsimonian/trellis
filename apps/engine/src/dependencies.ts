@@ -1,7 +1,7 @@
 import { loadEnv, type TrellisEnv } from '@trellis/config';
 
 import { loadEngineEnv, type EngineEnv } from './env.js';
-import { inngest } from './inngest.js';
+import { inngest, pushSentEvent } from './inngest.js';
 import { announcingTickets } from './notify/announce-tickets.js';
 import { createPushSender, type PushSender } from './notify/push.js';
 import { createReceiptReader, type ReceiptReader } from './notify/receipts.js';
@@ -20,7 +20,7 @@ export function engineDependencies(env: EngineEnv = loadEngineEnv()): EngineDepe
     env,
     client: createEngineClient(env),
     push: announcingTickets(createPushSender(env.EXPO_ACCESS_TOKEN), async (announcement) => {
-      await inngest.send({ name: 'trellis/push.sent', data: announcement });
+      await inngest.send(pushSentEvent.create(announcement));
     }),
     receipts: createReceiptReader(env.EXPO_ACCESS_TOKEN),
     settings: loadEnv(),

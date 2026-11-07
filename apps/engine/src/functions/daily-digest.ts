@@ -57,8 +57,11 @@ async function digestFor(
 }
 
 export const dailyDigest = inngest.createFunction(
-  { id: 'daily-digest', name: 'The daily message, per gardener' },
-  { cron: HOURLY_IN_UTC },
+  {
+    id: 'daily-digest',
+    name: 'The daily message, per gardener',
+    triggers: [{ cron: HOURLY_IN_UTC }],
+  },
   async ({ step }) => {
     const at = await readClock(step);
     const { client, push } = engineDependencies();

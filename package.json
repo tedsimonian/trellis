@@ -9,7 +9,7 @@
   },
   "scripts": {
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
-    "engine:dev": "tsx apps/engine/src/dev-server.ts",
+    "engine:dev": "INNGEST_DEV=1 tsx apps/engine/src/dev-server.ts",
     "engine:pass": "tsx apps/engine/src/run-once.ts",
     "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json && tsc --noEmit -p packages/task-engine/tsconfig.json",
     "lint": "eslint .",

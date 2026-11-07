@@ -21,7 +21,7 @@ record the schema refuses, or whose prose will not render, costs that crop and n
 `dailyPass` then fails once every space is done (`decisions/0001`).
 
 ```
-pnpm engine:dev                                              serve both routes on port 3010
+pnpm engine:dev                                              serve both routes on port 3010, in Inngest dev mode
 pnpm engine:pass --space <garden space id> [--at <instant>]  run one pass and print what it did
 ```
 

@@ -1,11 +1,14 @@
 import { readClock } from '../clock.js';
 import { engineDependencies } from '../dependencies.js';
-import { inngest } from '../inngest.js';
+import { forecastChangedEvent, inngest } from '../inngest.js';
 import { runSpacePass } from '../pipeline/pass.js';
 
 export const forecastChanged = inngest.createFunction(
-  { id: 'forecast-changed', name: 'Revalidate one space against a moved forecast' },
-  { event: 'trellis/forecast.changed' },
+  {
+    id: 'forecast-changed',
+    name: 'Revalidate one space against a moved forecast',
+    triggers: [forecastChangedEvent],
+  },
   async ({ event, step }) => {
     const at = await readClock(step);
     const { client, push, settings } = engineDependencies();
