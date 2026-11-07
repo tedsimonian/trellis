@@ -16,10 +16,6 @@ export const SAFE_MARGIN_UNITS = 1;
 
 export const LEAF_TILT_DEGREES = -25;
 
-export const LEAF_BLADE_PATH = 'M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z';
-
-export const LEAF_MIDRIB_PATH = 'M4.4 19.6C8 15.5 12 12.4 16.6 10.4';
-
 /** An SVG luminance mask reads brightness, so white passes the pixel under it and black stops it. */
 export const MASK_SHOWS = '#FFFFFF';
 export const MASK_HIDES = '#000000';
@@ -47,6 +43,19 @@ const LEAF_MIDRIB_CUBIC = [
   [12, 12.4],
   [16.6, 10.4],
 ] as const satisfies readonly (readonly [number, number])[];
+
+type Cubic = readonly (readonly [number, number])[];
+
+function pathOf(cubics: readonly Cubic[], closed = false): string {
+  const start = cubics[0]?.[0];
+  if (start === undefined) return '';
+  const controlPoints = cubics.flatMap((cubic) => cubic.slice(1).map(([x, y]) => `${x} ${y}`));
+  return `M${start[0]} ${start[1]}C${controlPoints.join(' ')}${closed ? 'z' : ''}`;
+}
+
+export const LEAF_BLADE_PATH = pathOf(LEAF_BLADE_CUBICS, true);
+
+export const LEAF_MIDRIB_PATH = pathOf([LEAF_MIDRIB_CUBIC]);
 
 /** An SVG round linecap puts ink half a stroke past each end of the path. */
 const MIDRIB_CAP_GLYPH_UNITS = LEAF_MIDRIB_STROKE_GLYPH_UNITS / 2;
