@@ -1,5 +1,5 @@
 import { env } from '../device/env';
-import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
+import { readAccountNames, readIdentities, rememberSpace } from '../garden/sync/identity-store';
 import { readOwnSpaces } from '../garden/read-own-spaces';
 import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { endSessionAfterRemoval } from '../account/google-auth';

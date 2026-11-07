@@ -70,7 +70,7 @@ import { plantCount } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
 import { objectNoun } from '../space';
 import type { ContainerSize } from '../../model/season';
-import { sizeOfContainer } from '../edits';
+import { sizeOfContainer } from '../sync/edits';
 import type { AskAnswers } from '../ask';
 import { containerRestingRowValue } from '../rest/resting-model';
 

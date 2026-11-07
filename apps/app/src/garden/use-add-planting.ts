@@ -60,7 +60,7 @@ import {
   type UnplacedPick,
 } from './add-planting';
 import { containerStoodIn } from './naming';
-import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
+import { readAccountNames, readIdentities, rememberSpace } from './sync/identity-store';
 import { readOwnSpaces } from './read-own-spaces';
 import { postPlanting } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';

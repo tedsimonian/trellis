@@ -2,7 +2,7 @@ import { PlaceNotCoveredError } from '@trellis/climate/pure';
 import type { Location as GardenLocation } from '@trellis/domain';
 import * as Device from 'expo-location';
 
-import { rememberMeasuredCell } from '../measured-cell-store';
+import { rememberMeasuredCell } from '../sync/measured-cell-store';
 import type { FoundPlace } from '../../model/onboarding-answers';
 import {
   COULD_NOT_LOOK,

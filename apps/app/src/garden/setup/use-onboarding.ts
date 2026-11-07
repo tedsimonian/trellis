@@ -11,8 +11,8 @@ import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
 import { placeFor } from '../../model/identities';
-import { readIdentities, rememberSpace } from '../identity-store';
-import { readMeasuredCell } from '../measured-cell-store';
+import { readIdentities, rememberSpace } from '../sync/identity-store';
+import { readMeasuredCell } from '../sync/measured-cell-store';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';

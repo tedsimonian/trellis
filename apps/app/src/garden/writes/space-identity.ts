@@ -2,7 +2,7 @@ import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
 import { type AccountNames, type GardenIdentities, mintedFor } from '../../model/identities';
-import { heldSpacesFrom, linkSpace } from '../link-space';
+import { heldSpacesFrom, linkSpace } from '../sync/link-space';
 
 export type ReadSpacesCall = () => PromiseLike<{
   readonly data: unknown;

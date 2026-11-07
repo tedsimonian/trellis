@@ -21,7 +21,7 @@ import {
 } from '../../garden/copy';
 import { gardenOf } from '../../garden/garden';
 import { goalScreenModel } from '../../garden/goal';
-import { rememberAccountName } from '../../garden/identity-store';
+import { rememberAccountName } from '../../garden/sync/identity-store';
 import { sayWhoNoLongerFits } from '../../garden/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';

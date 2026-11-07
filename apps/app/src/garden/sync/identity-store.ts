@@ -1,7 +1,7 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 
-import { GARDEN_IDENTITIES_KEY } from '../device/device-keys';
-import { readStoredJson, writeStoredJson } from '../device/stored-json';
+import { GARDEN_IDENTITIES_KEY } from '../../device/device-keys';
+import { readStoredJson, writeStoredJson } from '../../device/stored-json';
 
 import {
   accountNamesIn,
@@ -14,7 +14,7 @@ import {
   type AccountNames,
   type GardenIdentities,
   type GardenLedger,
-} from '../model/identities';
+} from '../../model/identities';
 
 export async function readLedger(): Promise<GardenLedger> {
   return readStoredJson(GARDEN_IDENTITIES_KEY, ledgerFrom, NO_LEDGER);

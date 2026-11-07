@@ -20,7 +20,7 @@ import type {
 import { logFailure } from '../../crash/log';
 
 import type { ContainerSize } from '../../model/season';
-import type { GardenEdit } from '../edits';
+import type { GardenEdit } from '../sync/edits';
 import { plantingIdentityFor, withPlantingIdentities } from '../../model/identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
