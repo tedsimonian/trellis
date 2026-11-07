@@ -13,7 +13,7 @@ export function goalAsked(space: GardenSpace): boolean {
   return space.exposure !== 'indoor';
 }
 
-export function goalScreen(space: GardenSpace): Ask | null {
+export function goalScreenModel(space: GardenSpace): Ask | null {
   if (!goalAsked(space)) return null;
   return {
     title: WHAT_TO_GROW,

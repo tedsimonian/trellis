@@ -14,7 +14,7 @@ import { deviceDateOf } from '../model/calendar';
 import { jobsOn } from './day';
 import { drawn } from '../model/drawn';
 import { candidatesById, type Season } from '../model/season';
-import { dayScreen, type DayScreenModel } from './state';
+import { dayScreenModel, type DayScreenModel } from './day-screen-model';
 import { useAway } from './use-away';
 import type { ListedDay, ListedTask } from './listing';
 import { readListedDay, writeListedDay } from './listing-store';
@@ -61,7 +61,7 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'openJobs'> 
   const { season, log, today, clock, units, reachability, saveFailed, refusedJob } = input;
   if (log === null) return { screen: null, openJobs: null };
 
-  const screen = dayScreen({
+  const screen = dayScreenModel({
     season,
     today,
     clock,

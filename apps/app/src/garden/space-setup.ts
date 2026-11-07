@@ -117,7 +117,7 @@ export interface SetupScreenModel {
   readonly outstanding: number;
 }
 
-export function setupScreen(
+export function setupScreenModel(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   units: UnitPreferences,

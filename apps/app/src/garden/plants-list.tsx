@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { SEE_HOW_THIS_PLANT_IS_DOING } from './copy';
-import type { PlantRow } from './screen';
+import type { PlantRow } from './garden-screen-model';
 import { PlantCard } from './plant-card';
 import { ShownAnchor } from './scroll-to-shown';
 

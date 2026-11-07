@@ -84,7 +84,7 @@ function emptyStack(date: CalendarDay): DayStack {
   return { date, ordered: [], next: null, restReason: null, closedSowings: [] };
 }
 
-export function dayScreen(input: DayInput): DayScreenModel {
+export function dayScreenModel(input: DayInput): DayScreenModel {
   const today = input.today;
   const at = instantOn(today, input.clock);
   const answers = answersOn(input.log, today);

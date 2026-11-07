@@ -22,7 +22,12 @@ import {
   HOW_MANY_PLANTS,
   stageReached,
 } from '../../garden/copy';
-import { moveSpaceScreen, moveToScreen, openSpacesFor, suitedBy } from '../../garden/move';
+import {
+  moveSpaceScreenModel,
+  moveToScreenModel,
+  openSpacesFor,
+  suitedBy,
+} from '../../garden/move';
 import type { PlantAction } from '../../garden/plant-actions';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
@@ -274,7 +279,7 @@ export function MovePlantToSpaceRoute({
           navigation.navigate('AddContainer', { spaceId: destination.id });
         }}
         onBack={back}
-        state={moveToScreen(destination, from, planting, crop, units.preferences)}
+        state={moveToScreenModel(destination, from, planting, crop, units.preferences)}
         title={crop.common_name}
       />
     );
@@ -296,7 +301,7 @@ export function MovePlantToSpaceRoute({
         navigation.navigate('AddSpace');
       }}
       onBack={back}
-      state={moveSpaceScreen(garden.spaces, from, crop.common_name.toLowerCase())}
+      state={moveSpaceScreenModel(garden.spaces, from, crop.common_name.toLowerCase())}
       title={crop.common_name}
     />
   );

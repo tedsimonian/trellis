@@ -27,7 +27,7 @@ import { lengthIn } from '../../garden/containers/length-in';
 import {
   containerAsk,
   containerList,
-  containerScreen,
+  containerScreenModel,
   containerSubtitle,
   containerSizeAfter,
   type ContainerQuestion,
@@ -41,7 +41,10 @@ import {
   containerAdded,
   RESTING,
 } from '../../garden/copy';
-import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/rest/resting-model';
+import {
+  containerAfterRestAnswer,
+  containerRestingScreenModel,
+} from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
 import { cropsNamed, writeContainer } from '../../garden/writes/write-container';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
@@ -151,7 +154,7 @@ export function ContainerRoute({
           openRemoval({ kind: 'container', spaceId, containerId });
         },
       }}
-      groups={containerScreen(space, container, units.preferences, season.crops)}
+      groups={containerScreenModel(space, container, units.preferences, season.crops)}
       onAddPlant={() => {
         navigation.navigate('AddPlanting', { spaceId, containerId });
       }}
@@ -200,7 +203,7 @@ export function ContainerRestingRoute({
         back();
       }}
       onBack={back}
-      state={containerRestingScreen(space, container)}
+      state={containerRestingScreenModel(space, container)}
       title={container.label}
     />
   );

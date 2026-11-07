@@ -20,14 +20,14 @@ import {
   WHAT_YOU_CALL,
 } from '../../garden/copy';
 import { gardenOf } from '../../garden/garden';
-import { goalScreen } from '../../garden/goal';
+import { goalScreenModel } from '../../garden/goal';
 import { rememberAccountName } from '../../garden/identity-store';
 import { sayWhoNoLongerFits } from '../../garden/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
-import { restingScreen, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
+import { restingScreenModel, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
-import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from '../../garden/sun';
+import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreenModel } from '../../garden/sun';
 import { useResume } from '../../garden/use-resume';
 import { isResting } from '@trellis/domain';
 import { deviceDateOf } from '../../model/calendar';
@@ -252,7 +252,7 @@ export function RestingRoute({
         back();
       }}
       onBack={back}
-      state={restingScreen(space)}
+      state={restingScreenModel(space)}
       title={space.name}
     />
   );
@@ -272,7 +272,7 @@ export function SunRoute({
   const back = (): void => {
     navigation.goBack();
   };
-  const screen = space === undefined ? null : sunScreen(space, ask);
+  const screen = space === undefined ? null : sunScreenModel(space, ask);
 
   if (space === undefined || screen === null) {
     return (
@@ -320,7 +320,7 @@ export function GoalRoute({
   const back = (): void => {
     navigation.goBack();
   };
-  const screen = space === undefined ? null : goalScreen(space);
+  const screen = space === undefined ? null : goalScreenModel(space);
 
   if (space === undefined || screen === null) {
     return (

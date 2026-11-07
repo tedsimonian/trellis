@@ -63,7 +63,7 @@ export interface RestingScreenModel<Answer extends string = RestAnswer> {
   readonly standing: Answer | null;
 }
 
-export function restingScreen(space: GardenSpace): RestingScreenModel {
+export function restingScreenModel(space: GardenSpace): RestingScreenModel {
   return {
     question: AM_I_PLANNING_FOR_THIS_BED,
     body: REST_IT_AND_I_WILL_STOP,
@@ -89,7 +89,7 @@ export function containerRestingRowValue(space: GardenSpace, container: Containe
   return isResting(space) || isContainerResting(container) ? RESTING : TASKS_ON;
 }
 
-export function containerRestingScreen(
+export function containerRestingScreenModel(
   space: GardenSpace,
   container: Container,
 ): RestingScreenModel<ContainerRestAnswer> {

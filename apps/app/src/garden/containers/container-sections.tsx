@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ADD_A_PLANT, SEE_WHAT_THIS_CONTAINER_IS } from '../copy';
-import type { ContainerSection } from '../screen';
+import type { ContainerSection } from '../garden-screen-model';
 import { OutlineButton } from '../../ui/controls';
 import { ChevronIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
