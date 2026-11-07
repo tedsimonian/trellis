@@ -33,18 +33,12 @@ const parseHunk = (header: string, body: readonly string[]): Hunk | undefined =>
 };
 
 const parseFile = (lines: readonly string[]): FileDiff => {
-  const firstHunk = lines.findIndex((line) => line.startsWith('@@ '));
-  if (firstHunk === -1) return { header: lines, hunks: [] };
-  const hunks: Hunk[] = [];
-  let start = firstHunk;
-  for (let index = firstHunk + 1; index <= lines.length; index += 1) {
-    if (index === lines.length || lines[index]?.startsWith('@@ ')) {
-      const hunk = parseHunk(lines[start] ?? '', lines.slice(start + 1, index));
-      if (hunk !== undefined) hunks.push(hunk);
-      start = index;
-    }
-  }
-  return { header: lines.slice(0, firstHunk), hunks };
+  const starts = lines.flatMap((line, index) => (line.startsWith('@@ ') ? [index] : []));
+  const hunks = starts.flatMap((start, order) => {
+    const hunk = parseHunk(lines[start] ?? '', lines.slice(start + 1, starts[order + 1]));
+    return hunk === undefined ? [] : [hunk];
+  });
+  return { header: lines.slice(0, starts[0] ?? lines.length), hunks };
 };
 
 const splitFiles = (diff: string): string[][] => {
