@@ -1,7 +1,7 @@
 import { err, ok, type Result } from '@trellis/domain';
 import { z } from 'zod';
 
-import { createEngineClient, readOne, type EngineClient } from '../supabase.js';
+import { readOne, type EngineClient } from '../supabase.js';
 
 import type { IdentityRemovalSteps } from './remove.js';
 
@@ -59,7 +59,7 @@ async function deleteIdentity(
   }
 }
 
-export function identitySteps(client: EngineClient = createEngineClient()): IdentityRemovalSteps {
+export function identitySteps(client: EngineClient): IdentityRemovalSteps {
   return {
     readCaller: async (token: string) => readCaller(client, token),
     accountIsStillHere: async (profileId: string) => accountIsStillHere(client, profileId),

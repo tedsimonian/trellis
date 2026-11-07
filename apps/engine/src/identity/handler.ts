@@ -2,8 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { IDENTITY_METHOD, type IdentityAnswer } from '@trellis/domain';
 
+import { engineDependencies } from '../dependencies.js';
+
 import { removeIdentity, type IdentityRefusal, type IdentityRemoval } from './remove.js';
 import { identitySteps, reasonFor } from './steps.js';
+
+const steps = identitySteps(engineDependencies().client);
 
 const DELETED = 200;
 
@@ -41,7 +45,7 @@ function answer(response: ServerResponse, status: number, body: IdentityAnswer):
 
 async function ran(token: string): Promise<IdentityRemoval> {
   try {
-    return await removeIdentity(identitySteps(), token);
+    return await removeIdentity(steps, token);
   } catch (thrown: unknown) {
     return {
       kind: 'refused',

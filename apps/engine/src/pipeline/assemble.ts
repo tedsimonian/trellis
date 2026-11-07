@@ -30,8 +30,6 @@ import { calendarDayIn, zonedDayBounds } from '../timezone.js';
 export interface AssembledPass {
   readonly context: GenerationContext;
   readonly state: SpaceState;
-  readonly climateWarning: string | null;
-  readonly forecast: Forecast;
 }
 
 function unitsFrom(state: SpaceState): UnitPreferences {
@@ -81,8 +79,6 @@ export async function assemblePass(
 
   return {
     state,
-    climateWarning: guarded.warning,
-    forecast,
     context: {
       at,
       // The date where the bed stands is not the date in UTC at five in the morning.
