@@ -28,8 +28,7 @@ export {
   type LookUpHost,
   type ProjectExistence,
 } from './hosted-project.js';
-export { argument, argumentList, required } from './argv.js';
-export { runCommandLine } from './command-line.js';
+export { requiredFlag, runCommandLine } from './command-line.js';
 export {
   MIGRATIONS_PATH_PREFIX,
   MIGRATION_ID_DIGITS,

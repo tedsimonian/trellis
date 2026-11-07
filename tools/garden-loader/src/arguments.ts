@@ -1,4 +1,3 @@
-import { argument } from '@trellis/config';
 import {
   defaultUnitPreferences,
   temperatureUnitSchema,
@@ -9,10 +8,22 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 
-export function unitPreferencesFrom(space: GardenSpace): UnitPreferences {
+export const GARDEN_FLAG_OPTIONS = {
+  length: { type: 'string' },
+  temperature: { type: 'string' },
+  'time-budget': { type: 'string' },
+} as const;
+
+export interface UnitFlags {
+  readonly length?: string | undefined;
+  readonly temperature?: string | undefined;
+}
+
+export function unitPreferencesFrom(
+  space: GardenSpace,
+  { length, temperature }: UnitFlags = {},
+): UnitPreferences {
   const fallback = defaultUnitPreferences(space.location.country);
-  const length = argument('length');
-  const temperature = argument('temperature');
   return {
     length: length === undefined ? fallback.length : unitSystemSchema.parse(length),
     temperature:
@@ -20,7 +31,6 @@ export function unitPreferencesFrom(space: GardenSpace): UnitPreferences {
   };
 }
 
-export function timeBudgetFrom(): WeeklyTimeBudget | null {
-  const given = argument('time-budget');
+export function timeBudgetFrom(given: string | undefined): WeeklyTimeBudget | null {
   return given === undefined ? null : weeklyTimeBudgetSchema.parse(given);
 }

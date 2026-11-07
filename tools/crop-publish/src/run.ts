@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema';
 
 import { applyStep } from './apply.js';
-import { openCatalogue } from './catalogue.js';
+import { openCatalogue, publishFlagsFrom } from './catalogue.js';
 import {
   describeAction,
   planCrop,
@@ -60,11 +60,11 @@ function printPlan(steps: readonly PublishStep[]): void {
 }
 
 export async function run(argv: readonly string[]): Promise<number> {
-  const opened = await openCatalogue(argv);
+  const { expectProjectRef, dryRun } = publishFlagsFrom(argv);
+  const opened = await openCatalogue(expectProjectRef);
   if (opened === null) return FAILURE;
 
   const { client, records } = opened;
-  const dryRun = argv.includes('--dry-run');
   const before = await countEveryTable(client);
   const published = await readPublishedCatalogue(client);
 

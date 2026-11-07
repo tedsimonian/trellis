@@ -10,3 +10,8 @@ export async function runCommandLine(run: (argv: readonly string[]) => Promise<n
     process.exitCode = FAILURE;
   }
 }
+
+export function requiredFlag(name: string, value: string | undefined): string {
+  if (value === undefined) throw new Error(`Missing --${name}.`);
+  return value;
+}

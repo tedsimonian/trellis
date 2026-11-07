@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import process from 'node:process';
+import { parseArgs } from 'node:util';
 
 import { withoutMovedLines } from './moved-lines.js';
 
@@ -9,12 +10,9 @@ const FAILURE = 1;
 // Why it also drops lines that only moved: decisions/0084.
 const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
 
-function baseFrom(argv: readonly string[]): string | undefined {
-  const flagged = argv.indexOf('--base');
-  if (flagged !== -1) return argv[flagged + 1];
-  const inlined = argv.find((argument) => argument.startsWith('--base='));
-  if (inlined !== undefined) return inlined.slice('--base='.length);
-  return git(['merge-base', 'HEAD', 'origin/main']).trim();
+function baseFrom(argv: readonly string[]): string {
+  const { values } = parseArgs({ args: [...argv.slice(2)], options: { base: { type: 'string' } } });
+  return values.base ?? git(['merge-base', 'HEAD', 'origin/main']).trim();
 }
 
 function git(gitArgs: string[]): string {
@@ -50,7 +48,7 @@ function auditStatus(base: string): number {
 
 export function run(argv: readonly string[]): Promise<number> {
   const base = baseFrom(argv);
-  if (base === undefined || base === '') {
+  if (base === '') {
     process.stderr.write('audit: --base was given without a commit\n');
     return Promise.resolve(FAILURE);
   }

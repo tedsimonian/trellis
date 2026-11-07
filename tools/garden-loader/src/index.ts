@@ -6,4 +6,4 @@ export {
   resolveSpacePath,
   type GuardedCell,
 } from './load.js';
-export { timeBudgetFrom, unitPreferencesFrom } from './arguments.js';
+export { GARDEN_FLAG_OPTIONS, timeBudgetFrom, unitPreferencesFrom } from './arguments.js';

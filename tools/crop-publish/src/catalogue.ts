@@ -1,4 +1,6 @@
-import { argument, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import { parseArgs } from 'node:util';
+
+import { refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
 import {
   findProseThatWillNotRender,
   formatLintIssues,
@@ -42,8 +44,23 @@ async function loadPublishableRecords(): Promise<readonly CropRecord[] | null> {
   return records;
 }
 
-export async function openCatalogue(argv: readonly string[]): Promise<OpenCatalogue | null> {
-  const target = resolvePublishTarget(argument('expect-project-ref', argv));
+export interface PublishFlags {
+  readonly expectProjectRef: string | undefined;
+  readonly dryRun: boolean;
+}
+
+export function publishFlagsFrom(argv: readonly string[]): PublishFlags {
+  const { values } = parseArgs({
+    args: [...argv.slice(2)],
+    options: { 'expect-project-ref': { type: 'string' }, 'dry-run': { type: 'boolean' } },
+  });
+  return { expectProjectRef: values['expect-project-ref'], dryRun: values['dry-run'] ?? false };
+}
+
+export async function openCatalogue(
+  expectProjectRef: string | undefined,
+): Promise<OpenCatalogue | null> {
+  const target = resolvePublishTarget(expectProjectRef);
   await refuseAProjectThatIsGone(
     target.projectRef,
     `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,

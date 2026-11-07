@@ -1,4 +1,4 @@
-import { required } from '@trellis/config';
+import { requiredFlag } from '@trellis/config';
 
 export interface Place {
   readonly latitude: number;
@@ -6,10 +6,22 @@ export interface Place {
   readonly timezone: string;
 }
 
-export function placeFromArguments(): Place {
+export const PLACE_OPTIONS = {
+  latitude: { type: 'string' },
+  longitude: { type: 'string' },
+  timezone: { type: 'string' },
+} as const;
+
+export interface PlaceFlags {
+  readonly latitude?: string | undefined;
+  readonly longitude?: string | undefined;
+  readonly timezone?: string | undefined;
+}
+
+export function placeFromFlags(flags: PlaceFlags): Place {
   return {
-    latitude: Number(required('latitude')),
-    longitude: Number(required('longitude')),
-    timezone: required('timezone'),
+    latitude: Number(requiredFlag('latitude', flags.latitude)),
+    longitude: Number(requiredFlag('longitude', flags.longitude)),
+    timezone: requiredFlag('timezone', flags.timezone),
   };
 }
