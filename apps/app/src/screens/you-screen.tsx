@@ -28,6 +28,7 @@ import {
   ACCOUNT,
   COULD_NOT_SAVE_UNITS,
   DISPLAY,
+  FROST_DATES_MOVED,
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
@@ -86,7 +87,11 @@ function gardenRows(
   onOpenCity: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
-  const place: PickRowProps = { label: CITY, caption: city.location.label, onOpen: onOpenCity };
+  const caption =
+    city.climateWarning === null
+      ? city.location.label
+      : `${city.location.label}\n${FROST_DATES_MOVED}`;
+  const place: PickRowProps = { label: CITY, caption, onOpen: onOpenCity };
   if (!time.ready) return [place, notifications];
   return [
     place,
