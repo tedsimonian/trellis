@@ -206,9 +206,7 @@ function ReadGarden({
             keepUnits,
             afterSetup,
             notice: noGardenNote,
-            useAnotherAccount: () => {
-              void signOutWithinTheBudget();
-            },
+            useAnotherAccount: signOutWithinTheBudget,
           }}
           units={units}
         />

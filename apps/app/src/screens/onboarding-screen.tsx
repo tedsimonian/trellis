@@ -12,6 +12,7 @@ import { stepProgress } from '../garden/setup/onboarding-flow';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
 import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../sign-in/copy';
+import { SIGNING_YOU_OUT } from '../you/copy';
 import {
   holdSetupForSignIn,
   releaseSetup,
@@ -29,7 +30,7 @@ import type { SetupDraft } from '../garden/setup/setup-draft';
 import { readSetupDraft } from '../garden/setup/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/setup/use-onboarding';
 import { OnboardingFrame } from '../garden/setup/onboarding-frame';
-import { StandingScreen } from './way-out';
+import { SignOutProblem, StandingScreen, useSessionEnding, type EndTheSession } from './way-out';
 import { PlaceScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { GardenPreview } from './onboarding/garden-preview';
@@ -158,6 +159,26 @@ function useHardwareBack(onBack: (() => void) | null, focused: boolean, consume 
   }, [focused, onBack, consume]);
 }
 
+function UseAnotherAccount({
+  onSignOut,
+}: {
+  readonly onSignOut: EndTheSession;
+}): React.JSX.Element {
+  const ending = useSessionEnding(onSignOut);
+  return (
+    <>
+      <SignOutProblem ending={ending} />
+      <QuietButton
+        disabled={ending.signingOut}
+        label={ending.signingOut ? SIGNING_YOU_OUT : USE_ANOTHER_ACCOUNT}
+        onPress={() => {
+          void ending.endSession();
+        }}
+      />
+    </>
+  );
+}
+
 function FlowScreen({
   flow,
   focused,
@@ -171,7 +192,7 @@ function FlowScreen({
   readonly units: UnitPreferences;
   readonly welcomeBack?: (() => void) | null;
   readonly notice?: string | null;
-  readonly useAnotherAccount?: (() => void) | null;
+  readonly useAnotherAccount?: EndTheSession | null;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units, welcomeBack);
@@ -188,9 +209,7 @@ function FlowScreen({
       {notice !== null && cursor.route === 'Place' && answers.place === null ? (
         <>
           <Band hue="rest" mark="leaf" sentence={notice} />
-          {useAnotherAccount === null ? null : (
-            <QuietButton label={USE_ANOTHER_ACCOUNT} onPress={useAnotherAccount} />
-          )}
+          {useAnotherAccount === null ? null : <UseAnotherAccount onSignOut={useAnotherAccount} />}
         </>
       ) : null}
       {body}
@@ -236,7 +255,7 @@ export type SetupAccess =
       readonly keepUnits: (units: UnitPreferences) => void;
       readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
       readonly notice: string | null;
-      readonly useAnotherAccount: () => void;
+      readonly useAnotherAccount: EndTheSession;
     };
 
 export function OnboardingScreen({
