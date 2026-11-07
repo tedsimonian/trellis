@@ -1,5 +1,4 @@
 type KeyOwner = 'gardener' | 'handset';
-import { ignoreFailure } from '../crash/log';
 
 interface DeviceKey {
   readonly key: string;
@@ -81,13 +80,5 @@ const GARDENER_KEYS: readonly string[] = DEVICE_KEYS.filter(
 export type EraseKeyCall = (key: string) => PromiseLike<unknown>;
 
 export async function forgetGardenerState(erase: EraseKeyCall): Promise<void> {
-  await Promise.all(
-    GARDENER_KEYS.map(async (key) => {
-      try {
-        await erase(key);
-      } catch {
-        ignoreFailure();
-      }
-    }),
-  );
+  await Promise.allSettled(GARDENER_KEYS.map(async (key) => erase(key)));
 }
