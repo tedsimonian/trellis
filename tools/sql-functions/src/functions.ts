@@ -15,8 +15,6 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 
 const MIGRATIONS_DIRECTORY = 'migrations';
 
-const MIGRATION_EXTENSION = '.sql';
-
 const LINE_COMMENT = /^\s*--.*$/gm;
 
 const QUALIFIED_NAME = String.raw`(?:"?[a-z_][a-z0-9_]*"?\.)?"?([a-z_][a-z0-9_]*)"?`;
@@ -73,10 +71,6 @@ type Statement =
 interface Tally {
   readonly liveIn: Map<string, string>;
   definitions: number;
-}
-
-export function isMigrationFile(name: string): boolean {
-  return name.endsWith(MIGRATION_EXTENSION);
 }
 
 function splitTopLevel(text: string): readonly string[] {
@@ -164,7 +158,7 @@ function apply(tally: Tally, statement: Statement, file: string): void {
 
 export function readFunctions(files: readonly MigrationFile[]): readonly FunctionEntry[] {
   const tallies = new Map<string, Tally>();
-  for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const file of files) {
     for (const statement of statementsIn(file)) {
       const tally = tallies.get(statement.name) ?? { liveIn: new Map(), definitions: 0 };
       apply(tally, statement, file.name);

@@ -520,9 +520,9 @@ importers:
       '@trellis/artefacts':
         specifier: workspace:*
         version: link:../artefacts
-      '@trellis/config':
+      '@trellis/codegen':
         specifier: workspace:*
-        version: link:../../packages/config
+        version: link:../codegen
 
   tools/tiers:
     dependencies:
