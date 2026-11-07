@@ -195,8 +195,8 @@ export function sowHeadline(crop: string): string {
   return `Sow ${crop}`;
 }
 
-export function getSeedsHeadline(crop: string): string {
-  return `Get ${crop} seeds`;
+export function getSuppliesHeadline(crop: string): string {
+  return `Get what ${crop} needs`;
 }
 
 export const NOTHING_CLOSING_CLAUSE = 'nothing is due this week';

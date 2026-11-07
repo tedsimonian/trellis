@@ -18,7 +18,7 @@ import { dayAndMonth, dayBounds, daysBetween } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import {
   NOTHING_CLOSING_CLAUSE,
-  getSeedsHeadline,
+  getSuppliesHeadline,
   nextTaskClause,
   restReasonLine,
   sowHeadline,
@@ -212,7 +212,7 @@ function heldNextThing(season: Season, held: readonly HeldNote[]): NextThing | n
   const crop = name.toLowerCase();
   return {
     date: soonest,
-    headline: note.reason.kind === 'list_opens' ? getSeedsHeadline(crop) : sowHeadline(crop),
+    headline: note.reason.kind === 'list_opens' ? getSuppliesHeadline(crop) : sowHeadline(crop),
   };
 }
 
