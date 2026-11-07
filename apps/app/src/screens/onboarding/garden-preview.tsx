@@ -10,12 +10,7 @@ import {
   type GardenSketch,
   type SketchTile,
 } from '../../garden/garden-sketch';
-import {
-  Plants,
-  VESSEL_WIDTH,
-  Vessel,
-  type CountBelow,
-} from '../../garden/containers/pot-drawing';
+import { Plants, VESSEL_WIDTH, Vessel, type CountBelow } from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useContainerWidth, useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
@@ -174,6 +169,7 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
 function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scale = usePreviewScale();
+  const minHeight = SCENE_HEIGHT * scale;
   const textOutgrowsVessel = useTextScale() > scale;
   const countBelow =
     textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1)
@@ -182,7 +178,7 @@ function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   return (
     <>
       {sketch.town === null ? null : <Text style={styles.caption}>{sketch.town}</Text>}
-      <View style={[styles.scene, { minHeight: SCENE_HEIGHT * scale }]}>
+      <View style={[styles.scene, { minHeight }]}>
         <Frame frame={sketch.frame} />
         {sketch.tiles.map((tile) => (
           <Tile countBelow={countBelow} key={tile.key} scale={scale} tile={tile} />
