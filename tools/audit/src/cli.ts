@@ -1,7 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import process from 'node:process';
 
+import { withoutMovedLines } from './moved-lines.js';
+
 // Why the audit reads a rename-detected diff rather than calling fallow straight: decisions/0007.
+// Why it also drops lines that only moved: decisions/0084.
 const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
 
 const flagged = process.argv.indexOf('--base');
@@ -27,13 +30,13 @@ const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n'
 // git diff --no-index exits 1 when the two paths differ, which is every time here.
 const added = untracked.map(
   (file) =>
-    spawnSync('git', ['diff', '-M', '--no-color', '--no-index', '--', '/dev/null', file], {
+    spawnSync('git', ['diff', '-M', '-U0', '--no-color', '--no-index', '--', '/dev/null', file], {
       encoding: 'utf8',
       maxBuffer: Number.POSITIVE_INFINITY,
     }).stdout,
 );
 
-const diff = [git(['diff', '-M', '--no-color', base]), ...added].join('');
+const diff = withoutMovedLines([git(['diff', '-M', '-U0', '--no-color', base]), ...added].join(''));
 
 const [command = 'fallow', ...fixed] = FALLOW.split(' ').filter(Boolean);
 
