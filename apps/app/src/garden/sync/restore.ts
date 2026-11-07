@@ -5,6 +5,7 @@ import {
   storedCellRowSchema,
   storedGreenhouseRowSchema,
   storedProfileRowSchema,
+  type StoredProfileRow,
   storedSpaceRowSchema,
   type StoredGreenhouseRow,
   type StoredSpaceRow,
@@ -181,7 +182,7 @@ function identitiesFor(spaces: readonly StoredSpaceRow[]): readonly RestoredIden
 }
 
 function investmentFrom(rows: unknown): TimeInvestment {
-  const [profile] = heldProfilesSchema.parse(rows);
+  const [profile]: readonly (StoredProfileRow | undefined)[] = heldProfilesSchema.parse(rows);
   if (profile === undefined) throw new GardenReadFailed('nothing_there', NO_PROFILE);
   return {
     amount: profile.time_investment_amount,
