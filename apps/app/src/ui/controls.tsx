@@ -477,10 +477,7 @@ function ChoiceFace({
   return (
     <View style={choiceBodyStyles(styles, drawing, bounded)}>
       {drawing.ticked ? tick : icon}
-      <WrapReportingLabel
-        label={label}
-        style={choiceLabelStyles(styles, drawing, startAligned)}
-      />
+      <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, startAligned)} />
       {drawing.wide ? tick : null}
     </View>
   );
