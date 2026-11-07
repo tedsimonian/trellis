@@ -4,7 +4,8 @@ import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import type { GrowingAnswer } from '../../model/answers';
 import { readAccountNames, readIdentities, rememberSpace } from '../identity-store';
-import { postContainer, postPlanting, readOwnSpaces } from './post-planting';
+import { readOwnSpaces } from '../read-own-spaces';
+import { postContainer, postPlanting } from './post-planting';
 import { publishContainer } from './publish-container';
 import { publishPlantings } from './publish-planting';
 

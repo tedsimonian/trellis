@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useAccount } from './account/account';
 import { useClock } from './device/use-clock';
 import { heldSpacesFrom } from './garden/link-space';
-import { readOwnSpaces } from './garden/writes/post-planting';
+import { readOwnSpaces } from './garden/read-own-spaces';
 import { deviceDateOf } from './model/calendar';
 import { accountTimeToAdopt } from './store/retimed';
 import { useSeasonStore } from './store/season';

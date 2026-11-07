@@ -7,7 +7,8 @@ import { useSeasonStore } from '../store/season';
 import { catchUpGarden } from './catch-up';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { readMeasuredCell } from './measured-cell-store';
-import { postPlanting, readOwnSpaces } from './writes/post-planting';
+import { readOwnSpaces } from './read-own-spaces';
+import { postPlanting } from './writes/post-planting';
 
 export function useGardenCatchUp(): number {
   const { season } = useSeasonStore();

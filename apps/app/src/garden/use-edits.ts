@@ -49,7 +49,7 @@ import {
   postStillPicking,
 } from './writes/post-edit';
 import { readMeasuredCell } from './measured-cell-store';
-import { readOwnSpaces } from './writes/post-planting';
+import { readOwnSpaces } from './read-own-spaces';
 import { publishEdits } from './writes/publish-edit';
 import { reversalStands, type Reversal } from '../model/reversals';
 
