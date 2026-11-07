@@ -43,6 +43,9 @@ export const USE_MY_LOCATION = 'Use my location';
 
 export const FINDING_YOU = 'Finding you…';
 
+export const FINDING_YOUR_FROST_DATES =
+  'Finding your frost dates. The first time can take up to a minute.';
+
 export const TOWN_FIELD_LABEL = 'Town or ZIP code';
 
 export const TRY_A_ZIP_CODE = 'Try a ZIP code.';
