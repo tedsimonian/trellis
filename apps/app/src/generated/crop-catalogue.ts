@@ -10776,7 +10776,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   kale: {
     slug: 'kale',
-    version: 6,
+    version: 7,
     common_name: 'Kale',
     scientific_name: 'Brassica oleracea var. acephala',
     crop_family: 'brassica',
@@ -10943,7 +10943,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       block_spacing_cm: {
         min: 15.2,
-        max: 15.2,
+        max: 20.3,
       },
       confidence: 'medium',
       field_confidence: {},
@@ -11024,6 +11024,33 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Table 16-1, Intensive vegetable planting guide, Kale row',
         },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Square Foot Planting Guide, Traditional Bed Spacing',
+          url: 'https://stem.plantsforhumanhealth.ncsu.edu/wp-content/uploads/sites/164/2019/01/Square-Foot-Planting-Guide-Traditional-Bed-Spacing.pdf',
+          read_on: '2026-11-07',
+          curator: 'ted',
+          locator: 'Kale, listed under 8-inch spacing',
+        },
+        {
+          tier: 1,
+          publisher: 'K-State Research and Extension, Johnson County',
+          title: 'Intensive Spacing for Raised Beds',
+          url: 'https://www.johnson.k-state.edu/programs/lawn-garden/agent-articles-fact-sheets-and-more/agent-articles/vegetables/Intensive%20Spacing%20for%20Raised%20Beds_13.pdf',
+          read_on: '2026-11-07',
+          curator: 'ted',
+          locator: 'Distance Between Plants table, Kale row',
+        },
+        {
+          tier: 1,
+          publisher: 'Virginia Cooperative Extension',
+          title: 'Intensive Gardening Methods',
+          url: 'https://www.pubs.ext.vt.edu/426/426-335/426-335.html',
+          read_on: '2026-11-07',
+          curator: 'ted',
+          locator: 'Intensive Spacing Guide, Kale row',
+        },
       ],
       conflicts: [
         {
@@ -11054,7 +11081,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'block_spacing_cm',
           resolution: 'unresolved',
-          note: "NC State's intensive table gives 6 inches in every direction, which is half the 12 inches Utah State stands kale at in a row. Only one consulted source publishes an equal-distance figure for kale, so there is nothing to check it against.",
+          note: "NC State's intensive table gives 6 inches in every direction and its square-foot sheet stands kale 8 inches apart. Kansas State's intensive table gives 6 to 8 inches. The range covers those three. Virginia Tech's intensive guide gives 15 to 18 inches, which the range does not cover, so the sources are not settled.",
         },
       ],
     },
