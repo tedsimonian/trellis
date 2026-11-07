@@ -11,8 +11,9 @@ the working tree against it, untracked files included, and hands that diff to `f
 `decisions/0007` says why it feeds fallow a diff rather than calling it straight, and
 `decisions/0084` why that diff leaves out lines that only moved.
 `decisions/0004` says what the audit holds and what it does not.
-`pnpm complexity:check` holds each function already over the line to its saved score
-(`decisions/0075`); `pnpm complexity:save` rewrites the saved scores.
+`pnpm complexity:check` holds each function already over the line to its saved score and
+line count, and fails a new function over 80 lines (`decisions/0075`, `decisions/0085`);
+`pnpm complexity:save` rewrites the saved scores.
 
 ## Contributing
 
