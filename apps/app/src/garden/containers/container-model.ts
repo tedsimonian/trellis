@@ -43,28 +43,30 @@ import {
 } from '../setup/onboarding-copy';
 
 import {
-  ADD_A_CONTAINER,
-  CONTAINER,
   containerRestingClause,
   containerSizeClause,
-  CONTAINERS,
-  CONTENTS,
-  NAME,
-  NOT_SAID_YET,
   NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
   PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
   plantNamesValue,
-  PLANTS,
   QUANTITY,
-  TASKS_ROW,
   SIZE,
   takeThisOut,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   VOLUME,
   volumeLine,
+} from './copy';
+import {
+  ADD_A_CONTAINER,
+  CONTAINER,
+  CONTAINERS,
+  CONTENTS,
+  NAME,
+  NOT_SAID_YET,
+  PLANTS,
+  TASKS_ROW,
 } from '../copy';
 import { plantCount } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';

@@ -194,15 +194,15 @@
     "cognitive": 4,
     "lines": 6
   },
+  "apps/app/src/garden/containers/copy.ts::plantsGoTooLine": {
+    "cyclomatic": 5,
+    "cognitive": 5,
+    "lines": 6
+  },
   "apps/app/src/garden/copy.ts::indexSummary": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 8
-  },
-  "apps/app/src/garden/copy.ts::plantsGoTooLine": {
-    "cyclomatic": 5,
-    "cognitive": 5,
-    "lines": 6
   },
   "apps/app/src/garden/copy.ts::stripStageWord": {
     "cyclomatic": 5,
