@@ -1,24 +1,12 @@
 import type { Confidence } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
-
-type CitedGroup = Parameters<typeof fieldConfidence>[0];
-
-const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
-  suitability: (crop) => crop.suitability,
-  sowing: (crop) => crop.sowing,
-  medium: (crop) => crop.medium,
-  water: (crop) => crop.water,
-  harvest: (crop) => crop.harvest,
-  training: (crop) => crop.training,
-  heat: (crop) => crop.heat,
-};
+import { fieldConfidence, provenanceGroupsOf, type CropRecord } from '@trellis/crop-schema/pure';
 
 function confidenceOfField(crop: CropRecord, path: string): Confidence | null {
   const [group = '', ...rest] = path.split('.');
   const field = rest.join('.');
 
-  const cited = CITED_GROUPS[group]?.(crop);
-  if (cited !== undefined) return cited === null ? null : fieldConfidence(cited, field);
+  const cited = provenanceGroupsOf(crop).find(({ key }) => key === group);
+  if (cited !== undefined) return fieldConfidence(cited.group, field);
   if (group === 'greenhouse') return greenhouseTargetConfidence(crop, rest);
   if (group === 'stages') return stageFieldConfidence(crop, field);
   return null;
