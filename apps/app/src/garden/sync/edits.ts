@@ -77,6 +77,12 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'unended';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay;
+    }
+  | {
       readonly kind: 'mark';
       readonly spaceId: string;
       readonly plantingId: string;
@@ -873,6 +879,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     counts: withoutKey(known.counts, edit.plantingId),
     containers: withoutKey(known.containers, edit.plantingId),
     sown: withoutKey(known.sown, edit.plantingId),
+  }),
+  unended: (known, edit) => ({
+    ...known,
+    endings: withoutKey(known.endings, edit.plantingId),
   }),
   stage: (known, edit) => ({
     ...known,

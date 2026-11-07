@@ -33,12 +33,14 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `record_rest_while_away`             | [0044_resting_one_container_and_coming_back.sql](migrations/0044_resting_one_container_and_coming_back.sql)                   | 1           |
 | `register_push_device`               | [0012_purpose_time_budget_and_reach.sql](migrations/0012_purpose_time_budget_and_reach.sql)                                   | 1           |
 | `remove_planting`                    | [0090_a_removed_ended_plant_stays_removed.sql](migrations/0090_a_removed_ended_plant_stays_removed.sql)                       | 2           |
+| `resume_planting`                    | [0093_an_ending_can_be_undone.sql](migrations/0093_an_ending_can_be_undone.sql)                                               | 1           |
 | `set_container_already_filled`       | [0036_whether_a_container_is_already_filled.sql](migrations/0036_whether_a_container_is_already_filled.sql)                   | 1           |
 | `set_container_label`                | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
 | `set_container_quantity`             | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
 | `set_container_resting`              | [0092_a_paused_space_closes_its_open_tasks.sql](migrations/0092_a_paused_space_closes_its_open_tasks.sql)                     | 2           |
 | `set_container_size`                 | [0068_a_container_nobody_has_measured.sql](migrations/0068_a_container_nobody_has_measured.sql)                               | 3           |
 | `set_digest_preference`              | [0016_notifications.sql](migrations/0016_notifications.sql)                                                                   | 1           |
+| `set_ending_awaits_answer`           | [0093_an_ending_can_be_undone.sql](migrations/0093_an_ending_can_be_undone.sql)                                               | 1           |
 | `set_greenhouse_heating`             | [0079_a_greenhouse_says_whether_it_is_heated.sql](migrations/0079_a_greenhouse_says_whether_it_is_heated.sql)                 | 1           |
 | `set_greenhouse_thermometer`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
 | `set_greenhouse_ventilation`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
@@ -74,4 +76,5 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `trellis_name_ceiling`               | [0061_a_name_a_caption_can_hold.sql](migrations/0061_a_name_a_caption_can_hold.sql)                                           | 1           |
 | `trellis_status_change`              | [0015_promotion_and_the_written_diary.sql](migrations/0015_promotion_and_the_written_diary.sql)                               | 1           |
 | `trellis_task_window_state`          | [0060_the_approaching_window_is_one_number.sql](migrations/0060_the_approaching_window_is_one_number.sql)                     | 2           |
+| `unend_planting`                     | [0093_an_ending_can_be_undone.sql](migrations/0093_an_ending_can_be_undone.sql)                                               | 1           |
 | `unset_job_done`                     | [0084_a_changed_answer_steps_the_plant_back.sql](migrations/0084_a_changed_answer_steps_the_plant_back.sql)                   | 1           |

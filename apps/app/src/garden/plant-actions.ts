@@ -4,7 +4,7 @@ import type { PlantEnding } from '../model/what-goes';
 
 const ENDED: ReadonlySet<PlantingStatus> = new Set(['harvested', 'failed', 'removed']);
 
-export type PlantAction = PlantEnding | 'count' | 'stage' | 'move' | 'remove';
+export type PlantAction = PlantEnding | 'bring-back' | 'count' | 'stage' | 'move' | 'remove';
 
 export function plantActionsFor(
   status: PlantingStatus,
@@ -15,4 +15,8 @@ export function plantActionsFor(
   if (status !== 'active') return [];
   const stage: readonly PlantAction[] = stagesToPick > 0 ? ['stage'] : [];
   return ['count', ...stage, 'move', 'died', 'pulled-out', 'finished', 'remove'];
+}
+
+export function isEnding(action: PlantAction): action is PlantEnding {
+  return action === 'died' || action === 'pulled-out' || action === 'finished';
 }

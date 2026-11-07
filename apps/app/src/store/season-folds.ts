@@ -11,9 +11,10 @@ import { withPickingAnswers, type PickingAnswers } from './picking';
 import type { Removal } from '../model/what-goes';
 import { withoutRemoved } from './gone';
 import { withStageCorrected, type StageCorrection } from './corrected';
-import { withPlantingEnded, type Ending } from './ended';
+import { withPlantingBroughtBack, withPlantingEnded, type BringBack, type Ending } from './ended';
 import { withCheckInApplied, withCheckInSpoken, type CheckInChanges } from './checked-in';
 import {
+  broughtBackSeason,
   correctedSeason,
   endedSeason,
   relocatedSeason,
@@ -359,6 +360,21 @@ export function withEnded(
     today,
     answered,
   });
+}
+
+export function withBroughtBack(
+  current: WireSeededSeason,
+  back: BringBack,
+  today: CalendarDay,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  return rebuiltAround(
+    current,
+    withPlantingBroughtBack(current, back, today),
+    today,
+    broughtBackSeason,
+    answered,
+  );
 }
 
 export function withCorrected(

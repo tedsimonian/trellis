@@ -39,6 +39,7 @@ import type {
   SetPlantingWateredCall,
   SetPlantingWateredBackCall,
   SetPlantingUnsownCall,
+  UnendPlantingCall,
   RemovePlantingCall,
   SetJobDoneCall,
   SetJobUndoneCall,
@@ -147,6 +148,16 @@ export const postPlantingUnsown: SetPlantingUnsownCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_unsown', { p_planting: plantingId, p_stage: stageKey, p_on: enteredAt })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postPlantingUnended: UnendPlantingCall = async (
+  plantingId: string,
+  endedOn: CalendarDay,
+) => {
+  const { error } = await supabase
+    .rpc('unend_planting', { p_planting: plantingId, p_today: endedOn })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

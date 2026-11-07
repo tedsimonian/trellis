@@ -161,6 +161,18 @@ function isOver(status: PlantingStatus): boolean {
   return status === 'failed' || status === 'removed' || status === 'harvested';
 }
 
+const BRING_BACK = 'bring-back' satisfies PlantAction;
+
+function actionsOf(
+  planting: Planting,
+  stages: readonly { readonly current: boolean }[],
+  shown: CalendarDay,
+): readonly PlantAction[] {
+  const actions = plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length);
+  const comesBack = isOver(planting.status) && planting.ended_said_on === shown;
+  return comesBack ? [BRING_BACK, ...actions] : actions;
+}
+
 export function plantDetail(
   space: GardenSpace,
   garden: Garden,
@@ -196,7 +208,7 @@ export function plantDetail(
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
-    actions: plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length),
+    actions: actionsOf(planting, stages, context.shown),
     stages,
     comingUp: context.comingUp,
     tooLateNotice: dueTooLateNotice(tasks, plantingId),

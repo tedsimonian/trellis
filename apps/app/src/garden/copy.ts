@@ -194,11 +194,14 @@ export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   died: 'It died',
   'pulled-out': 'I pulled it out',
   finished: "It's finished",
+  'bring-back': 'Bring it back',
   count: 'Change how many',
   stage: 'Change how far along it is',
   move: 'Move it',
   remove: 'Remove it',
 };
+
+export const BROUGHT_BACK = "It's back. I'll plan its tasks again.";
 
 export const HOW_MANY_PLANTS = 'How many plants?';
 
