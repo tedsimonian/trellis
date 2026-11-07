@@ -53,6 +53,7 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
     },
     tasks: {
       gap: tokens.space.sm,

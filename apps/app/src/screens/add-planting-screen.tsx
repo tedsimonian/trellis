@@ -12,7 +12,7 @@ import type {
 import { BACK } from '../ui/copy';
 import { ChoiceButton, PrimaryButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
-import { QuestionHeading } from '../garden/setup/onboarding-frame';
+import { QuestionHeading, UnderScreenTitleContext } from '../garden/setup/onboarding-frame';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
@@ -96,7 +96,9 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
       subtitle={props.space.name}
       title={ADD_A_PLANT}
     >
-      <Body flow={flow} onBlank={setBlank} props={props} />
+      <UnderScreenTitleContext.Provider value>
+        <Body flow={flow} onBlank={setBlank} props={props} />
+      </UnderScreenTitleContext.Provider>
     </PushedScreen>
   );
 }

@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useShortWindow } from '../../layout/use-width';
 import {
   ScrollView,
   StyleSheet,
@@ -7,6 +8,8 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 
 import type { StepProgress } from './onboarding-flow';
@@ -27,7 +30,7 @@ const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
 const SEGMENT_WEIGHT = 1;
 
-export const WIZARD_GUTTER = tokens.space.lg;
+export const WIZARD_GUTTER = tokens.layout.screenGutter;
 
 const AS_PERCENT = 100;
 
@@ -105,6 +108,9 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: WIZARD_GUTTER,
       paddingTop: tokens.space['2xl'],
     },
+    stageShort: {
+      paddingTop: tokens.space.lg,
+    },
     stageList: {
       flexGrow: 1,
       paddingHorizontal: WIZARD_GUTTER,
@@ -157,6 +163,10 @@ function createStyles(scheme: ColorScheme) {
     },
     title: {
       ...textStyle('actionTitle'),
+      color: color('text.primary', scheme),
+    },
+    titleUnderScreenTitle: {
+      ...textStyle('titleLarge'),
       color: color('text.primary', scheme),
     },
     track: {
@@ -243,6 +253,16 @@ export function StepBar({
   );
 }
 
+type FrameStyles = ReturnType<typeof createStyles>;
+
+function stageStyleOf(
+  styles: FrameStyles,
+  { listed, shortWindow }: { readonly listed: boolean; readonly shortWindow: boolean },
+): StyleProp<ViewStyle> {
+  if (listed) return styles.stageList;
+  return shortWindow ? [styles.stage, styles.stageShort] : styles.stage;
+}
+
 const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 const ONBOARDING_COLUMN_ID = 'onboarding-column';
@@ -267,6 +287,7 @@ export function OnboardingFrame({
   const styles = useThemed(THEMES);
 
   const footPadding = useFootPadding(tokens.space.lg);
+  const shortWindow = useShortWindow();
   const [scrolledStep, setScrolledStep] = useState<string | null>(null);
   const scrolled = scrolledStep === stepKey;
   const scroll = useRef<ScrollView>(null);
@@ -284,7 +305,7 @@ export function OnboardingFrame({
           {steps.filled > 1 ? preview : null}
           <View style={[styles.edge, scrolled && styles.edgeShown]} />
           <ScrollView
-            contentContainerStyle={listed ? styles.stageList : styles.stage}
+            contentContainerStyle={stageStyleOf(styles, { listed, shortWindow })}
             keyboardShouldPersistTaps="handled"
             onScroll={onScroll}
             ref={scroll}
@@ -299,6 +320,8 @@ export function OnboardingFrame({
     </View>
   );
 }
+
+export const UnderScreenTitleContext = createContext(false);
 
 export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
 
@@ -318,11 +341,15 @@ export function QuestionHeading({
   readonly above?: QuestionLeadIn;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const underScreenTitle = useContext(UnderScreenTitleContext);
   return (
     <>
       <Text
         accessibilityRole="header"
-        style={[styles.title, { marginTop: TITLE_GAP_ABOVE[above] }]}
+        style={[
+          underScreenTitle ? styles.titleUnderScreenTitle : styles.title,
+          { marginTop: TITLE_GAP_ABOVE[above] },
+        ]}
       >
         {title}
       </Text>
