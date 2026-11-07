@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 
-import { ignoreFailure } from '../crash/log';
+import { writeStoredJson } from './stored-json';
 
 export function useStoredOnPhone<TStored>(
   key: string,
@@ -28,7 +28,7 @@ export function useStoredOnPhone<TStored>(
   useEffect(() => {
     if (value === null || stored.current === null || value === stored.current) return;
     stored.current = value;
-    AsyncStorage.setItem(key, JSON.stringify(value)).catch(ignoreFailure);
+    void writeStoredJson(key, value);
   }, [key, value]);
 
   return [
