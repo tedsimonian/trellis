@@ -285,8 +285,7 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     ],
     measurement_slots: { medium_volume: LITRES_TO_BUY },
     headline: 'Get {medium_name} for {container_name}',
-    card_body:
-      'About {medium_volume} to fill {container_label}. The {plant_name} starts indoors and moves in later.',
+    card_body: 'About {medium_volume} to fill {container_label}. The {plant_name} moves in later.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
       'Have it by {needed_by}, before the {plant_name} moves into {container_label}.',
