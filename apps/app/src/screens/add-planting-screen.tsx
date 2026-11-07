@@ -12,7 +12,7 @@ import type {
 import { BACK } from '../ui/copy';
 import { ChoiceButton, PrimaryButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
-import { QuestionHeading } from '../garden/setup/onboarding-frame';
+import { QuestionHeading, UnderScreenTitleContext } from '../garden/setup/onboarding-frame';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
@@ -169,7 +169,11 @@ function Body(input: BodyInput): React.JSX.Element {
   const asking = askingBodyOf(input);
   if (asking !== null) return asking;
   const narrowing = narrowingFrom(flow, props);
-  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
+  return (
+    <UnderScreenTitleContext.Provider value>
+      {flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />}
+    </UnderScreenTitleContext.Provider>
+  );
 }
 
 interface BodyInput {
