@@ -459,7 +459,7 @@
     "cyclomatic": 5,
     "cognitive": 5
   },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx::finish": {
+  "apps/app/src/screens/routes/garden-plant-routes.tsx::moveAndReopenPlant": {
     "cyclomatic": 6,
     "cognitive": 6
   },
