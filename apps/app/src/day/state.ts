@@ -12,7 +12,7 @@ import { answersOn, type AnswerLog } from '../model/answer-log';
 import type { Away } from '../model/away';
 import { instantOn } from '../model/calendar';
 import { dayCountLine } from './copy';
-import { buildDay, type DayStack, type NextThing } from './day';
+import { buildDay, pausedSpacesIn, type DayStack, type NextThing, type PausedSpaces } from './day';
 import { listDay, type DayRow, type ListedDay, type ListedTask, type Listing } from './listing';
 import { withStageLines } from './stage-rows';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
@@ -36,6 +36,7 @@ export interface DayScreenModel {
   readonly next: NextThing | null;
   readonly restReason: string | null;
   readonly closedSowings: readonly string[];
+  readonly paused: PausedSpaces;
   readonly notice: Notice | null;
   readonly ask: RestAsk | null;
   readonly listed: readonly ListedTask[];
@@ -105,6 +106,7 @@ export function dayScreen(input: DayInput): DayScreenModel {
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,
+    paused: pausedSpacesIn(input.season),
     notice: noticeFor({
       today: input.today,
       lastKnown: lastForecastDateBy(input.season, today),
@@ -126,4 +128,10 @@ export function noticeOn(screen: DayScreenModel | null): Notice | null {
 
 export function askOn(screen: DayScreenModel | null): RestAsk | null {
   return screen === null ? null : screen.ask;
+}
+
+export function resumableOn(screen: DayScreenModel): PausedSpaces['spaces'] {
+  if (!screen.paused.all) return [];
+  const asked = screen.ask?.kind === 'comingBack' ? screen.ask.comingBack.spaceId : null;
+  return screen.paused.spaces.filter(({ id }) => id !== asked);
 }
