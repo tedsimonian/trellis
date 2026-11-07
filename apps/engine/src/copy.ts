@@ -14,6 +14,10 @@ export function supersededLines(headline: string): StatusDiaryLines {
   };
 }
 
+export const UNSTATED_REASON = 'the weather that justified it has changed';
+
+export const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the night';
+
 export const SAID_DONE = 'You said you did it.';
 
 export function saidNotDoneLines(headline: string): StatusDiaryLines {

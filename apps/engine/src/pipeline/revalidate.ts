@@ -15,10 +15,7 @@ import {
   unjustifiedWeatherTasks,
   type HeldCandidate,
 } from '@trellis/task-engine';
-
-const UNSTATED_REASON = 'the weather that justified it has changed';
-
-const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the night';
+import { SUPERSEDED_REASON, UNSTATED_REASON } from '../copy.js';
 
 export interface Cancellation {
   readonly task: Task;
