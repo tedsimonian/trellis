@@ -158,6 +158,7 @@ interface NewPlantingInput {
   readonly route?: StartingRoute | null;
   readonly along?: HowFarAlong | null;
   readonly container: Container;
+  readonly count?: number | undefined;
 }
 
 function sharingFor(input: NewPlantingInput, container: Container): number {
@@ -173,7 +174,10 @@ function plantingFor(input: NewPlantingInput): Planting {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
     crop_slug: input.crop.slug,
-    quantity: plantCountFor({ container, crop: input.crop, sharing: sharingFor(input, container) }),
+    quantity:
+      input.count === undefined
+        ? plantCountFor({ container, crop: input.crop, sharing: sharingFor(input, container) })
+        : positiveInt(input.count),
     ...beginningOf({
       crop: input.crop,
       struggle: input.struggle,
@@ -303,6 +307,31 @@ export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom
   return room;
 }
 
+export interface PickedCount {
+  readonly crop: CropRecord;
+  readonly container: Container;
+  readonly room: CropRoom | null;
+  readonly suggested: number;
+}
+
+const FEWEST_PLANTS = 1;
+
+export function countsFor(input: CropRoomInput): readonly PickedCount[] {
+  const rooms = roomForPicks(input);
+  const { space, picks, shortlist } = input;
+  return placePicks(space, picks, shortlist, input.container ?? null).placed.map(
+    ({ row, container }) => {
+      const room = rooms.get(row.crop.slug) ?? null;
+      return {
+        crop: row.crop,
+        container,
+        room,
+        suggested: Math.max(FEWEST_PLANTS, room?.count ?? 0),
+      };
+    },
+  );
+}
+
 export interface ChosenPlantsInput {
   readonly space: GardenSpace;
   readonly picks: readonly string[];
@@ -310,32 +339,46 @@ export interface ChosenPlantsInput {
   readonly today: CalendarDay;
   readonly routes?: readonly StartingAnswer[];
   readonly container?: Container | null;
+  readonly counts?: ReadonlyMap<string, number>;
 }
 
-export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
-  const { space, picks, shortlist, today } = input;
-  const { placed, unplaced } = placePicks(space, picks, shortlist, input.container ?? null);
+function arrivingIn(placed: readonly PlacedPick[]): ReadonlyMap<string, number> {
   const arriving = new Map<string, number>();
   for (const { container } of placed) {
     arriving.set(container.id, (arriving.get(container.id) ?? 0) + 1);
   }
+  return arriving;
+}
 
-  const plantings: Planting[] = [];
-  const crops = new Map<string, CropRecord>();
-  for (const { row, container } of placed) {
-    const planting = plantingFor({
-      space,
-      crop: row.crop,
-      struggle: row.struggle ?? plantsInsteadIn(row.report),
-      today,
-      container,
-      othersArriving: (arriving.get(container.id) ?? 1) - 1,
-      route: routeFor(input.routes ?? [], row.crop.slug),
-      along: alongFor(input.routes ?? [], row.crop.slug),
-    });
-    plantings.push(planting);
-    crops.set(row.crop.slug, row.crop);
-  }
+function startOf(input: ChosenPlantsInput, slug: string) {
+  const routes = input.routes ?? [];
+  return { route: routeFor(routes, slug), along: alongFor(routes, slug) };
+}
+
+function plantedPick(
+  input: ChosenPlantsInput,
+  pick: PlacedPick,
+  arriving: ReadonlyMap<string, number>,
+): Planting {
+  const { row, container } = pick;
+  return plantingFor({
+    space: input.space,
+    crop: row.crop,
+    struggle: row.struggle ?? plantsInsteadIn(row.report),
+    today: input.today,
+    container,
+    othersArriving: (arriving.get(container.id) ?? 1) - 1,
+    ...startOf(input, row.crop.slug),
+    count: input.counts?.get(row.crop.slug),
+  });
+}
+
+export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
+  const { space, picks, shortlist } = input;
+  const { placed, unplaced } = placePicks(space, picks, shortlist, input.container ?? null);
+  const arriving = arrivingIn(placed);
+  const plantings = placed.map((pick) => plantedPick(input, pick, arriving));
+  const crops = new Map(placed.map(({ row }) => [row.crop.slug, row.crop]));
   return { plantings, crops, unplaced };
 }
 

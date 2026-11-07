@@ -1,4 +1,5 @@
 import { color, tokens } from '@trellis/design-tokens';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import type {
   ClimateCell,
@@ -9,7 +10,7 @@ import type {
 } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
-import { ChoiceButton } from '../ui/controls';
+import { ChoiceButton, PrimaryButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
 import { QuestionHeading } from '../garden/setup/onboarding-frame';
 import { useHardwareBack } from '../ui/use-hardware-back';
@@ -21,7 +22,7 @@ import {
   KEEP_PICKING,
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
-import { howShouldIStartIt, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
+import { howShouldIStartIt, NEXT, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
 import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import type { PlantGroup } from '../garden/group';
@@ -31,7 +32,10 @@ import { useScheme } from '../ui/theme';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
+import type { CountAsk } from '../garden/use-counting';
+import { StepFoot } from './onboarding/step-foot';
 import { RoutesBody } from './onboarding/starting-route';
+import { CountedBody } from './counted-body';
 
 const styles = StyleSheet.create({
   answers: {
@@ -69,7 +73,8 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
       say(added);
     },
   });
-  const back = flow.backFromRoute ?? flow.where?.back ?? null;
+  const [blank, setBlank] = useState(false);
+  const back = backOf(flow);
   const { picks, plantsOpen, openPlants } = flow;
   const onBack = (): void => {
     if (back !== null) back();
@@ -85,38 +90,95 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
   return (
     <PushedScreen
       backLabel={BACK}
-      foot={footOf(flow)}
+      foot={footOf(flow, blank)}
       listed
       onBack={onBack}
       subtitle={props.space.name}
       title={ADD_A_PLANT}
     >
-      <Body flow={flow} props={props} />
+      <Body flow={flow} onBlank={setBlank} props={props} />
     </PushedScreen>
   );
 }
 
-function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
-  if (flow.routeAsked !== null || flow.where?.full === true) return null;
+function isBack(held: (() => void) | null | undefined): held is () => void {
+  return typeof held === 'function';
+}
+
+function backOf(flow: AddPlantingHandle): (() => void) | null {
+  return [flow.backFromRoute, flow.count?.back, flow.where?.back].find(isBack) ?? null;
+}
+
+function footIsHidden(flow: AddPlantingHandle): boolean {
+  return flow.routeAsked !== null || flow.where?.full === true;
+}
+
+function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
+  if (footIsHidden(flow)) return null;
+  return flow.count === null ? (
+    <EndFoot answered flow={flow} onFinish={flow.finish} />
+  ) : (
+    <CountFoot blank={blank} count={flow.count} flow={flow} />
+  );
+}
+
+function CountFoot({
+  count,
+  flow,
+  blank,
+}: {
+  readonly count: CountAsk;
+  readonly flow: AddPlantingHandle;
+  readonly blank: boolean;
+}): React.JSX.Element {
+  if (count.lastAsk) return <EndFoot answered={!blank} flow={flow} onFinish={count.next} />;
+  return (
+    <StepFoot>
+      <PrimaryButton disabled={blank} label={NEXT} onPress={count.next} />
+    </StepFoot>
+  );
+}
+
+function EndFoot({
+  flow,
+  answered,
+  onFinish,
+}: {
+  readonly flow: AddPlantingHandle;
+  readonly answered: boolean;
+  readonly onFinish: () => void;
+}): React.JSX.Element {
   return (
     <FlowFoot
       onFailureGone={flow.failureGone}
-      onFinish={flow.finish}
+      onFinish={onFinish}
       state={{
         kind: 'a-plant-here',
         picks: flow.picks.length,
         cannotPlace: namesOf(flow.cannotPlace),
         full: fullNamesOf(flow.cannotPlace),
         phase: flow.phase,
+        answered,
       }}
     />
   );
 }
 
-function Body(input: {
+function Body(input: BodyInput): React.JSX.Element {
+  const { flow, props } = input;
+  const asking = askingBodyOf(input);
+  if (asking !== null) return asking;
+  const narrowing = narrowingFrom(flow, props);
+  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
+}
+
+interface BodyInput {
   readonly flow: AddPlantingHandle;
   readonly props: AddPlantingScreenProps;
-}): React.JSX.Element {
+  readonly onBlank: (blank: boolean) => void;
+}
+
+function askingBodyOf(input: BodyInput): React.JSX.Element | null {
   const { flow, props } = input;
   const asked = flow.routeAsked;
   if (asked !== null) {
@@ -134,10 +196,39 @@ function Body(input: {
       />
     );
   }
-  if (flow.where !== null)
-    return <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />;
-  const narrowing = narrowingFrom(flow, props);
-  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
+  if (flow.count !== null) return <CountBody count={flow.count} onBlank={input.onBlank} />;
+  return flow.where === null ? null : (
+    <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />
+  );
+}
+
+function CountBody({
+  count,
+  onBlank,
+}: {
+  readonly count: CountAsk;
+  readonly onBlank: (blank: boolean) => void;
+}): React.JSX.Element {
+  useEffect(
+    () => () => {
+      onBlank(false);
+    },
+    [onBlank, count.question],
+  );
+  return (
+    <View>
+      <QuestionHeading title={count.question} />
+      <View style={styles.answers}>
+        <CountedBody
+          fields={count}
+          onBlank={onBlank}
+          onStep={count.step}
+          onType={count.type}
+          value={count.total}
+        />
+      </View>
+    </View>
+  );
 }
 
 function WhereBody({
