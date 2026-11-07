@@ -12,7 +12,7 @@ import {
   SET_EXACT_TIME,
 } from './copy';
 import { timeInvestmentView } from './time-investment-view';
-import { AnswerStack } from '../ui/answers';
+import { AnswerStack } from '../ui/answer-choices';
 import { ChoiceButton, ChoiceRow, DisclosureButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
 import { textStyle, useThemed } from '../ui/theme';

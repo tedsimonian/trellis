@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import type { Reachability, RestNotice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
 import type { AnswerDraft, AnswerLog } from '../model/answer-log';
-import { useRecord } from '../store/answers';
+import { useRecord } from '../store/answer-record';
 import { useAnswerSync } from '../record/answer-sync';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';

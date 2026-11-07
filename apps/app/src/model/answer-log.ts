@@ -81,7 +81,7 @@ export function answersFrom(stored: string | null): AnswerLog {
   }
 }
 
-export function withAnswer(log: AnswerLog, record: AnswerRecord): AnswerLog {
+export function withAnswerLogged(log: AnswerLog, record: AnswerRecord): AnswerLog {
   return [...log, record];
 }
 

@@ -7,7 +7,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { lengthIn } from './containers/size-bands';
+import { lengthIn } from './containers/length-in';
 import { struggleFor, type Struggle } from './shortlist';
 import { containerNameFor, factsForSpace } from './add-planting';
 import { PLANNED } from './stage/growth-stage';

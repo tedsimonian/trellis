@@ -8,7 +8,7 @@ import { useSeasonStore } from '../store/season';
 import {
   awayCheckInFor,
   checkInChanges,
-  withAnswer,
+  withCheckInAnswer,
   withEverythingGone,
   withStage,
   type CheckIn,
@@ -33,7 +33,7 @@ export function useCheckInAnswers(checkIn: CheckIn): CheckInHandle {
   return {
     picks,
     answer: (plantingId, answer) => {
-      setPicks((held) => withAnswer(held, plantingId, answer));
+      setPicks((held) => withCheckInAnswer(held, plantingId, answer));
     },
     stage: (plantingId, stage) => {
       setPicks((held) => withStage(held, plantingId, stage));

@@ -13,7 +13,12 @@ import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { stepBack, useCounting, type CountAsk } from './use-counting';
-import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
+import {
+  togglePick,
+  withPick,
+  type HowFarAlong,
+  type StartingAnswer,
+} from '../model/onboarding-answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import {

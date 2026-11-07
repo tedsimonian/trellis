@@ -1,6 +1,6 @@
 import { containersNamed, type ContainerKind, type Exposure } from '@trellis/domain';
 
-import type { ContainerPlan, OnboardingAnswers } from '../model/answers';
+import type { ContainerPlan, OnboardingAnswers } from '../model/onboarding-answers';
 import { plantCountLabel } from './copy';
 import { EXPOSURE_LABEL, gardenSoFar } from './setup/onboarding-copy';
 

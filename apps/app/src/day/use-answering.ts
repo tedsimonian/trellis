@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
-import { useRecord } from '../store/answers';
+import { useRecord } from '../store/answer-record';
 import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';

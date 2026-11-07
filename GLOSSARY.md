@@ -47,6 +47,14 @@ rows, and `block_spacing_cm` is one figure in every direction for a bed nobody
 walks in. The path runs from the in-row gap itself to about eighteen times it.
 `packages/crop-schema/src/schema.ts`
 
+**Onboarding** — The first-garden flow, from the first question to the first
+space. It ends once, when the gardener has a garden; it is not what a space
+asks for later. `apps/app/src/garden/setup/onboarding-flow.ts`
+
+**Space setup** — What an existing space still lacks, asked for later from a
+card on that space. Not onboarding, which makes the first garden.
+`apps/app/src/garden/space-setup.ts`
+
 **Recording** — A saved weather run, replayable as if live. Always weather,
 never the gardener's records. `packages/weather/src/source.ts`
 

@@ -1,6 +1,6 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import { PURPOSE_ANSWERS, type PurposeAnswer } from '../model/answers';
+import { PURPOSE_ANSWERS, type PurposeAnswer } from '../model/onboarding-answers';
 
 import type { Ask } from './ask';
 import { PURPOSE_LABEL, WHAT_TO_GROW } from './setup/onboarding-copy';

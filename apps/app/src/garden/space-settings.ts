@@ -5,7 +5,7 @@ import {
   type GrowLight,
 } from '@trellis/domain';
 
-import { sunHoursAnswerFor } from '../model/answers';
+import { sunHoursAnswerFor } from '../model/onboarding-answers';
 import type { GardenFitting } from '../model/season';
 import { goalAnswered, goalAsked } from './goal';
 import { GREENHOUSE, PURPOSE_LABEL, SUN_HOURS_LABEL } from './setup/onboarding-copy';

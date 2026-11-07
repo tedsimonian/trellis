@@ -219,11 +219,11 @@
     "cyclomatic": 5,
     "cognitive": 3
   },
-  "apps/app/src/garden/rows.ts::compareAsking": {
+  "apps/app/src/garden/garden-index.ts::compareAsking": {
     "cyclomatic": 5,
     "cognitive": 2
   },
-  "apps/app/src/garden/rows.ts::compareQuiet": {
+  "apps/app/src/garden/garden-index.ts::compareQuiet": {
     "cyclomatic": 5,
     "cognitive": 4
   },
@@ -319,7 +319,7 @@
     "cyclomatic": 6,
     "cognitive": 5
   },
-  "apps/app/src/model/answers.ts::sunHoursAnswerFor": {
+  "apps/app/src/model/onboarding-answers.ts::sunHoursAnswerFor": {
     "cyclomatic": 5,
     "cognitive": 3
   },

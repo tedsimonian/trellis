@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { NO_ANSWERS } from '../model/answers';
+import { NO_ANSWERS } from '../model/onboarding-answers';
 import { indoorLightAnswered } from './light';
 
 const indoors = { ...NO_ANSWERS, exposure: 'indoor' } as const;

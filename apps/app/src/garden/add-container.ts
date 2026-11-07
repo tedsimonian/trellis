@@ -8,20 +8,18 @@ import {
   planterSides,
   type PlanterSize,
   type UnitPreferences,
+  bandById,
+  bedVolumeLitres,
+  depthBands,
+  figureOf,
+  lengthBands,
 } from '@trellis/domain';
 
 import {
   type AlreadyFilledAnswer,
   type AlreadyGrowingAnswer,
   type GrowingAnswer,
-} from '../model/answers';
-import {
-  bandById,
-  bedVolumeLitres,
-  depthBands,
-  figureOf,
-  lengthBands,
-} from './containers/size-bands';
+} from '../model/onboarding-answers';
 import { questionsFor, typeQuestion, type Question } from './questions';
 import { defaultContainerName, filledAnswered } from './space';
 

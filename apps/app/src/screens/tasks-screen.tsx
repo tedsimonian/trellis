@@ -32,7 +32,7 @@ import {
 } from '../day/copy';
 import type { AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
-import { useRecord } from '../store/answers';
+import { useRecord } from '../store/answer-record';
 import type { Removal } from '../model/what-goes';
 import type { PausedSpaces } from '../day/day';
 import { askOn, noticeOn, resumableOn, type DayScreenModel, type Stage } from '../day/state';

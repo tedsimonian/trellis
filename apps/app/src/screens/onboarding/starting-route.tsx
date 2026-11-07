@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { HowFarAlong } from '../../model/answers';
+import type { HowFarAlong } from '../../model/onboarding-answers';
 import { HOW_FAR_ALONG } from '../../garden/copy';
 import {
   alreadyGrowingAt,

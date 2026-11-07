@@ -25,6 +25,12 @@ import {
   type PositiveInt,
   type SpacePlacement,
   type UnitPreferences,
+  bandById,
+  bandLabel,
+  bedVolumeLitres,
+  depthBands,
+  figureOf,
+  lengthBands,
 } from '@trellis/domain';
 
 import {
@@ -38,15 +44,7 @@ import {
   type HowFarAlong,
   type OnboardingAnswers,
   type SunHoursAnswer,
-} from '../model/answers';
-import {
-  bandById,
-  bandLabel,
-  bedVolumeLitres,
-  depthBands,
-  figureOf,
-  lengthBands,
-} from './containers/size-bands';
+} from '../model/onboarding-answers';
 import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
@@ -59,7 +57,7 @@ import {
   ofSoil,
 } from './setup/onboarding-copy';
 import { sentenceCase } from '../model/words';
-import { struggleFrom } from './facts';
+import { struggleFrom } from './shortlist-from';
 import { indoorLightAnswered } from './light';
 import { alongFor, routeFor } from './setup/starting-route';
 import { alreadyGrowingFields } from './already-growing';

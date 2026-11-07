@@ -22,9 +22,9 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { HowFarAlong, StartingAnswer } from '../model/answers';
+import type { HowFarAlong, StartingAnswer } from '../model/onboarding-answers';
 import { GROUP_FLOOR, plantCount } from '../model/plant-count';
-import { lengthIn } from './containers/size-bands';
+import { lengthIn } from './containers/length-in';
 import { indoorLightOf } from './light';
 import {
   shortlistFor,

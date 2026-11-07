@@ -2,7 +2,7 @@ import type { UnitPreferences } from '@trellis/domain';
 
 import { bandChoicesFor } from './size-band-choices';
 import type { Question } from '../questions';
-import { ChoiceList } from '../../ui/answers';
+import { ChoiceList } from '../../ui/answer-choices';
 
 export function BandAnswers({
   question,

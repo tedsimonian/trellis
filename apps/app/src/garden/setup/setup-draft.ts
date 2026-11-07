@@ -23,7 +23,7 @@ import {
   SUN_HOURS_ANSWERS,
   THERMOMETER_ANSWERS,
   type OnboardingAnswers,
-} from '../../model/answers';
+} from '../../model/onboarding-answers';
 import { lineOf } from '../../model/steps';
 import type { Cursor } from './onboarding-flow';
 

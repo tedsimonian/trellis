@@ -12,7 +12,7 @@ import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore, type GardenRestoreState } from './garden/use-restore';
 import { useRestWhileAway } from './garden/rest/use-rest-while-away';
-import { useHandsetSettled } from './garden/use-claim';
+import { useHandsetSettled } from './garden/use-handset-settled';
 import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
 import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
@@ -27,7 +27,7 @@ import {
 import { useSnackbar } from './ui/snackbar';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
-import { RecordProvider } from './store/answers';
+import { RecordProvider } from './store/answer-record';
 import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
 import { SafeArea } from './ui/safe-area';
 import { SnackbarProvider } from './ui/snackbar';
@@ -37,7 +37,7 @@ import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useAnswersIntoSeason } from './season/use-answers-into-season';
-import { useGrowingPlants } from './season/use-growth';
+import { useGrowingPlants } from './season/use-growing-plants';
 import { useRetimedSeason } from './use-retimed-season';
 import { SystemBars } from './ui/system-bars';
 import { ThemeProvider, useScheme, useThemed } from './ui/theme';
@@ -156,7 +156,7 @@ function SettledGarden(): React.JSX.Element {
   return <TabShell />;
 }
 
-export function Garden(): React.JSX.Element {
+export function GardenGate(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { units, timeInvestment } = useAccount();
   const garden = useGardenRestore();
@@ -289,7 +289,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <GardenEdits />
           <GardenCatchUp>
             <SnackbarProvider>
-              <Garden />
+              <GardenGate />
             </SnackbarProvider>
           </GardenCatchUp>
         </SeasonProvider>

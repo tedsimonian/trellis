@@ -1,4 +1,4 @@
-import type { ContainerPlan, OnboardingAnswers } from '../../model/answers';
+import type { ContainerPlan, OnboardingAnswers } from '../../model/onboarding-answers';
 import { stepCount } from './onboarding-copy';
 import { lineOf, type FlowKind, type OnboardingRoute } from '../../model/steps';
 

@@ -60,14 +60,14 @@ import {
   KINDS_BY_EXPOSURE,
   type ChoiceOption,
 } from '../../garden/questions';
-import { containerStruggleFrom } from '../../garden/facts';
+import { containerStruggleFrom } from '../../garden/shortlist-from';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import {
   ALREADY_FILLED_ANSWERS,
   type AlreadyFilledAnswer,
   type ContainerEdit,
   type ContainerPlan,
-} from '../../model/answers';
+} from '../../model/onboarding-answers';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { andList, sentenceCase } from '../../model/words';
 import { useClock } from '../../device/use-clock';

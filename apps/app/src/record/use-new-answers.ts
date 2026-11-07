@@ -6,7 +6,7 @@ import type { Season } from '../model/season';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 
-import { useRecord } from '../store/answers';
+import { useRecord } from '../store/answer-record';
 import type { AnswerLog } from '../model/answer-log';
 
 export function useNewAnswers(

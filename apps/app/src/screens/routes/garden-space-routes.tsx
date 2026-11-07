@@ -31,7 +31,7 @@ import { sunAnswer, sunQuestionAfter, sunRunAfter, sunScreen } from '../../garde
 import { useResume } from '../../garden/use-resume';
 import { isResting } from '@trellis/domain';
 import { deviceDateOf } from '../../model/calendar';
-import type { PurposeAnswer } from '../../model/answers';
+import type { PurposeAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore } from '../../store/season';
 import { BACK } from '../../ui/copy';
 import { useSnackbar } from '../../ui/snackbar';

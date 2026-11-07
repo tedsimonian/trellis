@@ -7,7 +7,7 @@ import {
   sunHoursFrom,
   type CoveredAnswer,
   type SunHoursAnswer,
-} from '../model/answers';
+} from '../model/onboarding-answers';
 import { COVERED_QUESTION, questionsFor, type Question } from './questions';
 
 import type { Ask } from './ask';
