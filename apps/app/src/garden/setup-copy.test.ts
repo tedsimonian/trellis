@@ -77,7 +77,7 @@ function bedPlan(sides: string | null): ContainerPlan {
 void test('a bed with no size gives no plant count and asks for its size', () => {
   assert.equal(
     containerRowDetail(null, plantAmountsIn(bedPlan(null), units)),
-    'Radish, Basil · Add its size so I can count plants',
+    'Radish, Basil\u00A0· Add its size so I can count plants',
   );
 });
 

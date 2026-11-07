@@ -557,7 +557,11 @@ function Pick({
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place, axis)}
       starts={startsFor(row, climate, at, place)}
-      verdict={struggleSaid && row.struggle !== null ? '' : verdictFor(row.report, problems)}
+      verdict={
+        struggleSaid && row.struggle?.kind === 'needs_a_grow_light'
+          ? ''
+          : verdictFor(row.report, problems)
+      }
     />
   );
 }

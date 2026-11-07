@@ -199,9 +199,11 @@ export const KIND_CHOICE_LABEL = {
   plot: 'Beds',
 } as const;
 
+const DOT_SEPARATOR = '\u00A0· ';
+
 export function containerRowTitle(count: number, noun: string, size: PlanterSize | null): string {
   const counted = `${String(count)} ${noun}`;
-  return size === null ? counted : `${counted} · ${PLANTER_SIZE_NAME[size]}`;
+  return size === null ? counted : `${counted}${DOT_SEPARATOR}${PLANTER_SIZE_NAME[size]}`;
 }
 
 const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
@@ -221,7 +223,7 @@ export function containerRowDetail(
     ...(deep === null ? [] : [deep]),
     grown,
     ...(unsized ? [ADD_ITS_SIZE_TO_COUNT] : []),
-  ].join(' · ');
+  ].join(DOT_SEPARATOR);
 }
 
 export function planterAcrossNote(size: PlanterSize, units: UnitPreferences): string {
@@ -778,12 +780,10 @@ export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
 
 const NOTHING_YET = 'Nothing yet';
 
-const NO_BREAK_SPACE = '\u00A0';
-
 export const ADD_AN_ANSWER = 'Add';
 
 export function gardenSoFar(parts: readonly string[]): string {
-  return parts.length === 0 ? NOTHING_YET : parts.join(`${NO_BREAK_SPACE}· `);
+  return parts.length === 0 ? NOTHING_YET : parts.join(DOT_SEPARATOR);
 }
 
 export const PLANTER_SIZE_NAME: Readonly<Record<PlanterSize, string>> = {
