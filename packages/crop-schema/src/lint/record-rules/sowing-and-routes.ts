@@ -7,7 +7,7 @@ const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'tr
 
 const UNDER_COVER_ONLY_FAMILIES: readonly TaskFamily[] = ['transplant'];
 
-export function checkDirectSownRoute(record: CropRecord, push: Push): void {
+function checkDirectSownRoute(record: CropRecord, push: Push): void {
   const directSown = record.sowing.propagation_methods.includes('direct_sow');
   for (const stage of record.stages) {
     const path = `stages.${stage.stage_key}`;
@@ -37,7 +37,7 @@ export function checkDirectSownRoute(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkPlantingOutRoute(record: CropRecord, push: Push): void {
+function checkPlantingOutRoute(record: CropRecord, push: Push): void {
   if (!record.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
   if (!record.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
     push(
@@ -81,7 +81,7 @@ function checkDirectSowFields(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkPropagationCompleteness(record: CropRecord, push: Push): void {
+function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   const { sowing } = record;
   checkDirectSowFields(record, push);
   if (!sowing.propagation_methods.includes('sow_indoor_transplant')) return;
@@ -109,7 +109,7 @@ export function checkPropagationCompleteness(record: CropRecord, push: Push): vo
   }
 }
 
-export function checkSuccessionPath(record: CropRecord, push: Push): void {
+function checkSuccessionPath(record: CropRecord, push: Push): void {
   const { sowing } = record;
   if (sowing.succession_habit !== 'interval') return;
 
@@ -200,14 +200,14 @@ function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): vo
   }
 }
 
-export function checkLateSowingPath(record: CropRecord, push: Push): void {
+function checkLateSowingPath(record: CropRecord, push: Push): void {
   const habit = record.sowing.late_sowing_habit;
   if (habit === 'none' || habit === 'not_curated') return;
   checkLateSowingIsSowable(record.sowing, push);
   if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(record.sowing, push);
 }
 
-export function checkFrostSafety(record: CropRecord, push: Push): void {
+function checkFrostSafety(record: CropRecord, push: Push): void {
   const tolerance = record.suitability.frost_tolerance;
   if (frostToleranceIndex(tolerance) < frostToleranceIndex('tender')) return;
 
@@ -229,7 +229,7 @@ export function checkFrostSafety(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkSoilTempOrder(record: CropRecord, push: Push): void {
+function checkSoilTempOrder(record: CropRecord, push: Push): void {
   checkOptimumAboveMinimum(record, push);
   checkMaximumAboveOptimum(record, push);
 }
@@ -256,7 +256,7 @@ function checkMaximumAboveOptimum(record: CropRecord, push: Push): void {
   );
 }
 
-export function checkSpacingPath(record: CropRecord, push: Push): void {
+function checkSpacingPath(record: CropRecord, push: Push): void {
   const { sow_spacing_cm: sown, spacing_in_row_cm: standing } = record.sowing;
   if (sown === undefined) return;
 
@@ -278,7 +278,7 @@ export function checkSpacingPath(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkRowSpacingWidth(record: CropRecord, push: Push): void {
+function checkRowSpacingWidth(record: CropRecord, push: Push): void {
   const { row_spacing_cm: row, spacing_in_row_cm: standing } = record.sowing;
   if (row === undefined || standing === undefined || row.max >= standing.max) return;
   push(
@@ -287,3 +287,15 @@ export function checkRowSpacingWidth(record: CropRecord, push: Push): void {
     `The rows run ${String(row.max)} cm apart at their widest and the plants stand ${String(standing.max)} cm apart in the row, so the path a person walks down is narrower than the gap between two plants beside it. The two figures are the wrong way round, or one of them is still in inches.`,
   );
 }
+
+export {
+  checkDirectSownRoute,
+  checkFrostSafety,
+  checkLateSowingPath,
+  checkPlantingOutRoute,
+  checkPropagationCompleteness,
+  checkRowSpacingWidth,
+  checkSoilTempOrder,
+  checkSpacingPath,
+  checkSuccessionPath,
+};

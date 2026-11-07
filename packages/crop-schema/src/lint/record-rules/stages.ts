@@ -27,7 +27,7 @@ function stageIndex(stage: StageKey): number {
   return STAGE_KEY_VALUES.indexOf(stage);
 }
 
-export function checkHeatStages(record: CropRecord, push: Push): void {
+function checkHeatStages(record: CropRecord, push: Push): void {
   const { heat } = record;
   if (heat === null) return;
 
@@ -42,7 +42,7 @@ export function checkHeatStages(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkStageSpine(record: CropRecord, push: Push): void {
+function checkStageSpine(record: CropRecord, push: Push): void {
   const seen = new Set<StageKey>();
   let previousIndex = -1;
   for (const stage of record.stages) {
@@ -62,7 +62,7 @@ export function checkStageSpine(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkStageFrostTolerance(record: CropRecord, push: Push): void {
+function checkStageFrostTolerance(record: CropRecord, push: Push): void {
   const cropTolerance = frostToleranceIndex(record.suitability.frost_tolerance);
   for (const stage of record.stages) {
     if (frostToleranceIndex(stage.frost_tolerance_at_stage) < cropTolerance) {
@@ -75,7 +75,7 @@ export function checkStageFrostTolerance(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkStageDurationSum(record: CropRecord, push: Push): void {
+function checkStageDurationSum(record: CropRecord, push: Push): void {
   const anchor = DAYS_TO_MATURITY_ANCHOR[record.sowing.days_to_maturity_basis];
   if (anchor === null) return;
 
@@ -111,7 +111,7 @@ function lacksDurationBeforeLook(stage: CropStage, next: CropStage): boolean {
   );
 }
 
-export function checkDurationBeforeObservation(record: CropRecord, push: Push): void {
+function checkDurationBeforeObservation(record: CropRecord, push: Push): void {
   record.stages.forEach((stage, index) => {
     const next = record.stages[index + 1];
     if (next === undefined || !lacksDurationBeforeLook(stage, next)) return;
@@ -123,7 +123,7 @@ export function checkDurationBeforeObservation(record: CropRecord, push: Push): 
   });
 }
 
-export function checkSupportPath(record: CropRecord, push: Push): void {
+function checkSupportPath(record: CropRecord, push: Push): void {
   const support = record.suitability.support_required;
   if (support === 'none') return;
   if (record.stages.some((stage) => stage.actions.includes('support'))) return;
@@ -134,7 +134,7 @@ export function checkSupportPath(record: CropRecord, push: Push): void {
   );
 }
 
-export function checkGreenhouse(record: CropRecord, push: Push): void {
+function checkGreenhouse(record: CropRecord, push: Push): void {
   if (record.greenhouse.targets.length === 0) return;
 
   const targeted = new Set(record.greenhouse.targets.map((target) => target.stage_key));
@@ -203,6 +203,17 @@ function checkStagePrompts(stage: CropRecord['stages'][number], push: Push): voi
   }
 }
 
-export function checkObservationPrompts(record: CropRecord, push: Push): void {
+function checkObservationPrompts(record: CropRecord, push: Push): void {
   for (const stage of record.stages) checkStagePrompts(stage, push);
 }
+
+export {
+  checkDurationBeforeObservation,
+  checkGreenhouse,
+  checkHeatStages,
+  checkObservationPrompts,
+  checkStageDurationSum,
+  checkStageFrostTolerance,
+  checkStageSpine,
+  checkSupportPath,
+};

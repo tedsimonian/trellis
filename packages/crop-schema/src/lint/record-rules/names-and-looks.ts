@@ -17,14 +17,14 @@ function checkNameCase(name: string, path: string, push: Push): void {
   );
 }
 
-export function checkCommonNameCase(record: CropRecord, push: Push): void {
+function checkCommonNameCase(record: CropRecord, push: Push): void {
   checkNameCase(record.common_name, 'common_name', push);
   for (const [country, name] of Object.entries(record.regional_names ?? {})) {
     checkNameCase(name, `regional_names.${country}`, push);
   }
 }
 
-export function checkRegionalNames(record: CropRecord, push: Push): void {
+function checkRegionalNames(record: CropRecord, push: Push): void {
   for (const [country, name] of Object.entries(record.regional_names ?? {})) {
     if (name !== record.common_name) continue;
     push(
@@ -35,7 +35,7 @@ export function checkRegionalNames(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkFlowerSexes(record: CropRecord, push: Push): void {
+function checkFlowerSexes(record: CropRecord, push: Push): void {
   const sexes = record.flower_sexes;
   if (new Set(sexes).size !== sexes.length) {
     push('flower-sexes', 'flower_sexes', 'The same flower sex is listed twice.');
@@ -57,7 +57,7 @@ const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchety
   tree_fruit: ['tree'],
 };
 
-export function checkAppearance(record: CropRecord, push: Push): void {
+function checkAppearance(record: CropRecord, push: Push): void {
   const allowed = ARCHETYPES_BY_CATEGORY[record.crop_category];
   if (allowed === undefined || allowed.includes(record.appearance.archetype)) return;
   push(
@@ -67,7 +67,7 @@ export function checkAppearance(record: CropRecord, push: Push): void {
   );
 }
 
-export function checkFlowerSexPath(record: CropRecord, push: Push): void {
+function checkFlowerSexPath(record: CropRecord, push: Push): void {
   const sexes = new Set(record.flower_sexes);
   if (!sexes.has('male') || !sexes.has('female')) return;
 
@@ -83,7 +83,7 @@ export function checkFlowerSexPath(record: CropRecord, push: Push): void {
   );
 }
 
-export function checkPollinationPath(record: CropRecord, push: Push): void {
+function checkPollinationPath(record: CropRecord, push: Push): void {
   const sexes = new Set(record.flower_sexes);
   const separate = sexes.has('male') && sexes.has('female');
   const stages = record.stages.filter((stage) => stage.actions.includes('pollinate'));
@@ -104,7 +104,7 @@ export function checkPollinationPath(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkTrainingPath(record: CropRecord, push: Push): void {
+function checkTrainingPath(record: CropRecord, push: Push): void {
   const pinched = record.stages.some((stage) => stage.actions.includes('pinch'));
   if (pinched && record.training === null) {
     push(
@@ -122,10 +122,21 @@ export function checkTrainingPath(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
+function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
   walkProse(cropRecordSchema, record, '', (text, path) => {
     const found = findUnrenderablePlaceholder(text);
     if (found === null) return;
     push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));
   });
 }
+
+export {
+  checkAppearance,
+  checkCommonNameCase,
+  checkFlowerSexPath,
+  checkFlowerSexes,
+  checkMeasurementPlaceholders,
+  checkPollinationPath,
+  checkRegionalNames,
+  checkTrainingPath,
+};

@@ -5,7 +5,7 @@ import type { Push } from './record-rule.js';
 
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
-export function checkSunBandAgreement(record: CropRecord, push: Push): void {
+function checkSunBandAgreement(record: CropRecord, push: Push): void {
   const bound = SUN_HOURS_BY_REQUIREMENT[record.suitability.sun_requirement];
   const hours = record.suitability.sun_hours_min;
   if (hours < bound.min || hours > bound.max) {
@@ -17,7 +17,7 @@ export function checkSunBandAgreement(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkHeatNightBand(record: CropRecord, push: Push): void {
+function checkHeatNightBand(record: CropRecord, push: Push): void {
   const { heat } = record;
   if (heat?.night_min_temp_c === undefined) return;
 
@@ -30,7 +30,7 @@ export function checkHeatNightBand(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkHeatAboveGermination(record: CropRecord, push: Push): void {
+function checkHeatAboveGermination(record: CropRecord, push: Push): void {
   const { heat } = record;
   const minimum = record.sowing.soil_temp_germination_min_c;
   if (heat === null || minimum === undefined) return;
@@ -44,7 +44,7 @@ export function checkHeatAboveGermination(record: CropRecord, push: Push): void 
   }
 }
 
-export function checkContainers(record: CropRecord, push: Push): void {
+function checkContainers(record: CropRecord, push: Push): void {
   const { suitability } = record;
 
   if (!suitability.container_suitable) {
@@ -88,7 +88,7 @@ export function checkContainers(record: CropRecord, push: Push): void {
 
 const PLOT_ONLY: readonly ContainerKind[] = ['plot'];
 
-export function checkMediumCoherence(record: CropRecord, push: Push): void {
+function checkMediumCoherence(record: CropRecord, push: Push): void {
   const { media } = record.medium;
   const kinds = record.suitability.container_suitable
     ? record.suitability.container_kinds
@@ -114,7 +114,7 @@ export function checkMediumCoherence(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
+function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
   for (const name of record.water.consistency_faults) {
     const problem = record.problems.find((row) => row.name === name);
     if (problem === undefined) {
@@ -135,7 +135,7 @@ export function checkWaterConsistencyFaults(record: CropRecord, push: Push): voi
   }
 }
 
-export function checkLifecyclePerennial(record: CropRecord, push: Push): void {
+function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   const isAnnual = ANNUAL_LIFECYCLES.includes(record.lifecycle);
   if (isAnnual && record.perennial !== null) {
     push(
@@ -149,7 +149,7 @@ export function checkLifecyclePerennial(record: CropRecord, push: Push): void {
   }
 }
 
-export function checkIndoorLightPath(record: CropRecord, push: Push): void {
+function checkIndoorLightPath(record: CropRecord, push: Push): void {
   const viable = record.suitability.indoor_viable;
   if (viable === 'no') return;
 
@@ -168,3 +168,14 @@ export function checkIndoorLightPath(record: CropRecord, push: Push): void {
     );
   }
 }
+
+export {
+  checkContainers,
+  checkHeatAboveGermination,
+  checkHeatNightBand,
+  checkIndoorLightPath,
+  checkLifecyclePerennial,
+  checkMediumCoherence,
+  checkSunBandAgreement,
+  checkWaterConsistencyFaults,
+};
