@@ -65,11 +65,12 @@ function createStyles(scheme: ColorScheme) {
     },
     stripChip: {
       borderRadius: tokens.radius.xs,
-      flexBasis: 0,
+      flexBasis: 'auto',
       flexGrow: 1,
       justifyContent: 'center',
       minHeight: tokens.touch.min,
       minWidth: tokens.touch.min,
+      paddingHorizontal: tokens.space.sm,
       paddingVertical: tokens.space['2xs'],
     },
     stripChipCurrent: {

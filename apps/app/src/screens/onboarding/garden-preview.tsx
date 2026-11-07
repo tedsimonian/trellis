@@ -12,6 +12,7 @@ import {
 } from '../../garden/garden-sketch';
 import { Plants, VESSEL_WIDTH, Vessel } from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
+import { useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
 import { textStyle, useThemed } from '../../ui/theme';
 
@@ -70,10 +71,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 function Tile({ tile }: { readonly tile: SketchTile }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scale = useTextScale();
   return (
     <View style={styles.tile}>
       <Plants slugs={tile.plants} />
-      <Vessel count={tile.count} kind={tile.kind} />
+      <Vessel count={tile.count} kind={tile.kind} scale={scale} />
     </View>
   );
 }

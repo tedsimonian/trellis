@@ -102,7 +102,7 @@ function createStyles(scheme: ColorScheme) {
     },
     margin: {
       alignItems: 'flex-end',
-      width: DIARY_DATE_MARGIN_WIDTH,
+      minWidth: DIARY_DATE_MARGIN_WIDTH,
     },
     marginDay: {
       ...textStyle('displaySmall'),

@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
@@ -30,10 +31,11 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'baseline',
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: tokens.space.sm,
+      columnGap: tokens.space.sm,
       justifyContent: 'space-between',
       paddingHorizontal: PICK_ROW_INSET,
-      paddingVertical: tokens.space['2xs'],
+      paddingVertical: tokens.space.xs,
+      rowGap: tokens.space['2xs'],
     },
     factCaption: {
       ...textStyle('bodyMedium'),
@@ -48,6 +50,10 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.primary', scheme),
       flexShrink: 1,
+      textAlign: 'right',
+    },
+    factValueUnderLabel: {
+      textAlign: 'left',
     },
     group: {
       alignSelf: 'stretch',
@@ -179,10 +185,29 @@ function FactRow({
   readonly caption: string | undefined;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const [labelTop, setLabelTop] = useState(0);
+  const [valueTop, setValueTop] = useState(0);
+  const underLabel = valueTop > labelTop;
   return (
     <View accessible style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      {value === undefined ? null : <Text style={styles.factValue}>{value}</Text>}
+      <Text
+        onLayout={(event) => {
+          setLabelTop(event.nativeEvent.layout.y);
+        }}
+        style={styles.factLabel}
+      >
+        {label}
+      </Text>
+      {value === undefined ? null : (
+        <Text
+          onLayout={(event) => {
+            setValueTop(event.nativeEvent.layout.y);
+          }}
+          style={[styles.factValue, underLabel && styles.factValueUnderLabel]}
+        >
+          {value}
+        </Text>
+      )}
       {caption === undefined ? null : <Text style={styles.factCaption}>{caption}</Text>}
     </View>
   );
