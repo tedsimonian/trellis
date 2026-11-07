@@ -7,16 +7,8 @@ import type {
   UnitPreferences,
 } from '@trellis/domain';
 import { isStageObservation } from '@trellis/task-engine';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import {
   GO_TO_GARDEN,
@@ -81,7 +73,7 @@ import { watchesFlowers } from '../day/flower-watch';
 import { DayPickerSheet } from '../day/day-picker';
 import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
-import { useSnackbarClearance } from '../ui/snackbar';
+import { useClearOfSnackbar } from '../ui/use-clear-of-snackbar';
 import { Statement } from '../message/statements';
 import { NoticeStrip } from '../garden/notice-strip';
 import { AnswerBar } from '../day/answer-bar';
@@ -546,76 +538,6 @@ function FinishedStatement({
       />
     </View>
   );
-}
-
-interface Extent {
-  readonly answersTop: number;
-  readonly answersBottom: number;
-  readonly viewport: number;
-  readonly scrolled: number;
-}
-
-function offsetClearing(extent: Extent, clearance: number): number | null {
-  const room = extent.viewport - clearance;
-  if (clearance === 0 || extent.answersBottom - extent.answersTop > room) return null;
-  if (extent.answersBottom <= extent.scrolled + room) return null;
-  return Math.max(0, extent.answersBottom - room);
-}
-
-interface Band {
-  readonly y: number;
-  readonly height: number;
-}
-
-function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): {
-  readonly clearance: number;
-  readonly onViewport: (event: LayoutChangeEvent) => void;
-  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  readonly onOpenLayout: (event: LayoutChangeEvent) => void;
-  readonly onAnswersLayout: (event: LayoutChangeEvent) => void;
-} {
-  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
-  const clearance = useSnackbarClearance(edgeInWindow);
-  const [openTop, setOpenTop] = useState(0);
-  const [answers, setAnswers] = useState<Band>({ y: 0, height: 0 });
-  const [viewport, setViewport] = useState(0);
-  const scrolled = useRef(0);
-
-  useEffect(() => {
-    const answersTop = openTop + answers.y;
-    const target = offsetClearing(
-      {
-        answersTop,
-        answersBottom: answersTop + answers.height,
-        viewport,
-        scrolled: scrolled.current,
-      },
-      clearance,
-    );
-    if (target !== null) scroll.current?.scrollTo({ y: target, animated: true });
-  }, [openTop, answers, viewport, clearance, scroll]);
-
-  const onViewport = useCallback(
-    (event: LayoutChangeEvent) => {
-      setViewport(event.nativeEvent.layout.height);
-      scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
-        setEdgeInWindow(y + height);
-      });
-    },
-    [scroll],
-  );
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    scrolled.current = event.nativeEvent.contentOffset.y;
-  }, []);
-  const onOpenLayout = useCallback((event: LayoutChangeEvent) => {
-    setOpenTop(event.nativeEvent.layout.y);
-  }, []);
-  const onAnswersLayout = useCallback((event: LayoutChangeEvent) => {
-    const { y, height } = event.nativeEvent.layout;
-    setAnswers({ y, height });
-  }, []);
-
-  return { clearance, onViewport, onScroll, onOpenLayout, onAnswersLayout };
 }
 
 function DayView({
