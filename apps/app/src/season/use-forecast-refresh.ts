@@ -6,6 +6,7 @@ import { forecastFor } from './season-for';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import { forecastIsWorthFetching } from './refresh';
+import { ignoreFailure } from '../crash/log';
 
 export function useForecastRefresh(): void {
   const { season, refreshForecast, grow } = useSeasonStore();
@@ -22,7 +23,7 @@ export function useForecastRefresh(): void {
       try {
         refreshForecast({ forecast: await forecastFor(location, clock), today, awaySince });
       } catch {
-        // Deliberately empty.
+        ignoreFailure();
       }
       grow(today, awaySince);
     });

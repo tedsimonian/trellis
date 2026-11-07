@@ -11,6 +11,7 @@ import {
   rawTextOf,
   type SignInOutcome,
 } from './id-token-sign-in';
+import { ignoreFailure } from '../crash/log';
 
 const REQUEST_CANCELED = 'ERR_REQUEST_CANCELED';
 
@@ -27,12 +28,9 @@ export function useAppleSignInOffered(): boolean {
   useEffect(() => {
     if (!appleSignInIsConfigured()) return;
     let current = true;
-    void AppleAuthentication.isAvailableAsync().then(
-      (available) => {
-        if (current) setOffered(available);
-      },
-      () => undefined,
-    );
+    void AppleAuthentication.isAvailableAsync().then((available) => {
+      if (current) setOffered(available);
+    }, ignoreFailure);
     return () => {
       current = false;
     };

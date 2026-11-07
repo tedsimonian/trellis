@@ -1,4 +1,5 @@
 type KeyOwner = 'gardener' | 'handset';
+import { ignoreFailure } from '../crash/log';
 
 interface DeviceKey {
   readonly key: string;
@@ -85,7 +86,7 @@ export async function forgetGardenerState(erase: EraseKeyCall): Promise<void> {
       try {
         await erase(key);
       } catch {
-        // The refusal is swallowed, and the keys beside it are still removed.
+        ignoreFailure();
       }
     }),
   );

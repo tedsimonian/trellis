@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { EntryStore, SessionStore } from './contract';
+import { ignoreFailure } from '../crash/log';
 
 // iOS releases have refused a keychain value above roughly 2048 bytes, which is the figure both
 // Expo's SecureStore documentation and the `createClient` JSDoc in `@supabase/supabase-js` state:
@@ -140,7 +141,7 @@ function oneAtATime(): <T>(work: () => Promise<T>) => Promise<T> {
 
   return <T>(work: () => Promise<T>): Promise<T> => {
     const next = last.then(work, work);
-    last = next.catch(() => undefined);
+    last = next.catch(ignoreFailure);
     return next;
   };
 }

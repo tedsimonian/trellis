@@ -21,6 +21,7 @@ import {
   type AnsweredCards,
 } from '../model/answered-cards';
 import type { HeldWrite } from '../ui/snackbar';
+import { ignoreFailure } from '../crash/log';
 
 export interface RecordHandle {
   readonly log: AnswerLog | null;
@@ -154,9 +155,7 @@ function useAnsweredCards(): CardsHandle {
   useEffect(() => {
     if (held === null || stored.current === null || held === stored.current) return;
     stored.current = held;
-    AsyncStorage.setItem(ANSWERED_CARDS_KEY, JSON.stringify(held)).catch(() => {
-      // Storage refused.
-    });
+    AsyncStorage.setItem(ANSWERED_CARDS_KEY, JSON.stringify(held)).catch(ignoreFailure);
   }, [held]);
 
   return {
