@@ -18,15 +18,8 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import {
-  FILL,
-  GROWS_IN,
-  NOTHING_CURATED,
-  SPACING,
-  orList,
-  spacingLine,
-  supportForEachPlant,
-} from '../copy';
+import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, spacingLine, supportForEachPlant } from './copy';
+import { orList } from '../copy';
 import {
   aboutDeep,
   orBigger,

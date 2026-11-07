@@ -2,7 +2,8 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ReadinessMark } from '@trellis/domain';
 import { StyleSheet, Text } from 'react-native';
 
-import { HIDE_THE_LIST, I_HAVE_SOME_OF_THEM, I_HAVE_THEM, I_NEED_THEM } from '../copy';
+import { I_HAVE_SOME_OF_THEM, I_HAVE_THEM, I_NEED_THEM } from './copy';
+import { HIDE_THE_LIST } from '../copy';
 import type { PlanterLine, PlanterQuestion } from '../space-setup';
 import { useShortWindow } from '../../layout/use-width';
 import { ChoiceRow, OutlineButton, QuietButton } from '../../ui/controls';

@@ -10,9 +10,9 @@ import {
   NEED_IT,
   NOTHING_OUTSTANDING,
   SHOW_WHAT_IT_NEEDS,
-  WHAT_YOU_NEED_TO_GET,
   putOnTheListLabel,
-} from '../copy';
+} from './copy';
+import { WHAT_YOU_NEED_TO_GET } from '../copy';
 import { unansweredCount, type ContainerSpec } from './container-spec';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton, DisclosureButton, OutlineButton } from '../../ui/controls';
