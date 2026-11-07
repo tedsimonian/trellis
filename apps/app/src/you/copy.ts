@@ -1,3 +1,4 @@
+import { UNTRUSTED_TERRAIN_MARGIN_DAYS } from '@trellis/climate/pure';
 import type {
   ClockHour,
   NotificationKind,
@@ -174,6 +175,8 @@ export function movedTo(label: string): string {
 export const A_LONGER_SEASON = 'That place has a longer growing season than your current one.';
 
 export const A_SHORTER_SEASON = 'That place has a shorter growing season than your current one.';
+
+export const FROST_DATES_MOVED = `Frost dates here are less certain, so I plan ${String(UNTRUSTED_TERRAIN_MARGIN_DAYS)} days on the safe side.`;
 
 export const SIGN_OUT = 'Sign out';
 
