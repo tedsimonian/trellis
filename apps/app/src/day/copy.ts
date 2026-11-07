@@ -1,12 +1,4 @@
-import {
-  type CalendarDay,
-  type ForecastDay,
-  formatMeasurement,
-  GREENHOUSE_SUNNY_DAY_FRACTION,
-  isFreezing,
-  type TaskFamily,
-  type UnitPreferences,
-} from '@trellis/domain';
+import { type CalendarDay, type TaskFamily } from '@trellis/domain';
 import { completionWordsFor, type TemplateId } from '@trellis/task-engine';
 
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
@@ -21,16 +13,6 @@ import {
 import { andList } from '../model/words';
 
 const DATE_FROM_DAYS = 7;
-
-const RAIN_WORTH_NAMING_MM = 1;
-
-// Force 2, light breeze, tops out at 6 knots, which is 11 km/h:
-// https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale
-const STILL_UP_TO_KMH = 11;
-
-const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;
-
-const SKY_OVERCAST_BELOW = 0.125;
 
 const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
 const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
@@ -117,38 +99,6 @@ export function daysPastSentence(days: number): string {
 const YOU_CAN_STILL_DO_IT = 'You can still do it.';
 
 const LATE_AND_STILL_OPEN = `Late. ${YOU_CAN_STILL_DO_IT}`;
-
-const FROST_OPENING = 'Frost, low of';
-
-export interface WeatherLine {
-  readonly sentence: string;
-  readonly frost: boolean;
-}
-
-function windWord(speed: number | null): string | null {
-  if (speed === null) return null;
-  return speed <= STILL_UP_TO_KMH ? 'calm' : null;
-}
-
-function skyWord(share: number | null): string | null {
-  if (share === null) return null;
-  if (share >= SKY_BRIGHT_FROM) return 'bright';
-  return share < SKY_OVERCAST_BELOW ? 'overcast' : 'cloudy';
-}
-
-function secondHalf(day: ForecastDay): string | null {
-  if (day.precipitation_mm >= RAIN_WORTH_NAMING_MM) return 'rain';
-  return windWord(day.wind_speed_max_kmh) ?? skyWord(day.sunshine_fraction);
-}
-
-export function weatherLine(day: ForecastDay, units: UnitPreferences): WeatherLine {
-  const frost = isFreezing({ value: day.temperature_min_c, unit: 'C' });
-  const reading = frost ? day.temperature_min_c : day.temperature_max_c;
-  const figure = formatMeasurement({ value: reading, unit: 'C' }, units);
-  if (frost) return { sentence: `${FROST_OPENING} ${figure}`, frost };
-  const word = secondHalf(day);
-  return { sentence: word === null ? figure : `${figure}, ${word}`, frost };
-}
 
 export function capitalised(phrase: string): string {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
