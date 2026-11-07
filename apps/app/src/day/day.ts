@@ -2,6 +2,7 @@ import {
   type CalendarDay,
   type HeldNote,
   isContainerResting,
+  type ListOpensReason,
   isResting,
   type RainCoversWateringReason,
   type RainFellReason,
@@ -182,12 +183,19 @@ function rainClauseFor(held: readonly HeldNote[]): string | null {
   return longest === null ? null : HELD_SENTENCE.rain_fell(longest);
 }
 
+type OpeningReason = SowingOpensReason | ListOpensReason;
+
+function openingOf(note: HeldNote): OpeningReason | null {
+  return note.reason.kind === 'sowing_opens' || note.reason.kind === 'list_opens'
+    ? note.reason
+    : null;
+}
+
 function soonestOpening(held: readonly HeldNote[]): CalendarDay | null {
-  const opens = held.flatMap((note) =>
-    note.reason.kind === 'sowing_opens' || note.reason.kind === 'list_opens'
-      ? [note.reason.opens_on]
-      : [],
-  );
+  const opens = held.flatMap((note) => {
+    const opening = openingOf(note);
+    return opening === null ? [] : [opening.opens_on];
+  });
   return opens.reduce<CalendarDay | null>(
     (earliest, day) => (earliest !== null && earliest <= day ? earliest : day),
     null,
@@ -200,20 +208,36 @@ function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): s
   return soonest === null ? null : nextTaskClause(dayAndMonth(soonest));
 }
 
-function heldNextThing(season: Season, held: readonly HeldNote[]): NextThing | null {
-  const soonest = soonestOpening(held);
-  const note = held.find(
-    (one) =>
-      (one.reason.kind === 'sowing_opens' || one.reason.kind === 'list_opens') &&
-      one.reason.opens_on === soonest,
+interface HeldOpening {
+  readonly plantingId: string;
+  readonly opening: OpeningReason;
+}
+
+function soonestHeldOpening(held: readonly HeldNote[]): HeldOpening | null {
+  const openings = held.flatMap((note) => {
+    const opening = openingOf(note);
+    return opening === null ? [] : [{ plantingId: note.planting_id, opening }];
+  });
+  return openings.reduce<HeldOpening | null>(
+    (earliest, one) =>
+      earliest !== null && earliest.opening.opens_on <= one.opening.opens_on ? earliest : one,
+    null,
   );
-  const name = note === undefined ? null : cropNameOf(season, note.planting_id);
-  if (soonest === null || note === undefined || name === null) return null;
-  const crop = name.toLowerCase();
-  return {
-    date: soonest,
-    headline: note.reason.kind === 'list_opens' ? getSuppliesHeadline(crop) : sowHeadline(crop),
-  };
+}
+
+function heldNextThing(season: Season, held: readonly HeldNote[]): NextThing | null {
+  const soonest = soonestHeldOpening(held);
+  const name = soonest === null ? null : cropNameOf(season, soonest.plantingId);
+  return soonest === null || name === null
+    ? null
+    : {
+        date: soonest.opening.opens_on,
+        headline: openingHeadline(soonest.opening, name.toLowerCase()),
+      };
+}
+
+function openingHeadline(opening: OpeningReason, crop: string): string {
+  return opening.kind === 'list_opens' ? getSuppliesHeadline(crop) : sowHeadline(crop);
 }
 
 function cropNameOf(season: Season, plantingId: string): string | null {
