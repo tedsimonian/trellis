@@ -325,6 +325,15 @@ export function roomOnTheRowLine(count: number, basis: CapacityBasis): string {
   return `${NO_ROOM_BY_BASIS[basis]} ${PLANT_HERE_ANYWAY}`;
 }
 
+export function howManyOfLine(cropName: string): string {
+  return `How many ${cropName.toLowerCase()} plants?`;
+}
+
+export function moreThanFitsLine(room: number, basis: CapacityBasis): string {
+  if (room <= NO_ROOM_LEFT) return roomOnTheRowLine(room, basis);
+  return `Only ${String(room)} ${room === 1 ? 'plant fits' : 'plants fit'} here. ${PLANT_HERE_ANYWAY}`;
+}
+
 export function noCountForTheKindLine(cropName: string): string {
   return `${cropName} doesn't grow in this kind of container, so I can't say how many fit.`;
 }

@@ -3,7 +3,6 @@ import {
   capacityFor,
   containerFactsOf,
   containerSuitsCrop,
-  plantCountFor,
   type CapacityBasis,
   type StartingRoute,
 } from '@trellis/task-engine';
@@ -24,7 +23,7 @@ import {
 } from '@trellis/domain';
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
-import { plantCount } from '../model/plant-count';
+import { GROUP_FLOOR, plantCount } from '../model/plant-count';
 import { lengthIn } from './containers/size-bands';
 import { indoorLightOf } from './light';
 import {
@@ -154,17 +153,10 @@ interface NewPlantingInput {
   readonly crop: CropRecord;
   readonly struggle: Struggle | null;
   readonly today: CalendarDay;
-  readonly othersArriving?: number;
   readonly route?: StartingRoute | null;
   readonly along?: HowFarAlong | null;
   readonly container: Container;
-}
-
-function sharingFor(input: NewPlantingInput, container: Container): number {
-  const standing = input.space.plantings.filter((planting) =>
-    holdsRoomIn(planting, container),
-  ).length;
-  return standing + (input.othersArriving ?? 0) + 1;
+  readonly count: number;
 }
 
 function plantingFor(input: NewPlantingInput): Planting {
@@ -173,7 +165,7 @@ function plantingFor(input: NewPlantingInput): Planting {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
     crop_slug: input.crop.slug,
-    quantity: plantCountFor({ container, crop: input.crop, sharing: sharingFor(input, container) }),
+    quantity: positiveInt(input.count),
     ...beginningOf({
       crop: input.crop,
       struggle: input.struggle,
@@ -303,6 +295,33 @@ export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom
   return room;
 }
 
+export interface PickedCount {
+  readonly crop: CropRecord;
+  readonly container: Container;
+  readonly room: CropRoom | null;
+  readonly suggested: number;
+}
+
+function suggestedFrom(room: CropRoom | null): number {
+  return Math.max(GROUP_FLOOR, room?.count ?? 0);
+}
+
+export function countsFor(input: CropRoomInput): readonly PickedCount[] {
+  const rooms = roomForPicks(input);
+  const { space, picks, shortlist } = input;
+  return placePicks(space, picks, shortlist, input.container ?? null).placed.map(
+    ({ row, container }) => {
+      const room = rooms.get(row.crop.slug) ?? null;
+      return {
+        crop: row.crop,
+        container,
+        room,
+        suggested: suggestedFrom(room),
+      };
+    },
+  );
+}
+
 export interface ChosenPlantsInput {
   readonly space: GardenSpace;
   readonly picks: readonly string[];
@@ -310,32 +329,37 @@ export interface ChosenPlantsInput {
   readonly today: CalendarDay;
   readonly routes?: readonly StartingAnswer[];
   readonly container?: Container | null;
+  readonly counts: ReadonlyMap<string, number>;
+}
+
+function startOf(input: ChosenPlantsInput, slug: string) {
+  const routes = input.routes ?? [];
+  return { route: routeFor(routes, slug), along: alongFor(routes, slug) };
+}
+
+function plantedPick(
+  input: ChosenPlantsInput,
+  pick: PlacedPick,
+  rooms: ReadonlyMap<string, CropRoom>,
+): Planting {
+  const { row, container } = pick;
+  return plantingFor({
+    space: input.space,
+    crop: row.crop,
+    struggle: row.struggle ?? plantsInsteadIn(row.report),
+    today: input.today,
+    container,
+    ...startOf(input, row.crop.slug),
+    count: input.counts.get(row.crop.slug) ?? suggestedFrom(rooms.get(row.crop.slug) ?? null),
+  });
 }
 
 export function plantingsFor(input: ChosenPlantsInput): ChosenPlants {
-  const { space, picks, shortlist, today } = input;
+  const { space, picks, shortlist } = input;
   const { placed, unplaced } = placePicks(space, picks, shortlist, input.container ?? null);
-  const arriving = new Map<string, number>();
-  for (const { container } of placed) {
-    arriving.set(container.id, (arriving.get(container.id) ?? 0) + 1);
-  }
-
-  const plantings: Planting[] = [];
-  const crops = new Map<string, CropRecord>();
-  for (const { row, container } of placed) {
-    const planting = plantingFor({
-      space,
-      crop: row.crop,
-      struggle: row.struggle ?? plantsInsteadIn(row.report),
-      today,
-      container,
-      othersArriving: (arriving.get(container.id) ?? 1) - 1,
-      route: routeFor(input.routes ?? [], row.crop.slug),
-      along: alongFor(input.routes ?? [], row.crop.slug),
-    });
-    plantings.push(planting);
-    crops.set(row.crop.slug, row.crop);
-  }
+  const rooms = roomForPicks(input);
+  const plantings = placed.map((pick) => plantedPick(input, pick, rooms));
+  const crops = new Map(placed.map(({ row }) => [row.crop.slug, row.crop]));
   return { plantings, crops, unplaced };
 }
 

@@ -212,7 +212,7 @@ void test('a size edit that leaves the room alone keeps a count the gardener set
   assert.equal(space?.plantings[0]?.quantity, 3);
 });
 
-void test('raising a planter count recounts the plants not yet sown in it', () => {
+void test('raising a planter count recounts a count left at what fit, and keeps one the gardener changed', () => {
   const pot = containerSchema.parse({
     id: 'c1',
     kind: 'container',
@@ -222,24 +222,33 @@ void test('raising a planter count recounts the plants not yet sown in it', () =
     ...planterSides('large', 'pot'),
     quantity: 1,
   });
-  const planting = {
-    id: 'p1',
-    container_id: 'c1',
-    crop_slug: 'radish',
-    quantity: 1,
-    status: 'planned',
-  } as unknown as Planting;
-  const wire = {
-    spaces: [{ id: 's1', containers: [pot], plantings: [planting] }],
-    crops: { radish: CROP_CATALOGUE['radish'] },
-  } as unknown as WireSeededSeason;
-  const [space] = withContainerQuantity(wire, 's1', 'c1', 3 as never).spaces;
-  const room = plantCountFor({
+  const crop = CROP_CATALOGUE['radish'];
+  const roomBefore = plantCountFor({ container: pot, crop, sharing: 1 });
+  const roomAfter = plantCountFor({
     container: containerSchema.parse({ ...pot, quantity: 3 }),
-    crop: CROP_CATALOGUE['radish'],
+    crop,
     sharing: 1,
   });
-  assert.equal(space?.plantings[0]?.quantity, room);
+  assert.notEqual(roomAfter, roomBefore);
+  const plannedWith = (quantity: number): WireSeededSeason =>
+    ({
+      spaces: [
+        {
+          id: 's1',
+          containers: [pot],
+          plantings: [
+            { id: 'p1', container_id: 'c1', crop_slug: 'radish', quantity, status: 'planned' },
+          ],
+        },
+      ],
+      crops: { radish: crop },
+    }) as unknown as WireSeededSeason;
+  const countAfterRaising = (quantity: number): number | undefined =>
+    withContainerQuantity(plannedWith(quantity), 's1', 'c1', 3 as never).spaces[0]?.plantings[0]
+      ?.quantity;
+  assert.equal(countAfterRaising(roomBefore), roomAfter);
+  const said = roomBefore - 1;
+  assert.equal(countAfterRaising(said), said);
 });
 
 void test('a sized planter holds a volume so an unfilled one needs potting mix', () => {

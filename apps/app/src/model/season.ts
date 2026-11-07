@@ -231,9 +231,9 @@ function recounted(
     plantings: space.plantings.map((planting) => {
       if (planting.container_id !== containerId || planting.status !== 'planned') return planting;
       const crop = crops[planting.crop_slug];
-      const room = plantCountFor({ container: after, crop, sharing });
-      if (room === plantCountFor({ container: before, crop, sharing })) return planting;
-      return { ...planting, quantity: room };
+      if (planting.quantity !== plantCountFor({ container: before, crop, sharing }))
+        return planting;
+      return { ...planting, quantity: plantCountFor({ container: after, crop, sharing }) };
     }),
   };
 }

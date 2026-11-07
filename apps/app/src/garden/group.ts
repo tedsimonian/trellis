@@ -11,6 +11,7 @@ import {
 
 import { cropLook, type CropLook } from './crop-icon';
 import { batchOrdinals } from '../model/batches';
+import { GROUP_FLOOR } from '../model/plant-count';
 import { batchRowLabel } from '../day/copy';
 import { plantRowLabel } from './copy';
 import { sowingClosedOn } from './timeline/sowing-closed';
@@ -42,8 +43,6 @@ const ENDED_STATES: ReadonlySet<GroupState> = new Set(['finished', 'failed', 'pu
 export function hasEnded(group: Pick<PlantGroup, 'state'>): boolean {
   return ENDED_STATES.has(group.state);
 }
-
-export const GROUP_FLOOR = 1;
 
 export const GROUP_STEP = 1;
 

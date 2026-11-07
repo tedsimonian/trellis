@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { stepBack, useCounting, type CountAsk } from './use-counting';
 import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
@@ -41,6 +42,7 @@ import type { Phase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
+  countsFor,
   fullRowsIn,
   namesOf,
   noPickHasRoom,
@@ -155,15 +157,15 @@ function wheresFor(input: PlacementInput): readonly WhereChoice[] {
   return container === null ? whereChoicesFor(space, pickedCrops(shortlist, picks), units) : [];
 }
 
-type AfterFinish = 'where' | 'route' | 'plant';
+type AfterFinish = 'where' | 'count' | 'plant';
 
 function nextAfterFinish(input: {
   readonly wheresToAsk: boolean;
   readonly whereOpen: boolean;
-  readonly routes: readonly StartingAnswer[];
+  readonly counting: boolean;
 }): AfterFinish {
   if (input.wheresToAsk && !input.whereOpen) return 'where';
-  return input.routes.length > 0 ? 'route' : 'plant';
+  return input.counting ? 'count' : 'plant';
 }
 
 function containersIn(space: GardenSpace, container: Container | null): readonly Container[] {
@@ -196,15 +198,11 @@ function cannotPlaceFor(input: PlacedPicks & { readonly full: boolean }): readon
 
 function isAskingWhere(input: {
   readonly askingWhere: boolean;
-  readonly asking: number | null;
+  readonly stepping: boolean;
   readonly full: boolean;
   readonly chosen: WhereChoice | undefined;
 }): boolean {
-  return input.askingWhere && input.asking === null && (input.full || input.chosen !== undefined);
-}
-
-function stepBack(asking: number): number | null {
-  return asking > 0 ? asking - 1 : null;
+  return input.askingWhere && !input.stepping && (input.full || input.chosen !== undefined);
 }
 
 function chosenAmong(
@@ -249,6 +247,7 @@ export interface AddPlantingHandle {
   readonly noRoom: boolean;
   readonly plantsOpen: boolean;
   readonly where: WhereAsk | null;
+  readonly count: CountAsk | null;
   readonly phase: Phase;
   readonly today: CalendarDay;
   readonly toggle: (slug: string) => void;
@@ -316,6 +315,14 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     whereOpen,
     whereId,
   });
+  const counting = useCounting({
+    space,
+    toCount: countsFor({ space, picks, shortlist, container: placedIn }),
+    lastIsPlanting: routes.length === 0,
+    onDone: (counted) => {
+      afterCounts(counted);
+    },
+  });
   const judgement: RouteJudgement = {
     climate,
     place: space,
@@ -324,7 +331,11 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     soilTemperatureC: options.soilTemperatureC,
   };
 
-  const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
+  const plant = async (
+    settled: readonly StartingAnswer[],
+    counted: ReadonlyMap<string, number>,
+  ): Promise<void> => {
+    counting.leave();
     const chosen = plantingsFor({
       space,
       container: placedIn,
@@ -332,6 +343,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       shortlist,
       today,
       routes: settled,
+      counts: counted,
     });
     if (chosen.plantings.length === 0) {
       setPhase({ kind: 'failed', message: nowhereToPutAnyLine(namesOf(chosen.unplaced)) });
@@ -352,8 +364,14 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
 
   const added = (next: readonly string[]): void => {
     setPicks(next);
+    counting.forget();
     setPhase({ kind: 'asking' });
     setRoutes(routesAfterPicks({ held: routes, picks: next, catalogue: CATALOGUE, judgement }));
+  };
+
+  const afterCounts = (counted: ReadonlyMap<string, number>): void => {
+    if (routes.length > 0) setAsking(0);
+    else void plant(routes, counted);
   };
 
   const askedNow = (): RouteAsk | null => {
@@ -366,7 +384,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     if (asking + 1 < settled.length) setAsking(asking + 1);
     else {
       setAsking(null);
-      void plant(settled);
+      void plant(settled, counting.counts);
     }
   };
 
@@ -384,18 +402,27 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     ...roomNotesFor({ space, picks, shortlist, placedIn }),
     cannotPlace: cannotPlaceFor({ space, picks, shortlist, placedIn, full }),
     plantsOpen,
-    where: isAskingWhere({ askingWhere, asking, full, chosen: chosenWhere })
+    where: isAskingWhere({
+      askingWhere,
+      stepping: asking !== null || counting.open,
+      full,
+      chosen: chosenWhere,
+    })
       ? whereAskFor({
           picks,
           full,
           offered,
           chosen: chosenWhere,
-          choose: setWhereId,
+          choose: (containerId) => {
+            setWhereId(containerId);
+            counting.forget();
+          },
           back: () => {
             setWhereOpen(false);
           },
         })
       : null,
+    count: counting.ask,
     phase,
     today,
     toggle: (slug) => {
@@ -426,10 +453,14 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
             setAsking(stepBack(asking));
           },
     finish: () => {
-      const next = nextAfterFinish({ wheresToAsk: full || wheres.length > 0, whereOpen, routes });
+      const next = nextAfterFinish({
+        wheresToAsk: full || wheres.length > 0,
+        whereOpen,
+        counting: counting.toAsk,
+      });
       if (next === 'where') setWhereOpen(true);
-      else if (next === 'route') setAsking(0);
-      else void plant(routes);
+      else if (next === 'count') counting.start();
+      else afterCounts(counting.counts);
     },
     failureGone: () => {
       setPhase((held) => (held.kind === 'failed' ? { kind: 'asking' } : held));
