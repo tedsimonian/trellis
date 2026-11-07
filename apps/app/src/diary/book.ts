@@ -235,7 +235,7 @@ function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): B
       badge: null,
       taskToChange: null,
     },
-    changed: STOPPED_ASKING_FOR_TASKS,
+    changed: planting.status === 'harvested' ? null : STOPPED_ASKING_FOR_TASKS,
   };
 }
 
@@ -279,11 +279,15 @@ function chosenAnywayWords(
   planting: Planting,
   cropName: string,
   struggle: Struggle,
-): { readonly headline: string; readonly note: string } {
+): { readonly headline: string; readonly note: string; readonly changed: string | null } {
   if (planting.source === 'seedling' && sowingRouteIsShut(struggle)) {
-    return { headline: addedBoughtPlant(cropName), note: WILL_BUY_A_YOUNG_PLANT };
+    return { headline: addedBoughtPlant(cropName), note: WILL_BUY_A_YOUNG_PLANT, changed: null };
   }
-  return { headline: choseItAnyway(cropName), note: choseItAnywayNote(struggle.reason) };
+  return {
+    headline: choseItAnyway(cropName),
+    note: choseItAnywayNote(struggle.reason),
+    changed: PLANNED_IT_ANYWAY,
+  };
 }
 
 function chosenAnywayOf(
@@ -295,17 +299,22 @@ function chosenAnywayOf(
   const crop = season.crops.get(planting.crop_slug);
   const struggle = chosenAnyway(planting, crop, space, season.climate, units);
   if (crop === undefined || struggle === null) return null;
+  const { changed, ...words } = chosenAnywayWords(
+    planting,
+    crop.common_name.toLowerCase(),
+    struggle,
+  );
   return {
     entry: {
       id: `${planting.id}${CHOSEN_ANYWAY_KEY}`,
       date: planting.stage_entered_on,
-      ...chosenAnywayWords(planting, crop.common_name.toLowerCase(), struggle),
+      ...words,
       freezing: [],
       place: space.name,
       badge: null,
       taskToChange: null,
     },
-    changed: PLANNED_IT_ANYWAY,
+    changed,
   };
 }
 
