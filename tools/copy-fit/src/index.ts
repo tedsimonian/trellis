@@ -16,7 +16,6 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   closed_on: 6,
   connective_weather_clause: WEATHER_CLAUSE_MAX_CHARS,
   container_label: 'your '.length + NAME_MAX_CHARS,
-  container_count: 3,
   container_name: CONTAINER_NAME_MAX_CHARS,
   crop_ceiling: 5,
   damage_temp_min: 5,

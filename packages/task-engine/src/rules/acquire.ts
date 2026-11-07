@@ -144,7 +144,6 @@ function growingMediumCopy(
       plant_name: terms.plantName,
       medium_name: supplyLabel(need),
       medium_volume: need.litres,
-      container_count: need.containers,
       container_label: need.containerLabel,
       container_name: need.containerName,
       needed_by: terms.neededBy,
