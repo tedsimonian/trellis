@@ -35,4 +35,4 @@ code to 1. `argument`, `required` and `argumentList` read `--name value` pairs o
 
 A new environment variable goes in the schema in `packages/config/src/env.ts`, with a default or optional
 so a machine without it still starts. A new repository directory goes in `packages/config/src/paths.ts`,
-a new file in `packages/config/src/index.ts`. `pnpm typecheck` and `pnpm lint` check it.
+a new export in the list in `packages/config/src/index.ts`. `pnpm typecheck` and `pnpm lint` check it.
