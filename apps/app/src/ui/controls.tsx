@@ -1,6 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Children, createContext, useCallback, useContext, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
@@ -55,11 +62,15 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     choiceBody: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.sm,
+    },
+    choiceBodyBounded: {
+      maxWidth: '100%',
     },
     choiceBodyTicked: {
       gap: tokens.space.xs,
@@ -70,9 +81,14 @@ function createStyles(scheme: ColorScheme) {
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
+      flexShrink: 1,
+      textAlign: 'center',
     },
     choiceWordsWide: {
       flexGrow: 1,
+    },
+    choiceWordsStart: {
+      textAlign: 'left',
     },
     choiceLeading: {
       // A `Pressable` lays out as a column, so `justifyContent: 'flex-start'` would move the label up rather than to the leading edge.
@@ -105,10 +121,12 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     dangerLabel: {
       ...textStyle('titleMedium'),
       color: color('status.late.ink', scheme),
+      textAlign: 'center',
     },
     dangerPressed: {
       backgroundColor: color('status.late.surface', scheme),
@@ -137,6 +155,7 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.primary,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     primaryContent: {
       alignItems: 'center',
@@ -152,6 +171,7 @@ function createStyles(scheme: ColorScheme) {
     primaryLabel: {
       ...textStyle('titleMedium'),
       color: color('action.primaryLabel', scheme),
+      textAlign: 'center',
     },
     primaryPressed: {
       backgroundColor: color('action.primaryFillPressed', scheme),
@@ -188,6 +208,7 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     outlineFit: {
       alignSelf: 'flex-start',
@@ -196,6 +217,7 @@ function createStyles(scheme: ColorScheme) {
     outlineLabel: {
       ...textStyle('titleSmall'),
       color: color('action.secondaryLabel', scheme),
+      textAlign: 'center',
     },
     outlinePressed: {
       backgroundColor: color('bg.sunken', scheme),
@@ -217,11 +239,13 @@ function createStyles(scheme: ColorScheme) {
       justifyContent: 'center',
       minHeight: tokens.touch.min,
       paddingHorizontal: tokens.space.md,
+      paddingVertical: tokens.space.xs,
     },
     quietLabel: {
       ...textStyle('bodyLarge'),
       color: color('action.quietLabel', scheme),
       textDecorationLine: 'underline',
+      textAlign: 'center',
     },
     quietPressed: {
       backgroundColor: color('bg.sunken', scheme),
@@ -305,12 +329,13 @@ export function ChoiceButton({
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
+  const inert = disabled || working;
   return (
     <Pressable
       accessibilityLabel={spokenLabel}
       accessibilityRole="button"
-      accessibilityState={{ busy: working, disabled: disabled || working, selected }}
-      disabled={disabled || working}
+      accessibilityState={{ busy: working, disabled: inert, selected }}
+      disabled={inert}
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
@@ -321,7 +346,7 @@ export function ChoiceButton({
         working && styles.choiceWorking,
       ]}
     >
-      <ChoiceFace drawing={drawing} icon={icon} label={label} />
+      <ChoiceFace drawing={drawing} icon={icon} label={label} leading={leading} />
       {working ? (
         <WorkingMark
           ink={color('action.secondaryLabel', scheme)}
@@ -379,46 +404,84 @@ function choiceDrawing({
 
 type ChoiceDrawing = ReturnType<typeof choiceDrawing>;
 
+const ChoiceWrapContext = createContext<(() => void) | null>(null);
+
+function WrapReportingLabel({
+  label,
+  style,
+}: {
+  readonly label: string;
+  readonly style: StyleProp<TextStyle>;
+}): React.JSX.Element {
+  const reportWrapped = useContext(ChoiceWrapContext);
+  return (
+    <Text
+      onTextLayout={(event) => {
+        if (event.nativeEvent.lines.length > 1) reportWrapped?.();
+      }}
+      style={style}
+    >
+      {label}
+    </Text>
+  );
+}
+
+function choiceWordsFit(
+  drawing: ChoiceDrawing,
+  leading: boolean,
+): { readonly bounded: boolean; readonly startAligned: boolean } {
+  return { bounded: !drawing.ticked || leading, startAligned: drawing.wide || leading };
+}
+
+function choiceBodyStyles(
+  styles: ReturnType<typeof createStyles>,
+  drawing: ChoiceDrawing,
+  bounded: boolean,
+): StyleProp<ViewStyle> {
+  return [
+    styles.choiceBody,
+    bounded && styles.choiceBodyBounded,
+    drawing.ticked && styles.choiceBodyTicked,
+    drawing.wide && styles.choiceBodyWide,
+  ];
+}
+
+function choiceLabelStyles(
+  styles: ReturnType<typeof createStyles>,
+  drawing: ChoiceDrawing,
+  startAligned: boolean,
+): StyleProp<TextStyle> {
+  return [
+    styles.choiceLabel,
+    drawing.shut && styles.choiceShutLabel,
+    drawing.wide && styles.choiceWordsWide,
+    startAligned && styles.choiceWordsStart,
+  ];
+}
+
 function ChoiceFace({
   drawing,
   icon,
   label,
+  leading,
 }: {
   readonly drawing: ChoiceDrawing;
   readonly icon: React.ReactNode;
   readonly label: string;
+  readonly leading: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const reportWrapped = useContext(ChoiceWrapContext);
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  const { bounded, startAligned } = choiceWordsFit(drawing, leading);
   return (
-    <View
-      style={[
-        styles.choiceBody,
-        drawing.ticked && styles.choiceBodyTicked,
-        drawing.wide && styles.choiceBodyWide,
-      ]}
-    >
+    <View style={choiceBodyStyles(styles, drawing, bounded)}>
       {drawing.ticked ? tick : icon}
-      <Text
-        onTextLayout={(event) => {
-          if (event.nativeEvent.lines.length > 1) reportWrapped?.();
-        }}
-        style={[
-          styles.choiceLabel,
-          drawing.shut && styles.choiceShutLabel,
-          drawing.wide && styles.choiceWordsWide,
-        ]}
-      >
-        {label}
-      </Text>
+      <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, startAligned)} />
       {drawing.wide ? tick : null}
     </View>
   );
 }
-
-const ChoiceWrapContext = createContext<(() => void) | null>(null);
 
 export function ChoiceRow({
   children,
@@ -535,7 +598,7 @@ export function OutlineButton({
         working && styles.outlineWorking,
       ]}
     >
-      <Text style={styles.outlineLabel}>{label}</Text>
+      <WrapReportingLabel label={label} style={styles.outlineLabel} />
       {working ? (
         <WorkingMark ink={color('action.secondaryLabel', scheme)} inset={WORKING_MARK_INSET} />
       ) : null}

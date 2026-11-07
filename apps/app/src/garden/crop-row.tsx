@@ -205,11 +205,7 @@ function Words({
   return (
     <View style={styles.words}>
       <Text style={styles.name}>{name}</Text>
-      {verdict === '' ? null : (
-        <Text numberOfLines={1} style={styles.verdict}>
-          {verdict}
-        </Text>
-      )}
+      {verdict === '' ? null : <Text style={styles.verdict}>{verdict}</Text>}
       {starts === null ? null : <Text style={styles.verdict}>{starts}</Text>}
       {here === null ? null : <Text style={styles.caption}>{here}</Text>}
     </View>

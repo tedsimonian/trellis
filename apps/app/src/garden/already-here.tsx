@@ -33,9 +33,5 @@ export function AlreadyHere({
   const styles = useThemed(THEMES);
   const names = namesAlreadyHere(space, groups);
   if (names.length === 0) return null;
-  return (
-    <Text numberOfLines={1} style={styles.line}>
-      {alreadyHereLine(names)}
-    </Text>
-  );
+  return <Text style={styles.line}>{alreadyHereLine(names)}</Text>;
 }

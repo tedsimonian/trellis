@@ -70,20 +70,13 @@ import {
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { andList, sentenceCase } from '../../model/words';
 import { useClock } from '../../device/use-clock';
-import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { ChoiceButton, ChoiceRow, PrimaryButton, QuietButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
 import { PickGroup, PickRow, type PickRowProps } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
 import { TextField } from '../../ui/text-field';
 
 const styles = StyleSheet.create({
-  choices: {
-    flexDirection: 'row',
-    gap: tokens.space.sm,
-  },
-  choice: {
-    flex: 1,
-  },
   count: {
     paddingVertical: tokens.space.sm,
   },
@@ -277,19 +270,18 @@ function Choices<Value extends string>({
   readonly onPick: (value: Value) => void;
 }): React.JSX.Element {
   return (
-    <View style={styles.choices}>
+    <ChoiceRow>
       {options.map((option) => (
-        <View key={option.value} style={styles.choice}>
-          <ChoiceButton
-            label={option.label}
-            onPress={() => {
-              onPick(option.value);
-            }}
-            selected={standing === option.value}
-          />
-        </View>
+        <ChoiceButton
+          key={option.value}
+          label={option.label}
+          onPress={() => {
+            onPick(option.value);
+          }}
+          selected={standing === option.value}
+        />
       ))}
-    </View>
+    </ChoiceRow>
   );
 }
 

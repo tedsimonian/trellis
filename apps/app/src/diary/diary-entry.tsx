@@ -2,6 +2,7 @@ import type { CalendarDay } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { useTextScale } from '../layout/use-width';
 import { dayOfMonth, longDate, shortWeekdayName } from '../model/calendar';
 import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
@@ -102,7 +103,6 @@ function createStyles(scheme: ColorScheme) {
     },
     margin: {
       alignItems: 'flex-end',
-      width: DIARY_DATE_MARGIN_WIDTH,
     },
     marginDay: {
       ...textStyle('displaySmall'),
@@ -232,9 +232,10 @@ export function DiaryDayRow({
   readonly onChange: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const minWidth = DIARY_DATE_MARGIN_WIDTH * useTextScale();
   return (
     <View style={styles.entry}>
-      <View style={styles.margin}>
+      <View style={[styles.margin, { minWidth }]}>
         {showDate ? (
           <>
             <Text style={styles.marginDay}>{dayOfMonth(date)}</Text>
