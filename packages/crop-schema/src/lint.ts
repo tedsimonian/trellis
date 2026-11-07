@@ -2,6 +2,7 @@ import {
   CARD_BODY_MAX_CHARS,
   ENUM_DEFINITIONS,
   FROST_TOLERANCE_VALUES,
+  STAGE_KEY_VALUES,
   TEMPERATURE_UNIT_VALUES,
   UNIT_SYSTEM_VALUES,
   mediaForContainer,
@@ -32,7 +33,6 @@ import {
   SOW_DEPTH_MM_BOUND,
   SPACING_CM_BOUND,
   STAGE_DURATION_DAYS_BOUND,
-  STAGE_ORDER,
   SUCCESSION_INTERVAL_DAYS_BOUND,
   SUN_HOURS_BY_REQUIREMENT,
   TASK_CADENCE_DAYS_BOUND,
@@ -149,7 +149,7 @@ const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'tr
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
 function stageIndex(stage: StageKey): number {
-  return STAGE_ORDER.indexOf(stage);
+  return STAGE_KEY_VALUES.indexOf(stage);
 }
 
 function frostToleranceIndex(value: string): number {
