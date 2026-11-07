@@ -18,7 +18,15 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, orList, spacingLine } from '../copy';
+import {
+  FILL,
+  GROWS_IN,
+  NOTHING_CURATED,
+  SPACING,
+  orList,
+  spacingLine,
+  supportForEachPlant,
+} from '../copy';
 import {
   aboutDeep,
   orBigger,
@@ -92,7 +100,7 @@ function growsInBlock(crop: CropRecord): SpecBlock {
   const kinds = crop.suitability.container_kinds.map((kind) => CONTAINER_KIND_NAMES[kind]);
   const support = crop.suitability.support_required;
   const parts = [orList(kinds)];
-  if (support !== NO_SUPPORT) parts.push(`a ${support} for each plant`);
+  if (support !== NO_SUPPORT) parts.push(supportForEachPlant(support));
   return { heading: GROWS_IN, body: `${sentenceCase(andList(parts))}.` };
 }
 
