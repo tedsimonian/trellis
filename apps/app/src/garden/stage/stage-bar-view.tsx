@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { stageBarLabel } from '../copy';
+import { useTextScale } from '../../layout/use-width';
 import type { StageBar } from './stage-bar';
 import { textStyle, useThemed } from '../../ui/theme';
 import { StageDrawing } from './stage-drawing';
@@ -63,6 +64,39 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function StageLabels({ bar }: { readonly bar: StageBar }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [flowing, setFlowing] = useState(false);
+  const [width, setWidth] = useState(0);
+  return (
+    <View
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width;
+        if (next === width) return;
+        setWidth(next);
+        if (width !== 0) setFlowing(false);
+      }}
+      style={[styles.labels, flowing && styles.labelsFlowing]}
+    >
+      {bar.steps.map((step, at) => (
+        <Text
+          key={step}
+          onTextLayout={(event) => {
+            if (event.nativeEvent.lines.length > 1) setFlowing(true);
+          }}
+          style={[
+            styles.label,
+            flowing && styles.labelFlowing,
+            at === bar.reached - 1 && styles.labelCurrent,
+          ]}
+        >
+          {step}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 export function StageBarView({
   bar,
   tint,
@@ -71,7 +105,7 @@ export function StageBarView({
   readonly tint: string;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  const [flowing, setFlowing] = useState(false);
+  const textScale = useTextScale();
   if (bar === null) return null;
   const total = bar.steps.length;
   const current = bar.steps[bar.reached - 1] ?? '';
@@ -99,23 +133,7 @@ export function StageBarView({
           <View key={step} style={[styles.segment, at < bar.reached && styles.segmentReached]} />
         ))}
       </View>
-      <View style={[styles.labels, flowing && styles.labelsFlowing]}>
-        {bar.steps.map((step, at) => (
-          <Text
-            key={step}
-            onTextLayout={(event) => {
-              if (event.nativeEvent.lines.length > 1) setFlowing(true);
-            }}
-            style={[
-              styles.label,
-              flowing && styles.labelFlowing,
-              at === bar.reached - 1 && styles.labelCurrent,
-            ]}
-          >
-            {step}
-          </Text>
-        ))}
-      </View>
+      <StageLabels bar={bar} key={textScale} />
     </View>
   );
 }
