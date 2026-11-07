@@ -1,6 +1,6 @@
 import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
-import type { GenerationContext } from '@trellis/task-engine';
+import type { GenerationContext, NeighbouringSpace } from '@trellis/task-engine';
 import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
 import {
   minutesAWeekOf,
@@ -62,6 +62,16 @@ async function forecastFor(state: SpaceState, settings: TrellisEnv, at: Date): P
   );
 }
 
+async function neighbouringSpaces(
+  client: EngineClient,
+  spaceIds: readonly string[],
+): Promise<readonly NeighbouringSpace[]> {
+  const states = await Promise.all(spaceIds.map((id) => readSpaceState(client, id)));
+  return states.flatMap((state) =>
+    state === null ? [] : [{ space: state.space, crops: state.crops }],
+  );
+}
+
 export async function assemblePass(
   client: EngineClient,
   settings: TrellisEnv,
@@ -85,6 +95,10 @@ export async function assemblePass(
       today: calendarDayIn(timezone, at),
       units: unitsFrom(state),
       space: state.space,
+      otherSpaces: await neighbouringSpaces(
+        client,
+        ownedSpaceIds.filter((id) => id !== spaceId),
+      ),
       crops: state.crops,
       climate: guarded.cell,
       forecast: readForecast(forecast),

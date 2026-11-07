@@ -21,12 +21,18 @@ export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 
 export const RECENT_RELEASE_DAYS = 14;
 
+export interface NeighbouringSpace {
+  readonly space: GardenSpace;
+  readonly crops: ReadonlyMap<string, CropRecord>;
+}
+
 export interface GenerationContext {
   readonly at: Date;
   /** Hermes does not ship Intl everywhere, so the garden's own day arrives already answered. */
   readonly today: CalendarDay;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
+  readonly otherSpaces?: readonly NeighbouringSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;

@@ -20,6 +20,7 @@ export {
   type ForecastReach,
   type GenerationContext,
   type HeldCandidate,
+  type NeighbouringSpace,
   RECENT_RELEASE_DAYS,
 } from './context.js';
 export {

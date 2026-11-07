@@ -7,6 +7,7 @@ import {
   formatIsoDate,
   type GardenSpace,
   GROWING_MEDIUM_NAMES,
+  HEADLINE_MAX_CHARS,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   lastUsableDate,
@@ -29,7 +30,14 @@ import { isUnheated } from '../greenhouse.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
-import { familyOf, lastDayTemplateOf, type TemplateId, templateIdOf } from '../templates.js';
+import { fill } from '../synthesise.js';
+import {
+  familyOf,
+  lastDayTemplateOf,
+  TEMPLATES_BY_ID,
+  type TemplateId,
+  templateIdOf,
+} from '../templates.js';
 import { type BandedWindow, windowWithinBand } from '../window-band.js';
 import { type Builder, hold, push, todaysForecast } from './builder.js';
 import { coldNightHold } from './cold-night.js';
@@ -143,18 +151,33 @@ function growingMediumTemplate(
     : 'acquire.growing_medium';
 }
 
+function headlineOf(templateId: TemplateId): string {
+  return TEMPLATES_BY_ID.get(templateId)?.headline ?? '';
+}
+
+function containerNameIn(need: NeedFor<'growing_medium'>, templateId: TemplateId): string {
+  const { containerName, containerPlainName, placeName } = need;
+  if (placeName === null) return containerName;
+  const fits = (name: string): boolean =>
+    fill(headlineOf(templateId), { medium_name: supplyLabel(need), container_name: name }).length <=
+    HEADLINE_MAX_CHARS;
+  const placed = [`${containerName} in ${placeName}`, `${containerPlainName} in ${placeName}`];
+  return placed.find(fits) ?? containerName;
+}
+
 function growingMediumCopy(
   need: NeedFor<'growing_medium'>,
   terms: AcquisitionTerms,
 ): AcquisitionCopy {
+  const templateId = growingMediumTemplate(need, terms);
   return {
-    templateId: growingMediumTemplate(need, terms),
+    templateId,
     slots: {
       plant_name: terms.plantName,
       medium_name: supplyLabel(need),
       medium_volume: need.litres,
       container_label: need.containerLabel,
-      container_name: need.containerName,
+      container_name: containerNameIn(need, templateId),
       needed_by: terms.neededBy,
     },
     cropFields: ['medium.media', need.citedField],
