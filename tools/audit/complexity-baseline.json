@@ -519,12 +519,12 @@
     "cognitive": 8,
     "lines": 55
   },
-  "apps/app/src/screens/onboarding-screen.tsx::FirstGardenScreen": {
+  "apps/app/src/screens/onboarding/onboarding-screen.tsx::FirstGardenScreen": {
     "cyclomatic": 6,
     "cognitive": 8,
     "lines": 35
   },
-  "apps/app/src/screens/onboarding-screen.tsx::SavingStep": {
+  "apps/app/src/screens/onboarding/onboarding-screen.tsx::SavingStep": {
     "cyclomatic": 6,
     "cognitive": 7,
     "lines": 48

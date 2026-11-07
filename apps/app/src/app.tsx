@@ -32,7 +32,7 @@ import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
 import { SafeArea } from './ui/safe-area';
 import { SnackbarProvider } from './ui/snackbar';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
-import { OnboardingScreen } from './screens/onboarding-screen';
+import { OnboardingScreen } from './screens/onboarding/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
