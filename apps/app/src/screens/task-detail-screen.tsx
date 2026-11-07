@@ -22,6 +22,7 @@ import { Disclosure } from '../ui/controls';
 import { DayPickerSheet } from '../day/day-picker';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
+import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { WindowBar } from '../day/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
 import { theDayStillCarries } from '../day/still-carries';
@@ -205,6 +206,7 @@ function TaskInFull({
 
   const footPadding = useFootPadding(tokens.space.lg);
   const detail = taskDetail(season, task, at, units);
+  const edges = useScrollEdges();
 
   return (
     <View style={styles.page}>
@@ -212,7 +214,11 @@ function TaskInFull({
         <View style={styles.bar}>
           <BackControl label={BACK} onPress={onClose} />
         </View>
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
+        <ScrollEdge shown={edges.above} />
+        <ScrollView
+          {...edges.scrollProps}
+          contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}
+        >
           <DetailBody detail={detail} />
           <View style={styles.answers}>
             <AnswerBar

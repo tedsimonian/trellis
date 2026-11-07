@@ -68,6 +68,11 @@ export function PushedScreen({
       <ContentBlock style={styles.block}>
         <TitledScroll
           backLabel={backLabel}
+          foot={
+            foot === null ? null : (
+              <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
+            )
+          }
           contentStyle={[
             listed ? styles.bodyListed : styles.body,
             foot === null && { paddingBottom: footPadding },
@@ -81,9 +86,6 @@ export function PushedScreen({
         >
           {children}
         </TitledScroll>
-        {foot === null ? null : (
-          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
-        )}
       </ContentBlock>
     </KeyboardClear>
   );

@@ -1,16 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { useShortWindow } from '../../layout/use-width';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { StepProgress } from './onboarding-flow';
 import { GlyphControl } from '../../ui/app-bar';
@@ -25,6 +16,7 @@ import { ChoiceButton } from '../../ui/controls';
 import { KeyboardClear } from '../../ui/keyboard-clear';
 import { StandingFailure } from '../../message/statements';
 import { PROSE_MEASURE } from '../../ui/prose';
+import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
@@ -33,8 +25,6 @@ const SEGMENT_WEIGHT = 1;
 export const WIZARD_GUTTER = tokens.layout.screenGutter;
 
 const AS_PERCENT = 100;
-
-const SCROLL_EVENT_INTERVAL = 16;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -135,13 +125,6 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
       flexDirection: 'row',
       gap: tokens.space.sm,
-    },
-    edge: {
-      backgroundColor: 'transparent',
-      height: tokens.border.hairline,
-    },
-    edgeShown: {
-      backgroundColor: color('border.hairline', scheme),
     },
     stepsHead: {
       alignItems: 'baseline',
@@ -288,32 +271,28 @@ export function OnboardingFrame({
 
   const footPadding = useFootPadding(tokens.space.lg);
   const shortWindow = useShortWindow();
-  const [scrolledStep, setScrolledStep] = useState<string | null>(null);
-  const scrolled = scrolledStep === stepKey;
+  const edges = useScrollEdges(stepKey);
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [stepKey]);
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
-    setScrolledStep(event.nativeEvent.contentOffset.y > 0 ? stepKey : null);
-  };
   return (
     <View style={styles.page} testID={ONBOARDING_PAGE_ID}>
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
           <StepBar onBack={onBack} steps={steps} />
           {steps.filled > 1 ? preview : null}
-          <View style={[styles.edge, scrolled && styles.edgeShown]} />
+          <ScrollEdge shown={edges.above} />
           <ScrollView
             contentContainerStyle={stageStyleOf(styles, { listed, shortWindow })}
             keyboardShouldPersistTaps="handled"
-            onScroll={onScroll}
             ref={scroll}
-            scrollEventThrottle={SCROLL_EVENT_INTERVAL}
+            {...edges.scrollProps}
             style={styles.scroll}
           >
             {children}
           </ScrollView>
+          <ScrollEdge shown={edges.below} />
           <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         </ContentBlock>
       </KeyboardClear>
