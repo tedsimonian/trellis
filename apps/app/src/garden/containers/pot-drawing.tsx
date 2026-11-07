@@ -70,6 +70,59 @@ export function Plants({
   );
 }
 
+function VesselShape({
+  kind,
+  width,
+  height,
+}: {
+  readonly kind: ContainerKind;
+  readonly width: number;
+  readonly height: number;
+}): React.JSX.Element {
+  return (
+    <Svg height={height} style={StyleSheet.absoluteFill} viewBox="0 0 46 16" width={width}>
+      {kind === 'plot' ? (
+        <Rect
+          fill={tokens.color.earth.soilBed}
+          height={13}
+          rx={3}
+          stroke={tokens.color.earth.soilRim}
+          strokeWidth={STROKE}
+          transform={[{ translateX: 1 }, { translateY: 2 }]}
+          width={44}
+        />
+      ) : (
+        <Path
+          d="M10 2h26l-3 12H13z"
+          fill={tokens.color.earth.terracotta}
+          stroke={tokens.color.earth.soilRim}
+          strokeLinejoin="round"
+          strokeWidth={STROKE}
+        />
+      )}
+    </Svg>
+  );
+}
+
+function countLabelOf(count: number): string | null {
+  return count > 1 ? `×${String(count)}` : null;
+}
+
+function CountUnderVessel({
+  on,
+  label,
+}: {
+  readonly on: CountBelow;
+  readonly label: string | null;
+}): React.JSX.Element {
+  const themed = useThemed(COUNT_BELOW_THEMES);
+  return (
+    <Text style={on === 'onPaleFrame' ? styles.countOnPaleFrame : themed.countBelow}>
+      {label ?? ' '}
+    </Text>
+  );
+}
+
 export function Vessel({
   kind,
   count,
@@ -81,44 +134,18 @@ export function Vessel({
   readonly scale?: number;
   readonly countBelow?: CountBelow | null;
 }): React.JSX.Element {
-  const themed = useThemed(COUNT_BELOW_THEMES);
-  const bed = kind === 'plot';
   const width = VESSEL_WIDTH * scale;
   const height = VESSEL_HEIGHT * scale;
-  const countLabel = count > 1 ? `×${String(count)}` : null;
+  const countLabel = countLabelOf(count);
   return (
     <>
       <View style={[styles.vessel, { height, width }]}>
-        <Svg height={height} style={StyleSheet.absoluteFill} viewBox="0 0 46 16" width={width}>
-          {bed ? (
-            <Rect
-              fill={tokens.color.earth.soilBed}
-              height={13}
-              rx={3}
-              stroke={tokens.color.earth.soilRim}
-              strokeWidth={STROKE}
-              transform={[{ translateX: 1 }, { translateY: 2 }]}
-              width={44}
-            />
-          ) : (
-            <Path
-              d="M10 2h26l-3 12H13z"
-              fill={tokens.color.earth.terracotta}
-              stroke={tokens.color.earth.soilRim}
-              strokeLinejoin="round"
-              strokeWidth={STROKE}
-            />
-          )}
-        </Svg>
+        <VesselShape height={height} kind={kind} width={width} />
         {countBelow === null && countLabel !== null ? (
           <Text style={styles.count}>{countLabel}</Text>
         ) : null}
       </View>
-      {countBelow === null ? null : (
-        <Text style={countBelow === 'onPaleFrame' ? styles.countOnPaleFrame : themed.countBelow}>
-          {countLabel ?? ' '}
-        </Text>
-      )}
+      {countBelow === null ? null : <CountUnderVessel label={countLabel} on={countBelow} />}
     </>
   );
 }

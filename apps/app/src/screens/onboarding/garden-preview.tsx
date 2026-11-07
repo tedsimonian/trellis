@@ -166,15 +166,18 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
   );
 }
 
+function useCountBelow(sketch: GardenSketch, scale: number): CountBelow | null {
+  const textOutgrowsVessel = useTextScale() > scale;
+  return textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1)
+    ? countBelowOn(sketch.frame)
+    : null;
+}
+
 function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scale = usePreviewScale();
   const minHeight = SCENE_HEIGHT * scale;
-  const textOutgrowsVessel = useTextScale() > scale;
-  const countBelow =
-    textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1)
-      ? countBelowOn(sketch.frame)
-      : null;
+  const countBelow = useCountBelow(sketch, scale);
   return (
     <>
       {sketch.town === null ? null : <Text style={styles.caption}>{sketch.town}</Text>}

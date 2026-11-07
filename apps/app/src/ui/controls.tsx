@@ -329,12 +329,13 @@ export function ChoiceButton({
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
+  const inert = disabled || working;
   return (
     <Pressable
       accessibilityLabel={spokenLabel}
       accessibilityRole="button"
-      accessibilityState={{ busy: working, disabled: disabled || working, selected }}
-      disabled={disabled || working}
+      accessibilityState={{ busy: working, disabled: inert, selected }}
+      disabled={inert}
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
@@ -425,14 +426,21 @@ function WrapReportingLabel({
   );
 }
 
+function choiceWordsFit(
+  drawing: ChoiceDrawing,
+  leading: boolean,
+): { readonly bounded: boolean; readonly startAligned: boolean } {
+  return { bounded: !drawing.ticked || leading, startAligned: drawing.wide || leading };
+}
+
 function choiceBodyStyles(
   styles: ReturnType<typeof createStyles>,
   drawing: ChoiceDrawing,
-  leading: boolean,
+  bounded: boolean,
 ): StyleProp<ViewStyle> {
   return [
     styles.choiceBody,
-    (!drawing.ticked || leading) && styles.choiceBodyBounded,
+    bounded && styles.choiceBodyBounded,
     drawing.ticked && styles.choiceBodyTicked,
     drawing.wide && styles.choiceBodyWide,
   ];
@@ -441,13 +449,13 @@ function choiceBodyStyles(
 function choiceLabelStyles(
   styles: ReturnType<typeof createStyles>,
   drawing: ChoiceDrawing,
-  leading: boolean,
+  startAligned: boolean,
 ): StyleProp<TextStyle> {
   return [
     styles.choiceLabel,
     drawing.shut && styles.choiceShutLabel,
     drawing.wide && styles.choiceWordsWide,
-    (drawing.wide || leading) && styles.choiceWordsStart,
+    startAligned && styles.choiceWordsStart,
   ];
 }
 
@@ -465,10 +473,14 @@ function ChoiceFace({
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  const { bounded, startAligned } = choiceWordsFit(drawing, leading);
   return (
-    <View style={choiceBodyStyles(styles, drawing, leading)}>
+    <View style={choiceBodyStyles(styles, drawing, bounded)}>
       {drawing.ticked ? tick : icon}
-      <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, leading)} />
+      <WrapReportingLabel
+        label={label}
+        style={choiceLabelStyles(styles, drawing, startAligned)}
+      />
       {drawing.wide ? tick : null}
     </View>
   );
