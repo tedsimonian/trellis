@@ -18,13 +18,18 @@ import {
 } from './builder.js';
 import { hardeningRunOf, hardensOffHere } from './harden-off.js';
 
-function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
-  const { context } = builder;
-  if (!isAwaitingTransplant(context, item)) return;
+export function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
+  if (heldAsTooLate(builder, 'transplant', item)) return;
+  if (!isAwaitingTransplant(builder.context, item)) return;
+  transplantAtItsSpacing(builder, item);
+}
 
+function transplantAtItsSpacing(builder: Builder, item: ResolvedPlanting): void {
   const spacing = item.crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
-  const transplant = keepsAnOutdoorSeason(context.space) ? plantOutAfterTheFrost : moveWhenGrown;
+  const transplant = keepsAnOutdoorSeason(builder.context.space)
+    ? plantOutAfterTheFrost
+    : moveWhenGrown;
   transplant(builder, item, spacing);
 }
 
@@ -188,14 +193,3 @@ function pushTransplant(
     },
   });
 }
-
-function unlessTooLate(
-  family: 'transplant',
-  rule: (builder: Builder, item: ResolvedPlanting) => void,
-): (builder: Builder, item: ResolvedPlanting) => void {
-  return (builder, item) => {
-    if (!heldAsTooLate(builder, family, item)) rule(builder, item);
-  };
-}
-
-export const TRANSPLANT_RULE = unlessTooLate('transplant', ruleTransplant);

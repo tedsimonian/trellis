@@ -735,27 +735,27 @@
     "cyclomatic": 5,
     "cognitive": 3
   },
-  "packages/task-engine/src/acquire.ts::cropWideNeed": {
+  "packages/task-engine/src/supply-needs.ts::cropWideNeed": {
     "cyclomatic": 6,
     "cognitive": 7
   },
-  "packages/task-engine/src/acquire.ts::growingMediumNeeds": {
+  "packages/task-engine/src/supply-needs.ts::growingMediumNeeds": {
     "cyclomatic": 7,
     "cognitive": 9
   },
-  "packages/task-engine/src/acquire.ts::mediumNeedFor": {
+  "packages/task-engine/src/supply-needs.ts::mediumNeedFor": {
     "cyclomatic": 7,
     "cognitive": 8
   },
-  "packages/task-engine/src/acquire.ts::needsPerCrop": {
+  "packages/task-engine/src/supply-needs.ts::needsPerCrop": {
     "cyclomatic": 7,
     "cognitive": 8
   },
-  "packages/task-engine/src/acquire.ts::plantNeedOutdoors": {
+  "packages/task-engine/src/supply-needs.ts::plantNeedOutdoors": {
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "packages/task-engine/src/acquire.ts::sowingOpensFor": {
+  "packages/task-engine/src/supply-needs.ts::sowingOpensFor": {
     "cyclomatic": 5,
     "cognitive": 3
   },

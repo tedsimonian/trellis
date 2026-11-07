@@ -9,7 +9,7 @@ import {
   type SlotValue,
 } from '@trellis/domain';
 import { type CropRecord } from '@trellis/crop-schema/pure';
-import { HARDENING_NAMES_MAX_CHARS } from '../acquire.js';
+import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
@@ -162,6 +162,10 @@ interface HardeningDay {
   readonly item: ResolvedPlanting;
   readonly facts: HardeningFacts;
   readonly step: HardeningStep;
+}
+
+export function reportHardeningTooLate(builder: Builder, item: ResolvedPlanting): void {
+  heldAsTooLate(builder, 'harden_off', item);
 }
 
 function hardeningDayOf(builder: Builder, item: ResolvedPlanting): HardeningDay | null {

@@ -7,9 +7,9 @@ import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
 import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
 
 import { type GenerationContext, type ResolvedPlanting, resolvePlantings } from './context.js';
-import { type Builder, heldAsTooLate, type HeldCandidate } from './rules/builder.js';
-import { plantingsHardeningOff, ruleHardenOff } from './rules/harden-off.js';
-import { frostUrgencyForBand, ruleFrostProtect } from './rules/frost-protect.js';
+import { type Builder, type HeldCandidate } from './rules/builder.js';
+import { reportHardeningTooLate, ruleHardenOff } from './rules/harden-off.js';
+import { ruleFrostProtect } from './rules/frost-protect.js';
 import { ruleHeatProtect } from './rules/heat-protect.js';
 import { rulePinch } from './rules/pinch.js';
 import { rulePollinate } from './rules/pollinate.js';
@@ -17,7 +17,7 @@ import { rulePotOn } from './rules/pot-on.js';
 import { ruleSupport } from './rules/support.js';
 import { ruleThin } from './rules/thin.js';
 import { ruleHarvest } from './rules/harvest.js';
-import { TRANSPLANT_RULE } from './rules/transplant.js';
+import { ruleTransplant } from './rules/transplant.js';
 import { ruleSowDirect } from './rules/sow-direct.js';
 import { ruleSowIndoor } from './rules/sow-indoor.js';
 import { ruleSowSuccession } from './rules/sow-succession.js';
@@ -28,7 +28,6 @@ import {
   ruleWaterRounds,
 } from './rules/water.js';
 
-export { frostUrgencyForBand, plantingsHardeningOff };
 export type { HeldCandidate };
 
 export interface GenerationResult {
@@ -39,19 +38,15 @@ export interface GenerationResult {
 const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] =
   [ruleFrostProtect, ruleHeatProtect];
 
-function reportHardeningTooLate(builder: Builder, item: ResolvedPlanting): void {
-  heldAsTooLate(builder, 'harden_off', item);
-}
-
 const RULES_THAT_OUTLIVE_THE_SEASON: readonly ((
   builder: Builder,
   item: ResolvedPlanting,
-) => void)[] = [ruleSowDirect, ruleSowIndoor, TRANSPLANT_RULE, reportHardeningTooLate];
+) => void)[] = [ruleSowDirect, ruleSowIndoor, ruleTransplant, reportHardeningTooLate];
 
 const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
-  TRANSPLANT_RULE,
+  ruleTransplant,
   ruleGreenhouseCondition,
   ruleWaterOutdoor,
   ruleWaterIndoor,
@@ -64,13 +59,20 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowSuccession,
 ];
 
-const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] = [
-  ruleWaterRounds,
-  ruleHardenOff,
-  ruleGreenhouseVent,
-  ruleHarvest,
-  ruleAcquire,
-  ruleObserveStage,
+type SpaceRule = (builder: Builder, items: readonly ResolvedPlanting[]) => void;
+
+interface SpaceRuleEntry {
+  readonly rule: SpaceRule;
+  readonly sees: 'every_planting' | 'going_plantings';
+}
+
+const SPACE_RULES: readonly SpaceRuleEntry[] = [
+  { rule: ruleWaterRounds, sees: 'going_plantings' },
+  { rule: ruleHardenOff, sees: 'going_plantings' },
+  { rule: ruleGreenhouseVent, sees: 'going_plantings' },
+  { rule: ruleHarvest, sees: 'going_plantings' },
+  { rule: ruleAcquire, sees: 'every_planting' },
+  { rule: ruleObserveStage, sees: 'going_plantings' },
 ];
 
 function spaceRulesFor(
@@ -78,7 +80,8 @@ function spaceRulesFor(
   items: readonly ResolvedPlanting[],
   going: readonly ResolvedPlanting[],
 ): void {
-  for (const rule of SPACE_RULES) rule(builder, rule === ruleAcquire ? items : going);
+  const plantingsFor = { every_planting: items, going_plantings: going };
+  for (const { rule, sees } of SPACE_RULES) rule(builder, plantingsFor[sees]);
 }
 
 function rulesFor(builder: Builder, item: ResolvedPlanting, heldFrom: Date | undefined): void {
