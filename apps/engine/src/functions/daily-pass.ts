@@ -98,8 +98,11 @@ function passSummary(spaceId: string, result: SpacePass | null) {
 }
 
 export const dailyPass = inngest.createFunction(
-  { id: 'daily-pass', name: 'Daily pass, per timezone bucket' },
-  { cron: HOURLY_IN_UTC },
+  {
+    id: 'daily-pass',
+    name: 'Daily pass, per timezone bucket',
+    triggers: [{ cron: HOURLY_IN_UTC }],
+  },
   async ({ step }) => {
     const at = await readClock(step);
     const { client, push, settings } = engineDependencies();

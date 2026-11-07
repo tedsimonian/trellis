@@ -1,5 +1,5 @@
 import { engineDependencies } from '../dependencies.js';
-import { inngest } from '../inngest.js';
+import { inngest, pushSentEvent } from '../inngest.js';
 import { tokensHashedTo } from '../notify/token-hash.js';
 import { readPushTokens } from '../read/recipients.js';
 import { forgetDeadTokens } from '../write/push-devices.js';
@@ -8,8 +8,11 @@ import { forgetDeadTokens } from '../write/push-devices.js';
 const RECEIPT_WAIT = '15m';
 
 export const pushReceipts = inngest.createFunction(
-  { id: 'push-receipts', name: 'Drop the tokens Expo reports as dead' },
-  { event: 'trellis/push.sent' },
+  {
+    id: 'push-receipts',
+    name: 'Drop the tokens Expo reports as dead',
+    triggers: [pushSentEvent],
+  },
   async ({ event, step }) => {
     const { client, receipts } = engineDependencies();
     const { profile_id: profileId, tickets } = event.data;
