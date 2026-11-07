@@ -1,6 +1,6 @@
 import { type TaskTemplate } from './task-template.js';
 
-export const GRAFT_TEMPLATES: readonly TaskTemplate[] = [
+export const GRAFT_TEMPLATES = [
   {
     id: 'graft.onto_rootstock',
     family: 'graft',
@@ -26,4 +26,4 @@ export const GRAFT_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

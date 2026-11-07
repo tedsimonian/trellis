@@ -4,6 +4,7 @@ import {
   standsInTheOutdoorForecast,
 } from '@trellis/domain';
 import type { Exposure, ForecastDay, TaskFamily } from '@trellis/domain';
+import type { TemplateId } from './templates.js';
 
 export type StatementReach = 'one_day_settles_it' | 'every_day_bears_on_it';
 
@@ -21,7 +22,7 @@ export interface WeatherStatement {
   readonly wording: StatementWording;
   readonly proves_over: StatementProofDays;
   readonly reads: StatementWeather;
-  readonly argues_for: readonly string[];
+  readonly argues_for: readonly TemplateId[];
 }
 
 export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
@@ -154,7 +155,7 @@ export function jobWeather(family: TaskFamily, exposure: Exposure): JobWeather {
 }
 
 export interface JobWindow {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly weather: JobWeather;
   readonly days: readonly ForecastDay[];
   readonly statedDates: readonly string[];

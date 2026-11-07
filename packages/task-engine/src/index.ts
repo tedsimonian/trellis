@@ -82,7 +82,12 @@ export {
   WEEKLY_BUDGET_REFUSAL,
   weeklyBudgetRefusal,
 } from './held.js';
-export { isStageObservation, plantingAfterObservation, stageObservedBy } from './observe.js';
+export {
+  HARVEST_OBSERVATION_TEMPLATE,
+  isStageObservation,
+  plantingAfterObservation,
+  stageObservedBy,
+} from './observe.js';
 export { plantingAfterOneTimeJob } from './one-time-jobs.js';
 export {
   answeredOnThePhone,
@@ -140,11 +145,14 @@ export { renderedSlots, retell, slotNamesIn, synthesise, widestFill } from './sy
 export {
   diaryPairOf,
   familyOf,
+  isTemplateId,
   jobMovesThePlant,
   techniqueFor,
   TEMPLATES,
   TEMPLATES_BY_ID,
+  templateIdOf,
   workGroupOf,
+  type TemplateId,
 } from './templates.js';
 export { HARVEST_ROUND_TEMPLATE } from './templates/harvest.js';
 export {

@@ -1,4 +1,4 @@
-import { type TaskTemplate, type DiaryPair } from './task-template.js';
+import { type DiaryPair, type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
 import { MILLIMETRES } from './measurement-slots.js';
 
 const SOW_INDOOR_DIARY: DiaryPair = {
@@ -9,15 +9,17 @@ const SOW_INDOOR_DIARY: DiaryPair = {
 const SOW_INDOOR_SUCCESS =
   'Green shoots come up evenly across the tray. If nothing comes up, the mix probably dried out on top.';
 
-interface SowIndoorPlace {
-  readonly id: string;
+interface SowIndoorPlace<Id extends string = string> {
+  readonly id: Id;
   readonly moves: string;
   readonly clause: string | null;
 }
 
 const TOO_COLD_OUTSIDE = "It's too cold outside for this one yet, so it starts indoors.";
 
-function sowIndoorTemplate(place: SowIndoorPlace): TaskTemplate {
+function sowIndoorTemplate<const Id extends string>(
+  place: SowIndoorPlace<Id>,
+): IdentifiedTemplate<Id> {
   const { clause } = place;
   return {
     id: place.id,
@@ -44,7 +46,7 @@ function sowIndoorTemplate(place: SowIndoorPlace): TaskTemplate {
   };
 }
 
-export const SOW_INDOOR_TEMPLATES: readonly TaskTemplate[] = [
+export const SOW_INDOOR_TEMPLATES = [
   sowIndoorTemplate({
     id: 'sow.indoor.open_window',
     moves:
@@ -63,4 +65,4 @@ export const SOW_INDOOR_TEMPLATES: readonly TaskTemplate[] = [
       "In about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they'll be big enough to move to their spot.",
     clause: null,
   }),
-];
+] as const satisfies readonly TaskTemplate[];

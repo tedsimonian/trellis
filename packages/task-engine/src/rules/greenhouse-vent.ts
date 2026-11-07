@@ -17,7 +17,7 @@ import {
   type VentCeiling,
   ventingIsManual,
 } from '../greenhouse.js';
-import { familyOf } from '../templates.js';
+import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
 import { windowWithinBand } from '../window-band.js';
 import { type Builder, hold, push, stated, todaysForecast, weatherRowKey } from './builder.js';
 
@@ -50,7 +50,8 @@ function ventHold(context: GenerationContext, day: ForecastDay, ceiling: number)
 
 function openVentCards(context: GenerationContext, day: ForecastDay): readonly Task[] {
   return context.openTasks.filter(
-    (task) => familyOf(task.template_id) === 'greenhouse.vent' && lastUsableDate(task) >= day.date,
+    (task) =>
+      familyOf(templateIdOf(task)) === 'greenhouse.vent' && lastUsableDate(task) >= day.date,
   );
 }
 
@@ -98,7 +99,7 @@ export function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPla
   pushOrHoldVent(builder, items, profile, { day: today, lowest });
 }
 
-function ventTemplateFor(profile: GreenhouseProfile, spellDays: number): string {
+function ventTemplateFor(profile: GreenhouseProfile, spellDays: number): TemplateId {
   const span = spellDays > 1 ? 'greenhouse.vent.hot_spell' : 'greenhouse.vent.hot_day';
   return hasReadableThermometer(profile) ? span : `${span}_unread`;
 }

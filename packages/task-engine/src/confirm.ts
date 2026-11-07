@@ -1,7 +1,7 @@
 import { differenceInDays, type Task, type TaskFamily } from '@trellis/domain';
 
 import { passDay, type GenerationContext } from './context.js';
-import { familyOf } from './templates.js';
+import { familyOf, templateIdOf } from './templates.js';
 import { TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
 import { completionWordsFor } from './verbs.js';
 
@@ -41,7 +41,7 @@ export interface ConfirmationRequest {
 }
 
 function askableNow(task: Task, at: Date): boolean {
-  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(task.template_id)];
+  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(templateIdOf(task))];
   if (grace === null) return false;
   const sinceClosed = differenceInDays(task.window_end, at);
   return sinceClosed >= grace && sinceClosed < grace + CONFIRMATION_WINDOW_DAYS;
@@ -67,13 +67,13 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
     .sort(oldestFirst)
     .map((missed) => ({
       missed,
-      job: completionWordsFor(missed.template_id).asked,
+      job: completionWordsFor(templateIdOf(missed)).asked,
       windowDays: CONFIRMATION_WINDOW_DAYS,
     }));
 }
 
 export function confirmationOpportunityDays(task: Task): number {
-  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(task.template_id)];
+  const grace = CONFIRMATION_GRACE_DAYS_BY_FAMILY[familyOf(templateIdOf(task))];
   if (grace === null) return 0;
   const lastDayItCanBeRaised = grace + CONFIRMATION_WINDOW_DAYS - 1;
   return lastDayItCanBeRaised + CONFIRMATION_WINDOW_DAYS;

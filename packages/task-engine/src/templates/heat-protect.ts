@@ -18,14 +18,16 @@ export function heatReliefSteps(relief: readonly HeatRelief[]): string {
     .join('\n');
 }
 
-export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, string>> = {
+type HeatTemplateId = (typeof HEAT_PROTECT_TEMPLATES)[number]['id'];
+
+export const HEAT_TEMPLATE_BY_RESPONSE: Readonly<Record<HeatStressResponse, HeatTemplateId>> = {
   bolt: 'heat.protect.bolt',
   flower_drop: 'heat.protect.flower_drop',
   poor_fruit_set: 'heat.protect.poor_fruit_set',
   poor_pod_set: 'heat.protect.poor_pod_set',
 };
 
-export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
+export const HEAT_PROTECT_TEMPLATES = [
   {
     id: 'heat.protect.bolt',
     family: 'heat.protect',
@@ -187,4 +189,4 @@ export const HEAT_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

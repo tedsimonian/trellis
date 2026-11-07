@@ -1,6 +1,6 @@
 import type { TaskFamily } from '@trellis/domain';
 
-import { familyOf } from './templates.js';
+import { familyOf, type TemplateId } from './templates.js';
 
 export interface CompletionWords {
   readonly asked: string;
@@ -33,12 +33,12 @@ const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionWords>> 
   end_of_life: { asked: 'clear it' },
 };
 
-const COMPLETION_WORDS_BY_TEMPLATE: ReadonlyMap<string, CompletionWords> = new Map([
+const COMPLETION_WORDS_BY_TEMPLATE: ReadonlyMap<TemplateId, CompletionWords> = new Map([
   ['frost.protect.bring_in', { asked: 'bring them in' }],
   ['frost.protect.last_picking', { asked: 'pick them' }],
 ]);
 
-export function completionWordsFor(templateId: string): CompletionWords {
+export function completionWordsFor(templateId: TemplateId): CompletionWords {
   return (
     COMPLETION_WORDS_BY_TEMPLATE.get(templateId) ?? COMPLETION_WORDS_BY_FAMILY[familyOf(templateId)]
   );

@@ -1,6 +1,6 @@
 import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
 
-const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
+const LAST_DAY_BODIES = {
   'acquire.seed.sowing_open':
     'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, the last day to sow.',
   'acquire.growing_medium.sowing_open':
@@ -11,15 +11,11 @@ const LAST_DAY_BODIES: Readonly<Record<string, string>> = {
     'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':
     "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors.",
-};
-
-export function lastDayTemplateOf(templateId: string): string | null {
-  return LAST_DAY_BODIES[templateId] === undefined ? null : `${templateId}.last_day`;
-}
+} as const satisfies Readonly<Record<string, string>>;
 
 const LITRES_TO_BUY: MeasurementSlot = { unit: 'l', rendering: 'amount_to_buy' };
 
-export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
+export const ACQUIRE_TEMPLATES = [
   {
     id: 'acquire.seed',
     family: 'acquire',
@@ -377,11 +373,26 @@ export const ACQUIRE_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];
 
-export const LAST_DAY_TEMPLATES: readonly TaskTemplate[] = ACQUIRE_TEMPLATES.flatMap((template) => {
-  const body = LAST_DAY_BODIES[template.id];
-  return body === undefined
-    ? []
-    : [{ ...template, id: `${template.id}.last_day`, card_body: body }];
-});
+type AcquireTemplate = (typeof ACQUIRE_TEMPLATES)[number];
+
+function hasLastDayCopy(
+  template: AcquireTemplate,
+): template is Extract<AcquireTemplate, { readonly id: keyof typeof LAST_DAY_BODIES }> {
+  return template.id in LAST_DAY_BODIES;
+}
+
+export const LAST_DAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasLastDayCopy).map((template) => ({
+  ...template,
+  id: `${template.id}.last_day` as const,
+  card_body: LAST_DAY_BODIES[template.id],
+}));
+
+export type LastDayTemplateId = (typeof LAST_DAY_TEMPLATES)[number]['id'];
+
+export function lastDayTemplateOf(templateId: string): LastDayTemplateId | null {
+  return (
+    LAST_DAY_TEMPLATES.find((template) => template.id === `${templateId}.last_day`)?.id ?? null
+  );
+}

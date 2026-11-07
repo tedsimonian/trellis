@@ -28,6 +28,7 @@ import {
 } from '../context.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
+import type { TemplateId } from '../templates.js';
 
 const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'frost.protect': 5,
@@ -90,7 +91,11 @@ export function containerLabel(context: GenerationContext, containerId: string):
 
 export function push(
   builder: Builder,
-  candidate: Omit<TaskCandidate, 'id' | 'garden_space_id' | 'urgency' | 'subject_task_id'> & {
+  candidate: Omit<
+    TaskCandidate,
+    'id' | 'garden_space_id' | 'urgency' | 'subject_task_id' | 'template_id'
+  > & {
+    template_id: TemplateId;
     urgency?: Urgency;
     subject_task_id?: string;
   },

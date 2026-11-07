@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
 import { TOO_LATE_TEMPLATE_ID } from '../too-late-notice.js';
 
 interface FinishedWording {
@@ -8,7 +8,17 @@ interface FinishedWording {
 
 const IS_IT_FINISHED = 'Is the {plant_name} finished?';
 
-const FINISHED_WORDING: Readonly<Record<string, FinishedWording>> = {
+const FINISHED_QUESTION_IDS = [
+  'end_of_life.is_it_finished',
+  'end_of_life.is_it_finished.nothing_to_pick',
+  'end_of_life.is_it_finished.picking_time_over',
+  'end_of_life.is_it_finished.long_picking',
+  'end_of_life.is_it_finished.after_heat',
+] as const;
+
+type FinishedQuestionId = (typeof FINISHED_QUESTION_IDS)[number];
+
+const FINISHED_WORDING: Readonly<Record<FinishedQuestionId, FinishedWording>> = {
   'end_of_life.is_it_finished': {
     headline: IS_IT_FINISHED,
     body: "You've checked it {empty_handed_count} {empty_handed_count:time|times} with nothing to pick, and its picking season ended on {picking_ran_out_on}.",
@@ -39,11 +49,8 @@ function finishedSlots(body: string): readonly string[] {
   return named;
 }
 
-function finishedTemplate(id: string): TaskTemplate {
+function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): IdentifiedTemplate<Id> {
   const wording = FINISHED_WORDING[id];
-  if (wording === undefined) {
-    throw new Error(`No wording is written for the finished question ${id}.`);
-  }
   return {
     id,
     family: 'end_of_life',
@@ -65,7 +72,7 @@ function finishedTemplate(id: string): TaskTemplate {
   };
 }
 
-function tooLateTemplate(): TaskTemplate {
+function tooLateTemplate(): IdentifiedTemplate<typeof TOO_LATE_TEMPLATE_ID> {
   return {
     id: TOO_LATE_TEMPLATE_ID,
     family: 'end_of_life',
@@ -82,7 +89,7 @@ function tooLateTemplate(): TaskTemplate {
   };
 }
 
-export const END_OF_LIFE_TEMPLATES: readonly TaskTemplate[] = [
-  ...Object.keys(FINISHED_WORDING).map(finishedTemplate),
+export const END_OF_LIFE_TEMPLATES = [
+  ...FINISHED_QUESTION_IDS.map(finishedTemplate),
   tooLateTemplate(),
-];
+] as const satisfies readonly TaskTemplate[];

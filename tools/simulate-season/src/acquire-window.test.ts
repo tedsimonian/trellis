@@ -18,7 +18,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, templateIdOf } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from './simulate.js';
@@ -55,7 +55,7 @@ await test('the last day to get a supply is the day the card says it is needed b
   });
   const acquires = result.resolutions
     .map((entry) => entry.task)
-    .filter((task) => familyOf(task.template_id) === 'acquire' && !hitsTheLongestWindow(task));
+    .filter((task) => familyOf(templateIdOf(task)) === 'acquire' && !hitsTheLongestWindow(task));
   assert.ok(acquires.length > 0);
   for (const task of acquires) {
     assert.equal(lastUsableDate(task), task.slot_values['needed_by'], task.id);

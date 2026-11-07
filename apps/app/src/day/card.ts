@@ -1,6 +1,6 @@
 import type { ColorRole } from '@trellis/design-tokens';
 import { taskWindowState, type Task, type TaskFamily } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+import { familyOf, templateIdOf } from '@trellis/task-engine';
 
 import { questionAbout } from './confirmation';
 import { DID_YOU_DO_THIS } from './copy';
@@ -88,7 +88,7 @@ export interface StatusKicker {
 export function statusKicker(task: Task, at: Date): StatusKicker {
   const status = cardStatus(task, at);
   const mark =
-    status === 'routine' ? (JOB_MARK[familyOf(task.template_id)] ?? 'leaf') : STATUS_MARK[status];
+    status === 'routine' ? (JOB_MARK[familyOf(templateIdOf(task))] ?? 'leaf') : STATUS_MARK[status];
   const role = STATUS_HUE[status];
   if (status === 'unconfirmed') return { phrase: DID_YOU_DO_THIS, mark, role };
   if (status === 'late') return { phrase: overdueSentence(task, at), mark, role };

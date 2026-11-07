@@ -1,6 +1,6 @@
 import { type TaskTemplate } from './task-template.js';
 
-export const POLLINATE_TEMPLATES: readonly TaskTemplate[] = [
+export const POLLINATE_TEMPLATES = [
   {
     id: 'pollinate.by_insects',
     family: 'pollinate',
@@ -25,4 +25,4 @@ export const POLLINATE_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

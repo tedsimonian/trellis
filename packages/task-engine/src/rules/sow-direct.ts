@@ -35,6 +35,7 @@ import {
 } from './builder.js';
 import { sowingHeatHold } from './sowing-heat.js';
 import { type SowingRanges, sowingOpensNote, sowingRangesFor } from './sowing-opens.js';
+import type { TemplateId } from '../templates.js';
 
 function sowingWindowName(context: GenerationContext): string {
   return context.space.exposure === 'greenhouse'
@@ -168,7 +169,7 @@ interface SowDirectFacts {
 }
 
 interface SowDirectCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly slots: Record<string, SlotValue>;
 }
 
@@ -213,7 +214,7 @@ type SowingPlace =
 const SOW_DIRECT_TEMPLATES: Readonly<
   Record<
     Exclude<SowingPlace, 'indoors'>,
-    { readonly minimumStated: string | null; readonly noMinimum: string }
+    { readonly minimumStated: TemplateId | null; readonly noMinimum: TemplateId }
   >
 > = {
   outdoor_bed: {

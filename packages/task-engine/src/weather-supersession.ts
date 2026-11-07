@@ -10,7 +10,7 @@ import {
 
 import { theCardsDayWasAnswered } from './answered-day.js';
 import { isTheSameJob, type JobIdentity } from './subject.js';
-import { familyOf, TEMPLATES } from './templates.js';
+import { TEMPLATES, familyOf, templateIdOf } from './templates.js';
 
 const SUPERSEDING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'frost.protect',
@@ -52,7 +52,7 @@ export function supersededWeatherTasks(
   forecast: ForecastReading,
 ): readonly Task[] {
   return openTasks.filter((task) => {
-    const family = familyOf(task.template_id);
+    const family = familyOf(templateIdOf(task));
     if (!SUPERSEDING_FAMILIES.has(family)) return false;
     if (!theCardsDayWasAnswered(task, forecast)) return false;
     const proposed = proposalFor(space, task, candidates);

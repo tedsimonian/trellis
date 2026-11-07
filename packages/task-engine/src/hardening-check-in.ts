@@ -1,11 +1,13 @@
-const CHECK_IN_TEMPLATE_IDS: ReadonlySet<string> = new Set([
+type HardeningCheckInTemplateId = ReturnType<typeof hardeningCheckInTemplateId<'' | '_bed'>>;
+
+const CHECK_IN_TEMPLATE_IDS: ReadonlySet<string> = new Set<HardeningCheckInTemplateId>([
   'harden_off.check_in',
   'harden_off.check_in_bed',
   'harden_off.check_in_slid',
   'harden_off.check_in_slid_bed',
 ]);
 
-const SLID_CHECK_IN_TEMPLATE_IDS: ReadonlySet<string> = new Set([
+const SLID_CHECK_IN_TEMPLATE_IDS: ReadonlySet<string> = new Set<HardeningCheckInTemplateId>([
   'harden_off.check_in_slid',
   'harden_off.check_in_slid_bed',
 ]);
@@ -18,6 +20,9 @@ export function hardeningCheckInOffersPlanted(templateId: string): boolean {
   return SLID_CHECK_IN_TEMPLATE_IDS.has(templateId);
 }
 
-export function hardeningCheckInTemplateId(slid: boolean, suffix: string): string {
-  return `harden_off.check_in${slid ? '_slid' : ''}${suffix}`;
+export function hardeningCheckInTemplateId<const Suffix extends string>(
+  slid: boolean,
+  suffix: Suffix,
+) {
+  return `harden_off.check_in${slid ? '_slid' : ''}${suffix}` as const;
 }

@@ -1,7 +1,7 @@
 import { type TaskTemplate } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
-export const FROST_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
+export const FROST_PROTECT_TEMPLATES = [
   {
     id: 'frost.protect.cover',
     family: 'frost.protect',
@@ -115,4 +115,4 @@ export const FROST_PROTECT_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: true,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

@@ -3,9 +3,10 @@ import { passDay, type ResolvedPlanting } from '../context.js';
 import { isUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, growsInAPlanter, push, spacingSlots } from './builder.js';
+import type { TemplateId } from '../templates.js';
 
 interface ThinCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly citedField: string;
 }
 

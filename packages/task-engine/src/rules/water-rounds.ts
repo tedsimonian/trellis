@@ -2,7 +2,7 @@ import { HEADLINE_MAX_CHARS, lastUsableDate } from '@trellis/domain';
 import { passDay, type GenerationContext, type ResolvedPlanting } from '../context.js';
 import { consistencyFaultsAtStage, namePhrase } from '../crop-copy.js';
 import { containerKey, cropInContainerKey } from '../subject.js';
-import { familyOf } from '../templates.js';
+import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
@@ -16,7 +16,7 @@ import {
 } from './builder.js';
 import { pushWaterGreenhouse, pushWaterIndoor, pushWaterOutdoor } from './water.js';
 
-const PLANTER_ROUND_TEMPLATES: Readonly<Record<WateringFamily, string>> = {
+const PLANTER_ROUND_TEMPLATES: Readonly<Record<WateringFamily, TemplateId>> = {
   'water.outdoor': 'water.outdoor.planters',
   'water.indoor': 'water.indoor.planters',
   'water.greenhouse': 'water.greenhouse.planters',
@@ -73,7 +73,7 @@ function pushPlanterRound(
   });
 }
 
-const BED_ROUND_TEMPLATES: Readonly<Record<Exclude<WateringFamily, 'water.indoor'>, string>> = {
+const BED_ROUND_TEMPLATES: Readonly<Record<Exclude<WateringFamily, 'water.indoor'>, TemplateId>> = {
   'water.outdoor': 'water.outdoor.bed_mixed',
   'water.greenhouse': 'water.greenhouse.bed_mixed',
 };
@@ -117,7 +117,7 @@ function thirstiest(due: readonly DueWatering[]): DueWatering {
 function bedRoundTemplateId(
   family: Exclude<WateringFamily, 'water.indoor'>,
   faultNames: string | null,
-): string {
+): TemplateId {
   return faultNames === null ? BED_ROUND_TEMPLATES[family] : 'water.outdoor.bed_mixed_keep_it_even';
 }
 
@@ -181,7 +181,7 @@ function pushMixedBedRound(
 function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean {
   return context.openTasks.some(
     (task) =>
-      familyOf(task.template_id) === planter.family &&
+      familyOf(templateIdOf(task)) === planter.family &&
       lastUsableDate(task) >= context.today &&
       plantingIdsWateredBy(task).includes(planter.item.planting.id),
   );

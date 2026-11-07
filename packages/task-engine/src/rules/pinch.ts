@@ -2,9 +2,10 @@ import { DAYS_PER_WEEK, type PinchStyle } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
+import type { TemplateId } from '../templates.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
-const PINCH_TEMPLATE_BY_STYLE: Readonly<Record<PinchStyle, string>> = {
+const PINCH_TEMPLATE_BY_STYLE: Readonly<Record<PinchStyle, TemplateId>> = {
   side_shoot: 'prune.pinch.side_shoots',
   growing_tip: 'prune.pinch.growing_tip',
 };

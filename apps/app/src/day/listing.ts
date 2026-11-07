@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
-import { DAY_MAX_CARDS, sowingServedBy, workGroupOf } from '@trellis/task-engine';
+import { DAY_MAX_CARDS, sowingServedBy, templateIdOf, workGroupOf } from '@trellis/task-engine';
 
 import { atMostOneUnwritable } from './day';
 import type { StageLine } from './stage-line';
@@ -58,7 +58,7 @@ export function listedDayFrom(stored: unknown, today: CalendarDay): ListedDay | 
 }
 
 function workOf(task: Task): string {
-  return [task.garden_space_id, task.planting_id ?? '', workGroupOf(task.template_id)].join('|');
+  return [task.garden_space_id, task.planting_id ?? '', workGroupOf(templateIdOf(task))].join('|');
 }
 
 function listedOf(task: Task): ListedTask {

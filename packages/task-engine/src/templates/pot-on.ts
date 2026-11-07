@@ -1,6 +1,6 @@
 import { type TaskTemplate } from './task-template.js';
 
-export const POT_ON_TEMPLATES: readonly TaskTemplate[] = [
+export const POT_ON_TEMPLATES = [
   {
     id: 'pot_on.into_a_bigger_pot',
     family: 'pot_on',
@@ -26,4 +26,4 @@ export const POT_ON_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

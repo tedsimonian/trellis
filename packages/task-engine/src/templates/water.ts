@@ -7,7 +7,7 @@ type LineSwap = readonly [from: string, to: string];
 
 const RAIN_CLAUSE_SWAP: LineSwap = ['{connective_weather_clause}\n', ''];
 
-const COVERED_WATERING_SWAPS: Readonly<Record<string, readonly LineSwap[]>> = {
+const COVERED_WATERING_SWAPS = {
   'water.outdoor.dry_spell': [RAIN_CLAUSE_SWAP],
   'water.outdoor.keep_it_even': [RAIN_CLAUSE_SWAP],
   'water.outdoor.planter_dry_spell': [
@@ -18,7 +18,7 @@ const COVERED_WATERING_SWAPS: Readonly<Record<string, readonly LineSwap[]>> = {
     ],
   ],
   'water.outdoor.planter_keep_it_even': [RAIN_CLAUSE_SWAP],
-};
+} as const satisfies Readonly<Record<string, readonly LineSwap[]>>;
 
 function swapLine(templateId: string, text: string, [from, to]: LineSwap): string {
   if (!text.includes(from)) {
@@ -27,7 +27,10 @@ function swapLine(templateId: string, text: string, [from, to]: LineSwap): strin
   return text.replace(from, to);
 }
 
-function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwap[]): TaskTemplate {
+function coveredWateringTemplate<const Template extends TaskTemplate>(
+  template: Template,
+  swaps: readonly LineSwap[],
+): Omit<Template, 'id'> & { readonly id: `${Template['id']}.covered` } {
   return {
     ...template,
     id: `${template.id}.covered`,
@@ -40,7 +43,7 @@ function coveredWateringTemplate(template: TaskTemplate, swaps: readonly LineSwa
   };
 }
 
-export const WATER_TEMPLATES: readonly TaskTemplate[] = [
+export const WATER_TEMPLATES = [
   {
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
@@ -397,11 +400,16 @@ export const WATER_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];
 
-export const COVERED_WATERING_TEMPLATES: readonly TaskTemplate[] = WATER_TEMPLATES.flatMap(
-  (template) => {
-    const swaps = COVERED_WATERING_SWAPS[template.id];
-    return swaps === undefined ? [] : [coveredWateringTemplate(template, swaps)];
-  },
+type WaterTemplate = (typeof WATER_TEMPLATES)[number];
+
+function hasCoveredCopy(
+  template: WaterTemplate,
+): template is Extract<WaterTemplate, { readonly id: keyof typeof COVERED_WATERING_SWAPS }> {
+  return template.id in COVERED_WATERING_SWAPS;
+}
+
+export const COVERED_WATERING_TEMPLATES = WATER_TEMPLATES.filter(hasCoveredCopy).map((template) =>
+  coveredWateringTemplate(template, COVERED_WATERING_SWAPS[template.id]),
 );

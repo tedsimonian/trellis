@@ -19,7 +19,7 @@ const PINCHING_TIPS: TaskTechnique = {
   ].join(' '),
 };
 
-export const PINCH_TEMPLATES: readonly TaskTemplate[] = [
+export const PINCH_TEMPLATES = [
   {
     id: 'prune.pinch.side_shoots',
     family: 'prune.pinch',
@@ -68,4 +68,4 @@ export const PINCH_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

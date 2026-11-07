@@ -4,6 +4,7 @@ import {
   isStageObservation,
   sowAgainOffered,
   stageObservedBy,
+  templateIdOf,
 } from '@trellis/task-engine';
 
 import type { Answer } from '../model/job-answer';
@@ -39,7 +40,7 @@ export interface Confirmation {
 }
 
 export function questionAbout(task: Task): QuestionAbout | null {
-  if (familyOf(task.template_id) !== 'observe.confirm') return null;
+  if (familyOf(templateIdOf(task)) !== 'observe.confirm') return null;
   return isStageObservation(task.template_id) ? 'plant' : 'job';
 }
 

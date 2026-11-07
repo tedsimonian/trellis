@@ -17,6 +17,7 @@ import {
   push,
   spacingSlots,
 } from './builder.js';
+import type { TemplateId } from '../templates.js';
 
 export function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
   if (heldAsTooLate(builder, 'transplant', item)) return;
@@ -87,7 +88,7 @@ const GROWN_MOVE_TEMPLATES = {
   indoors: { bed: 'transplant.indoors', planter: 'transplant.indoors_planter' },
 } as const;
 
-function grownMoveTemplate(context: GenerationContext, planting: Planting): string {
+function grownMoveTemplate(context: GenerationContext, planting: Planting): TemplateId {
   const templates =
     GROWN_MOVE_TEMPLATES[context.space.exposure === 'greenhouse' ? 'greenhouse' : 'indoors'];
   return growsInAPlanter(context, planting) ? templates.planter : templates.bed;
@@ -134,7 +135,7 @@ function hardeningRunHold(
 }
 
 interface TransplantCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly cropFields: readonly string[];
   readonly precondition: string;
 }

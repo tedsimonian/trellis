@@ -29,7 +29,7 @@ import { isUnheated } from '../greenhouse.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
-import { familyOf, lastDayTemplateOf } from '../templates.js';
+import { familyOf, lastDayTemplateOf, type TemplateId, templateIdOf } from '../templates.js';
 import { type BandedWindow, windowWithinBand } from '../window-band.js';
 import { type Builder, hold, push, todaysForecast } from './builder.js';
 import { coldNightHold } from './cold-night.js';
@@ -47,14 +47,14 @@ function supplyLabel(need: SupplyNeed): string {
 }
 
 interface AcquisitionCopy {
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly slots: Record<string, SlotValue>;
   readonly cropFields: readonly string[];
   readonly precondition: string;
 }
 
 const SOWING_OPEN_TEMPLATES: Readonly<
-  Record<'seed' | 'growing_medium', { readonly dated: string; readonly anyDay: string }>
+  Record<'seed' | 'growing_medium', { readonly dated: TemplateId; readonly anyDay: TemplateId }>
 > = {
   seed: { dated: 'acquire.seed.sowing_open', anyDay: 'acquire.seed.sowing_open_indoors' },
   growing_medium: {
@@ -63,7 +63,7 @@ const SOWING_OPEN_TEMPLATES: Readonly<
   },
 };
 
-function sowingOpenTemplate(supply: 'seed' | 'growing_medium', place: GardenSpace): string {
+function sowingOpenTemplate(supply: 'seed' | 'growing_medium', place: GardenSpace): TemplateId {
   const templates = SOWING_OPEN_TEMPLATES[supply];
   return keepsAnOutdoorSeason(place) ? templates.dated : templates.anyDay;
 }
@@ -133,7 +133,10 @@ function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): Acquisi
   };
 }
 
-function growingMediumTemplate(need: NeedFor<'growing_medium'>, terms: AcquisitionTerms): string {
+function growingMediumTemplate(
+  need: NeedFor<'growing_medium'>,
+  terms: AcquisitionTerms,
+): TemplateId {
   if (need.movesInto) return 'acquire.growing_medium.transplant';
   return terms.whileTheJobStands
     ? sowingOpenTemplate('growing_medium', terms.place)
@@ -159,7 +162,7 @@ function growingMediumCopy(
   };
 }
 
-function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): string {
+function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): TemplateId {
   const stem = need.standsInFor === null ? 'acquire.plant' : 'acquire.plant.sowing_closed';
   return whileTheJobStands ? `${stem}.run_open` : stem;
 }
@@ -310,7 +313,11 @@ function acquireIsHeld(
   return true;
 }
 
-function acquireTemplateFor(templateId: string, bounds: BandedWindow, inHandBy: Date): string {
+function acquireTemplateFor(
+  templateId: TemplateId,
+  bounds: BandedWindow,
+  inHandBy: Date,
+): TemplateId {
   const lastDay = lastDayTemplateOf(templateId);
   if (lastDay === null) return templateId;
   return bounds.end.getTime() < endOfLastDay(inHandBy).getTime() ? templateId : lastDay;
@@ -328,7 +335,7 @@ function openUnanswered(context: GenerationContext, plantingId: string): readonl
 function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date | null {
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return null;
   const sowing = openUnanswered(context, need.item.planting.id).find(
-    (task) => familyOf(task.template_id) === need.sowing,
+    (task) => familyOf(templateIdOf(task)) === need.sowing,
   );
   return sowing === undefined ? null : parseIsoDate(lastUsableDate(sowing));
 }
@@ -341,7 +348,7 @@ function datedBySowingOnTheList(context: GenerationContext, need: SupplyNeed): A
   return lastDay === null ? dates : { ...dates, inHandBy: lastDay };
 }
 
-const DATED_BY_THE_SOWING = new Set(
+const DATED_BY_THE_SOWING: ReadonlySet<string> = new Set(
   Object.values(SOWING_OPEN_TEMPLATES).flatMap(({ dated }) => [
     dated,
     lastDayTemplateOf(dated) ?? dated,

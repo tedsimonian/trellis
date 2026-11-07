@@ -9,8 +9,9 @@ import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { standingOn } from './stage.js';
+import type { TemplateId } from './templates.js';
 
-export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, string>>> = {
+export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
   germinated: 'observe.confirm.germinated',
   seedling: 'observe.confirm.seedling',
   vegetative: 'observe.confirm.vegetative',
@@ -19,9 +20,11 @@ export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, st
   harvest: 'observe.confirm.harvest',
 };
 
-function templateForStage(stageKey: StageKey): string | undefined {
+function templateForStage(stageKey: StageKey): TemplateId | undefined {
   return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
 }
+
+export const HARVEST_OBSERVATION_TEMPLATE = 'observe.confirm.harvest' satisfies TemplateId;
 
 export function stageObservedBy(templateId: string): StageKey | null {
   for (const [stageKey, id] of Object.entries(OBSERVATION_TEMPLATE_BY_STAGE)) {
@@ -40,7 +43,7 @@ export interface ObservationRequest {
   readonly stageKey: StageKey;
   readonly standingOnStage: StageKey;
   readonly prompt: string;
-  readonly templateId: string;
+  readonly templateId: TemplateId;
   readonly windowDays: number;
   readonly waitingDays: number;
 }

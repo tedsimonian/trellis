@@ -10,7 +10,7 @@ const STAKING: TaskTechnique = {
   ].join(' '),
 };
 
-export const SUPPORT_TEMPLATES: readonly TaskTemplate[] = [
+export const SUPPORT_TEMPLATES = [
   {
     id: 'support.stake',
     family: 'support',
@@ -61,4 +61,4 @@ export const SUPPORT_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

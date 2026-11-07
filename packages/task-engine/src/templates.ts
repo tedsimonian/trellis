@@ -43,7 +43,7 @@ export {
 } from './templates/harvest.js';
 export { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates/heat-protect.js';
 
-const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
+const AUTHORED_TEMPLATES = [
   ...SOW_DIRECT_TEMPLATES,
   ...SOW_INDOOR_TEMPLATES,
   ...SOW_SUCCESSION_TEMPLATES,
@@ -64,19 +64,34 @@ const AUTHORED_TEMPLATES: readonly TaskTemplate[] = [
   ...HARVEST_TEMPLATES,
   ...OBSERVE_CONFIRM_TEMPLATES,
   ...END_OF_LIFE_TEMPLATES,
-];
+] as const satisfies readonly TaskTemplate[];
 
-export const TEMPLATES: readonly TaskTemplate[] = [
+export const TEMPLATES = [
   ...AUTHORED_TEMPLATES,
   ...COVERED_WATERING_TEMPLATES,
   ...LAST_DAY_TEMPLATES,
-];
+] as const satisfies readonly TaskTemplate[];
+
+export type TemplateId = (typeof TEMPLATES)[number]['id'];
 
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(
   TEMPLATES.map((template) => [template.id, template]),
 );
 
-export function familyOf(templateId: string): TaskFamily {
+const TEMPLATE_IDS: ReadonlySet<string> = new Set(TEMPLATES.map((template) => template.id));
+
+export function isTemplateId(value: string): value is TemplateId {
+  return TEMPLATE_IDS.has(value);
+}
+
+export function templateIdOf(row: { readonly template_id: string }): TemplateId {
+  if (!isTemplateId(row.template_id)) {
+    throw new Error(`Template ${row.template_id} is not in the catalogue.`);
+  }
+  return row.template_id;
+}
+
+export function familyOf(templateId: TemplateId): TaskFamily {
   const template = TEMPLATES_BY_ID.get(templateId);
   if (template === undefined) {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
@@ -84,7 +99,7 @@ export function familyOf(templateId: string): TaskFamily {
   return template.family;
 }
 
-export function workGroupOf(templateId: string): WorkGroup {
+export function workGroupOf(templateId: TemplateId): WorkGroup {
   const template = TEMPLATES_BY_ID.get(templateId);
   if (template === undefined) {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
@@ -92,7 +107,7 @@ export function workGroupOf(templateId: string): WorkGroup {
   return template.work_group;
 }
 
-export function techniqueFor(templateId: string): TaskTechnique | null {
+export function techniqueFor(templateId: TemplateId): TaskTechnique | null {
   const template = TEMPLATES_BY_ID.get(templateId);
   if (template === undefined) {
     throw new Error(`Template ${templateId} is not in the catalogue.`);

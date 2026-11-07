@@ -16,7 +16,7 @@ const TRANSPLANTING: TaskTechnique = {
   ].join(' '),
 };
 
-export const TRANSPLANT_TEMPLATES: readonly TaskTemplate[] = [
+export const TRANSPLANT_TEMPLATES = [
   {
     id: 'transplant.plant_out',
     family: 'transplant',
@@ -229,4 +229,4 @@ export const TRANSPLANT_TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {},
   },
-];
+] as const satisfies readonly TaskTemplate[];

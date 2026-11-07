@@ -1,4 +1,5 @@
 import { type CalendarDay, lastUsableDate, type Task, taskWindowState } from '@trellis/domain';
+import { templateIdOf } from '@trellis/task-engine';
 
 import {
   addCalendarDays,
@@ -100,7 +101,7 @@ export function completionPicker(task: Task, today: CalendarDay): CompletionPick
   const span = daysBetween(earliest, yesterday) ?? 0;
 
   return {
-    question: whichDayQuestion(task.template_id),
+    question: whichDayQuestion(templateIdOf(task)),
     rows: pickerRows(task, bounds, span),
     boundary: backstopSentence(
       `${calendarWeekdayName(earliest)} the ${ordinalDay(earliest)}`,
