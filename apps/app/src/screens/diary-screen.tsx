@@ -13,7 +13,6 @@ import {
   openMonthLabel,
   seasonProgressLine,
 } from '../diary/copy';
-import { NOT_TODAY_ON_LAST_DAY } from '../day/copy';
 import { useDiary, type ChangedTo } from '../diary/use-diary';
 import type { Notice } from '../model/notice';
 import { textStyle, useThemed } from '../ui/theme';
@@ -209,8 +208,7 @@ function ChangeSheet({
       actions={CHANGES.map((action) => ({
         action,
         label: CHANGED_TO[action],
-        caption:
-          lastDay && action === 'not-today' ? NOT_TODAY_ON_LAST_DAY : CHANGED_TO_HINT[action],
+        ...(lastDay && action === 'not-today' ? {} : { caption: CHANGED_TO_HINT[action] }),
       }))}
       dismissLabel={KEEP_THIS_ANSWER}
       heading={CHANGE_YOUR_ANSWER}

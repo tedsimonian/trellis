@@ -446,8 +446,6 @@ export const TAB_LABELS = {
   you: 'You',
 } as const;
 
-export const NOT_TODAY_ON_LAST_DAY = 'OK, not today.';
-
 export const ANSWER_SAID: Readonly<
   Record<
     | 'done'
@@ -465,7 +463,7 @@ export const ANSWER_SAID: Readonly<
   seen: 'Noted',
   declined: "Noted that you didn't do it",
   'not-today': "I'll ask again tomorrow",
-  'not-today-last-day': NOT_TODAY_ON_LAST_DAY,
+  'not-today-last-day': 'OK, not today',
   'not-yet': "I'll ask again later",
   'sow-again': "I'll plan a new sowing",
   'started-again': "I'll start again at day 1",
