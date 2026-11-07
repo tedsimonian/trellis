@@ -18,7 +18,6 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import { nearDayName } from '../model/calendar';
 import {
   GO_TO_GARDEN,
   REST_SENTENCE,
@@ -507,7 +506,7 @@ function DayEnd({
       {stage.first !== null ? null : (
         <View style={styles.finished}>
           <Statement
-            detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
+            detail={filed === null ? null : filedOnLine(filed, today)}
             next={stage.moreCount === 0 ? screen.next : null}
             sentence={finishedSentence(settled, stage.waitingCount)}
             today={today}

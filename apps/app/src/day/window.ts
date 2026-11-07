@@ -65,6 +65,10 @@ export function daysLeft(task: WindowClosing, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 
+export function isOnLastDay(task: WindowClosing, today: CalendarDay): boolean {
+  return lastUsableDate(task) <= today;
+}
+
 const HEAT_STARTS_ON_SLOT = 'heat_starts_on';
 
 function heatStartOf(task: Task, at: Date): HeatStart | null {

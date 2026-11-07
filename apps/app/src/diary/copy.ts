@@ -113,7 +113,7 @@ export const CHANGED_TO_HINT: Readonly<Record<'not-today' | 'declined', string>>
   declined: 'Skip this one',
 };
 
-const ASKED_AGAIN = " I'll ask again tomorrow.";
+const ASKED_AGAIN = " I'll ask again later.";
 
 export function answerChangedNote(headline: string, answer: Answer): string {
   const after = answer === 'not-today' ? ASKED_AGAIN : '';
