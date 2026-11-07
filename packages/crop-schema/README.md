@@ -33,8 +33,9 @@ a row of the field-bound tables in `packages/crop-schema/src/lint/bounds.ts`. Th
 prose and `findProseThatWillNotRender()` are in `packages/crop-schema/src/lint/prose.ts`. The check that every enum value is declared, used or
 reserved is in `packages/crop-schema/src/lint/enum-coverage.ts`. The checks that compare one record with the rest of the set are in
 `packages/crop-schema/src/lint/cross-set.ts`. To add a rule,
-write a check in `packages/crop-schema/src/lint.ts` and name it in
-`RECORD_RULES`; one that reads the whole set goes in `packages/crop-schema/src/lint/cross-set.ts` instead.
+write a check in the file under `packages/crop-schema/src/lint/record-rules/` that fits it: `names-and-looks.ts`,
+`stages.ts`, `sowing-and-routes.ts` or `growing-conditions.ts`. Then name it in
+`RECORD_RULES` in `packages/crop-schema/src/lint.ts`; one that reads the whole set goes in `packages/crop-schema/src/lint/cross-set.ts` instead.
 `packages/crop-schema/src/folk-measures.json` and
 `packages/crop-schema/src/unit-tokens.json` are read by `eslint.config.mjs`
 too, so a change to either moves the lint gate with it.

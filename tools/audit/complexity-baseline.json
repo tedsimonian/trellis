@@ -607,54 +607,6 @@
     "cyclomatic": 6,
     "cognitive": 4
   },
-  "packages/crop-schema/src/lint.ts::checkContainers": {
-    "cyclomatic": 8,
-    "cognitive": 8
-  },
-  "packages/crop-schema/src/lint.ts::checkDirectSownRoute": {
-    "cyclomatic": 8,
-    "cognitive": 10
-  },
-  "packages/crop-schema/src/lint.ts::checkFrostSafety": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "packages/crop-schema/src/lint.ts::checkGreenhouse": {
-    "cyclomatic": 9,
-    "cognitive": 12
-  },
-  "packages/crop-schema/src/lint.ts::checkLifecyclePerennial": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/crop-schema/src/lint.ts::checkMediumCoherence": {
-    "cyclomatic": 6,
-    "cognitive": 7
-  },
-  "packages/crop-schema/src/lint.ts::checkPollinationPath": {
-    "cyclomatic": 8,
-    "cognitive": 6
-  },
-  "packages/crop-schema/src/lint.ts::checkPropagationCompleteness": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/crop-schema/src/lint.ts::checkSpacingPath": {
-    "cyclomatic": 6,
-    "cognitive": 5
-  },
-  "packages/crop-schema/src/lint.ts::checkStageDurationSum": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/crop-schema/src/lint.ts::checkSuccessionPath": {
-    "cyclomatic": 7,
-    "cognitive": 6
-  },
-  "packages/crop-schema/src/lint.ts::checkTrainingPath": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
   "packages/crop-schema/src/lint.ts::formatLintIssues": {
     "cyclomatic": 7,
     "cognitive": 7
@@ -686,6 +638,54 @@
   "packages/crop-schema/src/lint/enum-coverage.ts::collectTopLevelEnums": {
     "cyclomatic": 7,
     "cognitive": 7
+  },
+  "packages/crop-schema/src/lint/record-rules/growing-conditions.ts::checkContainers": {
+    "cyclomatic": 8,
+    "cognitive": 8
+  },
+  "packages/crop-schema/src/lint/record-rules/growing-conditions.ts::checkLifecyclePerennial": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "packages/crop-schema/src/lint/record-rules/growing-conditions.ts::checkMediumCoherence": {
+    "cyclomatic": 6,
+    "cognitive": 7
+  },
+  "packages/crop-schema/src/lint/record-rules/names-and-looks.ts::checkPollinationPath": {
+    "cyclomatic": 8,
+    "cognitive": 6
+  },
+  "packages/crop-schema/src/lint/record-rules/names-and-looks.ts::checkTrainingPath": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "packages/crop-schema/src/lint/record-rules/sowing-and-routes.ts::checkDirectSownRoute": {
+    "cyclomatic": 8,
+    "cognitive": 10
+  },
+  "packages/crop-schema/src/lint/record-rules/sowing-and-routes.ts::checkFrostSafety": {
+    "cyclomatic": 6,
+    "cognitive": 5
+  },
+  "packages/crop-schema/src/lint/record-rules/sowing-and-routes.ts::checkPropagationCompleteness": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "packages/crop-schema/src/lint/record-rules/sowing-and-routes.ts::checkSpacingPath": {
+    "cyclomatic": 6,
+    "cognitive": 5
+  },
+  "packages/crop-schema/src/lint/record-rules/sowing-and-routes.ts::checkSuccessionPath": {
+    "cyclomatic": 7,
+    "cognitive": 6
+  },
+  "packages/crop-schema/src/lint/record-rules/stages.ts::checkGreenhouse": {
+    "cyclomatic": 9,
+    "cognitive": 12
+  },
+  "packages/crop-schema/src/lint/record-rules/stages.ts::checkStageDurationSum": {
+    "cyclomatic": 5,
+    "cognitive": 4
   },
   "packages/crop-schema/src/load.ts::parseCropRecord": {
     "cyclomatic": 5,
