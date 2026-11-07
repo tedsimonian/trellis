@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../../model/calendar';
@@ -7,6 +8,7 @@ import {
   CLEAR_TOWN,
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
+  FINDING_YOUR_FROST_DATES,
   FROST_SEASON_ONLY,
   LOCATION_PROMISE,
   NORTHERN_HALF_ONLY,
@@ -97,6 +99,23 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 const WORKING_MARK_INSET = tokens.space.sm;
 
+const SLOW_LOOKUP_AFTER_MS = 3000;
+
+function useSlowLookup(working: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!working) return undefined;
+    const timer = setTimeout(() => {
+      setSlow(true);
+    }, SLOW_LOOKUP_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [working]);
+  return slow;
+}
+
 function workingKind(flow: PlaceSearchHandle): WorkingOn['kind'] | null {
   const { phase } = flow.state;
   return phase.kind === 'working' ? phase.on.kind : null;
@@ -181,6 +200,7 @@ function TownResults({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.
   const styles = useThemed(THEMES);
   const takingKey = workingPlaceKey(flow);
   const busy = flow.state.phase.kind === 'working';
+  const slow = useSlowLookup(takingKey !== null);
   return (
     <View style={styles.results}>
       {flow.state.matches.map((place) => {
@@ -197,6 +217,11 @@ function TownResults({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.
           />
         );
       })}
+      {slow ? (
+        <Text accessibilityLiveRegion="polite" style={styles.hint}>
+          {FINDING_YOUR_FROST_DATES}
+        </Text>
+      ) : null}
     </View>
   );
 }
