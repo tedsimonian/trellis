@@ -26,12 +26,8 @@ import { ruleTransplant } from './rules/transplant.js';
 import { ruleSowDirect } from './rules/sow-direct.js';
 import { ruleSowIndoor } from './rules/sow-indoor.js';
 import { ruleSowSuccession } from './rules/sow-succession.js';
-import {
-  ruleWaterGreenhouse,
-  ruleWaterIndoor,
-  ruleWaterOutdoor,
-  ruleWaterRounds,
-} from './rules/water.js';
+import { ruleWaterGreenhouse, ruleWaterIndoor, ruleWaterOutdoor } from './rules/water.js';
+import { ruleWaterRounds } from './rules/water-rounds.js';
 
 export interface GenerationResult {
   readonly candidates: readonly TaskCandidate[];
