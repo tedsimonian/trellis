@@ -18,7 +18,7 @@ import { BACK } from '../../ui/copy';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { MoveScreen } from '../move-screen';
 import { TaskDetailScreen } from '../task-detail-screen';
-import { TasksScreen } from '../tasks-screen';
+import { TasksScreen } from '../tasks/tasks-screen';
 import type { TabParamList, TasksStackParamList } from './params';
 import { SpaceSetupRoute } from './space-setup-route';
 import { ResumeView } from './resume-view';

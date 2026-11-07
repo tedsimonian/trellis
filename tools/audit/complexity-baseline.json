@@ -463,10 +463,6 @@
     "cyclomatic": 8,
     "cognitive": 3
   },
-  "apps/app/src/screens/tasks-screen.tsx::useSettled": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
   "apps/app/src/screens/you-screen.tsx::DisplayGroup": {
     "cyclomatic": 6,
     "cognitive": 7
