@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@trellis/artefacts": "workspace:*",
-    "@trellis/codegen": "workspace:*"
+    "@trellis/codegen": "workspace:*",
+    "@trellis/config": "workspace:*"
   }
 }
