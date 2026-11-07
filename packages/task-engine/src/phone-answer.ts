@@ -37,7 +37,7 @@ function windowsMeet(card: AnsweredCard, task: Task): boolean {
   );
 }
 
-// Decision 0050: which phone card a server task is.
+// decisions/0050: which phone card a server task is.
 function isTheTasksCard(ground: JobGround, task: Task, card: AnsweredCard): boolean {
   return (
     TEMPLATES_BY_ID.has(card.template_id) &&

@@ -52,7 +52,7 @@ export interface SeededDay {
   readonly withdrawn: readonly TaskCandidate[];
 }
 
-// Decision 0002: the phone passes a drawing that cannot throw, seeding takes the default that can.
+// decisions/0002: the phone passes a drawing that cannot throw, seeding takes the default that can.
 export type DrawTask = (candidate: TaskCandidate, createdAt: Date, units: UnitPreferences) => Task;
 
 function synthesiseMonthFirst(
