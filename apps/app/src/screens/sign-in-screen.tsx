@@ -70,6 +70,38 @@ export interface SignInScreenProps {
   readonly notice?: string | null;
 }
 
+function FootBands({
+  notice,
+  returning,
+}: {
+  readonly notice: string | null;
+  readonly returning: boolean;
+}): React.JSX.Element {
+  const offersApple = useAppleSignInOffered();
+  return (
+    <>
+      {notice === null ? null : <Band hue="rest" mark="leaf" sentence={notice} />}
+      {returning ? (
+        <Band
+          hue="rest"
+          mark="leaf"
+          sentence={offersApple ? RETURNING_ANY_PROVIDER_LINE : RETURNING_PROVIDER_LINE}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function StartNewGarden({ onStart }: { readonly onStart: () => void }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <QuietButton label={START_A_NEW_GARDEN} onPress={onStart} />
+      <Text style={styles.note}>{START_NEW_KEEPS_YOUR_GARDEN}</Text>
+    </>
+  );
+}
+
 export function SignInScreen({
   returning,
   onSignIn,
@@ -78,7 +110,6 @@ export function SignInScreen({
 }: SignInScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [problem, setProblem] = useState<string | null>(null);
-  const offersApple = useAppleSignInOffered();
 
   const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
     const outcome = await onSignIn(provider);
@@ -113,14 +144,7 @@ export function SignInScreen({
             </Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            {notice === null ? null : <Band hue="rest" mark="leaf" sentence={notice} />}
-            {returning ? (
-              <Band
-                hue="rest"
-                mark="leaf"
-                sentence={offersApple ? RETURNING_ANY_PROVIDER_LINE : RETURNING_PROVIDER_LINE}
-              />
-            ) : null}
+            <FootBands notice={notice} returning={returning} />
             <SignInButton
               onProblemGone={() => {
                 setProblem(null);
@@ -128,12 +152,7 @@ export function SignInScreen({
               onSignIn={signIn}
               problem={problem}
             />
-            {exit.kind === 'start-new' ? (
-              <>
-                <QuietButton label={START_A_NEW_GARDEN} onPress={exit.onStart} />
-                <Text style={styles.note}>{START_NEW_KEEPS_YOUR_GARDEN}</Text>
-              </>
-            ) : null}
+            {exit.kind === 'start-new' ? <StartNewGarden onStart={exit.onStart} /> : null}
           </View>
         </ContentBlock>
       </View>

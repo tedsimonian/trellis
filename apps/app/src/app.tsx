@@ -92,10 +92,7 @@ const signInFromScreen: SignIn = async (provider) => {
 function SignedOutSetup(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const signedOutHere = useSignedOutHere();
-  const [returning] = useState(hasSignedInBefore);
   const [notice] = useState(takeLandingNote);
-  const [units] = useState(deviceUnitPreferences);
-  const [signingIn, setSigningIn] = useState(false);
   const [startedNew, setStartedNew] = useState(false);
   if (signedOutHere === null) return <View style={styles.page} />;
   if (signedOutHere && !startedNew) {
@@ -113,6 +110,13 @@ function SignedOutSetup(): React.JSX.Element {
       />
     );
   }
+  return <FirstSetup notice={notice} />;
+}
+
+function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.Element {
+  const [returning] = useState(hasSignedInBefore);
+  const [units] = useState(deviceUnitPreferences);
+  const [signingIn, setSigningIn] = useState(false);
   if (signingIn) {
     return (
       <SignInScreen

@@ -179,6 +179,28 @@ function UseAnotherAccount({
   );
 }
 
+function onUnansweredPlace(flow: OnboardingHandle): boolean {
+  return flow.state.cursor.route === 'Place' && flow.state.answers.place === null;
+}
+
+function PlaceNotice({
+  flow,
+  notice,
+  useAnotherAccount,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly notice: string | null;
+  readonly useAnotherAccount: EndTheSession | null;
+}): React.JSX.Element | null {
+  if (notice === null || !onUnansweredPlace(flow)) return null;
+  return (
+    <>
+      <Band hue="rest" mark="leaf" sentence={notice} />
+      {useAnotherAccount === null ? null : <UseAnotherAccount onSignOut={useAnotherAccount} />}
+    </>
+  );
+}
+
 function FlowScreen({
   flow,
   focused,
@@ -206,12 +228,7 @@ function FlowScreen({
       stepKey={cursor.route}
       steps={stepProgress(cursor, answers, kind)}
     >
-      {notice !== null && cursor.route === 'Place' && answers.place === null ? (
-        <>
-          <Band hue="rest" mark="leaf" sentence={notice} />
-          {useAnotherAccount === null ? null : <UseAnotherAccount onSignOut={useAnotherAccount} />}
-        </>
-      ) : null}
+      <PlaceNotice flow={flow} notice={notice} useAnotherAccount={useAnotherAccount} />
       {body}
     </OnboardingFrame>
   );
