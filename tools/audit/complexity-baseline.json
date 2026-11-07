@@ -407,10 +407,6 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/screens/onboarding/crops.tsx::ShortlistBody": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
   "apps/app/src/screens/onboarding/crops.tsx::shortlistSaid": {
     "cyclomatic": 5,
     "cognitive": 5
@@ -619,10 +615,6 @@
     "cyclomatic": 8,
     "cognitive": 8
   },
-  "packages/crop-schema/src/lint.ts::checkDeclaredValues": {
-    "cyclomatic": 7,
-    "cognitive": 10
-  },
   "packages/crop-schema/src/lint.ts::checkDirectSownRoute": {
     "cyclomatic": 8,
     "cognitive": 10
@@ -675,23 +667,27 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "packages/crop-schema/src/lint.ts::checkUsedValues": {
-    "cyclomatic": 7,
-    "cognitive": 8
-  },
-  "packages/crop-schema/src/lint.ts::collectCollectionEnums": {
-    "cyclomatic": 5,
-    "cognitive": 5
-  },
-  "packages/crop-schema/src/lint.ts::collectPartialProvenanceEnums": {
-    "cyclomatic": 5,
-    "cognitive": 4
-  },
-  "packages/crop-schema/src/lint.ts::collectTopLevelEnums": {
+  "packages/crop-schema/src/lint.ts::formatLintIssues": {
     "cyclomatic": 7,
     "cognitive": 7
   },
-  "packages/crop-schema/src/lint.ts::formatLintIssues": {
+  "packages/crop-schema/src/lint/enum-coverage.ts::checkDeclaredValues": {
+    "cyclomatic": 7,
+    "cognitive": 10
+  },
+  "packages/crop-schema/src/lint/enum-coverage.ts::checkUsedValues": {
+    "cyclomatic": 7,
+    "cognitive": 8
+  },
+  "packages/crop-schema/src/lint/enum-coverage.ts::collectCollectionEnums": {
+    "cyclomatic": 5,
+    "cognitive": 5
+  },
+  "packages/crop-schema/src/lint/enum-coverage.ts::collectPartialProvenanceEnums": {
+    "cyclomatic": 5,
+    "cognitive": 4
+  },
+  "packages/crop-schema/src/lint/enum-coverage.ts::collectTopLevelEnums": {
     "cyclomatic": 7,
     "cognitive": 7
   },
