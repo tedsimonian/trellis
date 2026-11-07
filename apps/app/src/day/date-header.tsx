@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { longDate } from '../model/calendar';
-import { SEASON_CONTROL_LABEL, weatherLine, type WeatherLine } from './copy';
+import { SEASON_CONTROL_LABEL } from './copy';
 import { weatherTakesItsOwnRow } from './day-bar';
+import { weatherLine, type WeatherLine } from './weather';
 import { textStyle, useThemed } from '../ui/theme';
 import { FrostSentence } from './frost-text';
 import { SeasonIcon } from '../ui/icons';
