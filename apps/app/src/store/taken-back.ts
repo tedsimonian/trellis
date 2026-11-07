@@ -81,9 +81,10 @@ function plantingsTouched(
   const supply = supplyAcquiredBy(card);
   const touched = new Set([
     card.planting_id,
-    ...(supply === null ? [] : plantingsCoveredBy(space, card, supply, answeredOn)).map(
-      (one) => one.id,
-    ),
+    ...(supply === null
+      ? []
+      : plantingsCoveredBy(space, new Map(Object.entries(wire.crops)), card, supply, answeredOn)
+    ).map((one) => one.id),
     ...hardeningBeside(wire, card, space).map((one) => one.id),
   ]);
   return space.plantings.filter((planting) => touched.has(planting.id));

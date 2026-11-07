@@ -395,7 +395,9 @@ function stocked(
   supply: SupplyKind,
   date: CalendarDay,
 ): GardenSpace {
-  const covered = new Set(plantingsCoveredBy(space, task, supply, date).map((one) => one.id));
+  const covered = new Set(
+    plantingsCoveredBy(space, crops, task, supply, date).map((one) => one.id),
+  );
   return {
     ...space,
     plantings: space.plantings.map((planting) => {

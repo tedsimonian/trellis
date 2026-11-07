@@ -13,7 +13,7 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 
-import { stageBeforePlantingOut } from './stage.js';
+import { isUnderCover, stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 const ACQUIRE_RULE_STEM = 'acquire';
@@ -40,9 +40,22 @@ function beginningWants(planting: Planting, supply: SupplyKind): boolean {
   return true;
 }
 
-export function wantsSupply(planting: Planting, supply: SupplyKind): boolean {
+function isGrowingOnUnderCover(crop: CropRecord | undefined, planting: Planting): boolean {
+  return planting.status === 'active' && crop !== undefined && isUnderCover(crop, planting);
+}
+
+function waitsForSupply(
+  crop: CropRecord | undefined,
+  planting: Planting,
+  supply: SupplyKind,
+): boolean {
+  if (planting.status === 'planned') return true;
+  return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
+}
+
+export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
   return (
-    planting.status === 'planned' &&
+    waitsForSupply(crop, planting, supply) &&
     beginningWants(planting, supply) &&
     readinessMarkFor(planting, supply) !== 'have_it'
   );
@@ -92,8 +105,21 @@ function standsInFor(slots: Readonly<Record<string, SlotValue>>): readonly strin
   return typeof named === 'string' ? named.split(STANDS_IN_FOR_SEPARATOR) : null;
 }
 
+function answerReaches(
+  planting: Planting,
+  namedPlantingId: string | null,
+  answeredOn: CalendarDay | null,
+): boolean {
+  return (
+    answeredOn === null ||
+    planting.id === namedPlantingId ||
+    (planting.started_on ?? planting.stage_entered_on) <= answeredOn
+  );
+}
+
 export function plantingsCoveredBy(
   space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
   card: Pick<TaskCandidate, 'planting_id' | 'slot_values'>,
   supply: SupplyKind,
   answeredOn: CalendarDay | null,
@@ -104,8 +130,8 @@ export function plantingsCoveredBy(
   const key = supplyGroupKey(named, supply);
   return space.plantings.filter(
     (one) =>
-      one.status === 'planned' &&
-      (answeredOn === null || one.stage_entered_on <= answeredOn) &&
+      waitsForSupply(crops.get(one.crop_slug), one, supply) &&
+      answerReaches(one, card.planting_id, answeredOn) &&
       (standing === null
         ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
         : standing.includes(one.id)),
@@ -156,11 +182,14 @@ export function releasedAgainstTheWeek(
 
 export function fundsJob(
   space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
   funder: Pick<TaskCandidate, 'rule_id' | 'planting_id' | 'slot_values'>,
   job: Pick<TaskCandidate, 'planting_id' | 'family'>,
 ): boolean {
   const supply = supplyAcquiredBy(funder);
   if (supply === null || funder.planting_id === null) return false;
   if (!FAMILIES_FUNDED_BY_SUPPLY[supply].includes(job.family)) return false;
-  return plantingsCoveredBy(space, funder, supply, null).some((one) => one.id === job.planting_id);
+  return plantingsCoveredBy(space, crops, funder, supply, null).some(
+    (one) => one.id === job.planting_id,
+  );
 }

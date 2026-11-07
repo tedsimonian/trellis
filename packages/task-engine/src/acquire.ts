@@ -1,5 +1,6 @@
 import {
   ACQUISITION_LEAD_DAYS,
+  DAYS_PER_WEEK,
   SOWING_LOOKAHEAD_DAYS,
   addDays,
   calendarOf,
@@ -31,6 +32,7 @@ import {
   seasonYearIn,
   type SowWindow,
   plantingSeasonYearIn,
+  readyToMoveIndoorsOn,
   seasonQueryIn,
   sowingQueryIn,
 } from './dates.js';
@@ -39,7 +41,7 @@ import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
-import { windowWithinBand } from './window-band.js';
+import { windowFor, windowWithinBand } from './window-band.js';
 
 export const CONTAINER_NAME_MAX_CHARS = 23;
 
@@ -91,6 +93,7 @@ export type SupplyNeed =
       readonly medium: GrowingMedium;
       readonly containerLabel: string;
       readonly containerName: string;
+      readonly movesInto: boolean;
     };
 
 type SowingFamily = 'sow.direct' | 'sow.indoor';
@@ -259,7 +262,7 @@ function needsPerCrop(
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item.planting, supply) || !alsoWanted(item)) continue;
+    if (!wantsSupply(item.crop, item.planting, supply) || !alsoWanted(item)) continue;
     const key = supplyGroupKey(item.planting, supply);
     const group = byCrop.get(key) ?? [];
     group.push(item);
@@ -410,6 +413,59 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
+interface MediumOpening {
+  readonly start: SowingStart;
+  readonly movesInto: boolean;
+}
+
+function grownMoveFor(context: GenerationContext, item: ResolvedPlanting): SowingStart {
+  const today = passDay(context);
+  const ready = readyToMoveIndoorsOn(item.crop, item.planting);
+  const on = ready ?? today;
+  const { closes } = allYearIn(Math.max(on.getUTCFullYear(), today.getUTCFullYear()));
+  return {
+    family: 'sow.direct',
+    on,
+    field:
+      ready === null ? 'sowing.propagation_methods' : 'sowing.sow_indoor_weeks_before_transplant',
+    closes,
+    lastChance: closes,
+  };
+}
+
+function allYearMoveFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
+  return item.planting.status === 'active' ? grownMoveFor(context, item) : null;
+}
+
+function outdoorMoveFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  sowing: SowingStart | null,
+): SowingStart | null {
+  const startsUnderCover = item.planting.status === 'active' || sowing?.family === 'sow.indoor';
+  return startsUnderCover ? finalPositionFor(context, item) : null;
+}
+
+function movesIntoTheContainer(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  sowing: SowingStart | null,
+): SowingStart | null {
+  return keepsAnOutdoorSeason(context.space)
+    ? outdoorMoveFor(context, item, sowing)
+    : allYearMoveFor(context, item);
+}
+
+function mediumOpeningFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+): MediumOpening | null {
+  const sowing = sowingOpensFor(context, item);
+  const move = movesIntoTheContainer(context, item, sowing);
+  if (move !== null) return { start: move, movesInto: true };
+  return sowing === null ? null : { start: sowing, movesInto: false };
+}
+
 function mediumNeedFor(
   context: GenerationContext,
   container: Container,
@@ -420,9 +476,10 @@ function mediumNeedFor(
 
   let need: SupplyNeed | null = null;
   for (const item of group) {
-    const start = sowingOpensFor(context, item);
+    const opening = mediumOpeningFor(context, item);
     const medium = mediumFor(container, item.crop);
-    if (start === null || medium === null) continue;
+    if (opening === null || medium === null) continue;
+    const { start, movesInto } = opening;
     if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
     need = {
       supply: 'growing_medium',
@@ -435,6 +492,7 @@ function mediumNeedFor(
       medium,
       containerLabel: allOf(container),
       containerName: nameInAHeadline(container, group),
+      movesInto,
     };
   }
   return need;
@@ -446,7 +504,7 @@ function growingMediumNeeds(
 ): readonly SupplyNeed[] {
   const byContainer = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item.planting, 'growing_medium')) continue;
+    if (!wantsSupply(item.crop, item.planting, 'growing_medium')) continue;
     const key = supplyGroupKey(item.planting, 'growing_medium');
     const group = byContainer.get(key) ?? [];
     group.push(item);
@@ -491,9 +549,22 @@ export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   return { opens, inHandBy: openJobLastDay(need, at), whileTheJobStands: true };
 }
 
+export function isDatedByTheMove(need: SupplyNeed): boolean {
+  return need.supply === 'growing_medium' && need.movesInto;
+}
+
+function moveLastDay(need: SupplyNeed, at: Date): Date {
+  const lastDay =
+    at.getTime() < need.neededOn.getTime()
+      ? need.neededOn
+      : addDays(windowFor('transplant', at, DAYS_PER_WEEK).end, -1);
+  return new Date(Math.min(lastDay.getTime(), need.usableUntil.getTime()));
+}
+
 function openJobLastDay(need: SupplyNeed, at: Date): Date {
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
-  const start = at.getTime() > need.neededOn.getTime() ? at : need.neededOn;
+  if (isDatedByTheMove(need)) return moveLastDay(need, at);
+  const start = new Date(Math.max(at.getTime(), need.neededOn.getTime()));
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
   const job = windowWithinBand(need.sowing, start, requestedDays, need.usableUntil);
   return addDays(job.end, -1);
