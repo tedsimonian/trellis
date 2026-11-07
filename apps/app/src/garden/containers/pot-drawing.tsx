@@ -85,7 +85,9 @@ export function Vessel({
           />
         )}
       </Svg>
-      {count > 1 ? <Text style={styles.count}>{`×${String(count)}`}</Text> : null}
+      {count > 1 ? (
+        <Text maxFontSizeMultiplier={scale} style={styles.count}>{`×${String(count)}`}</Text>
+      ) : null}
     </View>
   );
 }
