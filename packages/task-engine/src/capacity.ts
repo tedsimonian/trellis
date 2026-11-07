@@ -26,7 +26,7 @@ export function containerFactsOf(container: Container): ContainerFacts {
   };
 }
 
-// Curated depth minimums are whole inches from extension sources converted to centimetres, so the same twenty-four inches is written 60.96 in one table and 60 in another.
+// What the tolerance rests on: research/crop-bounds.md
 export const DEPTH_ROUNDING_CM = 1;
 
 export function depthSuffices(minimumCm: number | undefined, depthCm: number): boolean {

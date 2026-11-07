@@ -30,7 +30,7 @@ export const DAYS_TO_MATURITY_BOUND: Bound = {
   hint: 'Nothing in the annual set matures faster than a fortnight, and past a year the crop is a perennial.',
 };
 
-// The floor sits under Maryland Extension's five days for radish, the shortest published interval.
+// What the floor rests on: research/crop-bounds.md
 export const SUCCESSION_INTERVAL_DAYS_BOUND: Bound = {
   min: 3,
   max: 60,
@@ -51,7 +51,7 @@ export const HARVEST_WINDOW_DAYS_BOUND: Bound = {
 
 export const WATER_MM_PER_WEEK_BOUND: Bound = {
   min: 0,
-  // 140 because Utah State gives sweet corn up to 5.5 inches a week, which is 139.7 mm.
+  // What the ceiling rests on: research/crop-bounds.md
   max: 140,
   hint: 'One inch a week is 25.4 mm. A value under 5 is usually inches recorded without converting.',
 };
@@ -62,7 +62,7 @@ export const FROST_RELATIVE_WEEKS_BOUND: Bound = {
   hint: 'Offsets beyond a season either way mean the anchor is wrong, not the number.',
 };
 
-// Clemson sows radish seed an inch apart. A large-vined winter squash stands at five feet.
+// What the bounds rest on: research/crop-bounds.md
 export const SPACING_CM_BOUND: Bound = {
   min: 1,
   max: 300,
@@ -132,6 +132,7 @@ export const SUN_HOURS_BY_REQUIREMENT: Readonly<Record<SunRequirement, Bound>> =
   full_shade: { min: 0, max: 4, hint: 'Full shade means under four hours of direct sun.' },
 };
 
+// What the fruit, legume and annual flower ceilings rest on: research/crop-bounds.md
 export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   vegetable_leaf: { min: 0, max: 20, hint: 'Leaf crop seed is small and sits near the surface.' },
   vegetable_root: {
@@ -139,16 +140,13 @@ export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
     max: 30,
     hint: 'Root crop seed goes shallow; the root does the descending.',
   },
-  // Utah State plants watermelon seed 1 to 2 inches deep, and two inches is 50.8 mm.
   vegetable_fruit: { min: 3, max: 51, hint: 'Fruiting vegetable seed is medium sized.' },
-  // Utah State publishes half an inch to an inch for the garden pea, and half an inch is 12.7 mm.
   legume: { min: 12, max: 80, hint: 'Legume seed is large and needs real depth.' },
   herb: {
     min: 0,
     max: 15,
     hint: 'Herb seed is very small and many kinds need light to germinate.',
   },
-  // Iowa State direct seeds the sunflower 1 to 2 inches deep, and two inches is 50.8 mm.
   flowering_annual: {
     min: 0,
     max: 51,
@@ -159,26 +157,16 @@ export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
 };
 
-// Each floor is the shallowest depth NC State Extension's Table 18-1 publishes for the family.
+// What each floor rests on: research/crop-bounds.md
 export const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
-  // Radish and mustard greens, 4 to 6 inches. 4 inches is 10.2 cm.
   brassica: 10.2,
-  // Tomato, 12 to 24 inches. 12 inches is 30.5 cm.
   solanaceae: 30.5,
-  // Herbs generally, a 4 inch to 6 inch pot. 4 inches is 10.2 cm.
   lamiaceae: 10.2,
-  // Cucumber, 8 inches, the shallowest cucurbit in the table. 8 inches is 20.3 cm.
   cucurbit: 20.3,
-  // Spinach, 4 to 6 inches. 4 inches is 10.2 cm.
   amaranthaceae: 10.2,
-  // Celery, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
   apiaceae: 15.2,
-  // Lettuce, 6 to 8 inches. 6 inches is 15.2 cm.
   asteraceae: 15.2,
-  // Beans, 8 to 10 inches, shallower than the 12 inches the table gives peas. 8 inches is 20.3 cm.
   fabaceae: 20.3,
-  // Scallions, 6 inches, deeper than the 4 inches for green garlic. 6 inches is 15.2 cm.
   allium: 15.2,
-  // Sweet corn, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
   poaceae: 15.2,
 };
