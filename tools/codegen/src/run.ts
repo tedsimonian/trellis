@@ -10,6 +10,7 @@ import { declaredApproachingWindow } from './approaching-window.js';
 import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
+import { headerProblems } from './migration-header.js';
 import { migrationsInVersionOrder, nextMigrationId, type ReadMigration } from './migrations.js';
 import { declaredNameCeiling } from './name-ceiling.js';
 
@@ -73,6 +74,24 @@ function nameCeilingAgrees(migrations: readonly ReadMigration[]): boolean {
   return false;
 }
 
+function headersAgree(migrations: readonly ReadMigration[]): boolean {
+  const problems = headerProblems(migrations);
+  if (problems.length === 0) return true;
+  console.error('\nA migration after the newest applied one breaks the header rule:\n');
+  console.error(problems.map((problem) => `  ${problem}`).join('\n'));
+  console.error(
+    '\nOpen with one comment line, then an optional "-- decisions/NNNN". Put the reasons in a decision record: packages/db/README.md.',
+  );
+  return false;
+}
+
+function migrationRulesAgree(migrations: readonly ReadMigration[]): boolean {
+  const band = approachingWindowAgrees(migrations);
+  const ceiling = nameCeilingAgrees(migrations);
+  const headers = headersAgree(migrations);
+  return band && ceiling && headers;
+}
+
 export async function run(argv: readonly string[]): Promise<number> {
   const code = await runArtefactCommand(argv, COMMAND, async () => {
     const sources = await loadEnumSources(ENUM_SOURCE_DIR);
@@ -86,8 +105,5 @@ export async function run(argv: readonly string[]): Promise<number> {
     };
   });
   if (code !== 0) return code;
-  const migrations = await migrationsInVersionOrder();
-  const band = approachingWindowAgrees(migrations);
-  const ceiling = nameCeilingAgrees(migrations);
-  return band && ceiling ? 0 : 1;
+  return migrationRulesAgree(await migrationsInVersionOrder()) ? 0 : 1;
 }

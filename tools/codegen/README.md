@@ -26,6 +26,9 @@ It also reads the newest migrations declaring `trellis_approaching_window()` and
 commands fail when either pair disagrees. Nothing is written for those two, because a migration is
 written by hand.
 
+It also fails a migration numbered above `NEWEST_APPLIED_MIGRATION` in `packages/config/src/migration-history.ts`
+that breaks the header rule in `packages/db/README.md`. A generated `_enum_catchup.sql` is exempt.
+
 `pnpm generate` writes them. `pnpm generate:check` fails if any disagrees with its source.
 
 ## Contributing

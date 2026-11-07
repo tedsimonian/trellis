@@ -75,8 +75,8 @@ from the Supabase dashboard under Project Settings, Database.
    supabase migration list --linked
    ```
 
-The SQL of an applied migration is never edited; a comment in one may be corrected
-when the file it names moves. The one exception is `0001_enums.sql`, which the
+An applied migration is never edited, comment or SQL, and a file move leaves it alone:
+`decisions/0082`. The one exception is `0001_enums.sql`, which the
 generator rewrites in place; its new labels reach an already migrated project through
 the numbered `_enum_catchup.sql` migrations beside it, which are written once and never
 rewritten.
@@ -85,7 +85,8 @@ rewritten.
 
 A new migration opens with one line saying what it changes. Where a decision record
 covers it, the next line is `-- decisions/00NN`. Anything longer belongs in that record,
-not in the file.
+not in the file. `pnpm generate:check` fails a migration numbered above `0092` that breaks this,
+or that names a source file.
 
 ```
 -- Adds the sun_hours column to spaces.
@@ -93,8 +94,8 @@ not in the file.
 ```
 
 The generated `_enum_catchup.sql` migrations open with three lines of their own and point
-at `tools/codegen/README.md` for what a catch-up is. Applied migrations keep the headers
-they have.
+at `tools/codegen/README.md` for what a catch-up is, and the check does not read them.
+Applied migrations keep the headers they have.
 
 ## Checking a hosted project for drift
 
