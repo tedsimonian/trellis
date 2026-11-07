@@ -456,7 +456,10 @@ function movesIntoTheContainer(
     : allYearMoveFor(context, item);
 }
 
-function mediumOpeningFor(context: GenerationContext, item: ResolvedPlanting): MediumOpening | null {
+function mediumOpeningFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+): MediumOpening | null {
   const sowing = sowingOpensFor(context, item);
   const move = movesIntoTheContainer(context, item, sowing);
   if (move !== null) return { start: move, movesInto: true };
