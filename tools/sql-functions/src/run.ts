@@ -1,12 +1,7 @@
-import { readdir, readFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import { runArtefactCommand, type ArtefactCommand } from '@trellis/artefacts';
-import { REPO_ROOT } from '@trellis/config';
+import { migrationsInVersionOrder } from '@trellis/codegen';
 
-import { functionIndex, isMigrationFile, readFunctions, type MigrationFile } from './functions.js';
-
-const MIGRATIONS_PATH = 'supabase/migrations';
+import { functionIndex, readFunctions, type MigrationFile } from './functions.js';
 
 const COMMAND: ArtefactCommand = {
   writeWord: 'generate',
@@ -17,11 +12,8 @@ const COMMAND: ArtefactCommand = {
 };
 
 async function readMigrations(): Promise<readonly MigrationFile[]> {
-  const directory = path.join(REPO_ROOT, MIGRATIONS_PATH);
-  const names = (await readdir(directory)).filter(isMigrationFile);
-  return Promise.all(
-    names.map(async (name) => ({ name, text: await readFile(path.join(directory, name), 'utf8') })),
-  );
+  const migrations = await migrationsInVersionOrder();
+  return migrations.map(({ file, sql }) => ({ name: file, text: sql }));
 }
 
 export async function run(argv: readonly string[]): Promise<number> {
