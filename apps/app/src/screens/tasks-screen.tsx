@@ -70,6 +70,7 @@ import { ChoiceButton } from '../ui/controls';
 import { DateHeader } from '../day/date-header';
 import { DayCount } from '../day/day-count';
 import { AnsweredTaskRow, ClosedTaskRow } from '../day/day-rows';
+import { watchesFlowers } from '../day/flower-watch';
 import { DayPickerSheet } from '../day/day-picker';
 import { SeasonSheetView } from '../season/season-sheet';
 import { useTabBottomInset } from '../ui/screen-edges';
@@ -262,7 +263,9 @@ function observedIn(
 ): (taskId: string) => boolean {
   return (taskId) => {
     const templateId = cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
-    return templateId !== undefined && isStageObservation(templateId);
+    return (
+      templateId !== undefined && (isStageObservation(templateId) || watchesFlowers(templateId))
+    );
   };
 }
 

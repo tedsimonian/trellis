@@ -9,6 +9,7 @@ import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
 import { ANSWER_SAID, countedDays } from './copy';
+import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
   completionPicker,
@@ -56,10 +57,12 @@ function countedMessageOf(task: Task): string | undefined {
 function saidKeyOf(
   draft: AnswerDraft,
   confirmation: Confirmation | null | undefined,
+  task: Task | null,
 ): keyof typeof ANSWER_SAID {
   if ('sowAgain' in draft) return 'sow-again';
-  const seen = draft.answer === 'done' && confirmation?.asks === 'plant';
-  return seen ? 'seen' : draft.answer;
+  const observing =
+    confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
+  return draft.answer === 'done' && observing ? 'seen' : draft.answer;
 }
 
 function observationDraft(
@@ -117,15 +120,18 @@ export function useAnswering(
     const kept = drafts
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
-    say(saying ?? ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation)], {
-      write: () => {
-        store.keepCards(cardsOf(plan, kept));
-        season.keepBefore(kept, today);
-        held.write();
-        afterWrite?.();
+    say(
+      saying ?? ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task)],
+      {
+        write: () => {
+          store.keepCards(cardsOf(plan, kept));
+          season.keepBefore(kept, today);
+          held.write();
+          afterWrite?.();
+        },
+        undo: held.undo,
       },
-      undo: held.undo,
-    });
+    );
   };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);

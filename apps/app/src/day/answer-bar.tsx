@@ -72,7 +72,7 @@ export function AnswerBar({
         offersEveryDay={offersEveryDay(task)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
-        watchesFlowers={watchesFlowers(task)}
+        watchesFlowers={watchesFlowers(task.template_id)}
         onDone={endsThePlanting(task) ? answering.endThePlanting : answering.done}
         onFinished={() => {
           answering.sayFinished();

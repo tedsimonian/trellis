@@ -7,9 +7,9 @@ export const POLLINATE_TEMPLATES: readonly TaskTemplate[] = [
     work_group: 'pollinate.by_insects',
     required_slots: ['plant_name'],
     measurement_slots: {},
-    headline: 'Watch for the female {plant_name} flowers',
+    headline: 'Do you see female {plant_name} flowers yet?',
     card_body:
-      'The first flowers are male and fall off. Look for the female ones, with a small {plant_name} behind the petals.',
+      'The first flowers are male and fall off. A female flower has a small {plant_name} behind the petals.',
     instructions: [
       'The first flowers are male and fall off. Female flowers open later, each with a small {plant_name} behind the petals.',
       'Leave the open flowers to the bees.',

@@ -1,6 +1,5 @@
-import type { Task } from '@trellis/domain';
-import { familyOf } from '@trellis/task-engine';
+const FLOWER_WATCH_TEMPLATE_ID = 'pollinate.by_insects';
 
-export function watchesFlowers(task: Task): boolean {
-  return familyOf(task.template_id) === 'pollinate';
+export function watchesFlowers(templateId: string): boolean {
+  return templateId === FLOWER_WATCH_TEMPLATE_ID;
 }
