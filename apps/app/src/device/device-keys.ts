@@ -80,13 +80,5 @@ const GARDENER_KEYS: readonly string[] = DEVICE_KEYS.filter(
 export type EraseKeyCall = (key: string) => PromiseLike<unknown>;
 
 export async function forgetGardenerState(erase: EraseKeyCall): Promise<void> {
-  await Promise.all(
-    GARDENER_KEYS.map(async (key) => {
-      try {
-        await erase(key);
-      } catch {
-        // The refusal is swallowed, and the keys beside it are still removed.
-      }
-    }),
-  );
+  await Promise.allSettled(GARDENER_KEYS.map(async (key) => erase(key)));
 }

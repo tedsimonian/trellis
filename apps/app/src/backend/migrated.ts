@@ -1,4 +1,5 @@
 import type { SessionStore } from './contract';
+import { ignoreFailure } from '../crash/log';
 
 export function migratedStorage(options: {
   readonly from: SessionStore;
@@ -46,7 +47,7 @@ export function migratedStorage(options: {
     removeItem: async (key) => {
       await moved(key);
       await to.removeItem(key);
-      await from.removeItem(key).catch(() => undefined);
+      await from.removeItem(key).catch(ignoreFailure);
     },
   };
 }

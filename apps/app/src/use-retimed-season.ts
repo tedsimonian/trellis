@@ -10,6 +10,7 @@ import { deviceDateOf } from './model/calendar';
 import { accountTimeToAdopt } from './store/retimed';
 import { useSeasonStore } from './store/season';
 import { readTimeInvestment } from './you/time-investment-account';
+import { ignoreFailure } from './crash/log';
 
 async function accountHoldsGarden(): Promise<boolean> {
   const { data, error } = await readOwnSpaces();
@@ -32,9 +33,7 @@ export function useRetimedSeason(): void {
       (adopted) => {
         if (adopted !== null) setTimeInvestment(adopted, deviceDateOf(clock));
       },
-      () => {
-        // Deliberately empty.
-      },
+      ignoreFailure,
     );
   }, [loaded, clock, setTimeInvestment]);
 

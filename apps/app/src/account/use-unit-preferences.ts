@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 
 import { accountWrites } from '../backend/account-writes';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from '../device/device-keys';
-import { logFailure } from '../crash/log';
+import { ignoreFailure, logFailure } from '../crash/log';
 import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
 import {
   deviceUnitPreferences,
@@ -100,10 +100,6 @@ let regionDefault: UnitPreferences | null = null;
 function defaultForThisRegion(): UnitPreferences {
   regionDefault ??= deviceUnitPreferences();
   return regionDefault;
-}
-
-function ignoreRefusal(): void {
-  // Deliberately empty.
 }
 
 async function sendUnits(
@@ -234,7 +230,7 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     if (!ready || spentOn === chance) return;
     const toWrite = accountIsOwed(answer, owed, stood);
     if (toWrite === null) return;
-    const sayRefused = owed === null ? ignoreRefusal : setRefusedByAccount;
+    const sayRefused = owed === null ? ignoreFailure : setRefusedByAccount;
 
     writes.current.offer({
       value: toWrite,

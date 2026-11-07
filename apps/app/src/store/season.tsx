@@ -103,6 +103,7 @@ import {
   type MovedBeds,
   type RefreshedForecast,
 } from './season-folds';
+import { ignoreFailure } from '../crash/log';
 
 export interface SeasonHandle {
   readonly season: Season | null;
@@ -713,9 +714,7 @@ function useStoredOnPhone<TStored>(
   useEffect(() => {
     if (value === null || stored.current === null || value === stored.current) return;
     stored.current = value;
-    AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {
-      // Storage refused.
-    });
+    AsyncStorage.setItem(key, JSON.stringify(value)).catch(ignoreFailure);
   }, [key, value]);
 
   return [

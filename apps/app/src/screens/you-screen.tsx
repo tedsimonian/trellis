@@ -47,6 +47,7 @@ import {
 import { wants } from '../you/reach';
 import type { ReachHandle } from '../you/use-reach';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
+import { ignoreFailure } from '../crash/log';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -149,7 +150,7 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
 }
 
 function openWeatherLicense(): void {
-  Linking.openURL(WEATHER_LICENSE_URL).catch(() => undefined);
+  Linking.openURL(WEATHER_LICENSE_URL).catch(ignoreFailure);
 }
 
 function aboutRows(build: BuildIdentity): readonly PickRowProps[] {

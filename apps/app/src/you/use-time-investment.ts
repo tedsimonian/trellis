@@ -5,6 +5,7 @@ import { accountWrites } from '../backend/account-writes';
 
 import { ACCOUNT_DEFAULT_TIME_INVESTMENT } from './time-investment';
 import { readTimeInvestment, writeTimeInvestment } from './time-investment-account';
+import { ignoreFailure } from '../crash/log';
 
 export interface TimeInvestmentHandle {
   readonly investment: TimeInvestment;
@@ -28,17 +29,12 @@ export function useTimeInvestment(): TimeInvestmentHandle {
 
   useEffect(() => {
     let subscribed = true;
-    readTimeInvestment().then(
-      (read) => {
-        if (!subscribed) return;
-        setStored(read);
-        setInvestmentState(read);
-        setReady(true);
-      },
-      () => {
-        // Deliberately empty.
-      },
-    );
+    readTimeInvestment().then((read) => {
+      if (!subscribed) return;
+      setStored(read);
+      setInvestmentState(read);
+      setReady(true);
+    }, ignoreFailure);
     return () => {
       subscribed = false;
     };

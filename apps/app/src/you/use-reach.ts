@@ -5,6 +5,7 @@ import { accountWrites } from '../backend/account-writes';
 
 import { readReach, writeReach } from './reach-account';
 import { ACCOUNT_DEFAULT_REACH, withNotification, type Reach } from './reach';
+import { ignoreFailure } from '../crash/log';
 
 export interface ReachHandle {
   readonly reach: Reach;
@@ -23,17 +24,12 @@ export function useReach(): ReachHandle {
 
   useEffect(() => {
     let subscribed = true;
-    readReach().then(
-      (read) => {
-        if (!subscribed) return;
-        setStored(read);
-        setReach(read);
-        setReady(true);
-      },
-      () => {
-        // Deliberately empty.
-      },
-    );
+    readReach().then((read) => {
+      if (!subscribed) return;
+      setStored(read);
+      setReach(read);
+      setReady(true);
+    }, ignoreFailure);
     return () => {
       subscribed = false;
     };

@@ -29,6 +29,7 @@ import { postAnswer } from './post-answer';
 import { readAccountAnswers } from './read-answers';
 import { cursorAfter, cursorFrom, readFromOf } from './read-cursor';
 import { drain } from './send';
+import { ignoreFailure } from '../crash/log';
 
 export interface AnswerSyncHandle {
   readonly refused: ReturnType<typeof refusals>;
@@ -118,9 +119,7 @@ function useStoredOutbox(): [Outbox | null, React.Dispatch<React.SetStateAction<
   useEffect(() => {
     if (outbox === null || stored.current === null || outbox === stored.current) return;
     stored.current = outbox;
-    AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)).catch(() => {
-      // Storage refused.
-    });
+    AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)).catch(ignoreFailure);
   }, [outbox]);
 
   return [outbox, setOutbox];
@@ -153,9 +152,7 @@ function useStoredCursor(
     if (!logStored || cursor === undefined || cursor === null || cursor === persisted.current)
       return;
     persisted.current = cursor;
-    AsyncStorage.setItem(ANSWER_READ_CURSOR_KEY, cursor).catch(() => {
-      // Storage refused.
-    });
+    AsyncStorage.setItem(ANSWER_READ_CURSOR_KEY, cursor).catch(ignoreFailure);
   }, [cursor, logStored]);
 
   return [cursor, setCursor];
@@ -203,9 +200,7 @@ export function AnswerSyncProvider({
       .then((delivered) => {
         setOutbox((current) => withDeliveries(current ?? {}, delivered));
       })
-      .catch(() => {
-        // Deliberately empty.
-      })
+      .catch(ignoreFailure)
       .finally(() => {
         draining.current = false;
         if (latestLog.current !== synced.log) setMissed((count) => count + 1);
@@ -229,9 +224,7 @@ export function AnswerSyncProvider({
         arrive(arrived.answers, arrived.cards);
         advanceCursor(cursorAfter(cursor, rows));
       })
-      .catch(() => {
-        // Deliberately empty.
-      })
+      .catch(ignoreFailure)
       .finally(() => {
         reading.current = false;
         if (latestCaughtUp.current !== readFrom) setMissedRead((count) => count + 1);
