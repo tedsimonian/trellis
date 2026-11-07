@@ -11,7 +11,7 @@ import {
   shallIRestLine,
   YES_LET_IT_REST,
   YES_PICK_IT_UP,
-} from '../copy';
+} from './copy';
 
 export interface RestAskWords {
   readonly heading: string;
