@@ -21,7 +21,7 @@ import {
   collectSupplyNeeds,
   isDatedByTheMove,
   type SupplyNeed,
-} from '../acquire.js';
+} from '../supply-needs.js';
 import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { withFallbackPlants } from '../fallback-plants.js';

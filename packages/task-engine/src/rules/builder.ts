@@ -21,10 +21,9 @@ import {
   takesRoom,
 } from '@trellis/domain';
 import { plantsPerContainerFor } from '../capacity.js';
-import { type GenerationContext, type ResolvedPlanting } from '../context.js';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
-import { passDay } from '../context.js';
 
 const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'frost.protect': 5,
