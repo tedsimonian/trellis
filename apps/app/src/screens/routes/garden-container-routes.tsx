@@ -8,9 +8,7 @@ import { type Container, type GardenSpace, positiveInt } from '@trellis/domain';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
 import { useClock } from '../../device/use-clock';
-import { gardenCaps, heldFromAddingAContainer, roomForAContainer } from '../../entitlement/caps';
 import { ADDING_A_CONTAINER_IS_PAID } from '../../entitlement/copy';
-import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import {
   addContainerQuestions,
   containerFrom,
@@ -316,12 +314,9 @@ export function AddContainerRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
   const { units } = useAccount();
-  const season = useSeason();
   const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
   const space = useHeldSpace(spaceId);
-  const write = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
-  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
-  const held = heldFromAddingAContainer(caps);
+  const { held, room, add } = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
   const questions = space === undefined ? [] : addContainerQuestions(space, said);
   const question = questions[at];
   const back = (): void => {
@@ -354,7 +349,7 @@ export function AddContainerRoute({
       <GrowingContainerRoute
         onBack={back}
         onFinish={(named) => {
-          write({ ...said, growing: named });
+          add({ ...said, growing: named });
         }}
         question={question}
         questions={questions}
@@ -365,7 +360,7 @@ export function AddContainerRoute({
   }
   const onward = (answered: AddContainerAnswers): void => {
     if (everythingIsAsked(space, answered, at)) {
-      write(answered);
+      add(answered);
       return;
     }
     navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
@@ -374,7 +369,7 @@ export function AddContainerRoute({
     <AddContainerScreen
       answers={said}
       questions={questions}
-      room={roomForAContainer(caps)}
+      room={room}
       onAnswer={(value) => {
         const stored = valueForContainer(question, value);
         const answered = { ...said, [question.id]: stored };
