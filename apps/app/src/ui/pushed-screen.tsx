@@ -1,12 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useThemed } from './theme';
-import { BackBar } from './app-bar';
 import { ContentBlock } from './block';
 import { KeyboardClear } from './keyboard-clear';
 import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
 import { useFootPadding } from './screen-edges';
+import { TitledScroll } from './titled-scroll';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -66,23 +66,21 @@ export function PushedScreen({
   return (
     <KeyboardClear style={styles.page} testID={PUSHED_SCREEN_COLUMN_ID}>
       <ContentBlock style={styles.block}>
-        <BackBar
+        <TitledScroll
           backLabel={backLabel}
-          onBack={onBack}
-          subtitle={subtitle}
-          title={title}
-          trailing={trailing}
-        />
-        <ScrollView
-          contentContainerStyle={[
+          contentStyle={[
             listed ? styles.bodyListed : styles.body,
             foot === null && { paddingBottom: footPadding },
           ]}
           keyboardShouldPersistTaps="handled"
+          onBack={onBack}
+          subtitle={subtitle}
           testID={PUSHED_SCREEN_BODY_ID}
+          title={title}
+          trailing={trailing}
         >
           {children}
-        </ScrollView>
+        </TitledScroll>
         {foot === null ? null : (
           <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         )}

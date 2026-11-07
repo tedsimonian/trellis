@@ -1,5 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { BackIcon, type IconProps } from './icons';
@@ -31,14 +39,6 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.sunken', scheme),
       borderRadius: tokens.radius.sm,
     },
-    backBar: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: tokens.space.sm,
-      paddingBottom: tokens.space.xs,
-      paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space['2xs'],
-    },
     bar: {
       backgroundColor: color('bg.canvas', scheme),
       gap: tokens.space.xs,
@@ -53,6 +53,25 @@ function createStyles(scheme: ColorScheme) {
     },
     barSpacer: {
       flexGrow: 1,
+    },
+    pinnedBar: {
+      alignItems: 'center',
+      backgroundColor: color('bg.canvas', scheme),
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+      paddingBottom: tokens.space.xs,
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
+    },
+    pinnedTitle: {
+      ...textStyle('titleSmall'),
+      color: color('text.primary', scheme),
+      flexGrow: 1,
+      flexShrink: 1,
+    },
+    scrollTitle: {
+      paddingBottom: tokens.space.sm,
+      paddingHorizontal: tokens.layout.screenGutter,
     },
     meta: {
       ...textStyle('bodyMedium'),
@@ -73,12 +92,6 @@ function createStyles(scheme: ColorScheme) {
     title: {
       ...textStyle('displayMedium'),
       color: color('text.primary', scheme),
-    },
-    backTitle: {
-      ...textStyle('displayMedium'),
-      color: color('text.primary', scheme),
-      flexGrow: 1,
-      flexShrink: 1,
     },
     up: {
       alignItems: 'center',
@@ -150,6 +163,29 @@ export function UpPill({ label, glyph, onPress }: UpPillProps): React.JSX.Elemen
   );
 }
 
+function TitleBlock({
+  title,
+  meta,
+  titleControl,
+}: {
+  readonly title: string;
+  readonly meta: string | null | undefined;
+  readonly titleControl?: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.titles}>
+      <View style={styles.titleLine}>
+        <Text accessibilityRole="header" style={[styles.title, styles.titleShrinks]}>
+          {title}
+        </Text>
+        {titleControl}
+      </View>
+      {meta === null || meta === undefined ? null : <Text style={styles.meta}>{meta}</Text>}
+    </View>
+  );
+}
+
 export function AppBar({
   title,
   meta,
@@ -171,15 +207,89 @@ export function AppBar({
         <View style={styles.barSpacer} />
         {trailing}
       </View>
-      <View style={styles.titles}>
-        <View style={styles.titleLine}>
-          <Text accessibilityRole="header" style={[styles.title, styles.titleShrinks]}>
-            {title}
-          </Text>
-          {titleControl}
-        </View>
-        <Text style={styles.meta}>{meta}</Text>
-      </View>
+      <TitleBlock meta={meta} title={title} titleControl={titleControl} />
+    </View>
+  );
+}
+
+export interface TitleCollapse {
+  readonly collapsed: boolean;
+  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  readonly onTitleLayout: (event: LayoutChangeEvent) => void;
+}
+
+export const TITLE_SCROLL_MILLISECONDS = 16;
+
+export function useTitleCollapse(): TitleCollapse {
+  const [collapsed, setCollapsed] = useState(false);
+  const titleBottom = useRef(Number.POSITIVE_INFINITY);
+  const onTitleLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    titleBottom.current = y + height;
+  }, []);
+  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setCollapsed(event.nativeEvent.contentOffset.y >= titleBottom.current);
+  }, []);
+  return { collapsed, onScroll, onTitleLayout };
+}
+
+function PinnedTitle({
+  title,
+  collapsed,
+}: {
+  readonly title: string;
+  readonly collapsed: boolean;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  if (!collapsed) return <View style={styles.barSpacer} />;
+  return (
+    <Text
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      numberOfLines={1}
+      style={styles.pinnedTitle}
+    >
+      {title}
+    </Text>
+  );
+}
+
+export function PinnedBar({
+  title,
+  collapsed,
+  leading,
+  trailing,
+}: {
+  readonly title: string;
+  readonly collapsed: boolean;
+  readonly leading: React.ReactNode;
+  readonly trailing?: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.pinnedBar}>
+      {leading}
+      <PinnedTitle collapsed={collapsed} title={title} />
+      {trailing}
+    </View>
+  );
+}
+
+export function ScrollTitle({
+  title,
+  meta,
+  titleControl,
+  onLayout,
+}: {
+  readonly title: string;
+  readonly meta?: string | null | undefined;
+  readonly titleControl?: React.ReactNode;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View onLayout={onLayout} style={styles.scrollTitle}>
+      <TitleBlock meta={meta} title={title} titleControl={titleControl} />
     </View>
   );
 }
@@ -228,34 +338,23 @@ export function BackControl({
 
 export function BackBar({
   title,
-  subtitle,
   backLabel,
   onBack,
+  collapsed,
   trailing,
 }: {
   readonly title: string;
-  readonly subtitle?: string | null | undefined;
   readonly backLabel: string;
   readonly onBack: () => void;
+  readonly collapsed: boolean;
   readonly trailing?: React.ReactNode;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
-    <View style={styles.backBar}>
-      <BackControl label={backLabel} onPress={onBack} />
-      {subtitle === null || subtitle === undefined ? (
-        <Text accessibilityRole="header" style={styles.backTitle}>
-          {title}
-        </Text>
-      ) : (
-        <View style={styles.titles}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          <Text style={styles.meta}>{subtitle}</Text>
-        </View>
-      )}
-      {trailing}
-    </View>
+    <PinnedBar
+      collapsed={collapsed}
+      leading={<BackControl label={backLabel} onPress={onBack} />}
+      title={title}
+      trailing={trailing}
+    />
   );
 }

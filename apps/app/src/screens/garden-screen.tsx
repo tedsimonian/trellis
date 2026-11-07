@@ -19,7 +19,15 @@ import type { GardenScreenModel, SpaceView } from '../garden/screen';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
-import { AppBar, BarActions, GlyphControl, UpPill } from '../ui/app-bar';
+import {
+  BarActions,
+  GlyphControl,
+  PinnedBar,
+  ScrollTitle,
+  TITLE_SCROLL_MILLISECONDS,
+  UpPill,
+  useTitleCollapse,
+} from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { SpaceIndex } from '../garden/space-index';
 import { SpaceViewBody } from '../garden/space-view';
@@ -126,6 +134,7 @@ function OpenSpace({
   const content = useRef<View>(null);
   const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
   const clearance = useSnackbarClearance(edgeInWindow);
+  const { collapsed, onScroll, onTitleLayout } = useTitleCollapse();
   const onViewport = useCallback(() => {
     scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
       setEdgeInWindow(y + height);
@@ -138,19 +147,10 @@ function OpenSpace({
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
-        <AppBar
+        <PinnedBar
+          collapsed={collapsed}
           leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={onUp} />}
-          meta={space.meta}
           title={space.name}
-          titleControl={
-            <GlyphControl
-              glyph={EditIcon}
-              label={space.nameRow.hint}
-              onPress={() => {
-                onOpenName(space.nameRow.target);
-              }}
-            />
-          }
           trailing={
             <BarActions>
               <AddControl spaceId={space.spaceId} waysOut={waysOut} />
@@ -164,9 +164,28 @@ function OpenSpace({
             </BarActions>
           }
         />
-        <ScrollView onLayout={onViewport} ref={scroll}>
+        <ScrollView
+          onLayout={onViewport}
+          onScroll={onScroll}
+          ref={scroll}
+          scrollEventThrottle={TITLE_SCROLL_MILLISECONDS}
+        >
           <ScrollToShownProvider value={scrollTarget}>
             <View collapsable={false} ref={content}>
+              <ScrollTitle
+                meta={space.meta}
+                onLayout={onTitleLayout}
+                title={space.name}
+                titleControl={
+                  <GlyphControl
+                    glyph={EditIcon}
+                    label={space.nameRow.hint}
+                    onPress={() => {
+                      onOpenName(space.nameRow.target);
+                    }}
+                  />
+                }
+              />
               {refused.has(space.spaceId) ? (
                 <View accessibilityLiveRegion="polite">
                   <StandingFailure

@@ -5,14 +5,14 @@ import {
 } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CANCEL, FAILED_HEADING } from '../day/copy';
 import { turnOnNotifications } from '../notify/turn-on';
 import { useNotificationPermission } from '../notify/use-permission';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useThemed } from '../ui/theme';
-import { BackBar } from '../ui/app-bar';
+import { TitledScroll } from '../ui/titled-scroll';
 import { Band } from '../ui/band';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
@@ -140,14 +140,18 @@ export function NotificationSettingsScreen({
   return (
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
-        <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={NOTIFICATIONS} />
-        <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
+        <TitledScroll
+          backLabel={BACK_TO_YOU}
+          contentStyle={[styles.list, { paddingBottom: footPadding }]}
+          onBack={onBack}
+          title={NOTIFICATIONS}
+        >
           {reach.saveFailed ? (
             <FailureCard heading={FAILED_HEADING} sentence={COULD_NOT_SAVE_NOTIFICATIONS} />
           ) : null}
           {notificationsOn ? null : <PermissionBand />}
           {reach.ready ? <PickGroup rows={viewRows(reach.reach, notificationsOn, acts)} /> : null}
-        </ScrollView>
+        </TitledScroll>
       </ContentBlock>
       {picking ? (
         <PickSheet
