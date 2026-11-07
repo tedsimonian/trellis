@@ -30,7 +30,8 @@ To add a field, put it in `cropRecordSchema` in
 `packages/crop-schema/src/schema.ts` and give it a bound in
 `packages/crop-schema/src/bounds.ts` when it is a number, then pair the two in
 a row of the field-bound tables in `packages/crop-schema/src/lint/bounds.ts`. The walk over a record's gardener-facing
-prose and `findProseThatWillNotRender()` are in `packages/crop-schema/src/lint/prose.ts`. To add a rule,
+prose and `findProseThatWillNotRender()` are in `packages/crop-schema/src/lint/prose.ts`. The check that every enum value is declared, used or
+reserved is in `packages/crop-schema/src/lint/enum-coverage.ts`. To add a rule,
 write a check in `packages/crop-schema/src/lint.ts` and name it in
 `RECORD_RULES`; one that reads the whole set goes in `lintCropSet` instead.
 `packages/crop-schema/src/folk-measures.json` and
