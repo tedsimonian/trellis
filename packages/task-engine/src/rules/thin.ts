@@ -1,15 +1,8 @@
 import { DAYS_PER_WEEK } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
-import { isUnderCover } from '../stage.js';
+import { isUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
-import {
-  type Builder,
-  containerLabel,
-  growsInAPlanter,
-  push,
-  spacingSlots,
-  stageWanting,
-} from './builder.js';
+import { type Builder, containerLabel, growsInAPlanter, push, spacingSlots } from './builder.js';
 
 interface ThinCopy {
   readonly templateId: string;

@@ -7,28 +7,28 @@ import {
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   type FrostAnsweredDay,
-  type FrostBand,
-  type FrostTolerance,
   frostWasAnswered,
-  type GardenSpace,
   type GreenhouseProfile,
-  keepsAnOutdoorSeason,
   MILLISECONDS_PER_HOUR,
   parseIsoDate,
   percentOf,
   type Planting,
   type SlotValue,
   type StageKey,
-  type Urgency,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
-import { carriesOverBetweenSeasons } from '../finished.js';
-import { isAnAutumnNight, isFrostyNight, type FreezeKilledTolerance } from '../frost-anchor.js';
+import {
+  endsAtTheAutumnFrost,
+  FROST_URGENCY_BY_BAND,
+  isAnAutumnNight,
+  isFrostyNight,
+} from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
-import { isUnderCover } from '../stage.js';
+import { hardeningRunOf, hardensOffHere } from '../hardening.js';
+import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
 import { type BandedWindow } from '../window-band.js';
 import {
@@ -39,22 +39,9 @@ import {
   growsInAPlanter,
   hold,
   push,
-  stageFor,
-  stageWanting,
   stated,
   weatherRowKey,
 } from './builder.js';
-import { frostToleranceAtStage } from './cold-night.js';
-import { hardeningRunOf, hardensOffHere } from './harden-off.js';
-
-const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
-  high: 5,
-  elevated: 4,
-};
-
-export function frostUrgencyForBand(band: FrostBand): Urgency | null {
-  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
-}
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 
@@ -206,48 +193,6 @@ function frostTemplateFor(context: GenerationContext): string {
   return context.space.exposure === 'greenhouse'
     ? 'frost.protect.cover_greenhouse'
     : 'frost.protect.cover';
-}
-
-// half_hardy is left out because a plant that survives a light air frost is not over.
-const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
-
-// An unheated greenhouse sits close to outside air by dawn, so it is no shelter from a frost.
-function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
-  if (isUnderCover(crop, planting)) return false;
-  return keepsAnOutdoorSeason(space);
-}
-
-export function endsAtTheAutumnFrost(
-  space: GardenSpace,
-  crop: CropRecord,
-  planting: Planting,
-): boolean {
-  if (planting.status !== 'active') return false;
-  if (carriesOverBetweenSeasons(crop)) return false;
-  if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
-    return false;
-  return facesTheAutumn(space, crop, planting);
-}
-
-const KILLED_BY_A_HARD_FREEZE: readonly FrostTolerance[] = ['half_hardy', 'hardy', 'very_hardy'];
-
-function killedByAHardFreeze(tolerance: FrostTolerance): tolerance is FreezeKilledTolerance {
-  return KILLED_BY_A_HARD_FREEZE.includes(tolerance);
-}
-
-function annualFacingTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
-  if (planting.status !== 'active') return false;
-  return !carriesOverBetweenSeasons(crop) && facesTheAutumn(space, crop, planting);
-}
-
-export function hardFreezeToleranceOf(
-  space: GardenSpace,
-  crop: CropRecord,
-  planting: Planting,
-): FreezeKilledTolerance | null {
-  const tolerance = frostToleranceAtStage(crop, planting);
-  if (!killedByAHardFreeze(tolerance)) return null;
-  return annualFacingTheAutumn(space, crop, planting) ? tolerance : null;
 }
 
 const SETS_FRUIT: StageKey = 'fruiting';

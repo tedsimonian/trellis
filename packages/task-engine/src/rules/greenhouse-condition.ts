@@ -7,8 +7,9 @@ import {
   hasReadableThermometer,
   isUnheated,
 } from '../greenhouse.js';
+import { stageFor } from '../stage.js';
 import { windowFor } from '../window-band.js';
-import { type Builder, hold, push, stageFor } from './builder.js';
+import { type Builder, hold, push } from './builder.js';
 
 const UNTIMED_STAGE_DAYS = 14;
 

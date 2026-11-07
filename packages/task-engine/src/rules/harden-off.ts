@@ -3,12 +3,9 @@ import {
   type ForecastDay,
   formatIsoDate,
   frostWasAnswered,
-  type GardenSpace,
   percentOf,
-  type Planting,
   type SlotValue,
 } from '@trellis/domain';
-import { type CropRecord } from '@trellis/crop-schema/pure';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
@@ -21,11 +18,12 @@ import {
   hardeningRunNeedsCheckingIn,
   hardeningSchedule,
   type HardeningStep,
+  hardensOffHere,
+  plantingsHardeningOff,
   plantOutHasSlid,
   projectedPlantingOut,
 } from '../hardening.js';
-import { hardensOffIn } from '../planting-out.js';
-import { wasRaisedUnderCover } from '../stage.js';
+import { wasRaisedUnderCover, stageWanting } from '../stage.js';
 import { PLANTING_IDS_SLOT } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
@@ -36,7 +34,6 @@ import {
   type HoldWords,
   hold,
   push,
-  stageWanting,
   stated,
   todaysForecast,
   weatherRowKey,
@@ -46,22 +43,6 @@ import {
 const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
-
-export function hardensOffHere(context: GenerationContext): boolean {
-  return hardensOffIn(context.space.exposure);
-}
-
-export function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
-  const days = crop.sowing.hardening_off_days;
-  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
-}
-
-export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {
-  return space.plantings.filter(
-    (planting) =>
-      planting.crop_slug === crop.slug && stageWanting(crop, planting, 'harden_off') !== null,
-  );
-}
 
 interface HardeningCheckInFacts {
   readonly slid: boolean;

@@ -21,7 +21,7 @@ import {
   consistencyFaultsAtStage,
   namePhrase,
 } from '../crop-copy.js';
-import { isUnderCover } from '../stage.js';
+import { isUnderCover, stageWanting } from '../stage.js';
 import { containerKey, cropInContainerKey, plantingsWateredWith } from '../subject.js';
 import { familyOf } from '../templates.js';
 import {
@@ -42,7 +42,6 @@ import {
   hold,
   push,
   type RainFell,
-  stageWanting,
   stated,
   todaysForecast,
   type WaterFacts,

@@ -16,7 +16,12 @@ export {
   plantsPerContainerFor,
 } from './capacity.js';
 export { confirmationOpportunityDays } from './confirm.js';
-export { type ForecastReach, type GenerationContext, RECENT_RELEASE_DAYS } from './context.js';
+export {
+  type ForecastReach,
+  type GenerationContext,
+  type HeldCandidate,
+  RECENT_RELEASE_DAYS,
+} from './context.js';
 export {
   daysFromSowingToHarvest,
   lastSowingThatMatures,
@@ -50,6 +55,7 @@ export {
   endOfTheGrowingSeason,
   firstAutumnFrostNight,
   firstKillingFreezeNight,
+  frostUrgencyForBand,
   growingSeasonDays,
   latestSeasonEnd,
 } from './frost-anchor.js';
@@ -62,6 +68,7 @@ export {
   plantingAfterHardeningDay,
   plantingAfterHardeningDays,
   plantingHardenedOff,
+  plantingsHardeningOff,
   plantingStartingHardeningAgain,
 } from './hardening.js';
 export {
@@ -96,9 +103,6 @@ export {
   type SeededDay,
 } from './replay.js';
 export { plantingAfterResowing, sowAgainOffered } from './resow.js';
-export { type HeldCandidate } from './rules/builder.js';
-export { frostUrgencyForBand } from './rules/frost-protect.js';
-export { plantingsHardeningOff } from './rules/harden-off.js';
 export { plantingAfterShading } from './shade.js';
 export {
   type SowingContainers,

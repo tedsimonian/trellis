@@ -6,9 +6,9 @@ import {
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate } from '../dates.js';
-import { wasRaisedUnderCover } from '../stage.js';
+import { wasRaisedUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
-import { type Builder, hold, push, stageWanting } from './builder.js';
+import { type Builder, hold, push } from './builder.js';
 
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 

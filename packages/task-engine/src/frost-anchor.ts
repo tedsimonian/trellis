@@ -1,3 +1,4 @@
+import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type Calendar,
@@ -14,11 +15,17 @@ import {
   fromDayOfYear,
   FROST_THRESHOLD_C,
   frostWasAnswered,
+  type GardenSpace,
   type GrowingPlace,
+  keepsAnOutdoorSeason,
   MAX_DAY_OF_YEAR,
   parseIsoDate,
+  type Planting,
+  type Urgency,
   DAYS_PER_WEEK,
 } from '@trellis/domain';
+import { carriesOverBetweenSeasons } from './finished.js';
+import { frostToleranceAtStage, isUnderCover } from './stage.js';
 
 export type FreezeKilledTolerance = Extract<FrostTolerance, 'half_hardy' | 'hardy' | 'very_hardy'>;
 
@@ -276,4 +283,55 @@ export function usedLateFrostAnchor(
   return (
     offset.getTime() < fromDayOfYear(year, springBand(climate, calendar).p90_day_of_year).getTime()
   );
+}
+
+// half_hardy is left out because a plant that survives a light air frost is not over.
+const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
+
+// An unheated greenhouse sits close to outside air by dawn, so it is no shelter from a frost.
+function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
+  if (isUnderCover(crop, planting)) return false;
+  return keepsAnOutdoorSeason(space);
+}
+
+export function endsAtTheAutumnFrost(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+): boolean {
+  if (planting.status !== 'active') return false;
+  if (carriesOverBetweenSeasons(crop)) return false;
+  if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
+    return false;
+  return facesTheAutumn(space, crop, planting);
+}
+
+const KILLED_BY_A_HARD_FREEZE: readonly FrostTolerance[] = ['half_hardy', 'hardy', 'very_hardy'];
+
+function killedByAHardFreeze(tolerance: FrostTolerance): tolerance is FreezeKilledTolerance {
+  return KILLED_BY_A_HARD_FREEZE.includes(tolerance);
+}
+
+function annualFacingTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
+  if (planting.status !== 'active') return false;
+  return !carriesOverBetweenSeasons(crop) && facesTheAutumn(space, crop, planting);
+}
+
+export function hardFreezeToleranceOf(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+): FreezeKilledTolerance | null {
+  const tolerance = frostToleranceAtStage(crop, planting);
+  if (!killedByAHardFreeze(tolerance)) return null;
+  return annualFacingTheAutumn(space, crop, planting) ? tolerance : null;
+}
+
+export const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
+  high: 5,
+  elevated: 4,
+};
+
+export function frostUrgencyForBand(band: FrostBand): Urgency | null {
+  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
 }

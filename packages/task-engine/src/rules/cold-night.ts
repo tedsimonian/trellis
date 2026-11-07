@@ -4,12 +4,12 @@ import {
   DAYS_PER_WEEK,
   type ForecastDay,
   formatIsoDate,
-  type FrostTolerance,
   type Planting,
 } from '@trellis/domain';
 import { type GenerationContext, passDay } from '../context.js';
 import { isUnheated } from '../greenhouse.js';
-import { stageFor, stated } from './builder.js';
+import { frostToleranceAtStage } from '../stage.js';
+import { stated } from './builder.js';
 
 // The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
 const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
@@ -68,9 +68,4 @@ function firstNightIn(
 
 function coldNightLow(context: GenerationContext, day: ForecastDay): string {
   return `the forecast low on ${day.date} is ${stated(context, day.temperature_min_c, 'C')}`;
-}
-
-export function frostToleranceAtStage(crop: CropRecord, planting: Planting): FrostTolerance {
-  const stage = stageFor(crop, planting.current_stage_key);
-  return stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;
 }

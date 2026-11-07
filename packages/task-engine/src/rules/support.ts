@@ -1,8 +1,9 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
 import { DAYS_PER_WEEK, type Planting } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
+import { stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
-import { type Builder, containerLabel, push, stageWanting } from './builder.js';
+import { type Builder, containerLabel, push } from './builder.js';
 
 function supportJobFor(crop: CropRecord, planting: Planting): 'support.stake' | 'support.tie' {
   if (crop.suitability.support_required !== 'stake') return 'support.stake';

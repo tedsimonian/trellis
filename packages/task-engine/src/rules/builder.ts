@@ -1,4 +1,4 @@
-import { type CropRecord, type CropStage, type CuratedRange } from '@trellis/crop-schema/pure';
+import { type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   type Container,
   type ForecastDay,
@@ -7,7 +7,6 @@ import {
   type MeasurementUnit,
   type Planting,
   type SlotValue,
-  type StageAction,
   type TaskCandidate,
   type TaskFamily,
   type Urgency,
@@ -21,7 +20,12 @@ import {
   takesRoom,
 } from '@trellis/domain';
 import { plantsPerContainerFor } from '../capacity.js';
-import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import {
+  type GenerationContext,
+  type HeldCandidate,
+  passDay,
+  type ResolvedPlanting,
+} from '../context.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
 
@@ -52,16 +56,6 @@ const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'greenhouse.read': 1,
 };
 
-export interface HeldCandidate {
-  readonly family: TaskFamily;
-  readonly crop_slug: string;
-  readonly planting_id: string;
-  readonly reason: string;
-  readonly said: string | null;
-  readonly note: HeldReason | null;
-  readonly about_day: string | null;
-}
-
 export interface Builder {
   readonly context: GenerationContext;
   readonly candidates: TaskCandidate[];
@@ -87,20 +81,6 @@ function candidateId(
   variant = '',
 ): string {
   return `${context.space.id}:${plantingId}:${family}${variant}:${formatIsoDate(context.at)}`;
-}
-
-export function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
-  return crop.stages.find((stage) => stage.stage_key === stageKey);
-}
-
-export function stageWanting(
-  crop: CropRecord,
-  planting: Planting,
-  action: StageAction,
-): CropStage | null {
-  if (planting.status !== 'active') return null;
-  const stage = stageFor(crop, planting.current_stage_key);
-  return stage?.actions.includes(action) === true ? stage : null;
 }
 
 export function containerLabel(context: GenerationContext, containerId: string): string {

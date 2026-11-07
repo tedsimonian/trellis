@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { passDay, type GenerationContext, type ResolvedPlanting } from '../context.js';
 import { firstRipenessCue, namePhrase, ripenessDetail } from '../crop-copy.js';
-import { harvestTakesTheWholePlant, standingOn } from '../stage.js';
+import { harvestTakesTheWholePlant, standingOn, stageFor, stageWanting } from '../stage.js';
 import {
   DEFAULT_HARVEST_TEMPLATE,
   familyOf,
@@ -20,7 +20,7 @@ import {
 } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
-import { containerLabel, push, stageFor, stageWanting, type Builder } from './builder.js';
+import { containerLabel, push, type Builder } from './builder.js';
 
 function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
   // No source publishes a home-garden picking period in days, so this figure is a curator estimate.
