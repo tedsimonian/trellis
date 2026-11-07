@@ -7,7 +7,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 import { useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   dateOfDayOfYear,
@@ -17,14 +17,11 @@ import {
   monthName,
   windowDateOf,
 } from '../../model/calendar';
-import { PLANTS } from '../../garden/copy';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import {
-  ALL_PLANTS_BODY,
   ANY_TIME_SHORTLIST_BODY,
   CANNOT_PLAN_THIS_ONE,
-  FILTER_LABEL,
   FITS_YOUR_SEASON,
   GOOD_TO_GROW_HERE,
   IT_IS_GROWING_HERE,
@@ -57,8 +54,6 @@ import {
   NO_PLACE_SENTENCE,
   PLAN_FOR_SPRING,
   NO_ROOM_ANYWHERE,
-  SEARCH_PLANTS,
-  SEARCH_PLANTS_PLACEHOLDER,
   TELL_ME_THE_TOWN,
   SEE_EVERYTHING_ELSE,
   PICK_THREE_FOR_ME,
@@ -68,7 +63,6 @@ import {
   CHANGE_SOMETHING,
   groupHeading,
   nothingLeftToSowBody,
-  nothingMatchedLine,
   planForSpringBody,
   SHORTLIST_BODY,
   START_ANY_TIME,
@@ -76,21 +70,19 @@ import {
   verdictLine,
   type AroundTheTown,
 } from '../../garden/setup/onboarding-copy';
-import { catalogueCounts, narrowedCatalogue } from '../../garden/shortlist/catalogue';
 import { plantListGroups, shortlistRows } from '../../garden/plant-list-groups';
 import { cropLook } from '../../garden/crop-icon';
-import { CropRow, type Refusal } from '../../garden/crop-row';
+import { CropRow } from '../../garden/crop-row';
 import {
   conditionGroups,
   plantsInsteadIn,
   lacksOnlySowingDates,
-  refusingCondition,
   type ConditionReport,
   type Problem,
 } from '../../garden/shortlist/conditions';
 import type { GrowOutcome, GrowRequest } from '../../garden/shortlist/grow-anyway';
 import { shortlistFrom } from '../../garden/shortlist/shortlist-from';
-import type { CatalogueRow, Shortlist, ShortlistRow } from '../../garden/shortlist/shortlist';
+import type { Shortlist, ShortlistRow } from '../../garden/shortlist/shortlist';
 import {
   seasonAxisOf,
   seasonSpanFor,
@@ -99,7 +91,6 @@ import {
 } from '../../garden/timeline/season-span';
 import { startPlanFor } from '../../garden/setup/starting-route';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
-import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/shortlist/verdicts';
 import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
@@ -112,7 +103,6 @@ import {
   type CardRule,
 } from '../../garden/setup/onboarding-frame';
 import { StandingFailure } from '../../message/statements';
-import { TextField } from '../../ui/text-field';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -160,7 +150,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   if (flow.state.answers.place === null) {
     return (
       <MissingAnswer
@@ -289,7 +279,10 @@ function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
   );
 }
 
-function useNarrowing(flow: OnboardingHandle, units: UnitPreferences): NarrowingProps | null {
+export function useNarrowing(
+  flow: OnboardingHandle,
+  units: UnitPreferences,
+): NarrowingProps | null {
   const today = deviceDateOf(useClock());
   const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayStartOf(today));
   const place = flow.state.answers.place;
@@ -468,7 +461,7 @@ function NothingOffered({
   );
 }
 
-function PlantingRoom({
+export function PlantingRoom({
   picks,
   roomLeft,
 }: {
@@ -523,11 +516,11 @@ function startsFor(
   );
 }
 
-function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {
+export function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {
   return conditionGroups(report.verdicts, place).problems;
 }
 
-function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
+export function verdictFor(report: ConditionReport, problems: readonly Problem[]): string {
   return verdictLine(
     report.status,
     problems[0]?.label ?? null,
@@ -581,7 +574,7 @@ function Pick({
   );
 }
 
-function NoRoom({ noRoom }: { readonly noRoom: boolean }): React.JSX.Element | null {
+export function NoRoom({ noRoom }: { readonly noRoom: boolean }): React.JSX.Element | null {
   return noRoom ? <Note>{NO_ROOM_ANYWHERE}</Note> : null;
 }
 
@@ -623,18 +616,6 @@ function PlantCard({
   );
 }
 
-export function PlantsScreen({
-  flow,
-  units,
-}: {
-  readonly flow: OnboardingHandle;
-  readonly units: UnitPreferences;
-}): React.JSX.Element {
-  const narrowing = useNarrowing(flow, units);
-  if (narrowing === null) return <NothingToNarrow flow={flow} />;
-  return <PlantsBody {...narrowing} />;
-}
-
 interface PlantGroup {
   readonly label: string;
   readonly rows: readonly ShortlistRow[];
@@ -657,183 +638,6 @@ function PlantGroups({ groups }: { readonly groups: readonly PlantGroup[] }): Re
         ),
       )}
     </>
-  );
-}
-
-export function PlantsBody(props: NarrowingProps): React.JSX.Element {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<CatalogueFilter>('everything');
-  const catalogue = props.shortlist.catalogue;
-  return (
-    <>
-      <QuestionHeading body={ALL_PLANTS_BODY} title={PLANTS} />
-      <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
-      <NoRoom noRoom={props.noRoom === true} />
-      <CatalogueChrome
-        counts={catalogueCounts(catalogue, search)}
-        filter={filter}
-        onFilter={setFilter}
-        onSearch={setSearch}
-        search={search}
-      />
-      <CatalogueRows
-        at={dayStartOf(props.today)}
-        climate={props.climate}
-        place={props.shortlist.place}
-        onGrow={props.onGrow}
-        onToggle={props.onToggle}
-        picks={props.picks}
-        room={props.room}
-        rows={narrowedCatalogue(catalogue, { filter, search })}
-        search={search}
-      />
-    </>
-  );
-}
-
-function CatalogueChrome({
-  search,
-  filter,
-  counts,
-  onSearch,
-  onFilter,
-}: {
-  readonly search: string;
-  readonly filter: CatalogueFilter;
-  readonly counts: Readonly<Record<CatalogueFilter, number>>;
-  readonly onSearch: (next: string) => void;
-  readonly onFilter: (next: CatalogueFilter) => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View style={styles.chrome}>
-      <TextField
-        label={SEARCH_PLANTS}
-        onChange={onSearch}
-        onSubmit={() => {
-          Keyboard.dismiss();
-        }}
-        searchPlaceholder={SEARCH_PLANTS_PLACEHOLDER}
-        value={search}
-      />
-      <ScrollView
-        contentContainerStyle={styles.filters}
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        showsHorizontalScrollIndicator={false}
-      >
-        {CATALOGUE_FILTERS.map((each) => (
-          <ChoiceButton
-            key={each}
-            label={groupHeading(FILTER_LABEL[each], counts[each])}
-            onPress={() => {
-              onFilter(each);
-            }}
-            selected={each === filter}
-          />
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-function CatalogueRows({
-  rows,
-  climate,
-  at,
-  place,
-  picks,
-  room,
-  search,
-  onGrow,
-  onToggle,
-}: {
-  readonly rows: readonly CatalogueRow[];
-  readonly climate: ClimateCell;
-  readonly at: Date;
-  readonly place: GrowingPlace;
-  readonly picks: readonly string[];
-  readonly room?: ReadonlyMap<string, string> | undefined;
-  readonly search: string;
-  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
-  readonly onToggle: (slug: string) => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  if (rows.length === 0) return <Note>{nothingMatchedLine(search)}</Note>;
-  const axis = seasonAxisOf(
-    rows.map((row) => row.crop),
-    climate,
-    at,
-    place,
-  );
-  return (
-    <View style={styles.list}>
-      {rows.map((row) => (
-        <CataloguePick
-          at={at}
-          axis={axis}
-          chosen={picks.includes(row.crop.slug)}
-          climate={climate}
-          place={place}
-          key={row.crop.slug}
-          onGrow={onGrow}
-          onToggle={onToggle}
-          room={room?.get(row.crop.slug) ?? null}
-          row={row}
-        />
-      ))}
-    </View>
-  );
-}
-
-function growRefusal(
-  row: CatalogueRow,
-  onGrow: (asked: GrowRequest) => GrowOutcome,
-): Refusal | null {
-  const struggle = refusingCondition(row.report);
-  const outcome = onGrow({ crop: row.crop, struggle });
-  return outcome === 'no_route' && struggle !== null ? { sentence: struggle.reason } : null;
-}
-
-function CataloguePick({
-  row,
-  axis,
-  chosen,
-  climate,
-  at,
-  place,
-  room,
-  onGrow,
-  onToggle,
-}: {
-  readonly row: CatalogueRow;
-  readonly axis: SeasonAxis | null;
-  readonly chosen: boolean;
-  readonly climate: ClimateCell;
-  readonly at: Date;
-  readonly place: GrowingPlace;
-  readonly room: string | null;
-  readonly onGrow: (asked: GrowRequest) => GrowOutcome;
-  readonly onToggle: (slug: string) => void;
-}): React.JSX.Element {
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const problems = problemsOf(row.report, place);
-  return (
-    <CropRow
-      chosen={chosen}
-      look={cropLook(row.crop)}
-      name={row.crop.common_name}
-      onToggle={() => {
-        if (chosen) onToggle(row.crop.slug);
-        else setRefusal(growRefusal(row, onGrow));
-      }}
-      problems={problems}
-      refusal={chosen ? null : refusal}
-      room={room}
-      span={seasonSpanFor(row.crop, climate, at, place, axis)}
-      starts={null}
-      verdict={verdictFor(row.report, problems)}
-    />
   );
 }
 

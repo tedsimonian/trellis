@@ -32,7 +32,8 @@ import { useOnboarding, type OnboardingHandle } from '../../garden/setup/use-onb
 import { OnboardingFrame } from '../../garden/setup/onboarding-frame';
 import { SignOutProblem, StandingScreen, useSessionEnding, type EndTheSession } from '../way-out';
 import { PlaceScreen } from './place';
-import { PlantsScreen, ShortlistScreen } from './crops';
+import { PlantsScreen } from './catalogue';
+import { ShortlistScreen } from './crops';
 import { GardenPreview } from './garden-preview';
 import { FlowFoot } from './flow-foot';
 import { NameScreen } from './name';
