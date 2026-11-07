@@ -391,6 +391,12 @@ export const tokens = {
     pressed: 0.6,
     planned: 0.55,
   },
+  working: {
+    pip: {
+      size: 6,
+      opacities: [0.9, 0.55, 0.25],
+    },
+  },
   motion: {
     duration: {
       feedback: 120,

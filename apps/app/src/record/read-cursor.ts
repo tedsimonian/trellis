@@ -1,8 +1,11 @@
+import { MILLISECONDS_PER_MINUTE } from '@trellis/domain';
 import { z } from 'zod';
 
 // A row can commit after a later one has been read: Postgres stamps `received_at` when the
 // transaction starts, not when it commits. https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
-const OVERLAP_MS = 10 * 60 * 1000;
+const OVERLAP_MINUTES = 10;
+
+const OVERLAP_MS = OVERLAP_MINUTES * MILLISECONDS_PER_MINUTE;
 
 const receivedSchema = z.object({ received_at: z.string() });
 

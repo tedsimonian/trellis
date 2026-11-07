@@ -459,10 +459,6 @@
     "cyclomatic": 5,
     "cognitive": 5
   },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx::finish": {
-    "cyclomatic": 6,
-    "cognitive": 6
-  },
   "apps/app/src/screens/routes/root-stack.tsx::popGardenToSurvivor": {
     "cyclomatic": 8,
     "cognitive": 3
