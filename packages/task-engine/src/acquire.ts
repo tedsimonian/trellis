@@ -1,5 +1,6 @@
 import {
   ACQUISITION_LEAD_DAYS,
+  DAYS_PER_WEEK,
   SOWING_LOOKAHEAD_DAYS,
   addDays,
   calendarOf,
@@ -40,7 +41,7 @@ import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
-import { windowWithinBand } from './window-band.js';
+import { windowFor, windowWithinBand } from './window-band.js';
 
 export const CONTAINER_NAME_MAX_CHARS = 23;
 
@@ -459,7 +460,7 @@ function mediumNeedFor(
       item,
       neededOn: start.on,
       usableUntil: start.closes,
-      sowing: moves === null ? start.family : 'sow.indoor',
+      sowing: start.family,
       citedField: start.field,
       litres,
       medium,
@@ -522,8 +523,17 @@ export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   return { opens, inHandBy: openJobLastDay(need, at), whileTheJobStands: true };
 }
 
+function moveLastDay(need: SupplyNeed, at: Date): Date {
+  const lastDay =
+    at.getTime() < need.neededOn.getTime()
+      ? need.neededOn
+      : addDays(windowFor('transplant', at, DAYS_PER_WEEK).end, -1);
+  return new Date(Math.min(lastDay.getTime(), need.usableUntil.getTime()));
+}
+
 function openJobLastDay(need: SupplyNeed, at: Date): Date {
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
+  if (need.supply === 'growing_medium' && need.movesInto) return moveLastDay(need, at);
   const start = at.getTime() > need.neededOn.getTime() ? at : need.neededOn;
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
   const job = windowWithinBand(need.sowing, start, requestedDays, need.usableUntil);
