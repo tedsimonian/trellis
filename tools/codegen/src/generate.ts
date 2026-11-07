@@ -26,7 +26,14 @@ function literal(source: EnumSource, value: string | number): string {
 }
 
 function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact {
-  const parts: string[] = [banner('//'), '', "import { z } from 'zod';", ''];
+  const parts: string[] = [
+    banner('//'),
+    '',
+    "import { z } from 'zod';",
+    '',
+    "import type { EnumDefinition } from '../enum-definition.js';",
+    '',
+  ];
 
   for (const source of sources) {
     const pascal = toPascalCase(source.name);
@@ -48,25 +55,6 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
     parts.push('');
   }
 
-  parts.push('/** Everything the linter and the schema generators need about a vocabulary. */');
-  parts.push('export interface EnumDefinition {');
-  parts.push('  readonly name: string;');
-  parts.push("  readonly scope: 'crop' | 'database' | 'engine' | 'shared';");
-  parts.push("  readonly valueType: 'string' | 'integer';");
-  parts.push('  readonly postgresType: string | null;');
-  parts.push('  readonly ordered: boolean;');
-  parts.push('  readonly summary: string;');
-  parts.push('  readonly values: readonly EnumValueDefinition[];');
-  parts.push('}');
-  parts.push('');
-  parts.push('/** One value, with the prose that justifies its existence. */');
-  parts.push('export interface EnumValueDefinition {');
-  parts.push('  readonly value: string | number;');
-  parts.push('  readonly rationale: string;');
-  parts.push('  /** Present when the value is declared but no curated record uses it yet. */');
-  parts.push('  readonly reserved: string | null;');
-  parts.push('}');
-  parts.push('');
   parts.push('/**');
   parts.push(' * Every enumeration, keyed by name.');
   parts.push(' *');

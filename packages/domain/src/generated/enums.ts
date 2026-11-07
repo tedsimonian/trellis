@@ -7,6 +7,8 @@
 
 import { z } from 'zod';
 
+import type { EnumDefinition } from '../enum-definition.js';
+
 /**
  * Who paid for a model call. One column, recorded from the first run, because it is the difference
  * between "this call cost four tenths of a cent" and "this call cost four tenths of a cent and the
@@ -1235,25 +1237,6 @@ export const ZONE_SOURCE_VALUES = ['usda_phzm', 'nrcan', 'derived'] as const;
 export type ZoneSource = (typeof ZONE_SOURCE_VALUES)[number];
 
 export const zoneSourceSchema = z.enum(ZONE_SOURCE_VALUES);
-
-/** Everything the linter and the schema generators need about a vocabulary. */
-export interface EnumDefinition {
-  readonly name: string;
-  readonly scope: 'crop' | 'database' | 'engine' | 'shared';
-  readonly valueType: 'string' | 'integer';
-  readonly postgresType: string | null;
-  readonly ordered: boolean;
-  readonly summary: string;
-  readonly values: readonly EnumValueDefinition[];
-}
-
-/** One value, with the prose that justifies its existence. */
-export interface EnumValueDefinition {
-  readonly value: string | number;
-  readonly rationale: string;
-  /** Present when the value is declared but no curated record uses it yet. */
-  readonly reserved: string | null;
-}
 
 /**
  * Every enumeration, keyed by name.
