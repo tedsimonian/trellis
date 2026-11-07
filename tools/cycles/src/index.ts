@@ -27,7 +27,7 @@ const SHARED = new Set([
 
 const COMPOSES = new Set(['screens']);
 
-export interface Wrong {
+export interface UnresolvedImport {
   readonly file: string;
   readonly specifier: string;
 }
@@ -45,7 +45,7 @@ export interface BothWays {
 
 export interface Reading {
   readonly cycles: readonly (readonly string[])[];
-  readonly unresolved: readonly Wrong[];
+  readonly unresolved: readonly UnresolvedImport[];
   readonly reaching: readonly Reach[];
   readonly bothWays: readonly BothWays[];
   readonly intoShell: readonly Reach[];
@@ -253,7 +253,7 @@ function targetOf(
 function edgesFrom(
   file: string,
   packages: ReadonlyMap<string, string>,
-  unresolved: Wrong[],
+  unresolved: UnresolvedImport[],
 ): string[] {
   const onwards: string[] = [];
   for (const specifier of specifiersIn(file).filter(isOurs)) {
@@ -287,7 +287,7 @@ export function readImports(root: string): Reading {
   const files = SEARCHED.flatMap((group) => sourceFilesIn(join(root, group), []));
   const inRepo = new Set(files);
   const packages = workspacePackages(root);
-  const unresolved: Wrong[] = [];
+  const unresolved: UnresolvedImport[] = [];
   const edges = new Map(
     files.map((file) => [
       file,

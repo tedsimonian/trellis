@@ -34,19 +34,19 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-export const HELD_SPACE_COLUMNS = [
+export const STORED_SPACE_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,has_window,sun_hours_estimate,shade_level,grow_light,created_at,resting_since,rest_offered_on,still_tending_said_on,rested_while_away_on',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,type,material,label,depth_cm,depth_band,length_cm,length_band,width_cm,width_band,volume_l,growing_medium,already_filled,resting_since,quantity,archived_at)',
   'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,empty_handed_pickings,still_picking_said_on,ended_at,ending_said,ended_on,last_clear_night,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 
-export const HELD_GREENHOUSE_COLUMNS =
+export const STORED_GREENHOUSE_COLUMNS =
   'garden_space_id,structure,heating,heater_set_point_c,ventilation,shading,thermometer,glazing_layers,floor_area_m2';
 
-export const HELD_GREENHOUSE_READING_COLUMNS = 'reading_kind,value,observed_at,source';
+export const STORED_GREENHOUSE_READING_COLUMNS = 'reading_kind,value,observed_at,source';
 
-export const HELD_CELL_COLUMNS =
+export const STORED_CELL_COLUMNS =
   'cell_key,latitude,longitude,hardiness_zone,zone_source,derived_hardiness_zone,mean_annual_extreme_min_c,last_frost_doy_p10,last_frost_doy_p50,last_frost_doy_p90,first_frost_doy_p10,first_frost_doy_p50,first_frost_doy_p90,growing_season_days,soil_temp_10c_doy,source_note,computed_at';
 
 export const storedContainerRowSchema = z.object({

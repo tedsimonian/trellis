@@ -43,7 +43,7 @@ function answer(response: ServerResponse, status: number, body: IdentityAnswer):
   response.end(JSON.stringify(body));
 }
 
-async function ran(token: string): Promise<IdentityRemoval> {
+async function removeOrRefuse(token: string): Promise<IdentityRemoval> {
   try {
     return await removeIdentity(steps, token);
   } catch (thrown: unknown) {
@@ -66,7 +66,7 @@ async function identityRoute(request: IncomingMessage, response: ServerResponse)
     answer(response, NO_SESSION, { deleted: false, reason: NO_TOKEN });
     return;
   }
-  const removal = await ran(token);
+  const removal = await removeOrRefuse(token);
   if (removal.kind === 'deleted') {
     answer(response, DELETED, { deleted: true });
     return;
