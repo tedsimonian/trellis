@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -27,9 +27,17 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-interface Scrolled {
+interface Measured {
+  key: string;
+  offset: number;
+  viewport: number;
+  content: number;
+}
+
+interface Edges {
   readonly key: string;
-  readonly offset: number;
+  readonly above: boolean;
+  readonly below: boolean;
 }
 
 interface ScrollEdges {
@@ -44,22 +52,32 @@ interface ScrollEdges {
 }
 
 export function useScrollEdges(resetKey = ''): ScrollEdges {
-  const [scrolled, setScrolled] = useState<Scrolled>({ key: resetKey, offset: 0 });
-  const [viewport, setViewport] = useState(0);
-  const [content, setContent] = useState(0);
-  const offset = scrolled.key === resetKey ? scrolled.offset : 0;
+  const measured = useRef<Measured>({ key: resetKey, offset: 0, viewport: 0, content: 0 });
+  const [edges, setEdges] = useState<Edges>({ key: resetKey, above: false, below: false });
+  const current = edges.key === resetKey;
+  const measure = (change: Partial<Omit<Measured, 'key'>>): void => {
+    const restart = measured.current.key === resetKey ? {} : { key: resetKey, offset: 0 };
+    const next = Object.assign(measured.current, restart, change);
+    const above = next.offset > 0;
+    const below = next.viewport > 0 && next.offset + next.viewport < next.content - SUBPIXEL_SLACK;
+    setEdges((shown) =>
+      shown.key === resetKey && shown.above === above && shown.below === below
+        ? shown
+        : { key: resetKey, above, below },
+    );
+  };
   return {
-    above: offset > 0,
-    below: viewport > 0 && offset + viewport < content - SUBPIXEL_SLACK,
+    above: current && edges.above,
+    below: edges.below,
     scrollProps: {
       onScroll: (event) => {
-        setScrolled({ key: resetKey, offset: event.nativeEvent.contentOffset.y });
+        measure({ offset: event.nativeEvent.contentOffset.y });
       },
       onLayout: (event) => {
-        setViewport(event.nativeEvent.layout.height);
+        measure({ viewport: event.nativeEvent.layout.height });
       },
       onContentSizeChange: (_width, height) => {
-        setContent(height);
+        measure({ content: height });
       },
       scrollEventThrottle: TITLE_SCROLL_MILLISECONDS,
     },
