@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { useCounting, type CountAsk } from './use-counting';
+import { stepBack, useCounting, type CountAsk } from './use-counting';
 import { togglePick, withPick, type HowFarAlong, type StartingAnswer } from '../model/answers';
 import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './grow-anyway';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
@@ -203,10 +203,6 @@ function isAskingWhere(input: {
   readonly chosen: WhereChoice | undefined;
 }): boolean {
   return input.askingWhere && !input.stepping && (input.full || input.chosen !== undefined);
-}
-
-function stepBack(asking: number): number | null {
-  return asking > 0 ? asking - 1 : null;
 }
 
 function chosenAmong(

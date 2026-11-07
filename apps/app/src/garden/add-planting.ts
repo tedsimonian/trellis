@@ -23,7 +23,7 @@ import {
 } from '@trellis/domain';
 
 import type { HowFarAlong, StartingAnswer } from '../model/answers';
-import { plantCount } from '../model/plant-count';
+import { GROUP_FLOOR, plantCount } from '../model/plant-count';
 import { lengthIn } from './containers/size-bands';
 import { indoorLightOf } from './light';
 import {
@@ -302,10 +302,8 @@ export interface PickedCount {
   readonly suggested: number;
 }
 
-const FEWEST_PLANTS = 1;
-
 function suggestedFrom(room: CropRoom | null): number {
-  return Math.max(FEWEST_PLANTS, room?.count ?? 0);
+  return Math.max(GROUP_FLOOR, room?.count ?? 0);
 }
 
 export function countsFor(input: CropRoomInput): readonly PickedCount[] {

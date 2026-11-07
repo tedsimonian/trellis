@@ -52,7 +52,7 @@ function pickAt(
   return at === null || pick === undefined ? null : { pick, at };
 }
 
-function stepBack(at: number): number | null {
+export function stepBack(at: number): number | null {
   return at > FIRST_PICK ? at - 1 : null;
 }
 
