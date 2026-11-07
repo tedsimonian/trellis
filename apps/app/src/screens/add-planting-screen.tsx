@@ -196,7 +196,9 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
       />
     );
   }
-  if (flow.count !== null) return <CountBody count={flow.count} onBlank={input.onBlank} />;
+  if (flow.count !== null) {
+    return <CountBody count={flow.count} key={flow.count.question} onBlank={input.onBlank} />;
+  }
   return flow.where === null ? null : (
     <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />
   );
@@ -213,7 +215,7 @@ function CountBody({
     () => () => {
       onBlank(false);
     },
-    [onBlank, count.question],
+    [onBlank],
   );
   return (
     <View>

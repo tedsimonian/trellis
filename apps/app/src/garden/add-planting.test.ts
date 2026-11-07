@@ -11,7 +11,9 @@ import {
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { fullRowsIn, roomForPicks, unplacedIn } from './add-planting';
+import { plantCountFor } from '@trellis/task-engine';
+
+import { countsFor, fullRowsIn, plantingsFor, roomForPicks, unplacedIn } from './add-planting';
 import type { Shortlist, ShortlistRow } from './shortlist';
 
 const TODAY = calendarDay('2027-04-10');
@@ -98,4 +100,45 @@ void test('with the only deep container full, no container is picked', () => {
     ['every_container_full'],
   );
   assert.deepEqual(fullRowsIn(crowded, shortlist), ['kale']);
+});
+
+const SHALLOW_POT = containerSchema.parse({
+  id: 'c1',
+  kind: 'container',
+  type: 'pot',
+  label: 'Pot',
+  depth_cm: 10,
+  ...planterSides('large', 'pot'),
+  quantity: 1,
+});
+
+function kaleInShallowPot(counts: ReadonlyMap<string, number>) {
+  const space = {
+    id: 's1',
+    name: 'Balcony',
+    exposure: 'full_sun',
+    containers: [SHALLOW_POT],
+    plantings: [],
+  } as unknown as GardenSpace;
+  const row = {
+    crop: KALE,
+    reason: '',
+    report: { verdicts: [] },
+    struggle: null,
+  } as unknown as ShortlistRow;
+  const shortlist = { offered: [row], fits: [], struggles: [] } as unknown as Shortlist;
+  const input = { space, picks: ['kale'], shortlist, container: SHALLOW_POT };
+  return {
+    shown: countsFor(input)[0]?.suggested,
+    saved: plantingsFor({ ...input, today: TODAY, counts }).plantings[0]?.quantity,
+  };
+}
+
+void test('a crop grown anyway in a pot too shallow saves the one plant shown, not the area count', () => {
+  assert.ok(plantCountFor({ container: SHALLOW_POT, crop: KALE, sharing: 1 }) > 1);
+  assert.deepEqual(kaleInShallowPot(new Map()), { shown: 1, saved: 1 });
+});
+
+void test('the number the gardener says is the number saved', () => {
+  assert.equal(kaleInShallowPot(new Map([['kale', 5]])).saved, 5);
 });

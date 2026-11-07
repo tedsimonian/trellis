@@ -339,6 +339,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     settled: readonly StartingAnswer[],
     counted: ReadonlyMap<string, number>,
   ): Promise<void> => {
+    counting.leave();
     const chosen = plantingsFor({
       space,
       container: placedIn,
@@ -349,7 +350,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       counts: counted,
     });
     if (chosen.plantings.length === 0) {
-      counting.leave();
       setPhase({ kind: 'failed', message: nowhereToPutAnyLine(namesOf(chosen.unplaced)) });
       return;
     }
@@ -360,7 +360,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       const first = chosen.plantings[0];
       if (first !== undefined) onFinished(first.id, addedLine(space, chosen));
     } catch {
-      counting.leave();
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;
     }
