@@ -34,7 +34,7 @@ pnpm gate
 
 `pnpm gate` is the check a set of features has to pass before it goes to `main`. It runs the steps `package.json` lists under `gate`, in that order.
 
-Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened, and `decisions/0007` says why `tools/audit/README.md` runs it over a rename-detected diff. And the dead-export check exists because most packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports/README.md` has what it reads and what does not count as use.
+Two of those steps surprise people. The fallow audit only fails on a finding the change itself introduces, at the fallow defaults; `decisions/0004` counted every function in the repo and says why nothing was tightened, and `decisions/0007` says why `tools/audit/README.md` runs it over a rename-detected diff. And the dead-export check exists because some packages publish through `export *`, which fallow reads as published surface and so can never call dead: `tools/dead-exports/README.md` has what it reads and what does not count as use.
 
 ## The phone check
 
