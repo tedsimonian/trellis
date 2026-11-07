@@ -23,7 +23,7 @@
 -- ---------------------------------------------------------------------------
 --
 -- A signed-in gardener on a handset that has never seen their garden reads it
--- back out of the account. `restoreGarden` in `apps/app/src/garden/restore.ts`
+-- back out of the account. `restoreGarden` in `apps/app/src/garden/sync/restore.ts`
 -- makes four reads, and two of them land on this:
 --
 --   `readCell` asks `climate_cells` for the cell the garden's place names, and

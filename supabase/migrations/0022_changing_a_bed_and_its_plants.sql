@@ -349,7 +349,7 @@ GRANT EXECUTE ON FUNCTION add_space(jsonb) TO authenticated;
 --
 -- Nothing is done about a garden whose ledger was written before this file. Its
 -- spaces are named and its plantings are not, so its counts stay on the handset
--- until a plant is added to that bed. `apps/app/src/garden/link-space.ts`
+-- until a plant is added to that bed. `apps/app/src/garden/sync/link-space.ts`
 -- deliberately does not guess at one: it recognises a space by four columns
 -- nothing in the app can change, and a planting has no such set -- the count is
 -- the column being changed, and the stage moves on its own.
