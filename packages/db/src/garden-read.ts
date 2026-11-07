@@ -34,6 +34,8 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
+import type { RowAgreeing } from './row-agreement.js';
+
 export const STORED_SPACE_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,has_window,sun_hours_estimate,shade_level,grow_light,created_at,resting_since,rest_offered_on,still_tending_said_on,rested_while_away_on',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
@@ -181,13 +183,36 @@ export const storedProfileRowSchema = z.object({
   time_investment_period: timePeriodSchema,
 });
 
-export type StoredSpaceRow = z.infer<typeof storedSpaceRowSchema>;
+export type StoredSpaceRow = RowAgreeing<
+  z.infer<typeof storedSpaceRowSchema>,
+  'garden_spaces',
+  {
+    locations: { table: 'locations' };
+    containers: { table: 'containers' };
+    plantings: {
+      table: 'plantings';
+      embeds: {
+        crops: { table: 'crops' };
+        planting_supply_marks: { table: 'planting_supply_marks' };
+        planting_jobs_done: { table: 'planting_jobs_done' };
+      };
+    };
+  }
+>;
 
-export type StoredGreenhouseRow = z.infer<typeof storedGreenhouseRowSchema>;
+export type StoredGreenhouseRow = RowAgreeing<
+  z.infer<typeof storedGreenhouseRowSchema>,
+  'greenhouse_profiles'
+>;
 
-export type StoredGreenhouseReadingRow = z.infer<typeof storedGreenhouseReadingRowSchema>;
+export type StoredGreenhouseReadingRow = RowAgreeing<
+  z.infer<typeof storedGreenhouseReadingRowSchema>,
+  'greenhouse_readings'
+>;
 
-export type StoredCellRow = z.infer<typeof storedCellRowSchema>;
+export type StoredCellRow = RowAgreeing<z.infer<typeof storedCellRowSchema>, 'climate_cells'>;
+
+export type StoredProfileRow = RowAgreeing<z.infer<typeof storedProfileRowSchema>, 'profiles'>;
 
 const ISO_DATE_LENGTH = 10;
 

@@ -8,6 +8,7 @@ import {
   unitSystemSchema,
   urgencySchema,
 } from '@trellis/domain';
+import type { RowAgreeing } from '@trellis/db/row-agreement';
 import { z } from 'zod';
 
 // PostgREST writes a `timestamptz` as an ISO 8601 string and a `date` as `YYYY-MM-DD`.
@@ -24,7 +25,7 @@ export const profileRowSchema = z.object({
   time_investment_unit: timeUnitSchema,
   time_investment_period: timePeriodSchema,
 });
-export type ProfileRow = z.infer<typeof profileRowSchema>;
+export type ProfileRow = RowAgreeing<z.infer<typeof profileRowSchema>, 'profiles'>;
 
 export const cropRowSchema = z.object({
   id: z.uuid(),
@@ -32,7 +33,7 @@ export const cropRowSchema = z.object({
   published_version: z.number().int(),
   document: z.unknown(),
 });
-export type CropRow = z.infer<typeof cropRowSchema>;
+export type CropRow = RowAgreeing<z.infer<typeof cropRowSchema>, 'crops'>;
 
 export const taskRowSchema = z.object({
   id: z.uuid(),
@@ -56,7 +57,7 @@ export const taskRowSchema = z.object({
   status: taskStatusSchema,
   created_at: timestampSchema,
 });
-export type TaskRow = z.infer<typeof taskRowSchema>;
+export type TaskRow = RowAgreeing<z.infer<typeof taskRowSchema>, 'tasks'>;
 
 export const taskCandidateRowSchema = z.object({
   id: z.uuid(),
@@ -70,3 +71,9 @@ export const taskCandidateRowSchema = z.object({
   window_start: timestampSchema,
   window_end: timestampSchema,
 });
+export type TaskCandidateRow = RowAgreeing<
+  z.infer<typeof taskCandidateRowSchema>,
+  'task_candidates',
+  Record<never, never>,
+  'candidate_key'
+>;

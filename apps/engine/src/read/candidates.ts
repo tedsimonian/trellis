@@ -1,6 +1,6 @@
 import type { SlotValue, TaskCandidate, TaskCandidateStatus, Urgency } from '@trellis/domain';
 
-import { taskCandidateRowSchema } from '../rows.js';
+import { taskCandidateRowSchema, type TaskCandidateRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
 // PostgREST sends an .in() filter in the GET query string, which servers cap well below a whole pass of keys.
@@ -26,7 +26,7 @@ async function readKeyBatch(
   client: EngineClient,
   candidateKeys: readonly string[],
 ): Promise<readonly (readonly [string, DecidedCandidate])[]> {
-  const rows = await readRows(
+  const rows: readonly TaskCandidateRow[] = await readRows(
     'task_candidates',
     () =>
       client

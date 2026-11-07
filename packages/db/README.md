@@ -7,14 +7,15 @@ belongs to the caller. `apps/app`, `apps/engine`, `tools/dev-garden` and `tools/
 
 ## What it does
 
-Four entry points, and no root one. There is no command.
+Five entry points, and no root one. There is no command.
 
-| Import                     | What it takes back                                                     |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `@trellis/db/database`     | The `Database` type every Supabase client is created with              |
-| `@trellis/db/garden-write` | A garden as columns to write                                           |
-| `@trellis/db/garden-read`  | The columns to select, and the domain record a selected row turns into |
-| `@trellis/db/postgrest`    | A PostgREST response, or a thrown error naming the table that answered |
+| Import                      | What it takes back                                                           |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `@trellis/db/database`      | The `Database` type every Supabase client is created with                    |
+| `@trellis/db/garden-write`  | A garden as columns to write                                                 |
+| `@trellis/db/garden-read`   | The columns to select, and the domain record a selected row turns into       |
+| `@trellis/db/postgrest`     | A PostgREST response, or a thrown error naming the table that answered       |
+| `@trellis/db/row-agreement` | `RowAgreeing`, which fails typecheck when a row schema drifts from its table |
 
 Going out, `newGarden(input)` returns a `NewGarden`: the climate cell, the location, the space, its
 greenhouse or `null`, and the containers and plantings, each already carrying the key the caller
