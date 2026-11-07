@@ -4,6 +4,7 @@ import {
   formatIsoDate,
   frostWasAnswered,
   type GardenSpace,
+  percentOf,
   type Planting,
   type SlotValue,
 } from '@trellis/domain';
@@ -299,7 +300,7 @@ function overnightWeatherHold(today: ForecastDay): HoldWords | null {
   }
   return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
     ? forTheLogAlone(
-        `frost is ${String(Math.round(today.frost_probability * 100))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+        `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
       )
     : null;
 }

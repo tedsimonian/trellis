@@ -1,6 +1,7 @@
 import {
   calendarDaySchema,
   clampToUnitInterval,
+  fractionOfPercent,
   type Forecast,
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
@@ -13,6 +14,7 @@ import {
 import {
   DAYLIGHT_VARIABLE,
   EVAPOTRANSPIRATION_VARIABLE,
+  PRECIPITATION_PROBABILITY_VARIABLE,
   PRECIPITATION_VARIABLE,
   readOpenMeteo,
   SOIL_TEMPERATURE_VARIABLE,
@@ -24,9 +26,6 @@ import {
 import { z } from 'zod';
 
 import { MULTI_MODEL_MEMBERS, type FrostProbabilityProvider } from './frost.js';
-
-/** Probability of precipitation arrives as a percentage and the domain wants a fraction. */
-const PERCENT_TO_FRACTION = 100;
 
 const EVEN_SPLIT = 2;
 
@@ -54,7 +53,7 @@ const dailySchema = z.object({
   [TEMPERATURE_MIN_VARIABLE]: z.array(z.number().nullable()),
   [TEMPERATURE_MAX_VARIABLE]: z.array(z.number().nullable()),
   [PRECIPITATION_VARIABLE]: z.array(z.number().nullable()),
-  precipitation_probability_max: z.array(z.number().nullable()).optional(),
+  [PRECIPITATION_PROBABILITY_VARIABLE]: z.array(z.number().nullable()).optional(),
   [SUNSHINE_VARIABLE]: z.array(z.number().nullable()).optional(),
   [DAYLIGHT_VARIABLE]: z.array(z.number().nullable()).optional(),
   [WIND_VARIABLE]: z.array(z.number().nullable()).optional(),
@@ -190,16 +189,14 @@ export function toForecastDays(
       memberReadingsAt(members, MEMBER_VARIABLES[1], index),
       maximum,
     );
-    const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
+    const rainProbability = optionalReadingAt(daily[PRECIPITATION_PROBABILITY_VARIABLE], index);
     days.push({
       date,
       temperature_min_c: statedMinimum.celsius,
       temperature_max_c: statedMaximum.celsius,
       precipitation_mm: precipitation,
       precipitation_probability:
-        rainProbability === null
-          ? null
-          : clampToUnitInterval(rainProbability / PERCENT_TO_FRACTION),
+        rainProbability === null ? null : clampToUnitInterval(fractionOfPercent(rainProbability)),
       soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
       sunshine_fraction: sunshineFraction(
         optionalReadingAt(daily[SUNSHINE_VARIABLE], index),
@@ -258,7 +255,7 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
       TEMPERATURE_MIN_VARIABLE,
       TEMPERATURE_MAX_VARIABLE,
       PRECIPITATION_VARIABLE,
-      'precipitation_probability_max',
+      PRECIPITATION_PROBABILITY_VARIABLE,
       SUNSHINE_VARIABLE,
       DAYLIGHT_VARIABLE,
       WIND_VARIABLE,

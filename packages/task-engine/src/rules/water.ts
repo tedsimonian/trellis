@@ -6,6 +6,7 @@ import {
   type ForecastSpan,
   formatIsoDate,
   HEADLINE_MAX_CHARS,
+  isFreezing,
   lastUsableDate,
   parseIsoDate,
   type Planting,
@@ -53,8 +54,6 @@ import {
 const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
-
-const FREEZING_C = 0;
 
 const OUTDOOR_WATERING_TEMPLATES = {
   bed: { even: 'water.outdoor.keep_it_even', dry: 'water.outdoor.dry_spell' },
@@ -178,7 +177,8 @@ function wateredRecentlyHold(
 
 function frozenGroundHold(context: GenerationContext): HoldDecision | null {
   const today = todaysForecast(context);
-  if (today === undefined || today.temperature_max_c > FREEZING_C) return null;
+  if (today === undefined || !isFreezing({ value: today.temperature_max_c, unit: 'C' }))
+    return null;
   return {
     reason: `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and watering at or below freezing does the plants no good`,
     said: "it's at or below freezing all day, so water would just freeze",
