@@ -121,31 +121,6 @@ function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefac
   return { path: 'supabase/migrations/0001_enums.sql', contents: parts.join('\n') };
 }
 
-/** No structured-output provider enforces a numeric bound, so one in a schema is stripped before the request is sent. */
-function generateJsonSchemaEnums(sources: readonly EnumSource[]): GeneratedArtefact {
-  const defs: Record<string, unknown> = {};
-  for (const source of sources) {
-    defs[source.name] = {
-      description: source.summary.replace(/\s+/g, ' ').trim(),
-      type: source.value_type === 'integer' ? 'integer' : 'string',
-      enum: source.values.map((entry) => entry.value),
-    };
-  }
-
-  const contents = [
-    banner('//'),
-    '',
-    '/**',
-    ' * JSON Schema `$defs` for every closed vocabulary, for use as structured-model',
-    ' * output constraints. Referenced as `{ "$ref": "#/$defs/<name>" }`.',
-    ' */',
-    `export const ENUM_JSON_SCHEMA_DEFS = ${JSON.stringify(defs, null, 2)} as const;`,
-    '',
-  ].join('\n');
-
-  return { path: 'packages/domain/src/generated/enum-json-schema.ts', contents };
-}
-
 function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
   const parts: string[] = [
     banner('//'),
@@ -184,7 +159,6 @@ export async function generateAll(
   const artefacts = [
     generateDomainEnums(sources),
     generatePostgresEnums(sources),
-    generateJsonSchemaEnums(sources),
     generateShippedEnums(plan.ledger),
   ];
 
