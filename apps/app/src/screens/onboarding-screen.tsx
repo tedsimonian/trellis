@@ -11,7 +11,8 @@ import type { EndingState } from '../garden/ending';
 import { stepProgress } from '../garden/setup/onboarding-flow';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
-import { ALREADY_HAVE_AN_ACCOUNT } from '../sign-in/copy';
+import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../sign-in/copy';
+import { SIGNING_YOU_OUT } from '../you/copy';
 import {
   holdSetupForSignIn,
   releaseSetup,
@@ -24,12 +25,12 @@ import {
 import type { OnboardingRoute } from '../model/steps';
 import { Band } from '../ui/band';
 import { QuietButton } from '../ui/controls';
-import { DONE } from '../garden/setup/onboarding-copy';
+import { stepCount } from '../garden/setup/onboarding-copy';
 import type { SetupDraft } from '../garden/setup/setup-draft';
 import { readSetupDraft } from '../garden/setup/setup-draft-store';
 import { useOnboarding, type OnboardingHandle } from '../garden/setup/use-onboarding';
 import { OnboardingFrame } from '../garden/setup/onboarding-frame';
-import { StandingScreen } from './way-out';
+import { SignOutProblem, StandingScreen, useSessionEnding, type EndTheSession } from './way-out';
 import { PlaceScreen } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { GardenPreview } from './onboarding/garden-preview';
@@ -158,18 +159,62 @@ function useHardwareBack(onBack: (() => void) | null, focused: boolean, consume 
   }, [focused, onBack, consume]);
 }
 
+function UseAnotherAccount({
+  onSignOut,
+}: {
+  readonly onSignOut: EndTheSession;
+}): React.JSX.Element {
+  const ending = useSessionEnding(onSignOut);
+  return (
+    <>
+      <SignOutProblem ending={ending} />
+      <QuietButton
+        disabled={ending.signingOut}
+        label={ending.signingOut ? SIGNING_YOU_OUT : USE_ANOTHER_ACCOUNT}
+        onPress={() => {
+          void ending.endSession();
+        }}
+      />
+    </>
+  );
+}
+
+function onUnansweredPlace(flow: OnboardingHandle): boolean {
+  return flow.state.cursor.route === 'Place' && flow.state.answers.place === null;
+}
+
+function PlaceNotice({
+  flow,
+  notice,
+  useAnotherAccount,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly notice: string | null;
+  readonly useAnotherAccount: EndTheSession | null;
+}): React.JSX.Element | null {
+  if (notice === null || !onUnansweredPlace(flow)) return null;
+  return (
+    <>
+      <Band hue="rest" mark="leaf" sentence={notice} />
+      {useAnotherAccount === null ? null : <UseAnotherAccount onSignOut={useAnotherAccount} />}
+    </>
+  );
+}
+
 function FlowScreen({
   flow,
   focused,
   units,
   welcomeBack = null,
   notice = null,
+  useAnotherAccount = null,
 }: {
   readonly flow: OnboardingHandle;
   readonly focused: boolean;
   readonly units: UnitPreferences;
   readonly welcomeBack?: (() => void) | null;
   readonly notice?: string | null;
+  readonly useAnotherAccount?: EndTheSession | null;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
   const { body, foot, listed } = DRAWN[cursor.route](flow, units, welcomeBack);
@@ -183,9 +228,7 @@ function FlowScreen({
       stepKey={cursor.route}
       steps={stepProgress(cursor, answers, kind)}
     >
-      {notice !== null && cursor.route === 'Place' && answers.place === null ? (
-        <Band hue="rest" mark="question" sentence={notice} />
-      ) : null}
+      <PlaceNotice flow={flow} notice={notice} useAnotherAccount={useAnotherAccount} />
       {body}
     </OnboardingFrame>
   );
@@ -210,7 +253,7 @@ function SaveStep({
       foot={foot}
       onBack={onBack}
       stepKey="Save"
-      steps={{ ...reached, count: DONE, filled: reached.total }}
+      steps={{ ...reached, count: stepCount(reached.total, reached.total), filled: reached.total }}
     >
       <SaveBody flow={flow} />
     </OnboardingFrame>
@@ -228,6 +271,8 @@ export type SetupAccess =
       readonly kind: 'signed-in';
       readonly keepUnits: (units: UnitPreferences) => void;
       readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
+      readonly notice: string | null;
+      readonly useAnotherAccount: EndTheSession;
     };
 
 export function OnboardingScreen({
@@ -351,7 +396,17 @@ function Questions({
   readonly toTheSave: () => void;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  if (access.kind === 'signed-in') return <FlowScreen flow={flow} focused units={units} />;
+  if (access.kind === 'signed-in') {
+    return (
+      <FlowScreen
+        flow={flow}
+        focused
+        notice={access.notice}
+        units={units}
+        useAnotherAccount={access.useAnotherAccount}
+      />
+    );
+  }
   return (
     <FlowScreen
       flow={{ ...flow, finish: toTheSave }}

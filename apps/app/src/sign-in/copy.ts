@@ -14,6 +14,12 @@ export const ALREADY_HAVE_AN_ACCOUNT = 'Already have an account? Sign in';
 
 export const START_A_NEW_GARDEN = 'Start a new garden';
 
+export const START_NEW_KEEPS_YOUR_GARDEN = "If you already have a garden, I'll keep it.";
+
+export const NO_GARDEN_ON_THIS_ACCOUNT = 'No garden on this account yet. Set one up below.';
+
+export const USE_ANOTHER_ACCOUNT = 'Use another account';
+
 export const SAVE_YOUR_GARDEN = 'Save your garden';
 
 export const SAVE_YOUR_GARDEN_BODY =

@@ -14,11 +14,16 @@ import { useGardenRestore, type GardenRestoreState } from './garden/use-restore'
 import { useRestWhileAway } from './garden/rest/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
-import { signIn } from './account/sign-in-with';
+import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
 import { clearSetupDraft } from './garden/setup/setup-draft-store';
 import { releaseSetup, setupWasHeldBack } from './garden/setup/setup-handoff';
-import { KEPT_YOUR_GARDEN } from './sign-in/copy';
+import { KEPT_YOUR_GARDEN, NO_GARDEN_ON_THIS_ACCOUNT } from './sign-in/copy';
+import {
+  clearSigningInFromScreen,
+  markSigningInFromScreen,
+  takeSignedInFromScreen,
+} from './account/signed-in-from-screen';
 import { useSnackbar } from './ui/snackbar';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
@@ -76,13 +81,18 @@ function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
   );
 }
 
+// `supabase.auth` tells its subscribers before the sign-in call resolves, so the mark goes up in front of it.
+const signInFromScreen: SignIn = async (provider) => {
+  markSigningInFromScreen();
+  const outcome = await signIn(provider);
+  if (outcome.kind !== 'signed-in') clearSigningInFromScreen();
+  return outcome;
+};
+
 function SignedOutSetup(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const signedOutHere = useSignedOutHere();
-  const [returning] = useState(hasSignedInBefore);
   const [notice] = useState(takeLandingNote);
-  const [units] = useState(deviceUnitPreferences);
-  const [signingIn, setSigningIn] = useState(false);
   const [startedNew, setStartedNew] = useState(false);
   if (signedOutHere === null) return <View style={styles.page} />;
   if (signedOutHere && !startedNew) {
@@ -95,11 +105,18 @@ function SignedOutSetup(): React.JSX.Element {
           },
         }}
         notice={notice}
-        onSignIn={signIn}
+        onSignIn={signInFromScreen}
         returning
       />
     );
   }
+  return <FirstSetup notice={notice} />;
+}
+
+function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.Element {
+  const [returning] = useState(hasSignedInBefore);
+  const [units] = useState(deviceUnitPreferences);
+  const [signingIn, setSigningIn] = useState(false);
   if (signingIn) {
     return (
       <SignInScreen
@@ -109,7 +126,7 @@ function SignedOutSetup(): React.JSX.Element {
             setSigningIn(false);
           },
         }}
-        onSignIn={signIn}
+        onSignIn={signInFromScreen}
         returning={returning}
       />
     );
@@ -143,12 +160,14 @@ export function Garden(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { units, timeInvestment } = useAccount();
   const garden = useGardenRestore();
+  const [arrivedFromSignIn] = useState(takeSignedInFromScreen);
   if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
   return (
     <ReadGarden
       garden={garden}
       keepUnits={units.choose}
       afterSetup={timeInvestment.afterSetup}
+      noGardenNote={arrivedFromSignIn ? NO_GARDEN_ON_THIS_ACCOUNT : null}
       units={units.preferences}
     />
   );
@@ -159,11 +178,13 @@ function ReadGarden({
   units,
   keepUnits,
   afterSetup,
+  noGardenNote,
 }: {
   readonly garden: GardenRestoreState;
   readonly units: UnitPreferences;
   readonly keepUnits: (units: UnitPreferences) => void;
   readonly afterSetup: (chosen: TimeInvestment, written: boolean) => void;
+  readonly noGardenNote: string | null;
 }): React.JSX.Element {
   const store = useSeasonStore();
   const { owing } = useAnswerSync();
@@ -183,7 +204,16 @@ function ReadGarden({
   if (store.season === null) {
     return (
       <HeadStrip>
-        <OnboardingScreen access={{ kind: 'signed-in', keepUnits, afterSetup }} units={units} />
+        <OnboardingScreen
+          access={{
+            kind: 'signed-in',
+            keepUnits,
+            afterSetup,
+            notice: noGardenNote,
+            useAnotherAccount: signOutWithinTheBudget,
+          }}
+          units={units}
+        />
       </HeadStrip>
     );
   }

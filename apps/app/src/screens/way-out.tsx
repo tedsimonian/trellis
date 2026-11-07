@@ -47,18 +47,18 @@ function theWaitRanOut(outcome: SignOutOutcome): boolean {
   return outcome.kind === 'failed' && outcome.message === SIGN_OUT_NOT_ANSWERED;
 }
 
-export function WayOut({
-  onSignOut,
-  answersStillOnThisPhone,
-}: {
-  readonly onSignOut: EndTheSession;
-  readonly answersStillOnThisPhone: boolean;
-}): React.JSX.Element {
+export interface SessionEnding {
+  readonly signingOut: boolean;
+  readonly problem: string | null;
+  readonly endSession: () => Promise<void>;
+  readonly dismissProblem: () => void;
+}
+
+export function useSessionEnding(onSignOut: EndTheSession): SessionEnding {
   const [signingOut, setSigningOut] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const handleSignOut = async (): Promise<void> => {
+  const endSession = async (): Promise<void> => {
     setSigningOut(true);
     try {
       const outcome = await onSignOut();
@@ -73,24 +73,51 @@ export function WayOut({
     }
   };
 
+  return {
+    signingOut,
+    problem,
+    endSession,
+    dismissProblem: () => {
+      setProblem(null);
+    },
+  };
+}
+
+export function SignOutProblem({
+  ending,
+}: {
+  readonly ending: SessionEnding;
+}): React.JSX.Element | null {
+  if (ending.problem === null) return null;
+  return (
+    <FailureCard
+      heading={COULD_NOT_SIGN_YOU_OUT}
+      onGone={ending.dismissProblem}
+      sentence={ending.problem}
+    />
+  );
+}
+
+export function WayOut({
+  onSignOut,
+  answersStillOnThisPhone,
+}: {
+  readonly onSignOut: EndTheSession;
+  readonly answersStillOnThisPhone: boolean;
+}): React.JSX.Element {
+  const ending = useSessionEnding(onSignOut);
+  const [asking, setAsking] = useState(false);
+
   return (
     <>
-      {problem === null ? null : (
-        <FailureCard
-          heading={COULD_NOT_SIGN_YOU_OUT}
-          onGone={() => {
-            setProblem(null);
-          }}
-          sentence={problem}
-        />
-      )}
+      <SignOutProblem ending={ending} />
       <OutlineButton
-        label={signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
+        label={ending.signingOut ? SIGNING_YOU_OUT : SIGN_OUT}
         onPress={() => {
           if (answersStillOnThisPhone) setAsking(true);
-          else void handleSignOut();
+          else void ending.endSession();
         }}
-        working={signingOut}
+        working={ending.signingOut}
       />
       {asking ? (
         <ActionSheet
@@ -108,7 +135,7 @@ export function WayOut({
           }}
           onPick={() => {
             setAsking(false);
-            void handleSignOut();
+            void ending.endSession();
           }}
         />
       ) : null}
