@@ -70,9 +70,7 @@ function citedGroups(record: CropRecord): readonly CitedGroup[] {
   return groups;
 }
 
-function cropRow(record: CropRecord): CropRow {
-  const { suitability, sowing, water, harvest } = record;
-
+function identityColumns(record: CropRecord) {
   return {
     slug: record.slug,
     published_version: record.version,
@@ -83,7 +81,11 @@ function cropRow(record: CropRecord): CropRow {
     crop_category: record.crop_category,
     lifecycle: record.lifecycle,
     difficulty: record.difficulty,
+  } satisfies Partial<CropRow>;
+}
 
+function suitabilityColumns({ suitability }: CropRecord) {
+  return {
     sun_requirement: suitability.sun_requirement,
     sun_hours_min: suitability.sun_hours_min,
     frost_tolerance: suitability.frost_tolerance,
@@ -94,7 +96,11 @@ function cropRow(record: CropRecord): CropRow {
     daylength_sensitivity: suitability.daylength_sensitivity,
     support_required: suitability.support_required,
     suitability_confidence: suitability.confidence,
+  } satisfies Partial<CropRow>;
+}
 
+function sowingColumns({ sowing }: CropRecord) {
+  return {
     propagation_methods: sowing.propagation_methods,
     sow_outdoor_weeks_rel_last_frost_min: minimumOf(
       sowing.sow_outdoor_weeks_relative_to_last_frost,
@@ -120,17 +126,34 @@ function cropRow(record: CropRecord): CropRow {
     spacing_in_row_cm_min: minimumOf(sowing.spacing_in_row_cm),
     spacing_in_row_cm_max: maximumOf(sowing.spacing_in_row_cm),
     sowing_confidence: sowing.confidence,
+  } satisfies Partial<CropRow>;
+}
 
+function waterColumns({ water }: CropRecord) {
+  return {
     water_need: water.water_need,
     water_mm_per_week: NOT_CURATED,
     water_l_per_plant_per_watering: water.water_l_per_plant_per_watering ?? null,
     water_confidence: water.confidence,
+  } satisfies Partial<CropRow>;
+}
 
+function harvestColumns({ harvest }: CropRecord) {
+  return {
     harvest_method: harvest.harvest_method,
     harvest_window_days_min: minimumOf(harvest.harvest_window_days),
     harvest_window_days_max: maximumOf(harvest.harvest_window_days),
     harvest_confidence: harvest.confidence,
+  } satisfies Partial<CropRow>;
+}
 
+function cropRow(record: CropRecord): CropRow {
+  return {
+    ...identityColumns(record),
+    ...suitabilityColumns(record),
+    ...sowingColumns(record),
+    ...waterColumns(record),
+    ...harvestColumns(record),
     document: asJson(record),
     last_reviewed: record.last_reviewed,
   };
