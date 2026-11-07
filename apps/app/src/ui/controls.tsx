@@ -1,6 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Children, createContext, useCallback, useContext, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
@@ -418,6 +425,32 @@ function WrapReportingLabel({
   );
 }
 
+function choiceBodyStyles(
+  styles: ReturnType<typeof createStyles>,
+  drawing: ChoiceDrawing,
+  leading: boolean,
+): StyleProp<ViewStyle> {
+  return [
+    styles.choiceBody,
+    (!drawing.ticked || leading) && styles.choiceBodyBounded,
+    drawing.ticked && styles.choiceBodyTicked,
+    drawing.wide && styles.choiceBodyWide,
+  ];
+}
+
+function choiceLabelStyles(
+  styles: ReturnType<typeof createStyles>,
+  drawing: ChoiceDrawing,
+  leading: boolean,
+): StyleProp<TextStyle> {
+  return [
+    styles.choiceLabel,
+    drawing.shut && styles.choiceShutLabel,
+    drawing.wide && styles.choiceWordsWide,
+    (drawing.wide || leading) && styles.choiceWordsStart,
+  ];
+}
+
 function ChoiceFace({
   drawing,
   icon,
@@ -433,24 +466,9 @@ function ChoiceFace({
   const scheme = useScheme();
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
   return (
-    <View
-      style={[
-        styles.choiceBody,
-        (!drawing.ticked || leading) && styles.choiceBodyBounded,
-        drawing.ticked && styles.choiceBodyTicked,
-        drawing.wide && styles.choiceBodyWide,
-      ]}
-    >
+    <View style={choiceBodyStyles(styles, drawing, leading)}>
       {drawing.ticked ? tick : icon}
-      <WrapReportingLabel
-        label={label}
-        style={[
-          styles.choiceLabel,
-          drawing.shut && styles.choiceShutLabel,
-          drawing.wide && styles.choiceWordsWide,
-          (drawing.wide || leading) && styles.choiceWordsStart,
-        ]}
-      />
+      <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, leading)} />
       {drawing.wide ? tick : null}
     </View>
   );
