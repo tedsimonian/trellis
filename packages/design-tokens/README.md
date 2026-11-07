@@ -5,7 +5,7 @@ hand-maintained TypeScript module, read by the phone app and by `packages/app-ma
 
 ## What it does
 
-`packages/design-tokens/src/index.ts` exports one object, `tokens`, in thirteen groups. Nothing here is generated, so a value is added by editing that file.
+`packages/design-tokens/src/index.ts` exports one object, `tokens`, in fourteen groups. Nothing here is generated, so a value is added by editing that file.
 
 | Group       | What it holds                                                                                                                        |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
