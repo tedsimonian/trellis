@@ -120,7 +120,7 @@ export function plantingsCoveredBy(
   return space.plantings.filter(
     (one) =>
       waitsForSupply(crops.get(one.crop_slug), one, supply) &&
-      (answeredOn === null || one.stage_entered_on <= answeredOn) &&
+      (answeredOn === null || (one.started_on ?? one.stage_entered_on) <= answeredOn) &&
       (standing === null
         ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
         : standing.includes(one.id)),
