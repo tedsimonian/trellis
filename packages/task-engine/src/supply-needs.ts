@@ -12,6 +12,7 @@ import {
   isPlot,
   mediaForContainer,
   type Container,
+  type GardenSpace,
   type GrowingMedium,
   type SupplyKind,
   type SupportRequired,
@@ -21,7 +22,12 @@ import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 import { namePhrase } from './crop-copy.js';
 import { sowingRouteFor } from './closed-sowing.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
-import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import {
+  passDay,
+  resolvePlantings,
+  type GenerationContext,
+  type ResolvedPlanting,
+} from './context.js';
 import {
   allYearIn,
   hardeningOffOpens,
@@ -44,6 +50,19 @@ import { supplyGroupKey, wantsSupply } from './supply.js';
 import { windowFor, windowWithinBand } from './window-band.js';
 
 export const CONTAINER_NAME_MAX_CHARS = 23;
+
+const ORDINAL_WORDS = [
+  'first',
+  'second',
+  'third',
+  'fourth',
+  'fifth',
+  'sixth',
+  'seventh',
+  'eighth',
+  'ninth',
+  'tenth',
+] as const;
 
 export const HARDENING_NAMES_MAX_CHARS = 24;
 
@@ -95,6 +114,8 @@ export type SupplyNeed =
       readonly medium: GrowingMedium;
       readonly containerLabel: string;
       readonly containerName: string;
+      readonly containerPlainName: string;
+      readonly placeName: string | null;
       readonly movesInto: boolean;
     };
 
@@ -415,6 +436,90 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
+interface FilledContainer {
+  readonly container: Container;
+  readonly group: readonly ResolvedPlanting[];
+  readonly headlineName: string;
+}
+
+interface ContainerWords {
+  readonly containerLabel: string;
+  readonly containerName: string;
+  readonly containerPlainName: string;
+  readonly placeName: string | null;
+}
+
+function filledContainers(
+  space: GardenSpace,
+  groups: ReadonlyMap<string, readonly ResolvedPlanting[]>,
+): readonly FilledContainer[] {
+  const filled: FilledContainer[] = [];
+  for (const container of space.containers) {
+    const group = groups.get(container.id);
+    if (group === undefined || fillVolume(container) === null) continue;
+    filled.push({ container, group, headlineName: nameInAHeadline(container, group) });
+  }
+  return filled;
+}
+
+function waitingForMedium(
+  items: readonly ResolvedPlanting[],
+): ReadonlyMap<string, readonly ResolvedPlanting[]> {
+  const byContainer = new Map<string, ResolvedPlanting[]>();
+  for (const item of items) {
+    if (!wantsSupply(item.crop, item.planting, 'growing_medium')) continue;
+    const key = supplyGroupKey(item.planting, 'growing_medium');
+    byContainer.set(key, [...(byContainer.get(key) ?? []), item]);
+  }
+  return byContainer;
+}
+
+function headlineNamesInOtherSpaces(context: GenerationContext): ReadonlySet<string> {
+  const names = new Set<string>();
+  for (const other of context.otherSpaces ?? []) {
+    const items = resolvePlantings({ ...context, space: other.space, crops: other.crops });
+    for (const filled of filledContainers(other.space, waitingForMedium(items))) {
+      names.add(filled.headlineName);
+    }
+  }
+  return names;
+}
+
+function ordinalLabel(filled: FilledContainer, position: number): string {
+  const { container } = filled;
+  const ordinal = ORDINAL_WORDS[position];
+  const base = containerBaseName(container);
+  return ordinal === undefined ? allOf(container) : `your ${ordinal} ${base}${plural(container)}`;
+}
+
+function wordsFor(
+  filled: FilledContainer,
+  alike: readonly FilledContainer[],
+  place: string | null,
+): ContainerWords {
+  const { container, headlineName } = filled;
+  const isPlain = containerInASentence(container) === `your ${containerBaseName(container)}`;
+  const label =
+    alike.length > 1 && isPlain ? ordinalLabel(filled, alike.indexOf(filled)) : allOf(container);
+  return {
+    containerLabel: label,
+    containerName: headlineName,
+    containerPlainName: `your ${containerBaseName(container)}${plural(container)}`,
+    placeName: place,
+  };
+}
+
+function containerWordsIn(context: GenerationContext, filled: readonly FilledContainer[]) {
+  const elsewhere = headlineNamesInOtherSpaces(context);
+  return new Map(
+    filled.map((one) => {
+      const alike = filled.filter((other) => other.headlineName === one.headlineName);
+      const place = elsewhere.has(one.headlineName) ? context.space.name : null;
+      return [one.container.id, wordsFor(one, alike, place)] as const;
+    }),
+  );
+}
+
 interface MediumOpening {
   readonly start: SowingStart;
   readonly movesInto: boolean;
@@ -468,56 +573,61 @@ function mediumOpeningFor(
   return sowing === null ? null : { start: sowing, movesInto: false };
 }
 
+function mediumNeedOf(
+  context: GenerationContext,
+  container: Container,
+  item: ResolvedPlanting,
+  figures: Pick<SupplyNeed & { supply: 'growing_medium' }, 'litres'> & ContainerWords,
+): SupplyNeed | null {
+  const opening = mediumOpeningFor(context, item);
+  const medium = mediumFor(container, item.crop);
+  if (opening === null || medium === null) return null;
+  const { start, movesInto } = opening;
+  return {
+    supply: 'growing_medium',
+    item,
+    neededOn: start.on,
+    usableUntil: start.closes,
+    sowing: start.family,
+    citedField: start.field,
+    medium,
+    ...figures,
+    movesInto,
+  };
+}
+
+function earlierNeed(left: SupplyNeed | null, right: SupplyNeed | null): SupplyNeed | null {
+  if (left === null) return right;
+  if (right === null) return left;
+  return right.neededOn.getTime() < left.neededOn.getTime() ? right : left;
+}
+
 function mediumNeedFor(
   context: GenerationContext,
   container: Container,
   group: readonly ResolvedPlanting[],
+  words: ContainerWords,
 ): SupplyNeed | null {
   const litres = fillVolume(container);
   if (litres === null) return null;
-
-  let need: SupplyNeed | null = null;
-  for (const item of group) {
-    const opening = mediumOpeningFor(context, item);
-    const medium = mediumFor(container, item.crop);
-    if (opening === null || medium === null) continue;
-    const { start, movesInto } = opening;
-    if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
-    need = {
-      supply: 'growing_medium',
-      item,
-      neededOn: start.on,
-      usableUntil: start.closes,
-      sowing: start.family,
-      citedField: start.field,
-      litres,
-      medium,
-      containerLabel: allOf(container),
-      containerName: nameInAHeadline(container, group),
-      movesInto,
-    };
-  }
-  return need;
+  return group
+    .map((item) => mediumNeedOf(context, container, item, { litres, ...words }))
+    .reduce(earlierNeed, null);
 }
 
 function growingMediumNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  const byContainer = new Map<string, ResolvedPlanting[]>();
-  for (const item of items) {
-    if (!wantsSupply(item.crop, item.planting, 'growing_medium')) continue;
-    const key = supplyGroupKey(item.planting, 'growing_medium');
-    const group = byContainer.get(key) ?? [];
-    group.push(item);
-    byContainer.set(key, group);
-  }
-
+  const filled = filledContainers(context.space, waitingForMedium(items));
+  const words = containerWordsIn(context, filled);
   const needs: SupplyNeed[] = [];
-  for (const [containerId, group] of byContainer) {
-    const container = context.space.containers.find((row) => row.id === containerId);
-    if (container === undefined) continue;
-    const need = mediumNeedFor(context, container, group);
+  for (const { container, group } of filled) {
+    const containerWords = words.get(container.id);
+    const need =
+      containerWords === undefined
+        ? null
+        : mediumNeedFor(context, container, group, containerWords);
     if (need !== null) needs.push(need);
   }
   return needs;
