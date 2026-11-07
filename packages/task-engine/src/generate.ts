@@ -59,23 +59,29 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowSuccession,
 ];
 
-const SPACE_RULES_FOR_EVERY_PLANTING: readonly ((
-  builder: Builder,
-  items: readonly ResolvedPlanting[],
-) => void)[] = [ruleAcquire];
+type SpaceRule = (builder: Builder, items: readonly ResolvedPlanting[]) => void;
 
-const SPACE_RULES_FOR_GOING_PLANTINGS: readonly ((
-  builder: Builder,
-  items: readonly ResolvedPlanting[],
-) => void)[] = [ruleWaterRounds, ruleHardenOff, ruleGreenhouseVent, ruleHarvest, ruleObserveStage];
+interface SpaceRuleEntry {
+  readonly rule: SpaceRule;
+  readonly sees: 'every_planting' | 'going_plantings';
+}
+
+const SPACE_RULES: readonly SpaceRuleEntry[] = [
+  { rule: ruleWaterRounds, sees: 'going_plantings' },
+  { rule: ruleHardenOff, sees: 'going_plantings' },
+  { rule: ruleGreenhouseVent, sees: 'going_plantings' },
+  { rule: ruleHarvest, sees: 'going_plantings' },
+  { rule: ruleAcquire, sees: 'every_planting' },
+  { rule: ruleObserveStage, sees: 'going_plantings' },
+];
 
 function spaceRulesFor(
   builder: Builder,
   items: readonly ResolvedPlanting[],
   going: readonly ResolvedPlanting[],
 ): void {
-  for (const rule of SPACE_RULES_FOR_EVERY_PLANTING) rule(builder, items);
-  for (const rule of SPACE_RULES_FOR_GOING_PLANTINGS) rule(builder, going);
+  const plantingsFor = { every_planting: items, going_plantings: going };
+  for (const { rule, sees } of SPACE_RULES) rule(builder, plantingsFor[sees]);
 }
 
 function rulesFor(builder: Builder, item: ResolvedPlanting, heldFrom: Date | undefined): void {

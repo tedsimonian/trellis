@@ -339,3 +339,61 @@ await test('tasks answered on the phone do not count toward the server open task
   }
   assert.equal(waterOn(date)?.status, 'validated');
 });
+
+function plannedFromSeed(cropSlug: string) {
+  return {
+    id: cropSlug,
+    container_id: 'bench',
+    crop_slug: cropSlug,
+    quantity: 1,
+    source: 'seed',
+    status: 'planned',
+    current_stage_key: 'sown',
+    stage_entered_on: '2027-03-01',
+  };
+}
+
+await test('a vent task is not crowded out by supplies bought ahead when the pass is full', () => {
+  const crowded = gardenSpaceSchema.parse({
+    ...space,
+    containers: [{ ...space.containers[0], quantity: 12 }],
+    plantings: [
+      {
+        ...space.plantings[0],
+        quantity: 1,
+        current_stage_key: 'harvest',
+        stage_entered_on: '2027-07-01',
+        last_watered_on: '2027-07-14',
+      },
+      ...['lettuce', 'basil', 'kale', 'mustard'].map(plannedFromSeed),
+    ],
+  });
+  const date = calendarDay('2027-07-15');
+  const day = judgeTheDay(
+    {
+      at: parseIsoDate(date),
+      today: date,
+      units,
+      space: crowded,
+      crops,
+      climate,
+      forecast: readForecast(recording),
+      forecastReach: 'reaches_today',
+      minutesAWeek: null,
+      openTasks: [],
+      recentlyReleased: [],
+      answered: new Set(),
+      unanswered: [],
+      toldTooLate: new Set(),
+      releasedToday: 0,
+      releasedThisWeek: 0,
+    },
+    [],
+    [],
+  );
+  const families = day.candidates.map((candidate) => candidate.template_id);
+  assert.ok(families.some((id) => id.startsWith('greenhouse.vent')));
+  assert.ok(families.filter((id) => id.startsWith('acquire.')).length >= 2);
+  assert.ok(day.judged.some((judged) => judged.status === 'rejected'));
+  assert.ok(day.validated.some((candidate) => candidate.template_id.startsWith('greenhouse.vent')));
+});
