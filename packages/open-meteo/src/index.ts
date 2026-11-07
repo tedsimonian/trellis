@@ -1,2 +1,12 @@
-export * from './daily-variables.js';
-export * from './read.js';
+export {
+  DAYLIGHT_VARIABLE,
+  EVAPOTRANSPIRATION_VARIABLE,
+  PRECIPITATION_PROBABILITY_VARIABLE,
+  PRECIPITATION_VARIABLE,
+  SOIL_TEMPERATURE_VARIABLE,
+  SUNSHINE_VARIABLE,
+  TEMPERATURE_MAX_VARIABLE,
+  TEMPERATURE_MIN_VARIABLE,
+  WIND_VARIABLE,
+} from './daily-variables.js';
+export { readOpenMeteo } from './read.js';
