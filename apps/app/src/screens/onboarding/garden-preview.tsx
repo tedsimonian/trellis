@@ -78,15 +78,17 @@ function usePreviewScale(): number {
 function Tile({
   tile,
   scale,
+  countBelow,
 }: {
   readonly tile: SketchTile;
   readonly scale: number;
+  readonly countBelow: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={[styles.tile, { width: VESSEL_WIDTH * scale }]}>
       <Plants slugs={tile.plants} />
-      <Vessel count={tile.count} kind={tile.kind} scale={scale} />
+      <Vessel countBelow={countBelow} count={tile.count} kind={tile.kind} scale={scale} />
     </View>
   );
 }
@@ -163,13 +165,15 @@ function Strip({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
 function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scale = usePreviewScale();
+  const textOutgrowsVessel = useTextScale() > scale;
+  const countBelow = textOutgrowsVessel && sketch.tiles.some((tile) => tile.count > 1);
   return (
     <>
       {sketch.town === null ? null : <Text style={styles.caption}>{sketch.town}</Text>}
-      <View style={[styles.scene, { height: SCENE_HEIGHT * scale }]}>
+      <View style={[styles.scene, { minHeight: SCENE_HEIGHT * scale }]}>
         <Frame frame={sketch.frame} />
         {sketch.tiles.map((tile) => (
-          <Tile key={tile.key} scale={scale} tile={tile} />
+          <Tile countBelow={countBelow} key={tile.key} scale={scale} tile={tile} />
         ))}
         {sketch.tiles.length === 0 ? <Plants slugs={sketch.loosePlants} /> : null}
         {sketch.hiddenTiles > 0 ? (
