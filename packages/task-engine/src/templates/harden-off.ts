@@ -1,5 +1,6 @@
 import { type TaskTemplate, type TaskTechnique } from './task-template.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
+import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
 
 const HARDENING_OFF: TaskTechnique = {
   question: 'What does hardening off mean?',
@@ -85,18 +86,17 @@ function hardeningTemplates(place: HardeningPlace): readonly TaskTemplate[] {
       ],
       measurement_slots: {},
       headline: 'Start hardening off the {hardening_names}',
-      card_body:
-        'Put the {hardening_names} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.',
+      card_body: `Put the {hardening_names} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
-        'Put {plant_count:the plant|the plants} outside for 1 hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.',
+        `Put {plant_count:the plant|the plants} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.`,
         'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
         place.settles,
       ].join('\n'),
       diary: {
         headline: 'Started hardening off the {hardening_names}',
-        note: `1 hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before ${place.goesOut}.`,
+        note: `${HARDENING_FIRST_DAY_HOURS} hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before ${place.goesOut}.`,
       },
       success_criterion:
         'The plants look just as they did when they went out. Wilted or bleached leaves mean the spot was too bright or windy for a first day.',

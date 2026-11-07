@@ -33,7 +33,7 @@ const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
 const DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE = 21;
 
 // How far unheated glass moves the frost dates at each end of the season: decisions/0042.
-const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
+export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
 

@@ -6,6 +6,7 @@ import {
 } from '@trellis/domain';
 import {
   CONTAINER_NAME_MAX_CHARS,
+  HARDENING_NAMES_MAX_CHARS,
   TEMPLATES,
   slotNamesIn,
   widestFill,
@@ -27,7 +28,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   frost_night: 18,
   frost_probability_percent: 3,
   hardening_day: 3,
-  hardening_names: 24,
+  hardening_names: HARDENING_NAMES_MAX_CHARS,
   hardening_days: 3,
   heat_from: 'Wednesday'.length,
   job: 26,

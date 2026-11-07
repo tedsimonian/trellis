@@ -8,6 +8,7 @@ import {
   type SlotValue,
 } from '@trellis/domain';
 import { type CropRecord } from '@trellis/crop-schema/pure';
+import { HARDENING_NAMES_MAX_CHARS } from '../acquire.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
@@ -327,8 +328,6 @@ interface HardeningCopy {
   readonly slots: Record<string, SlotValue>;
   readonly precondition: string;
 }
-
-const HARDENING_NAMES_MAX_CHARS = 24;
 
 interface HardeningNames {
   readonly hardening_names: string;

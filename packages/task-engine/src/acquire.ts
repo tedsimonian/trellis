@@ -45,6 +45,8 @@ import { windowFor, windowWithinBand } from './window-band.js';
 
 export const CONTAINER_NAME_MAX_CHARS = 23;
 
+export const HARDENING_NAMES_MAX_CHARS = 24;
+
 export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
 const SOWING_DAY_LEAD_DAYS = 0;

@@ -1,5 +1,11 @@
 import { type TaskTemplate, type TaskTechnique } from './task-template.js';
 import { CENTIMETRES } from './measurement-slots.js';
+import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost-anchor.js';
+import { DAYS_PER_WEEK } from '@trellis/domain';
+
+const UNHEATED_GLASS_EXTENSION_WEEKS = UNHEATED_GREENHOUSE_EXTENSION_DAYS / DAYS_PER_WEEK;
+
+const UNHEATED_GLASS_EXPLANATION = `An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about ${UNHEATED_GLASS_EXTENSION_WEEKS} weeks sooner than an open bed's. That's why this comes about ${UNHEATED_GLASS_EXTENSION_WEEKS} weeks earlier than it would in an open bed.`;
 
 const TRANSPLANTING: TaskTechnique = {
   question: 'How do I transplant one?',
@@ -78,7 +84,7 @@ export const TRANSPLANT_TEMPLATES: readonly TaskTemplate[] = [
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
     instructions: [
       '{connective_weather_clause}',
-      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
+      UNHEATED_GLASS_EXPLANATION,
       'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
       'Firm the mix around the roots.',
       'Water until water runs from the bottom.',
@@ -107,7 +113,7 @@ export const TRANSPLANT_TEMPLATES: readonly TaskTemplate[] = [
       'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
     instructions: [
       '{connective_weather_clause}',
-      "An unheated greenhouse loses most of its heat to a clear sky overnight, so its frosts end only about 2 weeks sooner than an open bed's. That's why this comes about 2 weeks earlier than it would in an open bed.",
+      UNHEATED_GLASS_EXPLANATION,
       'Dig a hole a little wider than the pot and set the plant in as deep as it was growing before.',
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it well.',
