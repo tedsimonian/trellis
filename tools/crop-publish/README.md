@@ -30,9 +30,10 @@ and then the environment, which wins.
 ## Contributing
 
 `crop_revisions` is append-only in the database, so a revision row is inserted and never rewritten.
-A new column on `crops` is filled in `rowsForCrop` in `tools/crop-publish/src/rows.ts`, and a
-migration under `supabase/migrations/` has to add it first. `tools/crop-publish/src/plan.ts` decides
-what is worth writing and `tools/crop-publish/src/apply.ts` writes it. `pnpm crops:publish
+A new column on `crops` is filled in one of the column groups `cropRow` spreads in
+`tools/crop-publish/src/rows.ts`, and a migration under `supabase/migrations/` has to add it first.
+`tools/crop-publish/src/plan.ts` decides what is worth writing and `tools/crop-publish/src/apply.ts`
+writes it. `pnpm crops:publish
 --dry-run` reads the database and writes nothing. It is not a `pnpm gate` step, because it needs a
 secret.
 
