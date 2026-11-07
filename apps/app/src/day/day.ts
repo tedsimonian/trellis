@@ -16,7 +16,13 @@ import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
 import { dayAndMonth, dayBounds, daysBetween } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
-import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
+import {
+  NOTHING_CLOSING_CLAUSE,
+  getSeedsHeadline,
+  nextTaskClause,
+  restReasonLine,
+  sowHeadline,
+} from './copy';
 import { dayOf, spaceIn, type Season } from '../model/season';
 import { daysLeft } from './window';
 
@@ -197,12 +203,17 @@ function nextTaskClauseFor(held: readonly HeldNote[], next: NextThing | null): s
 function heldNextThing(season: Season, held: readonly HeldNote[]): NextThing | null {
   const soonest = soonestOpening(held);
   const note = held.find(
-    (one) => one.reason.kind === 'sowing_opens' && one.reason.opens_on === soonest,
+    (one) =>
+      (one.reason.kind === 'sowing_opens' || one.reason.kind === 'list_opens') &&
+      one.reason.opens_on === soonest,
   );
   const name = note === undefined ? null : cropNameOf(season, note.planting_id);
-  return soonest === null || name === null
-    ? null
-    : { date: soonest, headline: sowHeadline(name.toLowerCase()) };
+  if (soonest === null || note === undefined || name === null) return null;
+  const crop = name.toLowerCase();
+  return {
+    date: soonest,
+    headline: note.reason.kind === 'list_opens' ? getSeedsHeadline(crop) : sowHeadline(crop),
+  };
 }
 
 function cropNameOf(season: Season, plantingId: string): string | null {
