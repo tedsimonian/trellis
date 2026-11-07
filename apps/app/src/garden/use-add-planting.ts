@@ -56,7 +56,8 @@ import {
 } from './add-planting';
 import { containerStoodIn } from './naming';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
-import { postPlanting, readOwnSpaces } from './writes/post-planting';
+import { readOwnSpaces } from './read-own-spaces';
+import { postPlanting } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
 
 function roomNotes(
