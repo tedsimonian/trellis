@@ -160,8 +160,10 @@ export function batchRowLabel(label: string, sownOn: string | undefined, ordinal
 
 export const SEASON_CONTROL_LABEL = 'Season';
 
-export function finishedSentence(settled: string, more: number): string {
-  return more > 0 ? `${settled}. ${String(more)} more you could do today.` : EVERYTHING_FOR_TODAY;
+export function finishedSentence(settled: string, waiting: number): string {
+  return waiting > 0
+    ? `${settled}. ${String(waiting)} more you could do today.`
+    : EVERYTHING_FOR_TODAY;
 }
 
 export function showMoreLabel(more: number): string {

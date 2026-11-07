@@ -506,7 +506,7 @@ function DayEnd({
           <Statement
             detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
             next={stage.moreCount === 0 ? screen.next : null}
-            sentence={finishedSentence(settled, stage.moreCount)}
+            sentence={finishedSentence(settled, stage.waitingCount)}
             today={today}
           />
         </View>
