@@ -30,10 +30,11 @@ written for a research ticket and kept because a decision record points at it.
 
 ## The gate
 
-`pnpm gate` is the whole check, in the order `package.json` gives, ending in
-`pnpm test`. About a minute and a half. Run it before you push, because CI
-does not: `.github/workflows/ci.yml` lists the same checks again as its own
-steps, so a step added to the gate script and not there never runs. CI starts
+`pnpm gate` is the whole check, in the order `package.json` gives. The
+no-mistakes pipeline runs `pnpm run gate:checks`, which is the gate without
+`lint` and `format`, since it runs those as its own steps. About a minute and
+a half. Run it before you push, because CI does not:
+`.github/workflows/ci.yml` lists the same checks again as its own steps, so a step added to the gate script and not there never runs. CI starts
 only by hand, once a set of features is ready, so run the gate on `main` after
 a merge too: `decisions/0081`.
 
