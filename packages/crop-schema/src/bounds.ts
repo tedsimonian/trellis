@@ -1,4 +1,4 @@
-import type { SunRequirement } from '@trellis/domain';
+import type { CropCategory, CropFamily, SunRequirement } from '@trellis/domain';
 
 export interface Bound {
   readonly min: number;
@@ -130,4 +130,55 @@ export const SUN_HOURS_BY_REQUIREMENT: Readonly<Record<SunRequirement, Bound>> =
     hint: 'Partial shade means four to six hours, preferring the cooler end.',
   },
   full_shade: { min: 0, max: 4, hint: 'Full shade means under four hours of direct sun.' },
+};
+
+export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
+  vegetable_leaf: { min: 0, max: 20, hint: 'Leaf crop seed is small and sits near the surface.' },
+  vegetable_root: {
+    min: 3,
+    max: 30,
+    hint: 'Root crop seed goes shallow; the root does the descending.',
+  },
+  // Utah State plants watermelon seed 1 to 2 inches deep, and two inches is 50.8 mm.
+  vegetable_fruit: { min: 3, max: 51, hint: 'Fruiting vegetable seed is medium sized.' },
+  // Utah State publishes half an inch to an inch for the garden pea, and half an inch is 12.7 mm.
+  legume: { min: 12, max: 80, hint: 'Legume seed is large and needs real depth.' },
+  herb: {
+    min: 0,
+    max: 15,
+    hint: 'Herb seed is very small and many kinds need light to germinate.',
+  },
+  // Iowa State direct seeds the sunflower 1 to 2 inches deep, and two inches is 50.8 mm.
+  flowering_annual: {
+    min: 0,
+    max: 51,
+    hint: 'Annual flower seed is small, apart from the sunflower.',
+  },
+  soft_fruit: { min: 0, max: 30, hint: 'Soft fruit is normally planted rather than sown.' },
+  tree_fruit: { min: 0, max: 80, hint: 'Tree fruit is planted as a tree, not sown.' },
+  ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
+};
+
+// Each floor is the shallowest depth NC State Extension's Table 18-1 publishes for the family.
+export const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
+  // Radish and mustard greens, 4 to 6 inches. 4 inches is 10.2 cm.
+  brassica: 10.2,
+  // Tomato, 12 to 24 inches. 12 inches is 30.5 cm.
+  solanaceae: 30.5,
+  // Herbs generally, a 4 inch to 6 inch pot. 4 inches is 10.2 cm.
+  lamiaceae: 10.2,
+  // Cucumber, 8 inches, the shallowest cucurbit in the table. 8 inches is 20.3 cm.
+  cucurbit: 20.3,
+  // Spinach, 4 to 6 inches. 4 inches is 10.2 cm.
+  amaranthaceae: 10.2,
+  // Celery, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
+  apiaceae: 15.2,
+  // Lettuce, 6 to 8 inches. 6 inches is 15.2 cm.
+  asteraceae: 15.2,
+  // Beans, 8 to 10 inches, shallower than the 12 inches the table gives peas. 8 inches is 20.3 cm.
+  fabaceae: 20.3,
+  // Scallions, 6 inches, deeper than the 4 inches for green garlic. 6 inches is 15.2 cm.
+  allium: 15.2,
+  // Sweet corn, shallow rooted at 6 to 12 inches in the UC Master Gardener passage. 6 inches is 15.2 cm.
+  poaceae: 15.2,
 };
