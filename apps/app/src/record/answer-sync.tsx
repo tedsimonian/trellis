@@ -9,10 +9,10 @@ import type { AccountNames, GardenIdentities } from '../model/identities';
 import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answer-record';
 import { useSeasonStore } from '../store/season';
-import { readAccountNames, readIdentities } from '../garden/identity-store';
-import { heldSpacesFrom, type HeldSpace } from '../garden/link-space';
-import { nameablePlantings, nameableSpaces } from '../garden/account-naming';
-import { readMeasuredCell } from '../garden/measured-cell-store';
+import { readAccountNames, readIdentities } from '../garden/sync/identity-store';
+import { heldSpacesFrom, type HeldSpace } from '../garden/sync/link-space';
+import { nameablePlantings, nameableSpaces } from '../garden/sync/account-naming';
+import { readMeasuredCell } from '../garden/sync/measured-cell-store';
 import { readOwnSpaces } from '../garden/read-own-spaces';
 
 import { backFromTheAccount, towardTheAccount, type IdMap } from './account-ids';

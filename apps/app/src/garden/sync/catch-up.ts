@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../../crash/log';
 import {
   mintedIn,
   writeGarden,
@@ -10,10 +10,10 @@ import {
   type AddSpaceCall,
   type CreateGardenCall,
   type GardenWriteOutcome,
-} from './writes/publish-garden';
+} from '../writes/publish-garden';
 
-import type { AccountNames, GardenIdentities } from '../model/identities';
-import { NO_MEASUREMENT } from '../model/measured-cells';
+import type { AccountNames, GardenIdentities } from '../../model/identities';
+import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { heldSpacesFrom, type HeldSpace } from './link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
@@ -23,8 +23,8 @@ import {
   spaceNamingFor,
   type CatchUpPlan,
 } from './account-naming';
-import { mintOneAtATime } from './writes/mint-one-at-a-time';
-import type { ReadSpacesCall } from './writes/space-identity';
+import { mintOneAtATime } from '../writes/mint-one-at-a-time';
+import type { ReadSpacesCall } from '../writes/space-identity';
 
 export interface CatchUpSteps extends PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;

@@ -7,7 +7,7 @@ import {
   retryIsOffered,
   statementForReadFailure,
   type GardenReadCase,
-} from '../garden/read-failure';
+} from '../garden/sync/read-failure';
 import { useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';

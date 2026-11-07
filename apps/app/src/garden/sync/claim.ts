@@ -1,4 +1,4 @@
-import { belongsTo, type GardenLedger } from '../model/identities';
+import { belongsTo, type GardenLedger } from '../../model/identities';
 
 export type ClaimOutcome = 'kept' | 'cleared';
 

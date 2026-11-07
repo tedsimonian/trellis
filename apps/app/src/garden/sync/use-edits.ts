@@ -1,10 +1,10 @@
 import type { GardenSpace } from '@trellis/domain';
 import { useEffect, useRef } from 'react';
 
-import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../store/season';
+import { useClock } from '../../device/use-clock';
+import { useSeasonStore } from '../../store/season';
 
-import { sayEditRefused } from './edit-refusal';
+import { sayEditRefused } from '../edit-refusal';
 import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
 import {
   forgetAccountName,
@@ -47,11 +47,11 @@ import {
   postSpaceName,
   postSpacePlace,
   postStillPicking,
-} from './writes/post-edit';
+} from '../writes/post-edit';
 import { readMeasuredCell } from './measured-cell-store';
-import { readOwnSpaces } from './read-own-spaces';
-import { publishEdits } from './writes/publish-edit';
-import { reversalStands, type Reversal } from '../model/reversals';
+import { readOwnSpaces } from '../read-own-spaces';
+import { publishEdits } from '../writes/publish-edit';
+import { reversalStands, type Reversal } from '../../model/reversals';
 
 const STEPS = {
   readIdentities,

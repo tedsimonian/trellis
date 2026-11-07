@@ -55,6 +55,14 @@ asks for later. `apps/app/src/garden/setup/onboarding-flow.ts`
 card on that space. Not onboarding, which makes the first garden.
 `apps/app/src/garden/space-setup.ts`
 
+**Post, publish, write** — Three steps of one garden write, named by how far
+it has got. A **post** is the single RPC call to the server, never retried. A
+**publish** runs the steps around posts with the calls handed in, so it runs in
+plain Node. A **write** is the whole thing a hook calls, with the real posts
+wired in. `apps/app/src/garden/writes/post-planting.ts`,
+`apps/app/src/garden/writes/publish-planting.ts`,
+`apps/app/src/garden/writes/write-container.ts`
+
 **Recording** — A saved weather run, replayable as if live. Always weather,
 never the gardener's records. `packages/weather/src/source.ts`
 

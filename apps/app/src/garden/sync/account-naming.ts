@@ -7,7 +7,7 @@ import {
   NO_ACCOUNT_NAMES,
   type AccountNames,
   type GardenIdentities,
-} from '../model/identities';
+} from '../../model/identities';
 import {
   deviceSpaceFingerprint,
   heldExactly,

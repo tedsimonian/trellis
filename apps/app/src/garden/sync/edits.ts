@@ -16,8 +16,8 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import type { ContainerSize } from '../model/season';
-import type { SunAnswer } from './sun';
+import type { ContainerSize } from '../../model/season';
+import type { SunAnswer } from '../sun';
 
 const TERMINAL_STATUSES: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
 

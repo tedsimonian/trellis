@@ -1,5 +1,5 @@
-import type { FailureHue } from '../message/statements';
-import { logFailure } from '../crash/log';
+import type { FailureHue } from '../../message/statements';
+import { logFailure } from '../../crash/log';
 
 import {
   COULD_NOT_CHECK_YOUR_WEATHER,
@@ -10,7 +10,7 @@ import {
   YOUR_GARDEN_IS_SAFE,
   YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN,
   YOUR_GARDEN_IS_UNTOUCHED,
-} from './copy';
+} from '../copy';
 
 export type GardenReadFault =
   'never_delivered' | 'refused' | 'not_ready' | 'unreadable' | 'nothing_there' | 'no_forecast';

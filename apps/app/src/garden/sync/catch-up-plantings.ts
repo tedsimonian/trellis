@@ -2,16 +2,16 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../../crash/log';
 import {
   mintedFor,
   plantingIdentityFrom,
   withPlantingIdentities,
   type GardenIdentities,
-} from '../model/identities';
+} from '../../model/identities';
 import type { HeldSpace } from './link-space';
 import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
-import { documentFor, type AddPlantingCall } from './writes/publish-planting';
+import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
 
 export interface PlantingCatchUpSteps {
   readonly readIdentities: () => PromiseLike<GardenIdentities>;

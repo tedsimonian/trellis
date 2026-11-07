@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { forgetGardener } from '../device/device-store';
+import { forgetGardener } from '../../device/device-store';
 
 import { settleHandset } from './claim';
 import { claimHandset, readLedger } from './identity-store';

@@ -4,8 +4,8 @@ import {
   HELD_SPACE_COLUMNS,
 } from '@trellis/db/garden-read';
 
-import { forecastFor } from '../season/season-for';
-import { supabase } from '../backend/supabase';
+import { forecastFor } from '../../season/season-for';
+import { supabase } from '../../backend/supabase';
 
 import type { GardenReadSteps, ReadAnswer } from './restore';
 
