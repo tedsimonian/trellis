@@ -4,6 +4,8 @@ export const TEMPERATURE_MAX_VARIABLE = 'temperature_2m_max';
 
 export const PRECIPITATION_VARIABLE = 'precipitation_sum';
 
+export const PRECIPITATION_PROBABILITY_VARIABLE = 'precipitation_probability_max';
+
 export const SUNSHINE_VARIABLE = 'sunshine_duration';
 
 export const DAYLIGHT_VARIABLE = 'daylight_duration';

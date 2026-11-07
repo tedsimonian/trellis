@@ -36,6 +36,7 @@ import {
   type ReadinessMark,
   type SupplyKind,
 } from './generated/enums.js';
+import { CUBIC_CM_PER_LITRE } from './units.js';
 
 const DEGREES_IN_A_TURN = 360;
 
@@ -155,8 +156,6 @@ export function mediaForContainer(
 export function isPlot(kind: ContainerKind): boolean {
   return kind === 'plot';
 }
-
-const CUBIC_CM_PER_LITRE = 1000;
 
 export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
   return (lengthCm * widthCm * depthCm) / CUBIC_CM_PER_LITRE;

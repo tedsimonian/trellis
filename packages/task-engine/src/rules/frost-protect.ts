@@ -15,6 +15,7 @@ import {
   keepsAnOutdoorSeason,
   MILLISECONDS_PER_HOUR,
   parseIsoDate,
+  percentOf,
   type Planting,
   type SlotValue,
   type StageKey,
@@ -393,7 +394,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
       builder,
       'frost.protect',
       item,
-      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
       { aboutDay: day.date },
     );
     return false;
@@ -405,7 +406,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
       builder,
       'frost.protect',
       item,
-      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
+      `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
       { aboutDay: day.date },
     );
     return false;
@@ -454,7 +455,7 @@ function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): vo
         container_label: containerLabel(context, planting.container_id),
         ...card.named,
         frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
-        frost_probability_percent: Math.round(day.frost_probability * 100),
+        frost_probability_percent: Math.round(percentOf(day.frost_probability)),
         temperature_min: day.temperature_min_c,
       },
       urgency: FROST_URGENCY_BY_BAND[band],

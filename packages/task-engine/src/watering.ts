@@ -1,5 +1,6 @@
 import {
   type CalendarDay,
+  CUBIC_CM_PER_LITRE,
   type Planting,
   type TaskCandidate,
   type TaskFamily,
@@ -28,8 +29,6 @@ export function lastWateredAcross(plantings: readonly Planting[]): CalendarDay |
 // The depth a planter's cadence is a proportion of: decisions/0044.
 const BED_DEPTH_CM = 30;
 
-const LITRE_CM3 = 1000;
-
 function depthFromVolume(container: {
   readonly length_cm?: number | undefined;
   readonly width_cm?: number | undefined;
@@ -37,7 +36,7 @@ function depthFromVolume(container: {
 }): number | null {
   const { length_cm, width_cm, volume_l } = container;
   if (volume_l === undefined || length_cm === undefined || width_cm === undefined) return null;
-  return (volume_l * LITRE_CM3) / (length_cm * width_cm);
+  return (volume_l * CUBIC_CM_PER_LITRE) / (length_cm * width_cm);
 }
 
 export function mixDepthCm(container: {

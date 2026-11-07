@@ -6,7 +6,11 @@ const MM_PER_INCH = 25.4;
 
 const INCHES_PER_FOOT = 12;
 
-const MM_PER_CM = 10;
+export const MM_PER_CM = 10;
+
+export const CUBIC_CM_PER_LITRE = 1000;
+
+const PERCENT_PER_FRACTION = 100;
 
 const MM_PER_M = 1000;
 
@@ -94,6 +98,14 @@ const FROST_THRESHOLD: Readonly<Record<TemperatureMeasurementUnit, number>> = {
 
 export function isTemperatureUnit(unit: string): unit is TemperatureMeasurementUnit {
   return unit in FROST_THRESHOLD;
+}
+
+export function percentOf(fraction: number): number {
+  return fraction * PERCENT_PER_FRACTION;
+}
+
+export function fractionOfPercent(percent: number): number {
+  return percent / PERCENT_PER_FRACTION;
 }
 
 export function isFreezing(measurement: TemperatureMeasurement): boolean {

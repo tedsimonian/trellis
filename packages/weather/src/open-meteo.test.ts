@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { calendarDaySchema } from '@trellis/domain';
 import {
+  PRECIPITATION_PROBABILITY_VARIABLE,
   PRECIPITATION_VARIABLE,
   TEMPERATURE_MAX_VARIABLE,
   TEMPERATURE_MIN_VARIABLE,
@@ -57,7 +58,7 @@ function aggregateOf(overrides: Partial<DailyColumns> = {}) {
       [TEMPERATURE_MIN_VARIABLE]: columns.minimum,
       [TEMPERATURE_MAX_VARIABLE]: columns.maximum,
       [PRECIPITATION_VARIABLE]: columns.precipitation,
-      precipitation_probability_max: columns.probability,
+      [PRECIPITATION_PROBABILITY_VARIABLE]: columns.probability,
     },
   };
 }

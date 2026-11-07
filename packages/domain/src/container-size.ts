@@ -7,13 +7,12 @@ import {
 import { bedVolumeLitres, isPlot, type Container } from './garden.js';
 import {
   formatMeasurement,
+  MM_PER_CM,
   toMillimetres,
   type LengthMeasurement,
   type LengthUnit,
   type UnitPreferences,
 } from './units.js';
-
-const MM_PER_CM = 10;
 
 const BAND_MIDPOINT_DIVISOR = 2;
 
