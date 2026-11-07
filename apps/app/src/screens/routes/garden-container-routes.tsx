@@ -17,13 +17,11 @@ import {
   everythingIsAsked,
   NOTHING_SAID,
   type AddContainerAnswers,
+  type ContainerAskScreenModel,
 } from '../../garden/add-container';
-import {
-  growingListForContainer,
-  growingPlantings,
-  opensTheGrowingList,
-} from '../../garden/already-growing';
+import { growingListForContainer, opensTheGrowingList } from '../../garden/already-growing';
 import { lengthIn } from '../../garden/containers/length-in';
+import { useAddContainer } from '../../garden/containers/use-add-container';
 import {
   containerAsk,
   containerList,
@@ -43,10 +41,9 @@ import {
 } from '../../garden/copy';
 import { containerAfterRestAnswer, containerRestingScreen } from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
-import { cropsNamed, writeContainer } from '../../garden/writes/write-container';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
-import { IT_IS_ALREADY_FILLED } from '../../model/onboarding-answers';
-import { useSeason, useSeasonStore, type SeasonHandle } from '../../store/season';
+import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from '../../model/onboarding-answers';
+import { useSeason, useSeasonStore } from '../../store/season';
 import { useSnackbar } from '../../ui/snackbar';
 import { AddContainerGrowingScreen, AddContainerScreen } from '../add-container-screen';
 import { AskScreen } from '../ask-screen';
@@ -254,18 +251,64 @@ export function ContainerAnswerRoute({
   );
 }
 
-type NewContainer = Parameters<SeasonHandle['addContainer']>[0];
-
-function useAddContainer(
+function useLeaveForSpace(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
-): (added: NewContainer) => void {
-  const store = useSeasonStore();
+  spaceId: string,
+): (container: Container) => void {
   const say = useSnackbar();
-  return (added) => {
-    store.addContainer(added);
-    backToSpace(navigation, added.spaceId, true, { containerId: added.container.id });
-    say(containerAdded(added.container.label));
+  return (container) => {
+    backToSpace(navigation, spaceId, true, { containerId: container.id });
+    say(containerAdded(container.label));
   };
+}
+
+interface GrowingContainerRouteProps {
+  readonly space: GardenSpace;
+  readonly said: AddContainerAnswers;
+  readonly question: ContainerAskScreenModel;
+  readonly questions: readonly ContainerAskScreenModel[];
+  readonly onBack: () => void;
+  readonly onFinish: (named: readonly GrowingAnswer[]) => void;
+}
+
+function GrowingContainerRoute({
+  space,
+  said,
+  question,
+  questions,
+  onBack,
+  onFinish,
+}: GrowingContainerRouteProps): React.JSX.Element {
+  const { units } = useAccount();
+  const season = useSeason();
+  const today = deviceDateOf(useClock());
+  const container = containerFrom(space, said, units.preferences);
+  if (container === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINERS}
+        missing="space"
+        onBack={onBack}
+        title={ADD_A_CONTAINER}
+      />
+    );
+  }
+  return (
+    <AddContainerGrowingScreen
+      list={growingListForContainer({
+        space,
+        container,
+        climate: season.climate,
+        catalogue: CATALOGUE,
+        depthOf: (centimetres) => lengthIn(centimetres, units.preferences),
+        today: dayStartOf(today),
+      })}
+      onBack={onBack}
+      onFinish={onFinish}
+      question={question}
+      questions={questions}
+    />
+  );
 }
 
 export function AddContainerRoute({
@@ -274,10 +317,9 @@ export function AddContainerRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
   const { units } = useAccount();
   const season = useSeason();
-  const addContainer = useAddContainer(navigation);
-  const today = deviceDateOf(useClock());
   const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
   const space = useHeldSpace(spaceId);
+  const write = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAContainer(caps);
   const questions = space === undefined ? [] : addContainerQuestions(space, said);
@@ -307,54 +349,17 @@ export function AddContainerRoute({
       />
     );
   }
-  const write = (answers: AddContainerAnswers): void => {
-    const container = containerFrom(space, answers, units.preferences);
-    if (container === null) return;
-    const growing = growingPlantings({
-      idPrefix: `${container.id}-growing`,
-      container,
-      catalogue: CROP_CATALOGUE,
-      named: answers.growing,
-      today,
-    });
-    addContainer({
-      spaceId,
-      container,
-      growing,
-      crops: cropsNamed(answers.growing),
-      today,
-    });
-    void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
-  };
-
   if (naming) {
-    const container = containerFrom(space, said, units.preferences);
-    if (container === null) {
-      return (
-        <MissingAnswerScreen
-          backLabel={BACK_FROM_CONTAINERS}
-          missing="space"
-          onBack={back}
-          title={ADD_A_CONTAINER}
-        />
-      );
-    }
     return (
-      <AddContainerGrowingScreen
-        list={growingListForContainer({
-          space,
-          container,
-          climate: season.climate,
-          catalogue: CATALOGUE,
-          depthOf: (centimetres) => lengthIn(centimetres, units.preferences),
-          today: dayStartOf(today),
-        })}
+      <GrowingContainerRoute
         onBack={back}
         onFinish={(named) => {
           write({ ...said, growing: named });
         }}
         question={question}
         questions={questions}
+        said={said}
+        space={space}
       />
     );
   }
