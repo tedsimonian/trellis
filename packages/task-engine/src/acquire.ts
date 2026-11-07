@@ -31,6 +31,7 @@ import {
   seasonYearIn,
   type SowWindow,
   plantingSeasonYearIn,
+  readyToMoveIndoorsOn,
   seasonQueryIn,
   sowingQueryIn,
 } from './dates.js';
@@ -411,8 +412,29 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
 
-function startsIndoors(item: ResolvedPlanting, sowing: SowingStart | null): boolean {
-  return item.planting.status === 'active' || sowing?.family === 'sow.indoor';
+function grownMoveFor(context: GenerationContext, item: ResolvedPlanting): SowingStart {
+  const today = passDay(context);
+  const ready = readyToMoveIndoorsOn(item.crop, item.planting);
+  const on = ready ?? today;
+  const { closes } = allYearIn(Math.max(on.getUTCFullYear(), today.getUTCFullYear()));
+  return {
+    family: 'sow.direct',
+    on,
+    field:
+      ready === null ? 'sowing.propagation_methods' : 'sowing.sow_indoor_weeks_before_transplant',
+    closes,
+    lastChance: closes,
+  };
+}
+
+function movesIntoTheContainer(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  sowing: SowingStart | null,
+): SowingStart | null {
+  const sown = item.planting.status === 'active';
+  if (!keepsAnOutdoorSeason(context.space)) return sown ? grownMoveFor(context, item) : null;
+  return sown || sowing?.family === 'sow.indoor' ? finalPositionFor(context, item) : null;
 }
 
 function mediumNeedFor(
@@ -428,7 +450,7 @@ function mediumNeedFor(
     const sowing = sowingOpensFor(context, item);
     const medium = mediumFor(container, item.crop);
     if (medium === null) continue;
-    const moves = startsIndoors(item, sowing) ? finalPositionFor(context, item) : null;
+    const moves = movesIntoTheContainer(context, item, sowing);
     const start = moves ?? sowing;
     if (start === null) continue;
     if (need !== null && start.on.getTime() >= need.neededOn.getTime()) continue;
