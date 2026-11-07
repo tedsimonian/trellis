@@ -401,7 +401,11 @@ importers:
 
   tools/dead-exports: {}
 
-  tools/dead-pointers: {}
+  tools/dead-pointers:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
 
   tools/decisions:
     dependencies:

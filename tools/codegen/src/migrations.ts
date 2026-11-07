@@ -1,24 +1,14 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
-import { MIGRATIONS_DIR } from '@trellis/config';
-
-/** Supabase applies a migration in the version order of the digits its filename opens with. */
-const MIGRATION_ID_DIGITS = 4;
-
-const MIGRATION_ID_PATTERN = new RegExp(`^(\\d{${String(MIGRATION_ID_DIGITS)}})_`);
+import { MIGRATIONS_DIR, MIGRATION_ID_DIGITS, migrationNumberOf } from '@trellis/config';
 
 const MIGRATION_VERSION_PATTERN = /^(\d+)_/;
 
-function migrationNumber(file: string): number | null {
-  const match = MIGRATION_ID_PATTERN.exec(file);
-  return match === null ? null : Number(match[1]);
-}
-
 function nextMigrationIdIn(files: readonly string[]): string {
   const numbers = files
-    .map((file) => migrationNumber(file))
-    .filter((number): number is number => number !== null);
+    .map((file) => migrationNumberOf(file))
+    .filter((number) => number !== undefined);
   return String(Math.max(0, ...numbers) + 1).padStart(MIGRATION_ID_DIGITS, '0');
 }
 

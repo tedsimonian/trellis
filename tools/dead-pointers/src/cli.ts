@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+import { MIGRATIONS_PATH_PREFIX, isNewMigrationFile } from '@trellis/config';
+
 // Which shapes this reads and which it refuses: decisions/0009.
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
@@ -12,6 +14,8 @@ const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml
 const COMPILED = '.js';
 
 const SPECIFIER = /\bfrom\s*['"][^'"]*['"]|require\s*\(\s*['"]|^\s*import\s*['"]/;
+
+const HISTORY_PREFIXES = ['decisions/', MIGRATIONS_PATH_PREFIX];
 
 const NUMBERED = /^decisions\/\d{4}$/;
 
@@ -38,6 +42,14 @@ const SOURCE = new RegExp(
   String.raw`(?<![\w./-])(?:[\w.-]+/)+[\w.-]+\.(?:` + alternation + String.raw`)(?![\w/-])`,
   'g',
 );
+
+function isHistory(file: string): boolean {
+  return HISTORY_PREFIXES.some((prefix) => file.startsWith(prefix));
+}
+
+function isNewMigration(file: string): boolean {
+  return file.startsWith(MIGRATIONS_PATH_PREFIX) && isNewMigrationFile(path.posix.basename(file));
+}
 
 function recordsNumbered(candidate: string): readonly string[] {
   if (!NUMBERED.test(candidate)) return [];
@@ -95,6 +107,7 @@ function points(candidate: string, from: string): boolean {
 }
 
 const dead = new Map<string, Set<string>>();
+const sourceInNewMigration = new Map<string, Set<string>>();
 const counted = { document: 0, source: 0 };
 let read = 0;
 
@@ -118,7 +131,8 @@ for (const file of tracked) {
     where.add(file);
   }
 
-  if (file.startsWith('decisions/') || PATTERNS.has(path.posix.basename(file))) continue;
+  if (PATTERNS.has(path.posix.basename(file))) continue;
+  if (isHistory(file) && !isNewMigration(file)) continue;
 
   const prose = text
     .split('\n')
@@ -129,6 +143,12 @@ for (const file of tracked) {
     const candidate = match[0];
     if (path.posix.normalize(candidate).split('/').includes('dist')) continue;
     counted.source += 1;
+    if (isNewMigration(file)) {
+      let where = sourceInNewMigration.get(candidate);
+      if (!where) sourceInNewMigration.set(candidate, (where = new Set()));
+      where.add(file);
+      continue;
+    }
     if (points(candidate, file)) continue;
     const shown = `${candidate}${ambiguity(candidate)}`;
     let where = dead.get(shown);
@@ -159,6 +179,19 @@ if (duplicated.length > 0) {
     console.error(`  ${number}: ${records.join(', ')}`);
   }
   console.error('\nA number names one record. Give the later record the next free number on main.');
+  process.exitCode = 1;
+}
+
+if (sourceInNewMigration.size > 0) {
+  const lines = [...sourceInNewMigration]
+    .map(([candidate, where]) => `  ${candidate}\n    named by ${[...where].sort().join(', ')}`)
+    .sort();
+  console.error('\nA migration after the newest applied one names a source file:\n');
+  console.error(lines.join('\n'));
+  console.error(
+    '\nA migration is history the day it is applied, and a file move never edits history. ' +
+      'Name a decision record, `decisions/NNNN`, and put the file in that.',
+  );
   process.exitCode = 1;
 }
 
