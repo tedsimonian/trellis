@@ -257,6 +257,17 @@ function closedSowingsFor(
   ];
 }
 
+function nothingDueClauseFor(
+  season: Season,
+  date: CalendarDay,
+  held: readonly HeldNote[],
+  next: NextThing | null,
+): readonly string[] {
+  const nothingDue =
+    !anythingClosingThisWeek(season, date) && !nextIsBeyondThisWeek(held, next, date);
+  return nothingDue ? [NOTHING_CLOSING_CLAUSE] : [];
+}
+
 function restReasonFor(
   season: Season,
   date: CalendarDay,
@@ -265,13 +276,20 @@ function restReasonFor(
 ): string | null {
   const rain = rainClauseFor(held);
   const nextTask = nextTaskClauseFor(held, next);
-  const nothingDue =
-    !anythingClosingThisWeek(season, date) && !nextIsBeyondThisWeek(held, next, date);
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
     ...(nextTask === null ? [] : [nextTask]),
-    ...(nothingDue ? [NOTHING_CLOSING_CLAUSE] : []),
+    ...nothingDueClauseFor(season, date, held, next),
   ]);
+}
+
+function daysUntilNext(
+  held: readonly HeldNote[],
+  next: NextThing | null,
+  date: CalendarDay,
+): number | null {
+  const soonest = next?.date ?? soonestOpening(held);
+  return soonest === null ? null : daysBetween(date, soonest);
 }
 
 function nextIsBeyondThisWeek(
@@ -279,8 +297,7 @@ function nextIsBeyondThisWeek(
   next: NextThing | null,
   date: CalendarDay,
 ): boolean {
-  const soonest = next?.date ?? soonestOpening(held);
-  const days = soonest === null ? null : daysBetween(date, soonest);
+  const days = daysUntilNext(held, next, date);
   return days !== null && days > CLOSING_WITHIN_DAYS;
 }
 

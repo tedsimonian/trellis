@@ -55,17 +55,30 @@ function countedMessageOf(task: Task): string | undefined {
   return typeof missed === 'number' ? countedDays(missed) : undefined;
 }
 
+type SaidKey = keyof typeof ANSWER_SAID;
+
+function observingOf(confirmation: Confirmation | null | undefined, task: Task | null): boolean {
+  return confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
+}
+
+function doneKeyOf(confirmation: Confirmation | null | undefined, task: Task | null): SaidKey {
+  return observingOf(confirmation, task) ? 'seen' : 'done';
+}
+
+function deferKeyOf(answer: AnswerDraft['answer'], lastDay: boolean): SaidKey {
+  return answer === 'not-today' && lastDay ? 'not-today-last-day' : answer;
+}
+
 function saidKeyOf(
   draft: AnswerDraft,
   confirmation: Confirmation | null | undefined,
   task: Task | null,
   lastDay: boolean,
-): keyof typeof ANSWER_SAID {
+): SaidKey {
   if ('sowAgain' in draft) return 'sow-again';
-  if (draft.answer === 'not-today' && lastDay) return 'not-today-last-day';
-  const observing =
-    confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
-  return draft.answer === 'done' && observing ? 'seen' : draft.answer;
+  return draft.answer === 'done'
+    ? doneKeyOf(confirmation, task)
+    : deferKeyOf(draft.answer, lastDay);
 }
 
 function observationDraft(
