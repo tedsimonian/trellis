@@ -2,6 +2,7 @@ import type { Json } from './database.js';
 import type { PostgrestError } from '@supabase/supabase-js';
 
 // `db.<ref>.supabase.co` resolves to IPv6 only, so callers reach the database over PostgREST.
+// https://supabase.com/docs/guides/database/connecting-to-postgres
 
 const MAX_ATTEMPTS = 3;
 

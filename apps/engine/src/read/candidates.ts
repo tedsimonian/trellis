@@ -6,7 +6,6 @@ import { readRows, type EngineClient } from '../supabase.js';
 // PostgREST sends an .in() filter in the GET query string, which servers cap well below a whole pass of keys.
 const CANDIDATE_KEYS_PER_READ = 25;
 
-// Inngest memoises a step result, so the pass clock is one value per run and the same on every retry.
 export function candidateKey(candidate: TaskCandidate, at: Date): string {
   return `${candidate.id}:${at.toISOString()}`;
 }

@@ -5,8 +5,6 @@ import type { z } from 'zod';
 
 import { loadEngineEnv, type EngineEnv } from './env.js';
 
-// PostgREST rather than a Postgres connection, because `db.<ref>.supabase.co` resolves to IPv6
-// only. https://supabase.com/docs/guides/database/connecting-to-postgres
 export type EngineClient = SupabaseClient<Database>;
 
 export function createEngineClient(env: EngineEnv = loadEngineEnv()): EngineClient {

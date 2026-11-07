@@ -48,7 +48,7 @@ const declaringFiles = trackedFiles.filter(
 
 if (declaringFiles.length === 0) {
   console.error(
-    'No files to check. Nothing under apps/*/src or packages/*/src is tracked, which means ' +
+    'No files to check. Nothing under apps/*/src, packages/*/src or tools/*/src is tracked, which means ' +
       'this check would pass without looking at anything.',
   );
   process.exit(1);
@@ -113,8 +113,7 @@ if (dead.length > 0) {
   console.error('\nExported and named nowhere else in the repository:\n');
   console.error(dead.join('\n'));
   console.error(
-    '\nMost packages publish themselves through an `index.ts` barrel, and most of those use ' +
-      '`export *`. fallow reads a module behind a star as published surface, so it never ' +
+    '\nfallow reads a module behind an `export *` as published surface, so it never ' +
       'reports anything there as dead. This check is what covers that gap.\n\n' +
       'A barrel re-export list and a README mention do not count as use. Delete the symbol.',
   );

@@ -77,7 +77,6 @@ async function identityRoute(request: IncomingMessage, response: ServerResponse)
   });
 }
 
-// Vercel's Node runtime calls the default export of a function file.
 export default async function handler(
   request: IncomingMessage,
   response: ServerResponse,

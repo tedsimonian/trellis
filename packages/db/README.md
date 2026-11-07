@@ -26,7 +26,7 @@ Coming back, the `HELD_*_COLUMNS` exports in `packages/db/src/garden-read.ts` ar
 and `climateCellFrom(row)` turn what they parsed into a `GardenSpace` and a `ClimateCell`.
 
 `send(table, request)` builds the request, runs it, retries while the error code comes back empty,
-and throws naming the table when an error is left. `raise(table, error)` throws that same error alone.
+and throws naming the table when an error is left.
 
 ## Contributing
 
@@ -37,7 +37,6 @@ that accepts null is added to `packages/db/src/database.ts`.
 A column added to a migration is added to the interface and the function beside it in
 `packages/db/src/garden-write.ts`, and to the matching `HELD_*_COLUMNS` and `stored*RowSchema`
 in `packages/db/src/garden-read.ts` as well when it is read back.
-`pnpm typecheck` names the callers that no longer match.
 
 ## Applying the migrations
 
