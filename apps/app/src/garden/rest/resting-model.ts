@@ -9,6 +9,7 @@ import {
   withResting,
 } from '@trellis/domain';
 
+import { RESTING } from '../copy';
 import {
   AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
@@ -18,7 +19,6 @@ import {
   NO_LET_THESE_REST,
   REST_IT_AND_I_WILL_STOP,
   REST_THESE_AND_I_WILL_STOP,
-  RESTING,
   restedWhileAwayLine,
   restingSinceLine,
   START_PLANNING_AGAIN,
@@ -27,7 +27,7 @@ import {
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
   YOU_CAN_START_AGAIN,
-} from '../copy';
+} from './copy';
 
 export function restingRowValue(space: GardenSpace): string {
   return isResting(space) ? RESTING : TASKS_ON;
