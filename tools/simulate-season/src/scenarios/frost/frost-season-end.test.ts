@@ -22,7 +22,7 @@ import {
 import { firstAutumnFrostNight } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason, type SeasonResult } from './simulate.js';
+import { simulateSeason, type SeasonResult } from '../../simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = '2027-10-24';

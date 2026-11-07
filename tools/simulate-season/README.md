@@ -36,7 +36,7 @@ entry point: `simulateSeason` takes a `SeasonRun` and gives back a `SeasonResult
 gardener is `tools/simulate-season/src/behaviour.ts` and the wording of the report is
 `tools/simulate-season/src/report.ts`. To add a gardener, add a name to `BEHAVIOUR_NAMES` and answer
 for it in `willDo`. A task that never appears is a rule in `packages/task-engine` rather than a
-fault here. `pnpm typecheck`, `pnpm lint` and `pnpm test` check a change; the tests walk a recorded season.
+fault here. The tests are in `tools/simulate-season/src/scenarios/<family>/`, one folder per kind of card. `pnpm typecheck`, `pnpm lint` and `pnpm test` check a change; the tests walk a recorded season.
 
 ## Recording a season
 

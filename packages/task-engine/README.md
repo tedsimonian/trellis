@@ -37,4 +37,4 @@ in `templates/<family>.ts`, listed in `templates.ts`. A template's headline and 
 the card at their widest: `pnpm copy:check` proves it and `tools/copy-fit/README.md` budgets a slot.
 
 Check a change by running `pnpm simulate:season --space <garden> --recording <recorded season>`.
-`data/fixtures/` is fixed input, not sample data; its tests are in `tools/simulate-season/src/`.
+`data/fixtures/` is fixed input, not sample data; its tests are in `tools/simulate-season/src/scenarios/`.

@@ -24,7 +24,7 @@ import {
 import { familyOf, runDay, sowingOutlookFor, templateIdOf } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason } from '../../simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const SETUP_DAY = calendarDay('2027-04-09');

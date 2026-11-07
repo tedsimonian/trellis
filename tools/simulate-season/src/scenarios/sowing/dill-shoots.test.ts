@@ -20,7 +20,7 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason } from '../../simulate.js';
 
 const SOWN_ON = calendarDay('2027-05-01');
 

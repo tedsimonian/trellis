@@ -1189,22 +1189,22 @@
     "cognitive": 4,
     "lines": 7
   },
-  "tools/simulate-season/src/greenhouse.test.ts::repeated": {
+  "tools/simulate-season/src/scenarios/greenhouse/greenhouse.test.ts::repeated": {
     "cyclomatic": 6,
     "cognitive": 1,
     "lines": 7
   },
-  "tools/simulate-season/src/harvest-round.test.ts::dayOn": {
+  "tools/simulate-season/src/scenarios/harvest/harvest-round.test.ts::dayOn": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 33
   },
-  "tools/simulate-season/src/harvest-round.test.ts::firstJump": {
+  "tools/simulate-season/src/scenarios/harvest/harvest-round.test.ts::firstJump": {
     "cyclomatic": 8,
     "cognitive": 16,
     "lines": 16
   },
-  "tools/simulate-season/src/outdoor-season.test.ts::<arrow>": {
+  "tools/simulate-season/src/scenarios/water/outdoor-season.test.ts::<arrow>": {
     "cyclomatic": 6,
     "cognitive": 6,
     "lines": 19

@@ -34,7 +34,7 @@ import {
 } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason } from '../../simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
