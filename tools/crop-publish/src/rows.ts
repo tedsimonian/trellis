@@ -1,6 +1,11 @@
 import type { InsertRow } from '@trellis/db/database';
 import { asJson } from '@trellis/db/postgrest';
-import type { CropRecord, CropSource, CuratedRange } from '@trellis/crop-schema';
+import {
+  provenanceGroupsOf,
+  type CropRecord,
+  type CropSource,
+  type CuratedRange,
+} from '@trellis/crop-schema';
 
 type CropConflict = CropRecord['suitability']['conflicts'][number];
 
@@ -48,35 +53,17 @@ interface CitedGroup {
 
 function citedGroups(record: CropRecord): readonly CitedGroup[] {
   const groups: CitedGroup[] = [
-    {
-      fieldGroup: 'suitability',
-      sources: record.suitability.sources,
-      conflicts: record.suitability.conflicts,
-    },
-    { fieldGroup: 'medium', sources: record.medium.sources, conflicts: record.medium.conflicts },
-    { fieldGroup: 'sowing', sources: record.sowing.sources, conflicts: record.sowing.conflicts },
-    { fieldGroup: 'water', sources: record.water.sources, conflicts: record.water.conflicts },
-    { fieldGroup: 'harvest', sources: record.harvest.sources, conflicts: record.harvest.conflicts },
+    ...provenanceGroupsOf(record).map(({ key, group }) => ({
+      fieldGroup: key,
+      sources: group.sources,
+      conflicts: group.conflicts,
+    })),
     {
       fieldGroup: 'greenhouse',
       sources: record.greenhouse.sources,
       conflicts: record.greenhouse.conflicts,
     },
   ];
-  if (record.training !== null) {
-    groups.push({
-      fieldGroup: 'training',
-      sources: record.training.sources,
-      conflicts: record.training.conflicts,
-    });
-  }
-  if (record.heat !== null) {
-    groups.push({
-      fieldGroup: 'heat',
-      sources: record.heat.sources,
-      conflicts: record.heat.conflicts,
-    });
-  }
   if (record.perennial !== null) {
     groups.push({ fieldGroup: 'perennial', sources: record.perennial.sources, conflicts: [] });
   }

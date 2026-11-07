@@ -361,6 +361,32 @@ export const cropRecordSchema = z.strictObject({
 });
 
 export type CropRecord = z.infer<typeof cropRecordSchema>;
+
+export const PROVENANCE_GROUPS = [
+  'suitability',
+  'medium',
+  'sowing',
+  'water',
+  'harvest',
+  'training',
+  'heat',
+] as const;
+
+export type ProvenanceGroupKey = (typeof PROVENANCE_GROUPS)[number];
+
+export type ProvenanceGroup = NonNullable<CropRecord[ProvenanceGroupKey]>;
+
+export interface NamedProvenanceGroup {
+  readonly key: ProvenanceGroupKey;
+  readonly group: ProvenanceGroup;
+}
+
+export function provenanceGroupsOf(record: CropRecord): readonly NamedProvenanceGroup[] {
+  return PROVENANCE_GROUPS.flatMap((key) => {
+    const group = record[key];
+    return group === null ? [] : [{ key, group }];
+  });
+}
 export type CropStage = z.infer<typeof stageSchema>;
 export type StageEntryCondition = z.infer<typeof stageEntryConditionSchema>;
 export type CropHeat = z.infer<typeof heatSchema>;

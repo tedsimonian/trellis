@@ -1,6 +1,6 @@
 import { ENUM_DEFINITIONS } from '@trellis/domain';
-import type { CropRecord } from '../schema.js';
-import { citedGroups, type CitedGroup } from './cited-groups.js';
+import type { CropRecord, ProvenanceGroup } from '../schema.js';
+import { citedGroups } from './cited-groups.js';
 import type { LintIssue } from './lint-issue.js';
 
 type Use = (enumName: string, value: string | number) => void;
@@ -74,7 +74,7 @@ function collectCollectionEnums(record: CropRecord, use: Use): void {
   for (const override of record.regional_overrides) use('region_scope', override.scope);
 }
 
-function collectGroupProvenance(group: CitedGroup, use: Use): void {
+function collectGroupProvenance(group: ProvenanceGroup, use: Use): void {
   use('confidence', group.confidence);
   for (const confidence of Object.values(group.field_confidence)) use('confidence', confidence);
   for (const source of group.sources) use('source_tier', source.tier);
