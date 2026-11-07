@@ -1,4 +1,8 @@
-export { CONTAINER_NAME_MAX_CHARS, IN_HAND_LEAD_DAYS } from './acquire.js';
+export {
+  CONTAINER_NAME_MAX_CHARS,
+  HARDENING_NAMES_MAX_CHARS,
+  IN_HAND_LEAD_DAYS,
+} from './acquire.js';
 export { batchPlantingId, batchSownBySuccession, spaceAfterSuccessionSowing } from './batch.js';
 export { boughtPlantsStillFit, canBeBoughtAsPlants } from './bought-plants.js';
 export {

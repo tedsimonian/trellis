@@ -9,7 +9,7 @@ import {
 } from '@trellis/domain';
 
 /** Michigan State starts transplants with one hour outdoors. https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy */
-const HARDENING_FIRST_DAY_HOURS = 1;
+export const HARDENING_FIRST_DAY_HOURS = 1;
 
 /** Michigan State publishes the ramp as 1 to 2 hours more each day, so both rates here are published ones. */
 const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
