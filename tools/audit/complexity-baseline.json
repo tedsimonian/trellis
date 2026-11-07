@@ -1174,11 +1174,6 @@
     "cognitive": 5,
     "lines": 29
   },
-  "tools/crop-publish/src/rows.ts::rowsForCrop": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 127
-  },
   "tools/crop-publish/src/target.ts::checkPublishTarget": {
     "cyclomatic": 8,
     "cognitive": 7,
