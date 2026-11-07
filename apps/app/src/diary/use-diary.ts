@@ -2,7 +2,7 @@ import type { CalendarDay, UnitPreferences } from '@trellis/domain';
 
 import { isOnLastDay } from '../day/window';
 import { deviceDateOf } from '../model/calendar';
-import { wireCard } from '../model/answered-cards';
+import { revivedCard, wireCard } from '../model/answered-cards';
 import { candidatesById, lastForecastDateBy } from '../model/season';
 import { noticeFor, type Notice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
@@ -64,7 +64,9 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   });
 
   const onLastDay = (taskId: string): boolean => {
-    const card = candidatesById(SEASON).get(taskId);
+    const kept = record.cards[taskId];
+    const card =
+      candidatesById(SEASON).get(taskId) ?? (kept === undefined ? undefined : revivedCard(kept));
     return card === undefined || isOnLastDay(card, today);
   };
 
