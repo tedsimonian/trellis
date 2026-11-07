@@ -96,7 +96,9 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
       subtitle={props.space.name}
       title={ADD_A_PLANT}
     >
-      <Body flow={flow} onBlank={setBlank} props={props} />
+      <UnderScreenTitleContext.Provider value>
+        <Body flow={flow} onBlank={setBlank} props={props} />
+      </UnderScreenTitleContext.Provider>
     </PushedScreen>
   );
 }
@@ -169,11 +171,7 @@ function Body(input: BodyInput): React.JSX.Element {
   const asking = askingBodyOf(input);
   if (asking !== null) return asking;
   const narrowing = narrowingFrom(flow, props);
-  return (
-    <UnderScreenTitleContext.Provider value>
-      {flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />}
-    </UnderScreenTitleContext.Provider>
-  );
+  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
 }
 
 interface BodyInput {
