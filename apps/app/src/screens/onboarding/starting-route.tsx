@@ -111,10 +111,6 @@ export function RouteScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
   return <StartRows asked={asked} onAlong={flow.chooseAlong} onChoose={flow.chooseRoute} />;
 }
 
-const ROWS_BEFORE_THE_LIST_SCROLLS = 6;
-
-const LIST_MAX_HEIGHT = tokens.touch.control * ROWS_BEFORE_THE_LIST_SCROLLS;
-
 function rowCaption(one: RouteAsk): string {
   if (one.along !== null) {
     const stage = one.alongChoices.find((choice) => choice.along === one.along);
@@ -138,20 +134,18 @@ function StartRows({
   return (
     <>
       <QuestionHeading body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
-      <View style={[labels.rows, styles.cards, { maxHeight: LIST_MAX_HEIGHT }]}>
-        <ScrollView nestedScrollEnabled>
-          {asked.map((one, index) => (
-            <PickRow
-              caption={rowCaption(one)}
-              divided={index > 0}
-              key={one.slug}
-              label={one.name}
-              onOpen={() => {
-                setOpen(one.slug);
-              }}
-            />
-          ))}
-        </ScrollView>
+      <View style={[labels.rows, styles.cards]}>
+        {asked.map((one, index) => (
+          <PickRow
+            caption={rowCaption(one)}
+            divided={index > 0}
+            key={one.slug}
+            label={one.name}
+            onOpen={() => {
+              setOpen(one.slug);
+            }}
+          />
+        ))}
       </View>
       {opened === null ? null : (
         <StartSheet
