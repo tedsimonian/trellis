@@ -174,7 +174,7 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
   'frost.protect': 'as_often_as_it_applies',
   'heat.protect': 'as_often_as_it_applies',
   'prune.pinch': 'as_often_as_it_applies',
-  pollinate: 'as_often_as_it_applies',
+  pollinate: 'once_per_planting',
   'light.adjust': 'as_often_as_it_applies',
   'greenhouse.condition': 'as_often_as_it_applies',
   'greenhouse.vent': 'as_often_as_it_applies',
