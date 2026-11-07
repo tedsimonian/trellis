@@ -452,7 +452,7 @@ export const ANSWER_SAID: Readonly<
   done: 'Marked done',
   seen: 'Noted',
   declined: "Noted that you didn't do it",
-  'not-today': "I'll ask again later",
+  'not-today': "I'll ask again tomorrow",
   'not-yet': "I'll ask again later",
   'sow-again': "I'll plan a new sowing",
   'started-again': "I'll start again at day 1",

@@ -14,7 +14,7 @@ import { CLOSING_WITHIN_DAYS, orderForDay, type SeededDay } from '@trellis/task-
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
-import { dayAndMonth, dayBounds } from '../model/calendar';
+import { dayAndMonth, dayBounds, daysBetween } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import { NOTHING_CLOSING_CLAUSE, nextTaskClause, restReasonLine, sowHeadline } from './copy';
 import { dayOf, spaceIn, type Season } from '../model/season';
@@ -265,11 +265,18 @@ function restReasonFor(
 ): string | null {
   const rain = rainClauseFor(held);
   const nextTask = nextTaskClauseFor(held, next);
+  const nothingDue = !anythingClosingThisWeek(season, date) && !opensBeyondThisWeek(held, date);
   return restReasonLine([
     ...(rain === null ? [] : [rain]),
     ...(nextTask === null ? [] : [nextTask]),
-    ...(anythingClosingThisWeek(season, date) ? [] : [NOTHING_CLOSING_CLAUSE]),
+    ...(nothingDue ? [NOTHING_CLOSING_CLAUSE] : []),
   ]);
+}
+
+function opensBeyondThisWeek(held: readonly HeldNote[], date: CalendarDay): boolean {
+  const soonest = soonestOpening(held);
+  const days = soonest === null ? null : daysBetween(date, soonest);
+  return days !== null && days > CLOSING_WITHIN_DAYS;
 }
 
 export interface DayStack {

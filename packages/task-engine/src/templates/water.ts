@@ -115,8 +115,7 @@ export const WATER_TEMPLATES: readonly TaskTemplate[] = [
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
     headline: 'Water the {plant_name}',
-    card_body:
-      'Water {container_label} until water runs from the bottom. Aim at the base of the plants, not the leaves.',
+    card_body: 'Slowly, until water runs from the bottom of {container_label}.',
     instructions: [
       '{connective_weather_clause}',
       'Water the potting mix slowly until water runs out of the bottom of the planter.',

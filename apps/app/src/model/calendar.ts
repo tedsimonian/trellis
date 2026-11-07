@@ -217,9 +217,13 @@ export function weekdayAndDate(date: CalendarDay): string {
   return withWeekday(calendarWeekdayName(date), dayAndMonth(date));
 }
 
+const ONE_DAY_BEFORE = 1;
+
 export function nearDayName(date: CalendarDay, from: CalendarDay): string {
   const days = daysBetween(date, from);
   if (days === null) return date;
+  if (days === 0) return 'today';
+  if (days === ONE_DAY_BEFORE) return 'yesterday';
   return Math.abs(days) < DAYS_PER_WEEK
     ? calendarWeekdayName(date)
     : calendarDayAndShortMonth(date);
