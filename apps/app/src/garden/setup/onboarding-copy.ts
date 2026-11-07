@@ -7,6 +7,7 @@ import {
   type PlanterSize,
   type TimeUnit,
   type UnitPreferences,
+  weeklyReleaseCap,
 } from '@trellis/domain';
 
 import type { StartingRoute } from '@trellis/task-engine';
@@ -272,7 +273,10 @@ export const HOW_MUCH_TIME_DO_YOU_HAVE = 'How much time do you have?';
 
 export const TIME_BODY = 'I use this to decide how many tasks you get each week.';
 
-export const TIME_NOTE = 'Ten minutes a week is enough to grow something.';
+export function timeNote(minutesAWeek: number): string {
+  const tasks = weeklyReleaseCap(minutesAWeek);
+  return `About ${String(tasks)} ${tasks === 1 ? 'task' : 'tasks'} a week`;
+}
 
 export const GOOD_TO_GROW_HERE = 'Good to grow here';
 
