@@ -10,6 +10,7 @@ import {
   RETURNING_PROVIDER_LINE,
   RETURNING_TITLE,
   START_A_NEW_GARDEN,
+  START_NEW_KEEPS_YOUR_GARDEN,
 } from '../sign-in/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
@@ -30,6 +31,11 @@ function createStyles(scheme: ColorScheme) {
     },
     foot: {
       gap: tokens.space.sm,
+    },
+    note: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+      textAlign: 'center',
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -111,7 +117,7 @@ export function SignInScreen({
             {returning ? (
               <Band
                 hue="rest"
-                mark="question"
+                mark="leaf"
                 sentence={offersApple ? RETURNING_ANY_PROVIDER_LINE : RETURNING_PROVIDER_LINE}
               />
             ) : null}
@@ -123,7 +129,10 @@ export function SignInScreen({
               problem={problem}
             />
             {exit.kind === 'start-new' ? (
-              <QuietButton label={START_A_NEW_GARDEN} onPress={exit.onStart} />
+              <>
+                <QuietButton label={START_A_NEW_GARDEN} onPress={exit.onStart} />
+                <Text style={styles.note}>{START_NEW_KEEPS_YOUR_GARDEN}</Text>
+              </>
             ) : null}
           </View>
         </ContentBlock>
