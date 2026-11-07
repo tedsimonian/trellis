@@ -57,11 +57,11 @@ import {
   ofSoil,
 } from './setup/onboarding-copy';
 import { sentenceCase } from '../model/words';
-import { struggleFrom } from './shortlist-from';
-import { indoorLightAnswered } from './light';
+import { struggleFrom } from './shortlist/shortlist-from';
+import { indoorLightAnswered } from './shortlist/light';
 import { alongFor, routeFor } from './setup/starting-route';
 import { alreadyGrowingFields } from './already-growing';
-import type { Struggle, StruggleKind } from './shortlist';
+import type { Struggle, StruggleKind } from './shortlist/shortlist';
 
 export interface CompletedAnswers extends OnboardingAnswers {
   readonly place: FoundPlace;

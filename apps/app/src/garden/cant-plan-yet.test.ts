@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lacksOnlySowingDates, type ConditionReport, type ConditionVerdict } from './conditions';
+import {
+  lacksOnlySowingDates,
+  type ConditionReport,
+  type ConditionVerdict,
+} from './shortlist/conditions';
 
 const noSowingDates: ConditionVerdict = {
   condition: 'sowing_window',

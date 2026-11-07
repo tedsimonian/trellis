@@ -23,8 +23,8 @@ import {
 import { drawn } from '../model/drawn';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
-import { chosenAnyway } from '../garden/chosen-anyway';
-import type { Struggle } from '../garden/shortlist';
+import { chosenAnyway } from '../garden/shortlist/chosen-anyway';
+import type { Struggle } from '../garden/shortlist/shortlist';
 import { sowingRouteIsShut } from '../garden/space';
 import { sowingClosedOn } from '../garden/timeline/sowing-closed';
 import {

@@ -148,7 +148,7 @@ link, and the app also reads one back off a phone that stored one. `packages/dom
 
 **Plan** — Three unrelated things. A subscription tier, the schedule of jobs,
 and the container setting up recommends for one group of picks.
-`packages/domain/src/entitlements.ts`, `apps/app/src/garden/recommend.ts`
+`packages/domain/src/entitlements.ts`, `apps/app/src/garden/shortlist/recommend.ts`
 
 **Band** — A named range standing in for a number nobody can measure. Also a
 span of frost dates, and also a strip on a screen.

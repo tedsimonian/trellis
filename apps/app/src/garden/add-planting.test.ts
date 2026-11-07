@@ -14,7 +14,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { plantCountFor } from '@trellis/task-engine';
 
 import { countsFor, fullRowsIn, plantingsFor, roomForPicks, unplacedIn } from './add-planting';
-import type { Shortlist, ShortlistRow } from './shortlist';
+import type { Shortlist, ShortlistRow } from './shortlist/shortlist';
 
 const TODAY = calendarDay('2027-04-10');
 const KALE = CROP_CATALOGUE['kale'];

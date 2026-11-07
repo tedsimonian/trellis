@@ -20,8 +20,8 @@ import {
   SOMETHING_IS_ALREADY_GROWING,
 } from '../model/onboarding-answers';
 import { stageLabel } from './copy';
-import { conditionsFor, firstUnmet } from './conditions';
-import { indoorLightOf } from './light';
+import { conditionsFor, firstUnmet } from './shortlist/conditions';
+import { indoorLightOf } from './shortlist/light';
 import type { QuestionId } from './questions';
 import {
   maturityOf,
@@ -30,7 +30,7 @@ import {
   type ShortlistRow,
   type SpaceFacts,
   type StruggleKind,
-} from './shortlist';
+} from './shortlist/shortlist';
 
 const SETTLED_BY_BEING_IN_THE_GROUND: Readonly<Record<StruggleKind, boolean>> = {
   runs_past_your_season: false,

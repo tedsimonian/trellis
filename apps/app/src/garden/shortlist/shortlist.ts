@@ -15,7 +15,7 @@ import {
   type SowingSpan,
 } from '@trellis/task-engine';
 
-import { windowDateOf } from '../model/calendar';
+import { windowDateOf } from '../../model/calendar';
 import {
   conditionsFor,
   firstUnmet,
@@ -37,8 +37,8 @@ import {
   plantListReason,
   shortlistFullLine,
   shortlistReason,
-} from './setup/onboarding-copy';
-import { sowingWindowLine } from '../held/spoken';
+} from '../setup/onboarding-copy';
+import { sowingWindowLine } from '../../held/spoken';
 
 const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
   vegetable_leaf: 'eating',

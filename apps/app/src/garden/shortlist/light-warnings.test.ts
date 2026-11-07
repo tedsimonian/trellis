@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { plantsThatNoLongerFit } from './light-warnings';
 
 const CLIMATE = {

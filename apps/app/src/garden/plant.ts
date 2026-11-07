@@ -15,7 +15,7 @@ import { batchLine } from '../day/batch';
 import { endsThePlanting } from '../day/finished';
 import { stagesAhead, stagesToPick } from '../store/corrected';
 import { containerRowFor } from './containers/container-model';
-import { tooShallowLine } from './conditions';
+import { tooShallowLine } from './shortlist/conditions';
 import { lengthIn } from './containers/length-in';
 import { plantStatusLine, plantSubtitle, stageName } from './copy';
 import type { Garden } from './garden';

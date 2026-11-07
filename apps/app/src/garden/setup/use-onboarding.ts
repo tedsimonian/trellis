@@ -60,8 +60,8 @@ import {
   PLACE_CURSOR,
   type Cursor,
 } from './onboarding-flow';
-import { plansFor } from '../recommend';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../grow-anyway';
+import { plansFor } from '../shortlist/recommend';
+import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../shortlist/grow-anyway';
 import { postGarden, postSpace } from '../writes/post-garden';
 import {
   finishGarden,

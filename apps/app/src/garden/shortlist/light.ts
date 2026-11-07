@@ -1,6 +1,6 @@
 import type { GardenSpace, GrowLight } from '@trellis/domain';
 
-import { growLightFrom, type OnboardingAnswers } from '../model/onboarding-answers';
+import { growLightFrom, type OnboardingAnswers } from '../../model/onboarding-answers';
 
 export interface IndoorLight {
   readonly growLight: GrowLight;

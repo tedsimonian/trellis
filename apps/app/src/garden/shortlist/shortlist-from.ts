@@ -15,10 +15,10 @@ import {
   sunHoursFrom,
   type ContainerPlan,
   type OnboardingAnswers,
-} from '../model/onboarding-answers';
-import { lengthIn } from './containers/length-in';
+} from '../../model/onboarding-answers';
+import { lengthIn } from '../containers/length-in';
 import { indoorLightAnswered } from './light';
-import { EITHER_KIND } from './setup/onboarding-copy';
+import { EITHER_KIND } from '../setup/onboarding-copy';
 import {
   containerStruggleFor,
   shortlistFor,

@@ -25,16 +25,16 @@ import {
 import type { HowFarAlong, StartingAnswer } from '../model/onboarding-answers';
 import { GROUP_FLOOR, plantCount } from '../model/plant-count';
 import { lengthIn } from './containers/length-in';
-import { indoorLightOf } from './light';
+import { indoorLightOf } from './shortlist/light';
 import {
   shortlistFor,
   type Shortlist,
   type ShortlistRow,
   type SpaceFacts,
   type Struggle,
-} from './shortlist';
+} from './shortlist/shortlist';
 import { alongFor, routeFor } from './setup/starting-route';
-import { plantsInsteadIn } from './conditions';
+import { plantsInsteadIn } from './shortlist/conditions';
 import { beginningOf } from './space';
 import { inContainerCaption } from './copy';
 import { containerStoodIn } from './naming';
