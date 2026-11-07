@@ -43,12 +43,12 @@ void test('shoots seen: sow date, up date, next step and first food', () => {
     crop: lettuce,
     sown: calendarDay('2027-04-17'),
     on: calendarDay('2027-04-24'),
-    next: { headline: 'Thin the lettuce', by: calendarDay('2027-04-30') },
+    next: { headline: 'Thin the lettuce', opens: calendarDay('2027-04-30') },
   });
   assert.equal(line.title, 'Shoots are up on your lettuce.');
   assert.equal(
     line.detail,
-    `Sown ${d('2027-04-17')}. Up ${d('2027-04-24')}. Next: thin the lettuce by ${d('2027-04-30')}. First pick about ${d('2027-05-27')}.`,
+    `Sown ${d('2027-04-17')}. Up ${d('2027-04-24')}. Next: thin the lettuce from ${d('2027-04-30')}. First pick about ${d('2027-05-27')}.`,
   );
 });
 
@@ -130,7 +130,8 @@ void test("the next step is the planting's next one-off job after the answer", (
         id: `${family}-${date}`,
         family,
         planting_id: planting,
-        window_end: new Date(`${date}T23:00:00.000Z`),
+        window_start: new Date(`${date}T00:00:00.000Z`),
+        window_end: new Date('2027-05-20T23:00:00.000Z'),
       } as TaskCandidate,
     ],
     held: [],
@@ -144,7 +145,7 @@ void test("the next step is the planting's next one-off job after the answer", (
     at('2027-04-28', 'thin', 'p1'),
   ];
   const next = nextStepAfter(days, 'p1', calendarDay('2027-04-24'), (found) => found.id);
-  assert.deepEqual(next, { headline: 'thin-2027-04-28', by: calendarDay('2027-04-28') });
+  assert.deepEqual(next, { headline: 'thin-2027-04-28', opens: calendarDay('2027-04-28') });
   assert.equal(
     nextStepAfter(days, 'p1', calendarDay('2027-04-28'), () => 'x'),
     null,
