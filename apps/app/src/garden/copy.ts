@@ -421,10 +421,13 @@ export const SEE_WHAT_YOU_NEED = 'See the list';
 
 export const HIDE_THE_LIST = 'Hide';
 
-export function planterQuestionHeading(count: number, cropNames: readonly string[]): string {
-  const names = andList(cropNames.map((name) => name.toLowerCase()));
-  if (count === 1) return `Do you have the planter for ${names}?`;
-  return `Do you have the ${String(count)} planters for ${names}?`;
+export function planterQuestionHeading(count: number): string {
+  if (count === 1) return 'Do you have a planter for this plant?';
+  return `Do you have planters for these ${String(count)} plants?`;
+}
+
+export function planterQuestionNames(cropNames: readonly string[]): string {
+  return `${sentenceCase(andList(cropNames.map((name) => name.toLowerCase())))}.`;
 }
 
 export function plantersLine(count: number, cropNames: readonly string[]): string {

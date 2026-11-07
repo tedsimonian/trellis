@@ -7,6 +7,7 @@ import {
   SEE_WHAT_YOU_NEED,
   WHAT_YOU_NEED_TO_GET,
   planterQuestionHeading,
+  planterQuestionNames,
   plantersLine,
 } from './copy';
 import type { Garden } from './garden';
@@ -91,6 +92,7 @@ export function unansweredPlantingIds(garden: Garden, units: UnitPreferences): r
 export interface PlanterQuestion {
   readonly spaceId: string;
   readonly heading: string;
+  readonly names: string;
   readonly line: string;
   readonly unanswered: readonly UnansweredMark[];
 }
@@ -101,7 +103,8 @@ export function planterQuestion(garden: Garden, units: UnitPreferences): Planter
   if (first === undefined) return null;
   return {
     spaceId: first.spaceId,
-    heading: planterQuestionHeading(unanswered.length, cropNamesOf(unanswered)),
+    heading: planterQuestionHeading(unanswered.length),
+    names: planterQuestionNames(cropNamesOf(unanswered)),
     line: PLANTER_QUESTION_LINE,
     unanswered,
   };

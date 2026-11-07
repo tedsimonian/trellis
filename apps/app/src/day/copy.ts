@@ -195,6 +195,10 @@ export function sowHeadline(crop: string): string {
   return `Sow ${crop}`;
 }
 
+export function getSuppliesHeadline(crop: string): string {
+  return `Get what ${crop} needs`;
+}
+
 export const NOTHING_CLOSING_CLAUSE = 'nothing is due this week';
 
 const REST_REASON_JOIN = ', and ';

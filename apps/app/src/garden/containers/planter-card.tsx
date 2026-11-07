@@ -51,7 +51,7 @@ export function PlanterCard({
   };
 
   return (
-    <RaisedCard heading={question.heading} lines={[question.line]}>
+    <RaisedCard heading={question.heading} lines={[question.names, question.line]}>
       <ChoiceRow>
         <OutlineButton
           label={I_HAVE_THEM}
