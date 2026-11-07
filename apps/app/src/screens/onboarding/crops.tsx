@@ -249,14 +249,23 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
           struggleSaid={struggleSaid}
         />
       </View>
-      {props.goal === undefined ||
-      props.shortlist.offered.length < PICK_COUNT ||
-      props.picks.length > 0 ? null : (
-        <QuietButton label={PICK_THREE_FOR_ME} onPress={props.goal.onPickThree} />
-      )}
+      <PickThree goal={props.goal} offered={props.shortlist.offered.length} picks={props.picks} />
       <EscapeRoute onSeeEverything={props.onSeeEverything} />
     </View>
   );
+}
+
+function PickThree({
+  goal,
+  offered,
+  picks,
+}: {
+  readonly goal: GoalChips | undefined;
+  readonly offered: number;
+  readonly picks: readonly string[];
+}): React.JSX.Element | null {
+  if (goal === undefined || offered < PICK_COUNT || picks.length > 0) return null;
+  return <QuietButton label={PICK_THREE_FOR_ME} onPress={goal.onPickThree} />;
 }
 
 function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
@@ -527,6 +536,16 @@ function verdictFor(report: ConditionReport, problems: readonly Problem[]): stri
   );
 }
 
+function pickVerdict(
+  row: ShortlistRow,
+  problems: readonly Problem[],
+  struggleSaid: boolean,
+): string {
+  return struggleSaid && row.struggle?.kind === 'needs_a_grow_light'
+    ? ''
+    : verdictFor(row.report, problems);
+}
+
 function Pick({
   row,
   axis,
@@ -537,7 +556,7 @@ function Pick({
   room,
   here,
   place,
-  struggleSaid = false,
+  struggleSaid,
 }: PickListProps & {
   readonly row: ShortlistRow;
   readonly axis: SeasonAxis | null;
@@ -557,11 +576,7 @@ function Pick({
       room={room?.get(row.crop.slug) ?? null}
       span={seasonSpanFor(row.crop, climate, at, place, axis)}
       starts={startsFor(row, climate, at, place)}
-      verdict={
-        struggleSaid && row.struggle?.kind === 'needs_a_grow_light'
-          ? ''
-          : verdictFor(row.report, problems)
-      }
+      verdict={pickVerdict(row, problems, struggleSaid === true)}
     />
   );
 }
