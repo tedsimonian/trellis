@@ -1,5 +1,5 @@
-import process from 'node:process';
+import { runCommandLine } from '@trellis/config';
 
 import { run } from './run.js';
 
-process.exitCode = await run(process.argv);
+await runCommandLine(run);

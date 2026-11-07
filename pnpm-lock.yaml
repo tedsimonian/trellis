@@ -330,7 +330,11 @@ importers:
         specifier: ^3.6.2
         version: 3.9.6
 
-  tools/audit: {}
+  tools/audit:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
 
   tools/codegen:
     dependencies:
@@ -355,6 +359,9 @@ importers:
 
   tools/copy-fit:
     dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -399,7 +406,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
 
-  tools/dead-exports: {}
+  tools/dead-exports:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
 
   tools/dead-pointers:
     dependencies:
@@ -523,6 +534,9 @@ importers:
       '@trellis/codegen':
         specifier: workspace:*
         version: link:../codegen
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
 
   tools/tiers:
     dependencies:
