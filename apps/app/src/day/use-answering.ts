@@ -8,7 +8,8 @@ import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID } from './copy';
+import { ANSWER_SAID, countedDays } from './copy';
+import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
   completionPicker,
@@ -48,13 +49,20 @@ function subjectOf(task: Task | null, confirmation: Confirmation | null): Task |
   return confirmation === null ? task : confirmation.subject;
 }
 
+function countedMessageOf(task: Task): string | undefined {
+  const missed = task.slot_values['missed_days'];
+  return typeof missed === 'number' ? countedDays(missed) : undefined;
+}
+
 function saidKeyOf(
   draft: AnswerDraft,
   confirmation: Confirmation | null | undefined,
+  task: Task | null,
 ): keyof typeof ANSWER_SAID {
   if ('sowAgain' in draft) return 'sow-again';
-  const seen = draft.answer === 'done' && confirmation?.asks === 'plant';
-  return seen ? 'seen' : draft.answer;
+  const observing =
+    confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
+  return draft.answer === 'done' && observing ? 'seen' : draft.answer;
 }
 
 function observationDraft(
@@ -105,21 +113,25 @@ export function useAnswering(
     drafts: readonly [AnswerDraft, ...AnswerDraft[]],
     afterWrite?: () => void,
     startingAgain = false,
+    saying?: string,
   ): void => {
     const [first] = drafts;
     const held = store.hold(drafts);
     const kept = drafts
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
-    say(ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation)], {
-      write: () => {
-        store.keepCards(cardsOf(plan, kept));
-        season.keepBefore(kept, today);
-        held.write();
-        afterWrite?.();
+    say(
+      saying ?? ANSWER_SAID[startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task)],
+      {
+        write: () => {
+          store.keepCards(cardsOf(plan, kept));
+          season.keepBefore(kept, today);
+          held.write();
+          afterWrite?.();
+        },
+        undo: held.undo,
       },
-      undo: held.undo,
-    });
+    );
   };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
@@ -284,16 +296,21 @@ export function useAnswering(
     keptGoing: () => {
       if (subject === null) return;
       const effectiveOn = filedOn({ kind: 'yesterday' }, today);
-      record([
-        {
-          answer: 'done',
-          taskId: subject.id,
-          effectiveOn,
-          answeredOn: today,
-          source: 'yesterday',
-          everyDay: true,
-        },
-      ]);
+      record(
+        [
+          {
+            answer: 'done',
+            taskId: subject.id,
+            effectiveOn,
+            answeredOn: today,
+            source: 'yesterday',
+            everyDay: true,
+          },
+        ],
+        undefined,
+        false,
+        countedMessageOf(subject),
+      );
       report(null);
     },
     startAgain: () => {

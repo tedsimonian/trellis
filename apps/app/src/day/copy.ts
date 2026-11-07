@@ -238,7 +238,11 @@ export const ANSWERED_LABELS: Readonly<Record<Answer, string>> = {
   declined: "Didn't do it",
 };
 
-export const SEEN_LABEL = 'Seen';
+export const OBSERVED_LABELS: Readonly<Record<Answer, string>> = {
+  ...ANSWERED_LABELS,
+  done: 'Seen',
+  'not-today': ANSWERED_LABELS['not-yet'],
+};
 
 export const NEXT_LABEL = 'Next';
 
@@ -263,8 +267,8 @@ export const LAST_OF_IT = 'That was the last pick';
 export const EVERY_DAY = 'I did this every day';
 
 export const HARDENING_CHECK_IN = {
-  keptGoing: 'Yes, I kept going',
-  startAgain: 'No, start again',
+  keptGoing: 'Yes',
+  startAgain: 'No',
   alreadyInTheGround: "It's already in the ground",
   alreadyOutside: "It's already outside for good",
 } as const;
@@ -453,6 +457,8 @@ export const ANSWER_SAID: Readonly<
   'sow-again': "I'll plan a new sowing",
   'started-again': "I'll start again at day 1",
 };
+
+export const countedDays = (days: number): string => `Counted ${String(days)} days`;
 
 export const shootsTitle = (name: string): string => `Shoots are up on your ${name}.`;
 

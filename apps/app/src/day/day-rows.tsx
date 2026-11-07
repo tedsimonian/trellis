@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Answer } from '../model/job-answer';
 import type { StageLine } from './stage-line';
 import { statusKicker } from './card';
-import { ANSWERED_LABELS, SEEN_LABEL } from './copy';
+import { ANSWERED_LABELS, OBSERVED_LABELS } from './copy';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { CheckIcon, ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
@@ -155,7 +155,7 @@ export function AnsweredTaskRow({
         <View style={styles.pair}>
           <Text style={styles.answeredHeadline}>{headline}</Text>
           <Text style={styles.answeredLabel}>
-            {seen && answer === 'done' ? SEEN_LABEL : ANSWERED_LABELS[answer]}
+            {(seen ? OBSERVED_LABELS : ANSWERED_LABELS)[answer]}
           </Text>
         </View>
       </View>

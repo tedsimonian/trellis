@@ -117,7 +117,7 @@ void test('"I did this every day" on a day already counted changes nothing', () 
   assert.equal(afterAnswers(held, [card], [done(card, '2027-05-06', true)]), held);
 });
 
-void test('"Yes, I kept going" counts the days through yesterday', () => {
+void test('"Yes" counts the days through yesterday', () => {
   const card = cardOn('2027-05-10', CHECK_IN);
   const kept = { ...done(card, '2027-05-09', true), answeredOn: calendarDay('2027-05-10') };
   const after = afterAnswers(planting(4, '2027-05-01'), [card], [kept]);
@@ -125,7 +125,7 @@ void test('"Yes, I kept going" counts the days through yesterday', () => {
   assert.equal(after.last_hardened_off_on, '2027-05-09');
 });
 
-void test('"No, start again" puts the run back to the first day', () => {
+void test('"No" puts the run back to the first day', () => {
   const card = cardOn('2027-05-10', CHECK_IN);
   const after = afterAnswers(planting(4, '2027-05-01'), [card], [declined(card, '2027-05-10')]);
   assert.equal(after.hardening_off_days_done, 0);

@@ -8,6 +8,7 @@ import { offersEveryDay } from './every-day';
 import { hardeningCheckInOf, type HardeningCheckIn } from './hardening-check-in';
 import { asksIfFinished, endsThePlanting, takingOutAfter } from './finished';
 import { offersTheLastOfIt } from './last-of-it';
+import { watchesFlowers } from './flower-watch';
 import { moveOfferedBy } from './moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
@@ -18,6 +19,7 @@ import {
   HARDENING_CHECK_IN,
   LAST_OF_IT,
   NOT_TODAY,
+  OBSERVATION_LABELS,
   PUT_IT_SOMEWHERE_ELSE,
   SOW_AGAIN,
 } from './copy';
@@ -70,6 +72,7 @@ export function AnswerBar({
         offersEveryDay={offersEveryDay(task)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
+        watchesFlowers={watchesFlowers(task.template_id)}
         onDone={endsThePlanting(task) ? answering.endThePlanting : answering.done}
         onFinished={() => {
           answering.sayFinished();
@@ -92,6 +95,7 @@ interface AnswersProps {
   readonly offersEveryDay: boolean;
   readonly offersLastOfIt: boolean;
   readonly offersMove: boolean;
+  readonly watchesFlowers: boolean;
   readonly onMove: () => void;
   readonly onDone: () => void;
   readonly onFinished: () => void;
@@ -133,12 +137,21 @@ function PlainAnswers({
   offersEveryDay: everyDay,
   offersLastOfIt,
   offersMove,
+  watchesFlowers,
   onMove,
   onDone,
 }: Omit<
   AnswersProps,
   'confirmation' | 'checkIn' | 'asksIfFinished' | 'onFinished'
 >): React.JSX.Element {
+  if (watchesFlowers) {
+    return (
+      <>
+        <PrimaryButton label={OBSERVATION_LABELS.seen} onPress={onDone} />
+        <QuietButton label={OBSERVATION_LABELS.notYet} onPress={answering.defer} />
+      </>
+    );
+  }
   return (
     <>
       <PrimaryButton label={DONE} onPress={onDone} />
@@ -164,7 +177,6 @@ function CheckInAnswers({
       {checkIn.plantedLabel === null ? null : (
         <ChoiceButton label={checkIn.plantedLabel} onPress={answering.alreadyPlanted} />
       )}
-      <QuietButton label={NOT_TODAY} onPress={answering.defer} />
     </>
   );
 }
