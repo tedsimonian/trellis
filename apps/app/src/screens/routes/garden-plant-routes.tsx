@@ -237,28 +237,30 @@ export function MovePlantToSpaceRoute({
     if (opened === undefined) return;
     navigation.dispatch({ ...CommonActions.setParams({ spaceId: from.id }), source: opened.key });
   };
+  const moveWithUndo = (to: GardenSpace, containerId: string, stays: boolean): void => {
+    if (stays && containerId === planting.container_id) return;
+    const place = stays ? labelOf(to, containerId) : to.name;
+    store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
+    say(movedToLine(place), {
+      write: () => undefined,
+      undo: () => {
+        store.movePlanting(
+          to.id,
+          planting.id,
+          { spaceId: from.id, containerId: planting.container_id },
+          today,
+        );
+        if (!stays) returnPlantScreen(to.id);
+      },
+    });
+  };
   const moveAndReopenPlant = (
     to: GardenSpace,
     containerId: string,
     openedScreens: number,
   ): void => {
     const stays = to.id === from.id;
-    if (!(stays && containerId === planting.container_id)) {
-      const place = stays ? labelOf(to, containerId) : to.name;
-      store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
-      say(movedToLine(place), {
-        write: () => undefined,
-        undo: () => {
-          store.movePlanting(
-            to.id,
-            planting.id,
-            { spaceId: from.id, containerId: planting.container_id },
-            today,
-          );
-          if (!stays) returnPlantScreen(to.id);
-        },
-      });
-    }
+    moveWithUndo(to, containerId, stays);
     navigation.pop(stays ? openedScreens - PLANT_SCREEN_KEPT_WHEN_STAYING : openedScreens);
     if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
   };
