@@ -8,7 +8,7 @@ import {
   unitSystemSchema,
   urgencySchema,
 } from '@trellis/domain';
-import type { RowAgreeing } from '@trellis/db/row-agreement';
+import type { NoEmbeds, RowAgreeing } from '@trellis/db/row-agreement';
 import { z } from 'zod';
 
 // PostgREST writes a `timestamptz` as an ISO 8601 string and a `date` as `YYYY-MM-DD`.
@@ -74,6 +74,6 @@ export const taskCandidateRowSchema = z.object({
 export type TaskCandidateRow = RowAgreeing<
   z.infer<typeof taskCandidateRowSchema>,
   'task_candidates',
-  Record<never, never>,
+  NoEmbeds,
   'candidate_key'
 >;

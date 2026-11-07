@@ -13,7 +13,7 @@ export interface Embed {
 
 export type Embeds = Readonly<Record<string, Embed>>;
 
-type NoEmbeds = Record<never, Embed>;
+export type NoEmbeds = Record<never, Embed>;
 
 type HoldsAnyJson<TColumn> = [NonNullable<Json>] extends [NonNullable<TColumn>] ? true : false;
 
