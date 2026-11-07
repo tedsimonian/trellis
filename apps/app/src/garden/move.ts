@@ -43,7 +43,7 @@ export interface MoveScreenModel {
   readonly promise: string;
 }
 
-export function moveScreen(
+export function moveScreenModel(
   space: GardenSpace,
   planting: Planting,
   crop: CropRecord,
@@ -138,7 +138,7 @@ export interface MoveSpaceScreenModel {
   readonly promise: string;
 }
 
-export function moveSpaceScreen(
+export function moveSpaceScreenModel(
   spaces: readonly GardenSpace[],
   from: GardenSpace,
   plantName: string,
@@ -166,7 +166,7 @@ export function openSpacesFor(
   );
 }
 
-export function moveToScreen(
+export function moveToScreenModel(
   space: GardenSpace,
   from: GardenSpace,
   planting: Planting,

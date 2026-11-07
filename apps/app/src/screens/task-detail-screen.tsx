@@ -8,7 +8,7 @@ import { confirmationOf } from '../day/confirmation';
 import { StatusLine } from '../day/status-line';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import type { Season } from '../model/season';
-import type { DayScreenModel } from '../day/state';
+import type { DayScreenModel } from '../day/day-screen-model';
 import { useAnswering, type Answering } from '../day/use-answering';
 import type { Removal } from '../model/what-goes';
 import { useDay } from '../day/use-day';

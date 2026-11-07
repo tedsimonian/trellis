@@ -201,7 +201,7 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
   return input.atIndex || input.openSpaceId === null;
 }
 
-export function gardenScreen(input: GardenInput): GardenScreenModel {
+export function gardenScreenModel(input: GardenInput): GardenScreenModel {
   const shown = input.today;
   const at = instantOn(shown, input.clock);
   const jobs = jobsOn({

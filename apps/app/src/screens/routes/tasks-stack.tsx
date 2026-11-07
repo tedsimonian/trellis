@@ -10,7 +10,7 @@ import { moveOfferedBy } from '../../day/moving';
 import { theDayStillCarries } from '../../day/still-carries';
 import { TAB_LABELS } from '../../day/copy';
 import { useDay } from '../../day/use-day';
-import { moveScreen } from '../../garden/move';
+import { moveScreenModel } from '../../garden/move';
 import { useRestNotice } from '../../garden/rest/use-rest-notice';
 import { useResume } from '../../garden/use-resume';
 import { useSeasonStore } from '../../store/season';
@@ -135,7 +135,7 @@ function MovePlantRoute({
         back();
       }}
       onBack={back}
-      state={moveScreen(subject.space, subject.planting, subject.crop, subject.plantName)}
+      state={moveScreenModel(subject.space, subject.planting, subject.crop, subject.plantName)}
       title={subject.space.name}
     />
   );

@@ -15,7 +15,7 @@ import {
 } from '../garden/copy';
 import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
-import type { GardenScreenModel, SpaceView } from '../garden/screen';
+import type { GardenScreenModel, SpaceView } from '../garden/garden-screen-model';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';

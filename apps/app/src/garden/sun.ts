@@ -42,7 +42,7 @@ function standingOn(space: GardenSpace, ask: SunQuestion): string | null {
     : coveredAnswerFor(space.shade_level);
 }
 
-export function sunScreen(space: GardenSpace, ask: SunQuestion): Ask | null {
+export function sunScreenModel(space: GardenSpace, ask: SunQuestion): Ask | null {
   if (!sunQuestionsFor(space).includes(ask)) return null;
   const question = questionAsked(space, ask);
   if (question?.answered.kind !== 'choice') return null;

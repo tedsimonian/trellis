@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
 import { RESTING_BAND } from '../ui/band-appearance';
-import type { SpaceView } from './screen';
+import type { SpaceView } from './garden-screen-model';
 import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
 import { SetupCard } from './space-setup-card';

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import type { GardenSpace } from '@trellis/domain';
 
-import { goalScreen } from './goal';
+import { goalScreenModel } from './goal';
 import { GROWING_FOR } from './copy';
 import { PURPOSE_LABEL, WHAT_TO_GROW } from './setup/onboarding-copy';
 import { spaceSettings } from './space-settings';
@@ -21,7 +21,7 @@ function space(fields: Partial<GardenSpace>): GardenSpace {
 }
 
 function listOf(space: GardenSpace): { options: readonly string[]; standing: string | null } {
-  const screen = goalScreen(space);
+  const screen = goalScreenModel(space);
   assert.ok(screen);
   assert.equal(screen.title, WHAT_TO_GROW);
   const { answered } = screen;
@@ -41,7 +41,7 @@ void test('a space whose goal was never said stands on nothing', () => {
 
 void test('an indoor space is not asked for a goal', () => {
   const indoors = space({ exposure: 'indoor', purpose: 'food' });
-  assert.equal(goalScreen(indoors), null);
+  assert.equal(goalScreenModel(indoors), null);
   const rows = spaceSettings(indoors, 1).flatMap((group) => group.rows);
   assert.equal(
     rows.some((row) => row.kind === 'goal'),

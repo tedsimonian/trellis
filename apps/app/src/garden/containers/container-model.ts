@@ -372,7 +372,7 @@ export function containerSubtitle(container: Container, units: UnitPreferences):
   return said.length === 0 ? null : said.join(' · ');
 }
 
-export function containerScreen(
+export function containerScreenModel(
   space: GardenSpace,
   container: Container,
   units: UnitPreferences,

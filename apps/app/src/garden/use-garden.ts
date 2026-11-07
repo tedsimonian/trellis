@@ -9,7 +9,7 @@ import { useRecord } from '../store/answer-record';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { gardenOf } from './garden';
-import { gardenScreen, type GardenScreenModel } from './screen';
+import { gardenScreenModel, type GardenScreenModel } from './garden-screen-model';
 
 export interface GardenHandle {
   readonly screen: GardenScreenModel | null;
@@ -33,7 +33,7 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
   const screen =
     log === null
       ? null
-      : gardenScreen({
+      : gardenScreenModel({
           garden: GARDEN,
           season: SEASON,
           today,

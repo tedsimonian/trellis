@@ -35,7 +35,13 @@ import { candidatesById, type Season } from '../model/season';
 import { useRecord } from '../store/answer-record';
 import type { Removal } from '../model/what-goes';
 import type { PausedSpaces } from '../day/day';
-import { askOn, noticeOn, resumableOn, type DayScreenModel, type Stage } from '../day/state';
+import {
+  askOn,
+  noticeOn,
+  resumableOn,
+  type DayScreenModel,
+  type Stage,
+} from '../day/day-screen-model';
 import type { DayRow } from '../day/listing';
 import { batchLine } from '../day/batch';
 import { confirmationOf } from '../day/confirmation';

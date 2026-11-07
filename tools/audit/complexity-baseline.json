@@ -227,7 +227,7 @@
     "cyclomatic": 5,
     "cognitive": 4
   },
-  "apps/app/src/garden/screen.ts::captionFor": {
+  "apps/app/src/garden/garden-screen-model.ts::captionFor": {
     "cyclomatic": 5,
     "cognitive": 5
   },
