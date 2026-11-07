@@ -276,6 +276,14 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : fold(current)));
   };
 
+  const updateAndReplan = (
+    today: CalendarDay,
+    rebuild: Parameters<typeof rebuiltAround>[3],
+    change: (current: WireSeededSeason) => WireSeededSeason,
+  ): void => {
+    update((current) => rebuiltAround(current, change(current), today, rebuild, answered.current));
+  };
+
   const plant = (planted: WireSeededSeason): void => {
     setWire(planted);
     setReading(false);
@@ -391,15 +399,7 @@ export function SeasonProvider({
   };
 
   const rest = (spaceId: string, since: CalendarDay | null, today: CalendarDay): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withSpaceResting(current, spaceId, since),
-        today,
-        restedSeason,
-        answered.current,
-      ),
-    );
+    updateAndReplan(today, restedSeason, (current) => withSpaceResting(current, spaceId, since));
   };
 
   const restContainer = (
@@ -408,14 +408,8 @@ export function SeasonProvider({
     since: CalendarDay | null,
     today: CalendarDay,
   ): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withWireContainerResting(current, spaceId, containerId, since),
-        today,
-        restedSeason,
-        answered.current,
-      ),
+    updateAndReplan(today, restedSeason, (current) =>
+      withWireContainerResting(current, spaceId, containerId, since),
     );
   };
 
@@ -446,15 +440,7 @@ export function SeasonProvider({
   };
 
   const setFitting = (spaceId: string, fitted: GardenFitting, today: CalendarDay): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withFitting(current, spaceId, fitted),
-        today,
-        refittedSeason,
-        answered.current,
-      ),
-    );
+    updateAndReplan(today, refittedSeason, (current) => withFitting(current, spaceId, fitted));
   };
 
   const setContainerSize = (
@@ -463,14 +449,8 @@ export function SeasonProvider({
     size: ContainerSize,
     today: CalendarDay,
   ): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withContainerSize(current, spaceId, containerId, size),
-        today,
-        recontainedSeason,
-        answered.current,
-      ),
+    updateAndReplan(today, recontainedSeason, (current) =>
+      withContainerSize(current, spaceId, containerId, size),
     );
   };
 
@@ -480,14 +460,8 @@ export function SeasonProvider({
     quantity: PositiveInt,
     today: CalendarDay,
   ): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withContainerQuantity(current, spaceId, containerId, quantity),
-        today,
-        recontainedSeason,
-        answered.current,
-      ),
+    updateAndReplan(today, recontainedSeason, (current) =>
+      withContainerQuantity(current, spaceId, containerId, quantity),
     );
   };
 
@@ -497,26 +471,14 @@ export function SeasonProvider({
     filled: boolean,
     today: CalendarDay,
   ): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withContainerFilled(current, spaceId, containerId, filled),
-        today,
-        recontainedSeason,
-        answered.current,
-      ),
+    updateAndReplan(today, recontainedSeason, (current) =>
+      withContainerFilled(current, spaceId, containerId, filled),
     );
   };
 
   const addContainer = (added: AddedContainer): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
-        added.today,
-        recontainedSeason,
-        answered.current,
-      ),
+    updateAndReplan(added.today, recontainedSeason, (current) =>
+      withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
     );
   };
 
@@ -526,19 +488,13 @@ export function SeasonProvider({
     destination: { readonly spaceId: string; readonly containerId: string },
     today: CalendarDay,
   ): void => {
-    update((current) =>
-      rebuiltAround(
+    updateAndReplan(today, recontainedSeason, (current) =>
+      withPlantingMovedToSpace(
         current,
-        withPlantingMovedToSpace(
-          current,
-          spaceId,
-          plantingId,
-          destination.spaceId,
-          destination.containerId,
-        ),
-        today,
-        recontainedSeason,
-        answered.current,
+        spaceId,
+        plantingId,
+        destination.spaceId,
+        destination.containerId,
       ),
     );
   };
@@ -598,15 +554,7 @@ export function SeasonProvider({
   };
 
   const setTimeInvestment = (investment: TimeInvestment, today: CalendarDay): void => {
-    update((current) =>
-      rebuiltAround(
-        current,
-        withInvestment(current, investment),
-        today,
-        retimedSeason,
-        answered.current,
-      ),
-    );
+    updateAndReplan(today, retimedSeason, (current) => withInvestment(current, investment));
   };
 
   const season = wire === null ? null : seasonFromWire(wire);
