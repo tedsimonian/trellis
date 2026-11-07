@@ -131,17 +131,3 @@ export const SUN_HOURS_BY_REQUIREMENT: Readonly<Record<SunRequirement, Bound>> =
   },
   full_shade: { min: 0, max: 4, hint: 'Full shade means under four hours of direct sun.' },
 };
-
-export const STAGE_ORDER: readonly string[] = [
-  'sown',
-  'germinated',
-  'seedling',
-  'vegetative',
-  'flowering',
-  'fruiting',
-  'harvest',
-  'senescence',
-  'establishment',
-  'dormant',
-  'bud_break',
-];
