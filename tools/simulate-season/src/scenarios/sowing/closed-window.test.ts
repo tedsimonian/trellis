@@ -13,7 +13,7 @@ import {
 } from '@trellis/garden-loader';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason } from '../../simulate.js';
 
 const BOUGHT_INSTEAD = 'acquire.plant.sowing_closed';
 

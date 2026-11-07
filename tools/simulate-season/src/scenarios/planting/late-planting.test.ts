@@ -13,7 +13,7 @@ import {
 } from '@trellis/garden-loader';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason, type Resolution, type SeasonResult } from './simulate.js';
+import { simulateSeason, type Resolution, type SeasonResult } from '../../simulate.js';
 
 async function seasonFrom(bought: CalendarDay): Promise<SeasonResult> {
   const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-bought-plants.yaml']);

@@ -14,7 +14,7 @@ import {
 import { sowWindowsWhereItGrows } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from './simulate.js';
+import { simulateSeason } from '../../simulate.js';
 
 const MAY_25 = 145;
 const SEPTEMBER_1 = 244;

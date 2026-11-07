@@ -33,7 +33,7 @@ import {
 } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason, type Resolution } from './simulate.js';
+import { simulateSeason, type Resolution } from '../../simulate.js';
 
 const FIRST = '2027-07-05';
 const LAST = '2027-07-25';
