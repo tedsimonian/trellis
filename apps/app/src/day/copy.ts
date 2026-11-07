@@ -301,6 +301,10 @@ export const WINDOW_CLOSED = ' (last day)';
 
 export const GAVE_YOU_THIS = ' (day you got this task)';
 
+export function weekdayAndOrdinal(weekday: string, ordinal: string): string {
+  return `${weekday} the ${ordinal}`;
+}
+
 export function backstopSentence(dayPhrase: string, boundedByTask: boolean): string {
   const stem = `You can pick any day back to ${dayPhrase}`;
   return boundedByTask ? `${stem}, when you got this task.` : `${stem}.`;

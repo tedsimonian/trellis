@@ -17,6 +17,7 @@ import {
   WINDOW_CLOSED,
   YESTERDAY,
   backstopSentence,
+  weekdayAndOrdinal,
   whichDayQuestion,
 } from './copy';
 
@@ -104,7 +105,7 @@ export function completionPicker(task: Task, today: CalendarDay): CompletionPick
     question: whichDayQuestion(templateIdOf(task)),
     rows: pickerRows(task, bounds, span),
     boundary: backstopSentence(
-      `${calendarWeekdayName(earliest)} the ${ordinalDay(earliest)}`,
+      weekdayAndOrdinal(calendarWeekdayName(earliest), ordinalDay(earliest)),
       boundedByTask,
     ),
   };

@@ -547,6 +547,10 @@ export function spacingLine(from: Measurement, to: Measurement, units: UnitPrefe
   return low === high ? `${low} between plants.` : `${low} to ${high} between plants.`;
 }
 
+export function supportForEachPlant(support: string): string {
+  return `a ${support} for each plant`;
+}
+
 export function orList(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? '';
   return `${items.slice(0, -1).join(', ')} or ${String(items.at(-1))}`;
