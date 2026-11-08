@@ -1,8 +1,8 @@
 # 0087 — The check-in asks before an unseen ending stands
 
-Decision 0046 ends a tender plant on the night after the last clear night the phone knew of, when
-the gardener was away and no forecast named a frost. The gardener saw the plant ended and had no way
-to say it was still growing.
+This amends `decisions/0046`. It ends a tender plant on the night after the last clear night the
+phone knew of, when the gardener was away and no forecast named a frost. The gardener saw the plant
+ended and had no way to say it was still growing.
 
 ## What was chosen
 
