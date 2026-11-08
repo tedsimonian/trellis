@@ -87,7 +87,10 @@ function plantsThatFailed(season: Season, leaveOutAwaiting: boolean): readonly F
   return season.spaces.flatMap((space) =>
     space.plantings
       .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
-      .filter((planting) => !leaveOutAwaiting || planting.ending_awaits_answer !== true)
+      .filter(
+        (planting) =>
+          !leaveOutAwaiting || isResting(space) || planting.ending_awaits_answer !== true,
+      )
       .map((planting) => ({ space, planting })),
   );
 }

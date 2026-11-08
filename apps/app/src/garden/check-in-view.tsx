@@ -3,12 +3,13 @@ import type { StageKey } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import {
-  PRESUMED_ENDED_DEFAULT,
-  type CheckIn,
-  type CheckInAnswer,
-  type CheckInPick,
-  type CheckInRow,
+import type {
+  CheckIn,
+  CheckInAnswer,
+  CheckInPick,
+  CheckInRow,
+  EndedAnswer,
+  PresumedEndedRow,
 } from './check-in';
 import {
   CHECK_IN_LEFT_ALONE,
@@ -60,24 +61,24 @@ const ANSWERS: readonly { readonly answer: CheckInAnswer; readonly label: string
   { answer: 'gone', label: GONE },
 ];
 
-const PRESUMED_ENDED_ANSWERS = ANSWERS.filter(
-  ({ answer }) => answer === 'growing' || answer === 'gone',
-);
+function presumedEndedAnswers(endedAs: EndedAnswer): typeof ANSWERS {
+  return ANSWERS.filter(({ answer }) => answer === 'growing' || answer === endedAs);
+}
 
 function PresumedEndedRowView({
   row,
   pick,
   onAnswer,
 }: {
-  readonly row: CheckInRow;
+  readonly row: PresumedEndedRow;
   readonly pick: CheckInPick | undefined;
   readonly onAnswer: (answer: CheckInAnswer) => void;
 }): React.JSX.Element {
-  const standing = pick?.answer ?? PRESUMED_ENDED_DEFAULT;
+  const standing = pick?.answer ?? row.endedAs;
   return (
     <RaisedCard heading={row.name} lines={row.lines}>
       <ChoiceRow alwaysStacked>
-        {PRESUMED_ENDED_ANSWERS.map(({ answer, label }) => (
+        {presumedEndedAnswers(row.endedAs).map(({ answer, label }) => (
           <ChoiceButton
             key={answer}
             label={label}

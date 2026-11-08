@@ -7,19 +7,21 @@ to say it was still growing.
 ## What was chosen
 
 A plant the autumn ended with a last clear night, and no frost night, is marked
-`ending_awaits_answer`. The away check-in lists it under "I think these ended", marked Gone, and the
-gardener can change it to Still growing. Nothing else about the check-in changes.
+`ending_awaits_answer`, whether the autumn ended it as failed or harvested. The away check-in, and the
+check-in before a paused space resumes, list it under "I think these ended", marked Gone or Finished
+as the app ended it, and the gardener can change it to Still growing. Nothing else about the check-in
+changes.
 
 - Still growing resumes the plant through `resume_planting` and clears the mark. The phone keeps
   `kept_growing_on` on the plant, and the autumn does not end it again by an unseen ending.
-- Gone, left as it is or chosen, clears the mark through `set_ending_awaits_answer`. The ending
+- Gone or Finished, left as it is or chosen, clears the mark through `set_ending_awaits_answer`. The ending
   stays the app's: the plant has no day the gardener said, so the away screen and the diary read it
   as before.
 - Both answers are sent as edits owed, like the other plant edits, and are kept until sent.
 
 The mark is set by the same ending that records the last clear night, so a plant ended on a frost
 night the weather showed is never asked about. The away check-in's opening line leaves out plants it
-now asks about.
+now asks about, but still names those in a paused space, which it does not ask about.
 
 ## What this rules out
 

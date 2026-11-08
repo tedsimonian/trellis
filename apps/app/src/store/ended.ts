@@ -85,7 +85,10 @@ export function withPlantingBroughtBack(
 }
 
 function awaitingAnswer(planting: Planting): boolean {
-  return planting.status === 'failed' && planting.ending_awaits_answer === true;
+  return (
+    (planting.status === 'failed' || planting.status === 'harvested') &&
+    planting.ending_awaits_answer === true
+  );
 }
 
 function withoutFields(planting: Planting, fields: readonly string[]): Planting {
