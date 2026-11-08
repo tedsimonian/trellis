@@ -4,6 +4,7 @@ import {
   isContainerResting,
   isResting,
   type Planting,
+  type PlantingStatus,
   type StageKey,
 } from '@trellis/domain';
 
@@ -14,7 +15,7 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { NONE_MADE_IT, resumeLead } from './copy';
+import { endedAfterLine, NONE_MADE_IT, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { stageChoicesFor, type StageChoice } from './plant';
@@ -24,8 +25,14 @@ export type CheckInAnswer = 'growing' | 'harvested' | 'gone';
 export interface CheckInRow {
   readonly plantingId: string;
   readonly name: string;
-  readonly where: string | null;
+  readonly lines: readonly string[];
   readonly stages: readonly StageChoice[];
+}
+
+export type EndedAnswer = Exclude<CheckInAnswer, 'growing'>;
+
+export interface PresumedEndedRow extends CheckInRow {
+  readonly endedAs: EndedAnswer;
 }
 
 export interface CheckInSpace {
@@ -33,6 +40,7 @@ export interface CheckInSpace {
   readonly spaceName: string;
   readonly fresh: string;
   readonly rows: readonly CheckInRow[];
+  readonly presumedEnded: readonly PresumedEndedRow[];
 }
 
 export interface CheckIn {
@@ -53,6 +61,50 @@ function stillUnfinished(space: GardenSpace, planting: Planting): boolean {
   return container === undefined || !isContainerResting(container);
 }
 
+const ENDED_ANSWER_OF_STATUS: Readonly<Partial<Record<PlantingStatus, EndedAnswer>>> = {
+  harvested: 'harvested',
+  failed: 'gone',
+};
+
+function endedUnseenAs(planting: Planting): EndedAnswer | null {
+  if (planting.ending_awaits_answer !== true || planting.ended_said_on !== undefined) return null;
+  return ENDED_ANSWER_OF_STATUS[planting.status] ?? null;
+}
+
+function whereLines(space: GardenSpace, planting: Planting): readonly string[] {
+  const where = containerStoodIn(space, planting.container_id);
+  return where === null ? [] : [where];
+}
+
+function endedUnseenLines(space: GardenSpace, planting: Planting): readonly string[] {
+  const lastClearNight = planting.last_clear_night;
+  return lastClearNight === undefined
+    ? whereLines(space, planting)
+    : [...whereLines(space, planting), endedAfterLine(lastClearNight)];
+}
+
+function presumedEndedRows(
+  season: Season,
+  space: GardenSpace,
+  today: CalendarDay,
+): readonly PresumedEndedRow[] {
+  const groups = plantGroups(space, season.crops, season.climate, today);
+  return space.plantings.flatMap((planting): readonly PresumedEndedRow[] => {
+    const endedAs = endedUnseenAs(planting);
+    const group = groupNamed(groups, planting.id);
+    if (endedAs === null || group === null) return [];
+    return [
+      {
+        plantingId: planting.id,
+        name: group.title,
+        lines: endedUnseenLines(space, planting),
+        stages: [],
+        endedAs,
+      },
+    ];
+  });
+}
+
 function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): CheckInSpace | null {
   const groups = plantGroups(space, season.crops, season.climate, today);
   const rows = space.plantings
@@ -65,17 +117,19 @@ function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): C
         {
           plantingId: planting.id,
           name: group.label,
-          where: containerStoodIn(space, planting.container_id),
+          lines: whereLines(space, planting),
           stages: stageChoicesFor(crop, planting, today),
         },
       ];
     });
-  if (rows.length === 0) return null;
+  const presumedEnded = presumedEndedRows(season, space, today);
+  if (rows.length === 0 && presumedEnded.length === 0) return null;
   return {
     spaceId: space.id,
     spaceName: space.name,
     fresh: NONE_MADE_IT,
     rows,
+    presumedEnded,
   };
 }
 
@@ -150,9 +204,16 @@ export function checkInChanges(
   const asked = checkIn.spaces.flatMap((space) =>
     space.rows.map((row) => ({ spaceId: space.spaceId, plantingId: row.plantingId, on: today })),
   );
+  const presumed = checkIn.spaces.flatMap((space) =>
+    space.presumedEnded.map((row) => ({ spaceId: space.spaceId, plantingId: row.plantingId })),
+  );
+  const growing = (where: { readonly plantingId: string }): boolean =>
+    picks.get(where.plantingId)?.answer === 'growing';
   return {
     endings: asked.flatMap((where) => endingOf(where, picks.get(where.plantingId)) ?? []),
     corrections: asked.flatMap((where) => correctionOf(where, picks.get(where.plantingId)) ?? []),
+    resumed: presumed.filter(growing),
+    confirmed: presumed.filter((where) => !growing(where)),
     spoken: checkIn.spaces.map((space) => space.spaceId),
   };
 }

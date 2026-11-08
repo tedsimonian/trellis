@@ -441,7 +441,7 @@ export function withCheckedIn(
   today: CalendarDay,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
-  const checked = withCheckInApplied(current, changes, answered);
+  const checked = withCheckInApplied(current, changes, answered, today);
   return withCheckInSpoken(
     replannedAfterCheckIn(current, checked, today, answered),
     changes,

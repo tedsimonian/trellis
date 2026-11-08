@@ -3,13 +3,21 @@ import type { StageKey } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { CheckIn, CheckInAnswer, CheckInPick, CheckInRow } from './check-in';
+import type {
+  CheckIn,
+  CheckInAnswer,
+  CheckInPick,
+  CheckInRow,
+  EndedAnswer,
+  PresumedEndedRow,
+} from './check-in';
 import {
   CHECK_IN_LEFT_ALONE,
   FURTHER_ALONG,
   GONE,
   HARVESTED,
   HIDE_THE_STAGES,
+  I_THINK_THESE_ENDED,
   STILL_GROWING,
   spokenForPlant,
 } from './copy';
@@ -53,6 +61,39 @@ const ANSWERS: readonly { readonly answer: CheckInAnswer; readonly label: string
   { answer: 'gone', label: GONE },
 ];
 
+function presumedEndedAnswers(endedAs: EndedAnswer): typeof ANSWERS {
+  return ANSWERS.filter(({ answer }) => answer === 'growing' || answer === endedAs);
+}
+
+function PresumedEndedRowView({
+  row,
+  pick,
+  onAnswer,
+}: {
+  readonly row: PresumedEndedRow;
+  readonly pick: CheckInPick | undefined;
+  readonly onAnswer: (answer: CheckInAnswer) => void;
+}): React.JSX.Element {
+  const standing = pick?.answer ?? row.endedAs;
+  return (
+    <RaisedCard heading={row.name} lines={row.lines}>
+      <ChoiceRow alwaysStacked>
+        {presumedEndedAnswers(row.endedAs).map(({ answer, label }) => (
+          <ChoiceButton
+            key={answer}
+            label={label}
+            onPress={() => {
+              onAnswer(answer);
+            }}
+            selected={standing === answer}
+            spokenLabel={spokenForPlant(row.name, label)}
+          />
+        ))}
+      </ChoiceRow>
+    </RaisedCard>
+  );
+}
+
 function StagePicker({
   row,
   pick,
@@ -95,7 +136,7 @@ function CheckInRowView({
   readonly onStage: (stage: StageKey) => void;
 }): React.JSX.Element {
   return (
-    <RaisedCard heading={row.name} lines={row.where === null ? [] : [row.where]}>
+    <RaisedCard heading={row.name} lines={row.lines}>
       <ChoiceRow alwaysStacked={pick?.answer !== undefined}>
         {ANSWERS.map(({ answer, label }) => (
           <ChoiceButton
@@ -142,12 +183,27 @@ export function CheckInBody({
               row={row}
             />
           ))}
-          <QuietButton
-            label={space.fresh}
-            onPress={() => {
-              handle.allGone(space);
-            }}
-          />
+          {space.rows.length > 0 ? (
+            <QuietButton
+              label={space.fresh}
+              onPress={() => {
+                handle.allGone(space);
+              }}
+            />
+          ) : null}
+          {space.presumedEnded.length > 0 ? (
+            <Text style={styles.spaceName}>{I_THINK_THESE_ENDED}</Text>
+          ) : null}
+          {space.presumedEnded.map((row) => (
+            <PresumedEndedRowView
+              key={row.plantingId}
+              onAnswer={(answer) => {
+                handle.answer(row.plantingId, answer);
+              }}
+              pick={handle.picks.get(row.plantingId)}
+              row={row}
+            />
+          ))}
         </View>
       ))}
       <Text style={styles.note}>{CHECK_IN_LEFT_ALONE}</Text>

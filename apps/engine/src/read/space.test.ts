@@ -53,6 +53,7 @@ const removed = {
   ending_said: false,
   ended_on: null,
   last_clear_night: null,
+  ending_awaits_answer: false,
   crops: { slug: 'tomato' },
   planting_supply_marks: [],
   planting_jobs_done: [],

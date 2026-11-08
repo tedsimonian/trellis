@@ -76,6 +76,18 @@ export type GardenEdit =
       readonly on: CalendarDay;
     }
   | {
+      readonly kind: 'resumed';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly on: CalendarDay;
+    }
+  | {
+      readonly kind: 'awaitsAnswer';
+      readonly spaceId: string;
+      readonly plantingId: string;
+      readonly awaits: boolean;
+    }
+  | {
       readonly kind: 'unended';
       readonly spaceId: string;
       readonly plantingId: string;
@@ -306,6 +318,8 @@ export interface PublishedAnswers extends GardenAnswers {
   readonly emptyHanded: Readonly<Record<string, number>>;
   readonly stillPicking: Readonly<Record<string, string>>;
   readonly endings: Readonly<Record<string, PlantingStatus>>;
+  readonly awaitingAnswer: Readonly<Record<string, true>>;
+  readonly resumed: Readonly<Record<string, string>>;
 }
 
 function markKey(plantingId: string, supply: SupplyKind): string {
@@ -352,6 +366,8 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   emptyHanded: {},
   stillPicking: {},
   endings: {},
+  awaitingAnswer: {},
+  resumed: {},
 };
 
 function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
@@ -659,6 +675,28 @@ function endedOwed(
   };
 }
 
+function resumedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const on = planting.kept_growing_on;
+  if (on === undefined || planting.status !== 'active') return null;
+  if (known.resumed[planting.id] === on) return null;
+  return { kind: 'resumed', spaceId: space.id, plantingId: planting.id, on };
+}
+
+function awaitsAnswerOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  if (!hasEnded(planting.status)) return null;
+  const awaits = planting.ending_awaits_answer === true;
+  if (awaits === (known.awaitingAnswer[planting.id] === true)) return null;
+  return { kind: 'awaitsAnswer', spaceId: space.id, plantingId: planting.id, awaits };
+}
+
 function plantOwes(
   space: GardenSpace,
   planting: Planting,
@@ -678,6 +716,8 @@ function plantOwes(
     emptyHandedOwed(space, planting, known),
     stillPickingOwed(space, planting, known),
     endedOwed(space, planting, known),
+    awaitsAnswerOwed(space, planting, known),
+    resumedOwed(space, planting, known),
   ];
 }
 
@@ -879,6 +919,18 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     containers: withoutKey(known.containers, edit.plantingId),
     sown: withoutKey(known.sown, edit.plantingId),
   }),
+  resumed: (known, edit) => ({
+    ...known,
+    endings: withoutKey(known.endings, edit.plantingId),
+    awaitingAnswer: withoutKey(known.awaitingAnswer, edit.plantingId),
+    resumed: { ...known.resumed, [edit.plantingId]: edit.on },
+  }),
+  awaitsAnswer: (known, edit) => ({
+    ...known,
+    awaitingAnswer: edit.awaits
+      ? { ...known.awaitingAnswer, [edit.plantingId]: true }
+      : withoutKey(known.awaitingAnswer, edit.plantingId),
+  }),
   unended: (known, edit) => ({
     ...known,
     endings: withoutKey(known.endings, edit.plantingId),
@@ -1036,5 +1088,7 @@ export function knownAfter(
     emptyHanded: known.emptyHanded,
     stillPicking: known.stillPicking,
     endings: known.endings,
+    awaitingAnswer: known.awaitingAnswer,
+    resumed: known.resumed,
   });
 }

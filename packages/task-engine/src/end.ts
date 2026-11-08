@@ -64,7 +64,9 @@ function endedOn(crop: CropRecord, atTheEnd: Planting, end: AutumnEnd): Planting
     ...atTheEnd,
     status: statusAtTheEndOfTheSeason(crop, atTheEnd),
     ended_on: end.night,
-    ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
+    ...(end.lastClearNight === null
+      ? {}
+      : { last_clear_night: end.lastClearNight, ending_awaits_answer: true as const }),
   };
 }
 
@@ -129,6 +131,10 @@ export function plantingAfterAutumn(
     : frosted;
 }
 
+function keptThroughUnseenEnding(planting: Planting, ended: Planting): boolean {
+  return planting.kept_growing_on !== undefined && ended.ending_awaits_answer === true;
+}
+
 function settledPlanting(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
@@ -138,7 +144,10 @@ function settledPlanting(
   const crop = crops.get(planting.crop_slug);
   if (crop === undefined) return planting;
   const ended = plantingAfterAutumn(space, crop, planting, when.season, when.on);
-  return ended === planting ? advancedPlanting(crop, planting, when.on) : ended;
+  if (ended === planting || keptThroughUnseenEnding(planting, ended)) {
+    return advancedPlanting(crop, planting, when.on);
+  }
+  return ended;
 }
 
 export function settledSpace(

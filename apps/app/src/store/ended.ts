@@ -84,6 +84,59 @@ export function withPlantingBroughtBack(
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
 
+function awaitingAnswer(planting: Planting): boolean {
+  return (
+    (planting.status === 'failed' || planting.status === 'harvested') &&
+    planting.ending_awaits_answer === true
+  );
+}
+
+function withoutFields(planting: Planting, fields: readonly string[]): Planting {
+  return Object.fromEntries(
+    Object.entries(planting).filter(([field]) => !fields.includes(field)),
+  ) as unknown as Planting;
+}
+
+const ENDING_FIELDS = ['ended_on', 'last_clear_night', 'ending_awaits_answer'];
+
+function answeredSpace(
+  space: GardenSpace,
+  answered: BringBack,
+  answer: (planting: Planting) => Planting,
+): GardenSpace {
+  if (space.id !== answered.spaceId) return space;
+  const plantings = space.plantings.map((planting) =>
+    planting.id === answered.plantingId && awaitingAnswer(planting) ? answer(planting) : planting,
+  );
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}
+
+export function withEndingResumed(
+  wire: WireSeededSeason,
+  resumed: BringBack,
+  today: CalendarDay,
+): WireSeededSeason {
+  const answer = (planting: Planting): Planting => ({
+    ...withoutFields(planting, ENDING_FIELDS),
+    status: 'active',
+    kept_growing_on: today,
+  });
+  const spaces = wire.spaces.map((space) => answeredSpace(space, resumed, answer));
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+}
+
+export function withEndingConfirmed(
+  wire: WireSeededSeason,
+  confirmed: BringBack,
+): WireSeededSeason {
+  const answer = (planting: Planting): Planting =>
+    withoutFields(planting, ['ending_awaits_answer']);
+  const spaces = wire.spaces.map((space) => answeredSpace(space, confirmed, answer));
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+}
+
 export function withPlantingEnded(
   wire: WireSeededSeason,
   ended: Ending,

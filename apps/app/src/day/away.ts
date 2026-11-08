@@ -83,10 +83,14 @@ interface FailedPlanting {
   readonly planting: Planting;
 }
 
-function plantsThatFailed(season: Season): readonly FailedPlanting[] {
+function plantsThatFailed(season: Season, leaveOutAwaiting: boolean): readonly FailedPlanting[] {
   return season.spaces.flatMap((space) =>
     space.plantings
       .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
+      .filter(
+        (planting) =>
+          !leaveOutAwaiting || isResting(space) || planting.ending_awaits_answer !== true,
+      )
       .map((planting) => ({ space, planting })),
   );
 }
@@ -150,9 +154,15 @@ function lostPlant(
   return [{ name, on, lastClearNight }];
 }
 
-function lostPlants(season: Season, absence: Absence): readonly LostPlant[] {
+function lostPlants(
+  season: Season,
+  absence: Absence,
+  leaveOutAwaiting: boolean,
+): readonly LostPlant[] {
   const label = cropLabelFor(season);
-  return plantsThatFailed(season).flatMap((failed) => lostPlant(season, label, failed, absence));
+  return plantsThatFailed(season, leaveOutAwaiting).flatMap((failed) =>
+    lostPlant(season, label, failed, absence),
+  );
 }
 
 function onlyOne<TValue>(values: readonly TValue[]): TValue | null {
@@ -160,8 +170,8 @@ function onlyOne<TValue>(values: readonly TValue[]): TValue | null {
   return distinct.length === 1 ? (distinct[0] ?? null) : null;
 }
 
-function lostIn(season: Season, absence: Absence): AwayLoss | null {
-  const lost = lostPlants(season, absence);
+function lostIn(season: Season, absence: Absence, leaveOutAwaiting = false): AwayLoss | null {
+  const lost = lostPlants(season, absence, leaveOutAwaiting);
   if (lost.length === 0) return null;
   return {
     crops: [...new Set(lost.map((plant) => plant.name))],
@@ -247,5 +257,5 @@ export function awayCheckIn(season: Season, record: AwayRecord | null): AwayChec
   const absence = owedCheckIn(record);
   if (absence === null) return null;
   if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
-  return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence) };
+  return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence, true) };
 }
