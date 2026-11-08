@@ -14,17 +14,19 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { NONE_MADE_IT, resumeLead } from './copy';
+import { endedAfterLine, NONE_MADE_IT, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { stageChoicesFor, type StageChoice } from './plant';
 
 export type CheckInAnswer = 'growing' | 'harvested' | 'gone';
 
+export const PRESUMED_ENDED_DEFAULT: CheckInAnswer = 'gone';
+
 export interface CheckInRow {
   readonly plantingId: string;
   readonly name: string;
-  readonly where: string | null;
+  readonly lines: readonly string[];
   readonly stages: readonly StageChoice[];
 }
 
@@ -33,6 +35,7 @@ export interface CheckInSpace {
   readonly spaceName: string;
   readonly fresh: string;
   readonly rows: readonly CheckInRow[];
+  readonly presumedEnded: readonly CheckInRow[];
 }
 
 export interface CheckIn {
@@ -53,7 +56,54 @@ function stillUnfinished(space: GardenSpace, planting: Planting): boolean {
   return container === undefined || !isContainerResting(container);
 }
 
-function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): CheckInSpace | null {
+function endedWithoutBeingSeen(planting: Planting): boolean {
+  return (
+    planting.status === 'failed' &&
+    planting.ending_awaits_answer === true &&
+    planting.ended_said_on === undefined
+  );
+}
+
+function whereLines(space: GardenSpace, planting: Planting): readonly string[] {
+  const where = containerStoodIn(space, planting.container_id);
+  return where === null ? [] : [where];
+}
+
+function endedUnseenLines(space: GardenSpace, planting: Planting): readonly string[] {
+  const lastClearNight = planting.last_clear_night;
+  return lastClearNight === undefined
+    ? whereLines(space, planting)
+    : [...whereLines(space, planting), endedAfterLine(lastClearNight)];
+}
+
+function presumedEndedRows(
+  season: Season,
+  space: GardenSpace,
+  today: CalendarDay,
+): readonly CheckInRow[] {
+  const groups = plantGroups(space, season.crops, season.climate, today);
+  return space.plantings
+    .filter(endedWithoutBeingSeen)
+    .flatMap((planting): readonly CheckInRow[] => {
+      const group = groupNamed(groups, planting.id);
+      if (group === null) return [];
+      return [
+        {
+          plantingId: planting.id,
+          name: group.label,
+          lines: endedUnseenLines(space, planting),
+          stages: [],
+        },
+      ];
+    });
+}
+
+function checkInSpace(
+  season: Season,
+  space: GardenSpace,
+  today: CalendarDay,
+  askAboutEndings: boolean,
+): CheckInSpace | null {
   const groups = plantGroups(space, season.crops, season.climate, today);
   const rows = space.plantings
     .filter((planting) => stillUnfinished(space, planting))
@@ -65,17 +115,19 @@ function checkInSpace(season: Season, space: GardenSpace, today: CalendarDay): C
         {
           plantingId: planting.id,
           name: group.label,
-          where: containerStoodIn(space, planting.container_id),
+          lines: whereLines(space, planting),
           stages: stageChoicesFor(crop, planting, today),
         },
       ];
     });
-  if (rows.length === 0) return null;
+  const presumedEnded = askAboutEndings ? presumedEndedRows(season, space, today) : [];
+  if (rows.length === 0 && presumedEnded.length === 0) return null;
   return {
     spaceId: space.id,
     spaceName: space.name,
     fresh: NONE_MADE_IT,
     rows,
+    presumedEnded,
   };
 }
 
@@ -87,14 +139,14 @@ export function awayCheckInFor(
   if (away === null) return null;
   const spaces = season.spaces
     .filter((space) => !isResting(space))
-    .flatMap((space) => checkInSpace(season, space, today) ?? []);
+    .flatMap((space) => checkInSpace(season, space, today, true) ?? []);
   return spaces.length === 0 ? null : { lead: checkInLead(away), spaces };
 }
 
 export function resumeCheckIn(season: Season, spaceId: string, today: CalendarDay): CheckIn | null {
   const space = season.spaces.find((held) => held.id === spaceId);
   if (space === undefined) return null;
-  const asked = checkInSpace(season, space, today);
+  const asked = checkInSpace(season, space, today, false);
   return asked === null ? null : { lead: resumeLead(space.name), spaces: [asked] };
 }
 
@@ -150,9 +202,16 @@ export function checkInChanges(
   const asked = checkIn.spaces.flatMap((space) =>
     space.rows.map((row) => ({ spaceId: space.spaceId, plantingId: row.plantingId, on: today })),
   );
+  const presumed = checkIn.spaces.flatMap((space) =>
+    space.presumedEnded.map((row) => ({ spaceId: space.spaceId, plantingId: row.plantingId })),
+  );
+  const growing = (where: { readonly plantingId: string }): boolean =>
+    (picks.get(where.plantingId)?.answer ?? PRESUMED_ENDED_DEFAULT) === 'growing';
   return {
     endings: asked.flatMap((where) => endingOf(where, picks.get(where.plantingId)) ?? []),
     corrections: asked.flatMap((where) => correctionOf(where, picks.get(where.plantingId)) ?? []),
+    resumed: presumed.filter(growing),
+    confirmed: presumed.filter((where) => !growing(where)),
     spoken: checkIn.spaces.map((space) => space.spaceId),
   };
 }

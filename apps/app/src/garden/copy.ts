@@ -1,4 +1,5 @@
 import {
+  type CalendarDay,
   type Exposure,
   type PlantingStatus,
   type StageKey,
@@ -6,7 +7,7 @@ import {
 } from '@trellis/domain';
 import type { CapacityBasis } from '@trellis/task-engine';
 
-import { calendarDayAndShortMonth } from '../model/calendar';
+import { calendarDayAndShortMonth, dayAndMonth } from '../model/calendar';
 import { andList, sentenceCase } from '../model/words';
 import { sunHoursAnswerFor } from '../model/onboarding-answers';
 import { READY_TO_PICK, SUN_HOURS_LABEL } from './setup/onboarding-copy';
@@ -561,6 +562,12 @@ export const FURTHER_ALONG = "It's further along";
 export const HIDE_THE_STAGES = 'Hide the stages';
 
 export const NONE_MADE_IT = 'None of these made it';
+
+export const I_THINK_THESE_ENDED = 'I think these ended';
+
+export function endedAfterLine(lastClearNight: CalendarDay): string {
+  return `Ended some time after ${dayAndMonth(lastClearNight)}.`;
+}
 
 export function resumeLead(spaceName: string): string {
   return `Before I resume ${spaceName}, tell me what's still growing.`;
