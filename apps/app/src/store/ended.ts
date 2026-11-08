@@ -1,4 +1,10 @@
-import type { CalendarDay, GardenSpace, Planting, PlantingStatus } from '@trellis/domain';
+import {
+  hasEnded,
+  type CalendarDay,
+  type GardenSpace,
+  type Planting,
+  type PlantingStatus,
+} from '@trellis/domain';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 import type { PlantEnding } from '../model/what-goes';
@@ -17,8 +23,6 @@ const STATUS_OF_ENDING: Readonly<Record<PlantEnding, PlantingStatus>> = {
 };
 
 const STILL_GOING: ReadonlySet<PlantingStatus> = new Set(['planned', 'active']);
-
-const ENDED: ReadonlySet<PlantingStatus> = new Set(['harvested', 'failed', 'removed']);
 
 function endedSpace(space: GardenSpace, ended: Ending): GardenSpace {
   if (space.id !== ended.spaceId) return space;
@@ -51,7 +55,7 @@ export interface BringBack {
 }
 
 function endedOn(planting: Planting, day: CalendarDay): boolean {
-  return ENDED.has(planting.status) && planting.ended_said_on === day;
+  return hasEnded(planting.status) && planting.ended_said_on === day;
 }
 
 function withoutSaidEnding(planting: Planting): Planting {

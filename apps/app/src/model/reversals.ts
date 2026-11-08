@@ -4,11 +4,9 @@ import {
   type CalendarDay,
   type GardenSpace,
   type Planting,
-  type PlantingStatus,
+  hasEnded,
 } from '@trellis/domain';
 import { z } from 'zod';
-
-const OVER: ReadonlySet<PlantingStatus> = new Set(['harvested', 'failed', 'removed']);
 
 const aboutAPlant = { spaceId: z.string().min(1), plantingId: z.string().min(1) };
 
@@ -86,7 +84,7 @@ function jobsUndone(was: Planting, { spaceId, planting }: Placed): readonly Reve
 
 function unendedBack(was: Planting, { spaceId, planting }: Placed): readonly Reversal[] {
   const on = was.ended_said_on;
-  if (on === undefined || !OVER.has(was.status) || OVER.has(planting.status)) return [];
+  if (on === undefined || !hasEnded(was.status) || hasEnded(planting.status)) return [];
   return [{ kind: 'unended', spaceId, plantingId: planting.id, on }];
 }
 
@@ -125,7 +123,7 @@ const STANDS: {
   ) => boolean;
 } = {
   unsown: (planting) => planting.status === 'planned',
-  unended: (planting) => !OVER.has(planting.status),
+  unended: () => true,
   wateredBack: (planting, reversal) => (planting.last_watered_on ?? null) === reversal.on,
   jobUndone: (planting, reversal) =>
     planting.jobs_done.every((row) => row.template_id !== reversal.templateId),

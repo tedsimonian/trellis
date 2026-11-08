@@ -47,7 +47,7 @@ void test('a plant ended on an earlier day stays ended', () => {
   assert.equal(withPlantingBroughtBack(ended, BACK, TODAY), ended);
 });
 
-void test('bringing a plant back owes the account a step back until it ends again', () => {
+void test('bringing a plant back owes the account a step back even if it ends again', () => {
   const ended = endedOn(TODAY);
   const back = withPlantingBroughtBack(ended, BACK, TODAY);
   const owed = reversalsBetween(ended.spaces, back.spaces);
@@ -55,5 +55,11 @@ void test('bringing a plant back owes the account a step back until it ends agai
   const [reversal] = owed;
   assert.ok(reversal !== undefined);
   assert.equal(reversalStands(back.spaces, reversal), true);
-  assert.equal(reversalStands(ended.spaces, reversal), false);
+  const endedAgain = withPlantingEnded(
+    back,
+    { spaceId: 's1', plantingId: 'p1', ending: 'finished', on: TODAY },
+    new Set(),
+  );
+  assert.equal(plantOf(endedAgain)?.status, 'harvested');
+  assert.equal(reversalStands(endedAgain.spaces, reversal), true);
 });

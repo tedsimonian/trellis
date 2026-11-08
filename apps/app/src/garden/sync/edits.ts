@@ -1,25 +1,24 @@
-import type {
-  CalendarDay,
-  Container,
-  GardenSpace,
-  GreenhouseHeating,
-  GreenhouseThermometer,
-  GreenhouseVentilation,
-  Location,
-  GrowLight,
-  Planting,
-  PlantingStatus,
-  ReadinessMark,
-  ShadeLevel,
-  SpacePurpose,
-  StageKey,
-  SupplyKind,
+import {
+  hasEnded,
+  type CalendarDay,
+  type Container,
+  type GardenSpace,
+  type GreenhouseHeating,
+  type GreenhouseThermometer,
+  type GreenhouseVentilation,
+  type Location,
+  type GrowLight,
+  type Planting,
+  type PlantingStatus,
+  type ReadinessMark,
+  type ShadeLevel,
+  type SpacePurpose,
+  type StageKey,
+  type SupplyKind,
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../../model/season';
 import type { SunAnswer } from '../shortlist/sun';
-
-const TERMINAL_STATUSES: readonly PlantingStatus[] = ['harvested', 'failed', 'removed'];
 
 export type GardenEdit =
   | {
@@ -646,7 +645,7 @@ function endedOwed(
   planting: Planting,
   known: PublishedAnswers,
 ): GardenEdit | null {
-  if (!TERMINAL_STATUSES.includes(planting.status)) return null;
+  if (!hasEnded(planting.status)) return null;
   if (known.endings[planting.id] !== undefined) return null;
   return {
     kind: 'ended',
