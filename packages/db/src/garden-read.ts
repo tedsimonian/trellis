@@ -225,6 +225,10 @@ function optional<TValue>(key: string, value: TValue | null): Record<string, TVa
   return value === null ? {} : { [key]: value };
 }
 
+function flagged(key: string, value: boolean): Record<string, true> {
+  return value ? { [key]: true } : {};
+}
+
 function containerFrom(row: z.infer<typeof storedContainerRowSchema>): unknown {
   return {
     id: row.id,
@@ -268,7 +272,7 @@ function plantingFrom(row: z.infer<typeof storedPlantingRowSchema>): unknown {
     ...optional('still_picking_said_on', row.still_picking_said_on),
     ...optional('ended_on', row.ended_on),
     ...optional('last_clear_night', row.last_clear_night),
-    ...optional('ending_awaits_answer', row.ending_awaits_answer ? true : null),
+    ...flagged('ending_awaits_answer', row.ending_awaits_answer),
     ...optional(
       'ended_said_on',
       row.ending_said && row.ended_at !== null ? dayOf(row.ended_at) : null,
