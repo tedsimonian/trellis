@@ -33,14 +33,8 @@ import {
   type GardenFitting,
   type Season,
 } from '../model/season';
-import { ANSWER_BEFORE_KEY, ANSWER_REVERSALS_KEY } from '../device/device-keys';
-import {
-  NO_REVERSALS,
-  reversalsBetween,
-  reversalsFrom,
-  sameReversal,
-  type Reversal,
-} from '../model/reversals';
+import { ANSWER_BEFORE_KEY } from '../device/device-keys';
+import { reversalsBetween, type Reversal } from '../model/reversals';
 import { answerSettles } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
 import { useSettledJobs } from './answer-record';
@@ -52,7 +46,7 @@ import type { OneTimeJob } from './once';
 import type { PickingAnswers } from './picking';
 import type { Removal } from '../model/what-goes';
 import type { StageCorrection } from './corrected';
-import type { Ending } from './ended';
+import { withPlantingBroughtBack, type BringBack, type Ending } from './ended';
 import type { CheckInChanges } from './checked-in';
 import { recontainedSeason, refittedSeason, restedSeason, retimedSeason } from './replan';
 import {
@@ -74,8 +68,8 @@ import {
   answeredWith,
   beforesKept,
   rebuiltAround,
-  reversalsKept,
   withBedsMoved,
+  withBroughtBack,
   withCheckedIn,
   withCorrected,
   withEnded,
@@ -101,6 +95,7 @@ import {
   type MovedBeds,
   type RefreshedForecast,
 } from './season-folds';
+import { useReversals } from './use-reversals';
 import { useStoredSeason } from './use-stored-season';
 import { useStoredOnPhone } from '../device/use-stored-on-phone';
 
@@ -139,6 +134,7 @@ export interface SeasonHandle {
   readonly holdRemoval: (removal: Removal, today: CalendarDay) => void;
   readonly releaseRemoval: (removal: Removal) => void;
   readonly end: (ending: Ending, today: CalendarDay) => void;
+  readonly bringBack: (back: BringBack, today: CalendarDay) => void;
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
   readonly keepBefore: (taskIds: readonly string[], answeredOn: CalendarDay) => void;
   readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
@@ -214,12 +210,7 @@ export function SeasonProvider({
     NOTHING_BEFORE,
     beforesKept,
   );
-  const [reversals, changeReversals] = useStoredOnPhone(
-    ANSWER_REVERSALS_KEY,
-    reversalsFrom,
-    NO_REVERSALS,
-    reversalsKept,
-  );
+  const { reversals, owe, settleReversals } = useReversals();
 
   const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
     setWire((current) => (current === null ? current : fold(current)));
@@ -281,6 +272,14 @@ export function SeasonProvider({
     update((current) => withEnded(current, ending, today, answered.current));
   };
 
+  const bringBack = (back: BringBack, today: CalendarDay): void => {
+    const current = latest.current;
+    if (current !== null) {
+      owe(reversalsBetween(current.spaces, withPlantingBroughtBack(current, back, today).spaces));
+    }
+    update((now) => withBroughtBack(now, back, today, answered.current));
+  };
+
   const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
     pinAfter([correction.plantingId]);
     update((current) => withCorrected(current, correction, today, answered.current));
@@ -323,18 +322,10 @@ export function SeasonProvider({
     );
     const current = latest.current;
     if (current !== null) {
-      const owed = reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces);
-      if (owed.length > 0) changeReversals((held) => [...held, ...owed]);
+      owe(reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces));
     }
     const settled = answeredWith(answered.current, taskId, answerSettles(answer));
     update((current) => withTakenBack(current, before, today, settled));
-  };
-
-  const settleReversals = (settled: readonly Reversal[]): void => {
-    if (settled.length === 0) return;
-    changeReversals((held) =>
-      held.filter((reversal) => !settled.some((one) => sameReversal(one, reversal))),
-    );
   };
 
   const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
@@ -544,6 +535,7 @@ export function SeasonProvider({
         holdRemoval,
         releaseRemoval,
         end,
+        bringBack,
         correctStage,
         keepBefore,
         changeable,

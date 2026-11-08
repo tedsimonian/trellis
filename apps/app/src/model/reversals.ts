@@ -1,8 +1,10 @@
 import {
   calendarDaySchema,
   stageKeySchema,
+  type CalendarDay,
   type GardenSpace,
   type Planting,
+  hasEnded,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -22,6 +24,7 @@ const reversalSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ kind: z.literal('jobUndone'), ...aboutAPlant, templateId: z.string().min(1) }),
   z.strictObject({ kind: z.literal('gone'), ...aboutAPlant, on: calendarDaySchema }),
+  z.strictObject({ kind: z.literal('unended'), ...aboutAPlant, on: calendarDaySchema }),
 ]);
 
 export type Reversal = z.infer<typeof reversalSchema>;
@@ -50,37 +53,43 @@ function placedIn(spaces: readonly GardenSpace[]): ReadonlyMap<string, Placed> {
   );
 }
 
-function plantReversals(was: Planting, now: Placed): readonly Reversal[] {
-  const { spaceId, planting } = now;
-  const plantingId = planting.id;
-  const unsown: readonly Reversal[] =
-    was.status !== 'planned' && planting.status === 'planned'
-      ? [
-          {
-            kind: 'unsown',
-            spaceId,
-            plantingId,
-            stageKey: planting.current_stage_key,
-            on: planting.stage_entered_on,
-          },
-        ]
-      : [];
-  const wateredWas = was.last_watered_on;
-  const wateredNow = planting.last_watered_on;
-  const unwatered: readonly Reversal[] =
-    wateredWas !== undefined && (wateredNow === undefined || wateredNow < wateredWas)
-      ? [{ kind: 'wateredBack', spaceId, plantingId, on: wateredNow ?? null }]
-      : [];
+function unsownBack(was: Planting, { spaceId, planting }: Placed): readonly Reversal[] {
+  if (was.status === 'planned' || planting.status !== 'planned') return [];
+  const { current_stage_key: stageKey, stage_entered_on: on } = planting;
+  return [{ kind: 'unsown', spaceId, plantingId: planting.id, stageKey, on }];
+}
+
+function wateredOn(planting: Planting): CalendarDay | null {
+  return planting.last_watered_on ?? null;
+}
+
+function unwateredBack(was: Planting, { spaceId, planting }: Placed): readonly Reversal[] {
+  const wasOn = wateredOn(was);
+  const nowOn = wateredOn(planting);
+  if (wasOn === null || (nowOn !== null && nowOn >= wasOn)) return [];
+  return [{ kind: 'wateredBack', spaceId, plantingId: planting.id, on: nowOn }];
+}
+
+function jobsUndone(was: Planting, { spaceId, planting }: Placed): readonly Reversal[] {
   const kept = new Set(planting.jobs_done.map((row) => row.template_id));
-  const undone = was.jobs_done
+  return was.jobs_done
     .filter((row) => !kept.has(row.template_id))
     .map((row): Reversal => ({
       kind: 'jobUndone',
       spaceId,
-      plantingId,
+      plantingId: planting.id,
       templateId: row.template_id,
     }));
-  return [...unsown, ...unwatered, ...undone];
+}
+
+function unendedBack(was: Planting, { spaceId, planting }: Placed): readonly Reversal[] {
+  const on = was.ended_said_on;
+  if (on === undefined || !hasEnded(was.status) || hasEnded(planting.status)) return [];
+  return [{ kind: 'unended', spaceId, plantingId: planting.id, on }];
+}
+
+function plantReversals(was: Planting, now: Placed): readonly Reversal[] {
+  return [unsownBack, unwateredBack, jobsUndone, unendedBack].flatMap((back) => back(was, now));
 }
 
 export function reversalsBetween(
@@ -103,10 +112,22 @@ export function reversalStands(spaces: readonly GardenSpace[], reversal: Reversa
     return planting === undefined && spaces.some((space) => space.id === reversal.spaceId);
   }
   if (planting === undefined) return false;
-  if (reversal.kind === 'unsown') return planting.status === 'planned';
-  if (reversal.kind === 'wateredBack') return (planting.last_watered_on ?? null) === reversal.on;
-  return planting.jobs_done.every((row) => row.template_id !== reversal.templateId);
+  const stands = STANDS[reversal.kind] as (planting: Planting, reversal: Reversal) => boolean;
+  return stands(planting, reversal);
 }
+
+const STANDS: {
+  readonly [K in Exclude<Reversal['kind'], 'gone'>]: (
+    planting: Planting,
+    reversal: Extract<Reversal, { kind: K }>,
+  ) => boolean;
+} = {
+  unsown: (planting) => planting.status === 'planned',
+  unended: () => true,
+  wateredBack: (planting, reversal) => (planting.last_watered_on ?? null) === reversal.on,
+  jobUndone: (planting, reversal) =>
+    planting.jobs_done.every((row) => row.template_id !== reversal.templateId),
+};
 
 export function sameReversal(one: Reversal, other: Reversal): boolean {
   return JSON.stringify(one) === JSON.stringify(other);

@@ -314,6 +314,12 @@ export function takesRoom(planting: Pick<Planting, 'status'>): boolean {
   return TAKES_ROOM_BY_STATUS[planting.status];
 }
 
+const ENDED_STATUSES: ReadonlySet<PlantingStatus> = new Set(['harvested', 'failed', 'removed']);
+
+export function hasEnded(status: PlantingStatus): boolean {
+  return ENDED_STATUSES.has(status);
+}
+
 export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
   return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
 }

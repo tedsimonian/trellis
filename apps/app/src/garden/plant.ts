@@ -1,14 +1,15 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { depthSuffices, standingOn } from '@trellis/task-engine';
-import type {
-  CalendarDay,
-  GardenSpace,
-  HeldNote,
-  Planting,
-  PlantingStatus,
-  StageKey,
-  Task,
-  UnitPreferences,
+import {
+  hasEnded,
+  type CalendarDay,
+  type GardenSpace,
+  type HeldNote,
+  type Planting,
+  type PlantingStatus,
+  type StageKey,
+  type Task,
+  type UnitPreferences,
 } from '@trellis/domain';
 
 import { batchLine } from '../day/batch';
@@ -148,7 +149,7 @@ function timelineOf(
     setting: stageSetBy(planting),
     stagesAhead: crop === undefined ? [] : stagesAhead(crop, planting, context.shown),
     readyAbout: context.readyAbout,
-    ended: isOver(planting.status),
+    ended: hasEnded(planting.status),
   });
 }
 
@@ -157,8 +158,16 @@ function stageSetBy(planting: Planting): StageSetting | null {
   return { stage: planting.current_stage_key, on: planting.stage_entered_on };
 }
 
-function isOver(status: PlantingStatus): boolean {
-  return status === 'failed' || status === 'removed' || status === 'harvested';
+const BRING_BACK = 'bring-back' satisfies PlantAction;
+
+function actionsOf(
+  planting: Planting,
+  stages: readonly { readonly current: boolean }[],
+  shown: CalendarDay,
+): readonly PlantAction[] {
+  const actions = plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length);
+  const comesBack = hasEnded(planting.status) && planting.ended_said_on === shown;
+  return comesBack ? [BRING_BACK, ...actions] : actions;
 }
 
 export function plantDetail(
@@ -190,13 +199,13 @@ export function plantDetail(
     title: group.title,
     subtitle: plantSubtitle(plantStatusLine(group.state), space.name, container?.label ?? null),
     container,
-    tooShallow: isOver(planting.status)
+    tooShallow: hasEnded(planting.status)
       ? null
       : tooShallowFor(space, planting, crop, context.units),
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
-    actions: plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length),
+    actions: actionsOf(planting, stages, context.shown),
     stages,
     comingUp: context.comingUp,
     tooLateNotice: dueTooLateNotice(tasks, plantingId),

@@ -132,6 +132,11 @@ export type SetPlantingUnsownCall = (
   enteredAt: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+export type UnendPlantingCall = (
+  plantingId: string,
+  endedOn: CalendarDay,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 export type RemovePlantingCall = (
   plantingId: string,
   endedAt: string,
@@ -217,6 +222,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setContainer: SetPlantingContainerCall;
   readonly setSown: SetPlantingSownCall;
   readonly setUnsown: SetPlantingUnsownCall;
+  readonly setUnended: UnendPlantingCall;
   readonly removePlanting: RemovePlantingCall;
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
@@ -360,6 +366,7 @@ type PlantEdit = Extract<
       | 'count'
       | 'sown'
       | 'unsown'
+      | 'unended'
       | 'gone'
       | 'cover'
       | 'stage'
@@ -388,6 +395,7 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   count: (steps, planting, edit) => steps.setCount(planting, edit.count),
   sown: (steps, planting, edit) => steps.setSown(planting, instantFor(edit.on)),
   unsown: (steps, planting, edit) => steps.setUnsown(planting, edit.stageKey, instantFor(edit.on)),
+  unended: (steps, planting, edit) => steps.setUnended(planting, edit.on),
   gone: (steps, planting, edit) => steps.removePlanting(planting, instantFor(edit.on)),
   cover: (steps, planting, edit) => steps.setCover(planting, edit.raisedUnderCover),
   stage: (steps, planting, edit) => steps.setStage(planting, edit.stageKey, instantFor(edit.on)),

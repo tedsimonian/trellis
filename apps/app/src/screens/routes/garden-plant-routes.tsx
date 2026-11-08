@@ -4,6 +4,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
+import type { Removal } from '../../model/what-goes';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
@@ -18,6 +19,7 @@ import {
   BACK_FROM_MOVE,
   BACK_FROM_PLANT,
   BACK_FROM_STAGE,
+  BROUGHT_BACK,
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
   stageReached,
@@ -28,7 +30,7 @@ import {
   openSpacesFor,
   suitedBy,
 } from '../../garden/move';
-import type { PlantAction } from '../../garden/plant-actions';
+import { isEnding, type PlantAction } from '../../garden/plant-actions';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
 import { useStageCorrection } from '../../garden/stage/use-stage-correction';
@@ -52,6 +54,15 @@ import { THEMES } from './route-themes';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
 
+function plantRemoval(spaceId: string, plantingId: string, action: PlantAction): Removal {
+  const planting = { kind: 'planting', spaceId, plantingId } as const;
+  return isEnding(action) ? { ...planting, ending: action } : planting;
+}
+
+const SCREEN_OF_ACTION: Readonly<
+  Partial<Record<PlantAction, 'ChangeCount' | 'Stage' | 'MovePlant'>>
+> = { count: 'ChangeCount', stage: 'Stage', move: 'MovePlant' };
+
 export function PlantRoute({
   navigation,
   route,
@@ -62,17 +73,23 @@ export function PlantRoute({
   const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const openRemoval = useOpenRemoval();
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const say = useSnackbar();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
   const back = (): void => {
     navigation.goBack();
   };
+  const bringBack = (): void => {
+    store.bringBack({ spaceId, plantingId }, today);
+    say(BROUGHT_BACK);
+  };
   const choose = (action: PlantAction): void => {
-    if (action === 'count') navigation.navigate('ChangeCount', { spaceId, plantingId });
-    else if (action === 'stage') navigation.navigate('Stage', { spaceId, plantingId });
-    else if (action === 'move') navigation.navigate('MovePlant', { spaceId, plantingId });
-    else if (action === 'remove') openRemoval({ kind: 'planting', spaceId, plantingId });
-    else openRemoval({ kind: 'planting', spaceId, plantingId, ending: action });
+    const screen = SCREEN_OF_ACTION[action];
+    if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
+    else if (action === 'bring-back') bringBack();
+    else openRemoval(plantRemoval(spaceId, plantingId, action));
   };
 
   if (opened.reading) return <View style={styles.page} />;

@@ -1251,6 +1251,7 @@ export type Database = {
           empty_handed_pickings: number;
           ended_at: string | null;
           ended_on: string | null;
+          ending_awaits_answer: boolean;
           ending_said: boolean;
           garden_space_id: string;
           hardening_off_days_done: number;
@@ -1280,6 +1281,7 @@ export type Database = {
           empty_handed_pickings?: number;
           ended_at?: string | null;
           ended_on?: string | null;
+          ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id: string;
           hardening_off_days_done?: number;
@@ -1309,6 +1311,7 @@ export type Database = {
           empty_handed_pickings?: number;
           ended_at?: string | null;
           ended_on?: string | null;
+          ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id?: string;
           hardening_off_days_done?: number;
@@ -1995,6 +1998,7 @@ export type Database = {
         Args: { p_on: string; p_planting: string };
         Returns: undefined;
       };
+      resume_planting: { Args: { p_planting: string }; Returns: undefined };
       set_container_already_filled: {
         Args: { p_container: string; p_filled: boolean };
         Returns: undefined;
@@ -2026,6 +2030,10 @@ export type Database = {
       };
       set_digest_preference: {
         Args: { p_enabled: boolean; p_hour: number };
+        Returns: undefined;
+      };
+      set_ending_awaits_answer: {
+        Args: { p_awaits: boolean; p_planting: string };
         Returns: undefined;
       };
       set_greenhouse_heating: {
@@ -2212,6 +2220,10 @@ export type Database = {
           p_window_start: string;
         };
         Returns: string;
+      };
+      unend_planting: {
+        Args: { p_planting: string; p_today: string };
+        Returns: undefined;
       };
       unset_job_done: {
         Args: { p_planting: string; p_template: string };

@@ -285,6 +285,10 @@ export function endedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
 
+export function broughtBackSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
 export function correctedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }

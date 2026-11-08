@@ -1,4 +1,10 @@
-import type { CalendarDay, GardenSpace, PlantingStatus } from '@trellis/domain';
+import {
+  hasEnded,
+  type CalendarDay,
+  type GardenSpace,
+  type Planting,
+  type PlantingStatus,
+} from '@trellis/domain';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 import type { PlantEnding } from '../model/what-goes';
@@ -41,6 +47,41 @@ function withoutOpenWork(
     day.released.some(open) ? { ...day, released: day.released.filter((one) => !open(one)) } : day,
   );
   return kept.every((day, at) => day === days[at]) ? days : kept;
+}
+
+export interface BringBack {
+  readonly spaceId: string;
+  readonly plantingId: string;
+}
+
+function endedOn(planting: Planting, day: CalendarDay): boolean {
+  return hasEnded(planting.status) && planting.ended_said_on === day;
+}
+
+function withoutSaidEnding(planting: Planting): Planting {
+  return Object.fromEntries(
+    Object.entries(planting).filter(([field]) => field !== 'ended_said_on'),
+  ) as unknown as Planting;
+}
+
+function backSpace(space: GardenSpace, back: BringBack, today: CalendarDay): GardenSpace {
+  if (space.id !== back.spaceId) return space;
+  const plantings = space.plantings.map((planting) => {
+    if (planting.id !== back.plantingId || !endedOn(planting, today)) return planting;
+    return { ...withoutSaidEnding(planting), status: 'active' as const };
+  });
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}
+
+export function withPlantingBroughtBack(
+  wire: WireSeededSeason,
+  back: BringBack,
+  today: CalendarDay,
+): WireSeededSeason {
+  const spaces = wire.spaces.map((space) => backSpace(space, back, today));
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
 
 export function withPlantingEnded(
