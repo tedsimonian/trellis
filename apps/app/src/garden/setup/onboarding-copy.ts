@@ -764,7 +764,7 @@ export function thatStartsItSooner(inATray: boolean, on: string, instead: string
 export const BOTH_START_ON_THE_SAME_DAY =
   'Sowing where it will grow starts on the same day, with less work.';
 
-export const THE_ONLY_WAY_FROM_SEED = 'This is the only way to grow it from seed here.';
+export const THE_ONLY_WAY_FROM_SEED = 'Only one way to start it from seed works here.';
 
 export function noSowingLeftAfter(on: string): string {
   return `It's too late to sow it this year. The last day was ${on}.`;
@@ -772,7 +772,7 @@ export function noSowingLeftAfter(on: string): string {
 
 export const NO_SOWING_LEFT_AT_ALL = "It's too late to sow it here this year.";
 
-export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = 'The soil is too cold to sow it today.';
+export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET = "It's too cold to sow today.";
 
 export const NO_RECORD_FOR_THAT_CROP_HEADING = 'Plant details missing';
 export const NO_RECORD_FOR_THAT_CROP_SENTENCE =

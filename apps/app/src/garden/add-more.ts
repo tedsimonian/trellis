@@ -4,7 +4,7 @@ import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-en
 
 import type { BandAppearance } from '../ui/band-appearance';
 import {
-  crowdedHereLine,
+  moreThanFitsLine,
   noCountForTheDepthLine,
   noCountForTheKindLine,
   noRoomHereLine,
@@ -57,7 +57,7 @@ function roomNote(request: RoomRequest, basis: CapacityBasis): AddMoreNote {
     return { hue: 'due', mark: 'alert', sentence: noRoomHereLine(total, basis) };
   }
   if (adding > room) {
-    return { hue: 'due', mark: 'alert', sentence: crowdedHereLine(room, total, basis) };
+    return { hue: 'due', mark: 'alert', sentence: moreThanFitsLine(room, basis) };
   }
   return { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, total, basis) };
 }

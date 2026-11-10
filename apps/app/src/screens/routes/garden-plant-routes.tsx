@@ -11,7 +11,6 @@ import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
 import { GROWING_MORE_IS_PAID } from '../../entitlement/copy';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { gardenOf, spaceNamed } from '../../garden/garden';
-import { plantGroups } from '../../garden/group';
 import {
   movedToLine,
   ADD_A_PLANT,
@@ -48,7 +47,7 @@ import { MoveScreen, MoveSpaceScreen } from '../move-screen';
 import { PlanHeldScreen } from '../plan-held-screen';
 import { PlantScreen } from '../plant-screen';
 import { StageScreen } from '../stage-screen';
-import { backToSpace } from './back-to-space';
+import { backToContainer, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
 import { useHeldSpace } from './use-held-space';
@@ -373,9 +372,9 @@ export function AddPlantingRoute({
     <AddPlantingScreen
       climate={season.climate}
       container={container}
-      groups={plantGroups(space, season.crops, season.climate, today)}
       onFinished={(plantingId) => {
-        backToSpace(navigation, spaceId, true, { plantingId });
+        if (containerId === undefined) backToSpace(navigation, spaceId, true, { plantingId });
+        else backToContainer(navigation, { spaceId, containerId }, { plantingId });
       }}
       onAddContainer={() => {
         navigation.navigate('AddContainer', { spaceId });

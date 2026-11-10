@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { ChangeCountForm } from '../garden/change-count';
-import { BACK_FROM_CHANGE_COUNT, HOW_MANY_PLANTS, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
+import { BACK_FROM_CHANGE_COUNT, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
 import { PrimaryButton } from '../ui/controls';
 import { PushedScreen } from '../ui/pushed-screen';
 import { CountedBody } from './counted-body';
@@ -26,7 +26,7 @@ export function ChangeCountScreen({
       foot={<PrimaryButton disabled={blank} label={THAT_IS_HOW_MANY_NOW} onPress={onSave} />}
       listed
       onBack={onBack}
-      title={HOW_MANY_PLANTS}
+      title={form.question}
     >
       <CountedBody
         fields={form}

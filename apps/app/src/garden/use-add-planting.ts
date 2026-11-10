@@ -31,7 +31,6 @@ import {
   whereShouldIPutLine,
 } from './copy';
 import {
-  ALREADY_GROWING,
   alongChosen,
   routeChosen,
   routeAsk,
@@ -262,6 +261,8 @@ export interface AddPlantingHandle {
   readonly routeAsked: RouteAsk | null;
   readonly chooseRoute: (route: StartingChoice) => void;
   readonly chooseAlong: (along: HowFarAlong) => void;
+  readonly confirmRoute: () => void;
+  readonly lastRoute: boolean;
   readonly backFromRoute: (() => void) | null;
   readonly finish: () => void;
   readonly failureGone: () => void;
@@ -399,7 +400,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     if (answer === undefined) return;
     const next = routeChosen(routes, answer.slug, route);
     setRoutes(next);
-    if (route !== ALREADY_GROWING) advance(next);
   };
 
   return {
@@ -448,9 +448,11 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     chooseAlong: (along) => {
       const answer = answerAt(routes, asking);
       if (answer === undefined) return;
-      const next = alongChosen(routes, answer.slug, along);
-      setRoutes(next);
-      advance(next);
+      setRoutes(alongChosen(routes, answer.slug, along));
+    },
+    lastRoute: asking !== null && asking + 1 >= routes.length,
+    confirmRoute: () => {
+      advance(routes);
     },
     backFromRoute:
       asking === null

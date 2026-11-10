@@ -190,7 +190,6 @@ export interface NarrowingProps {
   readonly onSeeEverything: () => void;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   readonly goal?: GoalChips;
-  readonly growing?: React.ReactNode;
   readonly here?: ReadonlyMap<string, string>;
   readonly room?: ReadonlyMap<string, string>;
   readonly noRoom?: boolean;
@@ -215,7 +214,6 @@ export function ShortlistBody(props: NarrowingProps): React.JSX.Element {
   const struggleSaid = everyOfferedStruggles(props.shortlist);
   return (
     <View style={styles.screen}>
-      {props.growing}
       <View style={styles.suggestion}>
         <Narrowing
           climate={props.climate}
