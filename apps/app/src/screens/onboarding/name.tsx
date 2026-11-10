@@ -28,6 +28,7 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <View style={styles.field}>
         <TextField
           cap={NAME_MAX_CHARS}
+          focusAndSelect
           label={WHAT_DO_YOU_CALL_THIS_SPACE}
           labelled={false}
           onChange={(next) => {
