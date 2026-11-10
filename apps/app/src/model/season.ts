@@ -262,12 +262,19 @@ export function plantCountChanges(
   const recounts = recountedPlantings(space, before, { ...before, quantity }, (slug) =>
     crops.get(slug),
   );
-  return space.plantings.flatMap((planting, index) => {
+  const byCrop = new Map<string, PlantCountChange>();
+  space.plantings.forEach((planting, index) => {
     const to = recounts[index]?.quantity ?? planting.quantity;
     const cropName = crops.get(planting.crop_slug)?.common_name;
-    if (to === planting.quantity || cropName === undefined) return [];
-    return [{ cropName, from: planting.quantity, to }];
+    if (to === planting.quantity || cropName === undefined) return;
+    const counted = byCrop.get(cropName);
+    byCrop.set(cropName, {
+      cropName,
+      from: (counted?.from ?? 0) + planting.quantity,
+      to: (counted?.to ?? 0) + to,
+    });
   });
+  return [...byCrop.values()];
 }
 
 export function withContainerQuantity(
