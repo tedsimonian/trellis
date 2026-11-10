@@ -277,7 +277,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const words = wording.words;
   return {
     ask: wording.ask(subject.name),
-    heading: subject.rows.length === 0 ? null : wording.heading,
+    heading: subject.rows.length === 0 && endingOf(removal) === null ? null : wording.heading,
     rows: subject.rows,
     closing: wording.closing,
     done: doneSentence(removal, subject.name),
