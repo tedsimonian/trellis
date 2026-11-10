@@ -61,13 +61,19 @@ function crowd(containerId: string): readonly Planting[] {
   );
 }
 
-void test('a full container is not offered as suited', () => {
+void test('a full container is listed, marked as having no room, and cannot be chosen', () => {
   const moving = planting('p1', 'c1', 1);
   const space = spaceWith([moving, ...crowd('c3')]);
-  const ids = moveToScreenModel(space, space, moving, KALE, METRIC).choices.map(
-    (choice) => choice.containerId,
+  const choices = moveToScreenModel(space, space, moving, KALE, METRIC).choices;
+  assert.deepEqual(
+    choices.map((choice) => choice.containerId),
+    ['c1', 'c2', 'c3'],
   );
-  assert.deepEqual(ids, ['c1', 'c2']);
+  assert.deepEqual(
+    choices.map((choice) => choice.available),
+    [true, true, false],
+  );
+  assert.ok(choices[2]?.label.endsWith('No room'));
 });
 
 void test('a move says nothing suits when every other container is full', () => {
@@ -76,9 +82,10 @@ void test('a move says nothing suits when every other container is full', () => 
   const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
   assert.notEqual(screen.reason, null);
   assert.equal(screen.choices.length, 3);
+  assert.ok(screen.choices.every((choice) => choice.standing || !choice.available));
 });
 
-void test('a container with room for only some of the plants is not offered as suited', () => {
+void test('a container with room for only some of the plants says how many and cannot be chosen', () => {
   const moving = planting('p1', 'c1', WHOLE_POT + 2);
   const space = spaceWith([moving]);
   assert.deepEqual(suitedBy(space, moving, KALE), []);
@@ -86,4 +93,14 @@ void test('a container with room for only some of the plants is not offered as s
     (choice) => choice.containerId === 'c2',
   );
   assert.ok(room?.label.endsWith(`Room for ${String(WHOLE_POT)}`));
+  assert.equal(room?.available, false);
+});
+
+void test('the containers that take the whole planting come first, then the most room', () => {
+  const moving = planting('p1', 'c1', WHOLE_POT);
+  const space = spaceWith([moving, ...crowd('c2').slice(0, 1)]);
+  const ids = moveToScreenModel(space, space, moving, KALE, METRIC).choices.map(
+    (choice) => choice.containerId,
+  );
+  assert.deepEqual(ids, ['c1', 'c3', 'c2']);
 });

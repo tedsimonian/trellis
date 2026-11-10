@@ -618,7 +618,7 @@ export const NOTHING_HERE_LOOKS_RIGHT =
 
 export const YOU_CAN_MOVE_IT_AGAIN = 'You can move it again later.';
 
-export const NOTHING_THERE_LOOKS_RIGHT = 'None of these seem to suit it. You can still pick one.';
+export const NOTHING_THERE_LOOKS_RIGHT = 'None of these can take it. Add a container to move it.';
 
 export function whereShouldItGoLine(plantName: string): string {
   return `Where should the ${plantName} go?`;
