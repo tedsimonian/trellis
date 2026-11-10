@@ -3,6 +3,7 @@ import {
   formatIsoDate,
   lastUsableDate,
   type Task,
+  type TaskFamily,
   taskWindowState,
 } from '@trellis/domain';
 
@@ -13,13 +14,20 @@ export const DAY_MAX_CARDS = 4;
 export const CLOSING_WITHIN_DAYS = 7;
 
 const RANK = {
-  weather: 0,
-  lastSowingDay: 1,
-  late: 2,
-  closing: 3,
-  open: 4,
-  unwritable: 5,
+  protect: 0,
+  weather: 1,
+  lastSowingDay: 2,
+  late: 3,
+  closing: 4,
+  open: 5,
+  unwritable: 6,
 } as const;
+
+const PROTECT_FAMILIES: readonly TaskFamily[] = ['frost.protect', 'heat.protect'];
+
+export function isProtectCard(task: Task): boolean {
+  return PROTECT_FAMILIES.includes(familyOf(templateIdOf(task)));
+}
 
 export type UnwritableTest = (task: Task) => boolean;
 
@@ -34,6 +42,7 @@ function closesTodayAsSowing(task: Task, at: Date): boolean {
 }
 
 function writableRank(task: Task, at: Date): number {
+  if (isProtectCard(task)) return RANK.protect;
   if (task.weather_dependent) return RANK.weather;
   if (closesTodayAsSowing(task, at)) return RANK.lastSowingDay;
   return windowRank(task, at);
