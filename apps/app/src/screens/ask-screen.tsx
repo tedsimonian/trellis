@@ -34,12 +34,14 @@ export function AskScreen({
   ask,
   onAnswer,
   onBack,
+  consequenceOf,
 }: {
   readonly title: string;
   readonly backLabel: string;
   readonly ask: Ask;
   readonly onAnswer: (value: string) => void;
   readonly onBack: () => void;
+  readonly consequenceOf?: ((count: number) => string | null) | undefined;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -47,7 +49,7 @@ export function AskScreen({
       <View>
         <Text style={styles.ask}>{ask.title}</Text>
         {ask.body === null ? null : <Text style={styles.body}>{ask.body}</Text>}
-        <Answers answered={ask.answered} onAnswer={onAnswer} />
+        <Answers answered={ask.answered} consequenceOf={consequenceOf} onAnswer={onAnswer} />
         {ask.note === null ? null : <Text style={styles.note}>{ask.note}</Text>}
       </View>
     </PushedScreen>
@@ -57,14 +59,17 @@ export function AskScreen({
 function Answers({
   answered,
   onAnswer,
+  consequenceOf,
 }: {
   readonly answered: AskAnswers;
   readonly onAnswer: (value: string) => void;
+  readonly consequenceOf?: ((count: number) => string | null) | undefined;
 }): React.JSX.Element {
   if (answered.kind === 'count')
     return (
       <CountConfirm
         confirm={answered.confirm}
+        consequenceOf={consequenceOf}
         kind={answered.counting}
         onConfirm={onAnswer}
         room={null}

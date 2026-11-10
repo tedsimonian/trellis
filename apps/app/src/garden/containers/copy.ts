@@ -6,6 +6,8 @@ import {
 } from '@trellis/domain';
 
 import { calendarDayAndShortMonth } from '../../model/calendar';
+import type { PlantCountChange } from '../../model/season';
+import { sentenceCase } from '../../model/words';
 import { PLANTER_SIZE_NAME } from '../setup/onboarding-copy';
 
 export const THAT_IS_HOW_MANY = 'Save';
@@ -60,6 +62,29 @@ export function containerRestingClause(since: string): string {
 export const SIZE = 'Size';
 
 export const QUANTITY = 'Quantity';
+
+export function plantCountsWillChange(changes: readonly PlantCountChange[]): string | null {
+  if (changes.length === 0) return null;
+  return changes
+    .map(
+      (change) =>
+        `${sentenceCase(change.cropName)} will go from ${String(change.from)} to ${String(change.to)}.`,
+    )
+    .join(' ');
+}
+
+export function containerCountSaved(
+  label: string,
+  count: number,
+  noun: string,
+  changes: readonly PlantCountChange[],
+): string {
+  const counted = `${sentenceCase(label)} now ${String(count)} ${noun}.`;
+  const plants = changes.map(
+    (change) => `${sentenceCase(change.cropName)} now ${String(change.to)}.`,
+  );
+  return [counted, ...plants].join(' ');
+}
 
 export const VOLUME = 'Volume';
 

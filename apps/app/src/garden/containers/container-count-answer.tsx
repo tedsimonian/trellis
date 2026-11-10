@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import type { ContainerKind } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from '../copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../questions';
@@ -10,12 +10,23 @@ import { ContainerRoom } from './container-room';
 import { AnswerStack } from '../../ui/answer-choices';
 import { PrimaryButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
+import { color, type ColorScheme } from '@trellis/design-tokens';
+import { textStyle, useThemed } from '../../ui/theme';
 
-const styles = StyleSheet.create({
-  panel: {
-    marginTop: tokens.space.md,
-  },
-});
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    panel: {
+      marginTop: tokens.space.md,
+    },
+    consequence: {
+      ...textStyle('bodyMedium'),
+      color: color('text.muted', scheme),
+      paddingTop: tokens.space.md,
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function CountAnswer({
   kind,
@@ -23,13 +34,16 @@ export function CountAnswer({
   room,
   onCount,
   onBlank,
+  consequence = null,
 }: {
   readonly kind: ContainerKind | null;
   readonly count: number | null;
   readonly room: number | null;
   readonly onCount: (count: number) => void;
   readonly onBlank: (blank: boolean) => void;
+  readonly consequence?: string | null;
 }): React.JSX.Element {
+  const styles = useThemed(THEMES);
   const value = countWithin(count ?? COUNT_OPENS_AT, room);
   const capped = countIsCapped(value, room);
   return (
@@ -54,6 +68,11 @@ export function CountAnswer({
           }}
           value={value}
         />
+        {consequence === null ? null : (
+          <Text accessibilityLiveRegion="polite" style={styles.consequence}>
+            {consequence}
+          </Text>
+        )}
       </View>
     </>
   );
@@ -65,18 +84,27 @@ export function CountConfirm({
   room,
   confirm,
   onConfirm,
+  consequenceOf,
 }: {
   readonly kind: ContainerKind | null;
   readonly standing: number | null;
   readonly room: number | null;
   readonly confirm: string;
   readonly onConfirm: (value: string) => void;
+  readonly consequenceOf?: ((count: number) => string | null) | undefined;
 }): React.JSX.Element {
   const [count, setCount] = useState(standing ?? COUNT_OPENS_AT);
   const [blank, setBlank] = useState(false);
   return (
     <>
-      <CountAnswer count={count} kind={kind} onBlank={setBlank} onCount={setCount} room={room} />
+      <CountAnswer
+        consequence={consequenceOf?.(count) ?? null}
+        count={count}
+        kind={kind}
+        onBlank={setBlank}
+        onCount={setCount}
+        room={room}
+      />
       <AnswerStack>
         <PrimaryButton
           disabled={blank}
