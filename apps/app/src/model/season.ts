@@ -262,19 +262,33 @@ export function plantCountChanges(
   const recounts = recountedPlantings(space, before, { ...before, quantity }, (slug) =>
     crops.get(slug),
   );
-  const byCrop = new Map<string, PlantCountChange>();
-  space.plantings.forEach((planting, index) => {
-    const to = recounts[index]?.quantity ?? planting.quantity;
-    const cropName = crops.get(planting.crop_slug)?.common_name;
-    if (to === planting.quantity || cropName === undefined) return;
-    const counted = byCrop.get(cropName);
-    byCrop.set(cropName, {
-      cropName,
-      from: (counted?.from ?? 0) + planting.quantity,
-      to: (counted?.to ?? 0) + to,
-    });
+  const changes = space.plantings.flatMap((planting, index) =>
+    countChangeOf(planting, recounts[index]?.quantity ?? planting.quantity, crops),
+  );
+  return [...changes.reduce(addedByCrop, new Map<string, PlantCountChange>()).values()];
+}
+
+function countChangeOf(
+  before: Planting,
+  to: number,
+  crops: ReadonlyMap<string, CropRecord>,
+): PlantCountChange[] {
+  const cropName = crops.get(before.crop_slug)?.common_name;
+  if (cropName === undefined || to === before.quantity) return [];
+  return [{ cropName, from: before.quantity, to }];
+}
+
+function addedByCrop(
+  byCrop: Map<string, PlantCountChange>,
+  change: PlantCountChange,
+): Map<string, PlantCountChange> {
+  const counted = byCrop.get(change.cropName);
+  if (counted === undefined) return byCrop.set(change.cropName, change);
+  return byCrop.set(change.cropName, {
+    cropName: change.cropName,
+    from: counted.from + change.from,
+    to: counted.to + change.to,
   });
-  return [...byCrop.values()];
 }
 
 export function withContainerQuantity(
