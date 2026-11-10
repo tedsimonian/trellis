@@ -264,6 +264,7 @@ await test('an absence that began before the autumn still ends a tender plant pa
     2027,
   );
   assert.ok(end.night < '2027-11-05');
+  assert.equal(end.lastClearNight, '2027-07-01');
 });
 
 await test('a forecast that stops short ends a tender plant after the last answered night even when the gardener was not away', async () => {

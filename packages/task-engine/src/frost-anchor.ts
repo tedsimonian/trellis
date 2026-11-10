@@ -237,8 +237,9 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   if (stop !== undefined && endsTheSeason(stop, wait))
     return { night: stop.date, lastClearNight: null };
   const clear = lastClearBefore(held, at);
-  if (clear === undefined) return { night: ending.average, lastClearNight: null };
-  return { night: laterOf(nightAfter(clear.date), ending.average), lastClearNight: clear.date };
+  const lastClearNight = clear?.date ?? wait.awaySince;
+  if (lastClearNight === null) return { night: ending.average, lastClearNight: null };
+  return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
 
 // decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.

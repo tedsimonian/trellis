@@ -575,8 +575,9 @@ export function resumeLead(spaceName: string): string {
 
 export const CHECK_IN_TITLE = "What's still growing";
 
-export const CHECK_IN_LEFT_ALONE =
-  "Anything you don't answer stays as it is. You can change it later from the plant's screen.";
+export const CHECK_IN_LEFT_ALONE = "Anything you don't answer stays as it is.";
+
+export const CHECK_IN_CHANGE_LATER = "You can change it later from the plant's screen.";
 
 export const BACK_FROM_CHECK_IN = 'Back';
 

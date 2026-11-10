@@ -12,6 +12,7 @@ import type {
   PresumedEndedRow,
 } from './check-in';
 import {
+  CHECK_IN_CHANGE_LATER,
   CHECK_IN_LEFT_ALONE,
   FURTHER_ALONG,
   GONE,
@@ -164,6 +165,7 @@ export function CheckInBody({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const named = checkIn.spaces.length > 1;
+  const changeableLater = checkIn.spaces.every((space) => space.presumedEnded.length === 0);
   return (
     <View style={styles.body}>
       <Text style={styles.lead}>{checkIn.lead}</Text>
@@ -206,7 +208,9 @@ export function CheckInBody({
           ))}
         </View>
       ))}
-      <Text style={styles.note}>{CHECK_IN_LEFT_ALONE}</Text>
+      <Text style={styles.note}>
+        {changeableLater ? `${CHECK_IN_LEFT_ALONE} ${CHECK_IN_CHANGE_LATER}` : CHECK_IN_LEFT_ALONE}
+      </Text>
     </View>
   );
 }
