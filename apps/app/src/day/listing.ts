@@ -4,7 +4,13 @@ import { z } from 'zod';
 import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
-import { DAY_MAX_CARDS, sowingServedBy, templateIdOf, workGroupOf } from '@trellis/task-engine';
+import {
+  DAY_MAX_CARDS,
+  dayListLength,
+  sowingServedBy,
+  templateIdOf,
+  workGroupOf,
+} from '@trellis/task-engine';
 
 import { atMostOneUnwritable } from './day';
 import type { StageLine } from './stage-line';
@@ -145,6 +151,10 @@ function rowOf(
   return task === undefined ? null : { answer: null, task };
 }
 
+function cutAtMaxCards(ordered: readonly Task[]): readonly Task[] {
+  return ordered.slice(0, dayListLength(ordered, couldNotBeWritten));
+}
+
 export function listDay(
   ordered: readonly Task[],
   listedToday: ListedDay | null,
@@ -152,7 +162,7 @@ export function listDay(
 ): Listing {
   const stored = listedToday === null ? [] : listedToday.tasks;
   const byId = new Map(ordered.map((task) => [task.id, task]));
-  const fresh = atMostOneUnwritable(ordered).slice(0, DAY_MAX_CARDS).map(listedOf);
+  const fresh = cutAtMaxCards(atMostOneUnwritable(ordered)).map(listedOf);
   const kept =
     stored.length === 0
       ? fresh

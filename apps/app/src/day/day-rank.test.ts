@@ -143,3 +143,13 @@ void test('on the last day of both, the seeds still come before the sowing', () 
     ['seeds', 'sow', 'late'],
   );
 });
+
+void test('a frost card due in two days comes before water due today', () => {
+  const water = taskOf('water', 'water.outdoor.dry_spell', TOMORROW, true);
+  const frost = taskOf('frost', 'frost.protect.cover', new Date('2028-04-22T00:00:00.000Z'), true);
+  const sorted = orderForDay([water, frost], NOON);
+  assert.deepEqual(
+    sorted.map((task) => task.id),
+    ['frost', 'water'],
+  );
+});
