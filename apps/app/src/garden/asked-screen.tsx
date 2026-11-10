@@ -12,6 +12,7 @@ export interface AskedChoice<Key extends string> {
   readonly key: Key;
   readonly label: string;
   readonly selected?: boolean;
+  readonly disabled?: boolean;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -70,6 +71,7 @@ export function AskedScreen<Key extends string>({
                 onAnswer(choice.key);
               }}
               {...(choice.selected === undefined ? {} : { selected: choice.selected })}
+              {...(choice.disabled === undefined ? {} : { disabled: choice.disabled })}
             />
           ))}
           {add === null ? null : (

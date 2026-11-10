@@ -14,6 +14,7 @@ import {
   ADD_A_CONTAINER,
   ADD_A_SPACE,
   CAPTION_JOINER,
+  DOES_NOT_SUIT_IT,
   ITS_TASKS_FOLLOW_IT,
   ITS_TASKS_MOVE_WITH_IT,
   MOVE_IT_AND_EVERYTHING_FOLLOWS,
@@ -32,6 +33,7 @@ export interface MoveChoice {
   readonly containerId: string;
   readonly label: string;
   readonly standing: boolean;
+  readonly available: boolean;
 }
 
 export interface MoveScreenModel {
@@ -59,10 +61,23 @@ export function moveScreenModel(
       containerId: container.id,
       label: container.label,
       standing: container.id === planting.container_id,
+      available: true,
     })),
     add: null,
     promise: YOU_CAN_MOVE_IT_AGAIN,
   };
+}
+
+function offered(
+  space: GardenSpace,
+  planting: Planting,
+  suited: readonly Container[],
+): readonly Container[] {
+  if (suited.length === 0) return space.containers;
+  const allowed = new Set(suited.map((container) => container.id));
+  return space.containers.filter(
+    (container) => allowed.has(container.id) || container.id === planting.container_id,
+  );
 }
 
 function fittingCrop(space: GardenSpace, crop: CropRecord): readonly Container[] {
@@ -99,28 +114,34 @@ export function suitedBy(
   );
 }
 
-function roomCaption(
+interface Fit {
+  readonly container: Container;
+  readonly suits: boolean;
+  readonly room: number;
+  readonly takesAll: boolean;
+}
+
+function fitOf(
   space: GardenSpace,
   planting: Planting,
   crop: CropRecord,
   container: Container,
-): string | null {
-  const holdsIt = containerSuitsCrop(crop, containerFactsOf(container));
-  if (!holdsIt || container.id === planting.container_id) return null;
-  const room = roomIn(space, planting, crop, container);
-  if (holdsAll(room, planting)) return null;
-  return room > NO_ROOM ? roomForLine(room) : NO_ROOM_THERE;
+): Fit {
+  const standing = container.id === planting.container_id;
+  const suits = containerSuitsCrop(crop, containerFactsOf(container));
+  const room = suits ? roomIn(space, planting, crop, container) : NO_ROOM;
+  return { container, suits, room, takesAll: standing || (suits && holdsAll(room, planting)) };
 }
 
-function offered(
-  space: GardenSpace,
-  planting: Planting,
-  suited: readonly Container[],
-): readonly Container[] {
-  if (suited.length === 0) return space.containers;
-  const allowed = new Set(suited.map((container) => container.id));
-  return space.containers.filter(
-    (container) => allowed.has(container.id) || container.id === planting.container_id,
+function roomCaption(fit: Fit): string | null {
+  if (fit.takesAll) return null;
+  if (!fit.suits) return DOES_NOT_SUIT_IT;
+  return fit.room > NO_ROOM ? roomForLine(fit.room) : NO_ROOM_THERE;
+}
+
+function bestFitFirst(fits: readonly Fit[]): readonly Fit[] {
+  return [...fits].sort(
+    (a, b) => Number(b.takesAll) - Number(a.takesAll) || (a.takesAll ? 0 : b.room - a.room),
   );
 }
 
@@ -174,14 +195,16 @@ export function moveToScreenModel(
   units: UnitPreferences,
 ): MoveScreenModel {
   const suited = suitedBy(space, planting, crop);
+  const fits = space.containers.map((container) => fitOf(space, planting, crop, container));
   return {
     question: WHICH_CONTAINER,
     body: space.exposure === from.exposure ? ITS_TASKS_MOVE_WITH_IT : ITS_TASKS_FOLLOW_IT,
     reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
-    choices: offered(space, planting, suited).map((container) => ({
-      containerId: container.id,
-      label: captionedLabel(space, container, units, roomCaption(space, planting, crop, container)),
-      standing: container.id === planting.container_id,
+    choices: bestFitFirst(fits).map((fit) => ({
+      containerId: fit.container.id,
+      label: captionedLabel(space, fit.container, units, roomCaption(fit)),
+      standing: fit.container.id === planting.container_id,
+      available: fit.takesAll,
     })),
     add: ADD_A_CONTAINER,
     promise: YOU_CAN_MOVE_IT_AGAIN,

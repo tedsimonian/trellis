@@ -26,6 +26,7 @@ export function MoveScreen({
         key: choice.containerId,
         label: choice.label,
         selected: choice.standing,
+        disabled: !choice.available,
       }))}
       onAnswer={onAnswer}
       onBack={onBack}

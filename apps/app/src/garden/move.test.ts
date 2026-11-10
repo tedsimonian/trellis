@@ -18,13 +18,16 @@ const TODAY = calendarDay('2027-04-10');
 const KALE = CROP_CATALOGUE['kale'];
 const METRIC = { length: 'metric', temperature: 'celsius' } as const;
 
-function pot(id: string): Container {
+const DEEP_ENOUGH_CM = 30;
+const TOO_SHALLOW_FOR_KALE_CM = 10;
+
+function pot(id: string, depthCm = DEEP_ENOUGH_CM): Container {
   return containerSchema.parse({
     id,
     kind: 'container',
     type: 'pot',
     label: id,
-    depth_cm: 30,
+    depth_cm: depthCm,
     ...planterSides('large', 'pot'),
     quantity: 1,
   });
@@ -43,11 +46,14 @@ function planting(id: string, containerId: string, quantity: number): Planting {
   } as unknown as Planting;
 }
 
-function spaceWith(plantings: readonly Planting[]): GardenSpace {
+function spaceWith(
+  plantings: readonly Planting[],
+  containers: readonly Container[] = [pot('c1'), pot('c2'), pot('c3')],
+): GardenSpace {
   return {
     id: 's1',
     name: 'Balcony',
-    containers: [pot('c1'), pot('c2'), pot('c3')],
+    containers,
     plantings,
   } as unknown as GardenSpace;
 }
@@ -61,13 +67,19 @@ function crowd(containerId: string): readonly Planting[] {
   );
 }
 
-void test('a full container is not offered as suited', () => {
+void test('a full container is listed, marked as having no room, and cannot be chosen', () => {
   const moving = planting('p1', 'c1', 1);
   const space = spaceWith([moving, ...crowd('c3')]);
-  const ids = moveToScreenModel(space, space, moving, KALE, METRIC).choices.map(
-    (choice) => choice.containerId,
+  const choices = moveToScreenModel(space, space, moving, KALE, METRIC).choices;
+  assert.deepEqual(
+    choices.map((choice) => choice.containerId),
+    ['c1', 'c2', 'c3'],
   );
-  assert.deepEqual(ids, ['c1', 'c2']);
+  assert.deepEqual(
+    choices.map((choice) => choice.available),
+    [true, true, false],
+  );
+  assert.ok(choices[2]?.label.endsWith('No room'));
 });
 
 void test('a move says nothing suits when every other container is full', () => {
@@ -76,9 +88,10 @@ void test('a move says nothing suits when every other container is full', () => 
   const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
   assert.notEqual(screen.reason, null);
   assert.equal(screen.choices.length, 3);
+  assert.ok(screen.choices.every((choice) => choice.standing || !choice.available));
 });
 
-void test('a container with room for only some of the plants is not offered as suited', () => {
+void test('a container with room for only some of the plants says how many and cannot be chosen', () => {
   const moving = planting('p1', 'c1', WHOLE_POT + 2);
   const space = spaceWith([moving]);
   assert.deepEqual(suitedBy(space, moving, KALE), []);
@@ -86,4 +99,39 @@ void test('a container with room for only some of the plants is not offered as s
     (choice) => choice.containerId === 'c2',
   );
   assert.ok(room?.label.endsWith(`Room for ${String(WHOLE_POT)}`));
+  assert.equal(room?.available, false);
+});
+
+void test('the containers that take the whole planting come first, then the most room', () => {
+  const moving = planting('p1', 'c1', WHOLE_POT);
+  const space = spaceWith([moving, ...crowd('c2').slice(0, 1)]);
+  const ids = moveToScreenModel(space, space, moving, KALE, METRIC).choices.map(
+    (choice) => choice.containerId,
+  );
+  assert.deepEqual(ids, ['c1', 'c3', 'c2']);
+});
+
+void test('an empty pot too shallow for the crop says it does not suit, not that it is full', () => {
+  const moving = planting('p1', 'c1', 1);
+  const space = spaceWith([moving], [pot('c1'), pot('c2', TOO_SHALLOW_FOR_KALE_CM), pot('c3')]);
+  const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
+  const shallow = screen.choices.find((choice) => choice.containerId === 'c2');
+  assert.ok(shallow?.label.endsWith("Doesn't suit it"));
+  assert.equal(shallow?.available, false);
+  assert.equal(screen.reason, null);
+});
+
+void test('a pot that does not suit the crop cannot be picked even when nothing that suits has room', () => {
+  const moving = planting('p1', 'c1', WHOLE_POT + 1);
+  const space = spaceWith(
+    [moving, ...crowd('c3')],
+    [pot('c1'), pot('c2', TOO_SHALLOW_FOR_KALE_CM), pot('c3')],
+  );
+  const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
+  const shallow = screen.choices.find((choice) => choice.containerId === 'c2');
+  const full = screen.choices.find((choice) => choice.containerId === 'c3');
+  assert.ok(shallow?.label.endsWith("Doesn't suit it"));
+  assert.equal(shallow?.available, false);
+  assert.equal(full?.available, false);
+  assert.equal(screen.reason, 'None of these can take it. Add a container to move it.');
 });
