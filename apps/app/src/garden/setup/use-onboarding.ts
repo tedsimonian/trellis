@@ -411,12 +411,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const plans = plansFor(state.answers, units, room.containers);
   const takenNames = store?.season?.spaces.map((space) => space.name) ?? [];
-  const takenIds = store?.season?.spaces.map((space) => space.id) ?? [];
 
   const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
     try {
       return spaceFrom({
-        id: unusedSpaceId(now(), takenIds),
+        id: unusedSpaceId(now(), store?.season?.spaces.map((space) => space.id) ?? []),
         answers,
         plans,
         units,
