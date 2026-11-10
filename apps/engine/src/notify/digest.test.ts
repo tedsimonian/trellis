@@ -137,6 +137,12 @@ await test('the daily message counts only the tasks the day screen lists', () =>
   assert.match(message.body ?? '', /(^|\. )(Plus 3 more\.|3 more for today\.)$/);
 });
 
+await test('the daily message counts every frost card the day screen lists', () => {
+  const frosts = ['f1', 'f2', 'f3', 'f4', 'f5'].map((id) => ({ ...frost, id, candidate_id: id }));
+  const message = digestWith([], [frost, ...frosts, water]);
+  assert.match(message.body ?? '', /(^|\. )(Plus 5 more\.|5 more for today\.)$/);
+});
+
 await test('the daily message names the task the day screen puts first', () => {
   const sowing = {
     ...released({

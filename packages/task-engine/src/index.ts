@@ -34,7 +34,7 @@ export {
   CLOSING_WITHIN_DAYS,
   compareForDay,
   DAY_MAX_CARDS,
-  isProtectCard,
+  dayListLength,
   orderForDay,
   sowingServedBy,
 } from './day-order.js';

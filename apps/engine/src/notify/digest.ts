@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import {
   answeredOnThePhone,
-  DAY_MAX_CARDS,
+  dayListLength,
   orderForDay,
   retell,
   type JobGround,
@@ -153,14 +153,14 @@ export function composeDigest(input: DigestInput): Notification {
     input.at,
   );
   if (named !== undefined) {
-    const openToday = tasks.filter((task) => isOpenToday(task, input.at)).length;
-    const listed = Math.min(openToday, DAY_MAX_CARDS);
+    const openToday = tasks.filter((task) => isOpenToday(task, input.at));
+    const listed = Math.min(openToday.length, dayListLength(openToday));
     return activeDigest(named, listed - 1, input.units, input.dateOrder);
   }
   const open = tasks.filter((task) => isOpenToday(task, input.at));
   const [first] = orderForDay(open, input.at);
   if (first !== undefined) {
-    const listed = Math.min(open.length, DAY_MAX_CARDS);
+    const listed = Math.min(open.length, dayListLength(open));
     return openButNotUrgent(first, listed, input.units, input.dateOrder);
   }
   return quietDigest(nextToOpen(tasks, input.at), input.at, input.timeZone);

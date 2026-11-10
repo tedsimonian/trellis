@@ -25,13 +25,21 @@ const RANK = {
 
 const PROTECT_FAMILIES: readonly TaskFamily[] = ['frost.protect', 'heat.protect'];
 
-export function isProtectCard(task: Task): boolean {
+function isProtectCard(task: Task): boolean {
   return PROTECT_FAMILIES.includes(familyOf(templateIdOf(task)));
 }
 
 export type UnwritableTest = (task: Task) => boolean;
 
 const NEVER_UNWRITABLE: UnwritableTest = () => false;
+
+export function dayListLength(
+  tasks: readonly Task[],
+  unwritable: UnwritableTest = NEVER_UNWRITABLE,
+): number {
+  const protectCount = tasks.filter((task) => isProtectCard(task) && !unwritable(task)).length;
+  return Math.max(DAY_MAX_CARDS, protectCount);
+}
 
 function daysLeftIn(task: Task, at: Date): number {
   return differenceInDays(new Date(formatIsoDate(at)), new Date(lastUsableDate(task)));

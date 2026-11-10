@@ -6,7 +6,7 @@ import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
 import {
   DAY_MAX_CARDS,
-  isProtectCard,
+  dayListLength,
   sowingServedBy,
   templateIdOf,
   workGroupOf,
@@ -152,8 +152,7 @@ function rowOf(
 }
 
 function cutAtMaxCards(ordered: readonly Task[]): readonly Task[] {
-  const protectCount = ordered.filter(isProtectCard).length;
-  return ordered.slice(0, Math.max(DAY_MAX_CARDS, protectCount));
+  return ordered.slice(0, dayListLength(ordered, couldNotBeWritten));
 }
 
 export function listDay(
