@@ -262,7 +262,7 @@ export interface AddPlantingHandle {
   readonly chooseRoute: (route: StartingChoice) => void;
   readonly chooseAlong: (along: HowFarAlong) => void;
   readonly confirmRoute: () => void;
-  readonly lastRoute: boolean;
+  readonly addsNames: readonly string[] | null;
   readonly backFromRoute: (() => void) | null;
   readonly finish: () => void;
   readonly failureGone: () => void;
@@ -450,7 +450,10 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       if (answer === undefined) return;
       setRoutes(alongChosen(routes, answer.slug, along));
     },
-    lastRoute: asking !== null && asking + 1 >= routes.length,
+    addsNames:
+      asking !== null && asking + 1 >= routes.length
+        ? picks.map((slug) => CROP_CATALOGUE[slug]?.common_name ?? slug)
+        : null,
     confirmRoute: () => {
       advance(routes);
     },

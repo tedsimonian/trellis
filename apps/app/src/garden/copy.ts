@@ -60,8 +60,8 @@ export const ADD_A_SPACE = 'Add a space';
 
 export const ADD_A_PLANT = 'Add a plant';
 
-export function addCropLine(cropName: string): string {
-  return `Add ${cropName.toLowerCase()}`;
+export function addCropsLine(cropNames: readonly string[]): string {
+  return `Add ${andList(cropNames.map((name) => name.toLowerCase()))}`;
 }
 
 export const BEST_FIT = 'Best fit';
@@ -152,7 +152,10 @@ export function spaceMeta(exposure: string, sunHours: number | undefined): strin
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
+const ALREADY_HERE = 'Already here';
+
 export function inContainerCaption(containers: readonly string[]): string {
+  if (containers.length === 0) return ALREADY_HERE;
   return `Already in ${containers.join(', ')}`;
 }
 

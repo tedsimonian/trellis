@@ -16,7 +16,7 @@ import { QuestionHeading, UnderScreenTitleContext } from '../garden/setup/onboar
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
-  addCropLine,
+  addCropsLine,
   DISCARD_PICKS,
   DISCARD_YOUR_PICKS,
   ADD_A_CONTAINER,
@@ -34,7 +34,6 @@ import { ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
 import type { CountAsk } from '../garden/use-counting';
 import { StepFoot } from './onboarding/step-foot';
-import type { RouteAsk } from '../garden/setup/starting-route';
 import { RoutesBody } from './onboarding/starting-route';
 import { CountedBody } from './counted-body';
 
@@ -112,7 +111,7 @@ function backOf(flow: AddPlantingHandle): (() => void) | null {
 }
 
 function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
-  if (flow.routeAsked !== null) return <RouteFoot asked={flow.routeAsked} flow={flow} />;
+  if (flow.routeAsked !== null) return <RouteFoot flow={flow} />;
   if (flow.where?.full === true) return null;
   return flow.count === null ? (
     <EndFoot answered flow={flow} onFinish={flow.finish} />
@@ -121,17 +120,11 @@ function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | nu
   );
 }
 
-function RouteFoot({
-  asked,
-  flow,
-}: {
-  readonly asked: RouteAsk;
-  readonly flow: AddPlantingHandle;
-}): React.JSX.Element {
+function RouteFoot({ flow }: { readonly flow: AddPlantingHandle }): React.JSX.Element {
   return (
     <StepFoot>
       <PrimaryButton
-        label={flow.lastRoute ? addCropLine(asked.name) : NEXT}
+        label={flow.addsNames === null ? NEXT : addCropsLine(flow.addsNames)}
         onPress={flow.confirmRoute}
       />
     </StepFoot>
