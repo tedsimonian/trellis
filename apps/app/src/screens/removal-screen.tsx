@@ -153,7 +153,9 @@ function TypingStep({
               </View>
               <View style={styles.goes}>
                 <RuledCard heading={ask.heading} hue="due">
-                  {ask.rows.length === 0 ? null : <FiguresTable columns="nameLed" rows={ask.rows} />}
+                  {ask.rows.length === 0 ? null : (
+                    <FiguresTable columns="nameLed" rows={ask.rows} />
+                  )}
                   <RuledSentence>{ask.closing}</RuledSentence>
                 </RuledCard>
               </View>
