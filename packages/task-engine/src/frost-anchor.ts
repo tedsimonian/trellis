@@ -210,11 +210,12 @@ function endsTheWait(held: readonly ForecastDay[], wait: Wait): number {
   );
 }
 
-function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay | undefined {
-  return held
+function lastClearBefore(held: readonly ForecastDay[], at: number, wait: Wait): CalendarDay | null {
+  const clear = held
     .slice(0, at === -1 ? held.length : at)
     .filter(frostWasAnswered)
     .at(-1);
+  return clear?.date ?? wait.awaySince;
 }
 
 interface Ending {
@@ -236,8 +237,7 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   const stop = held[at];
   if (stop !== undefined && endsTheSeason(stop, wait))
     return { night: stop.date, lastClearNight: null };
-  const clear = lastClearBefore(held, at);
-  const lastClearNight = clear?.date ?? wait.awaySince;
+  const lastClearNight = lastClearBefore(held, at, wait);
   if (lastClearNight === null) return { night: ending.average, lastClearNight: null };
   return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
