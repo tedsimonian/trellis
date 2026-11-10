@@ -1,7 +1,6 @@
 import type { Exposure } from '@trellis/domain';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useEffect, useState } from 'react';
-import { Keyboard, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import {
@@ -15,6 +14,7 @@ import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useContainerWidth, useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
 import { textStyle, useThemed } from '../../ui/theme';
+import { useKeyboardShown } from '../../ui/use-keyboard-shown';
 
 const SCENE_HEIGHT = 58;
 const SCENE_GAP = tokens.space.xs;
@@ -132,23 +132,6 @@ function Frame({ frame }: { readonly frame: GardenSketch['frame'] }): React.JSX.
 
 function countBelowOn(frame: GardenSketch['frame']): CountBelow {
   return frame === 'indoor' || frame === 'greenhouse' ? 'onPaleFrame' : 'onTheme';
-}
-
-function useKeyboardShown(): boolean {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const showing = Keyboard.addListener('keyboardDidShow', () => {
-      setShown(true);
-    });
-    const hiding = Keyboard.addListener('keyboardDidHide', () => {
-      setShown(false);
-    });
-    return () => {
-      showing.remove();
-      hiding.remove();
-    };
-  }, []);
-  return shown;
 }
 
 function stripPlantsOf(sketch: GardenSketch): readonly string[] {

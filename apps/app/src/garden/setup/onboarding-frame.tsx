@@ -17,6 +17,7 @@ import { KeyboardClear } from '../../ui/keyboard-clear';
 import { StandingFailure } from '../../message/statements';
 import { PROSE_MEASURE } from '../../ui/prose';
 import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
+import { useKeyboardShown } from '../../ui/use-keyboard-shown';
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
@@ -272,6 +273,7 @@ export function OnboardingFrame({
   const footPadding = useFootPadding(tokens.space.lg);
   const shortWindow = useShortWindow();
   const edges = useScrollEdges(stepKey);
+  const keyboardShown = useKeyboardShown();
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -292,8 +294,12 @@ export function OnboardingFrame({
           >
             {children}
           </ScrollView>
-          <ScrollEdge shown={edges.below} />
-          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
+          {keyboardShown ? null : (
+            <>
+              <ScrollEdge shown={edges.below} />
+              <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
+            </>
+          )}
         </ContentBlock>
       </KeyboardClear>
     </View>
