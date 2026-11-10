@@ -13,12 +13,14 @@ import { recordAnalytics } from '../../analytics/use-analytics';
 import { placeFor } from '../../model/identities';
 import { readIdentities, rememberSpace } from '../sync/identity-store';
 import { readMeasuredCell } from '../sync/measured-cell-store';
+import { unusedSpaceId } from './unused-space-id';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { deviceDateOf } from '../../model/calendar';
 import { logFailure } from '../../crash/log';
 import { refusesPick, type FlowRoom } from '../../entitlement/caps';
+import { now } from '../../device/clock';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStoreIfAny } from '../../store/season';
 import { wireOf } from '../../season/wire';
@@ -409,11 +411,12 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const plans = plansFor(state.answers, units, room.containers);
   const takenNames = store?.season?.spaces.map((space) => space.name) ?? [];
+  const takenIds = store?.season?.spaces.map((space) => space.id) ?? [];
 
   const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
     try {
       return spaceFrom({
-        id: `space-${String(at.getTime())}`,
+        id: unusedSpaceId(now(), takenIds),
         answers,
         plans,
         units,
