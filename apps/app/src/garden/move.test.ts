@@ -121,7 +121,7 @@ void test('an empty pot too shallow for the crop says it does not suit, not that
   assert.equal(screen.reason, null);
 });
 
-void test('a pot that does not suit the crop can still be picked when nothing that suits has room', () => {
+void test('a pot that does not suit the crop cannot be picked even when nothing that suits has room', () => {
   const moving = planting('p1', 'c1', WHOLE_POT + 1);
   const space = spaceWith(
     [moving, ...crowd('c3')],
@@ -130,7 +130,8 @@ void test('a pot that does not suit the crop can still be picked when nothing th
   const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
   const shallow = screen.choices.find((choice) => choice.containerId === 'c2');
   const full = screen.choices.find((choice) => choice.containerId === 'c3');
-  assert.equal(shallow?.available, true);
+  assert.ok(shallow?.label.endsWith("Doesn't suit it"));
+  assert.equal(shallow?.available, false);
   assert.equal(full?.available, false);
-  assert.ok(screen.reason?.endsWith('You can still pick one.'));
+  assert.equal(screen.reason, 'None of these can take it. Add a container to move it.');
 });

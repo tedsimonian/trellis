@@ -21,7 +21,6 @@ import {
   NO_ROOM_THERE,
   NOTHING_HERE_LOOKS_RIGHT,
   NOTHING_THERE_LOOKS_RIGHT,
-  NOTHING_THERE_SUITS_IT,
   roomForLine,
   spaceChoiceLabel,
   whereIsItStandingLine,
@@ -134,28 +133,16 @@ function fitOf(
   return { container, suits, room, takesAll: standing || (suits && holdsAll(room, planting)) };
 }
 
-function canChoose(fit: Fit, nothingSuited: boolean): boolean {
-  return fit.takesAll || (nothingSuited && !fit.suits);
-}
-
 function roomCaption(fit: Fit): string | null {
   if (fit.takesAll) return null;
   if (!fit.suits) return DOES_NOT_SUIT_IT;
   return fit.room > NO_ROOM ? roomForLine(fit.room) : NO_ROOM_THERE;
 }
 
-function bestFitFirst(fits: readonly Fit[], nothingSuited: boolean): readonly Fit[] {
-  const rank = (fit: Fit): number => Number(canChoose(fit, nothingSuited));
+function bestFitFirst(fits: readonly Fit[]): readonly Fit[] {
   return [...fits].sort(
-    (a, b) => rank(b) - rank(a) || (a.takesAll || b.takesAll ? 0 : b.room - a.room),
+    (a, b) => Number(b.takesAll) - Number(a.takesAll) || (a.takesAll ? 0 : b.room - a.room),
   );
-}
-
-function nothingThereLine(fits: readonly Fit[], planting: Planting): string {
-  const unsuitedElsewhere = fits.some(
-    (fit) => !fit.suits && fit.container.id !== planting.container_id,
-  );
-  return unsuitedElsewhere ? NOTHING_THERE_SUITS_IT : NOTHING_THERE_LOOKS_RIGHT;
 }
 
 export interface MoveSpaceChoice {
@@ -207,17 +194,17 @@ export function moveToScreenModel(
   crop: CropRecord,
   units: UnitPreferences,
 ): MoveScreenModel {
-  const nothingSuited = suitedBy(space, planting, crop).length === 0;
+  const suited = suitedBy(space, planting, crop);
   const fits = space.containers.map((container) => fitOf(space, planting, crop, container));
   return {
     question: WHICH_CONTAINER,
     body: space.exposure === from.exposure ? ITS_TASKS_MOVE_WITH_IT : ITS_TASKS_FOLLOW_IT,
-    reason: nothingSuited ? nothingThereLine(fits, planting) : null,
-    choices: bestFitFirst(fits, nothingSuited).map((fit) => ({
+    reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
+    choices: bestFitFirst(fits).map((fit) => ({
       containerId: fit.container.id,
       label: captionedLabel(space, fit.container, units, roomCaption(fit)),
       standing: fit.container.id === planting.container_id,
-      available: canChoose(fit, nothingSuited),
+      available: fit.takesAll,
     })),
     add: ADD_A_CONTAINER,
     promise: YOU_CAN_MOVE_IT_AGAIN,
