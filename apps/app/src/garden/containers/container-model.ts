@@ -70,10 +70,10 @@ import {
   NAME,
   NOT_SAID_YET,
   PLANTS,
-  plantCountLabel,
+  plantsStandingLabel,
   TASKS_ROW,
 } from '../copy';
-import { plantCount } from '../../model/plant-count';
+import { plantCount, plantsStanding } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
 import { objectNoun } from '../space';
 import type { ContainerSize } from '../../model/season';
@@ -213,8 +213,8 @@ function countCaptionFor(space: GardenSpace, container: Container): string {
   const since = container.resting_since;
   if (since !== undefined) return [what, containerRestingClause(since)].join(CAPTION_JOINER);
   const held = plantingsIn(space, container);
-  const count = plantCount(held);
-  if (count > 0) return [what, plantCountLabel(count)].join(CAPTION_JOINER);
+  const standing = plantsStandingLabel(plantsStanding(held));
+  if (standing !== null) return [what, standing].join(CAPTION_JOINER);
   return [what, held.length === 0 ? NOTHING_YET : NOTHING_NOW].join(CAPTION_JOINER);
 }
 
