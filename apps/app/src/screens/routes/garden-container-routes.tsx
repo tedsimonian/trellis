@@ -3,12 +3,7 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  type Container,
-  type GardenSpace,
-  positiveInt,
-  type PositiveInt,
-} from '@trellis/domain';
+import { type Container, type GardenSpace, positiveInt, type PositiveInt } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
@@ -284,12 +279,7 @@ function useContainerAnswers(
     answer: (container, value) => {
       if (ask === 'count') recount(container, positiveInt(Number(value)));
       else if (ask === 'alreadyFilled')
-        store.setContainerFilled(
-          spaceId,
-          container.id,
-          value === IT_IS_ALREADY_FILLED,
-          today,
-        );
+        store.setContainerFilled(spaceId, container.id, value === IT_IS_ALREADY_FILLED, today);
       else
         store.setContainerSize(
           spaceId,
