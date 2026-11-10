@@ -19,6 +19,9 @@ changes.
   as before.
 - Both answers are sent as edits owed, like the other plant edits, and are kept until sent.
 
+An absence that began before autumn counts too: with no autumn night held, the night the gardener went
+away stands as the last clear night.
+
 The mark is set by the same ending that records the last clear night, so a plant ended on a frost
 night the weather showed is never asked about. The away check-in's opening line leaves out plants it
 now asks about, but still names those in a paused space, which it does not ask about.

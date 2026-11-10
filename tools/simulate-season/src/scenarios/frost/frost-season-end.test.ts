@@ -19,7 +19,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { firstAutumnFrostNight } from '@trellis/task-engine';
+import { firstAutumnFrostNight, settledSpace } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type SeasonResult } from '../../simulate.js';
@@ -264,6 +264,39 @@ await test('an absence that began before the autumn still ends a tender plant pa
     2027,
   );
   assert.ok(end.night < '2027-11-05');
+  assert.equal(end.lastClearNight, '2027-07-01');
+});
+
+await test('a tender plant left in fruit for the summer ends unseen from the night the gardener went away', async () => {
+  const { climate, days } = await minneapolisAutumn();
+  const [bed] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(bed);
+  const fruiting = {
+    ...bed,
+    plantings: bed.plantings.map((planting) => ({
+      ...planting,
+      status: 'active' as const,
+      current_stage_key: 'fruiting' as const,
+      stage_entered_on: calendarDay('2027-06-20'),
+      started_on: calendarDay('2027-05-25'),
+    })),
+  };
+  const settled = settledSpace(
+    fruiting,
+    indexCropsBySlug(await loadValidatedCrops()),
+    {
+      climate,
+      weather: forecastDays(without(days, '2027-06-24', '2027-10-19')),
+      forecastFrom: calendarDay('2027-10-20'),
+      awaySince: calendarDay('2027-06-23'),
+    },
+    calendarDay('2027-10-20'),
+  );
+  const [tomato] = settled.plantings;
+  assert.ok(tomato);
+  assert.notEqual(tomato.status, 'active');
+  assert.equal(tomato.ending_awaits_answer, true);
+  assert.equal(tomato.last_clear_night, '2027-06-23');
 });
 
 await test('a forecast that stops short ends a tender plant after the last answered night even when the gardener was not away', async () => {

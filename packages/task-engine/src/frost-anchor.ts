@@ -210,11 +210,12 @@ function endsTheWait(held: readonly ForecastDay[], wait: Wait): number {
   );
 }
 
-function lastClearBefore(held: readonly ForecastDay[], at: number): ForecastDay | undefined {
-  return held
+function lastClearBefore(held: readonly ForecastDay[], at: number, wait: Wait): CalendarDay | null {
+  const clear = held
     .slice(0, at === -1 ? held.length : at)
     .filter(frostWasAnswered)
     .at(-1);
+  return clear?.date ?? wait.awaySince;
 }
 
 interface Ending {
@@ -236,9 +237,9 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   const stop = held[at];
   if (stop !== undefined && endsTheSeason(stop, wait))
     return { night: stop.date, lastClearNight: null };
-  const clear = lastClearBefore(held, at);
-  if (clear === undefined) return { night: ending.average, lastClearNight: null };
-  return { night: laterOf(nightAfter(clear.date), ending.average), lastClearNight: clear.date };
+  const lastClearNight = lastClearBefore(held, at, wait);
+  if (lastClearNight === null) return { night: ending.average, lastClearNight: null };
+  return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
 
 // decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.
