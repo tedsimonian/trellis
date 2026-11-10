@@ -3,7 +3,7 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { type Container, type GardenSpace, positiveInt } from '@trellis/domain';
+import { type Container, type GardenSpace, positiveInt, type PositiveInt } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
@@ -18,6 +18,7 @@ import {
   type ContainerAskScreenModel,
 } from '../../garden/add-container';
 import { growingListForContainer, opensTheGrowingList } from '../../garden/already-growing';
+import { containerCountSaved, plantCountsWillChange } from '../../garden/containers/copy';
 import { lengthIn } from '../../garden/containers/length-in';
 import { useAddContainer } from '../../garden/containers/use-add-container';
 import {
@@ -43,6 +44,8 @@ import {
 } from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
+import { plantCountChanges, type PlantCountChange } from '../../model/season';
+import { containerCountNoun } from '../../garden/space';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore } from '../../store/season';
 import { useSnackbar } from '../../ui/snackbar';
@@ -209,11 +212,10 @@ export function ContainerAnswerRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'ContainerAnswer'>): React.JSX.Element {
   const { units } = useAccount();
-  const store = useSeasonStore();
-  const today = deviceDateOf(useClock());
   const { spaceId, containerId, ask } = route.params;
   const { space, container } = useHeldContainer(spaceId, containerId);
   const asked = container === undefined ? null : containerAsk(container, ask, units.preferences);
+  const answers = useContainerAnswers(spaceId, space, ask);
   const back = (): void => {
     navigation.goBack();
   };
@@ -232,24 +234,61 @@ export function ContainerAnswerRoute({
     <AskScreen
       ask={{ ...asked, note: null }}
       backLabel={BACK_FROM_CONTAINER_ANSWER}
+      consequenceOf={(count) => answers.consequenceOf(container, count)}
       onAnswer={(value) => {
-        if (ask === 'count')
-          store.setContainerCount(spaceId, containerId, positiveInt(Number(value)), today);
-        else if (ask === 'alreadyFilled')
-          store.setContainerFilled(spaceId, containerId, value === IT_IS_ALREADY_FILLED, today);
-        else
-          store.setContainerSize(
-            spaceId,
-            containerId,
-            containerSizeAfter(container, ask, value, units.preferences),
-            today,
-          );
+        answers.answer(container, value);
         back();
       }}
       onBack={back}
       title={container.label}
     />
   );
+}
+
+function useContainerAnswers(
+  spaceId: string,
+  space: GardenSpace | undefined,
+  ask: ContainerQuestion,
+): {
+  readonly consequenceOf: (container: Container, count: number) => string | null;
+  readonly answer: (container: Container, value: string) => void;
+} {
+  const { units } = useAccount();
+  const store = useSeasonStore();
+  const season = useSeason();
+  const say = useSnackbar();
+  const today = deviceDateOf(useClock());
+  const changesFor = (container: Container, count: number): readonly PlantCountChange[] =>
+    space === undefined
+      ? []
+      : plantCountChanges(space, container.id, positiveInt(count), season.crops);
+  const recount = (container: Container, count: PositiveInt): void => {
+    const changes = changesFor(container, count);
+    store.setContainerCount(spaceId, container.id, count, today);
+    say(
+      containerCountSaved(
+        container.label,
+        count,
+        containerCountNoun(container.kind, count),
+        changes,
+      ),
+    );
+  };
+  return {
+    consequenceOf: (container, count) => plantCountsWillChange(changesFor(container, count)),
+    answer: (container, value) => {
+      if (ask === 'count') recount(container, positiveInt(Number(value)));
+      else if (ask === 'alreadyFilled')
+        store.setContainerFilled(spaceId, container.id, value === IT_IS_ALREADY_FILLED, today);
+      else
+        store.setContainerSize(
+          spaceId,
+          container.id,
+          containerSizeAfter(container, ask, value, units.preferences),
+          today,
+        );
+    },
+  };
 }
 
 function useLeaveForSpace(

@@ -215,6 +215,25 @@ export function withContainerSize(
   );
 }
 
+type CropLookup = (slug: string) => CropRecord | undefined;
+
+function recountedPlantings(
+  space: GardenSpace,
+  before: Container,
+  after: Container,
+  cropOf: CropLookup,
+): Planting[] {
+  const sharing = space.plantings.filter(
+    (planting) => planting.container_id === after.id && takesRoom(planting),
+  ).length;
+  return space.plantings.map((planting) => {
+    if (planting.container_id !== after.id || planting.status !== 'planned') return planting;
+    const crop = cropOf(planting.crop_slug);
+    if (planting.quantity !== plantCountFor({ container: before, crop, sharing })) return planting;
+    return { ...planting, quantity: plantCountFor({ container: after, crop, sharing }) };
+  });
+}
+
 function recounted(
   space: GardenSpace,
   before: Container,
@@ -223,19 +242,53 @@ function recounted(
 ): GardenSpace {
   const after = space.containers.find((one) => one.id === containerId);
   if (after === undefined) return space;
-  const sharing = space.plantings.filter(
-    (planting) => planting.container_id === containerId && takesRoom(planting),
-  ).length;
-  return {
-    ...space,
-    plantings: space.plantings.map((planting) => {
-      if (planting.container_id !== containerId || planting.status !== 'planned') return planting;
-      const crop = crops[planting.crop_slug];
-      if (planting.quantity !== plantCountFor({ container: before, crop, sharing }))
-        return planting;
-      return { ...planting, quantity: plantCountFor({ container: after, crop, sharing }) };
-    }),
-  };
+  return { ...space, plantings: recountedPlantings(space, before, after, (slug) => crops[slug]) };
+}
+
+export interface PlantCountChange {
+  readonly cropName: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+export function plantCountChanges(
+  space: GardenSpace,
+  containerId: string,
+  quantity: PositiveInt,
+  crops: ReadonlyMap<string, CropRecord>,
+): readonly PlantCountChange[] {
+  const before = space.containers.find((one) => one.id === containerId);
+  if (before === undefined) return [];
+  const recounts = recountedPlantings(space, before, { ...before, quantity }, (slug) =>
+    crops.get(slug),
+  );
+  const changes = space.plantings.flatMap((planting, index) =>
+    countChangeOf(planting, recounts[index]?.quantity ?? planting.quantity, crops),
+  );
+  return [...changes.reduce(addedByCrop, new Map<string, PlantCountChange>()).values()];
+}
+
+function countChangeOf(
+  before: Planting,
+  to: number,
+  crops: ReadonlyMap<string, CropRecord>,
+): PlantCountChange[] {
+  const cropName = crops.get(before.crop_slug)?.common_name;
+  if (cropName === undefined || to === before.quantity) return [];
+  return [{ cropName, from: before.quantity, to }];
+}
+
+function addedByCrop(
+  byCrop: Map<string, PlantCountChange>,
+  change: PlantCountChange,
+): Map<string, PlantCountChange> {
+  const counted = byCrop.get(change.cropName);
+  if (counted === undefined) return byCrop.set(change.cropName, change);
+  return byCrop.set(change.cropName, {
+    cropName: change.cropName,
+    from: counted.from + change.from,
+    to: counted.to + change.to,
+  });
 }
 
 export function withContainerQuantity(
