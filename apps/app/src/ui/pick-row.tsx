@@ -179,17 +179,19 @@ function FactRow({
   label,
   value,
   caption,
+  divided,
 }: {
   readonly label: string;
   readonly value: string | undefined;
   readonly caption: string | undefined;
+  readonly divided: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [labelTop, setLabelTop] = useState(0);
   const [valueTop, setValueTop] = useState(0);
   const underLabel = valueTop > labelTop;
   return (
-    <View accessible style={styles.fact}>
+    <View accessible style={[styles.fact, divided && styles.rowDivided]}>
       <Text
         onLayout={(event) => {
           setLabelTop(event.nativeEvent.layout.y);
@@ -232,7 +234,7 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
   const act = onOpen ?? onPress;
 
   if (act === undefined && selected === undefined) {
-    return <FactRow caption={caption} label={label} value={value} />;
+    return <FactRow caption={caption} divided={divided} label={label} value={value} />;
   }
 
   const content = (

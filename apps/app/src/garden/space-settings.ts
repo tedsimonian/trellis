@@ -17,8 +17,10 @@ import {
   coverRowLabel,
   ENVIRONMENT,
   GROW_LIGHT,
+  GROW_LIGHT_CAPTION,
   GROWING_FOR,
   HEATER,
+  HEATER_CAPTION,
   NAME,
   NOT_SAID_YET,
   TASKS_ROW,
@@ -26,7 +28,9 @@ import {
   SETUP,
   SUN,
   THERMOMETER,
+  THERMOMETER_CAPTION,
   VENTS,
+  VENTS_CAPTION,
 } from './copy';
 import { restingRowValue } from './rest/resting-model';
 import { removalRow } from './removal-row';
@@ -43,7 +47,6 @@ export type SettingsRow =
   | {
       readonly kind: 'city';
       readonly label: string;
-      readonly value: string;
       readonly caption: string;
     }
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }
@@ -53,6 +56,7 @@ export type SettingsRow =
       readonly kind: 'fitting';
       readonly fitting: Fitting;
       readonly label: string;
+      readonly caption: string;
       readonly fitted: boolean;
     }
   | { readonly kind: 'resting'; readonly label: string; readonly value: string }
@@ -71,7 +75,13 @@ export interface SettingsGroup {
 function lightRow(space: GardenSpace): SettingsRow {
   if (space.exposure === 'indoor') {
     const fitted = space.grow_light !== 'none';
-    return { kind: 'fitting', fitting: 'growLight', label: GROW_LIGHT, fitted };
+    return {
+      kind: 'fitting',
+      fitting: 'growLight',
+      label: GROW_LIGHT,
+      caption: GROW_LIGHT_CAPTION,
+      fitted,
+    };
   }
   return {
     kind: 'sun',
@@ -124,18 +134,23 @@ const IS_FITTED: Readonly<Record<GreenhouseFitting, (glass: GreenhouseProfile) =
   vents: (glass) => glass.ventilation !== 'none',
 };
 
-const FITTINGS: readonly { readonly fitting: GreenhouseFitting; readonly label: string }[] = [
-  { fitting: 'heater', label: HEATER },
-  { fitting: 'thermometer', label: THERMOMETER },
-  { fitting: 'vents', label: VENTS },
+const FITTINGS: readonly {
+  readonly fitting: GreenhouseFitting;
+  readonly label: string;
+  readonly caption: string;
+}[] = [
+  { fitting: 'heater', label: HEATER, caption: HEATER_CAPTION },
+  { fitting: 'thermometer', label: THERMOMETER, caption: THERMOMETER_CAPTION },
+  { fitting: 'vents', label: VENTS, caption: VENTS_CAPTION },
 ];
 
 function fittingRow(
   glass: GreenhouseProfile,
   fitting: GreenhouseFitting,
   label: string,
+  caption: string,
 ): SettingsRow {
-  return { kind: 'fitting', fitting, label, fitted: IS_FITTED[fitting](glass) };
+  return { kind: 'fitting', fitting, label, caption, fitted: IS_FITTED[fitting](glass) };
 }
 
 function greenhouse(space: GardenSpace): SettingsGroup | null {
@@ -143,7 +158,7 @@ function greenhouse(space: GardenSpace): SettingsGroup | null {
   if (glass === undefined) return null;
   return {
     heading: GREENHOUSE,
-    rows: FITTINGS.map(({ fitting, label }) => fittingRow(glass, fitting, label)),
+    rows: FITTINGS.map(({ fitting, label, caption }) => fittingRow(glass, fitting, label, caption)),
   };
 }
 
