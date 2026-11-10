@@ -47,6 +47,8 @@ import {
   containerSizeClause,
   NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
+  NOTHING_NOW,
+  NOTHING_YET,
   PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
   plantNamesValue,
@@ -60,6 +62,7 @@ import {
 } from './copy';
 import {
   ADD_A_CONTAINER,
+  CAPTION_JOINER,
   CONTAINER,
   CANNOT_BE_CHANGED,
   CONTAINERS,
@@ -67,6 +70,7 @@ import {
   NAME,
   NOT_SAID_YET,
   PLANTS,
+  plantCountLabel,
   TASKS_ROW,
 } from '../copy';
 import { plantCount } from '../../model/plant-count';
@@ -174,7 +178,10 @@ function sizeFiguresOf(
 export function containerList(space: GardenSpace, units: UnitPreferences): ContainerList {
   return {
     heading: CONTAINERS,
-    rows: space.containers.map((container) => rowFor(space, container, units)),
+    rows: space.containers.map((container) => ({
+      ...rowFor(space, container, units),
+      caption: countCaptionFor(space, container),
+    })),
     add: ADD_A_CONTAINER,
   };
 }
@@ -198,6 +205,17 @@ export function containerRowFor(
 ): ContainerListRow | null {
   const container = space.containers.find((held) => held.id === containerId);
   return container === undefined ? null : rowFor(space, container, units);
+}
+
+function countCaptionFor(space: GardenSpace, container: Container): string {
+  const noun = objectNoun(container.kind, container.type ?? null, container.quantity);
+  const what = `${String(container.quantity)} ${noun}`;
+  const since = container.resting_since;
+  if (since !== undefined) return [what, containerRestingClause(since)].join(CAPTION_JOINER);
+  const held = plantingsIn(space, container);
+  const count = plantCount(held);
+  if (count > 0) return [what, plantCountLabel(count)].join(CAPTION_JOINER);
+  return [what, held.length === 0 ? NOTHING_YET : NOTHING_NOW].join(CAPTION_JOINER);
 }
 
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {

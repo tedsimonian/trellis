@@ -91,9 +91,10 @@ export function ContainerListRoute({
       />
     );
   }
+  const list = containerList(space, units.preferences);
   return (
     <ContainerListScreen
-      list={containerList(space, units.preferences)}
+      list={list}
       onAdd={() => {
         navigation.navigate('AddContainer', { spaceId });
       }}
@@ -101,7 +102,8 @@ export function ContainerListRoute({
       onOpen={(containerId) => {
         navigation.navigate('Container', { spaceId, containerId });
       }}
-      title={space.name}
+      subtitle={space.name}
+      title={list.heading}
     />
   );
 }

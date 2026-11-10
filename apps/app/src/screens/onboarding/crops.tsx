@@ -6,7 +6,7 @@ import {
   type GrowingPlace,
   type UnitPreferences,
 } from '@trellis/domain';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -100,6 +100,7 @@ import {
   MissingAnswer,
   Note,
   QuestionHeading,
+  UnderScreenTitleContext,
   type CardRule,
 } from '../../garden/setup/onboarding-frame';
 import { StandingFailure } from '../../message/statements';
@@ -364,6 +365,7 @@ function Narrowing({
   readonly town: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const underScreenTitle = useContext(UnderScreenTitleContext);
   const { offered } = shortlist;
   if (offered.length === 0) {
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
@@ -393,7 +395,7 @@ function Narrowing({
           {line.after}
         </>
       }
-      title={title}
+      title={underScreenTitle ? null : title}
     />
   );
 }

@@ -109,13 +109,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
-    upPlain: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      flexShrink: 0,
-      minHeight: tokens.touch.min,
-      paddingHorizontal: tokens.space.sm,
-    },
     upPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
@@ -128,15 +121,6 @@ export interface UpPillProps {
   readonly label: string;
   readonly glyph: (props: IconProps) => React.JSX.Element;
   readonly onPress: () => void;
-}
-
-export function UpLabel({ label }: { readonly label: string }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View style={styles.upPlain}>
-      <Text style={styles.upLabel}>{label}</Text>
-    </View>
-  );
 }
 
 function UpBody({ label, glyph: Glyph }: Omit<UpPillProps, 'onPress'>): React.JSX.Element {

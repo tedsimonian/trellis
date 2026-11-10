@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ChoiceButton } from '../ui/controls';
-import { QuestionHeading } from './setup/onboarding-frame';
+import { PROSE_MEASURE } from '../ui/prose';
 import { PlusIcon } from '../ui/icons';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -21,6 +21,11 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       paddingTop: tokens.space.md,
     },
+    body: {
+      ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
+      color: color('text.secondary', scheme),
+    },
     quiet: {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
@@ -32,7 +37,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function AskedScreen<Key extends string>({
-  title,
+  subject,
   backLabel,
   question,
   body,
@@ -43,7 +48,7 @@ export function AskedScreen<Key extends string>({
   onAnswer,
   onBack,
 }: {
-  readonly title: string;
+  readonly subject: string;
   readonly backLabel: string;
   readonly question: string;
   readonly body: string;
@@ -57,9 +62,9 @@ export function AskedScreen<Key extends string>({
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   return (
-    <PushedScreen backLabel={backLabel} listed onBack={onBack} title={title}>
+    <PushedScreen backLabel={backLabel} listed onBack={onBack} subtitle={subject} title={question}>
       <View>
-        <QuestionHeading body={body} title={question} />
+        <Text style={styles.body}>{body}</Text>
         {reason === null ? null : <Text style={styles.quiet}>{reason}</Text>}
         <View style={styles.answers}>
           {choices.map((choice) => (

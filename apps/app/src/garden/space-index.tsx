@@ -5,7 +5,6 @@ import {
   GARDEN_HEADING,
   GROWING_QUIETLY,
   ADD_A_SPACE,
-  AT_THE_INDEX,
   NEEDS_YOU_THIS_WEEK,
   NOTHING_DATED,
   RESTING,
@@ -13,9 +12,10 @@ import {
 } from './copy';
 import type { IndexSearch } from './index-found';
 import type { GardenIndex, SpaceRow } from './garden-index';
+import type { PlantsStanding } from '../model/plant-count';
 import { textStyle, useThemed } from '../ui/theme';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
-import { AppBar, BarActions, GlyphControl, UpLabel } from '../ui/app-bar';
+import { AppBar, BarActions, GlyphControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { PlusIcon } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
@@ -140,7 +140,7 @@ export function SpaceIndex({
   onFind,
 }: {
   readonly index: GardenIndex;
-  readonly plants: number;
+  readonly plants: PlantsStanding;
   readonly search: IndexSearch | null;
   readonly onOpen: (spaceId: string) => void;
   readonly onAdd: () => void;
@@ -162,7 +162,6 @@ export function SpaceIndex({
           trailing={
             <BarActions>
               <GlyphControl glyph={PlusIcon} label={ADD_A_SPACE} onPress={onAdd} />
-              <UpLabel label={AT_THE_INDEX} />
             </BarActions>
           }
         />

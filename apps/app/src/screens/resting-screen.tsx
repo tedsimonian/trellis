@@ -27,7 +27,7 @@ export function RestingScreen<Answer extends string = RestAnswer>({
       promise={state.promise}
       question={state.question}
       reason={state.reason}
-      title={title}
+      subject={title}
     />
   );
 }
