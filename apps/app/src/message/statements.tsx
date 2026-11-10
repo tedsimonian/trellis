@@ -192,7 +192,7 @@ export function RuledCard({
   children,
   testID,
 }: {
-  readonly heading: string;
+  readonly heading: string | null;
   readonly hue?: RuledHue;
   readonly children: React.ReactNode;
   readonly testID?: string;
@@ -202,9 +202,11 @@ export function RuledCard({
   return (
     <RuledHueContext.Provider value={hue}>
       <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
-        <Text accessibilityRole="header" style={[styles.failedHeading, ink]}>
-          {heading}
-        </Text>
+        {heading === null ? null : (
+          <Text accessibilityRole="header" style={[styles.failedHeading, ink]}>
+            {heading}
+          </Text>
+        )}
         {children}
       </View>
     </RuledHueContext.Provider>

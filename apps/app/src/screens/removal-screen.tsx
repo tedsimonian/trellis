@@ -153,7 +153,7 @@ function TypingStep({
               </View>
               <View style={styles.goes}>
                 <RuledCard heading={ask.heading} hue="due">
-                  <FiguresTable columns="nameLed" rows={ask.rows} />
+                  {ask.rows.length === 0 ? null : <FiguresTable columns="nameLed" rows={ask.rows} />}
                   <RuledSentence>{ask.closing}</RuledSentence>
                 </RuledCard>
               </View>
@@ -200,7 +200,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
             <Text style={styles.question}>{ask.ask}</Text>
             <View style={styles.goes}>
               <RuledCard heading={ask.heading} hue="due">
-                <FiguresTable columns="nameLed" rows={ask.rows} />
+                {ask.rows.length === 0 ? null : <FiguresTable columns="nameLed" rows={ask.rows} />}
                 <RuledSentence>{ask.closing}</RuledSentence>
               </RuledCard>
             </View>

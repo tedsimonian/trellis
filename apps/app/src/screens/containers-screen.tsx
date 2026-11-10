@@ -12,11 +12,15 @@ import { GlyphControl } from '../ui/app-bar';
 import { PlusIcon } from '../ui/icons';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
+import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     group: {
       paddingTop: tokens.space.md,
+    },
+    inset: {
+      paddingHorizontal: SETTINGS_LIST_INSET,
     },
     heading: {
       ...textStyle('actionTitle'),
@@ -59,7 +63,7 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
     case 'resting':
       return { label, value: row.value, onOpen: acts.onResting };
     case 'remove':
-      return { label, caption: row.caption, onOpen: acts.onRemove };
+      return { label, caption: row.caption, danger: true, onOpen: acts.onRemove };
   }
 }
 
@@ -130,7 +134,7 @@ export function ContainerScreen({
       title={title}
       trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
     >
-      <View>
+      <View style={styles.inset}>
         {groups.map((group, index) => (
           <View key={group.heading} style={index === 0 ? undefined : styles.group}>
             <PickGroup label={group.heading} rows={group.rows.map((row) => rowFor(row, acts))} />

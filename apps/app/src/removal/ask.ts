@@ -35,7 +35,7 @@ import type { PlantEnding, Removal, RemovalKind } from '../model/what-goes';
 
 export interface RemovalAsk {
   readonly ask: string;
-  readonly heading: string;
+  readonly heading: string | null;
   readonly rows: readonly TableFigure[];
   readonly closing: string;
   readonly done: string;
@@ -277,7 +277,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const words = wording.words;
   return {
     ask: wording.ask(subject.name),
-    heading: wording.heading,
+    heading: subject.rows.length === 0 ? null : wording.heading,
     rows: subject.rows,
     closing: wording.closing,
     done: doneSentence(removal, subject.name),
