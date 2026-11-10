@@ -30,8 +30,9 @@ const STEPS: Readonly<Record<FlowKind, readonly StepPhase[]>> = {
   ],
   'another-space': [
     { routes: ['Grow', 'Heated', 'Thermometer'] },
+    { routes: ['Sun'] },
     { routes: ['Shortlist', 'Plants', 'Route'] },
-    { routes: ['Containers', 'Sun'] },
+    { routes: ['Containers'] },
     { routes: ['Name'] },
   ],
 };
