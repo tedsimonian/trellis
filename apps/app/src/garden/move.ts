@@ -14,12 +14,14 @@ import {
   ADD_A_CONTAINER,
   ADD_A_SPACE,
   CAPTION_JOINER,
+  DOES_NOT_SUIT_IT,
   ITS_TASKS_FOLLOW_IT,
   ITS_TASKS_MOVE_WITH_IT,
   MOVE_IT_AND_EVERYTHING_FOLLOWS,
   NO_ROOM_THERE,
   NOTHING_HERE_LOOKS_RIGHT,
   NOTHING_THERE_LOOKS_RIGHT,
+  NOTHING_THERE_SUITS_IT,
   roomForLine,
   spaceChoiceLabel,
   whereIsItStandingLine,
@@ -56,7 +58,7 @@ export function moveScreenModel(
     question: whereIsItStandingLine(plantName),
     body: MOVE_IT_AND_EVERYTHING_FOLLOWS,
     reason: nothingSuits ? NOTHING_HERE_LOOKS_RIGHT : null,
-    choices: space.containers.map((container) => ({
+    choices: offered(space, planting, suited).map((container) => ({
       containerId: container.id,
       label: container.label,
       standing: container.id === planting.container_id,
@@ -65,6 +67,18 @@ export function moveScreenModel(
     add: null,
     promise: YOU_CAN_MOVE_IT_AGAIN,
   };
+}
+
+function offered(
+  space: GardenSpace,
+  planting: Planting,
+  suited: readonly Container[],
+): readonly Container[] {
+  if (suited.length === 0) return space.containers;
+  const allowed = new Set(suited.map((container) => container.id));
+  return space.containers.filter(
+    (container) => allowed.has(container.id) || container.id === planting.container_id,
+  );
 }
 
 function fittingCrop(space: GardenSpace, crop: CropRecord): readonly Container[] {
@@ -103,6 +117,7 @@ export function suitedBy(
 
 interface Fit {
   readonly container: Container;
+  readonly suits: boolean;
   readonly room: number;
   readonly takesAll: boolean;
 }
@@ -116,18 +131,31 @@ function fitOf(
   const standing = container.id === planting.container_id;
   const suits = containerSuitsCrop(crop, containerFactsOf(container));
   const room = suits ? roomIn(space, planting, crop, container) : NO_ROOM;
-  return { container, room, takesAll: standing || (suits && holdsAll(room, planting)) };
+  return { container, suits, room, takesAll: standing || (suits && holdsAll(room, planting)) };
+}
+
+function canChoose(fit: Fit, nothingSuited: boolean): boolean {
+  return fit.takesAll || (nothingSuited && !fit.suits);
 }
 
 function roomCaption(fit: Fit): string | null {
   if (fit.takesAll) return null;
+  if (!fit.suits) return DOES_NOT_SUIT_IT;
   return fit.room > NO_ROOM ? roomForLine(fit.room) : NO_ROOM_THERE;
 }
 
-function bestFitFirst(fits: readonly Fit[]): readonly Fit[] {
+function bestFitFirst(fits: readonly Fit[], nothingSuited: boolean): readonly Fit[] {
+  const rank = (fit: Fit): number => Number(canChoose(fit, nothingSuited));
   return [...fits].sort(
-    (a, b) => Number(b.takesAll) - Number(a.takesAll) || (a.takesAll ? 0 : b.room - a.room),
+    (a, b) => rank(b) - rank(a) || (a.takesAll || b.takesAll ? 0 : b.room - a.room),
   );
+}
+
+function nothingThereLine(fits: readonly Fit[], planting: Planting): string {
+  const unsuitedElsewhere = fits.some(
+    (fit) => !fit.suits && fit.container.id !== planting.container_id,
+  );
+  return unsuitedElsewhere ? NOTHING_THERE_SUITS_IT : NOTHING_THERE_LOOKS_RIGHT;
 }
 
 export interface MoveSpaceChoice {
@@ -179,18 +207,17 @@ export function moveToScreenModel(
   crop: CropRecord,
   units: UnitPreferences,
 ): MoveScreenModel {
-  const suited = suitedBy(space, planting, crop);
+  const nothingSuited = suitedBy(space, planting, crop).length === 0;
+  const fits = space.containers.map((container) => fitOf(space, planting, crop, container));
   return {
     question: WHICH_CONTAINER,
     body: space.exposure === from.exposure ? ITS_TASKS_MOVE_WITH_IT : ITS_TASKS_FOLLOW_IT,
-    reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
-    choices: bestFitFirst(
-      space.containers.map((container) => fitOf(space, planting, crop, container)),
-    ).map((fit) => ({
+    reason: nothingSuited ? nothingThereLine(fits, planting) : null,
+    choices: bestFitFirst(fits, nothingSuited).map((fit) => ({
       containerId: fit.container.id,
       label: captionedLabel(space, fit.container, units, roomCaption(fit)),
       standing: fit.container.id === planting.container_id,
-      available: fit.takesAll,
+      available: canChoose(fit, nothingSuited),
     })),
     add: ADD_A_CONTAINER,
     promise: YOU_CAN_MOVE_IT_AGAIN,
