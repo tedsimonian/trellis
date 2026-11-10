@@ -2,7 +2,14 @@ import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis
 
 import type { DoneJob } from '../../model/planting-jobs';
 import { startingStageFor } from '../space';
-import { FAMILY_LABEL, PLANTED, SEEDS_SOWN, stageLabel, stageName } from '../copy';
+import {
+  ALREADY_GROWING_ROW,
+  FAMILY_LABEL,
+  PLANTED,
+  SEEDS_SOWN,
+  stageLabel,
+  stageName,
+} from '../copy';
 
 export interface TimelineRow {
   readonly label: string;
@@ -39,7 +46,8 @@ export interface StageSetting {
   readonly on: CalendarDay;
 }
 
-function sownLabel(source: PlantingSource): string {
+function sownLabel(source: PlantingSource, alreadyGrowing: boolean): string {
+  if (alreadyGrowing) return ALREADY_GROWING_ROW;
   return source === 'seedling' ? PLANTED : SEEDS_SOWN;
 }
 
@@ -79,6 +87,7 @@ function settingRow(setting: StageSetting): readonly TimelineRow[] {
 
 export function plantTimeline(input: {
   readonly source: PlantingSource;
+  readonly alreadyGrowing: boolean;
   readonly startedOn: CalendarDay | null;
   readonly done: readonly DoneJob[];
   readonly spine: readonly StageKey[];
@@ -91,7 +100,9 @@ export function plantTimeline(input: {
   const sowings = input.done.filter((job) => SOWINGS.includes(job.family)).map((job) => job.on);
   const sownOn = sowings.length > 0 ? sowings.reduce((a, b) => (a < b ? a : b)) : input.startedOn;
   const sown: readonly TimelineRow[] =
-    sownOn === null ? [] : [{ label: sownLabel(input.source), on: sownOn, about: false }];
+    sownOn === null
+      ? []
+      : [{ label: sownLabel(input.source, input.alreadyGrowing), on: sownOn, about: false }];
   const passed = (stage: StageKey | undefined): boolean =>
     stage === undefined || input.standing === null || !isLater(input.spine, stage, input.standing);
   const set: readonly TimelineRow[] =

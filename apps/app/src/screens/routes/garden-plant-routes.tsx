@@ -19,7 +19,7 @@ import {
   BACK_FROM_MOVE,
   BACK_FROM_PLANT,
   BACK_FROM_STAGE,
-  BROUGHT_BACK,
+  broughtBack,
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
   stageReached,
@@ -83,7 +83,7 @@ export function PlantRoute({
   };
   const bringBack = (): void => {
     store.bringBack({ spaceId, plantingId }, today);
-    say(BROUGHT_BACK);
+    if (plant !== null) say(broughtBack(plant.cropName));
   };
   const choose = (action: PlantAction): void => {
     const screen = SCREEN_OF_ACTION[action];

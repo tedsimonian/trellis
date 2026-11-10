@@ -29,6 +29,7 @@ void test('a sown row says sown once', () => {
 void test('the timeline puts answered jobs in the past and later stages ahead', () => {
   const timeline = plantTimeline({
     source: 'seed',
+    alreadyGrowing: false,
     startedOn: SOWN,
     done: [cameUp, sowing],
     spine: SPINE,
@@ -57,6 +58,26 @@ void test('the timeline puts answered jobs in the past and later stages ahead', 
 void test('a plant set up as already growing still shows when it started', () => {
   const timeline = plantTimeline({
     source: 'seedling',
+    alreadyGrowing: true,
+    startedOn: SOWN,
+    done: [],
+    spine: SPINE,
+    standing: null,
+    setting: null,
+    stagesAhead: [],
+    readyAbout: null,
+    ended: false,
+  });
+  assert.deepEqual(
+    timeline.past.map((row) => row.label),
+    ['Already growing'],
+  );
+});
+
+void test('a bought plant says planted', () => {
+  const timeline = plantTimeline({
+    source: 'seedling',
+    alreadyGrowing: false,
     startedOn: SOWN,
     done: [],
     spine: SPINE,
@@ -75,6 +96,7 @@ void test('a plant set up as already growing still shows when it started', () =>
 void test('an ended plant shows no future', () => {
   const timeline = plantTimeline({
     source: 'seed',
+    alreadyGrowing: false,
     startedOn: SOWN,
     done: [sowing],
     spine: SPINE,
@@ -90,6 +112,7 @@ void test('an ended plant shows no future', () => {
 void test('a stage already seen is not listed again as still to come', () => {
   const timeline = plantTimeline({
     source: 'seed',
+    alreadyGrowing: false,
     startedOn: SOWN,
     done: [sowing, { ...cameUp, templateId: 'observe.confirm.harvest', on: READY }],
     spine: SPINE,

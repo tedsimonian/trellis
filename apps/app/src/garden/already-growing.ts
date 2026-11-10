@@ -10,6 +10,7 @@ import {
   isFinalPosition,
   type Planting,
   positiveInt,
+  readinessMarkFor,
   type StageKey,
 } from '@trellis/domain';
 
@@ -122,6 +123,10 @@ const STAGE_ASKED: Readonly<Record<HowFarAlong, StageKey>> = {
   fruiting: 'fruiting',
   ready: 'harvest',
 };
+
+export function wasAlreadyGrowing(planting: Planting): boolean {
+  return planting.source === 'seedling' && readinessMarkFor(planting, 'plant') !== 'have_it';
+}
 
 export function alongLabel(along: HowFarAlong): string {
   return stageLabel(STAGE_ASKED[along]);

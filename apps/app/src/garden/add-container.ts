@@ -20,6 +20,7 @@ import {
   type AlreadyGrowingAnswer,
   type GrowingAnswer,
 } from '../model/onboarding-answers';
+import { HOW_BIG_IS_EACH_ONE } from './setup/onboarding-copy';
 import { questionsFor, typeQuestion, type Question } from './questions';
 import { defaultContainerName, filledAnswered } from './space';
 
@@ -98,7 +99,17 @@ export function addContainerQuestions(
 ): readonly ContainerAskScreenModel[] {
   const kind = answers.containerKind;
   const asked = questionsFor(space.exposure, kind);
-  return (kind === null ? asked : asked.flatMap(askedOf(kind))).filter(aboutTheContainer);
+  return (kind === null ? asked : asked.flatMap(askedOf(kind)))
+    .map(sizedForMany(answers.count))
+    .filter(aboutTheContainer);
+}
+
+function sizedForMany(count: number | null): (question: Question) => Question {
+  const several = count !== null && count > 1;
+  return (question) =>
+    several && question.id === 'planterSize'
+      ? { ...question, title: HOW_BIG_IS_EACH_ONE }
+      : question;
 }
 
 export function everythingIsAsked(
