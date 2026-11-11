@@ -203,7 +203,10 @@ export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]
   const soon = open.filter(
     (item) => !ready.includes(item) && readyWithinTheLookahead(builder.context, item),
   );
-  const round = [...picked, ...soon];
+  pushPicking(builder, [...picked, ...soon]);
+}
+
+function pushPicking(builder: Builder, round: readonly ResolvedPlanting[]): void {
   const [one] = round;
   if (one === undefined) return;
   if (round.length === 1) pushHarvestOf(builder, one);
