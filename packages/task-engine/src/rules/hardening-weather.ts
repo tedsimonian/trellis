@@ -1,11 +1,13 @@
 import {
   addDays,
+  type CalendarDay,
   type ForecastDay,
   FORECAST_HORIZON_DAYS,
   type HardeningWeatherCause,
   differenceInDays,
   formatIsoDate,
   frostWasAnswered,
+  FROST_THRESHOLD_C,
   percentOf,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -20,6 +22,9 @@ import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
+
+// decisions/0096: why a measured past day near the hold line counts as held.
+const MEASURED_DAY_MARGIN_C = 3;
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
@@ -114,6 +119,34 @@ function forecastHoldsTheStep(
   return isFrostyNight(day) || tooColdToStayOut(item, day);
 }
 
+function measuredNearTheHoldLine(
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay,
+): boolean {
+  if (step.phase !== 'overnight') {
+    return day.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C;
+  }
+  if (day.temperature_min_c < FROST_THRESHOLD_C + MEASURED_DAY_MARGIN_C) return true;
+  return (
+    isColdTender(item.crop, item.planting) &&
+    day.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C
+  );
+}
+
+function heldOnDayGone(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  date: CalendarDay,
+): boolean {
+  const before = context.weatherBefore;
+  const day = before?.days.on(date);
+  if (before === undefined || day === undefined) return false;
+  if (weatherHoldOn(context, item, step, day) !== null) return true;
+  return before.rows === 'as_measured' && measuredNearTheHoldLine(item, step, day);
+}
+
 export function daysHeldForWeather(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -123,8 +156,7 @@ export function daysHeldForWeather(
   const daysBetween = differenceInDays(lastStepOn, passDay(context)) - 1;
   let held = 0;
   for (let offset = 1; offset <= daysBetween; offset += 1) {
-    const row = context.forecastBefore?.on(formatIsoDate(addDays(lastStepOn, offset)));
-    if (row !== undefined && weatherHoldOn(context, item, step, row) !== null) held += 1;
+    if (heldOnDayGone(context, item, step, formatIsoDate(addDays(lastStepOn, offset)))) held += 1;
   }
   return held;
 }

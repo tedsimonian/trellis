@@ -9,19 +9,29 @@ The gardener had been given nothing to do.
 ## What changes
 
 - **The count.** `missedDays` leaves out each day since the last confirmed step on which the
-  forecast would have held the pending step. The weather test is the one that holds today's step,
+  weather would have held the pending step. The weather test is the one that holds today's step,
   so a night held because no model answered on frost is held, not missed.
-- **Which rows.** The context carries `forecastBefore`, the forecast rows for days already gone.
-  The phone keeps them. The server builds them from the past week Open-Meteo already sends with
-  each forecast. A day with no row still counts as missed.
+- **Which rows.** The context carries `weatherBefore`, the rows for days already gone. The phone
+  keeps each forecast row as it was issued. The server has only the past week Open-Meteo sends
+  with each forecast, which is the weather as measured, not as forecast. A day with no row still
+  counts as missed.
+- **The server's margin.** A measured day can come in just above the line its forecast held at.
+  So on the server a past day also counts as held when it came within 3 C of a hold line: a day
+  under 10.2 C for a daytime step, a night under 3 C for any overnight step, and a night under
+  10.2 C for a tender plant. The phone reads its issued rows with no margin.
+- **The answer.** "Yes, I kept going" counts the days the card asked about, not every day since
+  the last step.
 - **The day screen.** A held step says why: "No hardening off tonight. Frost is likely.", or the
   cold-night or cold-day line. It is a held note, `hardening_waits_for_weather`.
 
 ## What it rules out
 
 - Asking about days the app held.
-- Treating a day with no forecast row as held.
+- Crediting a "yes" with days the app held.
+- Treating a day with no weather row as held.
 
 ## What it costs
 
-The server sees only the past week, so a day held longer ago than that counts as missed there.
+The server sees only the past week, so a day held longer ago than that counts as missed there. Its
+margin may also count a day as held that the app let go ahead, so the server asks a little later
+than the phone would.

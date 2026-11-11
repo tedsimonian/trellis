@@ -126,6 +126,17 @@ void test('"Yes" counts the days through yesterday', () => {
   assert.equal(after.last_hardened_off_on, '2027-05-09');
 });
 
+void test('"Yes" counts only the days the card asked about, not the days the app held', () => {
+  const card = {
+    ...cardOn('2027-05-20', CHECK_IN),
+    slot_values: { missed_days: 5 },
+  } as unknown as WireCandidate;
+  const kept = { ...done(card, '2027-05-19', true), answeredOn: calendarDay('2027-05-20') };
+  const after = afterAnswers(planting(4, '2027-05-10'), [card], [kept]);
+  assert.equal(after.hardening_off_days_done, 4 + 5);
+  assert.equal(after.last_hardened_off_on, '2027-05-19');
+});
+
 void test('"No" puts the run back to the first day', () => {
   const card = cardOn('2027-05-10', CHECK_IN);
   const after = afterAnswers(planting(4, '2027-05-01'), [card], [declined(card, '2027-05-10')]);

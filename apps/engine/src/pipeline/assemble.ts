@@ -112,7 +112,7 @@ export async function assemblePass(
       forecast: readForecast(forecast),
       // A live forecast always carries the day it was issued for, so it reaches today.
       forecastReach: 'reaches_today',
-      forecastBefore: forecastDays(pastDays),
+      weatherBefore: { days: forecastDays(pastDays), rows: 'as_measured' },
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
       completedInWindow: await readCompletedInWindow(client, spaceId, at),

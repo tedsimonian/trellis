@@ -306,7 +306,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       climate: input.climate,
       forecast: weather.forecast,
       forecastReach: weather.reach,
-      forecastBefore: weather.before,
+      weatherBefore: { days: weather.before, rows: 'as_issued' },
       minutesAWeek: replay.minutesAWeek,
       openTasks: openIn(ledger, space.id, at, withdrawn),
       recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),

@@ -8,9 +8,12 @@ import {
   CARD_BODY_MAX_CHARS,
   calendarDay,
   type CalendarDay,
+  defaultUnitPreferences,
   type ForecastDay,
   forecastDaySchema,
+  forecastDays,
   forecastSchema,
+  FORECAST_HORIZON_DAYS,
   type GardenSpace,
   type Planting,
   plantingSchema,
@@ -18,7 +21,7 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { replaySeason } from '@trellis/task-engine';
+import { replaySeason, runDay, type WeatherBefore } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
@@ -235,4 +238,48 @@ await test('a night out held because the forecast said nothing of frost is not c
   ).filter((card) => card.family === 'harden_off');
   const days = new Map(cards.map((card) => [card.on, card.template_id]));
   assert.equal(days.get('2027-05-15'), 'harden_off.overnight');
+});
+
+function hardeningCardOn15May(rows: WeatherBefore['rows']): string | undefined {
+  const pastMild = warmNights
+    .filter((day) => day.date >= '2027-05-11' && day.date <= '2027-05-14')
+    .map((day) => forecastDaySchema.parse({ ...day, temperature_max_c: 9 }));
+  const reading = readForecast({ ...recording, days: [...warmNights] });
+  const today = calendarDay('2027-05-15');
+  const outcome = runDay({
+    at: new Date('2027-05-15T12:00:00Z'),
+    today,
+    units: defaultUnitPreferences(garden.location.country),
+    space: {
+      ...garden,
+      plantings: [plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_STEP)],
+    },
+    crops,
+    climate,
+    forecast: {
+      ...reading,
+      days: reading.days.narrowedTo(
+        today,
+        calendarDay(`2027-05-${String(14 + FORECAST_HORIZON_DAYS)}`),
+      ),
+    },
+    forecastReach: 'reaches_today',
+    weatherBefore: { days: forecastDays(pastMild), rows },
+    minutesAWeek: null,
+    openTasks: [],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek: 0,
+  });
+  return outcome.released.find((card) => card.family === 'harden_off')?.template_id;
+}
+
+await test('on the server, a measured day just above the cold-day line is not counted as missed', () => {
+  assert.match(hardeningCardOn15May('as_measured') ?? '', /^harden_off\.sheltered/);
+});
+
+await test('on the phone, the same day as issued still counts as missed', () => {
+  assert.equal(hardeningCardOn15May('as_issued'), 'harden_off.check_in');
 });

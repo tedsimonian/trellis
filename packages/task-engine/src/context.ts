@@ -22,6 +22,11 @@ export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 
 export const RECENT_RELEASE_DAYS = 14;
 
+export interface WeatherBefore {
+  readonly days: ForecastDays;
+  readonly rows: 'as_issued' | 'as_measured';
+}
+
 export interface NeighbouringSpace {
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
@@ -38,8 +43,8 @@ export interface GenerationContext {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly forecastReach: ForecastReach;
-  /** The forecast rows for the days already gone, where the caller kept them. */
-  readonly forecastBefore?: ForecastDays;
+  /** The weather rows for the days already gone, where the caller has them. */
+  readonly weatherBefore?: WeatherBefore;
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];

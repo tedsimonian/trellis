@@ -22,6 +22,7 @@ export {
   type HeldCandidate,
   type NeighbouringSpace,
   RECENT_RELEASE_DAYS,
+  type WeatherBefore,
 } from './context.js';
 export {
   daysFromSowingToHarvest,
@@ -70,6 +71,7 @@ export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-c
 export {
   hardeningRunLength,
   plantingAfterHardeningDay,
+  plantingAfterCountedHardeningDays,
   plantingAfterHardeningDays,
   plantingHardenedOff,
   plantingsHardeningOff,

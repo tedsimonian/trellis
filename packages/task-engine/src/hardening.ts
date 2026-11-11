@@ -146,21 +146,30 @@ export function plantingAfterHardeningDay(planting: Planting, on: CalendarDay): 
   };
 }
 
+export function plantingAfterCountedHardeningDays(
+  planting: Planting,
+  on: CalendarDay,
+  counted: number,
+  runLength: number,
+): Planting {
+  if (planting.status !== 'active') return planting;
+  const done = Math.min(planting.hardening_off_days_done + counted, runLength);
+  if (counted < 1 || done <= planting.hardening_off_days_done) return planting;
+  return { ...planting, hardening_off_days_done: done, last_hardened_off_on: on };
+}
+
 export function plantingAfterHardeningDays(
   planting: Planting,
   on: CalendarDay,
   since: CalendarDay,
   runLength: number,
 ): Planting {
-  if (planting.status !== 'active') return planting;
   const first =
     planting.last_hardened_off_on === undefined
       ? parseIsoDate(since)
       : addDays(parseIsoDate(planting.last_hardened_off_on), 1);
   const days = differenceInDays(first, parseIsoDate(on)) + 1;
-  const done = Math.min(planting.hardening_off_days_done + days, runLength);
-  if (days < 1 || done <= planting.hardening_off_days_done) return planting;
-  return { ...planting, hardening_off_days_done: done, last_hardened_off_on: on };
+  return plantingAfterCountedHardeningDays(planting, on, days, runLength);
 }
 
 export function hardeningRunLength(crop: CropRecord): number {
