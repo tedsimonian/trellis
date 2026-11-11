@@ -260,13 +260,14 @@ function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null 
   const habit = query.crop.sowing.late_sowing_habit;
   if (habit === 'none') return null;
   if (habit === 'overwinters_from_autumn_sowing') return lastOverwinteringSowing(query, year);
-  if (daysFromSowingToHarvest(query.crop) === null) return null;
+  const span = daysFromSowingToHarvest(query.crop);
+  if (span === null) return null;
   const matures = lastMaturingSowing(query, year);
-  if (matures === null) return runsIntoTheNextSpring(query, year);
+  if (matures === null) return runsIntoTheNextSpring(query, year, span);
   return { on: matures, dating: 'matures_before_frost' };
 }
 
-function runsIntoTheNextSpring(query: SowingQuery, year: number): LateSowingEnd {
+function runsIntoTheNextSpring(query: SowingQuery, year: number, span: number): LateSowingEnd {
   const { crop, climate, place } = query;
   const light = dateOfFirstAutumnFrost(
     climate,
@@ -276,7 +277,7 @@ function runsIntoTheNextSpring(query: SowingQuery, year: number): LateSowingEnd 
   );
   return {
     on: frostAnchoredWindow(query, year + 1).opens,
-    countedFrom: addDays(light, -(daysFromSowingToHarvest(crop) ?? 0)),
+    countedFrom: addDays(light, -span),
     dating: 'frost_free_here',
   };
 }
