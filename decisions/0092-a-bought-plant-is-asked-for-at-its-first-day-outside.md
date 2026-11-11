@@ -19,13 +19,15 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
 - **The promised date.** A hardening card's planting-out date steps through the remaining days
   against the forecast. A day held for frost, or for cold on a night out, pushes the finish by a
   day. The plant-out then waits as long as the frost hold of `decisions/0059` would.
-- **A card to get a support.** It is released with its job and does not count toward the weekly
-  cap, the way a seed card that pays for a sowing does not. A plant sown and still growing on under
-  cover is asked for its support too, not only a planned one.
+- **A card to get a support.** A planted-out plant still wants its support until its support job
+  is done or the gardener has said they have one. So "Get a stake" stands beside "Put a stake in",
+  goes first, and counts toward the weekly cap like any other card. When the cap cuts it, it cuts
+  the job too.
 
 ## What it rules out
 
 - A bought plant that waits more than a few days between the shop and the first day outside.
 - A figure for cold per crop. The record has none. `decisions/0051` rules one out for the same
   reason, so the floor is one figure for every tender crop.
-- A support job asked for with no card to get the support. The cap can still delay the job.
+- A support job asked for with no card to get the support, unless the gardener has one.
+- A card to get a support that sits outside the weekly cap.

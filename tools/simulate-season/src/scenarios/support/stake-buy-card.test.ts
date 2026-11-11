@@ -10,6 +10,7 @@ import {
   minutesAWeekForBand,
   parseIsoDate,
   readForecast,
+  weeklyReleaseCap,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -20,15 +21,23 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const THE_STAKE_LIST_IS_OPEN = calendarDay('2027-04-22');
+const A_WEEK_AFTER_PLANTING_OUT = calendarDay('2027-05-20');
 
-const TASKS_ALREADY_RELEASED_THIS_WEEK = 2;
+const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+assert.ok(TEN_MINUTES !== null);
+const WEEKLY_CAP = weeklyReleaseCap(TEN_MINUTES);
 
 const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(alone);
-const boughtTomato = {
+const plantedOutTomato = {
   ...alone,
-  plantings: alone.plantings.map((planting) => ({ ...planting, source: 'seedling' as const })),
+  plantings: alone.plantings.map((planting) => ({
+    ...planting,
+    status: 'active' as const,
+    current_stage_key: 'vegetative' as const,
+    started_on: calendarDay('2027-03-15'),
+    stage_entered_on: calendarDay('2027-05-13'),
+  })),
 };
 const recording = readForecast(
   forecastSchema.parse(
@@ -37,25 +46,46 @@ const recording = readForecast(
     ),
   ),
 );
-const { cell: climate } = await loadGuardedCell(alone, THE_STAKE_LIST_IS_OPEN);
+const { cell: climate } = await loadGuardedCell(alone, A_WEEK_AFTER_PLANTING_OUT);
+const crops = indexCropsBySlug(await loadValidatedCrops());
 
-await test('a stake to get is released although the week is already full', async () => {
+function templatesReleasedWith(releasedThisWeek: number): readonly string[] {
   const outcome = runDay({
-    at: parseIsoDate(THE_STAKE_LIST_IS_OPEN),
-    today: THE_STAKE_LIST_IS_OPEN,
+    at: parseIsoDate(A_WEEK_AFTER_PLANTING_OUT),
+    today: A_WEEK_AFTER_PLANTING_OUT,
     units: unitPreferencesFrom(alone),
-    space: boughtTomato,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    space: plantedOutTomato,
+    crops,
     climate,
     forecast: recording,
     forecastReach: 'reaches_today',
-    minutesAWeek: minutesAWeekForBand('ten_minutes'),
+    minutesAWeek: TEN_MINUTES,
     openTasks: [],
     recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),
-    releasedThisWeek: TASKS_ALREADY_RELEASED_THIS_WEEK,
+    releasedThisWeek,
   });
-  assert.ok(outcome.tasks.some((task) => task.template_id.startsWith('acquire.support')));
+  return outcome.tasks.map((task) => task.template_id);
+}
+
+const isGetAStake = (templateId: string) => templateId.startsWith('acquire.support');
+const isPutAStakeIn = (templateId: string) => templateId.startsWith('support.');
+
+await test('a stake is asked for before it is put in, while the week has room', () => {
+  const released = templatesReleasedWith(0);
+  assert.ok(released.some(isGetAStake));
+  assert.ok(released.some(isPutAStakeIn));
+});
+
+await test('no stake goes in without the card to get one when the week has a single slot left', () => {
+  const released = templatesReleasedWith(WEEKLY_CAP - 1);
+  assert.ok(!released.some(isPutAStakeIn) || released.some(isGetAStake));
+});
+
+await test('neither stake card comes once the week is full', () => {
+  const released = templatesReleasedWith(WEEKLY_CAP);
+  assert.ok(!released.some(isGetAStake));
+  assert.ok(!released.some(isPutAStakeIn));
 });

@@ -13,6 +13,7 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 
+import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { isUnderCover, stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
@@ -50,9 +51,10 @@ function waitsForSupply(
   supply: SupplyKind,
 ): boolean {
   if (planting.status === 'planned') return true;
-  return (
-    (supply === 'growing_medium' || supply === 'support') && isGrowingOnUnderCover(crop, planting)
-  );
+  if (supply === 'support') {
+    return planting.status === 'active' && !oneTimeJobIsDone(planting, 'support');
+  }
+  return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
 
 export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
@@ -155,14 +157,6 @@ function supplyOfCard(card: Pick<WeekCard, 'template_id'>): SupplyKind | undefin
   return group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
 }
 
-// decisions/0092: whether the weekly cap can cut the card that gets a support.
-const SUPPLIES_KEPT_WITH_THEIR_JOB: readonly SupplyKind[] = ['support'];
-
-export function isKeptWithItsJob(card: Pick<TaskCandidate, 'template_id'>): boolean {
-  const supply = supplyOfCard(card);
-  return supply !== undefined && SUPPLIES_KEPT_WITH_THEIR_JOB.includes(supply);
-}
-
 function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const supply = supplyOfCard(card);
   if (supply === undefined || card.planting_id === null) return false;
@@ -177,14 +171,10 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
-function isOutsideTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
-  return isKeptWithItsJob(card) || paysForAnExemptJob(card, releasedWith);
-}
-
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return countsTowardTheWeeklyBudget(family) && !isOutsideTheWeek(card, releasedWith);
+  return countsTowardTheWeeklyBudget(family) && !paysForAnExemptJob(card, releasedWith);
 }
 
 export function releasedAgainstTheWeek(
