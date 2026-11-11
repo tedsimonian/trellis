@@ -84,24 +84,26 @@ function hardeningCheckInTemplate<const Suffix extends string>(
     required_slots: [
       'hardening_names',
       'hardening_crops',
+      'hardening_asked',
+      'hardening_face',
       'plant_count',
       'missed_days',
       ...(slid ? datedSlots(place) : []),
     ],
     measurement_slots: {},
-    headline: 'Did you harden off the {hardening_names}?',
-    card_body:
-      "I haven't heard about the last {missed_days} {missed_days:day|days}. If you kept going, I'll count those days. If not, we start again at day 1.",
+    headline: 'Did you harden off {hardening_asked}?',
+    card_body: '{hardening_face}',
     instructions: [
       '{hardening_crops}',
-      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}.",
+      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off.",
       "If you kept putting {plant_count:it|them} outside, say so and I'll count those days.",
       "If you didn't, say so and I'll start again at day 1, so the plants get used to the sun and wind a little at a time.",
       ...(slid
         ? [
-            place.dated
-              ? `Planting out was meant for around {planting_out_date}. If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`
-              : `If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`,
+            [
+              ...settlingLines(place),
+              `If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`,
+            ].join(' '),
           ]
         : []),
     ].join('\n'),

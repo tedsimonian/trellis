@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  CARD_BODY_MAX_CHARS,
   calendarDay,
   type CalendarDay,
   type ForecastDay,
@@ -117,4 +118,68 @@ await test('days run on as usual when nothing was missed', () => {
   const days = harden('2027-05-12', { ...LAST_STEP, last_hardened_off_on: '2027-05-11' });
   assert.doesNotMatch(days.get('2027-05-12') ?? '', /check_in/);
   assert.doesNotMatch(days.get('2027-05-14') ?? '', /check_in/);
+});
+
+await test('a slid check-in names a plant-out date that has not passed', () => {
+  const cards = released(
+    [
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', {
+        ...LAST_STEP,
+        last_hardened_off_on: '2027-05-20',
+      }),
+    ],
+    warmNights,
+    calendarDay('2027-05-30'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in_slid'));
+  const [late] = cards;
+  assert.ok(late);
+  const planting_out_date = late.slot_values['planting_out_date'];
+  assert.equal(typeof planting_out_date, 'string');
+  assert.ok(String(planting_out_date) >= late.on);
+});
+
+await test('a check-in over too many plants to name in its headline asks about these plants and lists them', () => {
+  const cards = released(
+    ['basil', 'cherry-tomato', 'cucumber'].map((slug) =>
+      plantingIn(slug, 'grow-bags', slug, LAST_STEP),
+    ),
+    warmNights,
+    calendarDay('2027-05-20'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in'));
+  const [first] = cards;
+  assert.ok(first);
+  assert.equal(first.slot_values['hardening_asked'], 'these plants');
+  assert.equal(
+    first.slot_values['hardening_crops'],
+    'These plants: basil, cherry tomato and cucumber.',
+  );
+  assert.match(
+    String(first.slot_values['hardening_face']),
+    /^These plants: basil, cherry tomato and cucumber\. I haven't heard about the last \d+ days\.$/,
+  );
+});
+
+await test('a check-in over eight plants keeps its card face within the card', () => {
+  const slugs = [
+    'basil',
+    'sweet-pepper',
+    'cherry-tomato',
+    'aubergine',
+    'courgette',
+    'cucumber',
+    'watermelon',
+    'squash',
+  ];
+  const [first] = released(
+    slugs.map((slug) => plantingIn(slug, 'grow-bags', slug, LAST_STEP)),
+    warmNights,
+    calendarDay('2027-05-20'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in'));
+  assert.ok(first);
+  const face = String(first.slot_values['hardening_face']);
+  assert.ok(face.length <= CARD_BODY_MAX_CHARS, face);
+  assert.match(face, /^Basil, /);
+  for (const name of ['bell pepper', 'eggplant', 'winter squash']) {
+    assert.match(String(first.slot_values['hardening_crops']), new RegExp(name));
+  }
 });

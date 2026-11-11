@@ -1,4 +1,9 @@
-import { differenceInDays, formatIsoDate, type SlotValue } from '@trellis/domain';
+import {
+  CARD_BODY_MAX_CHARS,
+  differenceInDays,
+  formatIsoDate,
+  type SlotValue,
+} from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
@@ -178,13 +183,8 @@ function hardeningSuffix(
 function plantOutDaysOf(
   context: GenerationContext,
   round: readonly HardeningDay[],
-  checkIn: boolean,
 ): ReadonlySet<string> {
-  return new Set(
-    round.map((day) =>
-      formatIsoDate(checkIn ? day.facts.plantOut : hardeningPlantingOut(context, day)),
-    ),
-  );
+  return new Set(round.map((day) => formatIsoDate(hardeningPlantingOut(context, day))));
 }
 
 function plantingOutSlot(suffix: HardeningSuffix, plantOut: Date): Record<string, SlotValue> {
@@ -299,26 +299,34 @@ interface HardeningNames {
   readonly plant_count: number;
 }
 
-function shortenedNamePhrase(names: readonly string[]): string {
+const THESE_PLANTS = 'these plants';
+
+const SENTENCE_END = '.';
+
+function shortenedNamePhrase(names: readonly string[], maxChars: number): string {
   if (names.length < 2) return namePhrase(names);
   const withOthers = (shown: number): string =>
     `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
   for (let shown = names.length - 1; shown > 1; shown -= 1) {
     const phrase = withOthers(shown);
-    if (phrase.length <= HARDENING_NAMES_MAX_CHARS) return phrase;
+    if (phrase.length <= maxChars) return phrase;
   }
   return withOthers(1);
 }
 
+function cropNamesOf(round: readonly HardeningDay[]): readonly string[] {
+  return [...new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()))];
+}
+
 function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
-  const names = [...new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()))];
+  const names = cropNamesOf(round);
   const phrase = namePhrase(names);
   const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
   if (phrase.length <= HARDENING_NAMES_MAX_CHARS) {
     return { hardening_names: phrase, hardening_crops: '', plant_count };
   }
   return {
-    hardening_names: shortenedNamePhrase(names),
+    hardening_names: shortenedNamePhrase(names, HARDENING_NAMES_MAX_CHARS),
     hardening_crops: `These plants: ${phrase}.`,
     plant_count,
   };
@@ -362,8 +370,29 @@ function hardeningCopy(
   };
 }
 
+function namesOnTheFace(cropNames: readonly string[]): string {
+  const phrase = namePhrase(cropNames);
+  const named =
+    phrase.length + SENTENCE_END.length <= CARD_BODY_MAX_CHARS
+      ? phrase
+      : shortenedNamePhrase(cropNames, CARD_BODY_MAX_CHARS - SENTENCE_END.length);
+  return `${named.charAt(0).toUpperCase()}${named.slice(1)}${SENTENCE_END}`;
+}
+
+function checkInFace(
+  names: HardeningNames,
+  cropNames: readonly string[],
+  missedDays: number,
+): string {
+  const unheard = `I haven't heard about the last ${String(missedDays)} ${missedDays === 1 ? 'day' : 'days'}.`;
+  if (names.hardening_crops === '') return unheard;
+  const listed = `${names.hardening_crops} ${unheard}`;
+  return listed.length <= CARD_BODY_MAX_CHARS ? listed : namesOnTheFace(cropNames);
+}
+
 function hardeningCheckInCopy(
   names: HardeningNames,
+  cropNames: readonly string[],
   { slid }: HardeningCheckInFacts,
   chain: HardeningChain,
   plantOut: Date,
@@ -373,6 +402,8 @@ function hardeningCheckInCopy(
     templateId: hardeningCheckInTemplateId(slid, suffix),
     slots: {
       ...names,
+      hardening_asked: names.hardening_crops === '' ? `the ${names.hardening_names}` : THESE_PLANTS,
+      hardening_face: checkInFace(names, cropNames, chain.missedDays),
       missed_days: chain.missedDays,
       ...(slid ? plantingOutSlot(suffix, plantOut) : {}),
     },
@@ -386,10 +417,19 @@ function hardeningCopyFor(
   first: HardeningDay,
 ): HardeningCopy {
   const names = hardeningNames(round);
-  const { checkIn, chain, plantOut, schedule } = first.facts;
-  const dated = plantOutDaysOf(context, round, checkIn !== null).size === 1;
+  const { checkIn, chain, schedule } = first.facts;
+  const dated = plantOutDaysOf(context, round).size === 1;
   const suffix = withDating(hardeningSuffix(context, round), dated);
-  if (checkIn !== null) return hardeningCheckInCopy(names, checkIn, chain, plantOut, suffix);
+  if (checkIn !== null) {
+    return hardeningCheckInCopy(
+      names,
+      cropNamesOf(round),
+      checkIn,
+      chain,
+      hardeningPlantingOut(context, first),
+      suffix,
+    );
+  }
   return hardeningCopy(
     names,
     first.step,
