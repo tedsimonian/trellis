@@ -3,6 +3,7 @@ import {
   addDays,
   type CalendarDay,
   DAYS_PER_WEEK,
+  FORECAST_HORIZON_DAYS,
   type ForecastDay,
   type HeldReason,
   formatIsoDate,
@@ -66,6 +67,24 @@ function onAnOpenTransplantCard(context: GenerationContext, planting: Planting):
       task.planting_id === planting.id &&
       familyOf(templateIdOf(task)) === 'transplant' &&
       lastUsableDate(task) >= context.today,
+  );
+}
+
+export function warmNightsFromWithin(context: GenerationContext, days: number): CalendarDay | null {
+  const starts = Array.from({ length: days }, (_, offset) =>
+    formatIsoDate(addDays(parseIsoDate(context.today), offset + 1)),
+  );
+  return starts.find((from) => warmToTheForecastEnd(context, from)) ?? null;
+}
+
+function warmToTheForecastEnd(context: GenerationContext, from: CalendarDay): boolean {
+  const forecastEnd = formatIsoDate(
+    addDays(parseIsoDate(context.today), FORECAST_HORIZON_DAYS - 1),
+  );
+  const nights = [...context.forecast.days.narrowedTo(from, forecastEnd).inDateOrder()];
+  return (
+    nights.length > 0 &&
+    nights.every((day) => day.temperature_min_c >= COLD_TENDER_PLANT_OUT_MIN_NIGHT_C)
   );
 }
 
