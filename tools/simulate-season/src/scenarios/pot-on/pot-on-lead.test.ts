@@ -14,6 +14,7 @@ import {
   parseIsoDate,
   readForecast,
   type GardenSpace,
+  type Planting,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
@@ -23,8 +24,9 @@ const FIRST_DAY = calendarDay('2027-03-01');
 
 const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(alone);
-const [tomato] = alone.plantings;
-assert.ok(tomato);
+const [firstPlanting] = alone.plantings;
+assert.ok(firstPlanting);
+const tomato: Planting = firstPlanting;
 const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
@@ -33,26 +35,28 @@ const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(alone, FIRST_DAY);
 const units = defaultUnitPreferences(alone.location.country);
 
-const seedling: GardenSpace = {
-  ...alone,
-  plantings: [
-    {
-      ...tomato,
-      source: 'seedling',
-      status: 'active',
-      current_stage_key: 'seedling',
-      stage_entered_on: FIRST_DAY,
-      raised_under_cover: true,
-    },
-  ],
-};
+function raisedFrom(source: Planting['source']): GardenSpace {
+  return {
+    ...alone,
+    plantings: [
+      {
+        ...tomato,
+        source,
+        status: 'active',
+        current_stage_key: 'seedling',
+        stage_entered_on: FIRST_DAY,
+        raised_under_cover: true,
+      },
+    ],
+  };
+}
 
-function potOnOn(day: CalendarDay): 'released' | 'held' | 'absent' {
+function potOnOn(space: GardenSpace, day: CalendarDay): 'released' | 'held' | 'absent' {
   const outcome = runDay({
     at: parseIsoDate(day),
     today: day,
     units,
-    space: seedling,
+    space,
     crops,
     climate,
     forecast,
@@ -73,8 +77,8 @@ const days = Array.from({ length: 100 }, (_, index) =>
   calendarDay(formatIsoDate(addDays(parseIsoDate('2027-03-01'), index))),
 );
 
-void test('a seedling is potted on early but not in the two weeks before planting out', () => {
-  const states = days.map(potOnOn);
+void test('a seedling raised from seed is potted on early but not in the two weeks before planting out', () => {
+  const states = days.map((day) => potOnOn(raisedFrom('seed'), day));
   const firstHeld = states.indexOf('held');
   assert.equal(states[0], 'released');
   assert.ok(firstHeld > 0, 'pot-on is held once planting out is close');
@@ -82,4 +86,9 @@ void test('a seedling is potted on early but not in the two weeks before plantin
     states.slice(firstHeld).every((state) => state === 'held'),
     'pot-on never comes back after it is held',
   );
+});
+
+void test('a bought plant is never potted on', () => {
+  const states = days.map((day) => potOnOn(raisedFrom('seedling'), day));
+  assert.ok(states.every((state) => state === 'held'));
 });

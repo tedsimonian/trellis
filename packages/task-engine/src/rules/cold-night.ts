@@ -1,12 +1,14 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
+  type CalendarDay,
   DAYS_PER_WEEK,
   type ForecastDay,
   formatIsoDate,
+  parseIsoDate,
   type Planting,
 } from '@trellis/domain';
-import { type GenerationContext, passDay } from '../context.js';
+import { type GenerationContext } from '../context.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
 import { stated } from './builder.js';
@@ -17,7 +19,7 @@ const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 // The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
 const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
 const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
-function isColdTender(crop: CropRecord, planting: Planting): boolean {
+export function isColdTender(crop: CropRecord, planting: Planting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'tender' || tolerance === 'very_tender';
 }
@@ -44,11 +46,7 @@ function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
 }
 
 function outdoorFrostHold(context: GenerationContext): string | null {
-  const frost = firstNightIn(
-    context,
-    OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
-    (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
-  );
+  const frost = frostNightFrom(context, context.today);
   return frost === null
     ? null
     : `${coldNightLow(context, frost)}, which is cold enough for frost to kill a tender plant set out`;
@@ -58,12 +56,32 @@ function firstNightIn(
   context: GenerationContext,
   nights: number,
   tooCold: (lowC: number) => boolean,
+  from: CalendarDay = context.today,
 ): ForecastDay | null {
   const ahead = context.forecast.days.narrowedTo(
-    context.today,
-    formatIsoDate(addDays(passDay(context), nights - 1)),
+    from,
+    formatIsoDate(addDays(parseIsoDate(from), nights - 1)),
   );
   return [...ahead.inDateOrder()].find((day) => tooCold(day.temperature_min_c)) ?? null;
+}
+
+function frostNightFrom(context: GenerationContext, from: CalendarDay): ForecastDay | null {
+  return firstNightIn(
+    context,
+    OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
+    (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
+    from,
+  );
+}
+
+export function frostHoldsPlantOutOn(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  day: Date,
+): boolean {
+  if (!isColdTender(crop, planting) || context.space.exposure !== 'outdoor') return false;
+  return frostNightFrom(context, formatIsoDate(day)) !== null;
 }
 
 function coldNightLow(context: GenerationContext, day: ForecastDay): string {

@@ -150,9 +150,21 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
 
 type WeekCard = Pick<TaskCandidate, 'template_id' | 'planting_id'>;
 
-function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+function supplyOfCard(card: Pick<WeekCard, 'template_id'>): SupplyKind | undefined {
   const group = TEMPLATES_BY_ID.get(card.template_id)?.work_group;
-  const supply = group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
+  return group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
+}
+
+// decisions/0092: whether the weekly cap can cut the card that gets a support.
+const SUPPLIES_KEPT_WITH_THEIR_JOB: readonly SupplyKind[] = ['support'];
+
+export function isKeptWithItsJob(card: Pick<WeekCard, 'template_id'>): boolean {
+  const supply = supplyOfCard(card);
+  return supply !== undefined && SUPPLIES_KEPT_WITH_THEIR_JOB.includes(supply);
+}
+
+function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  const supply = supplyOfCard(card);
   if (supply === undefined || card.planting_id === null) return false;
   return releasedWith.some((job) => {
     const family = TEMPLATES_BY_ID.get(job.template_id)?.family;
@@ -168,7 +180,11 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return countsTowardTheWeeklyBudget(family) && !paysForAnExemptJob(card, releasedWith);
+  return (
+    countsTowardTheWeeklyBudget(family) &&
+    !isKeptWithItsJob(card) &&
+    !paysForAnExemptJob(card, releasedWith)
+  );
 }
 
 export function releasedAgainstTheWeek(

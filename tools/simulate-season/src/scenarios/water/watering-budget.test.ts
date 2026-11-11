@@ -231,3 +231,8 @@ await test('a compost card counts toward the week unless it pays for the sowing 
   assert.equal(countsTowardTheWeek(compost, [compost]), true);
   assert.equal(countsTowardTheWeek(compost, [compost, sowing]), false);
 });
+
+await test('a card to get a stake never uses up the week', () => {
+  const stake = { template_id: 'acquire.support', planting_id: 'tomato' };
+  assert.equal(countsTowardTheWeek(stake, [stake]), false);
+});

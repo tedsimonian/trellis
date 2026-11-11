@@ -17,6 +17,8 @@ import { simulateSeason } from '../../simulate.js';
 
 const BOUGHT_INSTEAD = 'acquire.plant.sowing_closed';
 
+const THE_BUY_LIST_OPENS = '2027-04-18';
+
 const BOUGHT_INSTEAD_WHILE_THE_RUN_STANDS = 'acquire.plant.sowing_closed.run_open';
 
 type Spaces = Awaited<ReturnType<typeof loadSpaceFiles>>;
@@ -67,7 +69,7 @@ function shutNotesOf(result: ReturnType<typeof simulateSeason>): readonly (reado
 }
 
 await test('a seed window that has closed falls back to bought plants and names no next chance', async () => {
-  const result = await weekFrom('2027-04-01', '2027-04-03');
+  const result = await weekFrom(THE_BUY_LIST_OPENS, THE_BUY_LIST_OPENS);
   assert.ok(templatesOf(result).includes(BOUGHT_INSTEAD));
   assert.deepEqual(shutNotesOf(result), []);
 });
@@ -112,7 +114,7 @@ function withASecondTomato([space, ...rest]: Spaces): Spaces {
 }
 
 await test('two seed tomatoes whose window has closed are bought on one card', async () => {
-  const result = await weekFrom('2027-04-01', '2027-04-03', withASecondTomato);
+  const result = await weekFrom(THE_BUY_LIST_OPENS, THE_BUY_LIST_OPENS, withASecondTomato);
   const bought = result.resolutions.filter((entry) =>
     entry.task.template_id.startsWith(BOUGHT_INSTEAD),
   );
@@ -202,7 +204,7 @@ for (const [shape, arrange] of [
   ['added on different days', tomatoesAddedOnDifferentDays],
 ] as const) {
   await test(`two seed tomatoes ${shape} whose window has closed are bought on one card that covers both`, async () => {
-    const result = await weekFrom('2027-04-01', '2027-04-03', arrange);
+    const result = await weekFrom(THE_BUY_LIST_OPENS, THE_BUY_LIST_OPENS, arrange);
     const bought = result.resolutions.filter((entry) =>
       entry.task.template_id.startsWith(BOUGHT_INSTEAD),
     );

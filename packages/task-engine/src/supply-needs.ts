@@ -70,7 +70,9 @@ export const HARDENING_NAMES_MAX_CHARS = 24;
 
 export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
-const SOWING_DAY_LEAD_DAYS = 0;
+const ON_THE_DAY_LEAD_DAYS = 0;
+
+const BOUGHT_PLANT_LIST_LEAD_DAYS = 3;
 
 const PLANT_OUT_FIELD = 'sowing.transplant_weeks_relative_to_last_frost';
 
@@ -80,8 +82,8 @@ function isDatedByThePlantOut(need: SupplyNeed): boolean {
 }
 
 function inHandLeadDays(need: SupplyNeed): number {
-  return need.supply === 'seed' || isDatedByThePlantOut(need)
-    ? SOWING_DAY_LEAD_DAYS
+  return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need)
+    ? ON_THE_DAY_LEAD_DAYS
     : IN_HAND_LEAD_DAYS;
 }
 
@@ -382,6 +384,17 @@ export function plantNeedFor(
     : plantNeedIndoors(context, first, plantCount);
 }
 
+function plantNeededOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  firstDayOutside: Date,
+  hardeningDays: number | null,
+): Date {
+  return hardeningDays === null
+    ? (plantOutDate(context, item) ?? firstDayOutside)
+    : firstDayOutside;
+}
+
 function plantNeedOutdoors(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -394,7 +407,7 @@ function plantNeedOutdoors(
   return {
     supply: 'plant',
     item,
-    neededOn: opens,
+    neededOn: plantNeededOn(context, item, opens, run),
     usableUntil: addDays(lastPlantingOutOfTheSeason(context, item), -(run ?? 0)),
     citedField: 'sowing.hardening_off_days',
     plantCount,
@@ -705,15 +718,22 @@ export interface AcquisitionDates {
 }
 
 export function acquisitionLeadDays(need: SupplyNeed): number {
+  if (need.supply === 'plant') return BOUGHT_PLANT_LIST_LEAD_DAYS;
   return need.supply === 'support' && isDatedByThePlantOut(need)
     ? IN_HAND_LEAD_DAYS
     : ACQUISITION_LEAD_DAYS;
 }
 
+function listIsBeforeTheJob(need: SupplyNeed, at: Date, beforeTheJobAppears: Date): boolean {
+  return need.supply === 'plant'
+    ? at.getTime() < beforeTheJobAppears.getTime()
+    : at.getTime() <= beforeTheJobAppears.getTime();
+}
+
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
   const opens = addDays(need.neededOn, -acquisitionLeadDays(need));
   const beforeTheJobAppears = addDays(need.neededOn, -inHandLeadDays(need));
-  if (at.getTime() <= beforeTheJobAppears.getTime()) {
+  if (listIsBeforeTheJob(need, at, beforeTheJobAppears)) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
   }
   return { opens, inHandBy: openJobLastDay(need, at), whileTheJobStands: true };

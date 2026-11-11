@@ -13,6 +13,9 @@ import { type Builder, hold, push } from './builder.js';
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 
 function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
+  if (item.planting.source === 'seedling') {
+    return 'a bought plant comes in a pot sized for it, so a bigger pot would only be moved again';
+  }
   if (!keepsAnOutdoorSeason(context.space)) {
     return 'the plants move straight into their own container, so a bigger pot would only be moved again';
   }

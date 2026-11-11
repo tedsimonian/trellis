@@ -1,0 +1,30 @@
+# 0092 — A bought plant is asked for at its first day outside
+
+A bought plant was asked for four weeks before the plant-out and due two weeks before it. Those are
+the seed lead times, and a seed keeps. A live plant needs light and water, so it sat in a pot for
+weeks and was moved to a bigger pot on the way. Three smaller faults sat beside it. A night out was
+asked on a night too cold for a tender plant. The date a card promised for planting out ignored the
+cold nights the forecast already showed. A weekly cap could cut "Get a stake" and still ask for
+"Put a stake in".
+
+## What changed
+
+- **Buy list.** The card for bought plants opens `BOUGHT_PLANT_LIST_LEAD_DAYS` before the first day
+  of hardening off and is due on that day. Seed, potting mix and supports keep the longer leads. A
+  plant that goes straight into a greenhouse, with no hardening, is dated from its plant-out.
+- **Pot-on.** A bought plant is never potted on, in any space. It comes in a pot sized for it.
+- **A night out.** "Leave it out overnight" is held when tonight's low is under 7.2 C (45 F) for a
+  crop whose frost tolerance at its stage is `tender` or `very_tender`. The floor is the one the
+  daytime step already uses. Other crops keep the frost check alone.
+- **The promised date.** A hardening card's planting-out date steps through the remaining days
+  against the forecast. A day held for frost, or for cold on a night out, pushes the finish by a
+  day. The plant-out then waits as long as the frost hold of `decisions/0059` would.
+- **A card to get a support.** It is released with its job and does not count toward the weekly
+  cap, the way a seed card that pays for a sowing does not.
+
+## What it rules out
+
+- A bought plant that waits more than a few days between the shop and the first day outside.
+- A figure for cold per crop. The record has none. `decisions/0051` rules one out for the same
+  reason, so the floor is one figure for every tender crop.
+- A support job asked for with no card to get the support. The cap can still delay the job.
