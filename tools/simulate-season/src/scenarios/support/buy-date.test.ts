@@ -24,7 +24,11 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const PLANT_OUT_DAY = '2027-05-05';
 
-async function buyCardsOn(day: CalendarDay): Promise<readonly Task[]> {
+const BOUGHT_ON = calendarDay('2027-04-20');
+
+type Start = 'planned' | 'bought';
+
+async function buyCardsOn(day: CalendarDay, start: Start = 'planned'): Promise<readonly Task[]> {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
   assert.ok(loaded);
   const [bed] = loaded.containers;
@@ -37,7 +41,14 @@ async function buyCardsOn(day: CalendarDay): Promise<readonly Task[]> {
     plantings: loaded.plantings.map((planting) => ({
       ...planting,
       source: 'seedling' as const,
-      status: 'planned' as const,
+      ...(start === 'planned'
+        ? { status: 'planned' as const }
+        : {
+            status: 'active' as const,
+            current_stage_key: 'seedling' as const,
+            started_on: BOUGHT_ON,
+            stage_entered_on: BOUGHT_ON,
+          }),
     })),
   };
   const recording = readForecast(
@@ -85,3 +96,8 @@ for (const day of ['2027-04-08', '2027-04-22']) {
     assert.equal(neededByOf(cards, 'acquire.growing_medium'), PLANT_OUT_DAY);
   });
 }
+
+await test('a tomato bought as a seedling and still indoors gets its stake card before it goes out', async () => {
+  const cards = await buyCardsOn(calendarDay('2027-04-22'), 'bought');
+  assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
+});

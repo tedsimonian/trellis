@@ -263,14 +263,18 @@ function seedNeedFor(
   };
 }
 
-function plantOutAfterHardening(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const plantOut = plantOutDate(context, item);
+function hardeningDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
   const run = hardeningRunOf(item.crop);
   const done = item.planting.hardening_off_days_done;
-  if (plantOut === null || run === null || done === 0 || !hardensOffIn(context.space.exposure)) {
-    return plantOut;
-  }
-  const hardened = addDays(passDay(context), Math.max(0, run.length - done));
+  if (run === null || done === 0 || !hardensOffIn(context.space.exposure)) return null;
+  return Math.max(0, run.length - done);
+}
+
+function plantOutAfterHardening(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const plantOut = plantOutDate(context, item);
+  const daysLeft = hardeningDaysLeft(context, item);
+  if (plantOut === null || daysLeft === null) return plantOut;
+  const hardened = addDays(passDay(context), daysLeft);
   return hardened.getTime() > plantOut.getTime() ? hardened : plantOut;
 }
 

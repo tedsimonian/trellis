@@ -50,7 +50,9 @@ function waitsForSupply(
   supply: SupplyKind,
 ): boolean {
   if (planting.status === 'planned') return true;
-  return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
+  return (
+    (supply === 'growing_medium' || supply === 'support') && isGrowingOnUnderCover(crop, planting)
+  );
 }
 
 export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
