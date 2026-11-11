@@ -40,8 +40,8 @@ export function judgeTheDay(
   answers: readonly PhoneAnswer[],
   skipped: readonly CropFault[],
 ): DayJudgment {
-  const { candidates, held } = generateCandidates(context);
   const settled = settledOnThePhone(context.space, context.openTasks, answers);
+  const { candidates, held } = generateCandidates({ ...context, answered: settled });
   const unsettled = context.openTasks.filter((task) => !settled.has(task.id));
 
   const proposed = revalidate(

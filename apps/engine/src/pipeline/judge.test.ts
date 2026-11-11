@@ -397,3 +397,50 @@ await test('a vent task is not crowded out by supplies bought ahead when the pas
   assert.ok(day.judged.some((judged) => judged.status === 'rejected'));
   assert.ok(day.validated.some((candidate) => candidate.template_id.startsWith('greenhouse.vent')));
 });
+
+await test('a still-worth-picking question answered on the phone frees the next harvest round', () => {
+  const picking = gardenSpaceSchema.parse({
+    ...space,
+    plantings: [
+      {
+        ...space.plantings[0],
+        id: 'lettuce',
+        crop_slug: 'lettuce',
+        current_stage_key: 'harvest',
+        stage_entered_on: '2027-04-01',
+      },
+    ],
+  });
+  const contextOn = (date: CalendarDay, open: readonly Task[]) => ({
+    at: parseIsoDate(date),
+    today: date,
+    units,
+    space: picking,
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    forecastReach: 'reaches_today' as const,
+    minutesAWeek: null,
+    openTasks: open,
+    recentlyReleased: open,
+    answered: new Set<string>(),
+    unanswered: [],
+    toldTooLate: new Set<string>(),
+    releasedToday: 0,
+    releasedThisWeek: 0,
+  });
+  const askedOn = calendarDay('2027-05-20');
+  const asked = judgeTheDay(contextOn(askedOn, []), [], []).validated.find(
+    (candidate) => candidate.family === 'end_of_life',
+  );
+  assert.ok(asked);
+  const question = synthesise(asked, parseIsoDate(askedOn), units, 'month_first');
+  const harvestsNextDay = (answers: readonly PhoneAnswer[]) =>
+    judgeTheDay(contextOn(nextDay(askedOn), [question]), answers, []).candidates.filter(
+      (candidate) => candidate.family === 'harvest',
+    ).length;
+  assert.equal(harvestsNextDay([]), 0);
+  for (const answer of ['declined', 'not-yet'] as const) {
+    assert.equal(harvestsNextDay([answerTo(question, answer)]), 1, `answered ${answer}`);
+  }
+});
