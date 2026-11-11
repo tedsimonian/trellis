@@ -65,6 +65,7 @@ export {
 export { frostNightPhrase } from './frost-night.js';
 export { daysFromPlantingOutToHarvest } from './late-planting.js';
 export { generateCandidates } from './generate.js';
+export { planningOpensOn } from './planning.js';
 export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
 export {
   hardeningRunLength,
