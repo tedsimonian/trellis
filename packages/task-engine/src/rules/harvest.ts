@@ -13,10 +13,14 @@ import { passDay, type GenerationContext, type ResolvedPlanting } from '../conte
 import { firstRipenessCue, namePhrase, ripenessDetail } from '../crop-copy.js';
 import { harvestTakesTheWholePlant, standingOn, stageFor, stageWanting } from '../stage.js';
 import {
+  CUT_WHOLE_HARVEST_TEMPLATE,
   DEFAULT_HARVEST_TEMPLATE,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
+  LIFT_WHOLE_HARVEST_TEMPLATE,
+  WHOLE_PLANT_HARVEST_TEMPLATES,
   familyOf,
+  type TemplateId,
   templateIdOf,
 } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
@@ -53,19 +57,11 @@ function harvestNames(crops: readonly CropRecord[]): string {
   const names = crops.map((crop) => crop.common_name.toLowerCase());
   const all = namePhrase(names);
   if (all.length <= HARVEST_NAMES_MAX_CHARS) return all;
-  const liftedWhole = crops.filter(harvestTakesTheWholePlant).length;
-  for (let shown = names.length - 1; shown >= Math.max(liftedWhole, 1); shown -= 1) {
+  for (let shown = names.length - 1; shown >= 1; shown -= 1) {
     const phrase = `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
     if (phrase.length <= HARVEST_NAMES_MAX_CHARS) return phrase;
   }
   return `${String(names.length)} crops`;
-}
-
-function liftedWholeFirst(crops: readonly CropRecord[]): readonly CropRecord[] {
-  return [
-    ...crops.filter(harvestTakesTheWholePlant),
-    ...crops.filter((crop) => !harvestTakesTheWholePlant(crop)),
-  ];
 }
 
 function harvestDetails(crops: readonly CropRecord[]): string {
@@ -76,7 +72,7 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
   const { context } = builder;
   const [first] = ready;
   if (first === undefined) return;
-  const crops = liftedWholeFirst([...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()]);
+  const crops = [...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()];
   const windows = crops.map(harvestWindow);
   const bounds = windowFor('harvest', passDay(context), Math.min(...windows.map((w) => w.days)));
   push(builder, {
@@ -106,12 +102,21 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
   });
 }
 
+function harvestTemplateOf(crop: CropRecord): TemplateId {
+  if (harvestTakesTheWholePlant(crop)) {
+    return crop.harvest.harvest_method === 'single_cut'
+      ? CUT_WHOLE_HARVEST_TEMPLATE
+      : LIFT_WHOLE_HARVEST_TEMPLATE;
+  }
+  return HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
+}
+
 function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
   const window = harvestWindow(crop);
   const bounds = windowFor('harvest', passDay(context), window.days);
-  const template = HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
+  const template = harvestTemplateOf(crop);
   push(builder, {
     planting_id: planting.id,
     family: 'harvest',
@@ -175,7 +180,9 @@ function harvestedLately(context: GenerationContext): boolean {
   const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
   return (context.cardsThisWeek ?? []).some(
     (task) =>
-      familyOf(templateIdOf(task)) === 'harvest' && formatIsoDate(task.window_start) > since,
+      familyOf(templateIdOf(task)) === 'harvest' &&
+      !WHOLE_PLANT_HARVEST_TEMPLATES.has(templateIdOf(task)) &&
+      formatIsoDate(task.window_start) > since,
   );
 }
 
@@ -189,12 +196,19 @@ export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]
   const ready = open.filter(
     ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
   );
-  const [only] = ready;
-  if (only === undefined) return;
+  const [wholePlant] = ready.filter(({ crop }) => harvestTakesTheWholePlant(crop));
+  if (wholePlant !== undefined) pushHarvestOf(builder, wholePlant);
+  const picked = ready.filter(({ crop }) => !harvestTakesTheWholePlant(crop));
+  if (picked.length === 0) return;
   const soon = open.filter(
     (item) => !ready.includes(item) && readyWithinTheLookahead(builder.context, item),
   );
-  const round = [...ready, ...soon];
-  if (round.length === 1) pushHarvestOf(builder, only);
+  pushPicking(builder, [...picked, ...soon]);
+}
+
+function pushPicking(builder: Builder, round: readonly ResolvedPlanting[]): void {
+  const [one] = round;
+  if (one === undefined) return;
+  if (round.length === 1) pushHarvestOf(builder, one);
   else pushHarvestRound(builder, round);
 }
