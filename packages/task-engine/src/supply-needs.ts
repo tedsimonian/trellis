@@ -704,8 +704,14 @@ export interface AcquisitionDates {
   readonly whileTheJobStands: boolean;
 }
 
+export function acquisitionLeadDays(need: SupplyNeed): number {
+  return need.supply === 'support' && isDatedByThePlantOut(need)
+    ? IN_HAND_LEAD_DAYS
+    : ACQUISITION_LEAD_DAYS;
+}
+
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
-  const opens = addDays(need.neededOn, -ACQUISITION_LEAD_DAYS);
+  const opens = addDays(need.neededOn, -acquisitionLeadDays(need));
   const beforeTheJobAppears = addDays(need.neededOn, -inHandLeadDays(need));
   if (at.getTime() <= beforeTheJobAppears.getTime()) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };

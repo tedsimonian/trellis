@@ -18,7 +18,7 @@ import { simulateSeason } from '../../simulate.js';
 const FIRST_DAY = calendarDay('2027-03-01');
 const LAST_DAY = calendarDay('2027-05-10');
 
-async function frostCards(timeBudget: WeeklyTimeBudget | null): Promise<readonly string[]> {
+async function frostCardDays(timeBudget: WeeklyTimeBudget | null): Promise<readonly string[]> {
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
   const [account] = spaces;
   assert.ok(account);
@@ -42,21 +42,11 @@ async function frostCards(timeBudget: WeeklyTimeBudget | null): Promise<readonly
   });
   return result.resolutions
     .filter((entry) => entry.family === 'frost.protect')
-    .map((entry) => `${entry.releasedOn} ${String(entry.task.planting_id)}`);
-}
-
-function withheldFrom(budgeted: readonly string[], unbudgeted: readonly string[]): readonly string[] {
-  const left = [...budgeted];
-  return unbudgeted.filter((card) => {
-    const at = left.indexOf(card);
-    if (at === -1) return true;
-    left.splice(at, 1);
-    return false;
-  });
+    .map((entry) => entry.releasedOn);
 }
 
 await test('a small time budget never withholds a frost card', async () => {
-  const unbudgeted = await frostCards(null);
+  const unbudgeted = await frostCardDays(null);
   assert.ok(unbudgeted.length > 0);
-  assert.deepEqual(withheldFrom(await frostCards('ten_minutes'), unbudgeted), []);
+  assert.deepEqual(await frostCardDays('ten_minutes'), unbudgeted);
 });

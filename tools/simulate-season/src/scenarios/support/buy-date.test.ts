@@ -85,12 +85,20 @@ function neededByOf(tasks: readonly Task[], templateStem: string): unknown {
   return card.slot_values['needed_by'];
 }
 
-for (const day of ['2027-04-08', '2027-04-22']) {
-  await test(`on ${day} the stake is to be bought by the day the tomato goes out`, async () => {
-    const cards = await buyCardsOn(calendarDay(day));
-    assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
-  });
+await test('four weeks before the tomato goes out, its stake card has not come yet', async () => {
+  const cards = await buyCardsOn(calendarDay('2027-04-08'));
+  assert.equal(
+    cards.find((task) => task.template_id.startsWith('acquire.support')),
+    undefined,
+  );
+});
 
+await test('on 2027-04-22 the stake is to be bought by the day the tomato goes out', async () => {
+  const cards = await buyCardsOn(calendarDay('2027-04-22'));
+  assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
+});
+
+for (const day of ['2027-04-08', '2027-04-22']) {
   await test(`on ${day} the potting mix is to be bought by the day the tomato moves in`, async () => {
     const cards = await buyCardsOn(calendarDay(day));
     assert.equal(neededByOf(cards, 'acquire.growing_medium'), PLANT_OUT_DAY);
