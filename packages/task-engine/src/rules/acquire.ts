@@ -196,13 +196,17 @@ function isDatedByThePlantOut(need: NeedFor<'plant'>, whileTheJobStands: boolean
   return !whileTheJobStands && need.citedField !== INDOOR_PLANT_FIELD;
 }
 
+function standingSlotOf(need: NeedFor<'plant'>): Record<string, SlotValue> {
+  return need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
+}
+
 function boughtPlantCopy(
   need: NeedFor<'plant'>,
   whileTheJobStands: boolean,
   neededBy: string,
 ): Omit<AcquisitionCopy, 'precondition'> {
   const plant_name = need.item.crop.common_name.toLowerCase();
-  const standing = need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
+  const standing = standingSlotOf(need);
   if (need.hardeningDays === null && isDatedByThePlantOut(need, whileTheJobStands)) {
     return {
       templateId: 'acquire.plant.greenhouse',

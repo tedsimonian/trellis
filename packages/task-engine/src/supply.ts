@@ -189,14 +189,14 @@ export function isOutsideTheWeeklyCap(card: Pick<TaskCandidate, 'template_id'>):
   return PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT.has(card.template_id);
 }
 
+function isExemptFromTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  return isOutsideTheWeeklyCap(card) || paysForAnExemptJob(card, releasedWith);
+}
+
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return (
-    countsTowardTheWeeklyBudget(family) &&
-    !isOutsideTheWeeklyCap(card) &&
-    !paysForAnExemptJob(card, releasedWith)
-  );
+  return countsTowardTheWeeklyBudget(family) && !isExemptFromTheWeek(card, releasedWith);
 }
 
 export function releasedAgainstTheWeek(
