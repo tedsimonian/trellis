@@ -15,6 +15,12 @@ const PLANT_SIZE = 28;
 const PEEK_FRACTION = 0.5;
 const MOST_OF_A_POT = 0.75;
 
+function potsBeforePeek(potWidth: number, gap: number, visibleWidth: number): number {
+  const wholePots = Math.floor((visibleWidth + gap) / (potWidth + gap));
+  const shownOfNext = (visibleWidth - wholePots * (potWidth + gap)) / potWidth;
+  return shownOfNext > MOST_OF_A_POT ? wholePots + 1 : wholePots;
+}
+
 function peekingPotWidth(
   potWidth: number,
   potCount: number,
@@ -23,9 +29,7 @@ function peekingPotWidth(
 ): number {
   const allPotsWidth = potCount * potWidth + (potCount - 1) * gap;
   if (visibleWidth <= 0 || allPotsWidth <= visibleWidth) return potWidth;
-  const wholePots = Math.floor((visibleWidth + gap) / (potWidth + gap));
-  const shownOfNext = (visibleWidth - wholePots * (potWidth + gap)) / potWidth;
-  const wholeBeforePeek = shownOfNext > MOST_OF_A_POT ? wholePots + 1 : wholePots;
+  const wholeBeforePeek = potsBeforePeek(potWidth, gap, visibleWidth);
   if (wholeBeforePeek >= potCount) return (visibleWidth - (potCount - 1) * gap) / potCount;
   const peeking = (visibleWidth - wholeBeforePeek * gap) / (wholeBeforePeek + PEEK_FRACTION);
   return Math.min(potWidth, peeking);
