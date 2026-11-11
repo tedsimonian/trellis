@@ -133,7 +133,7 @@ function StartRows({
   return (
     <>
       <QuestionHeading body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
-      <View style={[labels.rows, styles.cards]}>
+      <View style={labels.rows}>
         {asked.map((one, index) => (
           <PickRow
             caption={rowCaption(one)}

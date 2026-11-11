@@ -18,6 +18,7 @@ import type { ThemeHandle } from '../ui/use-theme';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PickSheet } from '../ui/pick-sheet';
+import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
@@ -303,6 +304,7 @@ export function YouScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
+  const edges = useScrollEdges();
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -312,7 +314,8 @@ export function YouScreen({
             {YOU_TITLE}
           </Text>
         </View>
-        <ScrollView contentContainerStyle={styles.list}>
+        <ScrollEdge shown={edges.above} />
+        <ScrollView {...edges.scrollProps} contentContainerStyle={styles.list}>
           <SaveFailure
             sentence={couldNotSaveTimeInvestment(time.investment)}
             shown={time.saveFailed}
