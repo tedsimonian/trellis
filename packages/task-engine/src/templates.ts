@@ -37,10 +37,12 @@ export type {
 } from './templates/task-template.js';
 export { lastDayTemplateOf } from './templates/acquire.js';
 export {
+  CUT_WHOLE_HARVEST_TEMPLATE,
   DEFAULT_HARVEST_TEMPLATE,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
   LIFT_WHOLE_HARVEST_TEMPLATE,
+  WHOLE_PLANT_HARVEST_TEMPLATES,
 } from './templates/harvest.js';
 export { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates/heat-protect.js';
 

@@ -31,13 +31,14 @@ repeat-pick crops that stay ripe, then gave a harvest card every day.
 
 Done on a round marks every plant on it as picked, and a lifted-whole crop is ended by that. So a
 crop harvested whole (single cut, lift whole, dig) is never on a round. When one is ripe, it gets a
-card of its own, and that card takes the pass: the round waits for the next one. A crop lifted whole
-that is ripe in a space with others lifted whole is asked for one at a time. Lift-whole crops are
-asked for as "Lift the carrot", and the card says they won't grow back.
+card of its own on the same pass as the round, and only the round holds the space for three days.
+A crop lifted whole that is ripe in a space with others lifted whole is asked for one at a time.
+Lift-whole and dug crops are asked for as "Lift the carrot", and the card says they won't grow back.
+Single-cut crops are asked for as "Cut the cabbage", and the card says to cut all of them.
 
 ## What it rules out
 
-- A harvest card in a space on two days within three.
+- A round in a space on two days within three.
 - A per-planting harvest hold.
 - Pulling a whole-plant crop before it is ready.
 - Naming a crop on every round for weeks while the gardener says it is not ripe.

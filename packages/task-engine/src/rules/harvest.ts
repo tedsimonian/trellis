@@ -13,10 +13,12 @@ import { passDay, type GenerationContext, type ResolvedPlanting } from '../conte
 import { firstRipenessCue, namePhrase, ripenessDetail } from '../crop-copy.js';
 import { harvestTakesTheWholePlant, standingOn, stageFor, stageWanting } from '../stage.js';
 import {
+  CUT_WHOLE_HARVEST_TEMPLATE,
   DEFAULT_HARVEST_TEMPLATE,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
   LIFT_WHOLE_HARVEST_TEMPLATE,
+  WHOLE_PLANT_HARVEST_TEMPLATES,
   familyOf,
   type TemplateId,
   templateIdOf,
@@ -101,7 +103,11 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
 }
 
 function harvestTemplateOf(crop: CropRecord): TemplateId {
-  if (crop.harvest.harvest_method === 'lift_whole') return LIFT_WHOLE_HARVEST_TEMPLATE;
+  if (harvestTakesTheWholePlant(crop)) {
+    return crop.harvest.harvest_method === 'single_cut'
+      ? CUT_WHOLE_HARVEST_TEMPLATE
+      : LIFT_WHOLE_HARVEST_TEMPLATE;
+  }
   return HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
 }
 
@@ -174,7 +180,9 @@ function harvestedLately(context: GenerationContext): boolean {
   const since = formatIsoDate(addDays(parseIsoDate(context.today), -HARVEST_LOOKAHEAD_DAYS));
   return (context.cardsThisWeek ?? []).some(
     (task) =>
-      familyOf(templateIdOf(task)) === 'harvest' && formatIsoDate(task.window_start) > since,
+      familyOf(templateIdOf(task)) === 'harvest' &&
+      !WHOLE_PLANT_HARVEST_TEMPLATES.has(templateIdOf(task)) &&
+      formatIsoDate(task.window_start) > since,
   );
 }
 
@@ -188,16 +196,14 @@ export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]
   const ready = open.filter(
     ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
   );
-  if (ready.length === 0) return;
+  const [wholePlant] = ready.filter(({ crop }) => harvestTakesTheWholePlant(crop));
+  if (wholePlant !== undefined) pushHarvestOf(builder, wholePlant);
+  const picked = ready.filter(({ crop }) => !harvestTakesTheWholePlant(crop));
+  if (picked.length === 0) return;
   const soon = open.filter(
     (item) => !ready.includes(item) && readyWithinTheLookahead(builder.context, item),
   );
-  const [liftedWhole] = ready.filter(({ crop }) => harvestTakesTheWholePlant(crop));
-  if (liftedWhole !== undefined) {
-    pushHarvestOf(builder, liftedWhole);
-    return;
-  }
-  const round = [...ready, ...soon];
+  const round = [...picked, ...soon];
   const [one] = round;
   if (one === undefined) return;
   if (round.length === 1) pushHarvestOf(builder, one);

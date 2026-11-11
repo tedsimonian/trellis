@@ -23,6 +23,13 @@ export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
 
 export const LIFT_WHOLE_HARVEST_TEMPLATE = 'harvest.lift';
 
+export const CUT_WHOLE_HARVEST_TEMPLATE = 'harvest.cut_whole';
+
+export const WHOLE_PLANT_HARVEST_TEMPLATES: ReadonlySet<string> = new Set([
+  LIFT_WHOLE_HARVEST_TEMPLATE,
+  CUT_WHOLE_HARVEST_TEMPLATE,
+]);
+
 export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
 
 export const HARVEST_TEMPLATES = [
@@ -67,6 +74,28 @@ export const HARVEST_TEMPLATES = [
       note: 'From {container_label}.',
     },
     success_criterion: 'What you lifted matches the cues above.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'harvest.cut_whole',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Cut the {plant_name}',
+    card_body: '{ripeness_cue}',
+    instructions: [
+      'What to look for in the {plant_name} in {container_label}:',
+      '{ripeness_detail}',
+      "Cut all of them once they're ready.",
+    ].join('\n'),
+    diary: {
+      headline: 'Cut the {plant_name}',
+      note: 'From {container_label}.',
+    },
+    success_criterion: 'What you cut matches the cues above.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

@@ -176,13 +176,46 @@ await test('a crop lifted whole stays off the round until it is ready', async ()
   assert.deepEqual([...plantingIdsWateredBy(card)], ['planting-cherry-tomato']);
 });
 
-await test('a crop lifted whole gets its own card, and the round waits', async () => {
+await test('a crop lifted whole gets its own card beside the round', async () => {
   const day = await dayOn(await bedWith(['carrot', 'cherry-tomato', 'lettuce']), DAY);
+  const lift = harvests(day).find((card) => card.template_id === 'harvest.lift');
+  const round = harvests(day).find((card) => card.template_id === 'harvest.round');
+  assert.ok(lift);
+  assert.ok(round);
+  assert.equal(harvests(day).length, 2);
+  assert.deepEqual(plantingIdsWateredBy(lift), ['planting-carrot']);
+  assert.deepEqual([...plantingIdsWateredBy(round)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
+});
+
+await test('a crop cut whole is asked to be cut whole, not picked over', async () => {
+  for (const slug of ['cabbage', 'sunflower']) {
+    const space = await bedAt({ [slug]: ['harvest', '2027-07-18'] });
+    const [card, ...rest] = harvests(await dayOn(space, DAY));
+    assert.ok(card);
+    assert.deepEqual(rest, []);
+    assert.equal(card.template_id, 'harvest.cut_whole');
+    assert.deepEqual(plantingIdsWateredBy(card), [`planting-${slug}`]);
+  }
+});
+
+await test('a card for a crop lifted whole does not hold the next round', async () => {
+  const lifted = (await dayOn(await bedWith(['carrot']), DAY)).tasks;
+  const day = await dayOn(
+    await bedWith(['carrot', 'cherry-tomato', 'lettuce']),
+    calendarDay('2027-07-21'),
+    { openTasks: lifted, cardsThisWeek: lifted },
+  );
   const [card, ...rest] = harvests(day);
   assert.ok(card);
   assert.deepEqual(rest, []);
-  assert.equal(card.template_id, 'harvest.lift');
-  assert.deepEqual(plantingIdsWateredBy(card), ['planting-carrot']);
+  assert.equal(card.template_id, 'harvest.round');
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [
+    'planting-cherry-tomato',
+    'planting-lettuce',
+  ]);
 });
 
 await test('a crop ready within 3 days alone raises no harvest card', async () => {
