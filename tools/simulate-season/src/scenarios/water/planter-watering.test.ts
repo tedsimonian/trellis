@@ -206,10 +206,7 @@ await test('a planter that falls due while another planter card is open is asked
   });
 
   const opened = runDay(dayInput(spaceOn(first), first, [])).tasks;
-  assert.deepEqual(
-    plantingsWateredBy(opened),
-    [one.id],
-  );
+  assert.deepEqual(plantingsWateredBy(opened), [one.id]);
 
   const secondSpace = spaceOn(calendarDay('2027-05-03'));
   const next = runDay(dayInput(secondSpace, second, opened));
