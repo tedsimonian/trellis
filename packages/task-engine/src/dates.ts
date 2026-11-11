@@ -373,6 +373,7 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
   return (
     planting.source === 'seedling' &&
     ['planned', 'active'].includes(planting.status) &&
+    planting.hardening_off_days_done === 0 &&
     wasRaisedUnderCover(crop, planting) &&
     hasAStageStillWanting(crop, planting, 'harden_off')
   );
@@ -385,14 +386,30 @@ function boughtHardeningOpensInTheSpace(context: GenerationContext): readonly Da
     .flatMap((item) => ownHardeningOffOpens(context, item) ?? []);
 }
 
+function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[] {
+  const groups: Date[][] = [];
+  for (const day of sorted) {
+    const group = groups.at(-1);
+    const first = group?.[0];
+    if (
+      group !== undefined &&
+      first !== undefined &&
+      differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS
+    ) {
+      group.push(day);
+    } else {
+      groups.push([day]);
+    }
+  }
+  return groups;
+}
+
 function sharedStartOf(own: Date, opens: readonly Date[]): Date {
   const sorted = [...opens, own].sort((a, b) => a.getTime() - b.getTime());
-  let start = sorted[0] ?? own;
-  for (const day of sorted) {
-    if (differenceInDays(start, day) > HARDENING_SHARED_START_DAYS) start = day;
-    if (day.getTime() === own.getTime()) return start;
-  }
-  return own;
+  const group = startsWithinAWeek(sorted).find((days) =>
+    days.some((day) => day.getTime() === own.getTime()),
+  );
+  return group?.at(-1) ?? own;
 }
 
 /** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
