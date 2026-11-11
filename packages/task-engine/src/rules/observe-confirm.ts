@@ -3,10 +3,13 @@ import { lastUsableDate, type Planting, type Urgency } from '@trellis/domain';
 import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { type ObservationRequest, observationsDue } from '../observe.js';
+import { wasRaisedUnderCover } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
 const OBSERVATION_URGENCY: Urgency = 3;
+
+const SEEDLING_TRAY = 'your tray';
 
 export function ruleConfirm(builder: Builder, over: ReadonlyMap<string, Date>): void {
   const { context } = builder;
@@ -80,6 +83,10 @@ export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlant
   if (first !== undefined) pushObservation(builder, first);
 }
 
+function stillInTheTray({ crop, planting, stageKey }: ObservationRequest): boolean {
+  return stageKey === 'germinated' && wasRaisedUnderCover(crop, planting);
+}
+
 function pushObservation(builder: Builder, request: ObservationRequest): void {
   const { context } = builder;
   const { planting, crop } = request;
@@ -95,7 +102,9 @@ function pushObservation(builder: Builder, request: ObservationRequest): void {
       template_id: request.templateId,
       slot_values: {
         plant_name: crop.common_name.toLowerCase(),
-        container_label: containerLabel(context, planting.container_id),
+        container_label: stillInTheTray(request)
+          ? SEEDLING_TRAY
+          : containerLabel(context, planting.container_id),
         observation: request.prompt,
       },
       weather_dependent: false,

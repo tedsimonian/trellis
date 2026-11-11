@@ -45,3 +45,9 @@ export function hasAPlainName(held: Pick<Container, 'kind' | 'type' | 'label'>):
   const plain = held.label.trim().toLowerCase();
   return isBaseOrNumbered(plain, containerBaseName(held)) || MADE_BEFORE_PLAIN_NAMES.test(plain);
 }
+
+export function isNumberedName(held: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
+  const base = containerBaseName(held);
+  const plain = held.label.trim().toLowerCase();
+  return plain !== base && isBaseOrNumbered(plain, base);
+}
