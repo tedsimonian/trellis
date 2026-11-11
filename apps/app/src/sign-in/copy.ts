@@ -14,7 +14,8 @@ export const ALREADY_HAVE_AN_ACCOUNT = 'Already have an account? Sign in';
 
 export const START_A_NEW_GARDEN = 'Start a new garden';
 
-export const START_NEW_KEEPS_YOUR_GARDEN = "If you already have a garden, I'll keep it.";
+export const START_NEW_KEEPS_YOUR_GARDEN =
+  "For a new account. If your account already has a garden, I'll open that one and this setup won't be saved.";
 
 export const NO_GARDEN_ON_THIS_ACCOUNT = 'No garden on this account yet. Set one up below.';
 
@@ -25,10 +26,14 @@ export const SAVE_YOUR_GARDEN = 'Save your garden';
 export const SAVE_YOUR_GARDEN_BODY =
   "Sign in so I can keep your garden and your answers safe. Then I'll show you your plan.";
 
+export const SAVE_RETURNING_BODY =
+  "If you sign in with the account you used before, I'll open the garden saved there.";
+
 export const SAVE_NOTE = 'I only use your account to save your garden.';
 
 export const SAVING_YOUR_GARDEN = 'Saving…';
 
 export const TRY_AGAIN = 'Try again';
 
-export const KEPT_YOUR_GARDEN = 'You already had a garden, so I kept that one.';
+export const KEPT_YOUR_GARDEN =
+  'You already had a garden, so I opened that one. The garden you just set up was not saved.';

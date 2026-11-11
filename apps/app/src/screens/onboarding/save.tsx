@@ -8,6 +8,7 @@ import { savedFactsOf } from '../../garden/garden-sketch';
 import type { OnboardingHandle, Phase } from '../../garden/setup/use-onboarding';
 import {
   SAVE_NOTE,
+  SAVE_RETURNING_BODY,
   SAVE_YOUR_GARDEN,
   SAVE_YOUR_GARDEN_BODY,
   SAVING_YOUR_GARDEN,
@@ -43,12 +44,21 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function SaveBody({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function SaveBody({
+  flow,
+  returning,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly returning: boolean;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   const facts = savedFactsOf(flow.state.answers, flow.plans);
   return (
     <>
-      <QuestionHeading body={SAVE_YOUR_GARDEN_BODY} title={SAVE_YOUR_GARDEN} />
+      <QuestionHeading
+        body={returning ? `${SAVE_YOUR_GARDEN_BODY} ${SAVE_RETURNING_BODY}` : SAVE_YOUR_GARDEN_BODY}
+        title={SAVE_YOUR_GARDEN}
+      />
       {facts.length === 0 ? null : (
         <View style={styles.summary}>
           {facts.map((fact) => (

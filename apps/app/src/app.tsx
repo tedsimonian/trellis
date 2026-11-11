@@ -18,13 +18,13 @@ import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
 import { clearSetupDraft } from './garden/setup/setup-draft-store';
 import { releaseSetup, setupWasHeldBack } from './garden/setup/setup-handoff';
-import { KEPT_YOUR_GARDEN, NO_GARDEN_ON_THIS_ACCOUNT } from './sign-in/copy';
+import { NO_GARDEN_ON_THIS_ACCOUNT } from './sign-in/copy';
+import { closeKeptGardenNote, showKeptGardenNote } from './account/kept-garden-note';
 import {
   clearSigningInFromScreen,
   markSigningInFromScreen,
   takeSignedInFromScreen,
 } from './account/signed-in-from-screen';
-import { useSnackbar } from './ui/snackbar';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './store/answer-record';
@@ -94,6 +94,9 @@ function SignedOutSetup(): React.JSX.Element {
   const signedOutHere = useSignedOutHere();
   const [notice] = useState(takeLandingNote);
   const [startedNew, setStartedNew] = useState(false);
+  useEffect(() => {
+    closeKeptGardenNote();
+  }, []);
   if (signedOutHere === null) return <View style={styles.page} />;
   if (signedOutHere && !startedNew) {
     return (
@@ -140,6 +143,7 @@ function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.E
           setSigningIn(true);
         },
         notice,
+        returning,
       }}
       units={units}
     />
@@ -147,12 +151,11 @@ function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.E
 }
 
 function SettledGarden(): React.JSX.Element {
-  const say = useSnackbar();
   useEffect(() => {
-    if (setupWasHeldBack()) say(KEPT_YOUR_GARDEN);
+    if (setupWasHeldBack()) showKeptGardenNote();
     releaseSetup();
     void clearSetupDraft();
-  }, [say]);
+  }, []);
   return <TabShell />;
 }
 

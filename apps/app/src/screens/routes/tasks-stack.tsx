@@ -42,6 +42,9 @@ function DayScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onAddSpace={() => {
+        tabs.navigate('Garden', { screen: 'AddSpace', initial: false });
+      }}
       onOpenSetup={(spaceId) => {
         navigation.navigate('Setup', { spaceId });
       }}
