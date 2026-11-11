@@ -24,7 +24,7 @@ import {
   noTownCalled,
 } from '../../garden/setup/onboarding-copy';
 import { recordLines } from '../../garden/record-lines';
-import type { WorkingOn } from '../../garden/setup/place-phase';
+import type { PlaceFailureCause, WorkingOn } from '../../garden/setup/place-phase';
 import { placeKey, type PlaceSearchHandle } from '../../garden/setup/place-question';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
@@ -142,23 +142,19 @@ interface FailureShape {
   readonly hue: FailureHue;
 }
 
+const FAILURE_SHAPES: Readonly<Record<Exclude<PlaceFailureCause, 'unmatched'>, FailureShape>> = {
+  refused: { heading: TYPE_YOUR_TOWN_INSTEAD, hue: 'rest' },
+  southern: { heading: NORTHERN_HALF_ONLY, hue: 'late' },
+  'frost-free': { heading: FROST_SEASON_ONLY, hue: 'late' },
+  'frost-dates': { heading: COULD_NOT_GET_FROST_DATES, hue: 'late' },
+  other: { heading: COULD_NOT_PLACE_YOU, hue: 'late' },
+};
+
 function failureShape(flow: PlaceSearchHandle): FailureShape | null {
   const { phase, town } = flow.state;
   if (phase.kind !== 'failed') return null;
-  switch (phase.cause) {
-    case 'refused':
-      return { heading: TYPE_YOUR_TOWN_INSTEAD, hue: 'rest' };
-    case 'southern':
-      return { heading: NORTHERN_HALF_ONLY, hue: 'late' };
-    case 'frost-free':
-      return { heading: FROST_SEASON_ONLY, hue: 'late' };
-    case 'unmatched':
-      return { heading: noTownCalled(town.trim()), hue: 'late' };
-    case 'frost-dates':
-      return { heading: COULD_NOT_GET_FROST_DATES, hue: 'late' };
-    case 'other':
-      return { heading: COULD_NOT_PLACE_YOU, hue: 'late' };
-  }
+  if (phase.cause === 'unmatched') return { heading: noTownCalled(town.trim()), hue: 'late' };
+  return FAILURE_SHAPES[phase.cause];
 }
 
 function Aside({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element | null {
