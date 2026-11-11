@@ -1,6 +1,7 @@
 import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
 import type { IndoorSowWindow, SowWindow, SowWindowDating } from './dates.js';
+import { LATE_SOW_FIELDS, OVERWINTERING_SOW_FIELDS } from './late-sow-fields.js';
 
 const MATURITY_SPAN_KEY = 'days_to_maturity';
 
@@ -28,14 +29,10 @@ const SOW_DIRECT_FIELDS: readonly string[] = [
   'sowing.soil_temp_germination_min_c',
 ];
 
-const LATE_SOW_FIELDS: readonly string[] = ['sowing.late_sowing_habit', 'sowing.succession_habit'];
-
-const EMERGENCE_FIELD = 'sowing.germination_days';
-
-export const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
+const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   curated_band: [],
   matures_before_frost: LATE_SOW_FIELDS,
-  overwinters: [...LATE_SOW_FIELDS, EMERGENCE_FIELD],
+  overwinters: OVERWINTERING_SOW_FIELDS,
   chosen_after_the_window_shut: [],
   frost_free_here: [],
 };

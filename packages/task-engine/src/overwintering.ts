@@ -4,10 +4,10 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { silencingField } from './confidence.js';
 import { carriesOverBetweenSeasons } from './finished.js';
 import { aHardFreezeReaches, killedByAHardFreeze } from './frost-anchor.js';
-import { LATE_SOW_FIELDS_BY_DATING } from './sowing-confidence.js';
+import { OVERWINTERING_SOW_FIELDS } from './late-sow-fields.js';
 
 function itsCardCanBeBuilt(crop: CropRecord): boolean {
-  return silencingField(crop, LATE_SOW_FIELDS_BY_DATING.overwinters) === null;
+  return silencingField(crop, OVERWINTERING_SOW_FIELDS) === null;
 }
 
 function zoneAllowsAutumnSowing(crop: CropRecord, climate: ClimateCell): boolean {
