@@ -95,6 +95,7 @@ function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
 export function seasonYearFor(query: SeasonQuery, at: Date): number {
   const year = at.getUTCFullYear();
   if (!keepsAnOutdoorSeason(query.place)) return year;
+  if (!lastDayHasPassed(lastDayOfTheSeason(query, year - 1), at)) return year - 1;
   return lastDayHasPassed(lastDayOfTheSeason(query, year), at) ? year + 1 : year;
 }
 
