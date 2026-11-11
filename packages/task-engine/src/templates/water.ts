@@ -171,7 +171,7 @@ export const WATER_TEMPLATES = [
     measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
-      'Water slowly until water runs from the bottom of its pot or tray, then tip out what collects in the saucer.',
+      'Water slowly until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.',
     instructions: [
       'Water the potting mix at the base of the {plant_name} until water runs out of the drainage holes.',
       "Empty the saucer after a few minutes so the roots don't sit in water.",
@@ -223,6 +223,30 @@ export const WATER_TEMPLATES = [
     instructions: [
       'Water the potting mix in each pot or tray that holds the {plant_names} until water runs out of the drainage holes.',
       "Empty the saucers after a few minutes so the roots don't sit in water.",
+      'Feel the mix first. If it still feels damp, wait a day and water then.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_names}',
+      note: 'Until water ran from the bottom of each pot or tray.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each container feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.trays_before_shoots',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water the {plant_names} indoors',
+    card_body:
+      'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
+    instructions: [
+      'Water the potting mix in each pot or tray that holds the {plant_names} gently until water runs out of the drainage holes.',
+      "Empty the saucers after a few minutes so the seeds don't sit in water.",
       'Feel the mix first. If it still feels damp, wait a day and water then.',
     ].join('\n'),
     diary: {

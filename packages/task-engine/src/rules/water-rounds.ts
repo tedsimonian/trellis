@@ -185,16 +185,23 @@ function trayNames(crops: readonly string[]): string {
   return phrase.length <= TRAY_NAMES_MAX_CHARS ? phrase : TRAY_NAMES_FALLBACK;
 }
 
+function trayRoundTemplateId(due: readonly DueWatering[]): TemplateId {
+  return due.every(({ item }) => item.planting.current_stage_key === 'sown')
+    ? 'water.indoor.trays_before_shoots'
+    : 'water.indoor.trays';
+}
+
 function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {
   const { context } = builder;
   const lead = thirstiest(due);
   const bounds = windowFor('water.indoor', passDay(context), 1);
   const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const templateId = trayRoundTemplateId(due);
   push(builder, {
     planting_id: lead.item.planting.id,
     family: 'water.indoor',
-    rule_id: 'water.indoor.trays',
-    template_id: 'water.indoor.trays',
+    rule_id: templateId,
+    template_id: templateId,
     slot_values: {
       plant_names: trayNames([...names]),
       [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
@@ -213,13 +220,14 @@ function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {
 }
 
 function askForTrays(builder: Builder, beds: readonly (readonly DueWatering[])[]): void {
-  const [only] = beds;
+  const fresh = beds.filter((bed) => !bed.some((one) => onAnOpenCard(builder.context, one)));
+  const [only] = fresh;
   if (only === undefined) return;
-  if (beds.length === 1) {
+  if (fresh.length === 1) {
     pushBedRound(builder, 'water.indoor', only);
     return;
   }
-  pushTrayRound(builder, beds.flat());
+  pushTrayRound(builder, fresh.flat());
 }
 
 function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean {
