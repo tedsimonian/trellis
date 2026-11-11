@@ -73,6 +73,8 @@ export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
 const ON_THE_DAY_LEAD_DAYS = 0;
 
+const THE_DAY_BEFORE_LEAD_DAYS = 1;
+
 const BOUGHT_PLANT_LIST_LEAD_DAYS = 3;
 
 const PLANT_OUT_FIELD = 'sowing.transplant_weeks_relative_to_last_frost';
@@ -83,6 +85,7 @@ function isDatedByThePlantOut(need: SupplyNeed): boolean {
 }
 
 function inHandLeadDays(need: SupplyNeed): number {
+  if (need.supply === 'plant' && need.hardeningDays !== null) return THE_DAY_BEFORE_LEAD_DAYS;
   return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need)
     ? ON_THE_DAY_LEAD_DAYS
     : IN_HAND_LEAD_DAYS;
@@ -742,7 +745,7 @@ export function acquisitionLeadDays(need: SupplyNeed): number {
 
 function listIsBeforeTheJob(need: SupplyNeed, at: Date, beforeTheJobAppears: Date): boolean {
   return need.supply === 'plant'
-    ? at.getTime() < beforeTheJobAppears.getTime()
+    ? at.getTime() < need.neededOn.getTime()
     : at.getTime() <= beforeTheJobAppears.getTime();
 }
 
@@ -767,14 +770,8 @@ function moveLastDay(need: SupplyNeed, at: Date): Date {
   return new Date(Math.min(lastDay.getTime(), need.usableUntil.getTime()));
 }
 
-function hardensFromTomorrow(need: SupplyNeed): boolean {
-  return need.supply === 'plant' && need.hardeningDays !== null;
-}
-
 function openJobLastDay(need: SupplyNeed, at: Date): Date {
   if (isDatedByTheMove(need)) return moveLastDay(need, at);
-  if (hardensFromTomorrow(need))
-    return new Date(Math.min(at.getTime(), need.usableUntil.getTime()));
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
   const start = new Date(Math.max(at.getTime(), need.neededOn.getTime()));
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));

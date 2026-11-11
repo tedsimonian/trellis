@@ -27,11 +27,14 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
+import { type BehaviourName } from '../../behaviour.js';
 import { simulateSeason } from '../../simulate.js';
 
 const PLANT_OUT_DAY = '2027-05-05';
 
 const BOUGHT_ON = calendarDay('2027-04-20');
+
+const LIST_OPENS_EARLY = calendarDay('2027-04-10');
 
 const RUN_OPEN_DAY = calendarDay('2027-04-21');
 
@@ -125,9 +128,13 @@ await test('a tomato bought as a seedling and still indoors gets its stake card 
   assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
 });
 
-await test('a bought plant asked for once its hardening could start is due the day before hardening starts', async () => {
+async function seasonOf(
+  from: CalendarDay,
+  to: CalendarDay,
+  behaviour: BehaviourName,
+): Promise<readonly Task[]> {
   const space = await seedlingSpaceFor('planned');
-  const { cell: climate } = await loadGuardedCell(space, RUN_OPEN_DAY);
+  const { cell: climate } = await loadGuardedCell(space, from);
   const season = simulateSeason({
     spaces: [space],
     crops: indexCropsBySlug(await loadValidatedCrops()),
@@ -135,15 +142,50 @@ await test('a bought plant asked for once its hardening could start is due the d
     recording: await recordedForecast(),
     units: unitPreferencesFrom(space),
     timeBudget: 'hour_plus',
-    behaviour: 'diligent',
+    behaviour,
     seed: 'trellis',
-    from: RUN_OPEN_DAY,
-    to: calendarDay('2027-04-28'),
+    from,
+    to,
   });
-  const cards = season.resolutions.map((entry) => entry.task);
-  const buy = cards.find((task) => task.template_id.startsWith('acquire.plant'));
+  return season.resolutions.map((entry) => entry.task);
+}
+
+function isBuyPlantCard(task: Task): boolean {
+  return task.template_id.startsWith('acquire.plant');
+}
+
+async function dayBeforeHardeningStarts(): Promise<{ buy: Task; dayBefore: CalendarDay }> {
+  const cards = await seasonOf(LIST_OPENS_EARLY, calendarDay('2027-05-01'), 'diligent');
+  const buy = cards.find(isBuyPlantCard);
   const firstHardening = cards.find((task) => task.template_id.startsWith('harden_off'));
   assert.ok(buy && firstHardening);
-  assert.equal(lastUsableDate(buy), formatIsoDate(addDays(firstHardening.window_start, -1)));
+  return { buy, dayBefore: formatIsoDate(addDays(firstHardening.window_start, -1)) };
+}
+
+await test('a bought plant asked for before its hardening is due the day before hardening starts', async () => {
+  const { buy, dayBefore } = await dayBeforeHardeningStarts();
+  assert.equal(lastUsableDate(buy), dayBefore);
+  assert.equal(buy.slot_values['needed_by'], dayBefore);
+  assert.notEqual(formatIsoDate(buy.window_start), dayBefore);
+  assert.doesNotMatch(buy.card_body, /today/);
+});
+
+await test('on the day before hardening starts the buy card says to get them today', async () => {
+  const { dayBefore } = await dayBeforeHardeningStarts();
+  const buy = (await buyCardsOn(dayBefore)).find(isBuyPlantCard);
+  assert.ok(buy);
+  assert.equal(lastUsableDate(buy), dayBefore);
   assert.equal(buy.card_body, 'Get them today. Hardening starts tomorrow.');
+});
+
+await test('once hardening could already start, one undated buy card stands for days', async () => {
+  const lastDay = calendarDay('2027-04-23');
+  const cards = (await seasonOf(RUN_OPEN_DAY, lastDay, 'absent')).filter(isBuyPlantCard);
+  const [buy] = cards;
+  assert.equal(cards.length, 1);
+  assert.ok(buy);
+  assert.ok(lastUsableDate(buy) > lastDay);
+  assert.equal(buy.slot_values['needed_by'], undefined);
+  assert.match(buy.instructions, /as soon as you can/);
+  assert.doesNotMatch(`${buy.card_body}\n${buy.instructions}`, /today|tomorrow/);
 });

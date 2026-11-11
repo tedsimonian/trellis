@@ -85,6 +85,7 @@ interface AcquisitionTerms {
   readonly plantName: string;
   readonly neededBy: string;
   readonly whileTheJobStands: boolean;
+  readonly isItsLastDay: boolean;
   readonly place: GardenSpace;
 }
 
@@ -92,11 +93,13 @@ function acquisitionCopy(
   need: SupplyNeed,
   dates: AcquisitionDates,
   place: GardenSpace,
+  firstDay: Date,
 ): AcquisitionCopy {
   const terms: AcquisitionTerms = {
     plantName: need.item.crop.common_name.toLowerCase(),
     neededBy: formatIsoDate(dates.inHandBy),
     whileTheJobStands: dates.whileTheJobStands,
+    isItsLastDay: differenceInDays(firstDay, dates.inHandBy) === 0,
     place,
   };
   if (need.supply === 'seed') return seedCopy(need, terms);
@@ -117,7 +120,7 @@ function seedCopy(need: NeedFor<'seed'>, terms: AcquisitionTerms): AcquisitionCo
 
 function plantCopy(need: NeedFor<'plant'>, terms: AcquisitionTerms): AcquisitionCopy {
   return {
-    ...boughtPlantCopy(need, terms.whileTheJobStands, terms.neededBy),
+    ...boughtPlantCopy(need, terms),
     precondition: `the ${terms.plantName} is still planned, and nobody has said the plants are already here`,
   };
 }
@@ -187,9 +190,10 @@ function growingMediumCopy(
 
 const INDOOR_PLANT_FIELD = 'sowing.propagation_methods';
 
-function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): TemplateId {
+function plantTemplateFor(need: NeedFor<'plant'>, terms: AcquisitionTerms): TemplateId {
   const stem = need.standsInFor === null ? 'acquire.plant' : 'acquire.plant.sowing_closed';
-  return whileTheJobStands ? `${stem}.run_open` : stem;
+  if (terms.whileTheJobStands) return `${stem}.run_open`;
+  return terms.isItsLastDay ? `${stem}.today` : stem;
 }
 
 function isDatedByThePlantOut(need: NeedFor<'plant'>, whileTheJobStands: boolean): boolean {
@@ -202,9 +206,9 @@ function standingSlotOf(need: NeedFor<'plant'>): Record<string, SlotValue> {
 
 function boughtPlantCopy(
   need: NeedFor<'plant'>,
-  whileTheJobStands: boolean,
-  neededBy: string,
+  terms: AcquisitionTerms,
 ): Omit<AcquisitionCopy, 'precondition'> {
+  const { whileTheJobStands, neededBy } = terms;
   const plant_name = need.item.crop.common_name.toLowerCase();
   const standing = standingSlotOf(need);
   if (need.hardeningDays === null && isDatedByThePlantOut(need, whileTheJobStands)) {
@@ -222,7 +226,7 @@ function boughtPlantCopy(
     };
   }
   return {
-    templateId: plantTemplateFor(need, whileTheJobStands),
+    templateId: plantTemplateFor(need, terms),
     slots: {
       plant_name,
       plant_count: need.plantCount,
@@ -428,7 +432,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
-  const copy = acquisitionCopy(need, dates, context.space);
+  const copy = acquisitionCopy(need, dates, context.space, start);
   const bounds = windowWithinBand(
     'acquire',
     start,

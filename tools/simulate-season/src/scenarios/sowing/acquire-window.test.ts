@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
+  addDays,
   differenceInDays,
+  formatIsoDate,
   forecastSchema,
   lastUsableDate,
   parseIsoDate,
@@ -64,7 +66,7 @@ await test('the last day to get a supply is the day the card says it is needed b
   }
 });
 
-await test('bought plants are asked for a few days before the first day outside, not weeks ahead', async () => {
+await test('bought plants are due the day before the first day outside, asked for days ahead, not weeks', async () => {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
   assert.ok(loaded);
   const account = {
@@ -96,7 +98,10 @@ await test('bought plants are asked for a few days before the first day outside,
   );
   const firstDay = released('harden_off')[0];
   assert.ok(buy && firstDay);
-  assert.equal(buy.task.slot_values['needed_by'], firstDay.releasedOn);
+  assert.equal(
+    buy.task.slot_values['needed_by'],
+    formatIsoDate(addDays(parseIsoDate(firstDay.releasedOn), -1)),
+  );
   assert.ok(differenceInDays(parseIsoDate(buy.releasedOn), parseIsoDate(firstDay.releasedOn)) <= 3);
   assert.equal(released('pot_on').length, 0);
 });

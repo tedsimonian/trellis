@@ -7,8 +7,11 @@ const LAST_DAY_BODIES = {
     'About {medium_volume} to fill {container_label}. Get it by {needed_by}, when this sowing window closes.',
   'acquire.growing_medium.transplant':
     'About {medium_volume} to fill {container_label}. Get it by {needed_by}, before the {plant_name} moves in.',
-  'acquire.plant.run_open': 'Get {plant_count:it|them} today. Hardening starts tomorrow.',
-  'acquire.plant.sowing_closed.run_open':
+} as const satisfies Readonly<Record<string, string>>;
+
+const BUY_TODAY_BODIES = {
+  'acquire.plant': 'Get {plant_count:it|them} today. Hardening starts tomorrow.',
+  'acquire.plant.sowing_closed':
     "It's too late to sow seed, but a young plant still fits. Get {plant_count:it|them} today. Hardening starts tomorrow.",
 } as const satisfies Readonly<Record<string, string>>;
 
@@ -120,7 +123,7 @@ export const ACQUIRE_TEMPLATES = [
       '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
-      'Getting used to outdoors starts the day after you get {plant_count:it|them} and takes {hardening_days} {hardening_days:day|days}.',
+      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
@@ -168,7 +171,7 @@ export const ACQUIRE_TEMPLATES = [
       "It's too late to sow seed, but a young plant still fits. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
-      'Getting used to outdoors starts the day after you get {plant_count:it|them} and takes {hardening_days} {hardening_days:day|days}.',
+      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
@@ -409,6 +412,18 @@ export const LAST_DAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasLastDayCopy).map((
   ...template,
   id: `${template.id}.last_day` as const,
   card_body: LAST_DAY_BODIES[template.id],
+}));
+
+function hasBuyTodayCopy(
+  template: AcquireTemplate,
+): template is Extract<AcquireTemplate, { readonly id: keyof typeof BUY_TODAY_BODIES }> {
+  return template.id in BUY_TODAY_BODIES;
+}
+
+export const BUY_TODAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasBuyTodayCopy).map((template) => ({
+  ...template,
+  id: `${template.id}.today` as const,
+  card_body: BUY_TODAY_BODIES[template.id],
 }));
 
 export type LastDayTemplateId = (typeof LAST_DAY_TEMPLATES)[number]['id'];
