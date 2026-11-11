@@ -24,7 +24,7 @@ import {
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
-import { fundsJob } from './supply.js';
+import { fundsJob, isOutsideTheWeeklyCap } from './supply.js';
 import { isTheSameJob, repeatsTheJob } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
@@ -350,6 +350,7 @@ function unwithholdableIn(
 ): ReadonlySet<TaskCandidate> {
   const unwithholdable = new Set([
     ...candidates.filter((one) => costsMoreThanADay(one)),
+    ...candidates.filter((one) => isOutsideTheWeeklyCap(one)),
     ...candidates.filter((one) => correctsACardThePassCannotJudge(context, one)),
     ...candidates.filter((one) => hasWaitedTooLong(context, one)),
     ...replacements,

@@ -1,0 +1,141 @@
+import {
+  addDays,
+  type ForecastDay,
+  FORECAST_HORIZON_DAYS,
+  formatIsoDate,
+  frostWasAnswered,
+  percentOf,
+} from '@trellis/domain';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
+import type { HardeningStep } from '../hardening.js';
+import { type HoldWords, forTheLogAlone, stated, todaysForecast } from './builder.js';
+import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
+
+/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
+const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
+
+const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
+
+function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
+  if (step.phase === 'overnight') {
+    return {
+      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      said: NOTHING_SAID_ABOUT_TONIGHT,
+    };
+  }
+  return forTheLogAlone(
+    `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
+  );
+}
+
+function tooColdToStayOut(item: ResolvedPlanting, night: ForecastDay): boolean {
+  return (
+    isColdTender(item.crop, item.planting) &&
+    night.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C
+  );
+}
+
+function overnightWeatherHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  today: ForecastDay,
+): HoldWords | null {
+  if (!frostWasAnswered(today)) {
+    return {
+      reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      said: NOTHING_SAID_ABOUT_TONIGHT,
+    };
+  }
+  if (PROTECTIVE_FROST_BANDS.includes(today.frost_band)) {
+    return forTheLogAlone(
+      `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+    );
+  }
+  return tooColdToStayOut(item, today)
+    ? forTheLogAlone(
+        `tonight's low is ${stated(context, today.temperature_min_c, 'C')}, and a tender plant does not stay out below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+      )
+    : null;
+}
+
+function isTooCoolByDay(today: ForecastDay): boolean {
+  return today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
+}
+
+function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
+  if (!isTooCoolByDay(today)) return null;
+  return forTheLogAlone(
+    `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+  );
+}
+
+export function hardeningWeatherHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+): HoldWords | null {
+  const today = todaysForecast(context);
+  if (today === undefined) {
+    return context.forecastReach === 'stops_short_of_today'
+      ? null
+      : nothingIsForecastForToday(context, step);
+  }
+  return step.phase === 'overnight'
+    ? overnightWeatherHold(context, item, today)
+    : daytimeWeatherHold(context, today);
+}
+
+function forecastHoldsTheStep(
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay | undefined,
+): boolean {
+  if (day === undefined) return false;
+  if (step.phase !== 'overnight') return isTooCoolByDay(day);
+  return isFrostyNight(day) || tooColdToStayOut(item, day);
+}
+
+function stepGoesAheadOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  from: Date,
+): Date {
+  let day = from;
+  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
+    if (!forecastHoldsTheStep(item, step, context.forecast.days.on(formatIsoDate(day)))) break;
+    day = addDays(day, 1);
+  }
+  return day;
+}
+
+function firstPlantOutDayClearOfFrost(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  from: Date,
+): Date {
+  let out = from;
+  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
+    if (!frostHoldsPlantOutOn(context, item.crop, item.planting, out)) break;
+    out = addDays(out, 1);
+  }
+  return out;
+}
+
+export function plantingOutAfterTheForecast(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  stepsLeft: readonly HardeningStep[],
+  plantOut: Date,
+): Date {
+  let finishes = passDay(context);
+  for (const step of stepsLeft) {
+    finishes = addDays(stepGoesAheadOn(context, item, step, finishes), 1);
+  }
+  return firstPlantOutDayClearOfFrost(
+    context,
+    item,
+    finishes.getTime() > plantOut.getTime() ? finishes : plantOut,
+  );
+}

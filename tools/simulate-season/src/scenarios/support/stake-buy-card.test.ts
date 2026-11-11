@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  calendarDay,
+  forecastSchema,
+  minutesAWeekForBand,
+  parseIsoDate,
+  readForecast,
+  weeklyReleaseCap,
+} from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { runDay } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const A_WEEK_AFTER_PLANTING_OUT = calendarDay('2027-05-20');
+
+const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+assert.ok(TEN_MINUTES !== null);
+const WEEKLY_CAP = weeklyReleaseCap(TEN_MINUTES);
+
+const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+assert.ok(alone);
+const plantedOutTomato = {
+  ...alone,
+  plantings: alone.plantings.map((planting) => ({
+    ...planting,
+    status: 'active' as const,
+    current_stage_key: 'vegetative' as const,
+    started_on: calendarDay('2027-03-15'),
+    stage_entered_on: calendarDay('2027-05-13'),
+  })),
+};
+const recording = readForecast(
+  forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  ),
+);
+const { cell: climate } = await loadGuardedCell(alone, A_WEEK_AFTER_PLANTING_OUT);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+
+function templatesReleasedWith(releasedThisWeek: number): readonly string[] {
+  const outcome = runDay({
+    at: parseIsoDate(A_WEEK_AFTER_PLANTING_OUT),
+    today: A_WEEK_AFTER_PLANTING_OUT,
+    units: unitPreferencesFrom(alone),
+    space: plantedOutTomato,
+    crops,
+    climate,
+    forecast: recording,
+    forecastReach: 'reaches_today',
+    minutesAWeek: TEN_MINUTES,
+    openTasks: [],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek,
+  });
+  return outcome.tasks.map((task) => task.template_id);
+}
+
+const isGetAStake = (templateId: string) => templateId.startsWith('acquire.support');
+const isPutAStakeIn = (templateId: string) => templateId.startsWith('support.');
+
+await test('a stake is asked for before it is put in, while the week has room', () => {
+  const released = templatesReleasedWith(0);
+  assert.ok(released.some(isGetAStake));
+  assert.ok(released.some(isPutAStakeIn));
+});
+
+await test('the card to get a stake takes the last slot of the week before the stake goes in', () => {
+  const released = templatesReleasedWith(WEEKLY_CAP - 1);
+  assert.ok(released.some(isGetAStake));
+  assert.ok(!released.some(isPutAStakeIn));
+});
+
+await test('neither stake card comes once the week is full', () => {
+  const released = templatesReleasedWith(WEEKLY_CAP);
+  assert.ok(!released.some(isGetAStake));
+  assert.ok(!released.some(isPutAStakeIn));
+});

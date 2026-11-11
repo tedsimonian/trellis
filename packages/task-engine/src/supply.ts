@@ -13,7 +13,8 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 
-import { isUnderCover, stageBeforePlantingOut } from './stage.js';
+import { oneTimeJobIsDone } from './one-time-jobs.js';
+import { hasAStageStillWanting, isUnderCover, stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 const ACQUIRE_RULE_STEM = 'acquire';
@@ -44,15 +45,23 @@ function isGrowingOnUnderCover(crop: CropRecord | undefined, planting: Planting)
   return planting.status === 'active' && crop !== undefined && isUnderCover(crop, planting);
 }
 
+function stillWantsASupport(crop: CropRecord | undefined, planting: Planting): boolean {
+  return (
+    planting.status === 'active' &&
+    !oneTimeJobIsDone(planting, 'support') &&
+    crop !== undefined &&
+    hasAStageStillWanting(crop, planting, 'support')
+  );
+}
+
 function waitsForSupply(
   crop: CropRecord | undefined,
   planting: Planting,
   supply: SupplyKind,
 ): boolean {
   if (planting.status === 'planned') return true;
-  return (
-    (supply === 'growing_medium' || supply === 'support') && isGrowingOnUnderCover(crop, planting)
-  );
+  if (supply === 'support') return stillWantsASupport(crop, planting);
+  return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
 
 export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
@@ -150,9 +159,13 @@ const FAMILIES_FUNDED_BY_SUPPLY: Readonly<Record<SupplyKind, readonly TaskFamily
 
 type WeekCard = Pick<TaskCandidate, 'template_id' | 'planting_id'>;
 
-function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+function supplyOfCard(card: Pick<WeekCard, 'template_id'>): SupplyKind | undefined {
   const group = TEMPLATES_BY_ID.get(card.template_id)?.work_group;
-  const supply = group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
+  return group === undefined ? undefined : SUPPLY_BY_RULE_ID[group];
+}
+
+function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  const supply = supplyOfCard(card);
   if (supply === undefined || card.planting_id === null) return false;
   return releasedWith.some((job) => {
     const family = TEMPLATES_BY_ID.get(job.template_id)?.family;
@@ -165,10 +178,25 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
+// decisions/0092: which buy cards the weekly cap may not hold.
+const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
+  'acquire.plant',
+  'acquire.plant.sowing_closed',
+  'acquire.plant.greenhouse',
+]);
+
+export function isOutsideTheWeeklyCap(card: Pick<TaskCandidate, 'template_id'>): boolean {
+  return PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT.has(card.template_id);
+}
+
+function isExemptFromTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  return isOutsideTheWeeklyCap(card) || paysForAnExemptJob(card, releasedWith);
+}
+
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return countsTowardTheWeeklyBudget(family) && !paysForAnExemptJob(card, releasedWith);
+  return countsTowardTheWeeklyBudget(family) && !isExemptFromTheWeek(card, releasedWith);
 }
 
 export function releasedAgainstTheWeek(

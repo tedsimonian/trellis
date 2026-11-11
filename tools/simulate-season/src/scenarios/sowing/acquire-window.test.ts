@@ -6,8 +6,10 @@ import { test } from 'node:test';
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
+  differenceInDays,
   forecastSchema,
   lastUsableDate,
+  parseIsoDate,
   WINDOW_BOUNDS_BY_FAMILY,
   type Task,
   MILLISECONDS_PER_HOUR,
@@ -21,7 +23,7 @@ import {
 import { familyOf, templateIdOf } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-import { simulateSeason } from '../../simulate.js';
+import { type Resolution, simulateSeason } from '../../simulate.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const LAST_DAY = calendarDay('2027-09-30');
@@ -60,4 +62,41 @@ await test('the last day to get a supply is the day the card says it is needed b
   for (const task of acquires) {
     assert.equal(lastUsableDate(task), task.slot_values['needed_by'], task.id);
   }
+});
+
+await test('bought plants are asked for a few days before the first day outside, not weeks ahead', async () => {
+  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(loaded);
+  const account = {
+    ...loaded,
+    plantings: loaded.plantings.map((planting) => ({ ...planting, source: 'seedling' as const })),
+  };
+  const recording = forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  );
+  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const result = simulateSeason({
+    spaces: [account],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: FIRST_DAY,
+    to: LAST_DAY,
+  });
+  const released = (family: string): readonly Resolution[] =>
+    result.resolutions.filter((entry) => entry.family === family);
+  const buy = released('acquire').find((entry) =>
+    entry.task.template_id.startsWith('acquire.plant'),
+  );
+  const firstDay = released('harden_off')[0];
+  assert.ok(buy && firstDay);
+  assert.equal(buy.task.slot_values['needed_by'], firstDay.releasedOn);
+  assert.ok(differenceInDays(parseIsoDate(buy.releasedOn), parseIsoDate(firstDay.releasedOn)) <= 3);
+  assert.equal(released('pot_on').length, 0);
 });

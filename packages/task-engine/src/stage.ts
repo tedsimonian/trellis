@@ -240,6 +240,15 @@ export function stageWanting(
   return stage?.actions.includes(action) === true ? stage : null;
 }
 
+export function hasAStageStillWanting(
+  crop: CropRecord,
+  planting: Planting,
+  action: StageAction,
+): boolean {
+  const current = stageIndex(crop, planting.current_stage_key);
+  return current >= 0 && crop.stages.slice(current).some((stage) => stage.actions.includes(action));
+}
+
 export function frostToleranceAtStage(crop: CropRecord, planting: Planting): FrostTolerance {
   const stage = stageFor(crop, planting.current_stage_key);
   return stage?.frost_tolerance_at_stage ?? crop.suitability.frost_tolerance;

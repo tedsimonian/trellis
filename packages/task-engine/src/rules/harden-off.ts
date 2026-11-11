@@ -1,16 +1,8 @@
-import {
-  differenceInDays,
-  type ForecastDay,
-  formatIsoDate,
-  frostWasAnswered,
-  percentOf,
-  type SlotValue,
-} from '@trellis/domain';
+import { differenceInDays, formatIsoDate, type SlotValue } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
-import { PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
   hardeningChain,
@@ -21,9 +13,9 @@ import {
   hardensOffHere,
   plantingsHardeningOff,
   plantOutHasSlid,
-  projectedPlantingOut,
 } from '../hardening.js';
 import { wasRaisedUnderCover, stageWanting } from '../stage.js';
+import { hardeningWeatherHold, plantingOutAfterTheForecast } from './hardening-weather.js';
 import { PLANTING_IDS_SLOT } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
@@ -34,17 +26,10 @@ import {
   type HoldWords,
   hold,
   push,
-  stated,
-  todaysForecast,
   weatherRowKey,
 } from './builder.js';
 import type { TemplateId } from '../templates.js';
 import type { HardeningSuffix } from '../templates/harden-off.js';
-
-/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
-const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
-
-const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
 interface HardeningCheckInFacts {
   readonly slid: boolean;
@@ -162,7 +147,7 @@ function hardeningDayUnlessHeld(
   item: ResolvedPlanting,
   facts: HardeningFacts,
 ): HardeningDay | null {
-  const words = hardeningHold(builder.context, facts);
+  const words = hardeningHold(builder.context, item, facts);
   if (words !== null) {
     hold(builder, 'harden_off', item, words.reason, { said: words.said });
     return null;
@@ -170,9 +155,12 @@ function hardeningDayUnlessHeld(
   return facts.step === undefined ? null : { item, facts, step: facts.step };
 }
 
-function hardeningPlantingOut(context: GenerationContext, { facts, step }: HardeningDay): Date {
-  const stepsLeft = facts.schedule.length - step.day + 1;
-  return projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
+function hardeningPlantingOut(
+  context: GenerationContext,
+  { item, facts, step }: HardeningDay,
+): Date {
+  const stepsLeft = facts.schedule.slice(step.day - 1);
+  return plantingOutAfterTheForecast(context, item, stepsLeft, facts.plantOut);
 }
 
 function hardeningSuffix(
@@ -251,67 +239,27 @@ function hardeningTimingHold(
   return null;
 }
 
-function hardeningHold(context: GenerationContext, facts: HardeningFacts): HoldWords | null {
+function hardeningHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  facts: HardeningFacts,
+): HoldWords | null {
   const { step, schedule } = facts;
   if (step === undefined) {
     return forTheLogAlone(
       `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`,
     );
   }
-  return hardeningTimingHold(context, facts) ?? weatherHoldUnlessAsking(context, facts, step);
+  return hardeningTimingHold(context, facts) ?? weatherHoldUnlessAsking(context, item, facts, step);
 }
 
 function weatherHoldUnlessAsking(
   context: GenerationContext,
+  item: ResolvedPlanting,
   { checkIn }: HardeningFacts,
   step: HardeningStep,
 ): HoldWords | null {
-  return checkIn === null ? hardeningWeatherHold(context, step) : null;
-}
-
-function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
-  if (step.phase === 'overnight') {
-    return {
-      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
-  }
-  return forTheLogAlone(
-    `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
-  );
-}
-
-function overnightWeatherHold(today: ForecastDay): HoldWords | null {
-  if (!frostWasAnswered(today)) {
-    return {
-      reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
-  }
-  return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
-    ? forTheLogAlone(
-        `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
-      )
-    : null;
-}
-
-function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
-  if (today.temperature_max_c >= HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C) return null;
-  return forTheLogAlone(
-    `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
-  );
-}
-
-function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): HoldWords | null {
-  const today = todaysForecast(context);
-  if (today === undefined) {
-    return context.forecastReach === 'stops_short_of_today'
-      ? null
-      : nothingIsForecastForToday(context, step);
-  }
-  return step.phase === 'overnight'
-    ? overnightWeatherHold(today)
-    : daytimeWeatherHold(context, today);
+  return checkIn === null ? hardeningWeatherHold(context, item, step) : null;
 }
 
 interface HardeningCopy {

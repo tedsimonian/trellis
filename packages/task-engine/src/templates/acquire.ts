@@ -207,6 +207,29 @@ export const ACQUIRE_TEMPLATES = [
     fallback_clauses: {},
   },
   {
+    id: 'acquire.plant.greenhouse',
+    family: 'acquire',
+    work_group: 'acquire.plant',
+    required_slots: ['plant_name', 'plant_count', 'needed_by'],
+    measurement_slots: {},
+    headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
+    card_body:
+      'Have {plant_count:it|them} by {needed_by}, the day {plant_count:it goes|they go} in.',
+    instructions: [
+      'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
+      'Have {plant_count:it|them} by {needed_by}, the day {plant_count:it goes|they go} into the greenhouse.',
+      'Tap Done when you have {plant_count:it|them}.',
+    ].join('\n'),
+    diary: {
+      headline: 'Got {plant_count} {plant_name} {plant_count:plant|plants}',
+      note: 'Ready to go into the greenhouse.',
+    },
+    success_criterion: 'The {plant_name} is here by the day it goes into the greenhouse.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.growing_medium',
     family: 'acquire',
     work_group: 'acquire.growing_medium',
