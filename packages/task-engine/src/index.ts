@@ -25,6 +25,7 @@ export {
 } from './context.js';
 export {
   daysFromSowingToHarvest,
+  lastSowingBeforeTheCropEnds,
   lastSowingThatMatures,
   nextSowWindow,
   seasonYearFor,
@@ -57,7 +58,6 @@ export {
   endOfTheGrowingSeason,
   firstAutumnFrostNight,
   firstKillingFreezeNight,
-  frostThatEndsTheCrop,
   frostUrgencyForBand,
   growingSeasonDays,
   latestSeasonEnd,

@@ -1,16 +1,9 @@
-import {
-  addDays,
-  calendarOf,
-  type HeldReason,
-  lastDayHasPassed,
-  readinessMarkFor,
-} from '@trellis/domain';
+import { addDays, type HeldReason, lastDayHasPassed, readinessMarkFor } from '@trellis/domain';
 
 import { acquisitionDates, plantNeedFor, seedNeeds, type SupplyNeed } from './supply-needs.js';
 import { canBeBoughtAsPlants } from './bought-plants.js';
 import { sowingShutNoteFor, sowingShutOn } from './closed-sowing.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { wantsSupply } from './supply.js';
 
@@ -29,15 +22,9 @@ function fallsBackToPlants(
   );
 }
 
-function lastPlantingOutThisSeason(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const year = passDay(context).getUTCFullYear();
-  const lastOut = lastPlantingOutThatCrops(context, item.crop, year);
-  const seasonEnd = endOfTheGrowingSeason(context.climate, calendarOf(context.space), year);
-  return lastOut === null || lastOut.getTime() <= seasonEnd.getTime() ? lastOut : seasonEnd;
-}
-
 function lastDayToCrop(context: GenerationContext, need: SupplyNeed & { supply: 'plant' }): Date {
-  const lastOut = lastPlantingOutThisSeason(context, need.item);
+  const { crop } = need.item;
+  const lastOut = lastPlantingOutThatCrops(context, crop, passDay(context).getUTCFullYear());
   if (lastOut === null || need.hardeningDays === null) return need.usableUntil;
   const lastInHand = addDays(lastOut, -need.hardeningDays);
   return lastInHand.getTime() < need.usableUntil.getTime() ? lastInHand : need.usableUntil;

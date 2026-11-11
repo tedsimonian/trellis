@@ -110,7 +110,7 @@ void test('where no hard freeze comes, plants bought instead of seed are still w
   const neededBy = tasksByDay('2026-11-10', DAYS_LEFT_IN_THE_YEAR)
     .flat()
     .filter((task) => task.template_id.startsWith(BOUGHT_INSTEAD))
-    .map((task) => String(task.slot_values.needed_by));
+    .map((task) => String(task.slot_values['needed_by']));
   assert.deepEqual(
     neededBy.filter((day) => day > TAMPA_AVERAGE_FIRST_FROST),
     [],

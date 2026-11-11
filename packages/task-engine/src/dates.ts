@@ -156,23 +156,30 @@ export function daysFromSowingToHarvest(crop: CropRecord): number | null {
   return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
 }
 
-type FrostDate = typeof dateOfFirstAutumnFrost;
-
-function lastSowingMaturingBy(query: SeasonQuery, year: number, frostOf: FrostDate): Date | null {
+function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const span = daysFromSowingToHarvest(crop);
   if (span === null) return null;
-  const frost = frostOf(climate, calendarOf(place), year, crop.suitability.frost_tolerance);
+  const frost = dateOfFirstAutumnFrost(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
   return addDays(frost, -span);
-}
-
-function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
-  return lastSowingMaturingBy(query, year, dateOfFirstAutumnFrost);
 }
 
 export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | null {
   if (!keepsAnOutdoorSeason(query.place)) return null;
-  return lastSowingMaturingBy(query, year, frostThatEndsTheCrop);
+  return lastMaturingSowing(query, year);
+}
+
+export function lastSowingBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
+  const { crop, climate, place } = query;
+  if (!keepsAnOutdoorSeason(place)) return null;
+  const span = daysFromSowingToHarvest(crop);
+  const end = frostThatEndsTheCrop(climate, calendarOf(place), year, crop.suitability.frost_tolerance);
+  return span === null || end === null ? null : addDays(end, -span);
 }
 
 const JANUARY = 0;

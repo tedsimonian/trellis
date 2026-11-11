@@ -18,7 +18,7 @@ import {
   seasonQueryIn,
   sowingQueryIn,
 } from '../dates.js';
-import { frostThatEndsTheCrop } from '../frost-anchor.js';
+import { dateOfFirstAutumnFrost } from '../frost-anchor.js';
 import { windowWithinBand } from '../window-band.js';
 import {
   type Builder,
@@ -103,7 +103,7 @@ function successionFacts(
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
-  const frost = frostThatEndsTheCrop(
+  const frost = dateOfFirstAutumnFrost(
     context.climate,
     calendarOf(context.space),
     year,

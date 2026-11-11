@@ -11,7 +11,7 @@ import {
   type Location,
 } from '@trellis/domain';
 
-import { lastSowingThatMatures } from '@trellis/task-engine';
+import { lastSowingBeforeTheCropEnds } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import {
@@ -303,13 +303,11 @@ const TAMPA_CLIMATE: ClimateCell = {
 function lastKaleSowing(climate: ClimateCell): Date | null {
   const kale = Object.values(CROP_CATALOGUE).find((one) => one.slug === 'kale');
   assert.ok(kale);
-  return lastSowingThatMatures({ crop: kale, climate, place: { exposure: 'outdoor' } }, 2026);
+  return lastSowingBeforeTheCropEnds({ crop: kale, climate, place: { exposure: 'outdoor' } }, 2026);
 }
 
 void test('a very hardy crop is not held to the first light frost where no hard freeze comes', () => {
-  const last = lastKaleSowing(TAMPA_CLIMATE);
-  assert.ok(last);
-  assert.ok(last.getTime() > new Date('2026-12-31T00:00:00Z').getTime());
+  assert.equal(lastKaleSowing(TAMPA_CLIMATE), null);
 });
 
 void test('a very hardy crop is held to the first hard freeze where one comes', () => {

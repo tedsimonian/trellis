@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  addDays,
   calendarOf,
   canHoldAFinalPosition,
   differenceInDays,
@@ -17,9 +18,8 @@ import {
   boughtPlantsStillFit,
   daysFromSowingToHarvest,
   depthSuffices,
-  frostThatEndsTheCrop,
   growingSeasonDays,
-  lastSowingThatMatures,
+  lastSowingBeforeTheCropEnds,
   seasonYearFor,
   sowingOutlookFor,
   type ContainerFacts,
@@ -378,18 +378,13 @@ function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
   const query = { crop, climate: facts.climate, place: facts };
   const year = seasonYearFor(query, facts.today);
-  const last = lastSowingThatMatures(query, year);
+  const last = lastSowingBeforeTheCropEnds(query, year);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
-  const frost = frostThatEndsTheCrop(
-    facts.climate,
-    calendarOf(facts),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const end = addDays(last, needs);
   return {
     kind: 'too_late_this_year',
-    reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, frost))),
+    reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, end))),
   };
 }
 

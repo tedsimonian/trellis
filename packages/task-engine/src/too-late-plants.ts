@@ -5,7 +5,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from './contex
 import { plantOutDate } from './dates.js';
 import { plantsStillInTime } from './fallback-plants.js';
 import { hardeningSchedule, projectedPlantingOut } from './hardening.js';
-import { lastPlantingOutThatCrops, tooLateToCrop } from './late-planting.js';
+import { lastPlantingOutBeforeTheCropEnds, tooLateToCrop } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import { isUnderCover } from './stage.js';
 function plantsOutOn(
@@ -57,7 +57,7 @@ function lastTrayDayOfItsStart(context: GenerationContext, item: ResolvedPlantin
   const { crop, planting } = item;
   if (planting.status !== 'active' || !isUnderCover(crop, planting)) return null;
   const started = parseIsoDate(planting.started_on ?? planting.stage_entered_on);
-  return notAfter(lastPlantingOutThatCrops(context, crop, started.getUTCFullYear()), started);
+  return notAfter(lastPlantingOutBeforeTheCropEnds(context, crop, started.getUTCFullYear()), started);
 }
 
 function notAfter(last: Date | null, day: Date): Date | null {
