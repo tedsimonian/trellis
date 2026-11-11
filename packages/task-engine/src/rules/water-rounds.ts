@@ -176,6 +176,52 @@ function pushMixedBedRound(
   });
 }
 
+const TRAY_HEADLINE_FRAME_CHARS = 'Water the  indoors'.length;
+const TRAY_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - TRAY_HEADLINE_FRAME_CHARS;
+const TRAY_NAMES_FALLBACK = 'plants';
+
+function trayNames(crops: readonly string[]): string {
+  const phrase = namePhrase(crops);
+  return phrase.length <= TRAY_NAMES_MAX_CHARS ? phrase : TRAY_NAMES_FALLBACK;
+}
+
+function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {
+  const { context } = builder;
+  const lead = thirstiest(due);
+  const bounds = windowFor('water.indoor', passDay(context), 1);
+  const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
+  push(builder, {
+    planting_id: lead.item.planting.id,
+    family: 'water.indoor',
+    rule_id: 'water.indoor.trays',
+    template_id: 'water.indoor.trays',
+    slot_values: {
+      plant_names: trayNames([...names]),
+      [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [`stages.${lead.item.planting.current_stage_key}.task_cadence_days`],
+      crop_version: lead.item.crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `${String(due.length)} pots or trays are due on the same day, and they sit side by side indoors`,
+    },
+  });
+}
+
+function askForTrays(builder: Builder, beds: readonly (readonly DueWatering[])[]): void {
+  const [only] = beds;
+  if (only === undefined) return;
+  if (beds.length === 1) {
+    pushBedRound(builder, 'water.indoor', only);
+    return;
+  }
+  pushTrayRound(builder, beds.flat());
+}
+
 function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean {
   return context.openTasks.some(
     (task) =>
@@ -234,7 +280,9 @@ export function ruleWaterRounds(builder: Builder): void {
   const before = builder.candidates.length;
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
     askForPlanters(builder, family);
-    for (const due of bedsToAsk(builder, family)) pushBedRound(builder, family, due);
+    const beds = bedsToAsk(builder, family);
+    if (family === 'water.indoor') askForTrays(builder, beds);
+    else for (const due of beds) pushBedRound(builder, family, due);
   }
   if (builder.waterSlot === null) return;
   const rounds = builder.candidates.splice(before);

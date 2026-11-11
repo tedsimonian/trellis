@@ -79,7 +79,7 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
     template_id: copy.templateId,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
-      sow_depth: crop.sowing.sow_depth_mm.max,
+      sow_depth: crop.sowing.sow_depth_mm.min,
       ...copy.slots,
     },
     weather_dependent: false,
