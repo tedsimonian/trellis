@@ -336,9 +336,9 @@ function sowingWindowMet(asked: Asked): Answer {
   }
   const shut = sowingIsShutFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
-  if (aSowingIsStillAhead(asked.outlook)) return 'met';
   const late = tooLateFor(asked);
-  return late === null ? 'met' : orPlantsInstead(asked, late);
+  if (late !== null) return orPlantsInstead(asked, late);
+  return 'met';
 }
 
 function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
@@ -350,10 +350,6 @@ function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
     today: facts.today,
   });
   return fits ? { plantsInstead: struggle } : struggle;
-}
-
-function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
-  return outlook.kind === 'available' && outlook.closes !== null;
 }
 
 function sowingIsShutFor(asked: Asked): Struggle | null {

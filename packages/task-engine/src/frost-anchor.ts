@@ -111,11 +111,28 @@ export function dateOfFirstAutumnFrost(
   year: number,
   tolerance: FrostTolerance,
 ): Date {
+  if (killedByAHardFreeze(tolerance)) return hardFreezeDate(climate, calendar, year, tolerance);
   const band = autumnBand(climate, calendar);
   const dayOfYear = TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)
     ? band.p10_day_of_year
     : band.p50_day_of_year;
   return fromDayOfYear(year, dayOfYear);
+}
+
+// A place that never reaches the killing low ends nothing, so its season runs past the year: decisions/0054.
+function hardFreezeDate(
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+  tolerance: FreezeKilledTolerance,
+): Date {
+  if (climate.mean_annual_extreme_min_c > KILLING_LOW_C[tolerance]) {
+    return fromDayOfYear(year + 1, MAX_DAY_OF_YEAR);
+  }
+  return addDays(
+    endOfTheGrowingSeason(climate, calendar, year),
+    DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE,
+  );
 }
 
 export function endOfTheGrowingSeason(
@@ -272,9 +289,8 @@ export function firstKillingFreezeNight(
 ): AutumnEnd | null {
   if (!aHardFreezeReaches(season.climate, tolerance)) return null;
   const killingLow = KILLING_LOW_C[tolerance];
-  const firstFrost = endOfTheGrowingSeason(season.climate, calendar, year);
   return autumnEnd(season, year, {
-    average: formatIsoDate(addDays(firstFrost, DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE)),
+    average: formatIsoDate(hardFreezeDate(season.climate, calendar, year, tolerance)),
     kills: (day) => day.temperature_min_c <= killingLow,
   });
 }

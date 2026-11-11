@@ -10,6 +10,8 @@ import {
   type Location,
 } from '@trellis/domain';
 
+import { lastSowingThatMatures } from '@trellis/task-engine';
+
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import {
   answersAfter,
@@ -283,8 +285,36 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
   assert.ok(broccoli);
   assert.match(
     broccoli.reason,
-    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to May\u00A028\./u,
+    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to June\u00A018\./u,
   );
+});
+
+const TAMPA_CLIMATE: ClimateCell = {
+  ...MINNEAPOLIS_CLIMATE,
+  cell_key: '27.95,-82.46',
+  latitude: 27.95,
+  longitude: -82.46,
+  hardiness_zone: '9b',
+  mean_annual_extreme_min_c: -3.5,
+  first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
+};
+
+function lastKaleSowing(climate: ClimateCell): Date | null {
+  const kale = Object.values(CROP_CATALOGUE).find((one) => one.slug === 'kale');
+  assert.ok(kale);
+  return lastSowingThatMatures({ crop: kale, climate, place: { exposure: 'outdoor' } }, 2026);
+}
+
+void test('a very hardy crop is not held to the first light frost where no hard freeze comes', () => {
+  const last = lastKaleSowing(TAMPA_CLIMATE);
+  assert.ok(last);
+  assert.ok(last.getTime() > new Date('2026-12-31T00:00:00Z').getTime());
+});
+
+void test('a very hardy crop is held to the first hard freeze where one comes', () => {
+  const last = lastKaleSowing(MINNEAPOLIS_CLIMATE);
+  assert.ok(last);
+  assert.ok(last.getTime() > new Date('2026-06-15T00:00:00Z').getTime());
 });
 
 function catalogueRowFor(slug: string, today: string, soldAsPlants = true) {
