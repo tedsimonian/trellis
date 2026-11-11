@@ -4,12 +4,14 @@ import {
   parseIsoDate,
   type Planting,
   type StageKey,
+  type TaskCandidate,
 } from '@trellis/domain';
 import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { standingOn } from './stage.js';
-import type { TemplateId } from './templates.js';
+import { TEMPLATES_BY_ID, type TemplateId } from './templates.js';
 
 export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
   germinated: 'observe.confirm.germinated',
@@ -80,6 +82,8 @@ function tooSoonReason(crop: CropRecord, stageKey: StageKey, daysToGo: number): 
 
 const ALREADY_ASKED = 'a question about this plant is already open';
 
+const THIN_FIRST = 'the seedlings are to be thinned before anyone asks how they have grown';
+
 const ONE_A_MORNING = 'one question about a plant is enough for one morning';
 
 function noTemplateReason(stageKey: StageKey): string {
@@ -112,6 +116,28 @@ function alreadyAsked(context: GenerationContext, plantingId: string): boolean {
   return context.openTasks.some(
     (task) => task.planting_id === plantingId && isStageObservation(task.template_id),
   );
+}
+
+function isThinFor(
+  plantingId: string,
+  task: Pick<TaskCandidate, 'planting_id' | 'template_id'>,
+): boolean {
+  return (
+    task.planting_id === plantingId && TEMPLATES_BY_ID.get(task.template_id)?.family === 'thin'
+  );
+}
+
+function thinIsPending(
+  context: GenerationContext,
+  dueThisPass: readonly TaskCandidate[],
+  planting: Planting,
+): boolean {
+  if (oneTimeJobIsDone(planting, 'thin')) return false;
+  const released = [...context.openTasks, ...context.recentlyReleased].filter((task) =>
+    isThinFor(planting.id, task),
+  );
+  if (released.some((task) => context.answered.has(task.id))) return false;
+  return released.length > 0 || dueThisPass.some((candidate) => isThinFor(planting.id, candidate));
 }
 
 function requestFor(
@@ -150,6 +176,21 @@ function isRequest(outcome: ObservationRequest | ObservationHold): outcome is Ob
   return 'prompt' in outcome;
 }
 
+function stageHasRunLong(request: ObservationRequest): boolean {
+  const before = daysBeforeAsking(stageOnTheSpine(request.crop, request.standingOnStage)) ?? 0;
+  return request.waitingDays - before >= request.windowDays;
+}
+
+function holdForThin(
+  context: GenerationContext,
+  dueThisPass: readonly TaskCandidate[],
+  outcome: ObservationRequest | ObservationHold,
+): ObservationRequest | ObservationHold {
+  if (!isRequest(outcome) || stageHasRunLong(outcome)) return outcome;
+  if (!thinIsPending(context, dueThisPass, outcome.planting)) return outcome;
+  return { planting: outcome.planting, reason: THIN_FIRST };
+}
+
 function longestWaitFirst(left: ObservationRequest, right: ObservationRequest): number {
   const byWait = right.waitingDays - left.waitingDays;
   return byWait === 0 ? left.planting.id.localeCompare(right.planting.id) : byWait;
@@ -158,6 +199,7 @@ function longestWaitFirst(left: ObservationRequest, right: ObservationRequest): 
 export function observationsDue(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
+  dueThisPass: readonly TaskCandidate[],
 ): ObservationPass {
   const on = context.today;
   const due: ObservationRequest[] = [];
@@ -165,7 +207,7 @@ export function observationsDue(
   for (const item of items) {
     const waiting = waitingOnALook(item, on);
     if (waiting === null) continue;
-    const outcome = requestFor(context, item, waiting);
+    const outcome = holdForThin(context, dueThisPass, requestFor(context, item, waiting));
     if (isRequest(outcome)) due.push(outcome);
     else held.push(outcome);
   }

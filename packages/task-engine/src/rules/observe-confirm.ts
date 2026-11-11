@@ -67,7 +67,7 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
 }
 
 export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const pass = observationsDue(builder.context, items);
+  const pass = observationsDue(builder.context, items, builder.candidates);
   for (const skipped of pass.held) {
     builder.held.push({
       family: 'observe.confirm',
