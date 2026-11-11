@@ -216,18 +216,28 @@ export function containerRowTitle(count: number, noun: string, size: PlanterSize
 
 const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
 
+interface CountedPlant {
+  readonly name: string;
+  readonly count: number;
+}
+
+function roomFor(plants: readonly CountedPlant[]): string {
+  const room = plants.map((plant) => `${String(plant.count)} ${plant.name.toLowerCase()}`);
+  const total = plants.reduce((sum, plant) => sum + plant.count, 0);
+  return `Room for ${andList(room)} ${total === 1 ? 'plant' : 'plants'}`;
+}
+
 export function containerRowDetail(
   deep: string | null,
   plants: readonly { readonly name: string; readonly count: number | null }[],
 ): string {
-  const unsized = plants.some((plant) => plant.count === null);
-  const room = plants.flatMap((plant) =>
-    plant.count === null ? [] : [`${String(plant.count)} ${plant.name.toLowerCase()}`],
+  const counted = plants.flatMap((plant) =>
+    plant.count === null ? [] : [{ name: plant.name, count: plant.count }],
   );
-  const total = plants.reduce((sum, plant) => sum + (plant.count ?? 0), 0);
+  const unsized = counted.length < plants.length;
   const grown = unsized
     ? plants.map((plant) => sentenceCase(plant.name)).join(', ')
-    : `Room for ${andList(room)} ${total === 1 ? 'plant' : 'plants'}`;
+    : roomFor(counted);
   return [
     ...(deep === null ? [] : [deep]),
     grown,
