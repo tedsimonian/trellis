@@ -356,7 +356,7 @@ const SEASON_IS_OVER = "That season is over. It's all in your diary.";
 function lostToFrost(lost: AwayLoss): string {
   if (lost.lastClearNight !== null) return endedUnseen(lost.crops, lost.lastClearNight);
   const when = lost.on === null ? '' : ` on ${dayAndMonth(lost.on)}`;
-  return `The ${andList(lost.crops)} died in the frost${when}.`;
+  return `The frost${when} ended the ${andList(lost.crops)}.`;
 }
 
 function endedUnseen(crops: readonly string[], lastClearNight: CalendarDay): string {
