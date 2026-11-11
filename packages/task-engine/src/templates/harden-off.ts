@@ -65,8 +65,12 @@ function datedSlots(place: HardeningPlace): readonly string[] {
   return place.dated ? ['planting_out_date'] : [];
 }
 
-function sentences(...parts: readonly string[]): string {
-  return parts.filter((part) => part !== '').join(' ');
+function settlingLines(place: HardeningPlace): readonly string[] {
+  return place.dated ? [place.settles] : [];
+}
+
+function settlingTail(place: HardeningPlace): string {
+  return place.dated ? ` ${place.settles}` : '';
 }
 
 function hardeningCheckInTemplate<const Suffix extends string>(
@@ -141,7 +145,7 @@ function hardeningTemplates<const Suffix extends string>(
         '{connective_weather_clause}',
         `Put {plant_count:the plant|the plants} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.`,
         'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
-        ...(place.dated ? [place.settles] : []),
+        ...settlingLines(place),
       ].join('\n'),
       diary: {
         headline: 'Started hardening off the {hardening_names}',
@@ -170,10 +174,7 @@ function hardeningTemplates<const Suffix extends string>(
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body: sentences(
-        '{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in.',
-        place.settles,
-      ),
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -182,10 +183,7 @@ function hardeningTemplates<const Suffix extends string>(
       ].join('\n'),
       diary: {
         headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-        note: sentences(
-          '{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind.',
-          place.settles,
-        ),
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind.${settlingTail(place)}`,
       },
       success_criterion:
         'The leaves stay firm and green through the whole session. A plant that wilts in the shade needs water, not more shelter.',
@@ -210,10 +208,7 @@ function hardeningTemplates<const Suffix extends string>(
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body: sentences(
-        '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night.',
-        place.settles,
-      ),
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -223,10 +218,7 @@ function hardeningTemplates<const Suffix extends string>(
       ].join('\n'),
       diary: {
         headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-        note: sentences(
-          '{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.',
-          place.settles,
-        ),
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.${settlingTail(place)}`,
       },
       success_criterion:
         'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
@@ -251,20 +243,17 @@ function hardeningTemplates<const Suffix extends string>(
       ],
       measurement_slots: {},
       headline: 'Leave the {hardening_names} out overnight',
-      card_body: sentences(
-        'Leave the {hardening_names} outside tonight. This is the last step.',
-        place.settles,
-      ),
+      card_body: `Leave the {hardening_names} outside tonight. This is the last step.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
         'Leave {plant_count:the plant|the plants} outside tonight.',
         'This is the last step.',
-        ...(place.dated ? [place.settles] : []),
+        ...settlingLines(place),
       ].join('\n'),
       diary: {
         headline: 'Left the {hardening_names} out overnight',
-        note: sentences('Day {hardening_day}, the last step.', place.settles),
+        note: `Day {hardening_day}, the last step.${settlingTail(place)}`,
       },
       success_criterion: `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
       technique: HARDENING_OFF,

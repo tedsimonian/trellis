@@ -369,11 +369,17 @@ function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting
   return addDays(plantOut, -Math.round(days.max));
 }
 
-function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boolean {
+function isBoughtAndNotYetHardening(planting: Planting): boolean {
   return (
     planting.source === 'seedling' &&
     ['planned', 'active'].includes(planting.status) &&
-    planting.hardening_off_days_done === 0 &&
+    planting.hardening_off_days_done === 0
+  );
+}
+
+function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boolean {
+  return (
+    isBoughtAndNotYetHardening(planting) &&
     wasRaisedUnderCover(crop, planting) &&
     hasAStageStillWanting(crop, planting, 'harden_off')
   );
@@ -390,18 +396,18 @@ function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[
   const groups: Date[][] = [];
   for (const day of sorted) {
     const group = groups.at(-1);
-    const first = group?.[0];
-    if (
-      group !== undefined &&
-      first !== undefined &&
-      differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS
-    ) {
+    if (group !== undefined && startsWithinAWeekOf(group, day)) {
       group.push(day);
     } else {
       groups.push([day]);
     }
   }
   return groups;
+}
+
+function startsWithinAWeekOf(group: readonly Date[], day: Date): boolean {
+  const first = group[0];
+  return first !== undefined && differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS;
 }
 
 function sharedStartOf(own: Date, opens: readonly Date[]): Date {
