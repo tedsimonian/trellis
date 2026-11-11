@@ -103,7 +103,7 @@ function sowingCardIn(label: string, seeds: number, planterCount?: number): stri
 
 void test('a planter with its default name is called one of your pots', () => {
   assert.match(sowingCardIn('Pot', 1), /^Sow seeds in one of your pots, /);
-  assert.match(sowingCardIn('Pot 1', 1), /^Sow seeds in one of the pots in your Pot 1, /);
+  assert.match(sowingCardIn('Pot 1', 1), /^Sow seeds in one of the pots in Pot 1, /);
   assert.match(sowingCardIn('Pot', 2), /^Sow seeds in each of 2 pots, /);
 });
 
