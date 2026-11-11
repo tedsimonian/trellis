@@ -1,8 +1,8 @@
 import { tokens } from '@trellis/design-tokens';
 import {
   type CalendarDay,
+  CONTAINER_KIND_VALUES,
   containersNamed,
-  type ContainerKind,
   type GardenSpace,
   isResting,
   type Task,
@@ -15,7 +15,6 @@ import { needOf, outranks, pressureRank, type Need } from './attention';
 import {
   CAPTION_JOINER,
   EXPOSURE_WORDS,
-  indexSummary,
   nextOn,
   plantsStandingLabel,
   NOTHING_DATED,
@@ -64,12 +63,10 @@ function fits(head: string, tail: string, track: number): boolean {
   return drawnTextWidth([head, tail].join(CAPTION_JOINER), META_STEP) <= track;
 }
 
-const CONTAINER_KINDS_SHOWN: readonly ContainerKind[] = ['container', 'plot'];
-
 const CONTAINER_KIND_JOINER = ', ';
 
 function containersOf(space: GardenSpace): string {
-  const named = CONTAINER_KINDS_SHOWN.flatMap((kind) => {
+  const named = CONTAINER_KIND_VALUES.flatMap((kind) => {
     const count = space.containers
       .filter((container) => container.kind === kind)
       .reduce((total, container) => total + container.quantity, 0);
@@ -147,7 +144,7 @@ export function gardenIndex(
     asking,
     quiet,
     resting,
-    summary: indexSummary(asking.length, quiet.length),
+    summary: null,
     spaces: rows.length,
   };
 }

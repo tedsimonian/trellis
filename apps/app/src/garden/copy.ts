@@ -351,12 +351,6 @@ export function noCountForTheDepthLine(cropName: string): string {
   return `This one isn't deep enough for ${cropName}.`;
 }
 
-export function indexSummary(asking: number, quiet: number): string | null {
-  if (asking === 0 || quiet === 0) return null;
-  const rest = quiet === 1 ? 'other one is fine' : `other ${String(quiet)} are fine`;
-  return `The ${rest}.`;
-}
-
 export const FIND_A_SPACE = 'Find a space';
 
 export const NOTHING_BY_THAT_NAME = 'No spaces match';

@@ -74,7 +74,6 @@ export function ContainerListRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Containers'>): React.JSX.Element {
-  const { units } = useAccount();
   const { spaceId } = route.params;
   const space = useHeldSpace(spaceId);
   const back = (): void => {
@@ -91,7 +90,7 @@ export function ContainerListRoute({
       />
     );
   }
-  const list = containerList(space, units.preferences);
+  const list = containerList(space);
   return (
     <ContainerListScreen
       list={list}

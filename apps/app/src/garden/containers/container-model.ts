@@ -175,11 +175,12 @@ function sizeFiguresOf(
   };
 }
 
-export function containerList(space: GardenSpace, units: UnitPreferences): ContainerList {
+export function containerList(space: GardenSpace): ContainerList {
   return {
     heading: CONTAINERS,
     rows: space.containers.map((container) => ({
-      ...rowFor(space, container, units),
+      containerId: container.id,
+      label: container.label,
       caption: countCaptionFor(space, container),
     })),
     add: ADD_A_CONTAINER,
