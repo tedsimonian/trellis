@@ -4,6 +4,8 @@ import {
   isContainerResting,
   type ListOpensReason,
   isResting,
+  lastUsableDate,
+  parseIsoDate,
   type RainCoversWateringReason,
   type RainFellReason,
   type SowingOpensReason,
@@ -11,11 +13,16 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { CLOSING_WITHIN_DAYS, orderForDay, type SeededDay } from '@trellis/task-engine';
+import {
+  CLOSING_WITHIN_DAYS,
+  frostNightPhrase,
+  orderForDay,
+  type SeededDay,
+} from '@trellis/task-engine';
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
-import { dayAndMonth, dayBounds, daysBetween } from '../model/calendar';
+import { dayAndMonth, dayBounds, daysBetween, deviceDateOf } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import {
   NOTHING_CLOSING_CLAUSE,
@@ -95,12 +102,29 @@ function askingOn(season: Season, date: CalendarDay, log: AnswerLog): TaskCandid
   return [...asking.values()];
 }
 
+const FROST_NIGHT_SLOT = 'frost_night';
+
+function withFrostNightAsShown(candidate: TaskCandidate, at: Date): TaskCandidate {
+  if (typeof candidate.slot_values[FROST_NIGHT_SLOT] !== 'string') return candidate;
+  const night = lastUsableDate(candidate);
+  const nightsAway = daysBetween(deviceDateOf(at), night) ?? 0;
+  return {
+    ...candidate,
+    slot_values: {
+      ...candidate.slot_values,
+      [FROST_NIGHT_SLOT]: frostNightPhrase(nightsAway, parseIsoDate(night)),
+    },
+  };
+}
+
 function drawnInOrder(
   candidates: readonly TaskCandidate[],
   at: Date,
   units: UnitPreferences,
 ): Task[] {
-  const tasks = candidates.map((candidate) => drawn(candidate, at, units));
+  const tasks = candidates.map((candidate) =>
+    drawn(withFrostNightAsShown(candidate, at), at, units),
+  );
   return orderForDay(tasks, at, couldNotBeWritten);
 }
 

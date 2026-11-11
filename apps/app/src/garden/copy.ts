@@ -103,7 +103,7 @@ export function nameCounter(used: number, cap: number): string {
   return `${String(used)}/${String(cap)}`;
 }
 
-export const NO_WEEK_HEADING = 'Set Your time in You to plan this week';
+export const NO_WEEK_HEADING = 'Set how much time you have, in You';
 
 export const NO_WEEK_SENTENCE = 'I need it to decide how many tasks to give you.';
 
@@ -595,6 +595,16 @@ export const CHECK_IN_CHANGE_LATER = "You can change it later from the plant's s
 export const BACK_FROM_CHECK_IN = 'Back';
 
 export const CHECK_IN_DONE = 'Done';
+
+export const CHECK_IN_SAVED = "Got it. I'll plan from your answers.";
+
+export function tasksPausedFor(name: string): string {
+  return `Tasks paused for ${name}`;
+}
+
+export function tasksResumedFor(name: string): string {
+  return `Tasks resumed for ${name}`;
+}
 
 export function spokenForPlant(plantName: string, label: string): string {
   return `${plantName}: ${label}`;

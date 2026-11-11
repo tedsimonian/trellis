@@ -65,8 +65,12 @@ const NO_RUSH_FAMILIES: readonly TaskFamily[] = [
   'harden_off',
 ];
 
+export function isNoRushFamily(family: TaskFamily): boolean {
+  return NO_RUSH_FAMILIES.includes(family);
+}
+
 function isNoRushLastDays(deadline: DeadlineDays, family: TaskFamily): boolean {
-  return NO_RUSH_FAMILIES.includes(family) && deadline.days < LAST_DAY_KICKERS.length;
+  return isNoRushFamily(family) && deadline.days < LAST_DAY_KICKERS.length;
 }
 
 export function deadlineKicker(
@@ -185,6 +189,10 @@ export function dayCountLine(open: number, total: number, allDone: boolean, more
     : `${String(open)} of ${String(total)} left`;
 }
 
+const HARDENING_CHECK_IN_YES = 'Yes';
+
+const HARDENING_CHECK_IN_NO = 'No';
+
 export const ANSWERED_LABELS: Readonly<Record<Answer, string>> = {
   done: 'Done',
   'not-yet': 'Not yet',
@@ -196,6 +204,12 @@ export const OBSERVED_LABELS: Readonly<Record<Answer, string>> = {
   ...ANSWERED_LABELS,
   done: 'Seen',
   'not-today': ANSWERED_LABELS['not-yet'],
+};
+
+export const YES_NO_LABELS: Readonly<Record<Answer, string>> = {
+  ...ANSWERED_LABELS,
+  done: HARDENING_CHECK_IN_YES,
+  declined: HARDENING_CHECK_IN_NO,
 };
 
 export const NEXT_LABEL = 'Next';
@@ -221,8 +235,8 @@ export const LAST_OF_IT = 'That was the last pick';
 export const EVERY_DAY = 'I did this every day';
 
 export const HARDENING_CHECK_IN = {
-  keptGoing: 'Yes',
-  startAgain: 'No',
+  keptGoing: HARDENING_CHECK_IN_YES,
+  startAgain: HARDENING_CHECK_IN_NO,
   alreadyInTheGround: "It's already in the ground",
   alreadyOutside: "It's already outside for good",
 } as const;

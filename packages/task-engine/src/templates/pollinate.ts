@@ -16,7 +16,7 @@ export const POLLINATE_TEMPLATES = [
       'A small fruit that swells and then shrivels was not pollinated.',
     ].join('\n'),
     diary: {
-      headline: 'Watched for the female {plant_name} flowers',
+      headline: 'Saw the female {plant_name} flowers',
       note: 'The first flowers are male and fall off. A female flower has a small {plant_name} already formed behind the petals.',
     },
     success_criterion:

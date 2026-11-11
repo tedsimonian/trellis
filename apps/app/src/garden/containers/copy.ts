@@ -2,6 +2,7 @@ import {
   formatMeasurement,
   type Measurement,
   type PlanterSize,
+  type ReadinessMark,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -40,6 +41,12 @@ export const NOTHING_OUTSTANDING = 'You have everything these plants need.';
 export const I_HAVE_THEM = 'I have them';
 
 export const I_NEED_THEM = 'I need them';
+
+export const PLANTERS_NOTED: Readonly<Record<ReadinessMark, string | null>> = {
+  have_it: 'Noted that you have them',
+  need_it: 'Noted that you need them',
+  not_said: null,
+};
 
 export const I_HAVE_SOME_OF_THEM = 'I have some of them';
 

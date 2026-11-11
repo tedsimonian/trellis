@@ -17,6 +17,7 @@ import {
   RESTING,
   SETTINGS,
   SUN,
+  tasksPausedFor,
   WHAT_YOU_CALL,
 } from '../../garden/copy';
 import { gardenOf } from '../../garden/garden';
@@ -225,6 +226,7 @@ export function RestingRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Resting'>): React.JSX.Element {
   const store = useSeasonStore();
+  const say = useSnackbar();
   const today = deviceDateOf(useClock());
   const { spaceId } = route.params;
   const space = useHeldSpace(spaceId);
@@ -254,6 +256,7 @@ export function RestingRoute({
           return;
         }
         store.rest(spaceId, resting, today);
+        if (resting !== null) say(tasksPausedFor(space.name));
         back();
       }}
       onBack={back}

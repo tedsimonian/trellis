@@ -93,9 +93,9 @@ function carriedOver(
   });
 }
 
-function openedFirst(entries: readonly ListedTask[], answers: Answers): number {
-  const at = entries.findIndex((entry) => answers[entry.id] === undefined);
-  return at === -1 ? entries.length : at;
+function afterAnswered(entries: readonly ListedTask[], answers: Answers): number {
+  const last = entries.findLastIndex((entry) => answers[entry.id] !== undefined);
+  return last + 1;
 }
 
 function withWeather(
@@ -109,7 +109,7 @@ function withWeather(
       (task) => task.weather_dependent && !held.has(task.id) && answers[task.id] === undefined,
     )
     .map(listedOf);
-  const at = openedFirst(kept, answers);
+  const at = afterAnswered(kept, answers);
   return [...kept.slice(0, at), ...arrived, ...kept.slice(at)];
 }
 

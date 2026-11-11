@@ -37,6 +37,7 @@ import {
   CONTAINERS,
   containerAdded,
   RESTING,
+  tasksPausedFor,
 } from '../../garden/copy';
 import {
   containerAfterRestAnswer,
@@ -169,6 +170,7 @@ export function ContainerRestingRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'ContainerResting'>): React.JSX.Element {
   const store = useSeasonStore();
+  const say = useSnackbar();
   const today = deviceDateOf(useClock());
   const { spaceId, containerId } = route.params;
   const { space, container } = useHeldContainer(spaceId, containerId);
@@ -193,12 +195,9 @@ export function ContainerRestingRoute({
           navigation.replace('Resting', { spaceId });
           return;
         }
-        store.restContainer(
-          spaceId,
-          containerId,
-          containerAfterRestAnswer(container, answer, today).resting_since ?? null,
-          today,
-        );
+        const resting = containerAfterRestAnswer(container, answer, today).resting_since ?? null;
+        store.restContainer(spaceId, containerId, resting, today);
+        if (resting !== null) say(tasksPausedFor(container.label));
         back();
       }}
       onBack={back}

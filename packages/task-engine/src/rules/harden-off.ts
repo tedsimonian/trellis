@@ -326,15 +326,26 @@ interface HardeningNames {
   readonly plant_count: number;
 }
 
+function shortenedNamePhrase(names: readonly string[]): string {
+  if (names.length < 2) return namePhrase(names);
+  const withOthers = (shown: number): string =>
+    `${namePhrase(names.slice(0, shown))} and ${String(names.length - shown)} more`;
+  for (let shown = names.length - 1; shown > 1; shown -= 1) {
+    const phrase = withOthers(shown);
+    if (phrase.length <= HARDENING_NAMES_MAX_CHARS) return phrase;
+  }
+  return withOthers(1);
+}
+
 function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
-  const names = new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()));
-  const phrase = namePhrase([...names]);
+  const names = [...new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()))];
+  const phrase = namePhrase(names);
   const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
   if (phrase.length <= HARDENING_NAMES_MAX_CHARS) {
     return { hardening_names: phrase, hardening_crops: '', plant_count };
   }
   return {
-    hardening_names: 'plants',
+    hardening_names: shortenedNamePhrase(names),
     hardening_crops: `These plants: ${phrase}.`,
     plant_count,
   };
