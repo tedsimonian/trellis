@@ -83,10 +83,15 @@ interface FailedPlanting {
   readonly planting: Planting;
 }
 
+function endedBySeason(planting: Planting): boolean {
+  if (planting.status === 'failed') return true;
+  return planting.status === 'harvested' && planting.ended_on !== undefined;
+}
+
 function plantsThatFailed(season: Season, leaveOutAwaiting: boolean): readonly FailedPlanting[] {
   return season.spaces.flatMap((space) =>
     space.plantings
-      .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
+      .filter((planting) => endedBySeason(planting) && planting.ended_said_on === undefined)
       .filter(
         (planting) =>
           !leaveOutAwaiting || isResting(space) || planting.ending_awaits_answer !== true,
@@ -100,7 +105,7 @@ function cropNameOf(season: Season, planting: Planting): string | null {
 }
 
 function isTold(planting: Planting): boolean {
-  return planting.status === 'active' || planting.status === 'failed';
+  return planting.status === 'active' || endedBySeason(planting);
 }
 
 function cropsInManySpaces(season: Season): ReadonlySet<string> {

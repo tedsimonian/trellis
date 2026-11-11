@@ -35,7 +35,7 @@ void test('a loss still names what kept growing, and not that nothing needs redo
       lost: { crops: ['basil'], on: '2026-05-10' as never, lastClearNight: null },
       while: during(['radish'], 0),
     }),
-    "You've been away 9 days. The radish kept growing. The basil died in the frost on May\u00A010.",
+    "You've been away 9 days. The radish kept growing. The frost on May\u00A010 ended the basil.",
   );
 });
 
@@ -105,6 +105,46 @@ void test('a crop in two spaces is named by its space when one lived and one was
   assert.ok(away !== null);
   assert.equal(
     awayLine(away),
-    "You've been away 9 days. The basil in the pot and radish kept growing. The basil in the bed died in the frost on May\u00A05.",
+    "You've been away 9 days. The basil in the pot and radish kept growing. The frost on May\u00A05 ended the basil in the bed.",
   );
+});
+
+void test('a return names a planting the frost ended at harvest', () => {
+  const openedOn = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const season = {
+    spaces: [
+      {
+        id: 'bed',
+        name: 'the bed',
+        exposure: 'indoor',
+        plantings: [
+          {
+            id: 'p1',
+            container_id: 'c1',
+            crop_slug: 'basil',
+            status: 'harvested',
+            started_on: '2026-04-20',
+            ended_on: '2026-05-05',
+          },
+          {
+            id: 'p2',
+            container_id: 'c1',
+            crop_slug: 'radish',
+            status: 'harvested',
+            started_on: '2026-04-20',
+          },
+        ],
+      },
+    ],
+    crops: new Map([
+      ['basil', { common_name: 'Basil' }],
+      ['radish', { common_name: 'Radish' }],
+    ]),
+    days: [],
+  } as unknown as Season;
+  const record = { openedOn: today, reported: { from: openedOn, on: today }, checkIn: null };
+  const away = awayFor(season, record, today, []);
+  assert.ok(away !== null);
+  assert.equal(awayLine(away), "You've been away 9 days. The frost on May\u00A05 ended the basil.");
 });
