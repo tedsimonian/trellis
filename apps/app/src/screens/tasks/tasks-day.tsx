@@ -20,6 +20,7 @@ import { TASKS_THEMES } from './styles';
 export interface TasksScreenProps {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
+  readonly onAddSpace: () => void;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
   readonly onOpenTask: (taskId: string) => void;

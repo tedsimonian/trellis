@@ -248,11 +248,13 @@ function SaveStep({
   foot,
   onBack,
   holding,
+  returning,
 }: {
   readonly flow: OnboardingHandle;
   readonly foot: React.ReactNode;
   readonly onBack: (() => void) | null;
   readonly holding: boolean;
+  readonly returning: boolean;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
   const reached = stepProgress(cursor, answers, kind);
@@ -264,7 +266,7 @@ function SaveStep({
       stepKey="Save"
       steps={{ ...reached, count: stepCount(reached.total, reached.total), filled: reached.total }}
     >
-      <SaveBody flow={flow} />
+      <SaveBody flow={flow} returning={returning} />
     </OnboardingFrame>
   );
 }
@@ -275,6 +277,7 @@ export type SetupAccess =
       readonly signIn: SignIn;
       readonly welcomeBack: () => void;
       readonly notice: string | null;
+      readonly returning: boolean;
     }
   | {
       readonly kind: 'signed-in';
@@ -461,6 +464,7 @@ function SavingStep({
         }
         holding={signingIn}
         onBack={signingIn ? null : leave}
+        returning={access.returning}
       />
     );
   }
@@ -472,6 +476,7 @@ function SavingStep({
       foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={signingIn} />}
       holding={holding}
       onBack={holding ? null : leave}
+      returning={false}
     />
   );
 }

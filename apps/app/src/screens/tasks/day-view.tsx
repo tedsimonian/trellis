@@ -30,6 +30,7 @@ interface DayViewProps {
   readonly units: UnitPreferences;
   readonly cards: SetupCards;
   readonly onOpenGarden: () => void;
+  readonly onAddSpace: () => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
@@ -45,6 +46,7 @@ export function DayView({
   units,
   cards,
   onOpenGarden,
+  onAddSpace,
   onOpenTask,
   onOpenPlant,
   onTakeOut,
@@ -57,7 +59,15 @@ export function DayView({
   const [seasonOpen, setSeasonOpen] = useState(false);
   const stage = screen.stage;
   const settled = useSettled(screen, day.season);
-  const notice = <DayNotice askAnswers={askAnswers} cards={cards} day={day} screen={screen} />;
+  const notice = (
+    <DayNotice
+      askAnswers={askAnswers}
+      cards={cards}
+      day={day}
+      onAddSpace={onAddSpace}
+      screen={screen}
+    />
+  );
   const header = (
     <View style={styles.header}>
       <DateHeader
