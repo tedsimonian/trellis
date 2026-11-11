@@ -209,15 +209,14 @@ function planterSlots(
 
 function partOfPlanters(container: Container, filled: number): string {
   const base = containerBaseName(container);
-  const label = containerInASentence(container);
-  const many = `each of ${String(filled)} ${base}s`;
-  if (isNumberedName(container)) {
-    return filled === 1 ? `one of the ${base}s in ${label}` : `${many} in ${label}`;
-  }
-  if (hasAPlainName(container)) {
-    return filled === 1 ? `one of your ${base}s` : many;
-  }
-  return `${filled === 1 ? `one ${base}` : many} in ${label}`;
+  const part = filled === 1 ? onePlanterOf(container, base) : `each of ${String(filled)} ${base}s`;
+  const named = isNumberedName(container) || !hasAPlainName(container);
+  return named ? `${part} in ${containerInASentence(container)}` : part;
+}
+
+function onePlanterOf(container: Container, base: string): string {
+  if (isNumberedName(container)) return `one of the ${base}s`;
+  return hasAPlainName(container) ? `one of your ${base}s` : `one ${base}`;
 }
 
 export interface HoldWords {
