@@ -289,7 +289,7 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
   assert.ok(broccoli);
   assert.match(
     broccoli.reason,
-    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to May\u00A028\./u,
+    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to June\u00A018\./u,
   );
 });
 

@@ -73,14 +73,13 @@ function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow {
 }
 
 function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
-  const frost = dateOfFirstAutumnFrost(
-    query.climate,
-    calendarOf(query.place),
-    year,
-    query.crop.suitability.frost_tolerance,
-  );
+  const { crop, climate, place } = query;
+  const calendar = calendarOf(place);
+  const tolerance = crop.suitability.frost_tolerance;
   const spent = lastDayWithSomethingToMature(query, year);
-  return spent !== null && spent.getTime() < frost.getTime() ? spent : frost;
+  const end = frostThatEndsTheCrop(climate, calendar, year, tolerance);
+  if (end === null) return spent ?? dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+  return spent !== null && spent.getTime() < end.getTime() ? spent : end;
 }
 
 export function seasonYearFor(query: SeasonQuery, at: Date): number {
@@ -135,13 +134,13 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
 export function theAutumnFrostHasPassed(context: GenerationContext, crop: CropRecord): boolean {
   if (!keepsAnOutdoorSeason(context.space)) return false;
   const at = passDay(context);
-  const frost = dateOfFirstAutumnFrost(
+  const frost = frostThatEndsTheCrop(
     context.climate,
     calendarOf(context.space),
     at.getUTCFullYear(),
     crop.suitability.frost_tolerance,
   );
-  return lastDayHasPassed(frost, at);
+  return frost !== null && lastDayHasPassed(frost, at);
 }
 
 function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number {
@@ -236,6 +235,7 @@ function closedBeforeTooLateToEmerge(spring: SowWindow, lastEmerging: Date): Sow
 
 interface LateSowingEnd {
   readonly on: Date;
+  readonly countedFrom?: Date;
   readonly dating: SowWindowDating;
 }
 
@@ -250,7 +250,18 @@ function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null 
 }
 
 function runsIntoTheNextSpring(query: SowingQuery, year: number): LateSowingEnd {
-  return { on: frostAnchoredWindow(query, year + 1).opens, dating: 'frost_free_here' };
+  const { crop, climate, place } = query;
+  const light = dateOfFirstAutumnFrost(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+  return {
+    on: frostAnchoredWindow(query, year + 1).opens,
+    countedFrom: addDays(light, -(daysFromSowingToHarvest(crop) ?? 0)),
+    dating: 'frost_free_here',
+  };
 }
 
 function lastOverwinteringSowing(query: SeasonQuery, year: number): LateSowingEnd | null {
@@ -275,7 +286,7 @@ function lastSowingThatEmergesBeforeFrost(query: SeasonQuery, year: number): Dat
 
 function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowingEnd): SowWindow {
   return {
-    opens: lateWindowOpens(crop, spring, late.on),
+    opens: lateWindowOpens(crop, spring, late.countedFrom ?? late.on),
     closes: late.on,
     lateAnchored: false,
     dating: late.dating,

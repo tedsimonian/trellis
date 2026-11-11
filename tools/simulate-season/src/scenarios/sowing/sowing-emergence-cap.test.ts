@@ -76,6 +76,28 @@ await test('a place that never reaches the killing low keeps its carrot sowing o
   assert.equal(formatIsoDate(autumn.closes), formatIsoDate(nextSpring.opens));
 });
 
+await test('a place that never reaches the killing low opens the turnip autumn sowing in autumn and runs it into spring', async () => {
+  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(account);
+  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const climate = {
+    ...cell,
+    mean_annual_extreme_min_c: 1.5,
+    last_spring_frost: { p10_day_of_year: 5, p50_day_of_year: 18, p90_day_of_year: 40 },
+    first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
+  };
+  const turnip = indexCropsBySlug(await loadValidatedCrops()).get('turnip');
+  assert.ok(turnip);
+  const weeks = turnip.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  assert.ok(weeks);
+  const query = { crop: turnip, climate, place: { exposure: 'outdoor' as const }, weeks };
+  const [spring, autumn] = sowWindowsWhereItGrows(query, 2027);
+  const [nextSpring] = sowWindowsWhereItGrows(query, 2028);
+  assert.ok(spring && autumn && nextSpring);
+  assert.equal(formatIsoDate(autumn.opens), '2027-09-15');
+  assert.equal(formatIsoDate(autumn.closes), formatIsoDate(nextSpring.opens));
+});
+
 await test('a Flagstaff gardener who plans parsley is still asked to sow it', async () => {
   const [flagstaff] = await loadSpaceFiles(['fixtures/flagstaff-direct-sown.yaml']);
   assert.ok(flagstaff);
