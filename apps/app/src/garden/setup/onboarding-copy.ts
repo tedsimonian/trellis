@@ -503,13 +503,8 @@ export function nothingMatchedLine(search: string): string {
   return `No plants match "${search.trim()}".`;
 }
 
-export function maturityClause(
-  low: number,
-  high: number,
-  fromTransplant: boolean,
-  lead = READY_TO_PICK,
-): string {
-  const after = fromTransplant ? 'transplanting' : 'sowing';
+export function maturityClause(lead: string, low: number, high: number, setOut: boolean): string {
+  const after = setOut ? 'transplanting' : 'sowing';
   if (low === high && low % DAYS_PER_WEEK === 0) {
     const weeks = low / DAYS_PER_WEEK;
     return `${lead} ${String(weeks)} ${weeks === 1 ? 'week' : 'weeks'} after ${after}`;

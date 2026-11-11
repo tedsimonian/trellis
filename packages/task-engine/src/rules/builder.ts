@@ -210,17 +210,16 @@ function planterSlots(
 }
 
 function partOfPlanters(container: Container, filled: number): string {
-  const base = containerBaseName(container);
-  const numbered = isNumberedName(container);
-  const part =
-    numbered && filled === container.quantity
-      ? allOfGroup(filled, base)
-      : filled === 1
-        ? onePlanterOf(container, base)
-        : `each of ${String(filled)} ${base}s`;
-  if (numbered) return `${part} in ${nameWithoutYour(container)}`;
+  const part = plantersSown(container, filled);
+  if (isNumberedName(container)) return `${part} in ${nameWithoutYour(container)}`;
   if (hasAPlainName(container)) return part;
   return `${part} in ${containerInASentence(container)}`;
+}
+
+function plantersSown(container: Container, filled: number): string {
+  const base = containerBaseName(container);
+  if (isNumberedName(container) && filled === container.quantity) return allOfGroup(filled, base);
+  return filled === 1 ? onePlanterOf(container, base) : `each of ${String(filled)} ${base}s`;
 }
 
 function onePlanterOf(container: Container, base: string): string {

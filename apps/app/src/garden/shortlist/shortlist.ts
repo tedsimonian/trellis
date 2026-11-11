@@ -242,10 +242,10 @@ const CLAUSE_RULES: readonly {
 
 export function maturityOf(crop: CropRecord): string {
   return maturityClause(
+    GROWN_FOR[crop.crop_category] === 'looking' ? READY_TO_BLOOM : READY_TO_PICK,
     crop.sowing.days_to_maturity.min,
     crop.sowing.days_to_maturity.max,
     crop.sowing.days_to_maturity_basis === 'transplant',
-    GROWN_FOR[crop.crop_category] === 'looking' ? READY_TO_BLOOM : READY_TO_PICK,
   );
 }
 
