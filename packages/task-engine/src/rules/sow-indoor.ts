@@ -11,7 +11,8 @@ import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
 import { type IndoorSowWindow } from '../dates.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
-import { cropsThisYearIn } from '../too-late-plants.js';
+import { tooLateWords } from '../late-planting.js';
+import { cropsThisYearIn, latePlantsOf } from '../too-late-plants.js';
 import { windowWithinBand } from '../window-band.js';
 import { endingWithItsSupply } from './acquire.js';
 import { type Builder, type HoldDecision, hold, push } from './builder.js';
@@ -33,6 +34,10 @@ function sowIndoorHold(
       note: sowingShutNote(context, item, cropsThisYearIn(context)),
       said: null,
     };
+  }
+  const late = latePlantsOf(context, item);
+  if (late !== null) {
+    return { reason: tooLateWords(late.reason, late.plantOut), note: late.reason, said: null };
   }
   if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  type CalendarDay,
   addDays,
   calendarDay,
   FORECAST_HORIZON_DAYS,
@@ -27,6 +28,7 @@ import { plantingIdsWateredBy, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const TODAY = calendarDay('2027-07-06');
+const TRAY_DAY = calendarDay('2027-05-06');
 
 const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
@@ -38,31 +40,41 @@ const [tomato] = fixture.plantings;
 assert.ok(tomato);
 const base: Planting = tomato;
 
-function growing(id: string, cropSlug: string, stage: string, lastWateredOn?: string): Planting {
+function growing(
+  id: string,
+  cropSlug: string,
+  stage: string,
+  lastWateredOn?: string,
+  enteredOn: CalendarDay = calendarDay('2027-07-01'),
+): Planting {
   return {
     ...base,
     id,
     crop_slug: cropSlug,
     status: 'active',
     current_stage_key: stage as Planting['current_stage_key'],
-    stage_entered_on: calendarDay('2027-07-01'),
+    stage_entered_on: enteredOn,
     ...(lastWateredOn === undefined ? {} : { last_watered_on: calendarDay(lastWateredOn) }),
   };
 }
 
-async function waterDay(plantings: readonly Planting[], openTasks: readonly Task[] = []) {
+async function waterDay(
+  plantings: readonly Planting[],
+  openTasks: readonly Task[] = [],
+  today: CalendarDay = TODAY,
+) {
   const space: GardenSpace = { ...fixture, plantings: [...plantings] };
-  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const { cell: climate } = await loadGuardedCell(space, today);
   const reading = readForecast(recording);
-  const last = formatIsoDate(addDays(parseIsoDate(TODAY), FORECAST_HORIZON_DAYS - 1));
+  const last = formatIsoDate(addDays(parseIsoDate(today), FORECAST_HORIZON_DAYS - 1));
   const day = runDay({
-    at: parseIsoDate(TODAY),
-    today: TODAY,
+    at: parseIsoDate(today),
+    today: today,
     units: unitPreferencesFrom(space),
     space,
     crops,
     climate,
-    forecast: { ...reading, days: reading.days.narrowedTo(TODAY, last) },
+    forecast: { ...reading, days: reading.days.narrowedTo(today, last) },
     forecastReach: 'reaches_today',
     minutesAWeek: null,
     openTasks: [...openTasks],
@@ -75,8 +87,8 @@ async function waterDay(plantings: readonly Planting[], openTasks: readonly Task
   return day;
 }
 
-async function waterCards(plantings: readonly Planting[]) {
-  const day = await waterDay(plantings);
+async function waterCards(plantings: readonly Planting[], today: CalendarDay = TODAY) {
+  const day = await waterDay(plantings, [], today);
   return day.released.filter((one) => one.family.startsWith('water.'));
 }
 
@@ -160,10 +172,19 @@ await test('only the crops that are due are named', async () => {
 });
 
 await test('seedlings indoors for a mixed bed are watered in one tray card, not the bed', async () => {
-  const cards = await waterCards([
-    { ...growing('tomato', 'cherry-tomato', 'seedling'), raised_under_cover: true },
-    { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true },
-  ]);
+  const cards = await waterCards(
+    [
+      {
+        ...growing('tomato', 'cherry-tomato', 'seedling', undefined, TRAY_DAY),
+        raised_under_cover: true,
+      },
+      {
+        ...growing('pepper', 'sweet-pepper', 'seedling', undefined, TRAY_DAY),
+        raised_under_cover: true,
+      },
+    ],
+    TRAY_DAY,
+  );
   assert.equal(cards.length, 1);
   const [card] = cards;
   assert.ok(card);
@@ -174,27 +195,41 @@ await test('seedlings indoors for a mixed bed are watered in one tray card, not 
 
 await test('a tray added after another tray card opened that day gets its own card', async () => {
   const tomatoTray = {
-    ...growing('tomato', 'cherry-tomato', 'seedling'),
+    ...growing('tomato', 'cherry-tomato', 'seedling', undefined, TRAY_DAY),
     raised_under_cover: true,
   };
-  const pepperTray = { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true };
-  const { tasks: opened } = await waterDay([tomatoTray]);
+  const pepperTray = {
+    ...growing('pepper', 'sweet-pepper', 'seedling', undefined, TRAY_DAY),
+    raised_under_cover: true,
+  };
+  const { tasks: opened } = await waterDay([tomatoTray], [], TRAY_DAY);
   assert.deepEqual(
-    opened.flatMap((task) => plantingIdsWateredBy(task)),
+    opened.filter((task) => task.template_id.startsWith('water.')).flatMap(plantingIdsWateredBy),
     ['tomato'],
   );
 
-  const next = await waterDay([tomatoTray, pepperTray], opened);
-  const watered = next.released.flatMap((card) => plantingIdsWateredBy(card));
+  const next = await waterDay([tomatoTray, pepperTray], opened, TRAY_DAY);
+  const watered = next.released
+    .filter((card) => card.family.startsWith('water.'))
+    .flatMap(plantingIdsWateredBy);
   assert.ok(watered.includes('pepper'));
   assert.ok(!watered.includes('tomato'));
 });
 
 await test('seed trays watered together are told about the seeds, not roots', async () => {
-  const cards = await waterCards([
-    { ...growing('tomato', 'cherry-tomato', 'sown'), raised_under_cover: true },
-    { ...growing('pepper', 'sweet-pepper', 'sown'), raised_under_cover: true },
-  ]);
+  const cards = await waterCards(
+    [
+      {
+        ...growing('tomato', 'cherry-tomato', 'sown', undefined, TRAY_DAY),
+        raised_under_cover: true,
+      },
+      {
+        ...growing('pepper', 'sweet-pepper', 'sown', undefined, TRAY_DAY),
+        raised_under_cover: true,
+      },
+    ],
+    TRAY_DAY,
+  );
   assert.equal(cards.length, 1);
   const [card] = cards;
   assert.ok(card);

@@ -64,17 +64,17 @@ function notAfter(last: Date | null, day: Date): Date | null {
   return last === null || day.getTime() > last.getTime() ? null : last;
 }
 
-function lastTrayDayFor(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const late = latePlantsOf(context, item);
-  if (late === null) return lastTrayDayOfItsStart(context, item);
-  return lastPlantingOutThatCrops(context, item.crop, late.plantOut.getUTCFullYear());
+function trayDayThatHoldsIt(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  if (latePlantsOf(context, item) !== null) return passDay(context);
+  const last = lastTrayDayOfItsStart(context, item);
+  return last === null ? null : addDays(last, 1);
 }
 
 function heldFromTheTrayDay(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const last = lastTrayDayFor(context, item);
-  if (last === null) return null;
-  const from = laterOf(addDays(last, 1), plannedOn(item.planting));
-  return from.getTime() > passDay(context).getTime() ? null : from;
+  const from = trayDayThatHoldsIt(context, item);
+  if (from === null) return null;
+  const held = laterOf(from, plannedOn(item.planting));
+  return held.getTime() > passDay(context).getTime() ? null : held;
 }
 
 function heldFromTheSowingClose(context: GenerationContext, item: ResolvedPlanting): Date | null {
