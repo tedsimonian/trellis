@@ -179,11 +179,6 @@
     "cognitive": 6,
     "lines": 11
   },
-  "apps/app/src/garden/check-in-view.tsx::CheckInRowView": {
-    "cyclomatic": 5,
-    "cognitive": 2,
-    "lines": 30
-  },
   "apps/app/src/garden/check-in-view.tsx::StagePicker": {
     "cyclomatic": 5,
     "cognitive": 5,
@@ -198,11 +193,6 @@
     "cyclomatic": 5,
     "cognitive": 5,
     "lines": 6
-  },
-  "apps/app/src/garden/copy.ts::indexSummary": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 8
   },
   "apps/app/src/garden/copy.ts::stripStageWord": {
     "cyclomatic": 5,
@@ -230,11 +220,6 @@
     "lines": 13
   },
   "apps/app/src/garden/garden-sketch.ts::summaryOf": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 12
-  },
-  "apps/app/src/garden/move.ts::roomCaption": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 12
@@ -429,15 +414,10 @@
     "cognitive": 3,
     "lines": 7
   },
-  "apps/app/src/model/reversals.ts::plantReversals": {
-    "cyclomatic": 7,
-    "cognitive": 6,
-    "lines": 32
-  },
   "apps/app/src/model/reversals.ts::reversalStands": {
-    "cyclomatic": 8,
-    "cognitive": 6,
-    "lines": 10
+    "cyclomatic": 5,
+    "cognitive": 3,
+    "lines": 9
   },
   "apps/app/src/model/season.ts::withContainerSize": {
     "cyclomatic": 8,
@@ -519,16 +499,6 @@
     "cognitive": 8,
     "lines": 55
   },
-  "apps/app/src/screens/onboarding/onboarding-screen.tsx::FirstGardenScreen": {
-    "cyclomatic": 6,
-    "cognitive": 8,
-    "lines": 35
-  },
-  "apps/app/src/screens/onboarding/onboarding-screen.tsx::SavingStep": {
-    "cyclomatic": 6,
-    "cognitive": 7,
-    "lines": 48
-  },
   "apps/app/src/screens/onboarding/containers.tsx::MainView": {
     "cyclomatic": 4,
     "cognitive": 8,
@@ -548,6 +518,16 @@
     "cyclomatic": 6,
     "cognitive": 5,
     "lines": 16
+  },
+  "apps/app/src/screens/onboarding/onboarding-screen.tsx::FirstGardenScreen": {
+    "cyclomatic": 6,
+    "cognitive": 8,
+    "lines": 35
+  },
+  "apps/app/src/screens/onboarding/onboarding-screen.tsx::SavingStep": {
+    "cyclomatic": 6,
+    "cognitive": 7,
+    "lines": 48
   },
   "apps/app/src/screens/onboarding/place.tsx::failureShape": {
     "cyclomatic": 7,
@@ -581,8 +561,8 @@
   },
   "apps/app/src/screens/routes/garden-container-routes.tsx::ContainerAnswerRoute": {
     "cyclomatic": 5,
-    "cognitive": 9,
-    "lines": 47
+    "cognitive": 8,
+    "lines": 37
   },
   "apps/app/src/screens/routes/garden-plant-routes.tsx::<arrow>": {
     "cyclomatic": 5,
@@ -598,11 +578,6 @@
     "cyclomatic": 12,
     "cognitive": 16,
     "lines": 109
-  },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx::choose": {
-    "cyclomatic": 5,
-    "cognitive": 5,
-    "lines": 7
   },
   "apps/app/src/screens/routes/root-stack.tsx::popGardenToSurvivor": {
     "cyclomatic": 8,
@@ -667,7 +642,7 @@
   "apps/app/src/store/season.tsx::SeasonProvider": {
     "cyclomatic": 4,
     "cognitive": 13,
-    "lines": 371
+    "lines": 367
   },
   "apps/app/src/store/sown.ts::sowingsFrom": {
     "cyclomatic": 5,
@@ -1033,16 +1008,6 @@
     "cyclomatic": 6,
     "cognitive": 7,
     "lines": 16
-  },
-  "packages/task-engine/src/supply-needs.ts::growingMediumNeeds": {
-    "cyclomatic": 7,
-    "cognitive": 9,
-    "lines": 22
-  },
-  "packages/task-engine/src/supply-needs.ts::mediumNeedFor": {
-    "cyclomatic": 7,
-    "cognitive": 8,
-    "lines": 31
   },
   "packages/task-engine/src/supply-needs.ts::needsPerCrop": {
     "cyclomatic": 7,

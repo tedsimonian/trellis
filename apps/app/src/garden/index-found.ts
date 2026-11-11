@@ -46,15 +46,27 @@ function narrowed(index: GardenIndex, wanted: string): GardenIndex {
   return { asking, quiet, resting, spaces: index.spaces };
 }
 
+type SearchOutcome = Pick<IndexSearch, 'missingHeading' | 'missingSentence' | 'shownSummary'>;
+
+const UNNARROWED: SearchOutcome = {
+  missingHeading: null,
+  missingSentence: null,
+  shownSummary: null,
+};
+
 function searchOf(typed: string, shown: GardenIndex): IndexSearch {
-  const narrowing = typed.trim() !== '';
+  const outcome = typed.trim() === '' ? UNNARROWED : narrowedOutcome(shown);
+  return { typed, label: FIND_A_SPACE, ...outcome };
+}
+
+function narrowedOutcome(shown: GardenIndex): SearchOutcome {
   const rows = rowsIn(shown);
-  const missing = narrowing && rows === 0;
-  return {
-    typed,
-    label: FIND_A_SPACE,
-    missingHeading: missing ? NOTHING_BY_THAT_NAME : null,
-    missingSentence: missing ? NOTHING_BY_THAT_NAME_SENTENCE : null,
-    shownSummary: narrowing && rows > 0 ? foundSummary(rows, shown.spaces) : null,
-  };
+  if (rows === 0) {
+    return {
+      missingHeading: NOTHING_BY_THAT_NAME,
+      missingSentence: NOTHING_BY_THAT_NAME_SENTENCE,
+      shownSummary: null,
+    };
+  }
+  return { ...UNNARROWED, shownSummary: foundSummary(rows, shown.spaces) };
 }

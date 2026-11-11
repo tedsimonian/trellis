@@ -6,7 +6,7 @@ import {
   type GrowingPlace,
   type UnitPreferences,
 } from '@trellis/domain';
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -100,7 +100,7 @@ import {
   MissingAnswer,
   Note,
   QuestionHeading,
-  UnderScreenTitleContext,
+  useTitleUnlessUnderScreenTitle,
   type CardRule,
 } from '../../garden/setup/onboarding-frame';
 import { StandingFailure } from '../../message/statements';
@@ -364,8 +364,6 @@ function Narrowing({
   readonly today: CalendarDay;
   readonly town: string;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const underScreenTitle = useContext(UnderScreenTitleContext);
   const { offered } = shortlist;
   if (offered.length === 0) {
     return <EmptyNarrowing climate={climate} shortlist={shortlist} today={today} />;
@@ -379,13 +377,29 @@ function Narrowing({
       />
     );
   }
+  return <ShortlistHeading climate={climate} shortlist={shortlist} today={today} town={town} />;
+}
+
+function ShortlistHeading({
+  shortlist,
+  climate,
+  today,
+  town,
+}: {
+  readonly shortlist: Shortlist;
+  readonly climate: ClimateCell;
+  readonly today: CalendarDay;
+  readonly town: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
   const { title, line } = shortlistSaid(
-    offered,
+    shortlist.offered,
     climate,
     today,
     shortlist.place,
     shortlist.forSpring,
   );
+  const shownTitle = useTitleUnlessUnderScreenTitle(title);
   return (
     <QuestionHeading
       body={
@@ -395,7 +409,7 @@ function Narrowing({
           {line.after}
         </>
       }
-      title={underScreenTitle ? null : title}
+      title={shownTitle}
     />
   );
 }

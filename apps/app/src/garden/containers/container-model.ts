@@ -211,12 +211,16 @@ export function containerRowFor(
 function countCaptionFor(space: GardenSpace, container: Container): string {
   const noun = objectNoun(container.kind, container.type ?? null, container.quantity);
   const what = `${String(container.quantity)} ${noun}`;
+  return [what, heldClauseFor(space, container)].join(CAPTION_JOINER);
+}
+
+function heldClauseFor(space: GardenSpace, container: Container): string {
   const since = container.resting_since;
-  if (since !== undefined) return [what, containerRestingClause(since)].join(CAPTION_JOINER);
+  if (since !== undefined) return containerRestingClause(since);
   const held = plantingsIn(space, container);
-  const standing = plantsStandingLabel(plantsStanding(held));
-  if (standing !== null) return [what, standing].join(CAPTION_JOINER);
-  return [what, held.length === 0 ? NOTHING_YET : NOTHING_NOW].join(CAPTION_JOINER);
+  return (
+    plantsStandingLabel(plantsStanding(held)) ?? (held.length === 0 ? NOTHING_YET : NOTHING_NOW)
+  );
 }
 
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {

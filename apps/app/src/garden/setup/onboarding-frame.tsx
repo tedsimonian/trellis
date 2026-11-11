@@ -308,6 +308,10 @@ export function OnboardingFrame({
 
 export const UnderScreenTitleContext = createContext(false);
 
+export function useTitleUnlessUnderScreenTitle(title: string): string | null {
+  return useContext(UnderScreenTitleContext) ? null : title;
+}
+
 export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
 
 const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
