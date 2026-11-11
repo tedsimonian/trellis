@@ -20,7 +20,8 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
   against the forecast. A day held for frost, or for cold on a night out, pushes the finish by a
   day. The plant-out then waits as long as the frost hold of `decisions/0059` would.
 - **A card to get a support.** It is released with its job and does not count toward the weekly
-  cap, the way a seed card that pays for a sowing does not.
+  cap, the way a seed card that pays for a sowing does not. A plant sown and still growing on under
+  cover is asked for its support too, not only a planned one.
 
 ## What it rules out
 
