@@ -12,8 +12,8 @@ returns the candidates it raises and the ones it held, each held one with its re
 
 `generate.ts` holds the rule lists `generateCandidates` walks. A rule is a function, one to a task,
 and a family has its own file in `rules/<family>.ts` (`decisions/0077`). `rules/builder.ts` holds
-what every rule shares, and `rules/cold-night.ts`, `rules/sowing-heat.ts` and `rules/sowing-opens.ts`
-hold the holds more than one family reads. Their judgments live one to a file: `frost-anchor.ts`
+what every rule shares, and `rules/cold-night.ts`, `rules/sowing-heat.ts`, `rules/sowing-warmth.ts`
+and `rules/sowing-opens.ts` hold the holds more than one family reads. Their judgments live one to a file: `frost-anchor.ts`
 anchors a sowing window to a frost date, `capacity.ts` decides whether a crop fits a container,
 `watering.ts` and `hardening.ts` and the rest each own one task's state. `templates.ts` joins the
 wording, which lives one family to a file in `templates/<family>.ts`, and `synthesise.ts` fills its slots.
