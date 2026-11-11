@@ -6479,6 +6479,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -6617,6 +6624,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -6728,6 +6742,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -6837,6 +6858,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -6951,6 +6979,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7036,6 +7071,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7119,6 +7161,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -7233,6 +7282,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7316,6 +7372,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -7429,6 +7492,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7539,6 +7609,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -7678,6 +7755,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7761,6 +7845,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -7875,6 +7966,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -7960,6 +8058,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -8043,6 +8148,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],
@@ -8157,6 +8269,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -8268,6 +8387,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
             opens_on: calendarDay('2027-02-24'),
           },
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [],
@@ -8351,6 +8477,13 @@ export const SEEDED_SEASON: WireSeededSeason = {
           reason: {
             kind: 'list_opens',
             opens_on: calendarDay('2027-02-24'),
+          },
+        },
+        {
+          planting_id: 'planting-cherry-tomato',
+          reason: {
+            kind: 'list_opens',
+            opens_on: calendarDay('2027-04-21'),
           },
         },
       ],

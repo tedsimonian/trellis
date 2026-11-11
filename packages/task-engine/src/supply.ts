@@ -45,20 +45,22 @@ function isGrowingOnUnderCover(crop: CropRecord | undefined, planting: Planting)
   return planting.status === 'active' && crop !== undefined && isUnderCover(crop, planting);
 }
 
+function stillWantsASupport(crop: CropRecord | undefined, planting: Planting): boolean {
+  return (
+    planting.status === 'active' &&
+    !oneTimeJobIsDone(planting, 'support') &&
+    crop !== undefined &&
+    hasAStageStillWanting(crop, planting, 'support')
+  );
+}
+
 function waitsForSupply(
   crop: CropRecord | undefined,
   planting: Planting,
   supply: SupplyKind,
 ): boolean {
   if (planting.status === 'planned') return true;
-  if (supply === 'support') {
-    return (
-      planting.status === 'active' &&
-      !oneTimeJobIsDone(planting, 'support') &&
-      crop !== undefined &&
-      hasAStageStillWanting(crop, planting, 'support')
-    );
-  }
+  if (supply === 'support') return stillWantsASupport(crop, planting);
   return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
 
