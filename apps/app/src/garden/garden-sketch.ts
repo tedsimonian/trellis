@@ -35,6 +35,16 @@ function containerParts(plans: readonly ContainerPlan[]): readonly string[] {
   });
 }
 
+const COUNT_THEN_NOUN = /^(\d+) /;
+
+function keepCountWithNoun(text: string): string {
+  return text.replace(COUNT_THEN_NOUN, '$1\u00A0');
+}
+
+function picksPart(answers: OnboardingAnswers): readonly string[] {
+  return answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)];
+}
+
 function summaryOf(
   answers: OnboardingAnswers,
   plans: readonly ContainerPlan[],
@@ -43,8 +53,7 @@ function summaryOf(
   return gardenSoFar([
     ...(answers.place === null || !namesTown ? [] : [answers.place.location.label]),
     ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure]]),
-    ...containerParts(plans),
-    ...(answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)]),
+    ...[...containerParts(plans), ...picksPart(answers)].map(keepCountWithNoun),
   ]);
 }
 
@@ -56,7 +65,7 @@ export function savedFactsOf(
   return [
     ...(answers.place === null ? [] : [answers.place.location.label]),
     ...(containers.length === 0 ? [] : [containers.join(', ')]),
-    ...(answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)]),
+    ...picksPart(answers),
   ];
 }
 

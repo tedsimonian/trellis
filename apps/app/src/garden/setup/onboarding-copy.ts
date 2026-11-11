@@ -69,9 +69,9 @@ export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
 
 export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
 
-export const FROST_SEASON_ONLY = 'Trellis only covers places with a frost season for now.';
+export const FROST_SEASON_ONLY = 'No frost here';
 
-export const NO_FROST_HERE = 'This place has no frost to plan around.';
+export const NO_FROST_HERE = "I plan around frost, so I can't plan a garden here yet.";
 
 export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
@@ -216,17 +216,28 @@ export function containerRowTitle(count: number, noun: string, size: PlanterSize
 
 const ADD_ITS_SIZE_TO_COUNT = 'Add its size so I can count plants';
 
+interface CountedPlant {
+  readonly name: string;
+  readonly count: number;
+}
+
+function roomFor(plants: readonly CountedPlant[]): string {
+  const room = plants.map((plant) => `${String(plant.count)} ${plant.name.toLowerCase()}`);
+  const total = plants.reduce((sum, plant) => sum + plant.count, 0);
+  return `Room for ${andList(room)} ${total === 1 ? 'plant' : 'plants'}`;
+}
+
 export function containerRowDetail(
   deep: string | null,
   plants: readonly { readonly name: string; readonly count: number | null }[],
 ): string {
-  const unsized = plants.some((plant) => plant.count === null);
-  const room = plants.flatMap((plant) =>
-    plant.count === null ? [] : [`${String(plant.count)} ${plant.name.toLowerCase()}`],
+  const counted = plants.flatMap((plant) =>
+    plant.count === null ? [] : [{ name: plant.name, count: plant.count }],
   );
+  const unsized = counted.length < plants.length;
   const grown = unsized
     ? plants.map((plant) => sentenceCase(plant.name)).join(', ')
-    : `Room for ${andList(room)}`;
+    : roomFor(counted);
   return [
     ...(deep === null ? [] : [deep]),
     grown,

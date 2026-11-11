@@ -73,6 +73,7 @@ import { dayStartOf, deviceDateOf } from '../../model/calendar';
 import { andList, sentenceCase } from '../../model/words';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, ChoiceRow, PrimaryButton, QuietButton } from '../../ui/controls';
+import { CLOSE } from '../../ui/copy';
 import { CountedField } from '../../ui/counted-field';
 import { PickGroup, PickRow, type PickRowProps } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
@@ -314,7 +315,7 @@ function ContainerSheet({
     andList(plantAmountsIn(plan, units).map((plant) => plant.name.toLowerCase())),
   );
   return (
-    <SheetSurface dismissLabel={DONE_WITH_IT} onDismiss={onDismiss}>
+    <SheetSurface dismissLabel={CLOSE} onDismiss={onDismiss}>
       {view === null ? (
         <MainView
           exposure={exposure}
