@@ -55,6 +55,7 @@ export interface FinishedTriggers {
 
 export interface FinishedContext {
   readonly on: CalendarDay;
+  readonly planningOpenedOn: CalendarDay;
   readonly heatRunOverOn: CalendarDay | null;
 }
 
@@ -62,17 +63,32 @@ function answeredSince(said: CalendarDay | undefined, since: string): boolean {
   return said !== undefined && said >= since;
 }
 
+function stillPickingSaidStands(
+  crop: CropRecord,
+  said: CalendarDay | undefined,
+  { on, planningOpenedOn }: FinishedContext,
+): boolean {
+  if (said === undefined) return false;
+  const askAgainOn = formatIsoDate(
+    addDays(parseIsoDate(said), crop.harvest.harvest_window_days[PICKING_PERIOD_END]),
+  );
+  if (askAgainOn <= on) return false;
+  const saidLastYear = parseIsoDate(said).getUTCFullYear() < parseIsoDate(on).getUTCFullYear();
+  return !(saidLastYear && planningOpenedOn <= on);
+}
+
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  { on, heatRunOverOn }: FinishedContext,
+  context: FinishedContext,
 ): FinishedTriggers | null {
+  const { on, heatRunOverOn } = context;
   if (planting.status !== 'active') return null;
   if (carriesOverBetweenSeasons(crop)) return null;
   if (!standingAtItsPicking(crop, planting)) return null;
   const ranOut = pickingPeriodEndsOn(crop, planting);
   const said = planting.still_picking_said_on;
-  const pastItsRange = ranOut <= on && !answeredSince(said, ranOut);
+  const pastItsRange = ranOut <= on && !stillPickingSaidStands(crop, said, context);
   const stated = pickingPeriodIsStated(crop);
   const bolts = crop.heat?.response === 'bolt';
   const triggers: FinishedTriggers = {

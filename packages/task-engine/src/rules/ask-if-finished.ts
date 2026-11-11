@@ -12,6 +12,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { askIfFinished, type FinishedTriggers } from '../finished.js';
 import { firstHeatRun } from '../heat-run.js';
 import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
+import { planningOpensOn } from '../planning.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, push } from './builder.js';
 import { standsInTheForecast } from './heat-protect.js';
@@ -110,6 +111,11 @@ function finishedTriggersFor(
 ): FinishedTriggers | null {
   return askIfFinished(item.crop, item.planting, {
     on: context.today,
+    planningOpenedOn: planningOpensOn(
+      context.climate,
+      context.space,
+      parseIsoDate(context.today).getUTCFullYear(),
+    ),
     heatRunOverOn: heatRunOverOn(context, item),
   });
 }

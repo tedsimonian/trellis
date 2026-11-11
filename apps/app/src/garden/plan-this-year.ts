@@ -1,34 +1,23 @@
 import {
-  addDays,
   calendarOf,
   type CalendarDay,
   type ClimateCell,
-  DAYS_PER_WEEK,
   formatIsoDate,
   type GardenSpace,
   isResting,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
-import { averageLastFrost, endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, planningOpensOn, seasonYearOf } from '@trellis/task-engine';
 
 import { CHOOSE_PLANTS, chooseWhatToGrowIn, PLAN_THIS_YEAR } from './copy';
 import type { Garden } from './garden';
-
-const WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS = 10;
 
 export interface PlanYearCall {
   readonly spaceId: string;
   readonly heading: string;
   readonly label: string;
   readonly caption: string;
-}
-
-function planningOpensOn(climate: ClimateCell, space: GardenSpace, year: number): CalendarDay {
-  const lastFrost = averageLastFrost(climate, calendarOf(space), year);
-  return formatIsoDate(
-    addDays(lastFrost, -WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS * DAYS_PER_WEEK),
-  );
 }
 
 function planningClosesOn(climate: ClimateCell, space: GardenSpace, year: number): CalendarDay {
