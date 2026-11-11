@@ -11,6 +11,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import type { GenerationContext } from './context.js';
 import { daysFromSowingToHarvest } from './dates.js';
 import { dateOfFirstAutumnFrost, frostThatEndsTheCrop } from './frost-anchor.js';
 
@@ -57,7 +58,7 @@ function cropEndFor(context: SeasonPlace, crop: CropRecord, year: number): Date 
 }
 
 export function lastPlantingOutBeforeTheCropEnds(
-  context: SeasonPlace,
+  context: GenerationContext,
   crop: CropRecord,
   year: number,
 ): Date | null {

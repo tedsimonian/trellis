@@ -185,6 +185,14 @@ function dayInput(
   };
 }
 
+function plantingsWateredBy(
+  cards: readonly (Parameters<typeof plantingIdsWateredBy>[0] & { readonly template_id: string })[],
+): string[] {
+  return cards
+    .filter((card) => card.template_id.startsWith('water.'))
+    .flatMap((card) => plantingIdsWateredBy(card));
+}
+
 await test('a planter that falls due while another planter card is open is asked that day', () => {
   const trays = [planter('tray-one', 5), planter('tray-two', 5)];
   const [one, two] = trays.map((tray) => growing(`tomato-in-${tray.id}`, tray.id, 'germinated'));
@@ -198,21 +206,15 @@ await test('a planter that falls due while another planter card is open is asked
   });
 
   const opened = runDay(dayInput(spaceOn(first), first, [])).tasks;
-  assert.deepEqual(
-    opened.flatMap((task) => plantingIdsWateredBy(task)),
-    [one.id],
-  );
+  assert.deepEqual(plantingsWateredBy(opened), [one.id]);
 
   const secondSpace = spaceOn(calendarDay('2027-05-03'));
   const next = runDay(dayInput(secondSpace, second, opened));
-  assert.ok(next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(two.id)));
-  assert.ok(!next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(one.id)));
+  assert.ok(plantingsWateredBy(next.released).includes(two.id));
+  assert.ok(!plantingsWateredBy(next.released).includes(one.id));
 
   const again = runDay(dayInput(secondSpace, second, [...opened, ...next.tasks]));
-  assert.deepEqual(
-    again.released.filter((candidate) => plantingIdsWateredBy(candidate).length > 0),
-    [],
-  );
+  assert.deepEqual(plantingsWateredBy(again.released), []);
 });
 
 await test('seeds sown indoors for two planters are told about the seeds, not roots', () => {
