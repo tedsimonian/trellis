@@ -12,6 +12,10 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
 - **Buy list.** The card for bought plants opens `BOUGHT_PLANT_LIST_LEAD_DAYS` before the first day
   of hardening off and is due on that day. Seed, potting mix and supports keep the longer leads. A
   plant that goes straight into a greenhouse, with no hardening, is dated from its plant-out.
+  Until that day the card sits outside the weekly cap and does not use up the week. A held card
+  waits a week before it jumps the cap, which is longer than the window, so a full week would
+  push back hardening off and the plant-out. Once the day has passed, the card counts like any
+  other.
 - **Pot-on.** A bought plant is never potted on, in any space. It comes in a pot sized for it. A
   bought plant is one whose plant mark is `have_it`, which the buy card sets. A seedling the
   gardener added as already growing has no such mark and is still potted on.

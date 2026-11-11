@@ -178,10 +178,24 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
+// decisions/0092: which buy cards the weekly cap may not hold.
+const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
+  'acquire.plant',
+  'acquire.plant.sowing_closed',
+]);
+
+export function isOutsideTheWeeklyCap(card: Pick<TaskCandidate, 'template_id'>): boolean {
+  return PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT.has(card.template_id);
+}
+
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return countsTowardTheWeeklyBudget(family) && !paysForAnExemptJob(card, releasedWith);
+  return (
+    countsTowardTheWeeklyBudget(family) &&
+    !isOutsideTheWeeklyCap(card) &&
+    !paysForAnExemptJob(card, releasedWith)
+  );
 }
 
 export function releasedAgainstTheWeek(
