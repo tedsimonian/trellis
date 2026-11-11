@@ -17,17 +17,17 @@ import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import type { AccountCity } from '../you/city';
 import {
-  A_LONGER_SEASON,
-  A_SHORTER_SEASON,
   BACK_TO_YOU,
   COULD_NOT_MOVE_SPACES,
   FROST_DATES_MOVED,
   keepPlace,
   MOVE,
   MOVE_BODY,
+  MOVE_YOUR_GARDEN,
   moveGardenQuestion,
   MOVING_YOUR_SPACES,
   nowIn,
+  seasonDifference,
 } from '../you/copy';
 import type { ChangeCityHandle } from '../you/use-change-city';
 
@@ -42,6 +42,9 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.sm,
       paddingTop: tokens.space.md,
     },
+    current: {
+      marginBottom: tokens.space.lg,
+    },
     foot: {
       gap: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
@@ -50,7 +53,7 @@ function createStyles(scheme: ColorScheme) {
     now: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
-      marginBottom: tokens.space.md,
+      marginBottom: tokens.space.sm,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -67,23 +70,13 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 function seasonComparison(days: number, standing: AccountCity): string {
-  const current = standing.climate.growing_season_days;
-  if (days > current) return ` ${A_LONGER_SEASON}`;
-  if (days < current) return ` ${A_SHORTER_SEASON}`;
-  return '';
+  const difference = days - standing.climate.growing_season_days;
+  if (difference === 0) return '';
+  return ` ${seasonDifference(difference, standing.location.label)}`;
 }
 
-function foundRecordLines(
-  city: AccountCity,
-  standing: AccountCity,
-  today: CalendarDay,
-): RecordLines {
-  const { climate } = city;
-  const lines = recordLines(
-    climate,
-    today,
-    seasonComparison(climate.growing_season_days, standing),
-  );
+function cityRecordLines(city: AccountCity, today: CalendarDay, comparison: string): RecordLines {
+  const lines = recordLines(city.climate, today, comparison);
   if (city.climateWarning === null) return lines;
   return { ...lines, body: [lines.body, FROST_DATES_MOVED].filter(Boolean).join(' ') };
 }
@@ -111,7 +104,14 @@ function MoveQuestion({
         heading={moveGardenQuestion(found.location.label)}
         rule="growth"
       />
-      <Card {...foundRecordLines(found, standing, today)} rule="growth" />
+      <Card
+        {...cityRecordLines(
+          found,
+          today,
+          seasonComparison(found.climate.growing_season_days, standing),
+        )}
+        rule="growth"
+      />
       {phase.kind === 'failed' ? (
         <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />
       ) : null}
@@ -169,7 +169,10 @@ export function ChangeCityScreen({
           {found === null ? (
             <>
               <Text style={styles.now}>{nowIn(standing.location.label)}</Text>
-              <PlaceSearch flow={flow} />
+              <View style={styles.current}>
+                <Card {...cityRecordLines(standing, today, '')} rule="growth" />
+              </View>
+              <PlaceSearch flow={flow} title={MOVE_YOUR_GARDEN} />
             </>
           ) : (
             <MoveQuestion flow={flow} found={found} standing={standing} today={today} />
