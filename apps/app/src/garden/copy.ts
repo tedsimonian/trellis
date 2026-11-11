@@ -41,7 +41,6 @@ export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again…';
 
-
 export const UP_TO_GARDEN = 'Garden';
 
 export const DISCARD_YOUR_PICKS = 'Discard your picks?';
