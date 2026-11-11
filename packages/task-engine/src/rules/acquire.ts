@@ -185,9 +185,15 @@ function growingMediumCopy(
   };
 }
 
+const INDOOR_PLANT_FIELD = 'sowing.propagation_methods';
+
 function plantTemplateFor(need: NeedFor<'plant'>, whileTheJobStands: boolean): TemplateId {
   const stem = need.standsInFor === null ? 'acquire.plant' : 'acquire.plant.sowing_closed';
   return whileTheJobStands ? `${stem}.run_open` : stem;
+}
+
+function isDatedByThePlantOut(need: NeedFor<'plant'>, whileTheJobStands: boolean): boolean {
+  return !whileTheJobStands && need.citedField !== INDOOR_PLANT_FIELD;
 }
 
 function boughtPlantCopy(
@@ -197,6 +203,13 @@ function boughtPlantCopy(
 ): Omit<AcquisitionCopy, 'precondition'> {
   const plant_name = need.item.crop.common_name.toLowerCase();
   const standing = need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
+  if (need.hardeningDays === null && isDatedByThePlantOut(need, whileTheJobStands)) {
+    return {
+      templateId: 'acquire.plant.greenhouse',
+      slots: { plant_name, plant_count: need.plantCount, needed_by: neededBy, ...standing },
+      cropFields: ['sowing.propagation_methods', need.citedField],
+    };
+  }
   if (need.hardeningDays === null) {
     return {
       templateId: 'acquire.plant.indoors',

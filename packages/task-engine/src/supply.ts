@@ -182,6 +182,7 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
 const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
   'acquire.plant',
   'acquire.plant.sowing_closed',
+  'acquire.plant.greenhouse',
 ]);
 
 export function isOutsideTheWeeklyCap(card: Pick<TaskCandidate, 'template_id'>): boolean {

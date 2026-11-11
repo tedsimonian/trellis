@@ -9,10 +9,13 @@ import {
   calendarDay,
   forecastSchema,
   formatIsoDate,
+  type GardenSpace,
   minutesAWeekForBand,
   parseIsoDate,
   readForecast,
+  type Task,
   weeklyReleaseCap,
+  withSupplyMark,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -20,23 +23,21 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { plantingAfterAcquiring, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const FIRST_DAY = calendarDay('2027-04-01');
+const FIRST_DAY = calendarDay('2027-03-01');
 
-const DAYS_WALKED = 60;
+const DAYS_WALKED = 90;
 
 const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
 assert.ok(TEN_MINUTES !== null);
 const A_FULL_WEEK = weeklyReleaseCap(TEN_MINUTES);
 
 const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+const [greenhouse] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);
 assert.ok(alone);
-const boughtTomato = {
-  ...alone,
-  plantings: alone.plantings.map((planting) => ({ ...planting, source: 'seedling' as const })),
-};
+assert.ok(greenhouse);
 const recording = readForecast(
   forecastSchema.parse(
     JSON.parse(
@@ -44,16 +45,40 @@ const recording = readForecast(
     ),
   ),
 );
-const { cell: climate } = await loadGuardedCell(alone, FIRST_DAY);
 const crops = indexCropsBySlug(await loadValidatedCrops());
+const cherryTomato = crops.get('cherry-tomato');
+assert.ok(cherryTomato);
 
-function plantListOn(day: string) {
+const boughtTomatoOutside: GardenSpace = {
+  ...alone,
+  plantings: alone.plantings.map((planting) => ({ ...planting, source: 'seedling' as const })),
+};
+const [aTomatoUnderGlass] = greenhouse.plantings;
+assert.ok(aTomatoUnderGlass);
+const boughtBroccoliUnderGlass: GardenSpace = {
+  ...greenhouse,
+  plantings: [
+    {
+      ...aTomatoUnderGlass,
+      crop_slug: 'broccoli',
+      source: 'seedling',
+      status: 'planned',
+      current_stage_key: 'sown',
+      stage_entered_on: FIRST_DAY,
+      started_on: undefined,
+      last_watered_on: undefined,
+    },
+  ],
+};
+
+async function releasedInAFullWeek(space: GardenSpace, day: string): Promise<readonly Task[]> {
   const today = calendarDay(day);
-  const outcome = runDay({
+  const { cell: climate } = await loadGuardedCell(space, today);
+  return runDay({
     at: parseIsoDate(today),
     today,
-    units: unitPreferencesFrom(alone),
-    space: boughtTomato,
+    units: unitPreferencesFrom(space),
+    space,
     crops,
     climate,
     forecast: recording,
@@ -65,17 +90,49 @@ function plantListOn(day: string) {
     unanswered: [],
     toldTooLate: new Set(),
     releasedThisWeek: A_FULL_WEEK,
-  });
-  return outcome.tasks.find((task) => task.template_id.startsWith('acquire.plant'));
+  }).tasks;
 }
 
-await test('a full week does not hold back the card to buy plants before their first day outside', () => {
-  const days = Array.from({ length: DAYS_WALKED }, (_, index) =>
-    formatIsoDate(addDays(parseIsoDate(FIRST_DAY), index)),
-  );
-  const first = days.map((day) => ({ day, card: plantListOn(day) })).find((one) => one.card);
-  assert.ok(first?.card, 'the card to buy plants is released in a full week');
+async function firstPlantList(space: GardenSpace) {
+  for (let index = 0; index < DAYS_WALKED; index += 1) {
+    const day = formatIsoDate(addDays(parseIsoDate(FIRST_DAY), index));
+    const card = (await releasedInAFullWeek(space, day)).find((task) =>
+      task.template_id.startsWith('acquire.plant'),
+    );
+    if (card !== undefined) return { day, card };
+  }
+  return null;
+}
+
+function boughtOn(space: GardenSpace, day: string): GardenSpace {
+  assert.ok(cherryTomato);
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) =>
+      plantingAfterAcquiring(
+        cherryTomato,
+        withSupplyMark(planting, 'plant', 'have_it'),
+        'plant',
+        calendarDay(day),
+      ),
+    ),
+  };
+}
+
+await test('a full week does not hold back the card to buy plants before their first day outside', async () => {
+  const first = await firstPlantList(boughtTomatoOutside);
+  assert.ok(first, 'the card to buy plants is released in a full week');
   assert.equal(first.card.template_id, 'acquire.plant');
+  const neededBy = first.card.slot_values['needed_by'];
+  assert.ok(typeof neededBy === 'string' && first.day <= neededBy);
+  const onTheDay = await releasedInAFullWeek(boughtOn(boughtTomatoOutside, neededBy), neededBy);
+  assert.ok(onTheDay.some((task) => task.template_id.startsWith('harden_off.')));
+});
+
+await test('a full week does not hold back the card to buy plants for an unheated greenhouse', async () => {
+  const first = await firstPlantList(boughtBroccoliUnderGlass);
+  assert.ok(first, 'the card to buy plants is released in a full week');
+  assert.equal(first.card.template_id, 'acquire.plant.greenhouse');
   const neededBy = first.card.slot_values['needed_by'];
   assert.ok(typeof neededBy === 'string' && first.day <= neededBy);
 });
