@@ -12,7 +12,6 @@ export const POT_ON_TEMPLATES = [
     card_body:
       'Move the {plant_name} into {plant_count:a bigger pot|bigger pots}, as deep as {plant_count:it was|they were} growing before. Then water {plant_count:it|them} well.',
     instructions: [
-      'The roots have filled the pot. Left there, they circle around it and the plant stops growing.',
       'Water {plant_count:it|them} an hour beforehand. Then tip {plant_count:it|each one} out instead of pulling it up by the stem, so the root ball comes out whole.',
       'Set it in the new pot as deep as it was growing before, and fill in around it. Then water it well so the potting mix settles against the roots.',
       'Moving {plant_count:it|them} to {plant_count:its|their} spot is a separate task later.',

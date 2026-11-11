@@ -13,7 +13,7 @@
 # different failure from the one in the bed.
 
 slug: calendula
-version: 4
+version: 5
 common_name: Calendula
 scientific_name: Calendula officinalis
 crop_family: asteraceae
@@ -337,12 +337,8 @@ harvest:
   # if harvested when half open." Utah State, for drying: "pick the complete
   # flower at full bloom."
   ripeness_cues:
-    - For a vase, cut it while the head is only half open. It goes on opening in water and lasts longer for it
-    - For drying, wait until the head is fully open and pick the whole flower rather than the petals
-    - Either way there should be more buds coming behind it, which there almost always are
-  # Wisconsin and Utah State both tie the next flush to taking the old heads
-  # off, and New Hampshire notes that a plant left to seed sows itself instead.
-  overripe_cost: A head left to fade sets seed, and the plant slows down and starts sowing next year instead of flowering this one
+    - For a vase, cut it while the head is half open
+    - For drying, wait until the head is fully open and pick the whole flower
   confidence: medium
   field_confidence:
     harvest_window_days: low

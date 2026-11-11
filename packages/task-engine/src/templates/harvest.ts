@@ -41,8 +41,7 @@ export const HARVEST_TEMPLATES = [
       headline: 'Picked the {plant_name}',
       note: 'From {container_label}.',
     },
-    success_criterion:
-      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
+    success_criterion: 'What you picked matches the cues above.',
     technique: JUDGING_RIPENESS,
     model_writable_slots: [],
     safety_critical: false,
@@ -88,8 +87,7 @@ export const HARVEST_TEMPLATES = [
       headline: 'Harvested the {plant_names}',
       note: 'What was ready.',
     },
-    success_criterion:
-      'What you picked matches the cues above rather than the calendar, and what you leave keeps growing for the next pick.',
+    success_criterion: 'What you picked matches the cues above.',
     technique: JUDGING_RIPENESS,
     model_writable_slots: [],
     safety_critical: false,

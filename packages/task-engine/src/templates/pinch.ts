@@ -30,7 +30,7 @@ export const PINCH_TEMPLATES = [
     card_body:
       'Snap off the small shoot that grows in the V between each leaf and the main stem. Do it while the shoots are small.',
     instructions: [
-      "A new shoot forms in the V where each leaf meets the main stem. It isn't a leaf, and left alone it becomes a main stem of its own.",
+      'A new shoot forms in the V where each leaf meets the main stem.',
       "Take each one off while it's still small and soft. At that size it snaps off cleanly, with no tool.",
       'Check the plant every week. The shoots come back, and a plant that keeps them all outgrows its support.',
     ].join('\n'),

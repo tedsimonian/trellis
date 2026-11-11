@@ -517,8 +517,6 @@ export const DISTINGUISHING_CLAUSE = {
   hardy: 'it can handle a cold night',
 
   sunniest: 'it needs bright light',
-
-  succession: "there's still time to sow a second batch",
 } as const;
 
 export function shortlistReason(
@@ -531,7 +529,7 @@ export function shortlistReason(
 }
 
 export function crowdedOutLine(taken: string): string {
-  return `Not suggested because the ${taken} is a similar plant.`;
+  return `Not suggested. The list already has a flower: ${taken}.`;
 }
 
 export function plantListReason(

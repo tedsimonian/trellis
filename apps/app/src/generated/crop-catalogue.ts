@@ -3332,7 +3332,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   calendula: {
     slug: 'calendula',
-    version: 4,
+    version: 5,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -3653,12 +3653,9 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 120,
       },
       ripeness_cues: [
-        'For a vase, cut it while the head is only half open. It goes on opening in water and lasts longer for it',
-        'For drying, wait until the head is fully open and pick the whole flower rather than the petals',
-        'Either way there should be more buds coming behind it, which there almost always are',
+        'For a vase, cut it while the head is half open',
+        'For drying, wait until the head is fully open and pick the whole flower',
       ],
-      overripe_cost:
-        'A head left to fade sets seed, and the plant slows down and starts sowing next year instead of flowering this one',
       confidence: 'medium',
       field_confidence: {
         harvest_window_days: 'low',
@@ -15794,7 +15791,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   radish: {
     slug: 'radish',
-    version: 5,
+    version: 6,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,
@@ -16209,8 +16206,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across',
         'Pull one to check',
       ],
-      overripe_cost:
-        'Left in the ground past that, the root splits, goes woolly inside and turns hot',
       confidence: 'medium',
       field_confidence: {
         harvest_window_days: 'low',

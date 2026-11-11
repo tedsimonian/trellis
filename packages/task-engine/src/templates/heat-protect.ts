@@ -80,7 +80,6 @@ export const HEAT_PROTECT_TEMPLATES = [
       'Heat from {heat_from}: {run_days} {run_days:day|days} up to {peak_temperature}. The {plant_name} in {container_label} will drop its open flowers.',
     instructions: [
       'The forecast has {run_days} {run_days:day|days} in a row at or above {onset_temperature}, reaching {peak_temperature}.',
-      "Flowers that are open in that heat don't get pollinated. They yellow at the stem and fall, and the fruit they would have set never forms. The plant itself is fine and starts setting again once it cools.",
       '{relief_steps}',
     ].join('\n'),
     diary: {

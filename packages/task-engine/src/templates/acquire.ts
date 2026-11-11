@@ -2,9 +2,9 @@ import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
 
 const LAST_DAY_BODIES = {
   'acquire.seed.sowing_open':
-    'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, the last day to sow.',
+    'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, when this sowing window closes.',
   'acquire.growing_medium.sowing_open':
-    'About {medium_volume} to fill {container_label}. Get it by {needed_by}, the last day to sow.',
+    'About {medium_volume} to fill {container_label}. Get it by {needed_by}, when this sowing window closes.',
   'acquire.growing_medium.transplant':
     'About {medium_volume} to fill {container_label}. Get it by {needed_by}, before the {plant_name} moves in.',
   'acquire.plant.run_open':
@@ -49,7 +49,7 @@ export const ACQUIRE_TEMPLATES = [
     card_body: 'Enough for {plant_count} {plant_count:plant|plants}. The sowing is on your list.',
     instructions: [
       'Get enough {plant_name} seed for {plant_count} {plant_count:plant|plants}.',
-      'Have it by {needed_by}, the last day to sow it.',
+      'Have it by {needed_by}, when this sowing window closes.',
       'Tap Done when you have it.',
     ].join('\n'),
     diary: {
@@ -254,7 +254,7 @@ export const ACQUIRE_TEMPLATES = [
     card_body: 'About {medium_volume} to fill {container_label}. The sowing is on your list.',
     instructions: [
       'It takes about {medium_volume} of {medium_name} to fill {container_label}.',
-      "Have it by {needed_by}, the last day to sow. Nothing goes into {container_label} before it's filled.",
+      "Have it by {needed_by}, when this sowing window closes. Nothing goes into {container_label} before it's filled.",
       "Don't use garden soil in a container.",
     ].join('\n'),
     diary: {
