@@ -63,13 +63,14 @@ function answeredSince(said: CalendarDay | undefined, since: string): boolean {
   return said !== undefined && said >= since;
 }
 
-function stillPickingSaidStands(
+function notYetStands(
   crop: CropRecord,
-  said: CalendarDay | undefined,
+  planting: Planting,
   on: CalendarDay,
   planningOpenedOn: CalendarDay,
 ): boolean {
-  if (said === undefined) return false;
+  const said = planting.still_picking_said_on;
+  if (said === undefined || said < pickingPeriodEndsOn(crop, planting)) return false;
   const askAgainOn = formatIsoDate(
     addDays(parseIsoDate(said), crop.harvest.harvest_window_days[PICKING_PERIOD_END]),
   );
@@ -88,7 +89,7 @@ export function askIfFinished(
   if (!standingAtItsPicking(crop, planting)) return null;
   const ranOut = pickingPeriodEndsOn(crop, planting);
   const said = planting.still_picking_said_on;
-  const pastItsRange = ranOut <= on && !stillPickingSaidStands(crop, said, on, planningOpenedOn);
+  const pastItsRange = ranOut <= on && !notYetStands(crop, planting, on, planningOpenedOn);
   const stated = pickingPeriodIsStated(crop);
   const bolts = crop.heat?.response === 'bolt';
   const triggers: FinishedTriggers = {
