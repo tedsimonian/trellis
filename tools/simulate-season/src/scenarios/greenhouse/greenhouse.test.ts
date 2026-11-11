@@ -245,8 +245,7 @@ await test('a plant is never told to pot on and plant out on the same day', () =
   const cards = season.days.flatMap((day) =>
     day.released.map((candidate) => ({ candidate, on: day.date })),
   );
-  const ofFamily = (family: string) =>
-    cards.filter(({ candidate }) => candidate.family === family);
+  const ofFamily = (family: string) => cards.filter(({ candidate }) => candidate.family === family);
   const plantOuts = ofFamily('transplant');
   assert.ok(plantOuts.length > 0);
   for (const pot of ofFamily('pot_on')) {
@@ -256,7 +255,11 @@ await test('a plant is never told to pot on and plant out on the same day', () =
         plantOut.on <= lastUsableDate(pot.candidate) &&
         pot.on <= lastUsableDate(plantOut.candidate),
     );
-    assert.equal(clash, undefined, `the pot-on card from ${pot.on} is open beside a plant-out card`);
+    assert.equal(
+      clash,
+      undefined,
+      `the pot-on card from ${pot.on} is open beside a plant-out card`,
+    );
   }
 });
 
