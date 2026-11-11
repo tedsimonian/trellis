@@ -2,7 +2,6 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   calendarOf,
-  hardinessZoneNumber,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   parseIsoDate,
@@ -16,6 +15,7 @@ import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import { overwintersIn } from './overwintering.js';
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
@@ -224,13 +224,6 @@ function lastOverwinteringSowing(query: SeasonQuery, year: number): LateSowingEn
     on: lastSowingThatEmergesBeforeFrost(query, year),
     dating: 'overwinters',
   };
-}
-
-function overwintersIn(crop: CropRecord, climate: ClimateCell): boolean {
-  const from = crop.sowing.autumn_sowing_overwinters_from_zone;
-  if (from === undefined) return true;
-  const zone = hardinessZoneNumber(climate.hardiness_zone);
-  return zone === null || zone >= from;
 }
 
 function lastSowingThatEmergesBeforeFrost(query: SeasonQuery, year: number): Date {
