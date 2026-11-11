@@ -304,7 +304,7 @@ const THESE_PLANTS = 'these plants';
 const SENTENCE_END = '.';
 
 function shortenedNamePhrase(names: readonly string[], maxChars: number): string {
-  if (names.length <= 2) return namePhrase(names);
+  if (names.length < 2) return namePhrase(names);
   const withOthers = (shown: number): string =>
     `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
   for (let shown = names.length - 1; shown > 1; shown -= 1) {
@@ -322,7 +322,7 @@ function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   const names = cropNamesOf(round);
   const phrase = namePhrase(names);
   const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
-  if (phrase.length <= HARDENING_NAMES_MAX_CHARS) {
+  if (names.length <= 2 || phrase.length <= HARDENING_NAMES_MAX_CHARS) {
     return { hardening_names: phrase, hardening_crops: '', plant_count };
   }
   return {

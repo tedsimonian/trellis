@@ -123,6 +123,26 @@ await test('a shared hardening card too long to name in its headline names its c
   assert.doesNotMatch(task.card_body, /These plants/);
 });
 
+await test('a shared hardening card for two crops names both once, however long the names', () => {
+  const [first] = released(
+    [
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', MIDWAY),
+      plantingIn('cucumber', 'grow-bags', 'cucumber', MIDWAY),
+    ],
+    warmNights,
+  ).filter((card) => card.family === 'harden_off');
+  assert.ok(first);
+  assert.equal(first.slot_values['hardening_names'], 'cherry tomato and cucumber');
+  const task = synthesise(
+    first,
+    new Date(`${first.on}T08:00:00Z`),
+    defaultUnitPreferences('US'),
+    'month_first',
+  );
+  assert.match(task.headline, /the cherry tomato and cucumber/);
+  assert.doesNotMatch(task.instructions, /These plants/);
+});
+
 await test('crops on different hardening days keep their own cards', () => {
   const cards = released(
     [
