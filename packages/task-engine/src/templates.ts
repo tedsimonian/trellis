@@ -1,6 +1,11 @@
 import { movesThePlant, type TaskFamily } from '@trellis/domain';
 
-import { ACQUIRE_TEMPLATES, BUY_TODAY_TEMPLATES, LAST_DAY_TEMPLATES } from './templates/acquire.js';
+import {
+  ACQUIRE_TEMPLATES,
+  BUY_TODAY_TEMPLATES,
+  LAST_DAY_TEMPLATES,
+  RETIRED_LAST_DAY_TEMPLATES,
+} from './templates/acquire.js';
 import { END_OF_LIFE_TEMPLATES } from './templates/end-of-life.js';
 import { FROST_PROTECT_TEMPLATES } from './templates/frost-protect.js';
 import { GRAFT_TEMPLATES } from './templates/graft.js';
@@ -74,6 +79,7 @@ export const TEMPLATES = [
   ...COVERED_WATERING_TEMPLATES,
   ...LAST_DAY_TEMPLATES,
   ...BUY_TODAY_TEMPLATES,
+  ...RETIRED_LAST_DAY_TEMPLATES,
 ] as const satisfies readonly TaskTemplate[];
 
 export type TemplateId = (typeof TEMPLATES)[number]['id'];

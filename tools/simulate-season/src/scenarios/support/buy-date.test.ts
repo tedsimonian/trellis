@@ -24,7 +24,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { isTemplateId, retell, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { type BehaviourName } from '../../behaviour.js';
@@ -188,4 +188,17 @@ await test('once hardening could already start, one undated buy card stands for 
   assert.equal(buy.slot_values['needed_by'], undefined);
   assert.match(buy.instructions, /as soon as you can/);
   assert.doesNotMatch(`${buy.card_body}\n${buy.instructions}`, /today|tomorrow/);
+});
+
+await test('a stored card under a retired last-day id still reads as the standing buy card', async () => {
+  const cards = (await seasonOf(RUN_OPEN_DAY, RUN_OPEN_DAY, 'absent')).filter(isBuyPlantCard);
+  const [buy] = cards;
+  assert.ok(buy);
+  const space = await seedlingSpaceFor('planned');
+  const retired = `${buy.template_id}.last_day`;
+  assert.ok(isTemplateId(retired));
+  const stored = { ...buy, template_id: retired, card_body: '', instructions: '' };
+  const copy = retell(stored, unitPreferencesFrom(space), 'month_first');
+  assert.equal(copy.card_body, buy.card_body);
+  assert.equal(copy.instructions, buy.instructions);
 });

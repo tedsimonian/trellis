@@ -426,6 +426,21 @@ export const BUY_TODAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasBuyTodayCopy).map
   card_body: BUY_TODAY_BODIES[template.id],
 }));
 
+const RETIRED_LAST_DAY_OF = [
+  'acquire.plant.run_open',
+  'acquire.plant.sowing_closed.run_open',
+] as const;
+
+function hadLastDayCopy(
+  template: AcquireTemplate,
+): template is Extract<AcquireTemplate, { readonly id: (typeof RETIRED_LAST_DAY_OF)[number] }> {
+  return (RETIRED_LAST_DAY_OF as readonly string[]).includes(template.id);
+}
+
+export const RETIRED_LAST_DAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hadLastDayCopy).map(
+  (template) => ({ ...template, id: `${template.id}.last_day` as const }),
+);
+
 export type LastDayTemplateId = (typeof LAST_DAY_TEMPLATES)[number]['id'];
 
 export function lastDayTemplateOf(templateId: string): LastDayTemplateId | null {
