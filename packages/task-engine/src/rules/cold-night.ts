@@ -4,6 +4,7 @@ import {
   type CalendarDay,
   DAYS_PER_WEEK,
   type ForecastDay,
+  type HeldReason,
   formatIsoDate,
   parseIsoDate,
   type Planting,
@@ -32,6 +33,28 @@ export function coldNightHold(
   if (!isColdTender(crop, planting)) return null;
   if (isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
   return context.space.exposure === 'outdoor' ? outdoorFrostHold(context) : null;
+}
+
+export function warmNightsNote(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): HeldReason | null {
+  return heldByColdGreenhouseNights(context, crop, planting)
+    ? { kind: 'plant_out_waits_for_warm_nights' }
+    : null;
+}
+
+export function heldByColdGreenhouseNights(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): boolean {
+  return (
+    isUnheated(context.space) &&
+    isColdTender(crop, planting) &&
+    unheatedGreenhouseColdHold(context) !== null
+  );
 }
 
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {

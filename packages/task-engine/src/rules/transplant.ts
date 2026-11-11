@@ -7,10 +7,11 @@ import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { plantOutFields } from '../planting-out.js';
 import { isUnderCover, stageBeforePlantingOut } from '../stage.js';
 import { windowFor } from '../window-band.js';
-import { coldNightHold } from './cold-night.js';
+import { coldNightHold, warmNightsNote } from './cold-night.js';
 import {
   type Builder,
   containerLabel,
+  type HoldDecision,
   growsInAPlanter,
   heldAsTooLate,
   hold,
@@ -53,9 +54,9 @@ function plantOutAfterTheFrost(
   const plantOut = plantOutDate(context, item);
   if (plantOut === null) return;
 
-  const reason = transplantHold(context, crop, planting, plantOut);
-  if (reason !== null) {
-    hold(builder, 'transplant', item, reason);
+  const held = transplantHold(context, crop, planting, plantOut);
+  if (held !== null) {
+    hold(builder, 'transplant', item, held.reason, { note: held.note });
     return;
   }
   pushTransplant(builder, item, spacing, transplantCopyFor(context, planting, plantOut));
@@ -104,15 +105,20 @@ function transplantHold(
   crop: CropRecord,
   planting: Planting,
   plantOut: Date,
-): string | null {
-  const notGrown = notYetGrownHold(crop, planting);
-  if (notGrown !== null) return notGrown;
-  const reason = hardeningRunHold(context, crop, planting);
-  if (reason !== null) return reason;
-  if (passDay(context).getTime() < plantOut.getTime()) {
-    return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
-  }
-  return coldNightHold(context, crop, planting);
+): HoldDecision | null {
+  const early =
+    notYetGrownHold(crop, planting) ??
+    hardeningRunHold(context, crop, planting) ??
+    beforePlantOutHold(context, plantOut);
+  if (early !== null) return { reason: early, note: null, said: null };
+  const cold = coldNightHold(context, crop, planting);
+  if (cold === null) return null;
+  return { reason: cold, note: warmNightsNote(context, crop, planting), said: null };
+}
+
+function beforePlantOutHold(context: GenerationContext, plantOut: Date): string | null {
+  if (passDay(context).getTime() >= plantOut.getTime()) return null;
+  return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
 }
 
 function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {

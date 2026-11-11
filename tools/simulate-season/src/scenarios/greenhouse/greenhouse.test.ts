@@ -191,6 +191,21 @@ await test('a tender plant goes into an unheated greenhouse only when the nights
   assert.ok(first.on > '2027-04-20');
 });
 
+await test('a tender plant held by cold nights in an unheated greenhouse is noted and potted on', () => {
+  const season = replaySeason({
+    spaces: [growing],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  const noted = season.days.filter((day) =>
+    day.held.some((note) => note.reason.kind === 'plant_out_waits_for_warm_nights'),
+  );
+  assert.ok(noted.length > 0);
+  assert.ok(noted.some((day) => day.released.some((candidate) => candidate.family === 'pot_on')));
+});
+
 await test('a greenhouse sowing card states no soil temperature', () => {
   const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
     (candidate) => candidate.family === 'sow.direct',

@@ -279,6 +279,12 @@ function closedSowingLine(season: Season, note: HeldNote): string[] {
   return name === null ? [] : [`${name}: ${HELD_SENTENCE.sowing_shut(note.reason)}`];
 }
 
+function warmNightsLine(season: Season, note: HeldNote): string[] {
+  if (note.reason.kind !== 'plant_out_waits_for_warm_nights') return [];
+  const name = cropNameOf(season, note.planting_id);
+  return name === null ? [] : [`${name}: ${HELD_SENTENCE.plant_out_waits_for_warm_nights()}`];
+}
+
 function nextYearSowingLine(
   season: Season,
   date: CalendarDay,
@@ -311,6 +317,7 @@ function closedSowingsFor(
   return [
     ...new Set([
       ...held.flatMap((note) => closedSowingLine(season, note)),
+      ...held.flatMap((note) => warmNightsLine(season, note)),
       ...nextYearSowingLines(season, date, held),
     ]),
   ];

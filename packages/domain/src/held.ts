@@ -10,6 +10,7 @@ export const HELD_REASON_KINDS = [
   'too_late_to_crop',
   'sowing_waits_for_warmth',
   'sowing_waits_for_cooler_days',
+  'plant_out_waits_for_warm_nights',
 ] as const;
 
 export type HeldReasonKind = (typeof HELD_REASON_KINDS)[number];
@@ -68,6 +69,10 @@ export interface SowingWaitsForCoolerDaysReason {
   readonly kind: 'sowing_waits_for_cooler_days';
 }
 
+export interface PlantOutWaitsForWarmNightsReason {
+  readonly kind: 'plant_out_waits_for_warm_nights';
+}
+
 export type HeldReason =
   | SowingOpensReason
   | SowingShutReason
@@ -77,7 +82,8 @@ export type HeldReason =
   | ListOpensReason
   | TooLateToCropReason
   | SowingWaitsForWarmthReason
-  | SowingWaitsForCoolerDaysReason;
+  | SowingWaitsForCoolerDaysReason
+  | PlantOutWaitsForWarmNightsReason;
 
 export interface HeldNote {
   readonly planting_id: string;

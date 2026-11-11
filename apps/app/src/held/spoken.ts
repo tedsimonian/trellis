@@ -105,6 +105,8 @@ export const HELD_SENTENCE = {
 
   sowing_waits_for_cooler_days: (): string => 'Waiting for the heat to pass before sowing.',
 
+  plant_out_waits_for_warm_nights: (): string => 'Waiting for warmer nights before planting out.',
+
   watered_recently: null,
 
   list_opens: null,

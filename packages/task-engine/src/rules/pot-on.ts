@@ -10,12 +10,14 @@ import { plantOutDate } from '../dates.js';
 import { wasRaisedUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, hold, push } from './builder.js';
+import { heldByColdGreenhouseNights } from './cold-night.js';
 
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 
 function plantOutTooSoonToPotOn(context: GenerationContext, item: ResolvedPlanting): string | null {
   const plantOut = plantOutDate(context, item);
   if (plantOut === null) return null;
+  if (heldByColdGreenhouseNights(context, item.crop, item.planting)) return null;
   if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;
   return `planting out falls on ${formatIsoDate(plantOut)}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`;
 }

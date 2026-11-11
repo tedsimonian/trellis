@@ -76,6 +76,7 @@ function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShut
 const WAIT_SENTENCE: Partial<Record<HeldNote['reason']['kind'], () => string>> = {
   sowing_waits_for_warmth: HELD_SENTENCE.sowing_waits_for_warmth,
   sowing_waits_for_cooler_days: HELD_SENTENCE.sowing_waits_for_cooler_days,
+  plant_out_waits_for_warm_nights: HELD_SENTENCE.plant_out_waits_for_warm_nights,
 };
 
 function waitSentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
