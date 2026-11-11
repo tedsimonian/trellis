@@ -260,11 +260,7 @@ function subjectOf(
   return plantingSubject(season, log, today, space, removal.plantingId, endingOf(removal) !== null);
 }
 
-function headingOf(
-  heading: string,
-  rows: readonly TableFigure[],
-  removal: Removal,
-): string | null {
+function headingOf(heading: string, rows: readonly TableFigure[], removal: Removal): string | null {
   return rows.length === 0 && endingOf(removal) === null ? null : heading;
 }
 
