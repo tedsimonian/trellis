@@ -3205,11 +3205,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-25T00:00:00.000Z',
           window_end: '2026-08-26T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3300,11 +3296,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-26T00:00:00.000Z',
           window_end: '2026-08-27T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3369,11 +3361,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-27T00:00:00.000Z',
           window_end: '2026-08-28T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3491,11 +3479,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-28T00:00:00.000Z',
           window_end: '2026-08-29T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3560,11 +3544,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-29T00:00:00.000Z',
           window_end: '2026-08-30T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3696,11 +3676,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-30T00:00:00.000Z',
           window_end: '2026-08-31T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3792,11 +3768,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-08-31T00:00:00.000Z',
           window_end: '2026-09-01T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3881,11 +3853,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-01T00:00:00.000Z',
           window_end: '2026-09-02T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -3996,11 +3964,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-02T00:00:00.000Z',
           window_end: '2026-09-03T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4138,11 +4102,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-03T00:00:00.000Z',
           window_end: '2026-09-04T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4227,11 +4187,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-04T00:00:00.000Z',
           window_end: '2026-09-05T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4342,11 +4298,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-05T00:00:00.000Z',
           window_end: '2026-09-06T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4458,11 +4410,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-06T00:00:00.000Z',
           window_end: '2026-09-07T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4547,11 +4495,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-07T00:00:00.000Z',
           window_end: '2026-09-08T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4636,11 +4580,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-08T00:00:00.000Z',
           window_end: '2026-09-09T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4752,11 +4692,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-09T00:00:00.000Z',
           window_end: '2026-09-10T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4841,11 +4777,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-10T00:00:00.000Z',
           window_end: '2026-09-11T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -4982,11 +4914,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-11T00:00:00.000Z',
           window_end: '2026-09-12T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5098,11 +5026,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-12T00:00:00.000Z',
           window_end: '2026-09-13T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5213,11 +5137,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-13T00:00:00.000Z',
           window_end: '2026-09-14T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5302,11 +5222,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-14T00:00:00.000Z',
           window_end: '2026-09-15T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5418,11 +5334,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-15T00:00:00.000Z',
           window_end: '2026-09-16T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5507,11 +5419,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-16T00:00:00.000Z',
           window_end: '2026-09-17T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5596,11 +5504,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-17T00:00:00.000Z',
           window_end: '2026-09-18T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5712,11 +5616,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-18T00:00:00.000Z',
           window_end: '2026-09-19T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5827,11 +5727,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-19T00:00:00.000Z',
           window_end: '2026-09-20T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -5942,11 +5838,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-20T00:00:00.000Z',
           window_end: '2026-09-21T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6084,11 +5976,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-21T00:00:00.000Z',
           window_end: '2026-09-22T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6173,11 +6061,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-22T00:00:00.000Z',
           window_end: '2026-09-23T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6262,11 +6146,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-23T00:00:00.000Z',
           window_end: '2026-09-24T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6378,11 +6258,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-24T00:00:00.000Z',
           window_end: '2026-09-25T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6467,11 +6343,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-25T00:00:00.000Z',
           window_end: '2026-09-26T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6556,11 +6428,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-26T00:00:00.000Z',
           window_end: '2026-09-27T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6698,11 +6566,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-27T00:00:00.000Z',
           window_end: '2026-09-28T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6787,11 +6651,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-28T00:00:00.000Z',
           window_end: '2026-09-29T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -6928,11 +6788,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-29T00:00:00.000Z',
           window_end: '2026-09-30T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7044,11 +6900,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-09-30T00:00:00.000Z',
           window_end: '2026-10-01T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7133,11 +6985,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-01T00:00:00.000Z',
           window_end: '2026-10-02T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7222,11 +7070,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-02T00:00:00.000Z',
           window_end: '2026-10-03T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7338,11 +7182,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-03T00:00:00.000Z',
           window_end: '2026-10-04T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7427,11 +7267,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-04T00:00:00.000Z',
           window_end: '2026-10-05T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7542,11 +7378,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-05T00:00:00.000Z',
           window_end: '2026-10-06T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7658,11 +7490,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-06T00:00:00.000Z',
           window_end: '2026-10-07T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7773,11 +7601,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-07T00:00:00.000Z',
           window_end: '2026-10-08T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -7888,11 +7712,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-08T00:00:00.000Z',
           window_end: '2026-10-09T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8004,11 +7824,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-09T00:00:00.000Z',
           window_end: '2026-10-10T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8093,11 +7909,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-10T00:00:00.000Z',
           window_end: '2026-10-11T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8182,11 +7994,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-11T00:00:00.000Z',
           window_end: '2026-10-12T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8298,11 +8106,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-12T00:00:00.000Z',
           window_end: '2026-10-13T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8413,11 +8217,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-13T00:00:00.000Z',
           window_end: '2026-10-14T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
@@ -8502,11 +8302,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           window_start: '2026-10-14T00:00:00.000Z',
           window_end: '2026-10-15T00:00:00.000Z',
           justification: {
-            crop_fields: [
-              'water.water_mm_per_week',
-              'stages.harvest.water_mm_per_week',
-              'stages.vegetative.water_mm_per_week',
-            ],
+            crop_fields: ['water.water_mm_per_week', 'stages.harvest.water_mm_per_week'],
             crop_version: 8,
             weather_rows: [],
             observations: [],
