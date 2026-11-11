@@ -143,9 +143,13 @@ function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
     seasonQueryIn(context, item.crop),
     passDay(context).getUTCFullYear(),
   );
-  const window = insistedIndoorSowWindow(context, item) ?? thisYear;
-  if (window === null || anIndoorWindowStandsThisYear(context, item)) return null;
-  return lastDayHasPassed(window.closes, passDay(context)) ? window.closes : null;
+  if (anIndoorWindowStandsThisYear(context, item)) return null;
+  return closedBefore(insistedIndoorSowWindow(context, item) ?? thisYear, passDay(context));
+}
+
+function closedBefore(window: IndoorSowWindow | null, today: Date): Date | null {
+  if (window === null) return null;
+  return lastDayHasPassed(window.closes, today) ? window.closes : null;
 }
 
 function directSowingClosedOn(context: GenerationContext, item: ResolvedPlanting): Date | null {

@@ -336,9 +336,12 @@ function sowingWindowMet(asked: Asked): Answer {
   }
   const shut = sowingIsShutFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
-  if (anOverwinteringSowingIsStillAhead(asked)) return 'met';
-  const late = tooLateFor(asked);
+  const late = tooLateUnlessOverwintering(asked);
   return late === null ? 'met' : orPlantsInstead(asked, late);
+}
+
+function tooLateUnlessOverwintering(asked: Asked): Struggle | null {
+  return anOverwinteringSowingIsStillAhead(asked) ? null : tooLateFor(asked);
 }
 
 function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
