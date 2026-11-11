@@ -142,7 +142,6 @@ function thinIsPending(
 
 function requestFor(
   context: GenerationContext,
-  dueThisPass: readonly TaskCandidate[],
   item: ResolvedPlanting,
   waiting: Waiting,
 ): ObservationRequest | ObservationHold {
@@ -160,10 +159,6 @@ function requestFor(
     return { planting, reason: tooSoonReason(crop, waiting.stageKey, before - waitingDays) };
   }
   if (alreadyAsked(context, planting.id)) return { planting, reason: ALREADY_ASKED };
-  const stageHasRunLong = waitingDays - before >= questionStandsFor(standing);
-  if (!stageHasRunLong && thinIsPending(context, dueThisPass, planting)) {
-    return { planting, reason: THIN_FIRST };
-  }
 
   return {
     planting,
@@ -179,6 +174,21 @@ function requestFor(
 
 function isRequest(outcome: ObservationRequest | ObservationHold): outcome is ObservationRequest {
   return 'prompt' in outcome;
+}
+
+function stageHasRunLong(request: ObservationRequest): boolean {
+  const before = daysBeforeAsking(stageOnTheSpine(request.crop, request.standingOnStage)) ?? 0;
+  return request.waitingDays - before >= request.windowDays;
+}
+
+function holdForThin(
+  context: GenerationContext,
+  dueThisPass: readonly TaskCandidate[],
+  outcome: ObservationRequest | ObservationHold,
+): ObservationRequest | ObservationHold {
+  if (!isRequest(outcome) || stageHasRunLong(outcome)) return outcome;
+  if (!thinIsPending(context, dueThisPass, outcome.planting)) return outcome;
+  return { planting: outcome.planting, reason: THIN_FIRST };
 }
 
 function longestWaitFirst(left: ObservationRequest, right: ObservationRequest): number {
@@ -197,7 +207,7 @@ export function observationsDue(
   for (const item of items) {
     const waiting = waitingOnALook(item, on);
     if (waiting === null) continue;
-    const outcome = requestFor(context, dueThisPass, item, waiting);
+    const outcome = holdForThin(context, dueThisPass, requestFor(context, item, waiting));
     if (isRequest(outcome)) due.push(outcome);
     else held.push(outcome);
   }
