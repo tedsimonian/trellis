@@ -160,7 +160,10 @@ function requestFor(
     return { planting, reason: tooSoonReason(crop, waiting.stageKey, before - waitingDays) };
   }
   if (alreadyAsked(context, planting.id)) return { planting, reason: ALREADY_ASKED };
-  if (thinIsPending(context, dueThisPass, planting)) return { planting, reason: THIN_FIRST };
+  const stageHasRunLong = waitingDays - before >= questionStandsFor(standing);
+  if (!stageHasRunLong && thinIsPending(context, dueThisPass, planting)) {
+    return { planting, reason: THIN_FIRST };
+  }
 
   return {
     planting,

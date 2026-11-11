@@ -118,3 +118,9 @@ await test('a broccoli is asked about its proper leaves once it has been thinned
     ['observe.confirm.seedling'],
   );
 });
+
+await test('a broccoli whose thin card was let go is asked about its leaves when germinated ends', async () => {
+  const day = ['broccoli', 'germinated', '2027-05-01', '2027-05-22', false] as const;
+  assert.deepEqual(await cardsFor(...day, 'thin.'), ['thin.seedlings']);
+  assert.deepEqual(await cardsFor(...day, 'observe.confirm.'), ['observe.confirm.seedling']);
+});
