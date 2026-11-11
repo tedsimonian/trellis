@@ -138,11 +138,17 @@ function hardenedPlanting(
     : plantingAfterHardeningDay(planting, work.on);
 }
 
+function answersFor(planting: Planting, work: WorkDone): boolean {
+  return planting.id === work.plantingId && (planting.started_on ?? work.on) <= work.on;
+}
+
 function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): GardenSpace {
   const runLength = hardeningRunLength(crop);
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
   const plantings = space.plantings.map((planting) =>
-    group.has(planting.id) ? hardenedPlanting(planting, crop, work, runLength) : planting,
+    group.has(planting.id) && answersFor(planting, work)
+      ? hardenedPlanting(planting, crop, work, runLength)
+      : planting,
   );
   return plantings.every((planting, at) => planting === space.plantings[at])
     ? space
