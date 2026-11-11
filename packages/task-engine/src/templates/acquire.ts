@@ -7,10 +7,12 @@ const LAST_DAY_BODIES = {
     'About {medium_volume} to fill {container_label}. Get it by {needed_by}, when this sowing window closes.',
   'acquire.growing_medium.transplant':
     'About {medium_volume} to fill {container_label}. Get it by {needed_by}, before the {plant_name} moves in.',
-  'acquire.plant.run_open':
-    'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
-  'acquire.plant.sowing_closed.run_open':
-    "It's too late to sow seed, but a young plant still fits. Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors.",
+} as const satisfies Readonly<Record<string, string>>;
+
+const BUY_TODAY_BODIES = {
+  'acquire.plant': 'Get {plant_count:it|them} today. Hardening starts tomorrow.',
+  'acquire.plant.sowing_closed':
+    "It's too late to sow seed, but a young plant still fits. Get {plant_count:it|them} today. Hardening starts tomorrow.",
 } as const satisfies Readonly<Record<string, string>>;
 
 const LITRES_TO_BUY: MeasurementSlot = { unit: 'l', rendering: 'amount_to_buy' };
@@ -114,14 +116,14 @@ export const ACQUIRE_TEMPLATES = [
     id: 'acquire.plant.run_open',
     family: 'acquire',
     work_group: 'acquire.plant',
-    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    required_slots: ['plant_name', 'plant_count', 'hardening_days'],
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
-      'Have {plant_count:it|them} by {needed_by}. Getting used to outdoors takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.',
+      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
@@ -162,14 +164,14 @@ export const ACQUIRE_TEMPLATES = [
     id: 'acquire.plant.sowing_closed.run_open',
     family: 'acquire',
     work_group: 'acquire.plant',
-    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    required_slots: ['plant_name', 'plant_count', 'hardening_days'],
     measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       "It's too late to sow seed, but a young plant still fits. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
-      'Have {plant_count:it|them} by {needed_by}. Getting used to outdoors takes {hardening_days} {hardening_days:day|days} before {plant_count:it|they} {plant_count:goes|go} in the ground.',
+      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
@@ -411,6 +413,33 @@ export const LAST_DAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasLastDayCopy).map((
   id: `${template.id}.last_day` as const,
   card_body: LAST_DAY_BODIES[template.id],
 }));
+
+function hasBuyTodayCopy(
+  template: AcquireTemplate,
+): template is Extract<AcquireTemplate, { readonly id: keyof typeof BUY_TODAY_BODIES }> {
+  return template.id in BUY_TODAY_BODIES;
+}
+
+export const BUY_TODAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hasBuyTodayCopy).map((template) => ({
+  ...template,
+  id: `${template.id}.today` as const,
+  card_body: BUY_TODAY_BODIES[template.id],
+}));
+
+const RETIRED_LAST_DAY_OF = [
+  'acquire.plant.run_open',
+  'acquire.plant.sowing_closed.run_open',
+] as const;
+
+function hadLastDayCopy(
+  template: AcquireTemplate,
+): template is Extract<AcquireTemplate, { readonly id: (typeof RETIRED_LAST_DAY_OF)[number] }> {
+  return (RETIRED_LAST_DAY_OF as readonly string[]).includes(template.id);
+}
+
+export const RETIRED_LAST_DAY_TEMPLATES = ACQUIRE_TEMPLATES.filter(hadLastDayCopy).map(
+  (template) => ({ ...template, id: `${template.id}.last_day` as const }),
+);
 
 export type LastDayTemplateId = (typeof LAST_DAY_TEMPLATES)[number]['id'];
 

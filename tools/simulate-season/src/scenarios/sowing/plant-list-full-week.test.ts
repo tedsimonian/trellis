@@ -125,8 +125,9 @@ await test('a full week does not hold back the card to buy plants before their f
   assert.equal(first.card.template_id, 'acquire.plant');
   const neededBy = first.card.slot_values['needed_by'];
   assert.ok(typeof neededBy === 'string' && first.day <= neededBy);
-  const onTheDay = await releasedInAFullWeek(boughtOn(boughtTomatoOutside, neededBy), neededBy);
-  assert.ok(onTheDay.some((task) => task.template_id.startsWith('harden_off.')));
+  const dayAfter = formatIsoDate(addDays(parseIsoDate(neededBy), 1));
+  const nextDay = await releasedInAFullWeek(boughtOn(boughtTomatoOutside, neededBy), dayAfter);
+  assert.ok(nextDay.some((task) => task.template_id.startsWith('harden_off.')));
 });
 
 await test('a full week does not hold back the card to buy plants for an unheated greenhouse', async () => {

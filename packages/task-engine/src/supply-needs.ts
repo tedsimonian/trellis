@@ -73,6 +73,8 @@ export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
 const ON_THE_DAY_LEAD_DAYS = 0;
 
+const THE_DAY_BEFORE_LEAD_DAYS = 1;
+
 const BOUGHT_PLANT_LIST_LEAD_DAYS = 3;
 
 const PLANT_OUT_FIELD = 'sowing.transplant_weeks_relative_to_last_frost';
@@ -82,10 +84,17 @@ function isDatedByThePlantOut(need: SupplyNeed): boolean {
   return need.supply === 'support' || (need.supply === 'growing_medium' && need.movesInto);
 }
 
+function isAPlantThatHardens(need: SupplyNeed): boolean {
+  return need.supply === 'plant' && need.hardeningDays !== null;
+}
+
+function isWantedOnTheDay(need: SupplyNeed): boolean {
+  return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need);
+}
+
 function inHandLeadDays(need: SupplyNeed): number {
-  return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need)
-    ? ON_THE_DAY_LEAD_DAYS
-    : IN_HAND_LEAD_DAYS;
+  if (isAPlantThatHardens(need)) return THE_DAY_BEFORE_LEAD_DAYS;
+  return isWantedOnTheDay(need) ? ON_THE_DAY_LEAD_DAYS : IN_HAND_LEAD_DAYS;
 }
 
 export type SupplyNeed =
@@ -742,7 +751,7 @@ export function acquisitionLeadDays(need: SupplyNeed): number {
 
 function listIsBeforeTheJob(need: SupplyNeed, at: Date, beforeTheJobAppears: Date): boolean {
   return need.supply === 'plant'
-    ? at.getTime() < beforeTheJobAppears.getTime()
+    ? at.getTime() < need.neededOn.getTime()
     : at.getTime() <= beforeTheJobAppears.getTime();
 }
 
