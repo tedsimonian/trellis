@@ -1,11 +1,11 @@
 import { tokens } from '@trellis/design-tokens';
-import type { ContainerKind } from '@trellis/domain';
+import type { ContainerKind, ContainerType } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from '../copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../questions';
-import { containerCountNoun } from '../space';
+import { containerCountNoun, objectNoun } from '../space';
 import { ContainerRoom } from './container-room';
 import { AnswerStack } from '../../ui/answer-choices';
 import { PrimaryButton } from '../../ui/controls';
@@ -28,8 +28,13 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function noun(kind: ContainerKind | null, type: ContainerType | null, count: number): string {
+  return kind === null ? containerCountNoun(null, count) : objectNoun(kind, type, count);
+}
+
 export function CountAnswer({
   kind,
+  type = null,
   count,
   room,
   onCount,
@@ -37,6 +42,7 @@ export function CountAnswer({
   consequence = null,
 }: {
   readonly kind: ContainerKind | null;
+  readonly type?: ContainerType | null;
   readonly count: number | null;
   readonly room: number | null;
   readonly onCount: (count: number) => void;
@@ -56,7 +62,7 @@ export function CountAnswer({
           moreDisabled={capped}
           moreLabel={ONE_MORE}
           onBlank={onBlank}
-          noun={containerCountNoun(kind, value)}
+          noun={noun(kind, type, value)}
           onFewer={() => {
             onCount(countWithin(value - 1, room));
           }}
@@ -80,6 +86,7 @@ export function CountAnswer({
 
 export function CountConfirm({
   kind,
+  type = null,
   standing,
   room,
   confirm,
@@ -87,6 +94,7 @@ export function CountConfirm({
   consequenceOf,
 }: {
   readonly kind: ContainerKind | null;
+  readonly type?: ContainerType | null;
   readonly standing: number | null;
   readonly room: number | null;
   readonly confirm: string;
@@ -101,6 +109,7 @@ export function CountConfirm({
         consequence={consequenceOf?.(count) ?? null}
         count={count}
         kind={kind}
+        type={type}
         onBlank={setBlank}
         onCount={setCount}
         room={room}

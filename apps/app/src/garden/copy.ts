@@ -202,7 +202,9 @@ export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   remove: 'Remove it',
 };
 
-export const BROUGHT_BACK = "It's back. I'll plan its tasks again.";
+export function broughtBack(cropName: string): string {
+  return `${sentenceCase(cropName)} is back. I'll plan its tasks again.`;
+}
 
 export const HOW_MANY_PLANTS = 'How many plants?';
 
@@ -476,6 +478,8 @@ export const PLANTED = 'Planted';
 
 export const SEEDS_SOWN = 'Seeds sown';
 
+export const ALREADY_GROWING_ROW = 'Already growing';
+
 export const STAGE_BAR_STEPS: readonly string[] = [
   stageLabel('sown'),
   stageLabel('germinated'),
@@ -486,6 +490,13 @@ export const STAGE_BAR_STEPS: readonly string[] = [
 
 export const STAGE_BAR_STEPS_BOUGHT: readonly string[] = [
   PLANTED,
+  stageLabel('vegetative'),
+  stageLabel('harvest'),
+  PICKED_STEP,
+];
+
+export const STAGE_BAR_STEPS_ALREADY_GROWING: readonly string[] = [
+  stageLabel('seedling'),
   stageLabel('vegetative'),
   stageLabel('harvest'),
   PICKED_STEP,

@@ -15,6 +15,7 @@ import {
 import { batchLine } from '../day/batch';
 import { endsThePlanting } from '../day/finished';
 import { stagesAhead, stagesToPick } from '../store/corrected';
+import { wasAlreadyGrowing } from './already-growing';
 import { containerRowFor } from './containers/container-model';
 import { tooShallowLine } from './shortlist/conditions';
 import { lengthIn } from './containers/length-in';
@@ -141,8 +142,7 @@ function timelineOf(
   },
 ): Timeline {
   return plantTimeline({
-    source: planting.source,
-    startedOn: planting.started_on ?? null,
+    ...startOf(planting),
     done: context.done,
     spine: crop === undefined ? [] : crop.stages.map((stage) => stage.stage_key),
     standing: crop === undefined ? null : standingOn(crop, planting, context.shown).stageKey,
@@ -153,8 +153,20 @@ function timelineOf(
   });
 }
 
+function startOf(planting: Planting): {
+  readonly source: Planting['source'];
+  readonly alreadyGrowing: boolean;
+  readonly startedOn: CalendarDay | null;
+} {
+  return {
+    source: planting.source,
+    alreadyGrowing: wasAlreadyGrowing(planting),
+    startedOn: planting.started_on ?? null,
+  };
+}
+
 function stageSetBy(planting: Planting): StageSetting | null {
-  if (planting.status !== 'active') return null;
+  if (planting.status === 'planned') return null;
   return { stage: planting.current_stage_key, on: planting.stage_entered_on };
 }
 

@@ -10,7 +10,20 @@ const planting = (status: Planting['status'], stage: Planting['current_stage_key
   ({ status, current_stage_key: stage, source: 'seed' }) as unknown as Planting;
 
 const bought = (status: Planting['status'], stage: Planting['current_stage_key']): Planting =>
-  ({ status, current_stage_key: stage, source: 'seedling' }) as unknown as Planting;
+  ({
+    status,
+    current_stage_key: stage,
+    source: 'seedling',
+    supply_marks: [{ supply: 'plant', mark: 'have_it' }],
+  }) as unknown as Planting;
+
+const alreadyGrowing = (stage: Planting['current_stage_key']): Planting =>
+  ({
+    status: 'active',
+    current_stage_key: stage,
+    source: 'seedling',
+    supply_marks: [],
+  }) as unknown as Planting;
 
 const REACHED: readonly (readonly [Planting['current_stage_key'], number])[] = [
   ['sown', 1],
@@ -57,6 +70,12 @@ void test('a bought seedling has four steps and starts at Planted', () => {
   assert.ok(ready !== null && ready.reached === 3 && isReadyToPick(ready));
   assert.equal(stageBarFor(bought('harvested', 'harvest'))?.reached, 4);
   assert.equal(stageBarFor(planting('active', 'seedling'))?.steps[0], 'Sown');
+});
+
+void test('a plant that was already growing starts at its stage name', () => {
+  const bar = stageBarFor(alreadyGrowing('seedling'));
+  assert.deepEqual(bar?.steps, ['Seedling', 'Growing', 'Ready', 'Picked']);
+  assert.equal(bar.reached, 1);
 });
 
 void test('each step has one of the five shapes, and a bought seedling skips the seed', () => {

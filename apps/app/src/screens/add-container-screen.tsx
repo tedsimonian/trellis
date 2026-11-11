@@ -122,6 +122,7 @@ function Answers({
       <CountConfirm
         confirm={NEXT}
         kind={answers.containerKind}
+        type={answers.containerType}
         onConfirm={onAnswer}
         room={room}
         standing={answers.count}
