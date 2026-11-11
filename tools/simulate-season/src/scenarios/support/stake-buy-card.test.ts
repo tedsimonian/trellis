@@ -79,9 +79,10 @@ await test('a stake is asked for before it is put in, while the week has room', 
   assert.ok(released.some(isPutAStakeIn));
 });
 
-await test('no stake goes in without the card to get one when the week has a single slot left', () => {
+await test('the card to get a stake takes the last slot of the week before the stake goes in', () => {
   const released = templatesReleasedWith(WEEKLY_CAP - 1);
-  assert.ok(!released.some(isPutAStakeIn) || released.some(isGetAStake));
+  assert.ok(released.some(isGetAStake));
+  assert.ok(!released.some(isPutAStakeIn));
 });
 
 await test('neither stake card comes once the week is full', () => {

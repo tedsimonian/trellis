@@ -31,5 +31,7 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
 - A bought plant that waits more than a few days between the shop and the first day outside.
 - A figure for cold per crop. The record has none. `decisions/0051` rules one out for the same
   reason, so the floor is one figure for every tender crop.
-- A support job asked for with no card to get the support, unless the gardener has one.
+- A support job asked for with no card to get the support, unless the gardener has one. A plant
+  added after the season's last planting-out day can still get its support job with no buy card,
+  as before.
 - A card to get a support that sits outside the weekly cap.
