@@ -245,7 +245,7 @@ export const WATER_TEMPLATES = [
     card_body:
       'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
     instructions: [
-      'Water the potting mix in each pot or tray that holds the {plant_names} gently until water runs out of the drainage holes.',
+      'Gently water the potting mix in each pot or tray that holds the {plant_names} until water runs out of the drainage holes.',
       "Empty the saucers after a few minutes so the seeds don't sit in water.",
       'Feel the mix first. If it still feels damp, wait a day and water then.',
     ].join('\n'),
