@@ -152,4 +152,8 @@ await test('a check-in over too many plants to name in its headline asks about t
     first.slot_values['hardening_crops'],
     'These plants: basil, cherry tomato and cucumber.',
   );
+  assert.equal(
+    first.slot_values['hardening_listed'],
+    'These plants: basil, cherry tomato and cucumber. ',
+  );
 });

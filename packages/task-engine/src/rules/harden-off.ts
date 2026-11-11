@@ -370,7 +370,9 @@ function hardeningCheckInCopy(
     templateId: hardeningCheckInTemplateId(slid, suffix),
     slots: {
       ...names,
-      hardening_asked: names.hardening_crops === '' ? `the ${names.hardening_names}` : THESE_PLANTS,
+      ...(names.hardening_crops === ''
+        ? { hardening_asked: `the ${names.hardening_names}`, hardening_listed: '' }
+        : { hardening_asked: THESE_PLANTS, hardening_listed: `${names.hardening_crops} ` }),
       missed_days: chain.missedDays,
       ...(slid ? plantingOutSlot(suffix, plantOut) : {}),
     },
