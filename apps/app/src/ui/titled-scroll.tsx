@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { ScrollView, StyleSheet, type StyleProp, type ViewStyle, View } from 'react-native';
 
 import { BackBar, ScrollTitle, useTitleCollapse } from './app-bar';
+import { ScrollRefContext } from './reveal-in-scroll';
 import { ScrollEdge, useScrollEdges } from './scroll-edge';
 
 const styles = StyleSheet.create({
@@ -37,6 +39,7 @@ export function TitledScroll({
 }): React.JSX.Element {
   const { collapsed, onScroll, onTitleLayout } = useTitleCollapse();
   const edges = useScrollEdges();
+  const scroll = useRef<ScrollView>(null);
   return (
     <>
       <BackBar
@@ -49,6 +52,7 @@ export function TitledScroll({
       <ScrollEdge shown={edges.above} />
       <ScrollView
         {...edges.scrollProps}
+        ref={scroll}
         contentContainerStyle={styles.content}
         {...(keyboardShouldPersistTaps === undefined ? {} : { keyboardShouldPersistTaps })}
         onScroll={(event) => {
@@ -58,7 +62,9 @@ export function TitledScroll({
         {...(testID === undefined ? {} : { testID })}
       >
         <ScrollTitle meta={subtitle} onLayout={onTitleLayout} title={title} />
-        <View style={[styles.body, contentStyle]}>{children}</View>
+        <ScrollRefContext.Provider value={scroll}>
+          <View style={[styles.body, contentStyle]}>{children}</View>
+        </ScrollRefContext.Provider>
       </ScrollView>
       {foot === null ? null : (
         <>

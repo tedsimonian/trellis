@@ -12,6 +12,7 @@ import {
   SET_EXACT_TIME,
 } from './copy';
 import { timeInvestmentView } from './time-investment-view';
+import { useRevealWhen } from '../ui/reveal-in-scroll';
 import { AnswerStack } from '../ui/answer-choices';
 import { ChoiceButton, ChoiceRow, DisclosureButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
@@ -121,6 +122,7 @@ export function TimeInvestmentControl({
   const styles = useThemed(THEMES);
   const view = timeInvestmentView(investment);
   const [showingExact, setShowingExact] = useState(view.exact);
+  const exactAnchor = useRevealWhen(showingExact);
   return (
     <View style={styles.control}>
       <AnswerStack flush>
@@ -143,9 +145,11 @@ export function TimeInvestmentControl({
           setShowingExact(!showingExact);
         }}
       />
-      {showingExact ? (
-        <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
-      ) : null}
+      <View ref={exactAnchor}>
+        {showingExact ? (
+          <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
+        ) : null}
+      </View>
     </View>
   );
 }

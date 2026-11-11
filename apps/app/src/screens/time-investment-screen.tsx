@@ -1,8 +1,9 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { TimeInvestment } from '@trellis/domain';
+import { minutesAWeekOf, type TimeInvestment } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { TIME_BODY } from '../garden/setup/onboarding-copy';
+import { TIME_BODY, timeNote } from '../garden/setup/onboarding-copy';
+import { Note } from '../garden/setup/onboarding-frame';
 import { PushedScreen } from '../ui/pushed-screen';
 import { textStyle, useThemed } from '../ui/theme';
 import { BACK_TO_YOU, TIME_INVESTMENT } from '../you/copy';
@@ -37,6 +38,7 @@ export function TimeInvestmentScreen({
       <View style={styles.page}>
         <Text style={styles.purpose}>{TIME_BODY}</Text>
         <TimeInvestmentControl investment={investment} onChange={onChange} periods={DAY_OR_WEEK} />
+        <Note>{timeNote(minutesAWeekOf(investment))}</Note>
       </View>
     </PushedScreen>
   );
