@@ -79,13 +79,6 @@ function spaceWith(
   return { ...alone, containers: [container], plantings: [planting] };
 }
 
-function raisedFromSeed(space: GardenSpace): GardenSpace {
-  return {
-    ...space,
-    plantings: space.plantings.map((planting) => ({ ...planting, source: 'seed' })),
-  };
-}
-
 function underGlass(space: GardenSpace): GardenSpace {
   return { ...space, exposure: 'greenhouse' };
 }
@@ -149,18 +142,14 @@ void test('several planters are named once', () => {
 });
 
 void test('one plant potted on is moved to a pot, not pots', () => {
-  const [card] = cardsOver(
-    raisedFromSeed(spaceWith(pots(1), 'seedling', 1, true)),
-    FIRST_DAY,
-    1,
-  ).filter((task) => task.template_id.startsWith('pot_on.'));
+  const [card] = cardsOver(spaceWith(pots(1), 'seedling', 1, true), FIRST_DAY, 1).filter((task) =>
+    task.template_id.startsWith('pot_on.'),
+  );
   assert.ok(card);
   assert.equal(card.headline, 'Move the cherry tomato to a bigger pot');
-  const several = cardsOver(
-    raisedFromSeed(spaceWith(pots(3), 'seedling', 3, true)),
-    FIRST_DAY,
-    1,
-  ).find((task) => task.template_id.startsWith('pot_on.'));
+  const several = cardsOver(spaceWith(pots(3), 'seedling', 3, true), FIRST_DAY, 1).find((task) =>
+    task.template_id.startsWith('pot_on.'),
+  );
   assert.equal(several?.headline, 'Move the cherry tomato to bigger pots');
 });
 

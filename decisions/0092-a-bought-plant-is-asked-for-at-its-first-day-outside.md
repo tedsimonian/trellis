@@ -12,7 +12,9 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
 - **Buy list.** The card for bought plants opens `BOUGHT_PLANT_LIST_LEAD_DAYS` before the first day
   of hardening off and is due on that day. Seed, potting mix and supports keep the longer leads. A
   plant that goes straight into a greenhouse, with no hardening, is dated from its plant-out.
-- **Pot-on.** A bought plant is never potted on, in any space. It comes in a pot sized for it.
+- **Pot-on.** A bought plant is never potted on, in any space. It comes in a pot sized for it. A
+  bought plant is one whose plant mark is `have_it`, which the buy card sets. A seedling the
+  gardener added as already growing has no such mark and is still potted on.
 - **A night out.** "Leave it out overnight" is held when tonight's low is under 7.2 C (45 F) for a
   crop whose frost tolerance at its stage is `tender` or `very_tender`. The floor is the one the
   daytime step already uses. Other crops keep the frost check alone.

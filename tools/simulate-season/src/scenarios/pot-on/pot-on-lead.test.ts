@@ -35,13 +35,14 @@ const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(alone, FIRST_DAY);
 const units = defaultUnitPreferences(alone.location.country);
 
-function raisedFrom(source: Planting['source']): GardenSpace {
+function seedlingWith(supplyMarks: Planting['supply_marks']): GardenSpace {
   return {
     ...alone,
     plantings: [
       {
         ...tomato,
-        source,
+        source: 'seedling',
+        supply_marks: supplyMarks,
         status: 'active',
         current_stage_key: 'seedling',
         stage_entered_on: FIRST_DAY,
@@ -77,8 +78,8 @@ const days = Array.from({ length: 100 }, (_, index) =>
   calendarDay(formatIsoDate(addDays(parseIsoDate('2027-03-01'), index))),
 );
 
-void test('a seedling raised from seed is potted on early but not in the two weeks before planting out', () => {
-  const states = days.map((day) => potOnOn(raisedFrom('seed'), day));
+void test('a seedling already growing is potted on early but not in the two weeks before planting out', () => {
+  const states = days.map((day) => potOnOn(seedlingWith([]), day));
   const firstHeld = states.indexOf('held');
   assert.equal(states[0], 'released');
   assert.ok(firstHeld > 0, 'pot-on is held once planting out is close');
@@ -89,6 +90,7 @@ void test('a seedling raised from seed is potted on early but not in the two wee
 });
 
 void test('a bought plant is never potted on', () => {
-  const states = days.map((day) => potOnOn(raisedFrom('seedling'), day));
+  const bought = seedlingWith([{ supply: 'plant', mark: 'have_it' }]);
+  const states = days.map((day) => potOnOn(bought, day));
   assert.ok(states.every((state) => state === 'held'));
 });

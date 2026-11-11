@@ -3,6 +3,7 @@ import {
   differenceInDays,
   formatIsoDate,
   keepsAnOutdoorSeason,
+  readinessMarkFor,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate } from '../dates.js';
@@ -20,7 +21,7 @@ function plantOutTooSoonToPotOn(context: GenerationContext, item: ResolvedPlanti
 }
 
 function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
-  if (item.planting.source === 'seedling') {
+  if (readinessMarkFor(item.planting, 'plant') === 'have_it') {
     return 'a bought plant comes in a pot sized for it, so a bigger pot would only be moved again';
   }
   if (!keepsAnOutdoorSeason(context.space)) {
