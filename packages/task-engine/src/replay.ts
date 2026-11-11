@@ -20,7 +20,12 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { type ForecastReach, type HeldCandidate, RECENT_RELEASE_DAYS } from './context.js';
+import {
+  type ForecastReach,
+  type GenerationContext,
+  type HeldCandidate,
+  RECENT_RELEASE_DAYS,
+} from './context.js';
 import { generateCandidates } from './generate.js';
 import { settledSpace } from './end.js';
 import {
@@ -74,6 +79,7 @@ export interface SeasonInput {
   readonly timeInvestment?: TimeInvestment | null;
   readonly carried?: readonly SeededDay[];
   readonly answered?: readonly string[];
+  readonly notYet?: readonly string[];
   readonly draw?: DrawTask;
 }
 
@@ -227,6 +233,7 @@ interface Replay {
   readonly minutesAWeek: number | null;
   readonly ledger: Task[];
   readonly answered: ReadonlySet<string>;
+  readonly notYet: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
   readonly takenBack: string[];
   held: HeldSince;
@@ -246,6 +253,10 @@ function autumnOf(input: SeasonInput): SeasonWeather {
   };
 }
 
+function saidOf(input: SeasonInput): Pick<Replay, 'answered' | 'notYet'> {
+  return { answered: new Set(input.answered ?? []), notYet: new Set(input.notYet ?? []) };
+}
+
 function replayOf(input: SeasonInput): Replay {
   const units = unitsFor(input.spaces);
   const carried = input.carried ?? [];
@@ -257,7 +268,7 @@ function replayOf(input: SeasonInput): Replay {
     draw,
     minutesAWeek: minutesAWeekFor(input),
     ledger: [...carriedTasks(carried, units, draw)],
-    answered: new Set(input.answered ?? []),
+    ...saidOf(input),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
     held: heldOver(carried),
@@ -286,6 +297,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       openTasks: openIn(ledger, space.id, at, withdrawn),
       recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
       answered: replay.answered,
+      notYet: replay.notYet,
       unanswered: [],
       toldTooLate: plantingsToldTooLate(ledger),
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
@@ -328,25 +340,7 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
   };
 }
 
-export interface DayInput {
-  readonly at: Date;
-  readonly today: CalendarDay;
-  readonly units: UnitPreferences;
-  readonly space: GardenSpace;
-  readonly crops: ReadonlyMap<string, CropRecord>;
-  readonly climate: ClimateCell;
-  readonly forecast: ForecastReading;
-  readonly forecastReach: ForecastReach;
-  readonly minutesAWeek: number | null;
-  readonly openTasks: readonly Task[];
-  readonly completedInWindow?: readonly Task[];
-  readonly recentlyReleased: readonly Task[];
-  readonly answered: ReadonlySet<string>;
-  readonly unanswered: readonly Task[];
-  readonly toldTooLate: ReadonlySet<string>;
-  readonly releasedThisWeek: number;
-  readonly cardsThisWeek?: readonly Task[];
-  readonly heldSince?: HeldSince;
+export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
 }
 

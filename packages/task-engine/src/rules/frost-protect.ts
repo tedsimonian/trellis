@@ -28,6 +28,7 @@ import {
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
 import { hardeningRunOf, hardensOffHere } from '../hardening.js';
+import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
 import { type BandedWindow } from '../window-band.js';
@@ -50,8 +51,6 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
   const { exposure } = context.space;
   if (item.planting.status !== 'active') return false;
   if (!facesTheOutdoorNight(exposure)) return false;
-  // By dawn an unheated greenhouse sits close to the outdoor minimum, so a frost reaches under it.
-  if (exposure === 'greenhouse') return true;
   return !isUnderCover(item.crop, item.planting);
 }
 
@@ -75,28 +74,30 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
   return outside && !toleratesFrostAtStage(item.crop, item.planting);
 }
 
-const UNHEATED_GREENHOUSE_FROST_MARGIN_C = -3;
-
 function frostReaches(
   context: GenerationContext,
   item: ResolvedPlanting,
   day: ForecastDay,
 ): boolean {
-  if (stillUnderTheSoil(item, day.date)) return false;
-  if (!raisedInTheGreenhouse(context, item)) return true;
-  return day.temperature_min_c <= UNHEATED_GREENHOUSE_FROST_MARGIN_C;
+  if (item.planting.current_stage_key !== 'sown') return true;
+  return !tooSoonToBeUp(item, day.date) && !saidNotUpYet(context, item.planting, day.date);
 }
 
-function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
-  if (planting.current_stage_key !== 'sown') return false;
+function tooSoonToBeUp({ crop, planting }: ResolvedPlanting, night: string): boolean {
   const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
   if (earliest === undefined) return false;
   const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
   return parseIsoDate(night) < emerges;
 }
 
-function raisedInTheGreenhouse(context: GenerationContext, item: ResolvedPlanting): boolean {
-  return context.space.exposure === 'greenhouse' && isUnderCover(item.crop, item.planting);
+function saidNotUpYet(context: GenerationContext, planting: Planting, night: string): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.planting_id === planting.id &&
+      stageObservedBy(task.template_id) === 'germinated' &&
+      context.notYet?.has(task.id) === true &&
+      parseIsoDate(night) < task.window_end,
+  );
 }
 
 function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
