@@ -2,6 +2,7 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   calendarOf,
+  differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   parseIsoDate,
@@ -13,7 +14,12 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import {
+  passDay,
+  resolvePlantings,
+  type GenerationContext,
+  type ResolvedPlanting,
+} from './context.js';
 import {
   dateFromLastFrost,
   dateOfFirstAutumnFrost,
@@ -21,6 +27,9 @@ import {
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
+import { hardensOffIn } from './planting-out.js';
+
+const HARDENING_SHARED_START_DAYS = DAYS_PER_WEEK;
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
@@ -352,9 +361,37 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
   return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
+function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const days = item.crop.sowing.hardening_off_days;
   const plantOut = plantOutDate(context, item);
   if (days === undefined || plantOut === null) return null;
   return addDays(plantOut, -Math.round(days.max));
+}
+
+function isBoughtAndStillToPlantOut({ planting }: ResolvedPlanting): boolean {
+  return planting.source === 'seedling' && ['planned', 'active'].includes(planting.status);
+}
+
+function boughtHardeningOpensInTheSpace(context: GenerationContext): readonly Date[] {
+  if (!hardensOffIn(context.space.exposure)) return [];
+  return resolvePlantings(context)
+    .filter(isBoughtAndStillToPlantOut)
+    .flatMap((item) => ownHardeningOffOpens(context, item) ?? []);
+}
+
+function sharedStartOf(own: Date, opens: readonly Date[]): Date {
+  const sorted = [...opens, own].sort((a, b) => a.getTime() - b.getTime());
+  let start = sorted[0] ?? own;
+  for (const day of sorted) {
+    if (differenceInDays(start, day) > HARDENING_SHARED_START_DAYS) start = day;
+    if (day.getTime() === own.getTime()) return start;
+  }
+  return own;
+}
+
+/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
+export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const own = ownHardeningOffOpens(context, item);
+  if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
+  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context));
 }

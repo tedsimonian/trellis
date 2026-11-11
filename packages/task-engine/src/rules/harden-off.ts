@@ -180,16 +180,11 @@ function hardeningCheckInKey({ checkIn, chain }: HardeningFacts): string {
   return `${checkIn.slid ? 'slid' : 'asks'}:${String(chain.missedDays)}`;
 }
 
-function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
+function hardeningRoundKey(day: HardeningDay): string {
   const { facts, step } = day;
-  return [
-    hardeningCheckInKey(facts),
-    facts.schedule.length,
-    step.day,
-    step.phase,
-    step.hours,
-    formatIsoDate(hardeningPlantingOut(context, day)),
-  ].join('|');
+  return [hardeningCheckInKey(facts), facts.schedule.length, step.day, step.phase, step.hours].join(
+    '|',
+  );
 }
 
 function hardeningRoundsOf(
@@ -200,7 +195,7 @@ function hardeningRoundsOf(
   for (const item of items) {
     const day = hardeningDayOf(builder, item);
     if (day === null) continue;
-    const key = hardeningRoundKey(builder.context, day);
+    const key = hardeningRoundKey(day);
     rounds.set(key, [...(rounds.get(key) ?? []), day]);
   }
   return rounds;
@@ -355,6 +350,10 @@ function hardeningCheckInCopy(
   };
 }
 
+function earliestPlantingOut(context: GenerationContext, round: readonly HardeningDay[]): Date {
+  return new Date(Math.min(...round.map((day) => hardeningPlantingOut(context, day).getTime())));
+}
+
 function hardeningCopyFor(
   context: GenerationContext,
   round: readonly HardeningDay[],
@@ -368,7 +367,7 @@ function hardeningCopyFor(
     names,
     first.step,
     schedule.length,
-    hardeningPlantingOut(context, first),
+    earliestPlantingOut(context, round),
     suffix,
   );
 }
