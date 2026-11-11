@@ -35,7 +35,7 @@ import type { PlantEnding, Removal, RemovalKind } from '../model/what-goes';
 
 export interface RemovalAsk {
   readonly ask: string;
-  readonly heading: string;
+  readonly heading: string | null;
   readonly rows: readonly TableFigure[];
   readonly closing: string;
   readonly done: string;
@@ -260,6 +260,10 @@ function subjectOf(
   return plantingSubject(season, log, today, space, removal.plantingId, endingOf(removal) !== null);
 }
 
+function headingOf(heading: string, rows: readonly TableFigure[], removal: Removal): string | null {
+  return rows.length === 0 && endingOf(removal) === null ? null : heading;
+}
+
 export interface RemovalAskInput {
   readonly season: Season;
   readonly log: AnswerLog;
@@ -277,7 +281,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const words = wording.words;
   return {
     ask: wording.ask(subject.name),
-    heading: wording.heading,
+    heading: headingOf(wording.heading, subject.rows, removal),
     rows: subject.rows,
     closing: wording.closing,
     done: doneSentence(removal, subject.name),

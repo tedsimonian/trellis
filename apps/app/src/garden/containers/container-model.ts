@@ -61,6 +61,7 @@ import {
 import {
   ADD_A_CONTAINER,
   CONTAINER,
+  CANNOT_BE_CHANGED,
   CONTAINERS,
   CONTENTS,
   NAME,
@@ -214,22 +215,28 @@ function fillValue(filled: boolean | undefined): string {
 }
 
 function whatItIs(container: Container): ContainerGroup {
-  const { type } = container;
   return {
     heading: CONTAINER,
+    rows: [
+      { kind: 'count', label: QUANTITY, value: String(container.quantity) },
+      { kind: 'name', label: NAME, caption: container.label },
+    ],
+  };
+}
+
+function whatCannotChange(container: Container): ContainerGroup {
+  const { type } = container;
+  return {
+    heading: CANNOT_BE_CHANGED,
     rows: [
       {
         kind: 'stated',
         label: CONTAINER_ROW_LABEL.kind,
-        value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
+        value:
+          type === undefined
+            ? sentenceCase(CONTAINER_KIND_NAMES[container.kind])
+            : CONTAINER_TYPE_LABEL[type],
       },
-      {
-        kind: 'stated',
-        label: CONTAINER_ROW_LABEL.type,
-        value: type === undefined ? NOT_SAID_YET : CONTAINER_TYPE_LABEL[type],
-      },
-      { kind: 'count', label: QUANTITY, value: String(container.quantity) },
-      { kind: 'name', label: NAME, caption: container.label },
     ],
   };
 }
@@ -384,6 +391,7 @@ export function containerScreenModel(
     whatItIs(container),
     howBigItIs(container, units),
     whatIsInThem(space, container, crops),
+    whatCannotChange(container),
     restingAndRemoving(space, container),
   ];
 }

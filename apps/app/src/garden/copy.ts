@@ -598,6 +598,7 @@ export function containerAdded(label: string): string {
 }
 
 export const CONTAINER = 'Container';
+export const CANNOT_BE_CHANGED = "Can't be changed";
 export const NAME = 'Name';
 
 export const PLANTS = 'Plants';

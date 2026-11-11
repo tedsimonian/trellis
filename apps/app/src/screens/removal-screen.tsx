@@ -151,12 +151,7 @@ function TypingStep({
                   verbatim
                 />
               </View>
-              <View style={styles.goes}>
-                <RuledCard heading={ask.heading} hue="due">
-                  <FiguresTable columns="nameLed" rows={ask.rows} />
-                  <RuledSentence>{ask.closing}</RuledSentence>
-                </RuledCard>
-              </View>
+              <WhatGoes ask={ask} />
             </View>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
@@ -165,6 +160,18 @@ function TypingStep({
         </ContentBlock>
       </KeyboardClear>
     </Modal>
+  );
+}
+
+function WhatGoes({ ask }: { readonly ask: RemovalAsk }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.goes}>
+      <RuledCard heading={ask.heading} hue="due">
+        {ask.rows.length === 0 ? null : <FiguresTable columns="nameLed" rows={ask.rows} />}
+        <RuledSentence>{ask.closing}</RuledSentence>
+      </RuledCard>
+    </View>
   );
 }
 
@@ -198,12 +205,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.middle}>
             <Text style={styles.question}>{ask.ask}</Text>
-            <View style={styles.goes}>
-              <RuledCard heading={ask.heading} hue="due">
-                <FiguresTable columns="nameLed" rows={ask.rows} />
-                <RuledSentence>{ask.closing}</RuledSentence>
-              </RuledCard>
-            </View>
+            <WhatGoes ask={ask} />
           </View>
           {removal.typing ? null : (
             <View style={[styles.foot, { paddingBottom: footPadding }]}>
