@@ -11,7 +11,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { sowWindowsWhereItGrows } from '@trellis/task-engine';
+import { nextSowWindow, sowWindowsWhereItGrows } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
@@ -74,6 +74,31 @@ await test('a place that never reaches the killing low keeps its carrot sowing o
   );
   assert.ok(nextSpring);
   assert.equal(formatIsoDate(autumn.closes), formatIsoDate(nextSpring.opens));
+});
+
+await test("a place that never reaches the killing low keeps last autumn's carrot sowing open after New Year", async () => {
+  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(account);
+  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const climate = {
+    ...cell,
+    mean_annual_extreme_min_c: 1.5,
+    last_spring_frost: { p10_day_of_year: 25, p50_day_of_year: 40, p90_day_of_year: 55 },
+    first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
+  };
+  const carrot = indexCropsBySlug(await loadValidatedCrops()).get('carrot');
+  assert.ok(carrot);
+  const weeks = carrot.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  assert.ok(weeks);
+  const query = { crop: carrot, climate, place: { exposure: 'outdoor' as const }, weeks };
+  const [, autumn] = sowWindowsWhereItGrows(query, 2027);
+  assert.ok(autumn);
+  const newYear = new Date(Date.UTC(2028, 0, 5));
+  assert.ok(newYear.getTime() < autumn.closes.getTime());
+  const open = nextSowWindow(query, newYear);
+  assert.ok(open);
+  assert.ok(open.opens.getTime() <= newYear.getTime());
+  assert.equal(formatIsoDate(open.closes), formatIsoDate(autumn.closes));
 });
 
 await test('a place that never reaches the killing low opens the turnip autumn sowing in autumn and runs it into spring', async () => {
