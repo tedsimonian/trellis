@@ -42,8 +42,6 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'sow.direct.in_the_greenhouse_unread',
       'harden_off.overnight',
       'harden_off.overnight_bed',
-      'transplant.plant_out',
-      'transplant.plant_out_planter',
       'transplant.plant_out_greenhouse',
       'transplant.plant_out_greenhouse_planter',
       'sow.direct.in_a_greenhouse_planter_unread',
@@ -62,8 +60,6 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'sow.direct.open_window_unread',
       'sow.direct.in_a_planter',
       'sow.direct.in_a_planter_unread',
-      'transplant.plant_out',
-      'transplant.plant_out_planter',
     ],
   },
   {
