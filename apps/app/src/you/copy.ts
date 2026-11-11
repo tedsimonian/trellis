@@ -22,7 +22,7 @@ export const ACCOUNT = 'Account';
 
 export const TIME_INVESTMENT = 'Your time';
 
-export const DELIVERY_TIME = 'Time';
+export const DELIVERY_TIME = 'Daily message time';
 
 export const NOTIFICATION_KIND_LABEL: Readonly<Record<NotificationKind, string>> = {
   daily_message: 'Daily message',
@@ -51,7 +51,8 @@ export const UNIT_SYSTEM_CAPTION: Readonly<Record<UnitSystem, string>> = {
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
-export const NOTIFICATIONS_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
+export const NOTIFICATIONS_OFF_FOR_TRELLIS =
+  "Notifications are off, so frost warnings can't reach you.";
 
 export const TURN_ON = 'Turn on';
 
@@ -77,7 +78,7 @@ export function hourLabel(hour: ClockHour): string {
   return `${String(onTheFace)} ${hour < HOURS_ON_THE_CLOCK_FACE ? 'AM' : 'PM'}`;
 }
 
-export const WHEN_IT_ARRIVES = 'Time';
+export const WHEN_IT_ARRIVES = 'Daily message time';
 
 export function hourBoundLine(hours: readonly ClockHour[]): string {
   const first = hours.at(0);
