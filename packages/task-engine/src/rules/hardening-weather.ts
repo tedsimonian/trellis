@@ -10,7 +10,12 @@ import {
   FROST_THRESHOLD_C,
   percentOf,
 } from '@trellis/domain';
-import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import {
+  type GenerationContext,
+  passDay,
+  type ResolvedPlanting,
+  type WeatherBefore,
+} from '../context.js';
 import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
 import type { HardeningStep } from '../hardening.js';
 import { type HoldWords, forTheLogAlone, stated, todaysForecast } from './builder.js';
@@ -134,6 +139,17 @@ function measuredNearTheHoldLine(
   );
 }
 
+function heldOnRow(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  before: WeatherBefore,
+  day: ForecastDay,
+): boolean {
+  if (weatherHoldOn(context, item, step, day) !== null) return true;
+  return before.rows === 'as_measured' && measuredNearTheHoldLine(item, step, day);
+}
+
 function heldOnDayGone(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -141,10 +157,9 @@ function heldOnDayGone(
   date: CalendarDay,
 ): boolean {
   const before = context.weatherBefore;
-  const day = before?.days.on(date);
-  if (before === undefined || day === undefined) return false;
-  if (weatherHoldOn(context, item, step, day) !== null) return true;
-  return before.rows === 'as_measured' && measuredNearTheHoldLine(item, step, day);
+  if (before === undefined) return false;
+  const day = before.days.on(date);
+  return day !== undefined && heldOnRow(context, item, step, before, day);
 }
 
 export function daysHeldForWeather(

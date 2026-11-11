@@ -130,6 +130,17 @@ function isHardeningCheckInCard(candidate: TaskCandidate | undefined): boolean {
   return candidate !== undefined && isHardeningCheckIn(candidate.template_id);
 }
 
+function plantingAfterHardeningWork(
+  planting: Planting,
+  work: WorkDone,
+  runLength: number,
+): Planting {
+  if (!work.everyDay) return plantingAfterHardeningDay(planting, work.on);
+  return work.daysCounted === null
+    ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
+    : plantingAfterCountedHardeningDays(planting, work.on, work.daysCounted, runLength);
+}
+
 function hardenedPlanting(
   planting: Planting,
   crop: CropRecord,
@@ -141,10 +152,7 @@ function hardenedPlanting(
     const hardened = plantingHardenedOff(planting, work.on, runLength);
     return plantingAfterCompletedTask(crop, hardened, 'transplant', work.on);
   }
-  if (!work.everyDay) return plantingAfterHardeningDay(planting, work.on);
-  return work.daysCounted === null
-    ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
-    : plantingAfterCountedHardeningDays(planting, work.on, work.daysCounted, runLength);
+  return plantingAfterHardeningWork(planting, work, runLength);
 }
 
 function answersFor(planting: Planting, work: WorkDone): boolean {
