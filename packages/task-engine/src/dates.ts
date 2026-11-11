@@ -156,10 +156,16 @@ function seedStillToSow(item: ResolvedPlanting): boolean {
   return item.planting.source === 'seed' && item.planting.status === 'planned';
 }
 
+function yearItWasStartedFor(context: GenerationContext, item: ResolvedPlanting): number {
+  const { planting, crop } = item;
+  return planting.started_on === undefined || planting.source !== 'seed'
+    ? yearAfterTheFrost(context, crop)
+    : seasonYearFor(seasonQueryIn(context, crop), parseIsoDate(planting.started_on));
+}
+
 export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
-  return seedStillToSow(item)
-    ? seasonYearIn(context, item.crop)
-    : yearAfterTheFrost(context, item.crop);
+  if (seedStillToSow(item)) return seasonYearIn(context, item.crop);
+  return Math.max(yearAfterTheFrost(context, item.crop), yearItWasStartedFor(context, item));
 }
 
 export function daysFromSowingToHarvest(crop: CropRecord): number | null {

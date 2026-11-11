@@ -2,6 +2,7 @@ import {
   DAYS_PER_WEEK,
   SOWING_LOOKAHEAD_DAYS,
   type SlotValue,
+  calendarDay,
   differenceInDays,
   formatIsoDate,
   lastDayHasPassed,
@@ -9,6 +10,7 @@ import {
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
 import { type IndoorSowWindow } from '../dates.js';
+import { endOfTheGrowingSeason, isAnAutumnNight } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
 import { tooLateWords } from '../late-planting.js';
@@ -139,13 +141,40 @@ function sowIndoorCopy(
     };
   }
   return {
-    templateId:
-      context.space.exposure === 'greenhouse'
-        ? 'sow.indoor.open_window_greenhouse'
-        : 'sow.indoor.open_window',
+    templateId: plantOutTemplate(context, window.opens),
     slots: {
       weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
     },
     precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
   };
+}
+
+type SowingSeason = 'spring' | 'before_the_autumn_frost' | 'after_the_autumn_frost';
+
+function sowingSeasonOf(context: GenerationContext, opens: Date): SowingSeason {
+  const { climate } = context;
+  if (!isAnAutumnNight(climate, calendarDay(formatIsoDate(opens)))) return 'spring';
+  const firstFrost = endOfTheGrowingSeason(climate, 'outdoor', opens.getUTCFullYear());
+  return opens.getTime() < firstFrost.getTime()
+    ? 'before_the_autumn_frost'
+    : 'after_the_autumn_frost';
+}
+
+const PLANT_OUT_TEMPLATES: Readonly<
+  Record<SowingSeason, { readonly outside: TemplateId; readonly greenhouse: TemplateId }>
+> = {
+  spring: { outside: 'sow.indoor.open_window', greenhouse: 'sow.indoor.open_window_greenhouse' },
+  before_the_autumn_frost: {
+    outside: 'sow.indoor.autumn',
+    greenhouse: 'sow.indoor.autumn_greenhouse',
+  },
+  after_the_autumn_frost: {
+    outside: 'sow.indoor.winter',
+    greenhouse: 'sow.indoor.winter_greenhouse',
+  },
+};
+
+function plantOutTemplate(context: GenerationContext, opens: Date): TemplateId {
+  const templates = PLANT_OUT_TEMPLATES[sowingSeasonOf(context, opens)];
+  return context.space.exposure === 'greenhouse' ? templates.greenhouse : templates.outside;
 }
