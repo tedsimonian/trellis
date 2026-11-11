@@ -57,7 +57,10 @@ function lastTrayDayOfItsStart(context: GenerationContext, item: ResolvedPlantin
   const { crop, planting } = item;
   if (planting.status !== 'active' || !isUnderCover(crop, planting)) return null;
   const started = parseIsoDate(planting.started_on ?? planting.stage_entered_on);
-  return notAfter(lastPlantingOutBeforeTheCropEnds(context, crop, started.getUTCFullYear()), started);
+  return notAfter(
+    lastPlantingOutBeforeTheCropEnds(context, crop, started.getUTCFullYear()),
+    started,
+  );
 }
 
 function notAfter(last: Date | null, day: Date): Date | null {

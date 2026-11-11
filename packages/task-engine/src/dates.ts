@@ -178,7 +178,12 @@ export function lastSowingBeforeTheCropEnds(query: SeasonQuery, year: number): D
   const { crop, climate, place } = query;
   if (!keepsAnOutdoorSeason(place)) return null;
   const span = daysFromSowingToHarvest(crop);
-  const end = frostThatEndsTheCrop(climate, calendarOf(place), year, crop.suitability.frost_tolerance);
+  const end = frostThatEndsTheCrop(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
   return span === null || end === null ? null : addDays(end, -span);
 }
 

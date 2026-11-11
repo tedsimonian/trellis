@@ -125,7 +125,8 @@ export function frostThatEndsTheCrop(
   year: number,
   tolerance: FrostTolerance,
 ): Date | null {
-  if (!killedByAHardFreeze(tolerance)) return dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+  if (!killedByAHardFreeze(tolerance))
+    return dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
   if (climate.mean_annual_extreme_min_c > KILLING_LOW_C[tolerance]) return null;
   return hardFreezeDate(climate, calendar, year);
 }
