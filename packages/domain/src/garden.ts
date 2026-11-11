@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { NO_BREAK_SPACE } from './clock.js';
 import { calendarDaySchema, positiveInt, positiveIntSchema, type CalendarDay } from './brands.js';
 
 import {
@@ -131,7 +132,7 @@ const EITHER_KIND_COUNTED = { one: 'container', many: 'containers' } as const;
 
 export function containersNamed(kind: ContainerKind | null, count: number): string {
   const words = kind === null ? EITHER_KIND_COUNTED : CONTAINER_KIND_COUNTED[kind];
-  return `${String(count)} ${count === 1 ? words.one : words.many}`;
+  return `${String(count)}${NO_BREAK_SPACE}${count === 1 ? words.one : words.many}`;
 }
 
 export function containerNoun(kind: ContainerKind): string {

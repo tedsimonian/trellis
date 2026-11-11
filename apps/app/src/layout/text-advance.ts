@@ -1,4 +1,5 @@
 import { tokens, type TypeToken } from '@trellis/design-tokens';
+import { NO_BREAK_SPACE } from '@trellis/domain';
 
 // React Native measures a line of text only after it has laid it out, so a surface deciding what it
 // can say has to do the face's own arithmetic itself.
@@ -11,7 +12,7 @@ const ADVANCE_UNITS: readonly (readonly [number, string])[] = [
   [403, ','],
   [490, 'j'],
   [498, 'il'],
-  [508, ' '],
+  [508, ` ${NO_BREAK_SPACE}`],
   [535, '·'],
   [540, '.'],
   [557, 'I'],

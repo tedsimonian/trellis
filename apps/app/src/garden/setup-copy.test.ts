@@ -44,7 +44,10 @@ void test('a month that starts just after the last frost is not named twice', ()
 
 void test('the setup card gives the frost dates in place of the zone', () => {
   const lines = recordLines(MINNEAPOLIS, calendarDay('2027-04-17'));
-  assert.equal(lines.heading, 'Last spring frost: about May 7. First fall frost: about October 1.');
+  assert.equal(
+    lines.heading,
+    'Last spring frost: about May\u00A07. First fall frost: about October\u00A01.',
+  );
   assert.equal(lines.body, 'That gives you 147 growing days.');
 });
 

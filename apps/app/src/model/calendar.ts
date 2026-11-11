@@ -11,6 +11,7 @@ import {
   type MonthKey,
   MILLISECONDS_PER_DAY,
   DAYS_PER_WEEK,
+  NO_BREAK_SPACE,
 } from '@trellis/domain';
 
 export const DEVICE_DATE_ORDER: DateOrder = dateOrderOf();
@@ -148,8 +149,8 @@ export function monthKey(date: CalendarDay): MonthKey {
 
 function inDeviceOrder(day: number, month: string): string {
   return DEVICE_DATE_ORDER === 'month_first'
-    ? `${month} ${String(day)}`
-    : `${String(day)} ${month}`;
+    ? `${month}${NO_BREAK_SPACE}${String(day)}`
+    : `${String(day)}${NO_BREAK_SPACE}${month}`;
 }
 
 export function dayAndMonth(date: CalendarDay): string {

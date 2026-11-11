@@ -221,7 +221,11 @@ void test('only an outdoor plant is promised a second batch', () => {
 });
 
 const SOWING_WINDOW =
-  /You can sow it from ([A-Za-z]+ \d+(?:, \d{4})?) to ([A-Za-z]+ \d+(?:, \d{4})?)\./u;
+  /You can sow it from ([A-Za-z]+\u00A0\d+(?:, \d{4})?) to ([A-Za-z]+\u00A0\d+(?:, \d{4})?)\./u;
+
+function dayIn2027(day: string | undefined): number {
+  return Date.parse(`${(day ?? '').replace('\u00A0', ' ')} 2027`);
+}
 
 const MILLISECONDS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -237,9 +241,7 @@ function allRows(
 void test('a sowing window shorter than a week is not shown as a date range', () => {
   const windows = allRows(shortlistOf('both')).map((row) => SOWING_WINDOW.exec(row.reason));
   const spans = windows.flatMap((window) =>
-    window === null
-      ? []
-      : [Date.parse(`${window[2] ?? ''} 2027`) - Date.parse(`${window[1] ?? ''} 2027`)],
+    window === null ? [] : [dayIn2027(window[2]) - dayIn2027(window[1])],
   );
   assert.ok(spans.length > 0);
   assert.ok(spans.every((span) => span >= MILLISECONDS_PER_WEEK));
@@ -257,7 +259,7 @@ void test('a window that has closed for the year is shown as next year', () => {
   assert.ok(basil);
   assert.match(
     basil.reason,
-    /Next year, start the seeds indoors from March \d+ to April \d+\. Sow it outdoors from May \d+ to July \d+\./u,
+    /Next year, start the seeds indoors from March\u00A0\d+ to April\u00A0\d+\. Sow it outdoors from May\u00A0\d+ to July\u00A0\d+\./u,
   );
   const spring = allRows(shortlistOf('food'));
   for (const row of spring) assert.doesNotMatch(row.reason, /Next year/);
@@ -268,7 +270,10 @@ void test('seeds that can only be started indoors are told to start indoors', ()
     (row) => row.slug === 'kale',
   );
   assert.ok(kale);
-  assert.match(kale.reason, /You can start the seeds indoors from February 3 to February 17\./u);
+  assert.match(
+    kale.reason,
+    /You can start the seeds indoors from February\u00A03 to February\u00A017\./u,
+  );
 });
 
 void test('a crop started indoors or sown outdoors gives each way its own dates', () => {
@@ -278,7 +283,7 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
   assert.ok(broccoli);
   assert.match(
     broccoli.reason,
-    /Start the seeds indoors from February 10 to February 24\. Sow it outdoors from March 31 to May 28\./u,
+    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to May\u00A028\./u,
   );
 });
 
