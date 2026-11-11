@@ -1,6 +1,6 @@
 # 0062 — A space is picked every three days
 
-A space gets at most one harvest card in any three days. When a card is released, it also names
+A space gets at most one harvest round in any three days. When a card is released, it also names
 every planting that will be ready within three days, so the gardener picks about every three days.
 
 This amends `decisions/0056`.
@@ -18,7 +18,7 @@ repeat-pick crops that stay ripe, then gave a harvest card every day.
 
 ## What it chose
 
-- No harvest card in a space while another harvest card there started within the last three days.
+- No harvest card in a space while a round there started within the last three days.
   Ticked or not, the hold is the same.
 - When a card is released, it adds every active planting that is ripe, or will be within three days
   by its stage's shortest duration.
