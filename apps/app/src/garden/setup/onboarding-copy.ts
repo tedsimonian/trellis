@@ -2,7 +2,6 @@ import {
   formatMeasurement,
   planterAcrossCm,
   type ContainerType,
-  type CropCategory,
   DAYS_PER_WEEK,
   type Exposure,
   type PlanterSize,
@@ -529,20 +528,8 @@ export function shortlistReason(
   return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
-const ROLE_OF_CATEGORY: Readonly<Record<CropCategory, string>> = {
-  vegetable_leaf: 'a leafy green',
-  vegetable_root: 'a root vegetable',
-  vegetable_fruit: 'a fruiting vegetable',
-  legume: 'a legume',
-  herb: 'an herb',
-  flowering_annual: 'a flower',
-  soft_fruit: 'a soft fruit',
-  tree_fruit: 'a tree fruit',
-  ornamental: 'an ornamental',
-};
-
-export function crowdedOutLine(category: CropCategory, taken: string): string {
-  return `Not suggested. The list already has ${ROLE_OF_CATEGORY[category]}: ${taken}.`;
+export function crowdedOutLine(taken: string): string {
+  return `Not suggested. The list already has a flower: ${taken}.`;
 }
 
 export function plantListReason(

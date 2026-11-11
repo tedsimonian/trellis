@@ -466,6 +466,6 @@ function leftOffClause(
     GROWN_FOR[crop.crop_category] === 'looking' &&
     flowers.length <= flowerPlacesIn(size);
   return cutByFlowerPlaces && flower !== undefined
-    ? crowdedOutLine(flower.crop_category, flower.common_name.toLowerCase())
+    ? crowdedOutLine(flower.common_name.toLowerCase())
     : shortlistFullLine(size);
 }

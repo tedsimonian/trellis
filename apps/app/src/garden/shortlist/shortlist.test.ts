@@ -111,7 +111,9 @@ void test('a crop left off for the goal says the goal is why', () => {
 void test('a food crop cut by list size says the list is full, not that its kind is taken', () => {
   const shortlist = shortlistOf('food');
   const offered = new Set(shortlist.offered.map((row) => row.crop.slug));
-  const leftOff = shortlist.fits.filter((row) => !offered.has(row.crop.slug));
+  const leftOff = shortlist.fits.filter(
+    (row) => !offered.has(row.crop.slug) && FOR_EATING.includes(row.crop.crop_category),
+  );
   assert.ok(leftOff.length > 0);
   for (const row of leftOff) {
     assert.match(row.reason, /Your time fits \d+ plants/);
