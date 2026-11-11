@@ -113,3 +113,42 @@ await test('bought plants that start together harden off on one card, and a crop
   assert.ok(tomatoDay);
   assert.ok(tomatoDay > firstDay);
 });
+
+await test('a shared card names no planting-out date when the crops plant out on different days', () => {
+  const [first] = cardsOf(
+    released([haveBought('tomato', 'cherry-tomato'), haveBought('basil', 'basil')]),
+    'harden_off',
+  );
+  assert.ok(first);
+  assert.deepEqual([...plantingIdsWateredBy(first)].sort(), ['basil', 'tomato']);
+  assert.equal(first.template_id, 'harden_off.first_day_mixed_bed');
+  assert.equal(first.slot_values['planting_out_date'], undefined);
+});
+
+await test('a shared card keeps the planting-out date when the crops plant out on the same day', () => {
+  const [first] = cardsOf(
+    released([haveBought('tomato', 'cherry-tomato'), haveBought('squash', 'squash')]),
+    'harden_off',
+  );
+  assert.ok(first);
+  assert.deepEqual([...plantingIdsWateredBy(first)].sort(), ['squash', 'tomato']);
+  assert.equal(first.template_id, 'harden_off.first_day_bed');
+  assert.ok(first.slot_values['planting_out_date']);
+});
+
+await test('a bought plant already in the ground does not pull another crop start earlier', () => {
+  const inTheGround = boughtPlanting('cabbage', 'cabbage', {
+    status: 'active',
+    started_on: BOUGHT_ON,
+    raised_under_cover: false,
+    current_stage_key: 'vegetative',
+  });
+  const [first] = cardsOf(
+    released([inTheGround, haveBought('cauliflower', 'cauliflower')]),
+    'harden_off',
+  );
+  assert.ok(first);
+  assert.deepEqual([...plantingIdsWateredBy(first)], ['cauliflower']);
+  const alone = cardsOf(released([haveBought('cauliflower', 'cauliflower')]), 'harden_off')[0];
+  assert.equal(first.on, alone?.on);
+});

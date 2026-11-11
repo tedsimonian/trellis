@@ -28,6 +28,7 @@ import {
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
 import { hardensOffIn } from './planting-out.js';
+import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
 
 const HARDENING_SHARED_START_DAYS = DAYS_PER_WEEK;
 
@@ -368,8 +369,13 @@ function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting
   return addDays(plantOut, -Math.round(days.max));
 }
 
-function isBoughtAndStillToPlantOut({ planting }: ResolvedPlanting): boolean {
-  return planting.source === 'seedling' && ['planned', 'active'].includes(planting.status);
+function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boolean {
+  return (
+    planting.source === 'seedling' &&
+    ['planned', 'active'].includes(planting.status) &&
+    wasRaisedUnderCover(crop, planting) &&
+    hasAStageStillWanting(crop, planting, 'harden_off')
+  );
 }
 
 function boughtHardeningOpensInTheSpace(context: GenerationContext): readonly Date[] {

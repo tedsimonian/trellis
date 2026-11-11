@@ -4,6 +4,8 @@ import { familyOf, isHardeningCheckIn, templateIdOf, type TemplateId } from '@tr
 const FIRST_DAY_TEMPLATE_IDS: ReadonlySet<string> = new Set<TemplateId>([
   'harden_off.first_day',
   'harden_off.first_day_bed',
+  'harden_off.first_day_mixed',
+  'harden_off.first_day_mixed_bed',
 ]);
 
 export function offersEveryDay(task: Task): boolean {

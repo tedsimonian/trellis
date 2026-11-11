@@ -42,6 +42,8 @@ export const WEATHER_STATEMENTS: readonly WeatherStatement[] = [
       'sow.direct.in_the_greenhouse_unread',
       'harden_off.overnight',
       'harden_off.overnight_bed',
+      'harden_off.overnight_mixed',
+      'harden_off.overnight_mixed_bed',
       'transplant.plant_out_greenhouse',
       'transplant.plant_out_greenhouse_planter',
       'sow.direct.in_a_greenhouse_planter_unread',
