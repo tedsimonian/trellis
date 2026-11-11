@@ -146,8 +146,5 @@ void test('a return names a planting the frost ended at harvest', () => {
   const record = { openedOn: today, reported: { from: openedOn, on: today }, checkIn: null };
   const away = awayFor(season, record, today, []);
   assert.ok(away !== null);
-  assert.equal(
-    awayLine(away),
-    "You've been away 9 days. The frost on May\u00A05 ended the basil.",
-  );
+  assert.equal(awayLine(away), "You've been away 9 days. The frost on May\u00A05 ended the basil.");
 });
