@@ -46,6 +46,7 @@ function createLabelStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     rows: {
       ...cardSurface(scheme),
+      marginTop: tokens.space.md,
       paddingBottom: tokens.space['2xs'],
       paddingHorizontal: tokens.space['2xs'],
       paddingTop: tokens.space['2xs'],
