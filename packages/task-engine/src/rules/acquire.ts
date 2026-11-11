@@ -225,14 +225,22 @@ function boughtPlantCopy(
       cropFields: ['sowing.propagation_methods'],
     };
   }
+  return hardenedPlantCopy(need, need.hardeningDays, terms);
+}
+
+function hardenedPlantCopy(
+  need: NeedFor<'plant'>,
+  hardeningDays: number,
+  terms: AcquisitionTerms,
+): Omit<AcquisitionCopy, 'precondition'> {
   return {
     templateId: plantTemplateFor(need, terms),
     slots: {
-      plant_name,
+      plant_name: terms.plantName,
       plant_count: need.plantCount,
-      ...(whileTheJobStands ? {} : { needed_by: neededBy }),
-      hardening_days: need.hardeningDays,
-      ...standing,
+      ...(terms.whileTheJobStands ? {} : { needed_by: terms.neededBy }),
+      hardening_days: hardeningDays,
+      ...standingSlotOf(need),
     },
     cropFields: ['sowing.propagation_methods', need.citedField],
   };

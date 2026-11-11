@@ -84,11 +84,17 @@ function isDatedByThePlantOut(need: SupplyNeed): boolean {
   return need.supply === 'support' || (need.supply === 'growing_medium' && need.movesInto);
 }
 
+function isAPlantThatHardens(need: SupplyNeed): boolean {
+  return need.supply === 'plant' && need.hardeningDays !== null;
+}
+
+function isWantedOnTheDay(need: SupplyNeed): boolean {
+  return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need);
+}
+
 function inHandLeadDays(need: SupplyNeed): number {
-  if (need.supply === 'plant' && need.hardeningDays !== null) return THE_DAY_BEFORE_LEAD_DAYS;
-  return need.supply === 'seed' || need.supply === 'plant' || isDatedByThePlantOut(need)
-    ? ON_THE_DAY_LEAD_DAYS
-    : IN_HAND_LEAD_DAYS;
+  if (isAPlantThatHardens(need)) return THE_DAY_BEFORE_LEAD_DAYS;
+  return isWantedOnTheDay(need) ? ON_THE_DAY_LEAD_DAYS : IN_HAND_LEAD_DAYS;
 }
 
 export type SupplyNeed =
