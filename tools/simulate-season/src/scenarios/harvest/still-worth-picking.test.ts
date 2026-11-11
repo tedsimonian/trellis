@@ -9,6 +9,7 @@ import {
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
+  lastUsableDate,
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
@@ -24,7 +25,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay, synthesise } from '@trellis/task-engine';
+import { plantingIdsWateredBy, runDay, synthesise } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const recording = forecastSchema.parse(
@@ -244,19 +245,62 @@ await test('an answered long-range card does not hold back the question after a 
   assert.equal(afterHeat.template_id, 'end_of_life.is_it_finished.after_heat');
 });
 
-await test('the long-range question waits while a harvest card for the plant is open', async () => {
+function harvestTakesIn(day: Awaited<ReturnType<typeof passOn>>, planting: Planting): boolean {
+  return day.released.some(
+    (one) => one.family === 'harvest' && plantingIdsWateredBy(one).includes(planting.id),
+  );
+}
+
+async function longRangeCardOn(space: GardenSpace, date: CalendarDay): Promise<Task> {
+  const [question] = await questionsOn(space, date);
+  assert.ok(question);
+  return synthesise(question, parseIsoDate(date), unitPreferencesFrom(space), 'month_first');
+}
+
+await test('the long-range question goes out ahead of the harvest round', async () => {
   const space = await bedOf('lettuce', '2027-04-01');
-  const harvest = await harvestCardsOn(space, COOL_DAY);
-  assert.ok(harvest.length > 0);
-  const waiting = await questionsOn(space, COOL_DAY, {}, { openCards: harvest });
-  assert.deepEqual(waiting, []);
-  const asked = await questionsOn(space, COOL_DAY);
+  const [lettuce] = space.plantings;
+  assert.ok(lettuce);
+  const day = await passOn(space, COOL_DAY);
+  assert.equal(day.released.filter((one) => one.family === 'end_of_life').length, 1);
+  assert.equal(harvestTakesIn(day, lettuce), false);
+});
+
+await test('the long-range question goes out while a harvest card for the plant is open', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const firstAsked = calendarDay('2027-05-14');
+  const harvest = await harvestCardsOn(space, calendarDay('2027-05-12'));
+  assert.ok(harvest.some((card) => lastUsableDate(card) >= firstAsked));
+  const asked = await questionsOn(space, firstAsked, {}, { openCards: harvest });
   assert.equal(asked.length, 1);
 });
 
-await test('the long-range question waits for a harvest card due the same morning', async () => {
-  const day = await passOn(await bedOf('lettuce', '2027-04-01'), COOL_DAY);
-  assert.ok(day.released.some((one) => one.family === 'harvest'));
+await test('a plant is left out of the harvest round while its question is open', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const [lettuce] = space.plantings;
+  assert.ok(lettuce);
+  const question = await longRangeCardOn(space, COOL_DAY);
+  const day = await passOn(space, calendarDay('2027-05-23'), {
+    openCards: [question],
+    recentlyReleased: [question],
+  });
+  assert.equal(harvestTakesIn(day, lettuce), false);
+  assert.deepEqual(
+    day.released.filter((one) => one.family === 'end_of_life'),
+    [],
+  );
+});
+
+await test('a plant whose question expired unanswered is back in the harvest round', async () => {
+  const space = await bedOf('lettuce', '2027-04-01');
+  const [lettuce] = space.plantings;
+  assert.ok(lettuce);
+  const question = await longRangeCardOn(space, COOL_DAY);
+  const day = await passOn(space, calendarDay('2027-05-28'), {
+    openCards: [question],
+    recentlyReleased: [question],
+  });
+  assert.equal(harvestTakesIn(day, lettuce), true);
   assert.deepEqual(
     day.released.filter((one) => one.family === 'end_of_life'),
     [],

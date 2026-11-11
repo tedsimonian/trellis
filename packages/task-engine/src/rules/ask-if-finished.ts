@@ -3,6 +3,7 @@ import {
   type CalendarDay,
   differenceInDays,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   type SlotValue,
   type Task,
@@ -113,12 +114,43 @@ function finishedTriggersFor(
   });
 }
 
-export function stillWorthPickingIsDue(
+function askedAgainTooSoon(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  template_id: TemplateId,
+): boolean {
+  return (
+    ASKS_IF_STILL_WORTH_PICKING.has(template_id) &&
+    context.recentlyReleased.some(
+      (task) => task.planting_id === item.planting.id && templateIdOf(task) === template_id,
+    )
+  );
+}
+
+function stillWorthPickingIsOpen(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.planting_id === item.planting.id &&
+      ASKS_IF_STILL_WORTH_PICKING.has(templateIdOf(task)) &&
+      !context.answered.has(task.id) &&
+      lastUsableDate(task) >= context.today,
+  );
+}
+
+function stillWorthPickingGoesOut(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const triggers = finishedTriggersFor(context, item);
+  if (triggers === null) return false;
+  const template_id = finishedTemplateFor(triggers);
+  return (
+    ASKS_IF_STILL_WORTH_PICKING.has(template_id) && !askedAgainTooSoon(context, item, template_id)
+  );
+}
+
+export function stillWorthPickingIsAsked(
   context: GenerationContext,
   item: ResolvedPlanting,
 ): boolean {
-  const triggers = finishedTriggersFor(context, item);
-  return triggers !== null && ASKS_IF_STILL_WORTH_PICKING.has(finishedTemplateFor(triggers));
+  return stillWorthPickingIsOpen(context, item) || stillWorthPickingGoesOut(context, item);
 }
 
 export function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
@@ -127,6 +159,7 @@ export function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): voi
   const triggers = finishedTriggersFor(context, item);
   if (triggers === null) return;
   const template_id = finishedTemplateFor(triggers);
+  if (askedAgainTooSoon(context, item, template_id)) return;
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
     planting_id: planting.id,
