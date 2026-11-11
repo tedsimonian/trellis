@@ -13,6 +13,7 @@ import type { StripPot } from './strip';
 const POT_WIDTH = 72;
 const PLANT_SIZE = 28;
 const PEEK_FRACTION = 0.5;
+const MOST_OF_A_POT = 0.75;
 
 function peekingPotWidth(
   potWidth: number,
@@ -21,9 +22,11 @@ function peekingPotWidth(
   visibleWidth: number,
 ): number {
   const allPotsWidth = potCount * potWidth + (potCount - 1) * gap;
-  if (visibleWidth === 0 || allPotsWidth <= visibleWidth) return potWidth;
+  if (visibleWidth <= 0 || allPotsWidth <= visibleWidth) return potWidth;
   const wholePots = Math.floor((visibleWidth + gap) / (potWidth + gap));
-  const peeking = (visibleWidth - wholePots * gap) / (wholePots + PEEK_FRACTION);
+  const shownOfNext = (visibleWidth - wholePots * (potWidth + gap)) / potWidth;
+  const wholeBeforePeek = shownOfNext > MOST_OF_A_POT ? wholePots + 1 : wholePots;
+  const peeking = (visibleWidth - wholeBeforePeek * gap) / (wholeBeforePeek + PEEK_FRACTION);
   return Math.min(potWidth, peeking);
 }
 
