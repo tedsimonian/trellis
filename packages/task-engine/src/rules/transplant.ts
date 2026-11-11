@@ -147,12 +147,20 @@ interface TransplantCopy {
   readonly precondition: string;
 }
 
-function hardyTemplateFor(
+interface HardyCopy {
+  readonly templateId: TemplateId;
+  readonly condition: string;
+}
+
+const NO_KILLING_NIGHT_AHEAD = 'no night ahead is forecast colder than this plant can take';
+
+function hardyCopyFor(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
   inAPlanter: boolean,
-): TemplateId | null {
+  plantOut: Date,
+): HardyCopy | null {
   if (!killedByAHardFreeze(frostToleranceAtStage(crop, planting))) return null;
   if (context.space.exposure !== 'outdoor') return null;
   const lastFrost = averageLastFrost(
@@ -160,12 +168,18 @@ function hardyTemplateFor(
     calendarOf(context.space),
     passDay(context).getUTCFullYear(),
   );
-  const early = passDay(context).getTime() < lastFrost.getTime();
-  if (early)
-    return inAPlanter
-      ? 'transplant.plant_out_light_frost_planter'
-      : 'transplant.plant_out_light_frost';
-  return inAPlanter ? 'transplant.plant_out_hardy_planter' : 'transplant.plant_out_hardy';
+  if (passDay(context).getTime() < lastFrost.getTime()) {
+    return {
+      templateId: inAPlanter
+        ? 'transplant.plant_out_light_frost_planter'
+        : 'transplant.plant_out_light_frost',
+      condition: `the plant-out date ${formatIsoDate(plantOut)} has come before the average last frost on ${formatIsoDate(lastFrost)}, and ${NO_KILLING_NIGHT_AHEAD}`,
+    };
+  }
+  return {
+    templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
+    condition: `the average last frost on ${formatIsoDate(lastFrost)} has passed, and ${NO_KILLING_NIGHT_AHEAD}`,
+  };
 }
 
 function transplantCopyFor(
@@ -176,14 +190,14 @@ function transplantCopyFor(
 ): TransplantCopy {
   const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
   const inAPlanter = growsInAPlanter(context, planting);
-  const hardy = hardyTemplateFor(context, crop, planting, inAPlanter);
+  const hardy = hardyCopyFor(context, crop, planting, inAPlanter, plantOut);
   if (hardy !== null) {
     return {
-      templateId: hardy,
+      templateId: hardy.templateId,
       cropFields: plantOutFields(hardensOffHere(context)),
       precondition: hardensOffHere(context)
-        ? `the hardening-off run is finished and ${frostHasPassed}`
-        : frostHasPassed,
+        ? `the hardening-off run is finished and ${hardy.condition}`
+        : hardy.condition,
     };
   }
   if (!hardensOffHere(context)) {

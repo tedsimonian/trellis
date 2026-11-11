@@ -40,12 +40,7 @@ export const TRANSPLANT_TEMPLATES = [
     headline: 'Transplant the {plant_name}',
     card_body:
       'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
-    instructions: [
-      '{connective_weather_clause}',
-      'Dig a hole a little wider than the pot and set the plant in as deep as it was growing before.',
-      'Space the plants about {spacing} apart.',
-      'Firm the soil around each one and water it well.',
-    ].join('\n'),
+    instructions: PLANT_OUT_BED_STEPS.join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
@@ -53,11 +48,9 @@ export const TRANSPLANT_TEMPLATES = [
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
     technique: TRANSPLANTING,
-    model_writable_slots: ['connective_weather_clause'],
+    model_writable_slots: [],
     safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'The frosts have finished, so these can go outside now.',
-    },
+    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_planter',
@@ -68,12 +61,7 @@ export const TRANSPLANT_TEMPLATES = [
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: [
-      '{connective_weather_clause}',
-      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
-      'Firm the mix around the roots.',
-      'Water until water runs from the bottom.',
-    ].join('\n'),
+    instructions: PLANT_OUT_PLANTER_STEPS.join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
@@ -81,11 +69,9 @@ export const TRANSPLANT_TEMPLATES = [
     success_criterion:
       'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
     technique: TRANSPLANTING,
-    model_writable_slots: ['connective_weather_clause'],
+    model_writable_slots: [],
     safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'The frosts have finished, so these can go outside now.',
-    },
+    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_light_frost',
@@ -130,48 +116,6 @@ export const TRANSPLANT_TEMPLATES = [
     fallback_clauses: { connective_weather_clause: LIGHT_FROST_CLAUSE },
   },
   {
-    id: 'transplant.plant_out_hardy',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
-    instructions: PLANT_OUT_BED_STEPS.join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
-    technique: TRANSPLANTING,
-    model_writable_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
-  },
-  {
-    id: 'transplant.plant_out_hardy_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: PLANT_OUT_PLANTER_STEPS.join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
-    },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
-    technique: TRANSPLANTING,
-    model_writable_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
-  },
-  {
     id: 'transplant.plant_out_greenhouse_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
@@ -183,9 +127,7 @@ export const TRANSPLANT_TEMPLATES = [
     instructions: [
       '{connective_weather_clause}',
       UNHEATED_GLASS_EXPLANATION,
-      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
-      'Firm the mix around the roots.',
-      'Water until water runs from the bottom.',
+      ...PLANT_OUT_PLANTER_STEPS,
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',
@@ -212,9 +154,7 @@ export const TRANSPLANT_TEMPLATES = [
     instructions: [
       '{connective_weather_clause}',
       UNHEATED_GLASS_EXPLANATION,
-      'Dig a hole a little wider than the pot and set the plant in as deep as it was growing before.',
-      'Space the plants about {spacing} apart.',
-      'Firm the soil around each one and water it well.',
+      ...PLANT_OUT_BED_STEPS,
     ].join('\n'),
     diary: {
       headline: 'Transplanted the {plant_name}',

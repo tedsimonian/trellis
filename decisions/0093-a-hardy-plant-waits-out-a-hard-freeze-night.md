@@ -14,7 +14,8 @@ frost.
   its killing low from `decisions/0054`. Nights the forecast does not reach count as silence.
 - **The line on the card.** Before the average last frost, that plant's card says "It can take a
   light frost now." From the average last frost on, it carries no weather line.
-- **Tender plants.** Unchanged. They keep the 2°C hold and "The frosts have finished".
+- **Tender plants.** They keep the 2°C hold from 0059. Their card carries no weather line or
+  forecast clause, since they only go out after the last frost.
 
 ## What it rules out
 

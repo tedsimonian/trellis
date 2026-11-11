@@ -95,6 +95,6 @@ await test('a hardy crop planted out after the last frost is not told it can tak
       nights(() => MILD_NIGHT_C),
       LATE,
     ),
-    'transplant.plant_out_hardy_planter',
+    'transplant.plant_out_planter',
   );
 });
