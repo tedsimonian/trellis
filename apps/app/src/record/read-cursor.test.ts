@@ -54,9 +54,8 @@ void test('answers that share the cursor second arrive once when the read starts
   ];
   const cursor = cursorAfter(null, first);
   const second = [...first, rowOf('c', '2026-05-20T10:00:00.000Z', '2026-05-21 08:00:02+00:00')];
-  const planned = (): boolean => true;
-  const log: AnswerLog = [...arrivalsFrom(first, NO_IDS, planned).answers];
-  const merged = withAnswersArrived(log, arrivalsFrom(second, NO_IDS, planned).answers);
+  const log: AnswerLog = [...arrivalsFrom(first, NO_IDS).answers];
+  const merged = withAnswersArrived(log, arrivalsFrom(second, NO_IDS).answers);
   assert.equal(cursorAfter(cursor, second), cursor);
   assert.deepEqual(merged.map((record) => record.taskId).sort(), ['a', 'b', 'c']);
   assert.equal(new Set(merged.map(answerKey)).size, 3);

@@ -16,7 +16,9 @@ import {
 } from '../model/answer-log';
 import {
   answeredCardsFrom,
+  withCardsAnswered,
   withCardsArrived,
+  withCardsKept,
   NO_ANSWERED_CARDS,
   type AnsweredCards,
 } from '../model/answered-cards';
@@ -31,6 +33,7 @@ export interface RecordHandle {
   readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
   readonly keepCards: (cards: AnsweredCards) => void;
+  readonly answerCards: (cards: AnsweredCards) => void;
   readonly saveFailed: boolean;
   readonly stored: boolean;
   readonly retry: () => void;
@@ -47,8 +50,9 @@ export function RecordProvider({
   const [saveFailed, setSaveFailed] = useState(false);
   const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
   const [stored, setStored] = useState<AnswerLog | null>(null);
-  const cards = useAnsweredCards();
-  const shown = useMemo(() => shownLog(log, held), [log, held]);
+  const cards = useAnsweredCards(log);
+  const ready = cards.ready;
+  const shown = useMemo(() => shownLog(ready, held), [ready, held]);
 
   useEffect(() => {
     let subscribed = true;
@@ -90,11 +94,11 @@ export function RecordProvider({
   };
 
   const value: RecordHandle = {
-    log,
+    log: ready,
     shown,
     cards: cards.held,
     saveFailed,
-    stored: log !== null && log === stored,
+    stored: ready !== null && ready === stored,
     append: (draft) => {
       // Read before the update rather than inside it: React may run a state updater more than once,
       // and each run would stamp a different moment.
@@ -116,12 +120,11 @@ export function RecordProvider({
       };
     },
     arrive: (answers, arrived) => {
-      cards.arrive(arrived);
+      cards.arrive(arrived, answers);
       setLog((current) => (current === null ? current : withAnswersArrived(current, answers)));
     },
-    keepCards: (kept) => {
-      cards.arrive(kept);
-    },
+    keepCards: cards.keep,
+    answerCards: cards.answer,
     retry: () => {
       setSaveFailed(false);
     },
@@ -132,12 +135,21 @@ export function RecordProvider({
 
 interface CardsHandle {
   readonly held: AnsweredCards;
-  readonly arrive: (arrived: AnsweredCards) => void;
+  readonly ready: AnswerLog | null;
+  readonly arrive: (arrived: AnsweredCards, arriving: readonly AnswerRecord[]) => void;
+  readonly keep: (kept: AnsweredCards) => void;
+  readonly answer: (answered: AnsweredCards) => void;
 }
 
-function useAnsweredCards(): CardsHandle {
+function useAnsweredCards(log: AnswerLog | null): CardsHandle {
   const [held, setHeld] = useState<AnsweredCards | null>(null);
   const stored = useRef<AnsweredCards | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const latestLog = useRef(log);
+
+  useEffect(() => {
+    latestLog.current = log;
+  }, [log]);
 
   useEffect(() => {
     let subscribed = true;
@@ -145,7 +157,8 @@ function useAnsweredCards(): CardsHandle {
       if (!subscribed) return;
       const read = answeredCardsFrom(raw);
       stored.current = read;
-      setHeld((current) => withCardsArrived(read, current ?? NO_ANSWERED_CARDS));
+      setLoaded(true);
+      setHeld((current) => withCardsKept(read, current ?? NO_ANSWERED_CARDS));
     });
     return () => {
       subscribed = false;
@@ -160,8 +173,17 @@ function useAnsweredCards(): CardsHandle {
 
   return {
     held: held ?? NO_ANSWERED_CARDS,
-    arrive: (arrived) => {
-      setHeld((current) => withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived));
+    ready: loaded ? log : null,
+    arrive: (arrived, arriving) => {
+      setHeld((current) =>
+        withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, latestLog.current ?? []),
+      );
+    },
+    keep: (kept) => {
+      setHeld((current) => withCardsKept(current ?? NO_ANSWERED_CARDS, kept));
+    },
+    answer: (answered) => {
+      setHeld((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));
     },
   };
 }

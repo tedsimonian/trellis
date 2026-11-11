@@ -1,6 +1,7 @@
 import type { TaskCandidate } from '@trellis/domain';
 import { z } from 'zod';
 
+import type { AnswerRecord } from './answer-log';
 import type { WireCandidate } from './wire-season';
 
 const cardSchema = z.looseObject({
@@ -37,9 +38,44 @@ export function answeredCardsFrom(stored: string | null): AnsweredCards {
   }
 }
 
-export function withCardsArrived(cards: AnsweredCards, arrived: AnsweredCards): AnsweredCards {
-  const fresh = Object.keys(arrived).filter((id) => cards[id] === undefined);
-  return fresh.length === 0 ? cards : { ...arrived, ...cards };
+export function withCardsKept(cards: AnsweredCards, kept: AnsweredCards): AnsweredCards {
+  const fresh = Object.keys(kept).filter((id) => cards[id] === undefined);
+  return fresh.length === 0 ? cards : { ...kept, ...cards };
+}
+
+function newestDoneAt(records: readonly AnswerRecord[], taskId: string): string | null {
+  const times = records
+    .filter((record) => record.taskId === taskId && record.answer === 'done')
+    .map((record) => record.occurredAt)
+    .sort();
+  return times.at(-1) ?? null;
+}
+
+export function withCardsArrived(
+  cards: AnsweredCards,
+  arrived: AnsweredCards,
+  arriving: readonly AnswerRecord[],
+  log: readonly AnswerRecord[],
+): AnsweredCards {
+  const newer = Object.entries(arrived).filter(([id]) => {
+    const held = newestDoneAt(log, id);
+    const came = newestDoneAt(arriving, id);
+    return cards[id] === undefined || held === null || (came !== null && came > held);
+  });
+  return newer.length === 0 ? cards : { ...cards, ...Object.fromEntries(newer) };
+}
+
+export function withCardsAnswered(cards: AnsweredCards, answered: AnsweredCards): AnsweredCards {
+  return Object.keys(answered).length === 0 ? cards : { ...cards, ...answered };
+}
+
+export function cardAsAnswered(
+  byId: ReadonlyMap<string, TaskCandidate>,
+  cards: AnsweredCards,
+  taskId: string,
+): TaskCandidate | undefined {
+  const shown = cards[taskId];
+  return shown === undefined ? byId.get(taskId) : revivedCard(shown);
 }
 
 export function revivedCard(card: WireCandidate): TaskCandidate {

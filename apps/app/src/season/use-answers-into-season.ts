@@ -14,14 +14,14 @@ import { workDoneFrom } from '../store/worked';
 export function useAnswersIntoSeason(): void {
   const { sow, stock, observe, resow, work, settle, pick, water, shade } = useSeasonStore();
 
-  useNewAnswers((season, log, today) => {
+  useNewAnswers((season, log, today, cards) => {
     sow(sowingsFrom(season, log), today);
     stock(stockingsFrom(season, log), today);
     observe(observationsFrom(season, log), today);
     resow(resowingsFrom(log), today);
-    work(workDoneFrom(season, log), today);
+    work(workDoneFrom(season, log, cards), today);
     settle(oneTimeJobsFrom(season, log), today);
-    pick(pickingAnswersFrom(season, log), today);
+    pick(pickingAnswersFrom(season, log, cards), today);
     water(wateringsFrom(season, log), today);
     shade(shadingsFrom(season, log), today);
   });

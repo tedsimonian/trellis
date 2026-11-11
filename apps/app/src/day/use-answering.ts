@@ -140,7 +140,7 @@ export function useAnswering(
     const said = startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task, lastDay);
     say(saying ?? ANSWER_SAID[said], {
       write: () => {
-        store.keepCards(cardsOf(plan, kept));
+        store.answerCards(cardsOf(plan, kept));
         season.keepBefore(kept, today);
         held.write();
         afterWrite?.();

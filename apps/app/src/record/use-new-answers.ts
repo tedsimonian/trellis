@@ -8,18 +8,19 @@ import { useSeasonStore } from '../store/season';
 
 import { useRecord } from '../store/answer-record';
 import type { AnswerLog } from '../model/answer-log';
+import type { AnsweredCards } from '../model/answered-cards';
 
 export function useNewAnswers(
-  act: (season: Season, log: AnswerLog, today: CalendarDay) => void,
+  act: (season: Season, log: AnswerLog, today: CalendarDay, cards: AnsweredCards) => void,
 ): void {
   const { season } = useSeasonStore();
-  const { log } = useRecord();
+  const { log, cards } = useRecord();
   const clock = useClock();
   const acted = useRef<AnswerLog | null>(null);
 
   useEffect(() => {
     if (season === null || log === null || acted.current === log) return;
     acted.current = log;
-    act(season, log, deviceDateOf(clock));
-  }, [season, log, clock, act]);
+    act(season, log, deviceDateOf(clock), cards);
+  }, [season, log, clock, cards, act]);
 }

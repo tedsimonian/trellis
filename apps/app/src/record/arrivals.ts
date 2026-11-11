@@ -71,33 +71,25 @@ interface Arrival {
   readonly card: WireCandidate | null;
 }
 
-function keptCard(
-  record: AnswerRecord,
-  said: unknown,
-  ids: IdMap,
-  planned: (taskId: string) => boolean,
-): WireCandidate | null {
-  if (record.answer !== 'done' || planned(record.taskId)) return null;
+function keptCard(record: AnswerRecord, said: unknown, ids: IdMap): WireCandidate | null {
+  if (record.answer !== 'done') return null;
   const card = cardFrom(said);
   return card === null ? null : mappedCard(card, ids);
 }
 
-function arrivalOf(row: unknown, ids: IdMap, planned: (taskId: string) => boolean): Arrival | null {
+function arrivalOf(row: unknown, ids: IdMap): Arrival | null {
   const held = heldAnswerSchema.safeParse(row);
   if (!held.success) return null;
   const record = recordOf(held.data, ids);
   if (record === null) return null;
-  return { record, card: keptCard(record, held.data.card, ids, planned) };
+  return { record, card: keptCard(record, held.data.card, ids) };
 }
 
-export function arrivalsFrom(
-  rows: readonly unknown[],
-  ids: IdMap,
-  planned: (taskId: string) => boolean,
-): Arrivals {
+export function arrivalsFrom(rows: readonly unknown[], ids: IdMap): Arrivals {
   const arrived = rows
-    .map((row) => arrivalOf(row, ids, planned))
-    .filter((arrival): arrival is Arrival => arrival !== null);
+    .map((row) => arrivalOf(row, ids))
+    .filter((arrival): arrival is Arrival => arrival !== null)
+    .sort((left, right) => left.record.occurredAt.localeCompare(right.record.occurredAt));
   return {
     answers: arrived.map((arrival) => arrival.record),
     cards: Object.fromEntries(

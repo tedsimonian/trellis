@@ -50,15 +50,21 @@ const HARVEST_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Harvest the '.length;
 
 function harvestNames(crops: readonly CropRecord[]): string {
   const names = crops.map((crop) => crop.common_name.toLowerCase());
-  for (let shown = names.length; shown > 0; shown -= 1) {
-    const rest = names.length - shown;
-    const phrase =
-      rest === 0
-        ? namePhrase(names)
-        : `${names.slice(0, shown).join(', ')} and ${String(rest)} more`;
+  const all = namePhrase(names);
+  if (all.length <= HARVEST_NAMES_MAX_CHARS) return all;
+  const liftedWhole = crops.filter(harvestTakesTheWholePlant).length;
+  for (let shown = names.length - 1; shown >= Math.max(liftedWhole, 1); shown -= 1) {
+    const phrase = `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
     if (phrase.length <= HARVEST_NAMES_MAX_CHARS) return phrase;
   }
   return `${String(names.length)} crops`;
+}
+
+function liftedWholeFirst(crops: readonly CropRecord[]): readonly CropRecord[] {
+  return [
+    ...crops.filter(harvestTakesTheWholePlant),
+    ...crops.filter((crop) => !harvestTakesTheWholePlant(crop)),
+  ];
 }
 
 function harvestDetails(crops: readonly CropRecord[]): string {
@@ -69,7 +75,7 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
   const { context } = builder;
   const [first] = ready;
   if (first === undefined) return;
-  const crops = [...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()];
+  const crops = liftedWholeFirst([...new Map(ready.map(({ crop }) => [crop.slug, crop])).values()]);
   const windows = crops.map(harvestWindow);
   const bounds = windowFor('harvest', passDay(context), Math.min(...windows.map((w) => w.days)));
   push(builder, {
