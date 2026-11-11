@@ -11,7 +11,9 @@ import { planYearCall } from '../../garden/plan-this-year';
 import { useRestAskAnswers } from '../../garden/rest/use-rest-ask';
 import { planterLine, planterQuestion, unansweredPlantingIds } from '../../garden/space-setup';
 import { useSeasonSheet } from '../../season/use-sheet';
+import { PLANTERS_NOTED } from '../../garden/containers/copy';
 import { useSeasonStore } from '../../store/season';
+import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
 import type { Removal } from '../../model/what-goes';
 import { useThemed } from '../../ui/theme';
 import { DayView } from './day-view';
@@ -31,6 +33,10 @@ export interface TasksScreenProps {
   readonly showing: boolean;
 }
 
+function sayNoted(say: SaySnackbar, noted: string | null): void {
+  if (noted !== null) say(noted);
+}
+
 export function TasksDay({
   day,
   units,
@@ -43,6 +49,7 @@ export function TasksDay({
   const screen = day.screen;
   const askAnswers = useRestAskAnswers(onResume);
   const store = useSeasonStore();
+  const say = useSnackbar();
   const planters = planterQuestion(gardenOf(day.season), units);
   const setupCard = useSetupCard(day.today, unansweredPlantingIds(gardenOf(day.season), units));
   usePlanMoved(noticeOn(screen), day.today, showing);
@@ -67,6 +74,7 @@ export function TasksDay({
           for (const unanswered of planters?.unanswered ?? []) {
             store.setSupplyMark(unanswered.spaceId, unanswered.plantingId, 'container', mark);
           }
+          sayNoted(say, PLANTERS_NOTED[mark]);
         },
         onHideSetup: setupCard.hide,
       }}

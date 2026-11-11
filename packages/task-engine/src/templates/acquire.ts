@@ -4,9 +4,9 @@ const LAST_DAY_BODIES = {
   'acquire.seed.sowing_open':
     'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, the last day to sow.',
   'acquire.growing_medium.sowing_open':
-    'About {medium_volume} to fill {container_label}. Get it by the due date, the last day to sow.',
+    'About {medium_volume} to fill {container_label}. Get it by {needed_by}, the last day to sow.',
   'acquire.growing_medium.transplant':
-    'About {medium_volume} to fill {container_label}. Get it by the due date, before the {plant_name} moves in.',
+    'About {medium_volume} to fill {container_label}. Get it by {needed_by}, before the {plant_name} moves in.',
   'acquire.plant.run_open':
     'Have {plant_count:it|them} by the due date to leave {hardening_days} {hardening_days:day|days} to get used to outdoors before the season ends.',
   'acquire.plant.sowing_closed.run_open':
@@ -32,7 +32,7 @@ export const ACQUIRE_TEMPLATES = [
     ].join('\n'),
     diary: {
       headline: 'Got {plant_name} seeds',
-      note: 'Enough for {plant_count} {plant_count:plant|plants}, and it was needed by {needed_by}.',
+      note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
     success_criterion: 'You have the seed by the first day you can sow, so you can sow that day.',
     model_writable_slots: [],

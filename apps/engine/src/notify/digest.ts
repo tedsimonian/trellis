@@ -11,9 +11,11 @@ import {
 import {
   answeredOnThePhone,
   dayListLength,
+  familyOf,
   orderForDay,
   retell,
   type JobGround,
+  templateIdOf,
   type PhoneAnswer,
 } from '@trellis/task-engine';
 
@@ -23,10 +25,12 @@ import {
   TOMORROW,
   bodyIfItFits,
   firstSentence,
+  lowThenMoreLine,
   moreAfterBody,
   moreTodayLine,
   namedTaskLine,
   nextTaskLine,
+  nightLow,
   tasksTodayTitle,
 } from './copy.js';
 import type { Notification } from './message.js';
@@ -70,16 +74,36 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
   return firstBy(upcoming, bySoonerStart);
 }
 
-function moreTodayBody(headline: string, cardBody: string, others: number): string {
-  const alone = moreTodayLine(others);
-  if (cardBody === '') return alone;
+const TEMPERATURE_MINIMUM_SLOT = 'temperature_min';
+
+function frostLowOf(task: Task, units: UnitPreferences): string | null {
+  const minimum = task.slot_values[TEMPERATURE_MINIMUM_SLOT];
+  if (familyOf(templateIdOf(task)) !== 'frost.protect' || typeof minimum !== 'number') return null;
+  return nightLow(minimum, units);
+}
+
+function moreTodayBody(
+  headline: string,
+  cardBody: string,
+  others: number,
+  low: string | null,
+): string {
+  const alone = moreTodayAlone(headline, others, low);
+  return cardBody === '' ? alone : (cardBodyThatFits(headline, cardBody, others) ?? alone);
+}
+
+function moreTodayAlone(headline: string, others: number, low: string | null): string {
+  const withLow = low === null ? null : bodyIfItFits(headline, lowThenMoreLine(low, others));
+  return withLow ?? moreTodayLine(others);
+}
+
+function cardBodyThatFits(headline: string, cardBody: string, others: number): string | null {
   const more = moreAfterBody(others);
   const lead = firstSentence(cardBody);
   return (
     bodyIfItFits(headline, `${cardBody} ${more}`) ??
     bodyIfItFits(headline, `${lead} ${more}`) ??
-    bodyIfItFits(headline, lead) ??
-    alone
+    bodyIfItFits(headline, lead)
   );
 }
 
@@ -95,7 +119,7 @@ function activeDigest(
     title: words.headline,
     body:
       others > 0
-        ? moreTodayBody(words.headline, words.card_body, others)
+        ? moreTodayBody(words.headline, words.card_body, others, frostLowOf(named, units))
         : words.card_body === ''
           ? null
           : bodyIfItFits(words.headline, words.card_body),

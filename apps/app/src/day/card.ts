@@ -3,7 +3,7 @@ import { taskWindowState, type Task, type TaskFamily } from '@trellis/domain';
 import { familyOf, templateIdOf } from '@trellis/task-engine';
 
 import { questionAbout } from './confirmation';
-import { DID_YOU_DO_THIS } from './copy';
+import { DID_YOU_DO_THIS, isNoRushFamily } from './copy';
 import { weatherTag } from './weather';
 import { CLOSING_FROM_SPENT_SHARE, deadlinePhrase, overdueSentence, spentShare } from './window';
 
@@ -46,7 +46,11 @@ function cardStatus(task: Task, at: Date): CardStatus {
   if (questionAbout(task) === 'job') return 'unconfirmed';
   if (taskWindowState(task, at) === 'overdue') return 'late';
   const weather = weatherStatus(task);
-  if (weather !== null) return weather;
+  return weather ?? paceStatus(task, at);
+}
+
+function paceStatus(task: Task, at: Date): CardStatus {
+  if (isNoRushFamily(familyOf(templateIdOf(task)))) return 'routine';
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'closing' : 'routine';
 }
 

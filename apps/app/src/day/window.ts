@@ -21,6 +21,7 @@ import {
   daysPastSentence,
   deadlineKicker,
   type HeatStart,
+  isNoRushFamily,
   WINDOW_OPENS_TODAY,
   windowFromLabel,
   windowLastDayLabel,
@@ -58,6 +59,7 @@ export function spentShare(task: Task, at: Date): UnitInterval {
 
 function windowFill(task: Task, spent: number): WindowFill {
   if (weatherTag(task) !== null) return 'cold';
+  if (isNoRushFamily(familyOf(templateIdOf(task)))) return 'growth';
   return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
 }
 

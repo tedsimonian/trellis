@@ -36,6 +36,10 @@ export function moreTodayLine(others: number): string {
   return `${String(others)} more for today.`;
 }
 
+export function lowThenMoreLine(low: string, others: number): string {
+  return `Low of about ${low}. ${moreTodayLine(others)}`;
+}
+
 export function frostTitle(temperature: string, nightsAway: number, night: Date): string {
   return `Frost ${frostNightPhrase(nightsAway, night)}, low of ${temperature}`;
 }

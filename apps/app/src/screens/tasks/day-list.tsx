@@ -3,7 +3,7 @@ import type { Task } from '@trellis/domain';
 import { batchLine } from '../../day/batch';
 import { AnsweredTaskRow, ClosedTaskRow } from '../../day/day-rows';
 import type { DayRow } from '../../day/listing';
-import { useObserved } from './observed';
+import { useAnswerLabels } from './observed';
 import { OpenTask, type OpenTaskProps } from './open-task';
 
 export function DayList({
@@ -16,7 +16,7 @@ export function DayList({
   readonly open: Task | null;
   readonly onChoose: (taskId: string) => void;
 }): React.JSX.Element {
-  const observed = useObserved(opened.season);
+  const labelsOf = useAnswerLabels(opened.season);
   return (
     <>
       {rows.map((row) => {
@@ -26,7 +26,7 @@ export function DayList({
               answer={row.answer}
               headline={row.headline}
               key={row.id}
-              seen={observed(row.id)}
+              labels={labelsOf(row.id)}
               stage={row.stage}
             />
           );
