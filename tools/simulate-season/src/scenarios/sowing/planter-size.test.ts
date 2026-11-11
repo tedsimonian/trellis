@@ -90,13 +90,15 @@ await test('a sized planter gets a seed card for every plant it holds', () => {
   assert.ok(medium.every((count) => count > 1));
 });
 
-function pottingMixBody(
+function pottingMixCard(
   volumeL: number,
   quantity: number,
   units: { readonly length: 'metric' | 'imperial'; readonly temperature: 'celsius' | 'fahrenheit' },
-): string {
+  label = 'Pot',
+) {
   const pots: Container = {
     ...pot('medium'),
+    label,
     volume_l: volumeL,
     growing_medium: undefined,
     already_filled: false,
@@ -124,7 +126,15 @@ function pottingMixBody(
     entry.task.template_id.startsWith('acquire.growing_medium'),
   );
   assert.ok(card, 'no potting-mix card was made');
-  return card.task.card_body;
+  return card.task;
+}
+
+function pottingMixBody(
+  volumeL: number,
+  quantity: number,
+  units: { readonly length: 'metric' | 'imperial'; readonly temperature: 'celsius' | 'fahrenheit' },
+): string {
+  return pottingMixCard(volumeL, quantity, units).card_body;
 }
 
 const IMPERIAL = { length: 'imperial', temperature: 'fahrenheit' } as const;
@@ -140,4 +150,10 @@ await test('six small pots read as one gallon in all, not one gallon each', () =
 
 await test('twelve small pots read as their whole 17 liters, not 12', () => {
   assert.match(pottingMixBody(1.4, 12, METRIC), /^About 17 liters of .+ to fill your pots\./);
+});
+
+await test('a numbered group of three says how many pots its potting mix fills', () => {
+  const card = pottingMixCard(31.8, 3, IMPERIAL, 'Pot 2');
+  assert.match(card.card_body, /^About 25 gallons of .+ to fill all 3 pots in your Pot 2\./);
+  assert.match(card.headline, /^Get potting mix for (the .+ pots|your pots)$/);
 });

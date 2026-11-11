@@ -365,6 +365,15 @@ export function shownContainerName(plan: ContainerPlan, plans: readonly Containe
   return sentenceCase(objectNoun(plan.kind, plan.type, plan.count));
 }
 
+export function numberedContainerName(
+  plan: ContainerPlan,
+  plans: readonly ContainerPlan[],
+): string | null {
+  const given = plan.name?.trim() ?? '';
+  const name = given === '' ? savedContainerName(plan, plans) : given;
+  return /^\D.* \d+$/.test(name) ? name : null;
+}
+
 function containerName(plan: ContainerPlan, derived: string): string {
   const given = plan.name?.trim() ?? '';
   return given === '' ? derived : given;

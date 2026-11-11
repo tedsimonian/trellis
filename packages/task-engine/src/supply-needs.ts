@@ -9,6 +9,7 @@ import {
   lastDayHasPassed,
   containerBaseName,
   containerInASentence,
+  hasAPlainName,
   isPlot,
   mediaForContainer,
   type Container,
@@ -421,16 +422,31 @@ function plural(container: Container): string {
   return container.quantity === 1 ? '' : 's';
 }
 
+function isNumberedGroup(container: Container): boolean {
+  return (
+    container.quantity > 1 &&
+    hasAPlainName(container) &&
+    containerInASentence(container) !== `your ${containerBaseName(container)}`
+  );
+}
+
 function allOf(container: Container): string {
   const label = containerInASentence(container);
   const base = containerBaseName(container);
+  if (isNumberedGroup(container)) return `all ${String(container.quantity)} ${base}s in ${label}`;
   return label === `your ${base}` ? `${label}${plural(container)}` : label;
 }
 
 function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[]): string {
   const label = containerInASentence(container);
   const base = containerBaseName(container);
-  if (label !== `your ${base}` && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
+  const named = label !== `your ${base}` && !isNumberedGroup(container);
+  if (named && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
+  return nameByCrops(container, group);
+}
+
+function nameByCrops(container: Container, group: readonly ResolvedPlanting[]): string {
+  const base = containerBaseName(container);
   const crops = namePhrase([...new Set(group.map((item) => item.crop.common_name))]);
   const byCrops = `the ${crops} ${base}${plural(container)}`;
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
@@ -459,7 +475,18 @@ function filledContainers(
     if (group === undefined || fillVolume(container) === null) continue;
     filled.push({ container, group, headlineName: nameInAHeadline(container, group) });
   }
-  return filled;
+  return filled.map((one) => withDistinctHeadline(one, filled));
+}
+
+function withDistinctHeadline(
+  one: FilledContainer,
+  filled: readonly FilledContainer[],
+): FilledContainer {
+  const label = containerInASentence(one.container);
+  const collides = filled.some((other) => other !== one && other.headlineName === one.headlineName);
+  return collides && isNumberedGroup(one.container) && label.length <= CONTAINER_NAME_MAX_CHARS
+    ? { ...one, headlineName: label }
+    : one;
 }
 
 function waitingForMedium(
