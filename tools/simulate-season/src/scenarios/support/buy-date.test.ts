@@ -5,12 +5,17 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  addDays,
   calendarDay,
   forecastSchema,
+  formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   readForecast,
   type CalendarDay,
   type Container,
+  type Forecast,
+  type GardenSpace,
   type Task,
 } from '@trellis/domain';
 import {
@@ -22,20 +27,26 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
+import { simulateSeason } from '../../simulate.js';
+
 const PLANT_OUT_DAY = '2027-05-05';
 
 const BOUGHT_ON = calendarDay('2027-04-20');
 
+const RUN_OPEN_DAY = calendarDay('2027-04-21');
+
+const RECORDING_FILE = '44.98_-93.26_2027-03-01.json';
+
 type Start = 'planned' | 'bought';
 
-async function buyCardsOn(day: CalendarDay, start: Start = 'planned'): Promise<readonly Task[]> {
+async function seedlingSpaceFor(start: Start): Promise<GardenSpace> {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
   assert.ok(loaded);
   const [bed] = loaded.containers;
   assert.ok(bed);
   const planter: Container = { ...bed, kind: 'container', volume_l: 40 };
   delete planter.growing_medium;
-  const space = {
+  return {
     ...loaded,
     containers: [planter],
     plantings: loaded.plantings.map((planting) => ({
@@ -51,13 +62,17 @@ async function buyCardsOn(day: CalendarDay, start: Start = 'planned'): Promise<r
           }),
     })),
   };
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
+}
+
+async function recordedForecast(): Promise<Forecast> {
+  return forecastSchema.parse(
+    JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, RECORDING_FILE), 'utf8')),
   );
+}
+
+async function buyCardsOn(day: CalendarDay, start: Start = 'planned'): Promise<readonly Task[]> {
+  const space = await seedlingSpaceFor(start);
+  const recording = readForecast(await recordedForecast());
   const { cell: climate } = await loadGuardedCell(space, day);
   const outcome = runDay({
     at: parseIsoDate(day),
@@ -110,11 +125,25 @@ await test('a tomato bought as a seedling and still indoors gets its stake card 
   assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
 });
 
-await test('a bought plant asked for after its hardening should have started names no date', async () => {
-  const cards = await buyCardsOn(calendarDay('2027-04-21'));
-  const card = cards.find((task) => task.template_id.startsWith('acquire.plant'));
-  assert.ok(card);
-  assert.equal(card.template_id, 'acquire.plant.run_open');
-  assert.equal(card.slot_values['needed_by'], undefined);
-  assert.doesNotMatch(JSON.stringify(card), /Have them by/);
+await test('a bought plant asked for once its hardening could start is due the day before hardening starts', async () => {
+  const space = await seedlingSpaceFor('planned');
+  const { cell: climate } = await loadGuardedCell(space, RUN_OPEN_DAY);
+  const season = simulateSeason({
+    spaces: [space],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate,
+    recording: await recordedForecast(),
+    units: unitPreferencesFrom(space),
+    timeBudget: 'hour_plus',
+    behaviour: 'diligent',
+    seed: 'trellis',
+    from: RUN_OPEN_DAY,
+    to: calendarDay('2027-04-28'),
+  });
+  const cards = season.resolutions.map((entry) => entry.task);
+  const buy = cards.find((task) => task.template_id.startsWith('acquire.plant'));
+  const firstHardening = cards.find((task) => task.template_id.startsWith('harden_off'));
+  assert.ok(buy && firstHardening);
+  assert.equal(lastUsableDate(buy), formatIsoDate(addDays(firstHardening.window_start, -1)));
+  assert.equal(buy.card_body, 'Get them today. Hardening starts tomorrow.');
 });

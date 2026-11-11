@@ -120,7 +120,7 @@ export const ACQUIRE_TEMPLATES = [
       '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.',
     instructions: [
       'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
-      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
+      'Getting used to outdoors starts the day after you get {plant_count:it|them} and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {
@@ -168,7 +168,7 @@ export const ACQUIRE_TEMPLATES = [
       "It's too late to sow seed, but a young plant still fits. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.",
     instructions: [
       'Buy {plant_count} {plant_name} {plant_count:plant|plants} from a nursery or garden center.',
-      'Get {plant_count:it|them} as soon as you can. Getting used to outdoors starts the day after and takes {hardening_days} {hardening_days:day|days}.',
+      'Getting used to outdoors starts the day after you get {plant_count:it|them} and takes {hardening_days} {hardening_days:day|days}.',
       'Tap Done when you have {plant_count:it|them}.',
     ].join('\n'),
     diary: {

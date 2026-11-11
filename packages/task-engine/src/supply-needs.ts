@@ -767,8 +767,14 @@ function moveLastDay(need: SupplyNeed, at: Date): Date {
   return new Date(Math.min(lastDay.getTime(), need.usableUntil.getTime()));
 }
 
+function hardensFromTomorrow(need: SupplyNeed): boolean {
+  return need.supply === 'plant' && need.hardeningDays !== null;
+}
+
 function openJobLastDay(need: SupplyNeed, at: Date): Date {
   if (isDatedByTheMove(need)) return moveLastDay(need, at);
+  if (hardensFromTomorrow(need))
+    return new Date(Math.min(at.getTime(), need.usableUntil.getTime()));
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
   const start = new Date(Math.max(at.getTime(), need.neededOn.getTime()));
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
