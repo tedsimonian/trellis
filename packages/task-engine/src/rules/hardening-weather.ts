@@ -6,6 +6,7 @@ import {
   type HardeningWeatherCause,
   differenceInDays,
   formatIsoDate,
+  parseIsoDate,
   frostWasAnswered,
   FROST_THRESHOLD_C,
   percentOf,
@@ -167,19 +168,16 @@ function heldOnDayGone(
   if (before === undefined) return false;
   const day = before.days.on(date);
   return day === undefined
-    ? forecastReachedTheGap(context, before, date)
+    ? aDayLeftOutBetweenRows(before, date)
     : heldOnRow(context, item, step, before, day);
 }
 
-function forecastReachedTheGap(
-  context: GenerationContext,
-  before: WeatherBefore,
-  date: CalendarDay,
-): boolean {
-  const first = [...before.days.inDateOrder()].at(0);
-  if (first === undefined || date < first.date) return false;
-  const last = before.days.lastDateHeld();
-  return context.forecastReach === 'reaches_today' || (last !== undefined && date <= last);
+function aDayLeftOutBetweenRows(before: WeatherBefore, date: CalendarDay): boolean {
+  const on = parseIsoDate(date);
+  return (
+    before.days.on(formatIsoDate(addDays(on, -1))) !== undefined &&
+    before.days.on(formatIsoDate(addDays(on, 1))) !== undefined
+  );
 }
 
 export function daysHeldForWeather(

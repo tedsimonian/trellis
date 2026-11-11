@@ -214,13 +214,41 @@ await test('days that were not held still count as missed', () => {
   assert.equal(days.get('2027-05-16'), 'harden_off.check_in');
 });
 
-await test('days the forecast left out, inside the forecast, are not counted as missed', () => {
-  const gap = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
-  const days = hardenIn(
-    warmNights.filter((day) => !gap.includes(day.date)),
-    '2027-05-11',
-  );
-  assert.equal(days.get('2027-05-15'), 'harden_off.sheltered');
+await test('a day the forecast left out between two rows is not counted as missed', () => {
+  const rows = coldDaysOn(['2027-05-09', '2027-05-11']).filter((day) => day.date !== '2027-05-10');
+  const cards = released(
+    [
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', {
+        ...LAST_STEP,
+        last_hardened_off_on: '2027-05-04',
+      }),
+    ],
+    rows,
+    calendarDay('2027-05-12'),
+  ).filter((card) => card.family === 'harden_off' && card.on === '2027-05-12');
+  const [checkIn] = cards;
+  assert.ok(checkIn);
+  assert.match(checkIn.template_id, /^harden_off\.check_in/);
+  assert.equal(checkIn.slot_values['missed_days'], 4);
+});
+
+await test('a gardener away past the stored forecast is still asked, and asked again the next day', () => {
+  const rows = warmNights.filter((day) => day.date <= '2027-05-07' || day.date >= '2027-05-17');
+  const cards = released(
+    [
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', {
+        ...LAST_STEP,
+        last_hardened_off_on: '2027-05-07',
+      }),
+    ],
+    rows,
+    calendarDay('2027-05-17'),
+  ).filter((card) => card.family === 'harden_off');
+  const back = cards.find((card) => card.on === '2027-05-17');
+  assert.match(back?.template_id ?? '', /^harden_off\.check_in/);
+  for (const card of cards.filter((one) => one.on === '2027-05-18')) {
+    assert.match(card.template_id, /^harden_off\.check_in/);
+  }
 });
 
 const FROST_UNKNOWN_NIGHTS = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
