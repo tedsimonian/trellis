@@ -11,11 +11,9 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { askIfFinished, type FinishedTriggers } from '../finished.js';
 import { firstHeatRun } from '../heat-run.js';
 import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
-import { plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
-import { type Builder, hold, push } from './builder.js';
+import { type Builder, push } from './builder.js';
 import { standsInTheForecast } from './heat-protect.js';
-import { onAnOpenHarvestCard } from './harvest.js';
 
 const FINISHED_QUESTION_DAYS = 7;
 
@@ -105,30 +103,30 @@ function finishedCropFields(triggers: FinishedTriggers): string[] {
   return fields;
 }
 
-function aHarvestIsOpenFor(builder: Builder, item: ResolvedPlanting): boolean {
-  return (
-    onAnOpenHarvestCard(builder.context, item) ||
-    builder.candidates.some(
-      (candidate) =>
-        candidate.family === 'harvest' &&
-        plantingIdsWateredBy(candidate).includes(item.planting.id),
-    )
-  );
+function finishedTriggersFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+): FinishedTriggers | null {
+  return askIfFinished(item.crop, item.planting, {
+    on: context.today,
+    heatRunOverOn: heatRunOverOn(context, item),
+  });
+}
+
+export function stillWorthPickingIsDue(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+): boolean {
+  const triggers = finishedTriggersFor(context, item);
+  return triggers !== null && ASKS_IF_STILL_WORTH_PICKING.has(finishedTemplateFor(triggers));
 }
 
 export function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const triggers = askIfFinished(crop, planting, {
-    on: context.today,
-    heatRunOverOn: heatRunOverOn(context, item),
-  });
+  const triggers = finishedTriggersFor(context, item);
   if (triggers === null) return;
   const template_id = finishedTemplateFor(triggers);
-  if (ASKS_IF_STILL_WORTH_PICKING.has(template_id) && aHarvestIsOpenFor(builder, item)) {
-    hold(builder, 'end_of_life', item, 'a harvest card for this plant is still open');
-    return;
-  }
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
     planting_id: planting.id,
