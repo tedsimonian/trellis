@@ -42,13 +42,20 @@ const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
 interface DayOptions {
+  readonly climate: typeof climate;
   readonly forecast: typeof mild;
   readonly openTasks: readonly Task[];
   readonly toldTooLate: readonly Task[];
   readonly unanswered: readonly Task[];
 }
 
-const QUIET: DayOptions = { forecast: mild, openTasks: [], toldTooLate: [], unanswered: [] };
+const QUIET: DayOptions = {
+  climate,
+  forecast: mild,
+  openTasks: [],
+  toldTooLate: [],
+  unanswered: [],
+};
 
 function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptions> = {}) {
   const day = { ...QUIET, ...options };
@@ -58,7 +65,7 @@ function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptio
     units,
     space,
     crops,
-    climate,
+    climate: day.climate,
     forecast: day.forecast,
     forecastReach: 'reaches_today',
     minutesAWeek: null,
@@ -343,13 +350,18 @@ void test('a bought plant with no time left to harden off is told so the first d
   assert.deepEqual(templates(first), [TOO_LATE_TEMPLATE_ID]);
 });
 
-void test('seeds for an indoor sowing that cannot crop are not bought or sown', () => {
+const FAIRBANKS_FROSTS = {
+  last_spring_frost: { p10_day_of_year: 128, p50_day_of_year: 140, p90_day_of_year: 152 },
+  first_autumn_frost: { p10_day_of_year: 225, p50_day_of_year: 237, p90_day_of_year: 248 },
+};
+
+void test('a squash with too short a season is told so and never sown indoors', () => {
   assert.ok(bought);
   const planting = plantingSchema.parse({
-    id: 'tomato',
-    container_id: 'bought-grow-bags',
-    crop_slug: 'cherry-tomato',
-    quantity: 2,
+    id: 'squash',
+    container_id: 'bought-raised-bed',
+    crop_slug: 'squash',
+    quantity: 1,
     source: 'seed',
     current_stage_key: 'sown',
     stage_entered_on: '2027-03-01',
@@ -357,9 +369,8 @@ void test('seeds for an indoor sowing that cannot crop are not bought or sown', 
     raised_under_cover: true,
   });
   const space = { ...bought, plantings: [planting] };
-  const outcome = runOn(space, calendarDay('2027-07-20'));
-  assert.deepEqual(
-    templates(outcome).filter((id) => !id.startsWith('end_of_life')),
-    [],
-  );
+  const outcome = runOn(space, calendarDay('2027-04-25'), {
+    climate: { ...climate, ...FAIRBANKS_FROSTS },
+  });
+  assert.deepEqual(templates(outcome), [TOO_LATE_TEMPLATE_ID]);
 });
