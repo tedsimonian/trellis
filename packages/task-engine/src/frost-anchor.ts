@@ -256,6 +256,13 @@ export function firstAutumnFrostNight(
   });
 }
 
+export function aHardFreezeReaches(
+  climate: ClimateCell,
+  tolerance: FreezeKilledTolerance,
+): boolean {
+  return climate.mean_annual_extreme_min_c <= KILLING_LOW_C[tolerance];
+}
+
 // decisions/0054: which night ends a frost-tolerant annual, or null where no night is cold enough.
 export function firstKillingFreezeNight(
   season: SeasonWeather,
@@ -263,8 +270,8 @@ export function firstKillingFreezeNight(
   year: number,
   tolerance: FreezeKilledTolerance,
 ): AutumnEnd | null {
+  if (!aHardFreezeReaches(season.climate, tolerance)) return null;
   const killingLow = KILLING_LOW_C[tolerance];
-  if (season.climate.mean_annual_extreme_min_c > killingLow) return null;
   const firstFrost = endOfTheGrowingSeason(season.climate, calendar, year);
   return autumnEnd(season, year, {
     average: formatIsoDate(addDays(firstFrost, DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE)),
@@ -309,7 +316,7 @@ export function endsAtTheAutumnFrost(
 
 const KILLED_BY_A_HARD_FREEZE: readonly FrostTolerance[] = ['half_hardy', 'hardy', 'very_hardy'];
 
-function killedByAHardFreeze(tolerance: FrostTolerance): tolerance is FreezeKilledTolerance {
+export function killedByAHardFreeze(tolerance: FrostTolerance): tolerance is FreezeKilledTolerance {
   return KILLED_BY_A_HARD_FREEZE.includes(tolerance);
 }
 
