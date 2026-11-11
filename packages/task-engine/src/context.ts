@@ -43,6 +43,7 @@ export interface GenerationContext {
   /** Released in the last RECENT_RELEASE_DAYS and never withdrawn or superseded, answered or not. */
   readonly recentlyReleased: readonly Task[];
   readonly answered: ReadonlySet<string>;
+  readonly notYet?: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly toldTooLate: ReadonlySet<string>;
   readonly releasedToday: number;

@@ -98,6 +98,7 @@ export {
   PHONE_ANSWER_KINDS,
   type PhoneAnswer,
   type PhoneAnswerKind,
+  saidNotYetOnThePhone,
   settledOnThePhone,
   settlingAnswer,
 } from './phone-answer.js';

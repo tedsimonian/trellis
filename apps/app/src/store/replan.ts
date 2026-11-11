@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type CalendarDay, readForecast } from '@trellis/domain';
 import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
-import { replaySeason } from '@trellis/task-engine';
+import { replaySeason, stageObservedBy } from '@trellis/task-engine';
 
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
@@ -159,6 +159,34 @@ function withoutRebuilding(input: ReplanInput): WireSeededSeason {
   return { ...input.wire, spaces: input.spaces, crops: Object.fromEntries(input.crops) };
 }
 
+function stillSownIn(spaces: readonly GardenSpace[]): ReadonlySet<string> {
+  return new Set(
+    spaces.flatMap((space) =>
+      space.plantings
+        .filter((planting) => planting.current_stage_key === 'sown')
+        .map((planting) => planting.id),
+    ),
+  );
+}
+
+function notUpYetOnThisPhone(
+  days: readonly WireSeededDay[],
+  spaces: readonly GardenSpace[],
+  answered: ReadonlySet<string>,
+): readonly string[] {
+  const sown = stillSownIn(spaces);
+  return days
+    .flatMap((day) => day.released)
+    .filter(
+      (candidate) =>
+        answered.has(candidate.id) &&
+        stageObservedBy(candidate.template_id) === 'germinated' &&
+        candidate.planting_id !== null &&
+        sown.has(candidate.planting_id),
+    )
+    .map((candidate) => candidate.id);
+}
+
 function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const { wire, today } = input;
   if (!forecastCarriesARebuild(input.forecast, today)) return null;
@@ -178,6 +206,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     timeInvestment: wire.timeInvestment,
     carried,
     answered: [...input.answered],
+    notYet: notUpYetOnThisPhone(kept, input.spaces, input.answered),
     draw: drawn,
   });
 

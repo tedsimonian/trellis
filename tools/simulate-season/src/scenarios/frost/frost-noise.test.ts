@@ -72,7 +72,10 @@ function seasonOf(
   space: GardenSpace,
   planting: Planting,
   lowC: number,
-  answered: readonly string[] = [],
+  said: { readonly answered: readonly string[]; readonly notYet: readonly string[] } = {
+    answered: [],
+    notYet: [],
+  },
 ): ReplayedSeason {
   return replaySeason({
     spaces: [{ ...space, plantings: [planting] }],
@@ -80,7 +83,7 @@ function seasonOf(
     climate,
     forecast: readForecast({ ...recording, days: nightWithLow(lowC) }),
     from: FIRST_DAY,
-    answered,
+    ...said,
   });
 }
 
@@ -145,8 +148,16 @@ await test('seed the gardener has just said is not up yet gets no frost card', (
   const beans = sownBeans('2027-05-12');
   const unanswered = seasonOf(bed, beans, -3);
   assert.ok(standingFrostCards(unanswered) > 0);
-  const notUpYet = seasonOf(bed, beans, -3, [sproutingQuestionIn(unanswered)]);
+  const question = sproutingQuestionIn(unanswered);
+  const notUpYet = seasonOf(bed, beans, -3, { answered: [question], notYet: [question] });
   assert.equal(standingFrostCards(notUpYet), 0);
+});
+
+await test('seed the gardener has said is up gets a frost card before its stage catches up', () => {
+  const beans = sownBeans('2027-05-12');
+  const question = sproutingQuestionIn(seasonOf(bed, beans, -3));
+  const seen = seasonOf(bed, beans, -3, { answered: [question], notYet: [] });
+  assert.ok(standingFrostCards(seen) > 0);
 });
 
 await test('seed sown long enough ago to be up gets a frost card', () => {

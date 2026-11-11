@@ -1,6 +1,7 @@
 import type { GardenSpace, JudgedCandidate, Task, TaskCandidate } from '@trellis/domain';
 import {
   generateCandidates,
+  saidNotYetOnThePhone,
   settledOnThePhone,
   validateCandidates,
   type GenerationContext,
@@ -41,7 +42,8 @@ export function judgeTheDay(
   skipped: readonly CropFault[],
 ): DayJudgment {
   const settled = settledOnThePhone(context.space, context.openTasks, answers);
-  const { candidates, held } = generateCandidates({ ...context, answered: settled });
+  const notYet = saidNotYetOnThePhone(context.space, context.openTasks, answers);
+  const { candidates, held } = generateCandidates({ ...context, answered: settled, notYet });
   const unsettled = context.openTasks.filter((task) => !settled.has(task.id));
 
   const proposed = revalidate(
@@ -58,6 +60,7 @@ export function judgeTheDay(
     {
       ...context,
       answered: settled,
+      notYet,
       openTasks: context.openTasks.filter(isStillOpen(proposed)),
     },
     candidates,

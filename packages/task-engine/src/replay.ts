@@ -74,6 +74,7 @@ export interface SeasonInput {
   readonly timeInvestment?: TimeInvestment | null;
   readonly carried?: readonly SeededDay[];
   readonly answered?: readonly string[];
+  readonly notYet?: readonly string[];
   readonly draw?: DrawTask;
 }
 
@@ -227,6 +228,7 @@ interface Replay {
   readonly minutesAWeek: number | null;
   readonly ledger: Task[];
   readonly answered: ReadonlySet<string>;
+  readonly notYet: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
   readonly takenBack: string[];
   held: HeldSince;
@@ -258,6 +260,7 @@ function replayOf(input: SeasonInput): Replay {
     minutesAWeek: minutesAWeekFor(input),
     ledger: [...carriedTasks(carried, units, draw)],
     answered: new Set(input.answered ?? []),
+    notYet: new Set(input.notYet ?? []),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
     held: heldOver(carried),
@@ -286,6 +289,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       openTasks: openIn(ledger, space.id, at, withdrawn),
       recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
       answered: replay.answered,
+      notYet: replay.notYet,
       unanswered: [],
       toldTooLate: plantingsToldTooLate(ledger),
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
@@ -342,6 +346,7 @@ export interface DayInput {
   readonly completedInWindow?: readonly Task[];
   readonly recentlyReleased: readonly Task[];
   readonly answered: ReadonlySet<string>;
+  readonly notYet?: ReadonlySet<string>;
   readonly unanswered: readonly Task[];
   readonly toldTooLate: ReadonlySet<string>;
   readonly releasedThisWeek: number;

@@ -84,6 +84,18 @@ export function settledOnThePhone(
   );
 }
 
+export function saidNotYetOnThePhone(
+  ground: JobGround,
+  tasks: readonly Task[],
+  answers: readonly PhoneAnswer[],
+): ReadonlySet<string> {
+  return new Set(
+    tasks
+      .filter((task) => settlingAnswer(ground, task, answers)?.answer === 'not-yet')
+      .map((task) => task.id),
+  );
+}
+
 export function answeredOnThePhone(
   ground: JobGround,
   task: Task,

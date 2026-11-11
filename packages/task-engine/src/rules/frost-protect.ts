@@ -95,7 +95,7 @@ function saidNotUpYet(context: GenerationContext, planting: Planting, night: str
     (task) =>
       task.planting_id === planting.id &&
       stageObservedBy(task.template_id) === 'germinated' &&
-      context.answered.has(task.id) &&
+      context.notYet?.has(task.id) === true &&
       parseIsoDate(night) < task.window_end,
   );
 }
