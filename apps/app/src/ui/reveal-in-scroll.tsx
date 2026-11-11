@@ -1,20 +1,25 @@
 import { createContext, useContext, useEffect, useRef, type RefObject } from 'react';
 import type { ScrollView, View } from 'react-native';
 
-export const ScrollRefContext = createContext<RefObject<ScrollView | null> | null>(null);
+interface ScrollRefs {
+  readonly scroll: RefObject<ScrollView | null>;
+  readonly content: RefObject<View | null>;
+}
+
+export const ScrollRefContext = createContext<ScrollRefs | null>(null);
 
 export function useRevealWhen(shown: boolean): RefObject<View | null> {
-  const scroll = useContext(ScrollRefContext);
+  const refs = useContext(ScrollRefContext);
   const anchor = useRef<View>(null);
   const wasShown = useRef(shown);
   useEffect(() => {
     const opened = shown && !wasShown.current;
     wasShown.current = shown;
-    const inner = scroll?.current?.getInnerViewNode() as number | null | undefined;
+    const inner = refs?.content.current;
     if (!opened || inner === undefined || inner === null) return;
     anchor.current?.measureLayout(inner, (_x, y) => {
-      scroll?.current?.scrollTo({ y, animated: true });
+      refs?.scroll.current?.scrollTo({ y, animated: true });
     });
-  }, [shown, scroll]);
+  }, [shown, refs]);
   return anchor;
 }
