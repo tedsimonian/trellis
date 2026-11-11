@@ -44,7 +44,7 @@ export const I_NEED_THEM = 'I need them';
 
 export const PLANTERS_NOTED: Readonly<Record<ReadinessMark, string | null>> = {
   have_it: 'Noted that you have them',
-  need_it: 'Noted that you need them',
+  need_it: null,
   not_said: null,
 };
 

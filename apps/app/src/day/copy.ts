@@ -239,6 +239,8 @@ export const HARDENING_CHECK_IN = {
   startAgain: HARDENING_CHECK_IN_NO,
   alreadyInTheGround: "It's already in the ground",
   alreadyOutside: "It's already outside for good",
+  answeredInTheGround: 'Already planted',
+  answeredOutside: 'Already outside',
 } as const;
 
 export const PUT_IT_SOMEWHERE_ELSE = 'I moved it';

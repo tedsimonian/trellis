@@ -19,3 +19,9 @@ function plantedLabelOf(task: Task): string | null {
 export function hardeningCheckInOf(task: Task): HardeningCheckIn | null {
   return isHardeningCheckIn(task.template_id) ? { plantedLabel: plantedLabelOf(task) } : null;
 }
+
+export function alreadyPlantedAnswerOf(templateId: string): string {
+  return templateId.endsWith(IN_THE_GROUND_SUFFIX)
+    ? HARDENING_CHECK_IN.answeredInTheGround
+    : HARDENING_CHECK_IN.answeredOutside;
+}

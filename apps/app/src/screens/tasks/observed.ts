@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 
 import { ANSWERED_LABELS, OBSERVED_LABELS, YES_NO_LABELS } from '../../day/copy';
 import { watchesFlowers } from '../../day/flower-watch';
+import { alreadyPlantedAnswerOf } from '../../day/hardening-check-in';
+import { standingAnswers, type AnswerLog } from '../../model/answer-log';
 import type { AnsweredCards } from '../../model/answered-cards';
 import type { Answer } from '../../model/job-answer';
 import { candidatesById, type Season } from '../../model/season';
@@ -26,15 +28,28 @@ export function useObserved(season: Season): (taskId: string) => boolean {
   return observedIn(cards, byId);
 }
 
+function alreadyPlantedIn(log: AnswerLog): ReadonlySet<string> {
+  return new Set(
+    standingAnswers(log)
+      .filter((record) => record.answer === 'done' && record.lastOfIt === true)
+      .map((record) => record.taskId),
+  );
+}
+
 export function useAnswerLabels(
   season: Season,
 ): (taskId: string) => Readonly<Record<Answer, string>> {
-  const { cards } = useRecord();
+  const { cards, shown } = useRecord();
   const byId = useMemo(() => candidatesById(season), [season]);
+  const planted = useMemo(() => alreadyPlantedIn(shown ?? []), [shown]);
   const observed = observedIn(cards, byId);
   return (taskId) => {
     const templateId = cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
-    if (templateId !== undefined && isHardeningCheckIn(templateId)) return YES_NO_LABELS;
+    if (templateId !== undefined && isHardeningCheckIn(templateId)) {
+      return planted.has(taskId)
+        ? { ...YES_NO_LABELS, done: alreadyPlantedAnswerOf(templateId) }
+        : YES_NO_LABELS;
+    }
     return observed(taskId) ? OBSERVED_LABELS : ANSWERED_LABELS;
   };
 }

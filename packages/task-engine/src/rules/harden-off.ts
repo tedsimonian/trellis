@@ -329,7 +329,7 @@ interface HardeningNames {
 function shortenedNamePhrase(names: readonly string[]): string {
   if (names.length < 2) return namePhrase(names);
   const withOthers = (shown: number): string =>
-    `${namePhrase(names.slice(0, shown))} and ${String(names.length - shown)} more`;
+    `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
   for (let shown = names.length - 1; shown > 1; shown -= 1) {
     const phrase = withOthers(shown);
     if (phrase.length <= HARDENING_NAMES_MAX_CHARS) return phrase;
