@@ -99,6 +99,7 @@ void test('a planter with its default name is called one of your pots', () => {
   assert.match(sowingCardIn('Pot', 1), /^Sow seeds in one of your pots, /);
   assert.match(sowingCardIn('Pot 1', 1), /^Sow seeds in one of the pots in your Pot 1, /);
   assert.match(sowingCardIn('Pot', 2), /^Sow seeds in each of 2 pots, /);
+  assert.match(sowingCardIn('Pot 1', 2), /^Sow seeds in both pots in Pot 1, /);
 });
 
 void test('a planter the gardener named keeps its name', () => {

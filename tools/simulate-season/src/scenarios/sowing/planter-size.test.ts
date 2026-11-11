@@ -154,6 +154,6 @@ await test('twelve small pots read as their whole 17 liters, not 12', () => {
 
 await test('a numbered group of three says how many pots its potting mix fills', () => {
   const card = pottingMixCard(31.8, 3, IMPERIAL, 'Pot 2');
-  assert.match(card.card_body, /^About 25 gallons of .+ to fill all 3 pots in your Pot 2\./);
+  assert.match(card.card_body, /^About 25 gallons of .+ to fill the 3 pots in Pot 2\./);
   assert.match(card.headline, /^Get potting mix for (the .+ pots|your pots)$/);
 });

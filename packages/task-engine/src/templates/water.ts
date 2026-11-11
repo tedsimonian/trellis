@@ -93,7 +93,7 @@ export const WATER_TEMPLATES = [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants, not the leaves.',
-      'Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}.',
+      'Keep it even from here on.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
@@ -145,7 +145,7 @@ export const WATER_TEMPLATES = [
       '{connective_weather_clause}',
       'Water the potting mix slowly until water runs out of the bottom of the planter.',
       'Water the mix at the base of the plants, not the leaves.',
-      'Keep it even from here on. Letting the mix dry out and then soaking it causes {fault_names}.',
+      'Keep it even from here on.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
@@ -349,7 +349,7 @@ export const WATER_TEMPLATES = [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants, not the leaves.',
-      'Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}.',
+      'Keep it even from here on.',
     ].join('\n'),
     diary: {
       headline: 'Watered {plant_names}',

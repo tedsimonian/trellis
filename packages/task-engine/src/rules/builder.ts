@@ -11,12 +11,14 @@ import {
   type TaskFamily,
   type Urgency,
   containerBaseName,
+  allOfGroup,
   containerInASentence,
   isNumberedName,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
   hasAPlainName,
+  nameWithoutYour,
   parseIsoDate,
   takesRoom,
 } from '@trellis/domain';
@@ -209,6 +211,9 @@ function planterSlots(
 
 function partOfPlanters(container: Container, filled: number): string {
   const base = containerBaseName(container);
+  if (isNumberedName(container) && filled > 1) {
+    return `${allOfGroup(filled, base)} in ${nameWithoutYour(container)}`;
+  }
   const part = filled === 1 ? onePlanterOf(container, base) : `each of ${String(filled)} ${base}s`;
   const named = isNumberedName(container) || !hasAPlainName(container);
   return named ? `${part} in ${containerInASentence(container)}` : part;
