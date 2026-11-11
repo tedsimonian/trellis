@@ -196,9 +196,7 @@ function trayNames(crops: readonly string[]): string {
 }
 
 function trayRoundTemplateId(due: readonly DueWatering[]): TemplateId {
-  return allBeforeShoots(due)
-    ? 'water.indoor.trays_before_shoots'
-    : 'water.indoor.trays';
+  return allBeforeShoots(due) ? 'water.indoor.trays_before_shoots' : 'water.indoor.trays';
 }
 
 function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {

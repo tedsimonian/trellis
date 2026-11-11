@@ -173,7 +173,10 @@ await test('seedlings indoors for a mixed bed are watered in one tray card, not 
 });
 
 await test('a tray added after another tray card opened that day gets its own card', async () => {
-  const tomatoTray = { ...growing('tomato', 'cherry-tomato', 'seedling'), raised_under_cover: true };
+  const tomatoTray = {
+    ...growing('tomato', 'cherry-tomato', 'seedling'),
+    raised_under_cover: true,
+  };
   const pepperTray = { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true };
   const { tasks: opened } = await waterDay([tomatoTray]);
   assert.deepEqual(
