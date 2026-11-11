@@ -79,6 +79,10 @@ function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
   const spent = lastDayWithSomethingToMature(query, year);
   const end = frostThatEndsTheCrop(climate, calendar, year, tolerance);
   if (end === null) return spent ?? dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+  return spentBefore(spent, end);
+}
+
+function spentBefore(spent: Date | null, end: Date): Date {
   return spent !== null && spent.getTime() < end.getTime() ? spent : end;
 }
 
@@ -92,7 +96,7 @@ export function seasonYearFor(query: SeasonQuery, at: Date): number {
 function lastDayWithSomethingToMature(query: SeasonQuery, year: number): Date | null {
   if (daysFromSowingToHarvest(query.crop) === null) return null;
   const days = daysOfTheYearFor(query, year);
-  const last = lastMaturingSowing(query, year) ?? lastDayOfTheWindows(days);
+  const last = lastMaturingSowingOrWindow(query, year, days);
   if (last === null) return null;
   const opens = Math.min(...days.opens.map((day) => day.getTime()));
   if (opens > last.getTime()) return null;
@@ -120,6 +124,14 @@ function closingDays(
   plantOut: Date | null,
 ): readonly Date[] {
   return [...windows.map((window) => window.closes), ...(plantOut === null ? [] : [plantOut])];
+}
+
+function lastMaturingSowingOrWindow(
+  query: SeasonQuery,
+  year: number,
+  days: { readonly closes: readonly Date[] },
+): Date | null {
+  return lastMaturingSowing(query, year) ?? lastDayOfTheWindows(days);
 }
 
 function lastDayOfTheWindows(days: { readonly closes: readonly Date[] }): Date | null {
@@ -244,6 +256,10 @@ function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null 
   const habit = query.crop.sowing.late_sowing_habit;
   if (habit === 'none') return null;
   if (habit === 'overwinters_from_autumn_sowing') return lastOverwinteringSowing(query, year);
+  return lastCountedBackSowing(query, year);
+}
+
+function lastCountedBackSowing(query: SowingQuery, year: number): LateSowingEnd | null {
   const span = daysFromSowingToHarvest(query.crop);
   if (span === null) return null;
   const matures = lastMaturingSowing(query, year);
@@ -332,7 +348,7 @@ export function plantOutDate(context: GenerationContext, item: ResolvedPlanting)
   return plantOutDay(seasonQueryIn(context, item.crop), plantingSeasonYearIn(context, item));
 }
 
-function plantOutDay(query: SeasonQuery, year: number): Date | null {
+export function plantOutDay(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (offset === undefined) return null;

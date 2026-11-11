@@ -146,13 +146,13 @@ function successionWindowHold(context: GenerationContext, facts: SuccessionFacts
   if (passDay(context).getTime() < facts.opens.getTime()) {
     return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
   }
-  if (
-    facts.lastSeasonClosed.getTime() < facts.opens.getTime() &&
-    facts.sownOn.getTime() <= facts.lastSeasonClosed.getTime()
-  ) {
-    return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
-  }
-  return null;
+  return sownBeforeLastSeasonClosed(facts);
+}
+
+function sownBeforeLastSeasonClosed(facts: SuccessionFacts): string | null {
+  if (facts.lastSeasonClosed.getTime() >= facts.opens.getTime()) return null;
+  if (facts.sownOn.getTime() > facts.lastSeasonClosed.getTime()) return null;
+  return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
 }
 
 function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {

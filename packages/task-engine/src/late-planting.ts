@@ -12,8 +12,12 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
-import { daysFromSowingToHarvest } from './dates.js';
-import { dateOfFirstAutumnFrost, frostThatEndsTheCrop } from './frost-anchor.js';
+import { daysFromSowingToHarvest, plantOutDay } from './dates.js';
+import {
+  dateOfFirstAutumnFrost,
+  endOfTheGrowingSeason,
+  frostThatEndsTheCrop,
+} from './frost-anchor.js';
 
 interface SeasonPlace {
   readonly climate: ClimateCell;
@@ -43,8 +47,27 @@ export function lastPlantingOutThatCrops(
   year: number,
 ): Date | null {
   if (!keepsAnOutdoorSeason(context.space)) return null;
+  if (cropEndFor(context, crop, year) === null) return nextSpringPlantOut(context, crop, year);
+  return lastPlantingOutBeforeTheFirstFrost(context, crop, year);
+}
+
+function nextSpringPlantOut(context: SeasonPlace, crop: CropRecord, year: number): Date | null {
+  return plantOutDay({ crop, climate: context.climate, place: context.space }, year + 1);
+}
+
+function lastPlantingOutBeforeTheFirstFrost(
+  context: SeasonPlace,
+  crop: CropRecord,
+  year: number,
+): Date {
+  const seasonEnd = endOfTheGrowingSeason(context.climate, calendarOf(context.space), year);
   const needs = daysFromPlantingOutToHarvest(crop);
-  return needs === null ? null : addDays(firstFrostFor(context, crop, year), -needs);
+  if (needs === null) return seasonEnd;
+  return earlierOf(addDays(firstFrostFor(context, crop, year), -needs), seasonEnd);
+}
+
+function earlierOf(left: Date, right: Date): Date {
+  return left.getTime() < right.getTime() ? left : right;
 }
 
 function cropEndFor(context: SeasonPlace, crop: CropRecord, year: number): Date | null {

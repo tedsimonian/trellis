@@ -2473,11 +2473,11 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             plant_count: 40,
-            needed_by: '2026-08-29',
+            needed_by: '2026-09-07',
           },
           weather_dependent: false,
           window_start: '2026-08-18T00:00:00.000Z',
-          window_end: '2026-08-30T00:00:00.000Z',
+          window_end: '2026-09-08T00:00:00.000Z',
           window_clamped_to_band: false,
           justification: {
             crop_fields: [
@@ -2860,8 +2860,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           },
           weather_dependent: false,
           window_start: '2026-08-21T00:00:00.000Z',
-          window_end: '2026-08-30T00:00:00.000Z',
-          window_clamped_to_band: false,
+          window_end: '2026-09-08T00:00:00.000Z',
+          window_clamped_to_band: true,
           justification: {
             crop_fields: [
               'sowing.sow_outdoor_weeks_relative_to_last_frost',
@@ -3583,73 +3583,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
       date: calendarDay('2026-08-30'),
       released: [
         {
-          planting_id: 'planting-radish-second',
-          family: 'acquire',
-          rule_id: 'acquire.seed',
-          template_id: 'acquire.seed.sowing_open.last_day',
-          slot_values: {
-            plant_name: 'radish',
-            plant_count: 40,
-            needed_by: '2026-08-30',
-          },
-          weather_dependent: false,
-          window_start: '2026-08-30T00:00:00.000Z',
-          window_end: '2026-08-31T00:00:00.000Z',
-          window_clamped_to_band: true,
-          justification: {
-            crop_fields: [
-              'sowing.propagation_methods',
-              'sowing.sow_outdoor_weeks_relative_to_last_frost',
-            ],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the radish is still planned rather than sown, and nobody has said the seed is already here',
-          },
-          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-08-30',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
-          planting_id: 'planting-radish-second',
-          family: 'sow.direct',
-          rule_id: 'sow.direct.open_window',
-          template_id: 'sow.direct.open_window',
-          slot_values: {
-            plant_name: 'radish',
-            container_label: 'your back raised bed',
-            sow_depth: 6.4,
-            spacing: 10.2,
-            soil_temp_min: 4.4,
-          },
-          weather_dependent: false,
-          window_start: '2026-08-30T00:00:00.000Z',
-          window_end: '2026-08-31T00:00:00.000Z',
-          window_clamped_to_band: true,
-          justification: {
-            crop_fields: [
-              'sowing.sow_outdoor_weeks_relative_to_last_frost',
-              'sowing.sow_depth_mm',
-              'sowing.sow_spacing_cm',
-              'sowing.spacing_in_row_cm',
-              'sowing.soil_temp_germination_min_c',
-              'sowing.days_to_maturity',
-              'sowing.late_sowing_habit',
-              'sowing.succession_habit',
-            ],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition: 'soil at 2 1/2 in is at or above 40°F',
-          },
-          id: 'space-minneapolis-app-seed:planting-radish-second:sow.direct:2026-08-30',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 3,
-          subject_task_id: null,
-        },
-        {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
           rule_id: 'water.outdoor.planter_keep_it_even',
@@ -3799,27 +3732,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -3883,54 +3796,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-01T00:00:00.000Z',
-          window_end: '2026-09-08T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-01',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -3995,27 +3862,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4133,27 +3980,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4218,27 +4045,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4329,27 +4136,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4441,27 +4228,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4526,33 +4293,80 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
     {
       date: calendarDay('2026-09-08'),
       released: [
+        {
+          planting_id: 'planting-radish-second',
+          family: 'acquire',
+          rule_id: 'acquire.seed',
+          template_id: 'acquire.seed.sowing_open.last_day',
+          slot_values: {
+            plant_name: 'radish',
+            plant_count: 40,
+            needed_by: '2026-09-19',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-08T00:00:00.000Z',
+          window_end: '2026-09-20T00:00:00.000Z',
+          window_clamped_to_band: false,
+          justification: {
+            crop_fields: [
+              'sowing.propagation_methods',
+              'sowing.sow_outdoor_weeks_relative_to_last_frost',
+            ],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the radish is still planned rather than sown, and nobody has said the seed is already here',
+          },
+          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-09-08',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
+          planting_id: 'planting-radish-second',
+          family: 'sow.direct',
+          rule_id: 'sow.direct.open_window',
+          template_id: 'sow.direct.open_window',
+          slot_values: {
+            plant_name: 'radish',
+            container_label: 'your back raised bed',
+            sow_depth: 6.4,
+            spacing: 10.2,
+            soil_temp_min: 4.4,
+          },
+          weather_dependent: false,
+          window_start: '2026-09-08T00:00:00.000Z',
+          window_end: '2026-09-20T00:00:00.000Z',
+          window_clamped_to_band: false,
+          justification: {
+            crop_fields: [
+              'sowing.sow_outdoor_weeks_relative_to_last_frost',
+              'sowing.sow_depth_mm',
+              'sowing.sow_spacing_cm',
+              'sowing.spacing_in_row_cm',
+              'sowing.soil_temp_germination_min_c',
+              'sowing.days_to_maturity',
+              'sowing.late_sowing_habit',
+              'sowing.succession_habit',
+            ],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition: 'soil at 2 1/2 in is at or above 40°F',
+          },
+          id: 'space-minneapolis-app-seed:planting-radish-second:sow.direct:2026-09-08',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -4611,27 +4425,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4723,27 +4517,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4807,54 +4581,8 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-10T00:00:00.000Z',
-          window_end: '2026-09-17T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-10',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -4945,27 +4673,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5057,27 +4765,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5168,27 +4856,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5253,27 +4921,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5365,27 +5013,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5450,27 +5078,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5535,27 +5143,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5647,27 +5235,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -5757,60 +5325,81 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-19T00:00:00.000Z',
-          window_end: '2026-09-26T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-19',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
     {
       date: calendarDay('2026-09-20'),
       released: [
+        {
+          planting_id: 'planting-radish-second',
+          family: 'acquire',
+          rule_id: 'acquire.seed',
+          template_id: 'acquire.seed.sowing_open.last_day',
+          slot_values: {
+            plant_name: 'radish',
+            plant_count: 40,
+            needed_by: '2026-09-20',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-20T00:00:00.000Z',
+          window_end: '2026-09-21T00:00:00.000Z',
+          window_clamped_to_band: true,
+          justification: {
+            crop_fields: [
+              'sowing.propagation_methods',
+              'sowing.sow_outdoor_weeks_relative_to_last_frost',
+            ],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the radish is still planned rather than sown, and nobody has said the seed is already here',
+          },
+          id: 'space-minneapolis-app-seed:planting-radish-second:acquire.seed:2026-09-20',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
+        {
+          planting_id: 'planting-radish-second',
+          family: 'sow.direct',
+          rule_id: 'sow.direct.open_window',
+          template_id: 'sow.direct.open_window',
+          slot_values: {
+            plant_name: 'radish',
+            container_label: 'your back raised bed',
+            sow_depth: 6.4,
+            spacing: 10.2,
+            soil_temp_min: 4.4,
+          },
+          weather_dependent: false,
+          window_start: '2026-09-20T00:00:00.000Z',
+          window_end: '2026-09-21T00:00:00.000Z',
+          window_clamped_to_band: true,
+          justification: {
+            crop_fields: [
+              'sowing.sow_outdoor_weeks_relative_to_last_frost',
+              'sowing.sow_depth_mm',
+              'sowing.sow_spacing_cm',
+              'sowing.spacing_in_row_cm',
+              'sowing.soil_temp_germination_min_c',
+              'sowing.days_to_maturity',
+              'sowing.late_sowing_habit',
+              'sowing.succession_habit',
+            ],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition: 'soil at 2 1/2 in is at or above 40°F',
+          },
+          id: 'space-minneapolis-app-seed:planting-radish-second:sow.direct:2026-09-20',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 3,
+          subject_task_id: null,
+        },
         {
           planting_id: 'planting-cherry-tomato',
           family: 'water.outdoor',
@@ -5869,27 +5458,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'sowing_opens',
-            opens_on: calendarDay('2027-03-24'),
-            indoors: null,
-            outdoors: {
-              opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
-            },
-          },
-        },
-        {
-          planting_id: 'planting-radish-second',
-          reason: {
-            kind: 'list_opens',
-            opens_on: calendarDay('2027-02-24'),
-          },
-        },
-      ],
+      held: [],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -6016,7 +5585,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6091,6 +5660,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-09-22T00:00:00.000Z',
+          window_end: '2026-09-29T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-22',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -6101,7 +5696,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6186,7 +5781,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6298,7 +5893,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6383,7 +5978,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6468,7 +6063,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6606,7 +6201,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6681,32 +6276,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-09-28T00:00:00.000Z',
-          window_end: '2026-10-05T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-09-28',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
       ],
       held: [
         {
@@ -6717,7 +6286,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6828,7 +6397,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -6940,7 +6509,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7015,6 +6584,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-01T00:00:00.000Z',
+          window_end: '2026-10-08T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-10-01',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -7025,7 +6620,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7110,7 +6705,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7222,7 +6817,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7307,7 +6902,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7418,7 +7013,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7530,7 +7125,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7631,32 +7226,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
-        {
-          planting_id: 'planting-cherry-tomato',
-          family: 'support',
-          rule_id: 'support.tie',
-          template_id: 'support.tie',
-          slot_values: {
-            plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
-            support_kind: 'stake',
-          },
-          weather_dependent: false,
-          window_start: '2026-10-07T00:00:00.000Z',
-          window_end: '2026-10-14T00:00:00.000Z',
-          justification: {
-            crop_fields: ['suitability.support_required'],
-            crop_version: 6,
-            weather_rows: [],
-            observations: [],
-            precondition:
-              'the plant is tall enough to need holding up and short enough to tie in without damage',
-          },
-          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-10-07',
-          garden_space_id: 'space-minneapolis-app-seed',
-          urgency: 2,
-          subject_task_id: null,
-        },
       ],
       held: [
         {
@@ -7667,7 +7236,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7752,7 +7321,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7864,7 +7433,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -7939,6 +7508,32 @@ export const SEEDED_SEASON: WireSeededSeason = {
           urgency: 2,
           subject_task_id: null,
         },
+        {
+          planting_id: 'planting-cherry-tomato',
+          family: 'support',
+          rule_id: 'support.tie',
+          template_id: 'support.tie',
+          slot_values: {
+            plant_name: 'cherry tomato',
+            container_label: 'your grow bags by the fence',
+            support_kind: 'stake',
+          },
+          weather_dependent: false,
+          window_start: '2026-10-10T00:00:00.000Z',
+          window_end: '2026-10-17T00:00:00.000Z',
+          justification: {
+            crop_fields: ['suitability.support_required'],
+            crop_version: 6,
+            weather_rows: [],
+            observations: [],
+            precondition:
+              'the plant is tall enough to need holding up and short enough to tie in without damage',
+          },
+          id: 'space-minneapolis-app-seed:planting-cherry-tomato:support:2026-10-10',
+          garden_space_id: 'space-minneapolis-app-seed',
+          urgency: 2,
+          subject_task_id: null,
+        },
       ],
       held: [
         {
@@ -7949,7 +7544,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -8034,7 +7629,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -8146,7 +7741,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -8257,7 +7852,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
@@ -8342,7 +7937,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
             indoors: null,
             outdoors: {
               opens_on: calendarDay('2027-03-24'),
-              last_sowing_on: calendarDay('2027-08-30'),
+              last_sowing_on: calendarDay('2027-09-20'),
             },
           },
         },
