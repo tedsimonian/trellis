@@ -242,7 +242,7 @@ function pickedFromLabel(context: GenerationContext, picking: readonly ResolvedP
   const [only] = [...containerIds];
   return containerIds.size === 1 && only !== undefined
     ? containerLabel(context, only)
-    : 'your containers';
+    : 'your garden';
 }
 
 function lastPickingCard(

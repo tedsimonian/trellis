@@ -2,6 +2,7 @@ import {
   formatMeasurement,
   planterAcrossCm,
   type ContainerType,
+  type CropCategory,
   DAYS_PER_WEEK,
   type Exposure,
   type PlanterSize,
@@ -517,8 +518,6 @@ export const DISTINGUISHING_CLAUSE = {
   hardy: 'it can handle a cold night',
 
   sunniest: 'it needs bright light',
-
-  succession: "there's still time to sow a second batch",
 } as const;
 
 export function shortlistReason(
@@ -530,8 +529,20 @@ export function shortlistReason(
   return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
-export function crowdedOutLine(taken: string): string {
-  return `Not suggested because the ${taken} is a similar plant.`;
+const ROLE_OF_CATEGORY: Readonly<Record<CropCategory, string>> = {
+  vegetable_leaf: 'a leafy green',
+  vegetable_root: 'a root vegetable',
+  vegetable_fruit: 'a fruiting vegetable',
+  legume: 'a legume',
+  herb: 'an herb',
+  flowering_annual: 'a flower',
+  soft_fruit: 'a soft fruit',
+  tree_fruit: 'a tree fruit',
+  ornamental: 'an ornamental',
+};
+
+export function crowdedOutLine(category: CropCategory, taken: string): string {
+  return `Not suggested. The list already has ${ROLE_OF_CATEGORY[category]}: ${taken}.`;
 }
 
 export function plantListReason(

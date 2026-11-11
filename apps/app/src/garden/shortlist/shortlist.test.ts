@@ -210,16 +210,6 @@ void test('only an outdoor plant is described as handling a cold night', () => {
   }
 });
 
-void test('only an outdoor plant is promised a second batch', () => {
-  assert.ok(shortlistOf('food').offered.some((row) => row.reason.includes('second batch')));
-  for (const row of shortlistOf('food', { exposure: 'indoor', growLight: 'yes' }).offered) {
-    assert.doesNotMatch(row.reason, /second batch/);
-  }
-  for (const row of shortlistOf('food', { exposure: 'greenhouse' }).offered) {
-    assert.doesNotMatch(row.reason, /second batch/);
-  }
-});
-
 const SOWING_WINDOW =
   /You can sow it from ([A-Za-z]+\u00A0\d+(?:, \d{4})?) to ([A-Za-z]+\u00A0\d+(?:, \d{4})?)\./u;
 

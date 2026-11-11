@@ -115,8 +115,7 @@ function hardeningTemplates<const Suffix extends string>(
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,
       fallback_clauses: {
-        connective_weather_clause:
-          'A plant moved straight from indoors to the garden can get a shock it may not recover from.',
+        connective_weather_clause: 'Do this before the plants go out for good.',
       },
     },
     {

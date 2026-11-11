@@ -90,14 +90,13 @@ export const WATER_TEMPLATES = [
       water_per_area: WATER_OVER_AREA,
     },
     headline: 'Water the {plant_name}',
-    card_body:
-      'Give {container_label} about {water_depth} of water. Steady watering prevents {fault_names}.',
+    card_body: 'Give {container_label} about {water_depth} of water.',
     instructions: [
       '{connective_weather_clause}',
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants, not the leaves.',
-      "Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}. It looks like a disease, but it isn't.",
+      'Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
@@ -144,12 +143,12 @@ export const WATER_TEMPLATES = [
     required_slots: ['plant_name', 'container_label', 'fault_names'],
     measurement_slots: {},
     headline: 'Water the {plant_name}',
-    card_body: 'Water {container_label} until it drains. Steady watering prevents {fault_names}.',
+    card_body: 'Water {container_label} until it drains.',
     instructions: [
       '{connective_weather_clause}',
       'Water the potting mix slowly until water runs out of the bottom of the planter.',
       'Water the mix at the base of the plants, not the leaves.',
-      "Keep it even from here on. Letting the mix dry out and then soaking it causes {fault_names}. It looks like a disease, but it isn't.",
+      'Keep it even from here on. Letting the mix dry out and then soaking it causes {fault_names}.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
@@ -270,7 +269,6 @@ export const WATER_TEMPLATES = [
     instructions: [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
-      "Rain outside can't reach these plants, so a wet week outdoors doesn't water them.",
       'Water the soil at the base of the plants. Do it in the morning so the leaves dry by night.',
     ].join('\n'),
     diary: {
@@ -293,7 +291,6 @@ export const WATER_TEMPLATES = [
     card_body: 'Water {container_label} until water runs from the bottom.',
     instructions: [
       'Water the potting mix slowly until water runs out of the bottom of the planter.',
-      "Rain outside can't reach these plants, so a wet week outdoors doesn't water them.",
       'Water the mix at the base of the plants, not over the leaves. Do it in the morning so the leaves dry by night.',
     ].join('\n'),
     diary: {
@@ -350,13 +347,12 @@ export const WATER_TEMPLATES = [
     ],
     measurement_slots: { water_depth: MILLIMETRES, water_per_area: WATER_OVER_AREA },
     headline: 'Water {plant_names}',
-    card_body:
-      'Give {container_label} about {water_depth} of water. Steady watering prevents {fault_names}.',
+    card_body: 'Give {container_label} about {water_depth} of water.',
     instructions: [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
       'Water the soil at the base of the plants, not the leaves.',
-      "Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}. It looks like a disease, but it isn't.",
+      'Keep it even from here on. Letting the soil dry out and then soaking it causes {fault_names}.',
     ].join('\n'),
     diary: {
       headline: 'Watered {plant_names}',
@@ -385,7 +381,6 @@ export const WATER_TEMPLATES = [
     instructions: [
       'Give {container_label} about {water_depth} of water.',
       "In a bed, that's {water_per_area}.",
-      "Rain outside can't reach these plants, so a wet week outdoors doesn't water them.",
       'Water the soil at the base of the plants. Do it in the morning so the leaves dry by night.',
     ].join('\n'),
     diary: {
@@ -410,7 +405,6 @@ export const WATER_TEMPLATES = [
       'Water each planter that holds the {plant_names}.',
       'Water the potting mix slowly until water runs out of the bottom of each one.',
       'Water the mix at the base of the plants, not the leaves.',
-      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
     ].join('\n'),
     diary: {
       headline: 'Watered your planters',
@@ -435,7 +429,6 @@ export const WATER_TEMPLATES = [
       'Water the potting mix slowly until water runs out of the bottom of each one.',
       'Water the mix at the base of the plants, not the leaves.',
       'Empty any saucer after a few minutes so the roots do not sit in water.',
-      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
     ].join('\n'),
     diary: {
       headline: 'Watered your planters',
@@ -459,7 +452,6 @@ export const WATER_TEMPLATES = [
       'Water each planter that holds the {plant_names}.',
       'Gently water the potting mix until water runs out of the bottom of each one.',
       'Empty any saucer after a few minutes so the seeds do not sit in water.',
-      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
     ].join('\n'),
     diary: {
       headline: 'Watered your planters',
@@ -483,8 +475,6 @@ export const WATER_TEMPLATES = [
       'Water each planter that holds the {plant_names}.',
       'Water the potting mix slowly until water runs out of the bottom of each one.',
       'Water the mix at the base of the plants, not the leaves.',
-      "Rain outside can't reach these plants, so they rely on you.",
-      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
     ].join('\n'),
     diary: {
       headline: 'Watered your planters',

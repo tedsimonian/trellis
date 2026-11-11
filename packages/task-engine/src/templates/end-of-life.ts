@@ -62,7 +62,7 @@ function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): Identifi
     instructions: [
       'Look at the {plant_name}. Is it done for this year?',
       "If it is, I'll stop planning for it.",
-      "If there's more to come, I'll stop asking.",
+      "If there's more to come, say so. I'll ask again later.",
     ].join('\n'),
     success_criterion:
       "The {plant_name} stops asking for water and picking once you say it's done.",

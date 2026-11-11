@@ -231,11 +231,6 @@ const CLAUSE_RULES: readonly {
       facts.exposure === 'outdoor' && crop.suitability.frost_tolerance === 'hardy',
   },
   {
-    clause: DISTINGUISHING_CLAUSE.succession,
-    holds: (crop, _sunniest, facts) =>
-      facts.exposure === 'outdoor' && crop.sowing.succession_habit === 'interval',
-  },
-  {
     clause: DISTINGUISHING_CLAUSE.sunniest,
     holds: (crop, sunniest) =>
       crop.suitability.sun_requirement === 'full_sun' &&
@@ -462,5 +457,5 @@ function leftOffClause(crop: CropRecord, offered: readonly CropRecord[], size: n
   const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
   return sameKind === undefined
     ? shortlistFullLine(size)
-    : crowdedOutLine(sameKind.common_name.toLowerCase());
+    : crowdedOutLine(sameKind.crop_category, sameKind.common_name.toLowerCase());
 }

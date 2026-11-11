@@ -2070,8 +2070,6 @@ export const SEEDED_SEASON: WireSeededSeason = {
           'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across',
           'Pull one to check',
         ],
-        overripe_cost:
-          'Left in the ground past that, the root splits, goes woolly inside and turns hot',
         confidence: 'medium',
         field_confidence: {
           harvest_window_days: 'low',
