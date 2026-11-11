@@ -214,6 +214,15 @@ await test('days that were not held still count as missed', () => {
   assert.equal(days.get('2027-05-16'), 'harden_off.check_in');
 });
 
+await test('days the forecast left out, inside the forecast, are not counted as missed', () => {
+  const gap = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
+  const days = hardenIn(
+    warmNights.filter((day) => !gap.includes(day.date)),
+    '2027-05-11',
+  );
+  assert.equal(days.get('2027-05-15'), 'harden_off.sheltered');
+});
+
 const FROST_UNKNOWN_NIGHTS = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
 
 const frostUnknown = warmNights.map((day) =>
