@@ -47,7 +47,8 @@ function summaryOf(
   return gardenSoFar([
     ...(answers.place === null || !namesTown ? [] : [answers.place.location.label]),
     ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure]]),
-    ...[...containerParts(plans), ...picksPart(answers)],
+    ...containerParts(plans),
+    ...picksPart(answers),
   ]);
 }
 
