@@ -14,6 +14,7 @@ import {
   AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
   GO_TO_SPACE_PAUSE_SETTING,
+  IF_YOU_RESUME_I_WILL_ASK,
   NO_TASKS_WHILE_SPACE_PAUSED,
   NO_LET_IT_REST,
   NO_LET_THESE_REST,
@@ -21,11 +22,14 @@ import {
   REST_THESE_AND_I_WILL_STOP,
   restedWhileAwayLine,
   restingSinceLine,
+  SHALL_I_RESUME_THIS_BED,
   START_PLANNING_AGAIN,
   THIS_WHOLE_SPACE_IS_PAUSED,
   TASKS_ON,
   YES_KEEP_IT_ON_MY_LIST,
+  NO_LEAVE_IT_RESTING,
   YES_KEEP_THESE_ON_MY_LIST,
+  YES_PICK_IT_UP,
   YOU_CAN_START_AGAIN,
 } from './copy';
 
@@ -64,16 +68,17 @@ export interface RestingScreenModel<Answer extends string = RestAnswer> {
 }
 
 export function restingScreenModel(space: GardenSpace): RestingScreenModel {
+  const resting = isResting(space);
   return {
-    question: AM_I_PLANNING_FOR_THIS_BED,
-    body: REST_IT_AND_I_WILL_STOP,
+    question: resting ? SHALL_I_RESUME_THIS_BED : AM_I_PLANNING_FOR_THIS_BED,
+    body: resting ? IF_YOU_RESUME_I_WILL_ASK : REST_IT_AND_I_WILL_STOP,
     reason: null,
     choices: [
-      { answer: 'tend', label: YES_KEEP_IT_ON_MY_LIST },
-      { answer: 'rest', label: NO_LET_IT_REST },
+      { answer: 'tend', label: resting ? YES_PICK_IT_UP : YES_KEEP_IT_ON_MY_LIST },
+      { answer: 'rest', label: resting ? NO_LEAVE_IT_RESTING : NO_LET_IT_REST },
     ],
-    promise: YOU_CAN_START_AGAIN,
-    standing: isResting(space) ? 'rest' : 'tend',
+    promise: resting ? null : YOU_CAN_START_AGAIN,
+    standing: resting ? 'rest' : 'tend',
   };
 }
 
