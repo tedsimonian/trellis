@@ -79,9 +79,9 @@ function frostReaches(item: ResolvedPlanting, day: ForecastDay): boolean {
 
 function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
   if (planting.current_stage_key !== 'sown') return false;
-  const latest = stageFor(crop, 'sown')?.typical_duration_days?.max;
-  if (latest === undefined) return false;
-  const emerges = addDays(parseIsoDate(planting.stage_entered_on), latest);
+  const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
+  if (earliest === undefined) return false;
+  const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
   return parseIsoDate(night) < emerges;
 }
 

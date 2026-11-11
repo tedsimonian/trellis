@@ -113,8 +113,8 @@ await test('seed still under the soil gets no frost card', () => {
   assert.equal(frostCards(bed, sownBeans('2027-05-17'), -3), 0);
 });
 
-await test('seed sown less than its slowest sprouting ago gets no frost card', () => {
-  assert.equal(frostCards(bed, sownBeans('2027-05-12'), -3), 0);
+await test('seed sown past its fastest sprouting time gets a frost card', () => {
+  assert.ok(frostCards(bed, sownBeans('2027-05-12'), -3) > 0);
 });
 
 await test('seed sown long enough ago to be up gets a frost card', () => {
