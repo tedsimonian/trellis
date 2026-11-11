@@ -5,10 +5,13 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   calendarDay,
   defaultUnitPreferences,
+  formatIsoDate,
   type ClimateCell,
   type CropCategory,
   type Location,
 } from '@trellis/domain';
+
+import { lastSowingBeforeTheCropEnds } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import {
@@ -18,7 +21,7 @@ import {
   type PurposeAnswer,
 } from '../../model/onboarding-answers';
 import { shortlistFrom } from './shortlist-from';
-import { conditionGroups, plantsInsteadIn } from './conditions';
+import { conditionGroups, plantsInsteadIn, type ConditionReport } from './conditions';
 import { shortlistFor, type Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
@@ -287,9 +290,73 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
   );
 });
 
-function catalogueRowFor(slug: string, today: string, soldAsPlants = true) {
+const TAMPA_CLIMATE: ClimateCell = {
+  ...MINNEAPOLIS_CLIMATE,
+  cell_key: '27.95,-82.46',
+  latitude: 27.95,
+  longitude: -82.46,
+  hardiness_zone: '9b',
+  mean_annual_extreme_min_c: -3.5,
+  first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
+};
+
+function lastKaleSowing(climate: ClimateCell): Date | null {
+  const kale = Object.values(CROP_CATALOGUE).find((one) => one.slug === 'kale');
+  assert.ok(kale);
+  return lastSowingBeforeTheCropEnds({ crop: kale, climate, place: { exposure: 'outdoor' } }, 2026);
+}
+
+void test('a very hardy crop is not held to the first light frost where no hard freeze comes', () => {
+  assert.equal(lastKaleSowing(TAMPA_CLIMATE), null);
+});
+
+void test('a very hardy crop is held to the first hard freeze where one comes', () => {
+  assert.equal(formatIsoDate(lastKaleSowing(MINNEAPOLIS_CLIMATE) ?? new Date(0)), '2026-07-30');
+});
+
+const TAMPA: Location = {
+  label: 'Tampa, Florida',
+  latitude: 27.95,
+  longitude: -82.46,
+  timezone: 'America/New_York',
+  country: 'US',
+  source: 'manual',
+};
+
+const ZONE_7_CLIMATE: ClimateCell = {
+  ...MINNEAPOLIS_CLIMATE,
+  hardiness_zone: '7a',
+  mean_annual_extreme_min_c: -15,
+};
+
+function toldTooLate(report: ConditionReport): boolean {
+  return report.verdicts.some((verdict) => verdict.struggle?.kind === 'too_late_this_year');
+}
+
+void test('the plant list does not hold a very hardy crop as too late where no hard freeze comes', () => {
+  const row = catalogueRowFor('kale', '2026-09-15', true, {
+    location: TAMPA,
+    climate: TAMPA_CLIMATE,
+  });
+  assert.equal(toldTooLate(row.report), false);
+});
+
+void test('the plant list does not hold an autumn sowing that overwinters to the days a harvest needs', () => {
+  const row = catalogueRowFor('sweet-pea', '2026-09-15', true, {
+    location: MINNEAPOLIS,
+    climate: ZONE_7_CLIMATE,
+  });
+  assert.equal(toldTooLate(row.report), false);
+});
+
+function catalogueRowFor(
+  slug: string,
+  today: string,
+  soldAsPlants = true,
+  place = { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+) {
   const answers = answersAfter(NO_ANSWERS, {
-    place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+    place,
     ...FULL_SUN,
     purpose: 'food',
   });

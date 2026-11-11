@@ -118,6 +118,26 @@ export function dateOfFirstAutumnFrost(
   return fromDayOfYear(year, dayOfYear);
 }
 
+// A place that never reaches the killing low ends no frost-hardy crop, so nothing dates its end: decisions/0054.
+export function frostThatEndsTheCrop(
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+  tolerance: FrostTolerance,
+): Date | null {
+  if (!killedByAHardFreeze(tolerance))
+    return dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+  if (!aHardFreezeReaches(climate, tolerance)) return null;
+  return hardFreezeDate(climate, calendar, year);
+}
+
+function hardFreezeDate(climate: ClimateCell, calendar: Calendar, year: number): Date {
+  return addDays(
+    endOfTheGrowingSeason(climate, calendar, year),
+    DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE,
+  );
+}
+
 export function endOfTheGrowingSeason(
   climate: ClimateCell,
   calendar: Calendar,
@@ -272,9 +292,8 @@ export function firstKillingFreezeNight(
 ): AutumnEnd | null {
   if (!aHardFreezeReaches(season.climate, tolerance)) return null;
   const killingLow = KILLING_LOW_C[tolerance];
-  const firstFrost = endOfTheGrowingSeason(season.climate, calendar, year);
   return autumnEnd(season, year, {
-    average: formatIsoDate(addDays(firstFrost, DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE)),
+    average: formatIsoDate(hardFreezeDate(season.climate, calendar, year)),
     kills: (day) => day.temperature_min_c <= killingLow,
   });
 }

@@ -25,6 +25,7 @@ export {
 } from './context.js';
 export {
   daysFromSowingToHarvest,
+  lastSowingBeforeTheCropEnds,
   lastSowingThatMatures,
   nextSowWindow,
   seasonYearFor,

@@ -14,7 +14,12 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import {
+  dateFromLastFrost,
+  dateOfFirstAutumnFrost,
+  frostThatEndsTheCrop,
+  usedLateFrostAnchor,
+} from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
@@ -167,6 +172,19 @@ function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
 export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | null {
   if (!keepsAnOutdoorSeason(query.place)) return null;
   return lastMaturingSowing(query, year);
+}
+
+export function lastSowingBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
+  const { crop, climate, place } = query;
+  if (!keepsAnOutdoorSeason(place)) return null;
+  const span = daysFromSowingToHarvest(crop);
+  const end = frostThatEndsTheCrop(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+  return span === null || end === null ? null : addDays(end, -span);
 }
 
 const JANUARY = 0;

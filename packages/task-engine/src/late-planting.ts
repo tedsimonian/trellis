@@ -11,8 +11,9 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import type { GenerationContext } from './context.js';
 import { daysFromSowingToHarvest } from './dates.js';
-import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import { dateOfFirstAutumnFrost, frostThatEndsTheCrop } from './frost-anchor.js';
 
 interface SeasonPlace {
   readonly climate: ClimateCell;
@@ -46,6 +47,26 @@ export function lastPlantingOutThatCrops(
   return needs === null ? null : addDays(firstFrostFor(context, crop, year), -needs);
 }
 
+function cropEndFor(context: SeasonPlace, crop: CropRecord, year: number): Date | null {
+  if (!keepsAnOutdoorSeason(context.space)) return null;
+  return frostThatEndsTheCrop(
+    context.climate,
+    calendarOf(context.space),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+}
+
+export function lastPlantingOutBeforeTheCropEnds(
+  context: GenerationContext,
+  crop: CropRecord,
+  year: number,
+): Date | null {
+  const needs = daysFromPlantingOutToHarvest(crop);
+  const end = cropEndFor(context, crop, year);
+  return needs === null || end === null ? null : addDays(end, -needs);
+}
+
 export function tooLateToCrop(
   context: SeasonPlace,
   crop: CropRecord,
@@ -53,9 +74,10 @@ export function tooLateToCrop(
 ): TooLateToCropReason | null {
   const year = plantedOutOn.getUTCFullYear();
   const needs = daysFromPlantingOutToHarvest(crop);
-  const last = lastPlantingOutThatCrops(context, crop, year);
-  if (needs === null || last === null || plantedOutOn.getTime() <= last.getTime()) return null;
-  const left = differenceInDays(plantedOutOn, firstFrostFor(context, crop, year));
+  const end = cropEndFor(context, crop, year);
+  if (needs === null || end === null) return null;
+  if (plantedOutOn.getTime() <= addDays(end, -needs).getTime()) return null;
+  const left = differenceInDays(plantedOutOn, end);
   return { kind: 'too_late_to_crop', needs_days: needs, left_days: Math.max(0, left) };
 }
 

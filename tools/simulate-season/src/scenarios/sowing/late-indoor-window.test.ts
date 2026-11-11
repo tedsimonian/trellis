@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  addDays,
+  calendarDay,
+  defaultUnitPreferences,
+  forecastSchema,
+  formatIsoDate,
+  parseIsoDate,
+  positiveInt,
+  readForecast,
+  type ClimateCell,
+  type GardenSpace,
+  type Task,
+} from '@trellis/domain';
+import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { runDay } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const BOUGHT_INSTEAD = 'acquire.plant.sowing_closed';
+
+const SOW_INDOORS = 'sow.indoor';
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml']);
+assert.ok(bed);
+const [firstPlanting] = bed.plantings;
+assert.ok(firstPlanting);
+const recording = forecastSchema.parse(
+  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
+);
+const forecast = readForecast({ ...recording, days: [] });
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const { cell: climate } = await loadGuardedCell(bed, calendarDay('2026-03-01'));
+const units = defaultUnitPreferences(bed.location.country);
+
+const TAMPA_CLIMATE: ClimateCell = {
+  ...climate,
+  hardiness_zone: '9b',
+  mean_annual_extreme_min_c: -3.5,
+  last_spring_frost: { p10_day_of_year: 20, p50_day_of_year: 40, p90_day_of_year: 60 },
+  first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
+  growing_season_days: 309,
+  soil_temp_10c_day_of_year: 1,
+};
+
+const kalePlannedInSeptember: GardenSpace = {
+  ...bed,
+  plantings: [
+    {
+      ...firstPlanting,
+      crop_slug: 'kale',
+      cultivar: undefined,
+      quantity: positiveInt(4),
+      status: 'planned',
+      source: 'seed',
+      raised_under_cover: true,
+      stage_entered_on: calendarDay('2026-09-15'),
+    },
+  ],
+};
+
+function tasksByDay(first: string, dayCount: number): readonly (readonly Task[])[] {
+  const days: (readonly Task[])[] = [];
+  for (let index = 0; index < dayCount; index += 1) {
+    const today = calendarDay(formatIsoDate(addDays(parseIsoDate(calendarDay(first)), index)));
+    const outcome = runDay({
+      at: parseIsoDate(today),
+      today,
+      units,
+      space: kalePlannedInSeptember,
+      crops,
+      climate: TAMPA_CLIMATE,
+      forecast,
+      forecastReach: 'stops_short_of_today',
+      minutesAWeek: null,
+      openTasks: [],
+      recentlyReleased: [],
+      answered: new Set(),
+      unanswered: [],
+      toldTooLate: new Set(),
+      releasedThisWeek: 0,
+    });
+    days.push(outcome.tasks);
+  }
+  return days;
+}
+
+function templatesByDay(first: string, dayCount: number): readonly (readonly string[])[] {
+  return tasksByDay(first, dayCount).map((tasks) => tasks.map((task) => task.template_id));
+}
+
+void test('while an autumn indoor sowing is offered, the gardener is not told it is too late to sow seed', () => {
+  const days = templatesByDay('2026-11-10', 24);
+  assert.ok(days.some((ids) => ids.some((id) => id.startsWith(SOW_INDOORS))));
+  assert.deepEqual(
+    days.filter((ids) => ids.some((id) => id.startsWith(BOUGHT_INSTEAD))),
+    [],
+  );
+});
+
+const TAMPA_AVERAGE_FIRST_FROST = '2026-12-15';
+
+const DAYS_LEFT_IN_THE_YEAR = 52;
+
+void test('where no hard freeze comes, plants bought instead of seed are still wanted before this year’s first frost', () => {
+  const neededBy = tasksByDay('2026-11-10', DAYS_LEFT_IN_THE_YEAR)
+    .flat()
+    .filter((task) => task.template_id.startsWith(BOUGHT_INSTEAD))
+    .map((task) => String(task.slot_values['needed_by']));
+  assert.deepEqual(
+    neededBy.filter((day) => day > TAMPA_AVERAGE_FIRST_FROST),
+    [],
+  );
+});

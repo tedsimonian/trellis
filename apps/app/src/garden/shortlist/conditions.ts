@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  addDays,
   calendarOf,
   canHoldAFinalPosition,
   differenceInDays,
@@ -15,11 +16,10 @@ import type {
 } from '@trellis/domain';
 import {
   boughtPlantsStillFit,
-  dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
   depthSuffices,
   growingSeasonDays,
-  lastSowingThatMatures,
+  lastSowingBeforeTheCropEnds,
   seasonYearFor,
   sowingOutlookFor,
   type ContainerFacts,
@@ -336,9 +336,12 @@ function sowingWindowMet(asked: Asked): Answer {
   }
   const shut = sowingIsShutFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
-  if (aSowingIsStillAhead(asked.outlook)) return 'met';
-  const late = tooLateFor(asked);
+  const late = tooLateUnlessOverwintering(asked);
   return late === null ? 'met' : orPlantsInstead(asked, late);
+}
+
+function tooLateUnlessOverwintering(asked: Asked): Struggle | null {
+  return anOverwinteringSowingIsStillAhead(asked) ? null : tooLateFor(asked);
 }
 
 function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
@@ -352,8 +355,13 @@ function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
   return fits ? { plantsInstead: struggle } : struggle;
 }
 
-function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
-  return outlook.kind === 'available' && outlook.closes !== null;
+function anOverwinteringSowingIsStillAhead(asked: Asked): boolean {
+  const { outlook, crop } = asked;
+  return (
+    crop.sowing.late_sowing_habit === 'overwinters_from_autumn_sowing' &&
+    outlook.kind === 'available' &&
+    outlook.closes !== null
+  );
 }
 
 function sowingIsShutFor(asked: Asked): Struggle | null {
@@ -370,18 +378,13 @@ function tooLateFor(asked: Asked): Struggle | null {
   const { crop, facts } = asked;
   const query = { crop, climate: facts.climate, place: facts };
   const year = seasonYearFor(query, facts.today);
-  const last = lastSowingThatMatures(query, year);
+  const last = lastSowingBeforeTheCropEnds(query, year);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
-  const frost = dateOfFirstAutumnFrost(
-    facts.climate,
-    calendarOf(facts),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const end = addDays(last, needs);
   return {
     kind: 'too_late_this_year',
-    reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, frost))),
+    reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, end))),
   };
 }
 
