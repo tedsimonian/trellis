@@ -83,6 +83,18 @@ function sayingsOf(
   return saysWhat(templateIdOf(candidate), record.answer, lastOfIt);
 }
 
+function carryAnswer(
+  byPlanting: Map<string, Running>,
+  candidate: TaskCandidate | undefined,
+  record: ReturnType<typeof standingAnswers>[number],
+): void {
+  const says = candidate === undefined ? null : sayingsOf(candidate, record);
+  if (candidate === undefined || says === null) return;
+  for (const plantingId of plantingIdsWateredBy(candidate)) {
+    carried(runningFor(byPlanting, candidate, plantingId), says, record.answeredOn);
+  }
+}
+
 export function pickingAnswersFrom(
   season: Season,
   log: AnswerLog,
@@ -91,12 +103,7 @@ export function pickingAnswersFrom(
   const byId = candidatesById(season);
   const byPlanting = new Map<string, Running>();
   for (const record of standingAnswers(log)) {
-    const candidate = cardAsAnswered(byId, cards, record.taskId);
-    const says = candidate === undefined ? null : sayingsOf(candidate, record);
-    if (candidate === undefined || says === null) continue;
-    for (const plantingId of plantingIdsWateredBy(candidate)) {
-      carried(runningFor(byPlanting, candidate, plantingId), says, record.answeredOn);
-    }
+    carryAnswer(byPlanting, cardAsAnswered(byId, cards, record.taskId), record);
   }
   return [...byPlanting.values()];
 }

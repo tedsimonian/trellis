@@ -51,7 +51,7 @@ export function RecordProvider({
   const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
   const [stored, setStored] = useState<AnswerLog | null>(null);
   const cards = useAnsweredCards(log);
-  const ready = cards.loaded ? log : null;
+  const ready = cards.ready;
   const shown = useMemo(() => shownLog(ready, held), [ready, held]);
 
   useEffect(() => {
@@ -123,12 +123,8 @@ export function RecordProvider({
       cards.arrive(arrived, answers);
       setLog((current) => (current === null ? current : withAnswersArrived(current, answers)));
     },
-    keepCards: (kept) => {
-      cards.keep(kept);
-    },
-    answerCards: (answered) => {
-      cards.answer(answered);
-    },
+    keepCards: cards.keep,
+    answerCards: cards.answer,
     retry: () => {
       setSaveFailed(false);
     },
@@ -139,7 +135,7 @@ export function RecordProvider({
 
 interface CardsHandle {
   readonly held: AnsweredCards;
-  readonly loaded: boolean;
+  readonly ready: AnswerLog | null;
   readonly arrive: (arrived: AnsweredCards, arriving: readonly AnswerRecord[]) => void;
   readonly keep: (kept: AnsweredCards) => void;
   readonly answer: (answered: AnsweredCards) => void;
@@ -177,7 +173,7 @@ function useAnsweredCards(log: AnswerLog | null): CardsHandle {
 
   return {
     held: held ?? NO_ANSWERED_CARDS,
-    loaded,
+    ready: loaded ? log : null,
     arrive: (arrived, arriving) => {
       setHeld((current) =>
         withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, latestLog.current ?? []),
