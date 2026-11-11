@@ -59,7 +59,7 @@ export function planterCadenceDays(stageCadenceDays: number, depthCm: number | n
 // Millimetres of water a centimetre of bed mix holds for the roots: decisions/0090.
 const BED_WATER_HELD_MM_PER_CM = 1.25;
 
-export function bedDoseCapMm(depthCm: number): number {
+function bedDoseCapMm(depthCm: number): number {
   return depthCm * BED_WATER_HELD_MM_PER_CM;
 }
 
