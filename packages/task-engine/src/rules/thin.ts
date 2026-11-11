@@ -1,4 +1,5 @@
-import { DAYS_PER_WEEK } from '@trellis/domain';
+import { differenceInDays, parseIsoDate, DAYS_PER_WEEK } from '@trellis/domain';
+import type { CropStage } from '@trellis/crop-schema/pure';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { isUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../window-band.js';
@@ -22,10 +23,28 @@ function thinCopyFor(builder: Builder, item: ResolvedPlanting): ThinCopy {
   };
 }
 
+function daysSinceStageBegan(builder: Builder, item: ResolvedPlanting): number {
+  return differenceInDays(
+    parseIsoDate(item.planting.stage_entered_on),
+    parseIsoDate(builder.context.today),
+  );
+}
+
+function firstTrueLeavesAreOpen(
+  builder: Builder,
+  item: ResolvedPlanting,
+  stage: CropStage,
+): boolean {
+  const stageLength = stage.typical_duration_days?.min ?? 0;
+  return daysSinceStageBegan(builder, item) >= stageLength;
+}
+
 export function ruleThin(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  if (stageWanting(crop, planting, 'thin') === null) return;
+  const stage = stageWanting(crop, planting, 'thin');
+  if (stage === null) return;
+  if (!firstTrueLeavesAreOpen(builder, item, stage)) return;
   const spacing = crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
 
