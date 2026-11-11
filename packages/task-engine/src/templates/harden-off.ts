@@ -84,17 +84,18 @@ function hardeningCheckInTemplate<const Suffix extends string>(
     required_slots: [
       'hardening_names',
       'hardening_crops',
+      'hardening_asked',
       'plant_count',
       'missed_days',
       ...(slid ? datedSlots(place) : []),
     ],
     measurement_slots: {},
-    headline: 'Did you harden off the {hardening_names}?',
+    headline: 'Did you harden off {hardening_asked}?',
     card_body:
       "I haven't heard about the last {missed_days} {missed_days:day|days}. If you kept going, I'll count those days. If not, we start again at day 1.",
     instructions: [
       '{hardening_crops}',
-      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off the {hardening_names}.",
+      "You haven't told me about the last {missed_days} {missed_days:day|days} of hardening off.",
       "If you kept putting {plant_count:it|them} outside, say so and I'll count those days.",
       "If you didn't, say so and I'll start again at day 1, so the plants get used to the sun and wind a little at a time.",
       ...(slid

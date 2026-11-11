@@ -178,13 +178,8 @@ function hardeningSuffix(
 function plantOutDaysOf(
   context: GenerationContext,
   round: readonly HardeningDay[],
-  checkIn: boolean,
 ): ReadonlySet<string> {
-  return new Set(
-    round.map((day) =>
-      formatIsoDate(checkIn ? day.facts.plantOut : hardeningPlantingOut(context, day)),
-    ),
-  );
+  return new Set(round.map((day) => formatIsoDate(hardeningPlantingOut(context, day))));
 }
 
 function plantingOutSlot(suffix: HardeningSuffix, plantOut: Date): Record<string, SlotValue> {
@@ -299,6 +294,8 @@ interface HardeningNames {
   readonly plant_count: number;
 }
 
+const THESE_PLANTS = 'these plants';
+
 function shortenedNamePhrase(names: readonly string[]): string {
   if (names.length < 2) return namePhrase(names);
   const withOthers = (shown: number): string =>
@@ -373,6 +370,7 @@ function hardeningCheckInCopy(
     templateId: hardeningCheckInTemplateId(slid, suffix),
     slots: {
       ...names,
+      hardening_asked: names.hardening_crops === '' ? `the ${names.hardening_names}` : THESE_PLANTS,
       missed_days: chain.missedDays,
       ...(slid ? plantingOutSlot(suffix, plantOut) : {}),
     },
@@ -386,10 +384,18 @@ function hardeningCopyFor(
   first: HardeningDay,
 ): HardeningCopy {
   const names = hardeningNames(round);
-  const { checkIn, chain, plantOut, schedule } = first.facts;
-  const dated = plantOutDaysOf(context, round, checkIn !== null).size === 1;
+  const { checkIn, chain, schedule } = first.facts;
+  const dated = plantOutDaysOf(context, round).size === 1;
   const suffix = withDating(hardeningSuffix(context, round), dated);
-  if (checkIn !== null) return hardeningCheckInCopy(names, checkIn, chain, plantOut, suffix);
+  if (checkIn !== null) {
+    return hardeningCheckInCopy(
+      names,
+      checkIn,
+      chain,
+      hardeningPlantingOut(context, first),
+      suffix,
+    );
+  }
   return hardeningCopy(
     names,
     first.step,

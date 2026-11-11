@@ -27,6 +27,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   fault_names: 40,
   frost_night: 18,
   frost_probability_percent: 3,
+  hardening_asked: 'the '.length + HARDENING_NAMES_MAX_CHARS,
   hardening_day: 3,
   hardening_names: HARDENING_NAMES_MAX_CHARS,
   hardening_days: 3,

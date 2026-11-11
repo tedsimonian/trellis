@@ -118,3 +118,38 @@ await test('days run on as usual when nothing was missed', () => {
   assert.doesNotMatch(days.get('2027-05-12') ?? '', /check_in/);
   assert.doesNotMatch(days.get('2027-05-14') ?? '', /check_in/);
 });
+
+await test('a slid check-in names a plant-out date that has not passed', () => {
+  const cards = released(
+    [
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', {
+        ...LAST_STEP,
+        last_hardened_off_on: '2027-05-20',
+      }),
+    ],
+    warmNights,
+    calendarDay('2027-05-30'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in_slid'));
+  const [late] = cards;
+  assert.ok(late);
+  const planting_out_date = late.slot_values['planting_out_date'];
+  assert.equal(typeof planting_out_date, 'string');
+  assert.ok(String(planting_out_date) >= late.on);
+});
+
+await test('a check-in over too many plants to name in its headline asks about these plants and lists them', () => {
+  const cards = released(
+    ['basil', 'cherry-tomato', 'cucumber'].map((slug) =>
+      plantingIn(slug, 'grow-bags', slug, LAST_STEP),
+    ),
+    warmNights,
+    calendarDay('2027-05-20'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in'));
+  const [first] = cards;
+  assert.ok(first);
+  assert.equal(first.slot_values['hardening_asked'], 'these plants');
+  assert.equal(
+    first.slot_values['hardening_crops'],
+    'These plants: basil, cherry tomato and cucumber.',
+  );
+});
