@@ -63,6 +63,21 @@ function answeredSince(said: CalendarDay | undefined, since: string): boolean {
   return said !== undefined && said >= since;
 }
 
+function askAgainAfterNotYetOn(crop: CropRecord, said: CalendarDay): string {
+  return formatIsoDate(
+    addDays(parseIsoDate(said), crop.harvest.harvest_window_days[PICKING_PERIOD_END]),
+  );
+}
+
+function plannedSinceLastYear(
+  said: CalendarDay,
+  on: CalendarDay,
+  planningOpenedOn: CalendarDay,
+): boolean {
+  const saidLastYear = parseIsoDate(said).getUTCFullYear() < parseIsoDate(on).getUTCFullYear();
+  return saidLastYear && planningOpenedOn <= on;
+}
+
 function notYetStands(
   crop: CropRecord,
   planting: Planting,
@@ -71,49 +86,69 @@ function notYetStands(
 ): boolean {
   const said = planting.still_picking_said_on;
   if (said === undefined || said < pickingPeriodEndsOn(crop, planting)) return false;
-  const askAgainOn = formatIsoDate(
-    addDays(parseIsoDate(said), crop.harvest.harvest_window_days[PICKING_PERIOD_END]),
+  return askAgainAfterNotYetOn(crop, said) > on && !plannedSinceLastYear(said, on, planningOpenedOn);
+}
+
+type PickingRangeTriggers = Pick<FinishedTriggers, 'pickingRanOutOn' | 'pickingDays'>;
+
+function pickingRangeTriggers(
+  crop: CropRecord,
+  planting: Planting,
+  { on, planningOpenedOn }: FinishedContext,
+): PickingRangeTriggers {
+  const ranOut = pickingPeriodEndsOn(crop, planting);
+  if (ranOut > on || notYetStands(crop, planting, on, planningOpenedOn)) {
+    return { pickingRanOutOn: null, pickingDays: null };
+  }
+  if (pickingPeriodIsStated(crop)) return { pickingRanOutOn: ranOut, pickingDays: null };
+  return {
+    pickingRanOutOn: null,
+    pickingDays: differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on)),
+  };
+}
+
+function boltsInHeat(crop: CropRecord): boolean {
+  return crop.heat?.response === 'bolt';
+}
+
+function heatRunOverUnanswered(
+  crop: CropRecord,
+  planting: Planting,
+  heatRunOverOn: CalendarDay | null,
+): CalendarDay | null {
+  if (heatRunOverOn === null || !boltsInHeat(crop)) return null;
+  return answeredSince(planting.still_picking_said_on, heatRunOverOn) ? null : heatRunOverOn;
+}
+
+function emptyHandedRunToAsk(planting: Planting): number | null {
+  const run = planting.empty_handed_pickings;
+  return run >= EMPTY_HANDED_PICKINGS_BEFORE_ASKING ? run : null;
+}
+
+function standingToAsk(crop: CropRecord, planting: Planting): boolean {
+  return (
+    planting.status === 'active' &&
+    !carriesOverBetweenSeasons(crop) &&
+    standingAtItsPicking(crop, planting)
   );
-  if (askAgainOn <= on) return false;
-  const saidLastYear = parseIsoDate(said).getUTCFullYear() < parseIsoDate(on).getUTCFullYear();
-  return !(saidLastYear && planningOpenedOn <= on);
+}
+
+function anyFires(triggers: FinishedTriggers): boolean {
+  return Object.values(triggers).some((trigger) => trigger !== null);
 }
 
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  { on, planningOpenedOn, heatRunOverOn }: FinishedContext,
+  context: FinishedContext,
 ): FinishedTriggers | null {
-  if (planting.status !== 'active') return null;
-  if (carriesOverBetweenSeasons(crop)) return null;
-  if (!standingAtItsPicking(crop, planting)) return null;
-  const ranOut = pickingPeriodEndsOn(crop, planting);
-  const said = planting.still_picking_said_on;
-  const pastItsRange = ranOut <= on && !notYetStands(crop, planting, on, planningOpenedOn);
-  const stated = pickingPeriodIsStated(crop);
-  const bolts = crop.heat?.response === 'bolt';
+  if (!standingToAsk(crop, planting)) return null;
   const triggers: FinishedTriggers = {
-    emptyHanded:
-      planting.empty_handed_pickings >= EMPTY_HANDED_PICKINGS_BEFORE_ASKING
-        ? planting.empty_handed_pickings
-        : null,
-    pickingRanOutOn: stated && pastItsRange ? ranOut : null,
-    pickingDays:
-      !stated && pastItsRange
-        ? differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on))
-        : null,
-    heatRunOverOn:
-      bolts && heatRunOverOn !== null && !answeredSince(said, heatRunOverOn) ? heatRunOverOn : null,
+    emptyHanded: emptyHandedRunToAsk(planting),
+    ...pickingRangeTriggers(crop, planting, context),
+    heatRunOverOn: heatRunOverUnanswered(crop, planting, context.heatRunOverOn),
   };
-  if (
-    triggers.emptyHanded === null &&
-    triggers.pickingRanOutOn === null &&
-    triggers.pickingDays === null &&
-    triggers.heatRunOverOn === null
-  ) {
-    return null;
-  }
-  return triggers;
+  return anyFires(triggers) ? triggers : null;
 }
 
 function reachedItsPicking(crop: CropRecord, planting: Planting): boolean {
