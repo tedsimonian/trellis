@@ -18,6 +18,7 @@ import {
   answeredCardsFrom,
   withCardsAnswered,
   withCardsArrived,
+  withCardsKept,
   NO_ANSWERED_CARDS,
   type AnsweredCards,
 } from '../model/answered-cards';
@@ -118,11 +119,11 @@ export function RecordProvider({
       };
     },
     arrive: (answers, arrived) => {
-      cards.arrive(arrived);
+      cards.arrive(arrived, answers, log ?? []);
       setLog((current) => (current === null ? current : withAnswersArrived(current, answers)));
     },
     keepCards: (kept) => {
-      cards.arrive(kept);
+      cards.keep(kept);
     },
     answerCards: (answered) => {
       cards.answer(answered);
@@ -137,7 +138,12 @@ export function RecordProvider({
 
 interface CardsHandle {
   readonly held: AnsweredCards;
-  readonly arrive: (arrived: AnsweredCards) => void;
+  readonly arrive: (
+    arrived: AnsweredCards,
+    arriving: readonly AnswerRecord[],
+    log: readonly AnswerRecord[],
+  ) => void;
+  readonly keep: (kept: AnsweredCards) => void;
   readonly answer: (answered: AnsweredCards) => void;
 }
 
@@ -151,7 +157,7 @@ function useAnsweredCards(): CardsHandle {
       if (!subscribed) return;
       const read = answeredCardsFrom(raw);
       stored.current = read;
-      setHeld((current) => withCardsArrived(read, current ?? NO_ANSWERED_CARDS));
+      setHeld((current) => withCardsAnswered(read, current ?? NO_ANSWERED_CARDS));
     });
     return () => {
       subscribed = false;
@@ -166,8 +172,11 @@ function useAnsweredCards(): CardsHandle {
 
   return {
     held: held ?? NO_ANSWERED_CARDS,
-    arrive: (arrived) => {
-      setHeld((current) => withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived));
+    arrive: (arrived, arriving, log) => {
+      setHeld((current) => withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, log));
+    },
+    keep: (kept) => {
+      setHeld((current) => withCardsKept(current ?? NO_ANSWERED_CARDS, kept));
     },
     answer: (answered) => {
       setHeld((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));

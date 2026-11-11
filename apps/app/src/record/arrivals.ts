@@ -88,7 +88,8 @@ function arrivalOf(row: unknown, ids: IdMap): Arrival | null {
 export function arrivalsFrom(rows: readonly unknown[], ids: IdMap): Arrivals {
   const arrived = rows
     .map((row) => arrivalOf(row, ids))
-    .filter((arrival): arrival is Arrival => arrival !== null);
+    .filter((arrival): arrival is Arrival => arrival !== null)
+    .sort((left, right) => left.record.occurredAt.localeCompare(right.record.occurredAt));
   return {
     answers: arrived.map((arrival) => arrival.record),
     cards: Object.fromEntries(

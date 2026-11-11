@@ -6,8 +6,8 @@ import { calendarDay, type Planting } from '@trellis/domain';
 import { hardeningRunLength } from '@trellis/task-engine';
 
 import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
-import type { AnswerLog, AnswerRecord } from '../model/answer-log';
-import { revivedCard, withCardsAnswered } from '../model/answered-cards';
+import { withAnswersArrived, type AnswerLog, type AnswerRecord } from '../model/answer-log';
+import { revivedCard, withCardsAnswered, withCardsArrived } from '../model/answered-cards';
 import type { Season } from '../model/season';
 import { backFromTheAccount, towardTheAccount } from '../record/account-ids';
 import { arrivalsFrom } from '../record/arrivals';
@@ -246,4 +246,50 @@ void test('a second phone ends only the plantings the card showed on the first',
     worked.spaces[0]?.plantings.map((one) => one.status),
     ['harvested', 'active'],
   );
+});
+
+void test('both phones end every crop the newest Done showed after a take-back', () => {
+  const shown = roundCard('p1');
+  const grown = roundCard('p1,p2');
+  const groundWith = (cards: Record<string, WireCandidate>) => ({
+    ids: towardTheAccount({}),
+    nameableSpaces: new Set<string>(),
+    nameablePlantings: new Set<string>(),
+    cardOf: (taskId: string) => cards[taskId] ?? null,
+  });
+  const syncedTo = (
+    phone: { cards: Record<string, WireCandidate>; log: AnswerLog },
+    from: Record<string, WireCandidate>,
+    records: readonly AnswerRecord[],
+  ) => {
+    const arrived = arrivalsFrom(
+      records.map((record) => sendableOf(record, groundWith(from))),
+      backFromTheAccount({}),
+    );
+    return {
+      cards: withCardsArrived(phone.cards, arrived.cards, arrived.answers, phone.log),
+      log: withAnswersArrived(phone.log, arrived.answers),
+    };
+  };
+  const firstDone = done(shown, '2027-06-22', false);
+  const takenBack = declined(shown, '2027-06-23');
+  const doneAgain = done(grown, '2027-06-24', false);
+  const phoneA = { cards: withCardsAnswered({}, { [shown.id]: shown }), log: [firstDone] };
+  const received = syncedTo({ cards: {}, log: [] }, phoneA.cards, [firstDone]);
+  const phoneB = {
+    cards: withCardsAnswered(received.cards, { [grown.id]: grown }),
+    log: [...received.log, takenBack, doneAgain],
+  };
+  const phoneAAfter = syncedTo(phoneA, phoneB.cards, [takenBack, doneAgain]);
+  const phoneBAfterEcho = syncedTo(phoneB, phoneA.cards, [firstDone]);
+  for (const phone of [phoneAAfter, phoneBAfterEcho]) {
+    const worked = withWorkDone(
+      carrotBed,
+      workDoneFrom(seasonWith([grown]), phone.log, phone.cards),
+    );
+    assert.deepEqual(
+      worked.spaces[0]?.plantings.map((one) => one.status),
+      ['harvested', 'harvested'],
+    );
+  }
 });
