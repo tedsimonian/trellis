@@ -71,6 +71,7 @@ function createStyles(scheme: ColorScheme) {
 
     foot: {
       gap: tokens.space.sm,
+      paddingTop: tokens.space.sm,
       paddingHorizontal: WIZARD_GUTTER,
     },
     note: {
@@ -154,7 +155,7 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
     },
     track: {
-      backgroundColor: color('bg.sunken', scheme),
+      backgroundColor: color('border.strong', scheme),
       borderRadius: tokens.radius.pill,
       height: STEP_TRACK_HEIGHT,
       overflow: 'hidden',

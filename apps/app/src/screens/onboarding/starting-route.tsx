@@ -38,7 +38,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   cards: {
-    gap: tokens.space.md,
     marginTop: tokens.space.md,
   },
 });

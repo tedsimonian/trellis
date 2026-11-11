@@ -84,5 +84,5 @@ void test('a bed with no size gives no plant count and asks for its size', () =>
 void test('a bed with a size counts its plants', () => {
   const amounts = plantAmountsIn(bedPlan('3ft-6ft'), units);
   assert.ok(amounts.every((plant) => typeof plant.count === 'number' && plant.count > 0));
-  assert.match(containerRowDetail(null, amounts), /^Room for \d+ radish and \d+ basil$/);
+  assert.match(containerRowDetail(null, amounts), /^Room for \d+ radish and \d+ basil plants$/);
 });

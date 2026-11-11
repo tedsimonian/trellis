@@ -21,6 +21,7 @@ import {
   SOMETHING_IS_ALREADY_GROWING,
 } from '../model/onboarding-answers';
 import { stageLabel } from './copy';
+import { READY_TO_PICK } from './setup/onboarding-copy';
 import { conditionsFor, firstUnmet } from './shortlist/conditions';
 import { indoorLightOf } from './shortlist/light';
 import type { QuestionId } from './questions';
@@ -129,7 +130,7 @@ export function wasAlreadyGrowing(planting: Planting): boolean {
 }
 
 export function alongLabel(along: HowFarAlong): string {
-  return stageLabel(STAGE_ASKED[along]);
+  return along === 'ready' ? READY_TO_PICK : stageLabel(STAGE_ASKED[along]);
 }
 
 export function alongOffered(crop: CropRecord): readonly HowFarAlong[] {

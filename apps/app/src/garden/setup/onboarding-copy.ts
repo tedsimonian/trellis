@@ -69,9 +69,9 @@ export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
 
 export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
 
-export const FROST_SEASON_ONLY = 'Trellis only covers places with a frost season for now.';
+export const FROST_SEASON_ONLY = 'No frost here';
 
-export const NO_FROST_HERE = 'This place has no frost to plan around.';
+export const NO_FROST_HERE = "I plan around frost, so I can't plan a garden here yet.";
 
 export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
@@ -224,9 +224,10 @@ export function containerRowDetail(
   const room = plants.flatMap((plant) =>
     plant.count === null ? [] : [`${String(plant.count)} ${plant.name.toLowerCase()}`],
   );
+  const total = plants.reduce((sum, plant) => sum + (plant.count ?? 0), 0);
   const grown = unsized
     ? plants.map((plant) => sentenceCase(plant.name)).join(', ')
-    : `Room for ${andList(room)}`;
+    : `Room for ${andList(room)} ${total === 1 ? 'plant' : 'plants'}`;
   return [
     ...(deep === null ? [] : [deep]),
     grown,

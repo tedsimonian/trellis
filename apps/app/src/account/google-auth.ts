@@ -30,11 +30,18 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
+// Google's CommonStatusCodes.NETWORK_ERROR. https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes#NETWORK_ERROR
+const NETWORK_ERROR_CODE = '7';
+
+const COULD_NOT_REACH_GOOGLE =
+  "Couldn't reach Google. Check your connection and try again. Your answers are saved on this phone.";
+
 const PLAY_SERVICES_OUT_OF_DATE = 'Update Google Play services, then try again.';
 
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
   [statusCodes.IN_PROGRESS]: 'Sign-in is already open. Finish it, or wait a moment.',
   [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
+  [NETWORK_ERROR_CODE]: COULD_NOT_REACH_GOOGLE,
 };
 
 function describeFailure(error: unknown): SignInOutcome {
