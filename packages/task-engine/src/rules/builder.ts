@@ -215,7 +215,7 @@ function partOfPlanters(container: Container, filled: number): string {
     return filled === 1 ? `one of the ${base}s in ${label}` : `${many} in ${label}`;
   }
   if (hasAPlainName(container)) {
-    return filled === 1 ? `one of your ${base}s` : `each of ${String(filled)} ${base}s`;
+    return filled === 1 ? `one of your ${base}s` : many;
   }
   return `${filled === 1 ? `one ${base}` : many} in ${label}`;
 }
