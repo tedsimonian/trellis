@@ -24,29 +24,47 @@ function sowIndoorHold(
   item: ResolvedPlanting,
   window: IndoorSowWindow,
 ): HoldDecision | null {
-  if (lastDayHasPassed(window.closes, passDay(context))) {
-    const before =
-      window.plantOut === null
-        ? ''
-        : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
-    return {
-      reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-      note: sowingShutNote(context, item, cropsThisYearIn(context)),
-      said: null,
-    };
-  }
+  return (
+    windowClosedHold(context, item, window) ??
+    tooLateHold(context, item) ??
+    notYetOpenHold(context, item, window)
+  );
+}
+
+function windowClosedHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  window: IndoorSowWindow,
+): HoldDecision | null {
+  if (!lastDayHasPassed(window.closes, passDay(context))) return null;
+  const before =
+    window.plantOut === null
+      ? ''
+      : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
+  return {
+    reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
+    note: sowingShutNote(context, item, cropsThisYearIn(context)),
+    said: null,
+  };
+}
+
+function tooLateHold(context: GenerationContext, item: ResolvedPlanting): HoldDecision | null {
   const late = latePlantsOf(context, item);
-  if (late !== null) {
-    return { reason: tooLateWords(late.reason, late.plantOut), note: late.reason, said: null };
-  }
-  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
-    return {
-      reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
-      note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
-      said: null,
-    };
-  }
-  return null;
+  if (late === null) return null;
+  return { reason: tooLateWords(late.reason, late.plantOut), note: late.reason, said: null };
+}
+
+function notYetOpenHold(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  window: IndoorSowWindow,
+): HoldDecision | null {
+  if (differenceInDays(passDay(context), window.opens) <= SOWING_LOOKAHEAD_DAYS) return null;
+  return {
+    reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
+    note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
+    said: null,
+  };
 }
 
 export function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
