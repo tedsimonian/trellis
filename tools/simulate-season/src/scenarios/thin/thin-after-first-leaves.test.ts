@@ -86,3 +86,10 @@ await test('a carrot is asked to thin once its germinated stage has run its leng
     ['thin.seedlings'],
   );
 });
+
+await test('a cucumber is asked to thin on the day it is seen at seedling', async () => {
+  assert.deepEqual(
+    await cardsFor('cucumber', 'seedling', '2027-06-01', '2027-06-01', false, 'thin.'),
+    ['thin.seedlings'],
+  );
+});

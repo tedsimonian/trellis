@@ -35,6 +35,7 @@ function firstTrueLeavesAreOpen(
   item: ResolvedPlanting,
   stage: CropStage,
 ): boolean {
+  if (stage.stage_key !== 'germinated') return true;
   const stageLength = stage.typical_duration_days?.min ?? 0;
   return daysSinceStageBegan(builder, item) >= stageLength;
 }
