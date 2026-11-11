@@ -345,7 +345,9 @@ function RowContent(props: PickRowProps): React.JSX.Element {
   );
 }
 
-function ActRow(props: PickRowProps & { readonly act: (() => void) | undefined }): React.JSX.Element {
+function ActRow(
+  props: PickRowProps & { readonly act: (() => void) | undefined },
+): React.JSX.Element {
   const { act, divided = false, selected, disabled = false } = props;
   const styles = useThemed(THEMES);
   const box = rowBox(styles, divided, selected);
