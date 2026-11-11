@@ -54,7 +54,9 @@ const roundShowing = (plantingIds: string): WireCandidate =>
   }) as unknown as WireCandidate;
 
 const plannedWith = (card: WireCandidate): Season =>
-  ({ days: [{ date: calendarDay('2027-06-22'), released: [revivedCard(card)] }] }) as unknown as Season;
+  ({
+    days: [{ date: calendarDay('2027-06-22'), released: [revivedCard(card)] }],
+  }) as unknown as Season;
 
 const answered = (card: WireCandidate, on: string, answer: 'done' | 'declined'): AnswerRecord =>
   answer === 'done'
@@ -92,8 +94,10 @@ function syncedTo(phone: Phone, from: Phone['cards'], records: readonly AnswerRe
 }
 
 const statusesOn = (phone: Phone, planned: WireCandidate): string[] =>
-  withWorkDone(twoCarrots, workDoneFrom(plannedWith(planned), phone.log, phone.cards)).spaces[0]
-    ?.plantings.map((one) => one.status) ?? [];
+  withWorkDone(
+    twoCarrots,
+    workDoneFrom(plannedWith(planned), phone.log, phone.cards),
+  ).spaces[0]?.plantings.map((one) => one.status) ?? [];
 
 void test('a second phone ends only the plantings the card showed on the first', () => {
   const shown = roundShowing('p1');
