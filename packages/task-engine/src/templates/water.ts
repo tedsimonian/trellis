@@ -100,7 +100,7 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
     },
     success_criterion:
-      'The soil stays evenly damp between waterings instead of swinging from dry to soaked. That helps prevent {fault_names}.',
+      'The soil stays evenly damp between waterings instead of swinging from dry to soaked.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -152,7 +152,7 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of {container_label}. Steady watering helps prevent {fault_names}.',
     },
     success_criterion:
-      'The mix stays evenly damp between waterings instead of swinging from dry to soaked. That helps prevent {fault_names}.',
+      'The mix stays evenly damp between waterings instead of swinging from dry to soaked.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -356,7 +356,7 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
     },
     success_criterion:
-      'The soil stays evenly damp between waterings instead of swinging from dry to soaked. That helps prevent {fault_names}.',
+      'The soil stays evenly damp between waterings instead of swinging from dry to soaked.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
