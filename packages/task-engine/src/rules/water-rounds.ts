@@ -121,11 +121,9 @@ function bedRoundTemplateId(
   return faultNames === null ? BED_ROUND_TEMPLATES[family] : 'water.outdoor.bed_mixed_keep_it_even';
 }
 
-function bedRoundCropFields(due: readonly DueWatering[], faultNames: string | null): string[] {
-  return [
-    ...new Set(due.flatMap(({ facts }) => facts.figureFields)),
-    ...(faultNames === null ? [] : ['water.consistency_faults']),
-  ];
+function bedRoundCropFields(family: WateringFamily, lead: DueWatering): string[] {
+  const leadFaults = bedFaultNames(family, [lead]);
+  return [...lead.facts.figureFields, ...(leadFaults === null ? [] : ['water.consistency_faults'])];
 }
 
 function pushBedRound(builder: Builder, family: WateringFamily, due: readonly DueWatering[]): void {
@@ -169,7 +167,7 @@ function pushMixedBedRound(
     window_start: bounds.start,
     window_end: bounds.end,
     justification: {
-      crop_fields: bedRoundCropFields(due, faultNames),
+      crop_fields: bedRoundCropFields(family, lead),
       crop_version: lead.item.crop.version,
       weather_rows: roundWeatherRows(context, family, due),
       observations: [],

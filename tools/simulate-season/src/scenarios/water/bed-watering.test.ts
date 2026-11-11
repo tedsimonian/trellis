@@ -164,3 +164,28 @@ await test('seedlings indoors for a mixed bed are watered in their trays, not th
     assert.equal(card.slot_values['container_label'], undefined);
   }
 });
+
+await test('a flower bed led by cosmos still gets its water card', async () => {
+  const cards = await waterCards([
+    growing('cosmos', 'cosmos', 'flowering'),
+    growing('zinnia', 'zinnia', 'flowering'),
+    growing('marigold', 'marigold', 'flowering'),
+  ]);
+  assert.equal(cards.length, 1);
+  const [card] = cards;
+  assert.ok(card);
+  assert.equal(card.planting_id, 'cosmos');
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), ['cosmos', 'marigold', 'zinnia']);
+});
+
+await test('parsley leading a bed beside heading cabbage still gets its water card', async () => {
+  const cards = await waterCards([
+    growing('parsley', 'parsley', 'harvest'),
+    growing('cabbage', 'cabbage', 'harvest'),
+  ]);
+  assert.equal(cards.length, 1);
+  const [card] = cards;
+  assert.ok(card);
+  assert.equal(card.planting_id, 'parsley');
+  assert.match(String(card.slot_values['fault_names']), /head splitting/i);
+});
