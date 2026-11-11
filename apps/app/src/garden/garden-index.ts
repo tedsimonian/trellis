@@ -1,6 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import {
   type CalendarDay,
+  CONTAINER_KIND_VALUES,
   containersNamed,
   type GardenSpace,
   isResting,
@@ -8,15 +9,14 @@ import {
 } from '@trellis/domain';
 
 import { calendarDayAndShortMonth } from '../model/calendar';
-import { plantCount } from '../model/plant-count';
+import { plantsStanding } from '../model/plant-count';
 import { drawnTextWidth } from '../layout/text-advance';
 import { needOf, outranks, pressureRank, type Need } from './attention';
 import {
   CAPTION_JOINER,
   EXPOSURE_WORDS,
-  indexSummary,
   nextOn,
-  plantCountLabel,
+  plantsStandingLabel,
   NOTHING_DATED,
   RESTING,
 } from './copy';
@@ -35,7 +35,6 @@ export interface GardenIndex {
   readonly asking: readonly SpaceRow[];
   readonly quiet: readonly SpaceRow[];
   readonly resting: readonly SpaceRow[];
-  readonly summary: string | null;
   readonly spaces: number;
 }
 
@@ -63,14 +62,22 @@ function fits(head: string, tail: string, track: number): boolean {
   return drawnTextWidth([head, tail].join(CAPTION_JOINER), META_STEP) <= track;
 }
 
+const CONTAINER_KIND_JOINER = ', ';
+
+function containersOf(space: GardenSpace): string {
+  const named = CONTAINER_KIND_VALUES.flatMap((kind) => {
+    const count = space.containers
+      .filter((container) => container.kind === kind)
+      .reduce((total, container) => total + container.quantity, 0);
+    return count === 0 ? [] : [containersNamed(kind, count)];
+  });
+  return named.length === 0 ? containersNamed(null, 0) : named.join(CONTAINER_KIND_JOINER);
+}
+
 function metaOf(space: GardenSpace, track: number): string {
-  const head = [
-    EXPOSURE_WORDS[space.exposure],
-    containersNamed(null, space.containers.length),
-  ].join(CAPTION_JOINER);
-  const plants = plantCount(space.plantings);
-  if (plants === 0) return head;
-  const tail = plantCountLabel(plants);
+  const head = [EXPOSURE_WORDS[space.exposure], containersOf(space)].join(CAPTION_JOINER);
+  const tail = plantsStandingLabel(plantsStanding(space.plantings));
+  if (tail === null) return head;
   return fits(head, tail, track) ? [head, tail].join(CAPTION_JOINER) : head;
 }
 
@@ -136,7 +143,6 @@ export function gardenIndex(
     asking,
     quiet,
     resting,
-    summary: indexSummary(asking.length, quiet.length),
     spaces: rows.length,
   };
 }

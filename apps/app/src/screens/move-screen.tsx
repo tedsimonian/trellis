@@ -33,7 +33,7 @@ export function MoveScreen({
       promise={state.promise}
       question={state.question}
       reason={state.reason}
-      title={title}
+      subject={title}
     />
   );
 }
@@ -66,7 +66,7 @@ export function MoveSpaceScreen({
       promise={state.promise}
       question={state.question}
       reason={null}
-      title={title}
+      subject={title}
     />
   );
 }

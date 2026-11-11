@@ -308,6 +308,10 @@ export function OnboardingFrame({
 
 export const UnderScreenTitleContext = createContext(false);
 
+export function useTitleUnlessUnderScreenTitle(title: string): string | null {
+  return useContext(UnderScreenTitleContext) ? null : title;
+}
+
 export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
 
 const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
@@ -321,7 +325,7 @@ export function QuestionHeading({
   body = null,
   above = 'nothing',
 }: {
-  readonly title: string;
+  readonly title: string | null;
   readonly body?: React.ReactNode;
   readonly above?: QuestionLeadIn;
 }): React.JSX.Element {
@@ -329,15 +333,17 @@ export function QuestionHeading({
   const underScreenTitle = useContext(UnderScreenTitleContext);
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        style={[
-          underScreenTitle ? styles.titleUnderScreenTitle : styles.title,
-          { marginTop: TITLE_GAP_ABOVE[above] },
-        ]}
-      >
-        {title}
-      </Text>
+      {title === null ? null : (
+        <Text
+          accessibilityRole="header"
+          style={[
+            underScreenTitle ? styles.titleUnderScreenTitle : styles.title,
+            { marginTop: TITLE_GAP_ABOVE[above] },
+          ]}
+        >
+          {title}
+        </Text>
+      )}
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
     </>
   );

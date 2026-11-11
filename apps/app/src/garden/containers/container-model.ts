@@ -47,6 +47,8 @@ import {
   containerSizeClause,
   NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
+  NOTHING_NOW,
+  NOTHING_YET,
   PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
   plantNamesValue,
@@ -60,6 +62,7 @@ import {
 } from './copy';
 import {
   ADD_A_CONTAINER,
+  CAPTION_JOINER,
   CONTAINER,
   CANNOT_BE_CHANGED,
   CONTAINERS,
@@ -67,9 +70,10 @@ import {
   NAME,
   NOT_SAID_YET,
   PLANTS,
+  plantsStandingLabel,
   TASKS_ROW,
 } from '../copy';
-import { plantCount } from '../../model/plant-count';
+import { plantCount, plantsStanding } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
 import { objectNoun } from '../space';
 import type { ContainerSize } from '../../model/season';
@@ -171,10 +175,14 @@ function sizeFiguresOf(
   };
 }
 
-export function containerList(space: GardenSpace, units: UnitPreferences): ContainerList {
+export function containerList(space: GardenSpace): ContainerList {
   return {
     heading: CONTAINERS,
-    rows: space.containers.map((container) => rowFor(space, container, units)),
+    rows: space.containers.map((container) => ({
+      containerId: container.id,
+      label: container.label,
+      caption: countCaptionFor(space, container),
+    })),
     add: ADD_A_CONTAINER,
   };
 }
@@ -198,6 +206,21 @@ export function containerRowFor(
 ): ContainerListRow | null {
   const container = space.containers.find((held) => held.id === containerId);
   return container === undefined ? null : rowFor(space, container, units);
+}
+
+function countCaptionFor(space: GardenSpace, container: Container): string {
+  const noun = objectNoun(container.kind, container.type ?? null, container.quantity);
+  const what = `${String(container.quantity)} ${noun}`;
+  return [what, heldClauseFor(space, container)].join(CAPTION_JOINER);
+}
+
+function heldClauseFor(space: GardenSpace, container: Container): string {
+  const since = container.resting_since;
+  if (since !== undefined) return containerRestingClause(since);
+  const held = plantingsIn(space, container);
+  return (
+    plantsStandingLabel(plantsStanding(held)) ?? (held.length === 0 ? NOTHING_YET : NOTHING_NOW)
+  );
 }
 
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {

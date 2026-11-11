@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type {
   ContainerGroup,
@@ -7,7 +7,7 @@ import type {
   ContainerRow,
 } from '../garden/containers/container-model';
 import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
-import { textStyle, useThemed } from '../ui/theme';
+import { useThemed } from '../ui/theme';
 import { GlyphControl } from '../ui/app-bar';
 import { PlusIcon } from '../ui/icons';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
@@ -30,11 +30,6 @@ function createStyles(scheme: ColorScheme) {
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-    },
-    heading: {
-      ...textStyle('actionTitle'),
-      color: color('text.primary', scheme),
-      paddingBottom: tokens.space.sm,
     },
   });
 }
@@ -78,30 +73,29 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
 
 export function ContainerListScreen({
   title,
+  subtitle,
   list,
   onOpen,
   onAdd,
   onBack,
 }: {
   readonly title: string;
+  readonly subtitle: string;
   readonly list: ContainerList;
   readonly onOpen: (containerId: string) => void;
   readonly onAdd: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <PushedScreen
       backLabel={BACK_FROM_CONTAINERS}
       listed
       onBack={onBack}
+      subtitle={subtitle}
       title={title}
       trailing={<GlyphControl glyph={PlusIcon} label={list.add} onPress={onAdd} />}
     >
       <View>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {list.heading}
-        </Text>
         {list.rows.map((row, index) => (
           <PickRow
             caption={row.caption}

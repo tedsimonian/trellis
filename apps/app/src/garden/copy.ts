@@ -13,6 +13,7 @@ import { sunHoursAnswerFor } from '../model/onboarding-answers';
 import { READY_TO_PICK, SUN_HOURS_LABEL } from './setup/onboarding-copy';
 import type { PlantAction } from './plant-actions';
 import type { GroupState } from './stage/growth-stage';
+import type { PlantsStanding } from '../model/plant-count';
 
 export const GARDEN_HEADING = 'Garden';
 
@@ -39,8 +40,6 @@ export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 export const TRYING_YOUR_GARDEN_AGAIN = 'Trying again…';
-
-export const AT_THE_INDEX = 'All spaces';
 
 export const UP_TO_GARDEN = 'Garden';
 
@@ -139,8 +138,17 @@ export const GROWING_QUIETLY = 'No tasks today';
 
 export const NOTHING_DATED = 'No tasks planned';
 
-export function gardenMeta(spaces: number, plants: number): string {
-  return `${String(spaces)} ${spaces === 1 ? 'space' : 'spaces'} · ${plantCountLabel(plants)}`;
+export function plantsStandingLabel(standing: PlantsStanding): string | null {
+  const { growing, planned } = standing;
+  if (planned === 0) return growing === 0 ? null : plantCountLabel(growing);
+  if (growing === 0) return `${String(planned)} planned`;
+  return `${String(growing)} growing, ${String(planned)} planned`;
+}
+
+export function gardenMeta(spaces: number, plants: PlantsStanding): string {
+  const noun = spaces === 1 ? 'space' : 'spaces';
+  const standing = plantsStandingLabel(plants) ?? plantCountLabel(0);
+  return `${String(spaces)} ${noun} · ${standing}`;
 }
 
 export const CAPTION_JOINER = ' · ';
@@ -339,15 +347,6 @@ export function noCountForTheKindLine(cropName: string): string {
 
 export function noCountForTheDepthLine(cropName: string): string {
   return `This one isn't deep enough for ${cropName}.`;
-}
-
-export function indexSummary(asking: number, quiet: number): string | null {
-  if (asking === 0) return null;
-  const spaces = asking === 1 ? 'space needs' : 'spaces need';
-  const needing = `${String(asking)} ${spaces} you this week.`;
-  if (quiet === 0) return needing;
-  const rest = quiet === 1 ? 'other one is fine' : `other ${String(quiet)} are fine`;
-  return `${needing} The ${rest}.`;
 }
 
 export const FIND_A_SPACE = 'Find a space';

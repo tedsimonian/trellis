@@ -117,6 +117,10 @@ export const NOTHING_IN_THEM_YET = 'nothing in them yet';
 
 export const NOTHING_IN_THEM_NOW = 'nothing in them now';
 
+export const NOTHING_YET = 'nothing yet';
+
+export const NOTHING_NOW = 'nothing now';
+
 const SIZE_NOT_SAID_YET = 'size not set';
 
 export function containerSizeClause(size: {
