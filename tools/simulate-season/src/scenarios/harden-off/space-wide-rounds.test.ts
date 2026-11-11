@@ -168,7 +168,7 @@ await test('the last picking before a frost is one card for every container', ()
   assert.equal(cards.length, days.size);
   for (const card of cards) {
     assert.equal(lastUsableDate(card), FROST_NIGHT);
-    assert.equal(card.slot_values['container_label'], 'your containers');
+    assert.equal(card.slot_values['container_label'], 'your garden');
   }
 });
 
