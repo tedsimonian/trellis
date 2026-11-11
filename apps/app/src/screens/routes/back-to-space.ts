@@ -3,19 +3,21 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ShownKey } from '../../garden/scroll-to-shown';
 import type { GardenStackParamList, ShownParams } from './params';
 
+type OpenIds = Readonly<Record<string, string>>;
+
+function holds(params: object | undefined, ids: OpenIds): boolean {
+  const held = (params ?? {}) as Readonly<Record<string, unknown>>;
+  return Object.entries(ids).every(([key, id]) => held[key] === id);
+}
+
 function isOpen(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
   name: 'Space' | 'Container',
-  params: { readonly spaceId: string; readonly containerId?: string },
+  ids: OpenIds,
 ): boolean {
-  return navigation.getState().routes.some((route) => {
-    const held = route.params as { spaceId?: string; containerId?: string } | undefined;
-    return (
-      route.name === name &&
-      held?.spaceId === params.spaceId &&
-      (params.containerId === undefined || held.containerId === params.containerId)
-    );
-  });
+  return navigation
+    .getState()
+    .routes.some((route) => route.name === name && holds(route.params, ids));
 }
 
 function spaceIsOpen(
@@ -35,13 +37,23 @@ export function backToSpace(
   else navigation.popTo('Garden', shown);
 }
 
-export function backToContainer(
+function backToContainer(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
   ids: { readonly spaceId: string; readonly containerId: string },
-  shown: ShownParams = {},
+  shown: ShownParams,
 ): void {
   if (isOpen(navigation, 'Container', ids)) navigation.popTo('Container', ids);
   else backToSpace(navigation, ids.spaceId, true, shown);
+}
+
+export function backAfterAdding(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  ids: { readonly spaceId: string; readonly containerId: string | undefined },
+  shown: ShownParams,
+): void {
+  const { spaceId, containerId } = ids;
+  if (containerId === undefined) backToSpace(navigation, spaceId, true, shown);
+  else backToContainer(navigation, { spaceId, containerId }, shown);
 }
 
 export function shownIn(params: ShownParams | undefined): ShownKey | null {

@@ -111,7 +111,10 @@ function backOf(flow: AddPlantingHandle): (() => void) | null {
 }
 
 function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
-  if (flow.routeAsked !== null) return <RouteFoot flow={flow} />;
+  return flow.routeAsked === null ? answerFootOf(flow, blank) : <RouteFoot flow={flow} />;
+}
+
+function answerFootOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
   if (flow.where?.full === true) return null;
   return flow.count === null ? (
     <EndFoot answered flow={flow} onFinish={flow.finish} />

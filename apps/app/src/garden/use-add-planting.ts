@@ -290,6 +290,15 @@ export interface AddPlantingOptions {
   readonly onFinished: (plantingId: string, added: string) => void;
 }
 
+function addsNamesAt(
+  asking: number | null,
+  asked: number,
+  picks: readonly string[],
+): readonly string[] | null {
+  if (asking === null || asking + 1 < asked) return null;
+  return picks.map((slug) => CROP_CATALOGUE[slug]?.common_name ?? slug);
+}
+
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
@@ -398,8 +407,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const choose = (route: StartingChoice): void => {
     const answer = answerAt(routes, asking);
     if (answer === undefined) return;
-    const next = routeChosen(routes, answer.slug, route);
-    setRoutes(next);
+    setRoutes(routeChosen(routes, answer.slug, route));
   };
 
   return {
@@ -450,10 +458,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       if (answer === undefined) return;
       setRoutes(alongChosen(routes, answer.slug, along));
     },
-    addsNames:
-      asking !== null && asking + 1 >= routes.length
-        ? picks.map((slug) => CROP_CATALOGUE[slug]?.common_name ?? slug)
-        : null,
+    addsNames: addsNamesAt(asking, routes.length, picks),
     confirmRoute: () => {
       advance(routes);
     },

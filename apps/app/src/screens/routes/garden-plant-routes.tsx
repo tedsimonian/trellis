@@ -47,7 +47,7 @@ import { MoveScreen, MoveSpaceScreen } from '../move-screen';
 import { PlanHeldScreen } from '../plan-held-screen';
 import { PlantScreen } from '../plant-screen';
 import { StageScreen } from '../stage-screen';
-import { backToContainer, backToSpace } from './back-to-space';
+import { backAfterAdding, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
 import { useHeldSpace } from './use-held-space';
@@ -373,8 +373,7 @@ export function AddPlantingRoute({
       climate={season.climate}
       container={container}
       onFinished={(plantingId) => {
-        if (containerId === undefined) backToSpace(navigation, spaceId, true, { plantingId });
-        else backToContainer(navigation, { spaceId, containerId }, { plantingId });
+        backAfterAdding(navigation, { spaceId, containerId }, { plantingId });
       }}
       onAddContainer={() => {
         navigation.navigate('AddContainer', { spaceId });
