@@ -21,6 +21,7 @@ import {
 } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { windowFor } from '../window-band.js';
+import { stillWorthPickingIsAsked } from './ask-if-finished.js';
 import { containerLabel, push, type Builder } from './builder.js';
 
 function harvestWindow(crop: CropRecord): { days: number; citable: boolean } {
@@ -180,7 +181,11 @@ function harvestedLately(context: GenerationContext): boolean {
 
 export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
   if (harvestedLately(builder.context)) return;
-  const open = items.filter((item) => !onAnOpenHarvestCard(builder.context, item));
+  const open = items.filter(
+    (item) =>
+      !onAnOpenHarvestCard(builder.context, item) &&
+      !stillWorthPickingIsAsked(builder.context, item),
+  );
   const ready = open.filter(
     ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
   );
