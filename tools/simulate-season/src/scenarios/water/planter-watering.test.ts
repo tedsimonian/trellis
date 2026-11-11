@@ -35,8 +35,8 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type Resolution } from '../../simulate.js';
 
-const FIRST = '2027-07-05';
-const LAST = '2027-07-25';
+const FIRST = '2027-05-05';
+const LAST = '2027-05-25';
 
 const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(fixture);
@@ -72,7 +72,7 @@ function growing(id: string, containerId: string, stage: Planting['current_stage
     container_id: containerId,
     status: 'active' as const,
     current_stage_key: stage,
-    stage_entered_on: calendarDay('2027-07-01'),
+    stage_entered_on: calendarDay('2027-05-01'),
   };
 }
 
@@ -203,7 +203,7 @@ await test('a planter that falls due while another planter card is open is asked
     [one.id],
   );
 
-  const secondSpace = spaceOn(calendarDay('2027-07-03'));
+  const secondSpace = spaceOn(calendarDay('2027-05-03'));
   const next = runDay(dayInput(secondSpace, second, opened));
   assert.ok(next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(two.id)));
   assert.ok(!next.released.some((candidate) => plantingIdsWateredBy(candidate).includes(one.id)));

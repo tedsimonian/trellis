@@ -42,13 +42,20 @@ const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
 interface DayOptions {
+  readonly climate: typeof climate;
   readonly forecast: typeof mild;
   readonly openTasks: readonly Task[];
   readonly toldTooLate: readonly Task[];
   readonly unanswered: readonly Task[];
 }
 
-const QUIET: DayOptions = { forecast: mild, openTasks: [], toldTooLate: [], unanswered: [] };
+const QUIET: DayOptions = {
+  climate,
+  forecast: mild,
+  openTasks: [],
+  toldTooLate: [],
+  unanswered: [],
+};
 
 function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptions> = {}) {
   const day = { ...QUIET, ...options };
@@ -58,7 +65,7 @@ function runOn(space: GardenSpace, today: CalendarDay, options: Partial<DayOptio
     units,
     space,
     crops,
-    climate,
+    climate: day.climate,
     forecast: day.forecast,
     forecastReach: 'reaches_today',
     minutesAWeek: null,
@@ -181,14 +188,14 @@ function tomatoStillInItsTray(): GardenSpace {
   return { ...bought, plantings: [planting] };
 }
 
-void test('a tray plant past its last day to go out gets one notice and stops asking for water', () => {
+void test('a tray plant that cannot go out in time gets one notice and stops asking for water', () => {
   const space = tomatoStillInItsTray();
   assert.deepEqual(
-    templates(runOn(space, calendarDay('2027-07-15'))).filter((id) => id.startsWith('water.')),
+    templates(runOn(space, calendarDay('2027-06-25'))).filter((id) => id.startsWith('water.')),
     ['water.indoor.until_it_drains'],
   );
 
-  const first = runOn(space, calendarDay('2027-07-20'));
+  const first = runOn(space, calendarDay('2027-07-05'));
   assert.deepEqual(templates(first), [TOO_LATE_TEMPLATE_ID]);
   assert.deepEqual(
     templates(runOn(space, calendarDay('2027-08-10'), { toldTooLate: notices(first) })),
@@ -226,7 +233,7 @@ void test('a notice already answered is never sent again, and the planting it ke
   );
 
   const tray = tomatoStillInItsTray();
-  const trayNotice = notices(runOn(tray, calendarDay('2027-07-20')));
+  const trayNotice = notices(runOn(tray, calendarDay('2027-07-05')));
   assert.equal(trayNotice.length, 1);
   assert.deepEqual(
     templates(runOn(tray, calendarDay('2027-07-21'), { toldTooLate: trayNotice })),
@@ -236,7 +243,7 @@ void test('a notice already answered is never sent again, and the planting it ke
 
 void test('a tray plant told it is too late gets no cards for the rest of the year', () => {
   const tray = tomatoStillInItsTray();
-  const trayNotice = notices(runOn(tray, calendarDay('2027-07-20')));
+  const trayNotice = notices(runOn(tray, calendarDay('2027-07-05')));
   assert.equal(trayNotice.length, 1);
   for (const day of [
     '2027-09-30',
@@ -302,7 +309,7 @@ void test('a carrot reported sown after its notice gets its cards again', () => 
 
 void test('a tray plant reported planted out after its notice gets its cards again', () => {
   const tray = tomatoStillInItsTray();
-  const notice = notices(runOn(tray, calendarDay('2027-07-20')));
+  const notice = notices(runOn(tray, calendarDay('2027-07-05')));
   assert.equal(notice.length, 1);
   const plantedOut: GardenSpace = {
     ...tray,
@@ -316,4 +323,54 @@ void test('a tray plant reported planted out after its notice gets its cards aga
   };
   const outcome = runOn(plantedOut, calendarDay('2027-08-01'), { toldTooLate: notice });
   assert.ok(templates(outcome).length > 0);
+});
+
+function boughtAndCollected(on: CalendarDay): GardenSpace {
+  assert.ok(bought);
+  const planting = plantingSchema.parse({
+    id: 'tomato',
+    container_id: 'bought-grow-bags',
+    crop_slug: 'cherry-tomato',
+    quantity: 2,
+    source: 'seedling',
+    current_stage_key: 'seedling',
+    stage_entered_on: on,
+    started_on: on,
+    status: 'active',
+    supply_marks: [{ supply: 'plant', mark: 'have_it' }],
+  });
+  return { ...bought, plantings: [planting] };
+}
+
+void test('a bought plant with no time left to harden off is told so the first day and gets no watering', () => {
+  const space = boughtAndCollected(calendarDay('2027-07-03'));
+  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-03'))), []);
+
+  const first = runOn(space, calendarDay('2027-07-04'));
+  assert.deepEqual(templates(first), [TOO_LATE_TEMPLATE_ID]);
+});
+
+const FAIRBANKS_FROSTS = {
+  last_spring_frost: { p10_day_of_year: 128, p50_day_of_year: 140, p90_day_of_year: 152 },
+  first_autumn_frost: { p10_day_of_year: 225, p50_day_of_year: 237, p90_day_of_year: 248 },
+};
+
+void test('a squash with too short a season is told so and never sown indoors', () => {
+  assert.ok(bought);
+  const planting = plantingSchema.parse({
+    id: 'squash',
+    container_id: 'bought-raised-bed',
+    crop_slug: 'squash',
+    quantity: 1,
+    source: 'seed',
+    current_stage_key: 'sown',
+    stage_entered_on: '2027-03-01',
+    status: 'planned',
+    raised_under_cover: true,
+  });
+  const space = { ...bought, plantings: [planting] };
+  const outcome = runOn(space, calendarDay('2027-04-25'), {
+    climate: { ...climate, ...FAIRBANKS_FROSTS },
+  });
+  assert.deepEqual(templates(outcome), [TOO_LATE_TEMPLATE_ID]);
 });
