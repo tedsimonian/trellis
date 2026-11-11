@@ -88,8 +88,9 @@ function carryAnswer(
   candidate: TaskCandidate | undefined,
   record: ReturnType<typeof standingAnswers>[number],
 ): void {
-  const says = candidate === undefined ? null : sayingsOf(candidate, record);
-  if (candidate === undefined || says === null) return;
+  if (candidate === undefined) return;
+  const says = sayingsOf(candidate, record);
+  if (says === null) return;
   for (const plantingId of plantingIdsWateredBy(candidate)) {
     carried(runningFor(byPlanting, candidate, plantingId), says, record.answeredOn);
   }
