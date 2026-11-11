@@ -242,7 +242,13 @@ function TownResults({
   );
 }
 
-export function PlaceSearch({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element {
+export function PlaceSearch({
+  flow,
+  title = WHERE_IS_YOUR_GARDEN,
+}: {
+  readonly flow: PlaceSearchHandle;
+  readonly title?: string;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   const { town } = flow.state;
@@ -251,7 +257,7 @@ export function PlaceSearch({ flow }: { readonly flow: PlaceSearchHandle }): Rea
   const working = on === 'location';
   return (
     <>
-      <QuestionHeading body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
+      <QuestionHeading body={WHY_PLACE} title={title} />
       <View style={styles.controls}>
         <TextField
           clearLabel={CLEAR_TOWN}
