@@ -21,7 +21,7 @@ export function useAnswersIntoSeason(): void {
     resow(resowingsFrom(log), today);
     work(workDoneFrom(season, log, cards), today);
     settle(oneTimeJobsFrom(season, log), today);
-    pick(pickingAnswersFrom(season, log), today);
+    pick(pickingAnswersFrom(season, log, cards), today);
     water(wateringsFrom(season, log), today);
     shade(shadingsFrom(season, log), today);
   });

@@ -16,6 +16,7 @@ import {
 } from '../model/answer-log';
 import {
   answeredCardsFrom,
+  withCardsAnswered,
   withCardsArrived,
   NO_ANSWERED_CARDS,
   type AnsweredCards,
@@ -31,6 +32,7 @@ export interface RecordHandle {
   readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
   readonly keepCards: (cards: AnsweredCards) => void;
+  readonly answerCards: (cards: AnsweredCards) => void;
   readonly saveFailed: boolean;
   readonly stored: boolean;
   readonly retry: () => void;
@@ -122,6 +124,9 @@ export function RecordProvider({
     keepCards: (kept) => {
       cards.arrive(kept);
     },
+    answerCards: (answered) => {
+      cards.answer(answered);
+    },
     retry: () => {
       setSaveFailed(false);
     },
@@ -133,6 +138,7 @@ export function RecordProvider({
 interface CardsHandle {
   readonly held: AnsweredCards;
   readonly arrive: (arrived: AnsweredCards) => void;
+  readonly answer: (answered: AnsweredCards) => void;
 }
 
 function useAnsweredCards(): CardsHandle {
@@ -162,6 +168,9 @@ function useAnsweredCards(): CardsHandle {
     held: held ?? NO_ANSWERED_CARDS,
     arrive: (arrived) => {
       setHeld((current) => withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived));
+    },
+    answer: (answered) => {
+      setHeld((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));
     },
   };
 }

@@ -7,8 +7,9 @@ import { hardeningRunLength } from '@trellis/task-engine';
 
 import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 import type { AnswerLog, AnswerRecord } from '../model/answer-log';
-import { revivedCard } from '../model/answered-cards';
+import { revivedCard, withCardsAnswered } from '../model/answered-cards';
 import type { Season } from '../model/season';
+import { pickingAnswersFrom } from './picking';
 import { workDoneFrom, withWorkDone } from './worked';
 
 const basil = {
@@ -178,19 +179,46 @@ const roundCard = (plantingIds: string): WireCandidate =>
     window_end: '2027-06-24T00:00:00.000Z',
   }) as unknown as WireCandidate;
 
+const carrotBed = {
+  spaces: [{ id: 's1', plantings: [plantingOf('p1', 'carrot'), plantingOf('p2', 'carrot')] }],
+  crops: { carrot },
+  days: [],
+} as unknown as WireSeededSeason;
+
 void test('a harvest Done ends only the plantings the card showed', () => {
   const shown = roundCard('p1');
   const grown = roundCard('p1,p2');
-  const wire = {
-    spaces: [{ id: 's1', plantings: [plantingOf('p1', 'carrot'), plantingOf('p2', 'carrot')] }],
-    crops: { carrot },
-    days: [],
-  } as unknown as WireSeededSeason;
+  const wire = carrotBed;
   const log: AnswerLog = [done(shown, '2027-06-22', false)];
   const cards = { [shown.id]: shown };
   const worked = withWorkDone(wire, workDoneFrom(seasonWith([grown]), log, cards));
   assert.deepEqual(
     worked.spaces[0]?.plantings.map((one) => one.status),
     ['harvested', 'active'],
+  );
+});
+
+void test('a Done given again after the round grew ends every crop the new card showed', () => {
+  const shown = roundCard('p1');
+  const grown = roundCard('p1,p2');
+  const cards = withCardsAnswered(withCardsAnswered({}, { [shown.id]: shown }), {
+    [grown.id]: grown,
+  });
+  const log: AnswerLog = [done(grown, '2027-06-24', false)];
+  const worked = withWorkDone(carrotBed, workDoneFrom(seasonWith([grown]), log, cards));
+  assert.deepEqual(
+    worked.spaces[0]?.plantings.map((one) => one.status),
+    ['harvested', 'harvested'],
+  );
+});
+
+void test('a harvest Done counts as picked only for the plantings the card showed', () => {
+  const shown = roundCard('p1');
+  const grown = roundCard('p1,p2');
+  const log: AnswerLog = [done(shown, '2027-06-22', false)];
+  const picked = pickingAnswersFrom(seasonWith([grown]), log, { [shown.id]: shown });
+  assert.deepEqual(
+    picked.map((one) => one.plantingId),
+    ['p1'],
   );
 });

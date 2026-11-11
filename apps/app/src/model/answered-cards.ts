@@ -42,6 +42,19 @@ export function withCardsArrived(cards: AnsweredCards, arrived: AnsweredCards): 
   return fresh.length === 0 ? cards : { ...arrived, ...cards };
 }
 
+export function withCardsAnswered(cards: AnsweredCards, answered: AnsweredCards): AnsweredCards {
+  return Object.keys(answered).length === 0 ? cards : { ...cards, ...answered };
+}
+
+export function cardAsAnswered(
+  byId: ReadonlyMap<string, TaskCandidate>,
+  cards: AnsweredCards,
+  taskId: string,
+): TaskCandidate | undefined {
+  const shown = cards[taskId];
+  return shown === undefined ? byId.get(taskId) : revivedCard(shown);
+}
+
 export function revivedCard(card: WireCandidate): TaskCandidate {
   return {
     ...card,

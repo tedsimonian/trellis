@@ -11,6 +11,7 @@ import {
   type TemplateId,
 } from '@trellis/task-engine';
 
+import { cardAsAnswered, type AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog } from '../model/answer-log';
@@ -82,11 +83,15 @@ function sayingsOf(
   return saysWhat(templateIdOf(candidate), record.answer, lastOfIt);
 }
 
-export function pickingAnswersFrom(season: Season, log: AnswerLog): readonly PickingAnswers[] {
+export function pickingAnswersFrom(
+  season: Season,
+  log: AnswerLog,
+  cards: AnsweredCards,
+): readonly PickingAnswers[] {
   const byId = candidatesById(season);
   const byPlanting = new Map<string, Running>();
   for (const record of standingAnswers(log)) {
-    const candidate = byId.get(record.taskId);
+    const candidate = cardAsAnswered(byId, cards, record.taskId);
     const says = candidate === undefined ? null : sayingsOf(candidate, record);
     if (candidate === undefined || says === null) continue;
     for (const plantingId of plantingIdsWateredBy(candidate)) {
