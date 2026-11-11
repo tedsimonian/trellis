@@ -168,14 +168,21 @@ function hardyCopyFor(
     calendarOf(context.space),
     passDay(context).getUTCFullYear(),
   );
-  if (passDay(context).getTime() < lastFrost.getTime()) {
-    return {
-      templateId: inAPlanter
-        ? 'transplant.plant_out_light_frost_planter'
-        : 'transplant.plant_out_light_frost',
-      condition: `the plant-out date ${formatIsoDate(plantOut)} has come before the average last frost on ${formatIsoDate(lastFrost)}, and ${NO_KILLING_NIGHT_AHEAD}`,
-    };
-  }
+  return passDay(context).getTime() < lastFrost.getTime()
+    ? lightFrostCopy(inAPlanter, plantOut, lastFrost)
+    : afterLastFrostCopy(inAPlanter, lastFrost);
+}
+
+function lightFrostCopy(inAPlanter: boolean, plantOut: Date, lastFrost: Date): HardyCopy {
+  return {
+    templateId: inAPlanter
+      ? 'transplant.plant_out_light_frost_planter'
+      : 'transplant.plant_out_light_frost',
+    condition: `the plant-out date ${formatIsoDate(plantOut)} has come before the average last frost on ${formatIsoDate(lastFrost)}, and ${NO_KILLING_NIGHT_AHEAD}`,
+  };
+}
+
+function afterLastFrostCopy(inAPlanter: boolean, lastFrost: Date): HardyCopy {
   return {
     templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
     condition: `the average last frost on ${formatIsoDate(lastFrost)} has passed, and ${NO_KILLING_NIGHT_AHEAD}`,
@@ -188,18 +195,30 @@ function transplantCopyFor(
   planting: Planting,
   plantOut: Date,
 ): TransplantCopy {
-  const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
   const inAPlanter = growsInAPlanter(context, planting);
   const hardy = hardyCopyFor(context, crop, planting, inAPlanter, plantOut);
-  if (hardy !== null) {
-    return {
-      templateId: hardy.templateId,
-      cropFields: plantOutFields(hardensOffHere(context)),
-      precondition: hardensOffHere(context)
-        ? `the hardening-off run is finished and ${hardy.condition}`
-        : hardy.condition,
-    };
-  }
+  return hardy === null
+    ? tenderTransplantCopy(context, inAPlanter, plantOut)
+    : hardyTransplantCopy(context, hardy);
+}
+
+function hardyTransplantCopy(context: GenerationContext, hardy: HardyCopy): TransplantCopy {
+  const hardens = hardensOffHere(context);
+  return {
+    templateId: hardy.templateId,
+    cropFields: plantOutFields(hardens),
+    precondition: hardens
+      ? `the hardening-off run is finished and ${hardy.condition}`
+      : hardy.condition,
+  };
+}
+
+function tenderTransplantCopy(
+  context: GenerationContext,
+  inAPlanter: boolean,
+  plantOut: Date,
+): TransplantCopy {
+  const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
   if (!hardensOffHere(context)) {
     return {
       templateId: inAPlanter

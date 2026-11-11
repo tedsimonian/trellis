@@ -33,13 +33,19 @@ export function coldNightHold(
   crop: CropRecord,
   planting: Planting,
 ): string | null {
-  const tender = isColdTender(crop, planting);
-  if (tender && isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
+  if (isColdTender(crop, planting) && isUnheated(context.space)) {
+    return unheatedGreenhouseColdHold(context);
+  }
   const night = outdoorKillingNightFrom(context, crop, planting, context.today);
-  if (night === null) return null;
-  return tender
-    ? `${coldNightLow(context, night)}, which is cold enough for frost to kill a tender plant set out`
-    : `${coldNightLow(context, night)}, which is colder than this plant can take set out`;
+  return night === null
+    ? null
+    : `${coldNightLow(context, night)}, ${killingNightReason(crop, planting)}`;
+}
+
+function killingNightReason(crop: CropRecord, planting: Planting): string {
+  return isColdTender(crop, planting)
+    ? 'which is cold enough for frost to kill a tender plant set out'
+    : 'which is colder than this plant can take set out';
 }
 
 function outdoorKillingNightFrom(
