@@ -7,6 +7,7 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   forecastSchema,
+  type JobDone,
   parseIsoDate,
   readForecast,
   type StageKey,
@@ -27,6 +28,7 @@ async function cardsFor(
   today: string,
   underCover: boolean,
   templatePrefix: string,
+  jobsDone: readonly JobDone[] = [],
 ): Promise<readonly string[]> {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   assert.ok(loaded);
@@ -40,6 +42,7 @@ async function cardsFor(
       stage_entered_on: calendarDay(enteredOn),
       started_on: calendarDay(enteredOn),
       raised_under_cover: underCover,
+      jobs_done: [...jobsDone],
     })),
   };
   const day = calendarDay(today);
@@ -91,5 +94,27 @@ await test('a cucumber is asked to thin on the day it is seen at seedling', asyn
   assert.deepEqual(
     await cardsFor('cucumber', 'seedling', '2027-06-01', '2027-06-01', false, 'thin.'),
     ['thin.seedlings'],
+  );
+});
+
+await test('a broccoli is asked to thin before it is asked about its proper leaves', async () => {
+  const day = ['broccoli', 'germinated', '2027-05-01', '2027-05-11', false] as const;
+  assert.deepEqual(await cardsFor(...day, 'thin.'), ['thin.seedlings']);
+  assert.deepEqual(await cardsFor(...day, 'observe.confirm.'), []);
+});
+
+await test('a broccoli is asked about its proper leaves once it has been thinned', async () => {
+  const thinned = [{ template_id: 'thin.seedlings', on: calendarDay('2027-05-11') }];
+  assert.deepEqual(
+    await cardsFor(
+      'broccoli',
+      'germinated',
+      '2027-05-01',
+      '2027-05-12',
+      false,
+      'observe.confirm.',
+      thinned,
+    ),
+    ['observe.confirm.seedling'],
   );
 });
