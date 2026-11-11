@@ -124,9 +124,9 @@ const PLANNED = calendarDay('2027-03-01');
 
 void test('a direct sowing that shut with nothing sown gets one notice and then stops', () => {
   const space = unsown('carrot', PLANNED);
-  assert.deepEqual(notices(runOn(space, calendarDay('2027-06-22'))), []);
+  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-13'))), []);
 
-  const first = runOn(space, calendarDay('2027-07-07'));
+  const first = runOn(space, calendarDay('2027-07-28'));
   assert.equal(notices(first).length, 1);
   assert.deepEqual(
     templates(first).filter((id) => id !== TOO_LATE_TEMPLATE_ID),
@@ -134,7 +134,7 @@ void test('a direct sowing that shut with nothing sown gets one notice and then 
   );
 
   const open = notices(first);
-  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-08'), { openTasks: open })), []);
+  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-29'), { openTasks: open })), []);
 });
 
 void test('a planting held for good weeks ago and never told still gets its notice', () => {
@@ -153,7 +153,7 @@ void test('a few hot days do not hold back the seed the sowing will need', () =>
 });
 
 void test('a seed is not bought for a sowing held for good', () => {
-  const outcome = runOn(unsown('carrot', PLANNED), calendarDay('2027-07-07'));
+  const outcome = runOn(unsown('carrot', PLANNED), calendarDay('2027-07-28'));
   assert.equal(
     templates(outcome).some((id) => id.startsWith('acquire.')),
     false,
@@ -214,7 +214,7 @@ void test('a planting taken out after its notice gets no notice again', () => {
     plantings: space.plantings.map((planting) => ({ ...planting, status: 'removed' as const })),
   });
   assert.deepEqual(
-    notices(runOn(removed(unsown('carrot', PLANNED)), calendarDay('2027-07-08'))),
+    notices(runOn(removed(unsown('carrot', PLANNED)), calendarDay('2027-07-29'))),
     [],
   );
   assert.deepEqual(
@@ -225,10 +225,10 @@ void test('a planting taken out after its notice gets no notice again', () => {
 
 void test('a notice already answered is never sent again, and the planting it kept gets no cards', () => {
   const carrot = unsown('carrot', PLANNED);
-  const carrotNotice = notices(runOn(carrot, calendarDay('2027-07-07')));
+  const carrotNotice = notices(runOn(carrot, calendarDay('2027-07-28')));
   assert.equal(carrotNotice.length, 1);
   assert.deepEqual(
-    templates(runOn(carrot, calendarDay('2027-07-08'), { toldTooLate: carrotNotice })),
+    templates(runOn(carrot, calendarDay('2027-07-29'), { toldTooLate: carrotNotice })),
     [],
   );
 
@@ -257,7 +257,7 @@ void test('a tray plant told it is too late gets no cards for the rest of the ye
 });
 
 void test("a planting kept after last year's notice gets its cards again this year", () => {
-  const carrotNotice = notices(runOn(unsown('carrot', PLANNED), calendarDay('2027-07-07')));
+  const carrotNotice = notices(runOn(unsown('carrot', PLANNED), calendarDay('2027-07-28')));
   assert.equal(carrotNotice.length, 1);
   const sown = unsown('carrot', PLANNED);
   const growing: GardenSpace = {
@@ -276,13 +276,13 @@ void test("a planting kept after last year's notice gets its cards again this ye
 
 void test('a planting told it is too late is not asked about the jobs it missed', () => {
   const space = unsown('carrot', PLANNED);
-  const missed = runOn(space, calendarDay('2027-06-22')).tasks.filter((task) =>
+  const missed = runOn(space, calendarDay('2027-07-13')).tasks.filter((task) =>
     task.template_id.startsWith('sow.'),
   );
   assert.ok(missed.length > 0);
-  const notice = notices(runOn(space, calendarDay('2027-07-07')));
+  const notice = notices(runOn(space, calendarDay('2027-07-28')));
   assert.equal(notice.length, 1);
-  for (const day of ['2027-07-07', '2027-07-08', '2027-07-10', '2027-07-14'] as const) {
+  for (const day of ['2027-07-28', '2027-07-29', '2027-07-31', '2027-08-04'] as const) {
     const outcome = runOn(space, calendarDay(day), { unanswered: missed, toldTooLate: notice });
     assert.deepEqual(templates(outcome), [], day);
   }
@@ -290,19 +290,19 @@ void test('a planting told it is too late is not asked about the jobs it missed'
 
 void test('a carrot reported sown after its notice gets its cards again', () => {
   const carrot = unsown('carrot', PLANNED);
-  const notice = notices(runOn(carrot, calendarDay('2027-07-07')));
+  const notice = notices(runOn(carrot, calendarDay('2027-07-28')));
   assert.equal(notice.length, 1);
   const sown: GardenSpace = {
     ...carrot,
     plantings: carrot.plantings.map((planting) => ({
       ...planting,
       status: 'active' as const,
-      stage_entered_on: calendarDay('2027-07-10'),
-      started_on: calendarDay('2027-07-10'),
-      last_watered_on: calendarDay('2027-07-10'),
+      stage_entered_on: calendarDay('2027-07-31'),
+      started_on: calendarDay('2027-07-31'),
+      last_watered_on: calendarDay('2027-07-31'),
     })),
   };
-  const outcome = runOn(sown, calendarDay('2027-07-20'), { toldTooLate: notice });
+  const outcome = runOn(sown, calendarDay('2027-08-10'), { toldTooLate: notice });
   assert.ok(templates(outcome).length > 0);
   assert.deepEqual(notices(outcome), []);
 });
