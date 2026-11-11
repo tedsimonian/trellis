@@ -15,7 +15,7 @@ import {
   readForecast,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { replaySeason } from '@trellis/task-engine';
+import { type ReplayedSeason, replaySeason } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-05-15');
@@ -68,17 +68,41 @@ function plantingOf(space: GardenSpace, slug: string, change: Partial<Planting>)
   };
 }
 
-function frostCards(space: GardenSpace, planting: Planting, lowC: number): number {
-  const season = replaySeason({
+function seasonOf(
+  space: GardenSpace,
+  planting: Planting,
+  lowC: number,
+  answered: readonly string[] = [],
+): ReplayedSeason {
+  return replaySeason({
     spaces: [{ ...space, plantings: [planting] }],
     crops,
     climate,
     forecast: readForecast({ ...recording, days: nightWithLow(lowC) }),
     from: FIRST_DAY,
+    answered,
   });
+}
+
+function frostCards(space: GardenSpace, planting: Planting, lowC: number): number {
+  return seasonOf(space, planting, lowC)
+    .days.flatMap((day) => day.released)
+    .filter((card) => card.family === 'frost.protect').length;
+}
+
+function standingFrostCards(season: ReplayedSeason): number {
+  const withdrawn = new Set(season.withdrawn);
   return season.days
     .flatMap((day) => day.released)
-    .filter((card) => card.family === 'frost.protect').length;
+    .filter((card) => card.family === 'frost.protect' && !withdrawn.has(card.id)).length;
+}
+
+function sproutingQuestionIn(season: ReplayedSeason): string {
+  const question = season.days
+    .flatMap((day) => day.released)
+    .find((card) => card.template_id === 'observe.confirm.germinated');
+  assert.ok(question);
+  return question.id;
 }
 
 const BED_ID = 'back-raised-bed';
@@ -115,6 +139,14 @@ await test('seed still under the soil gets no frost card', () => {
 
 await test('seed sown past its fastest sprouting time gets a frost card', () => {
   assert.ok(frostCards(bed, sownBeans('2027-05-12'), -3) > 0);
+});
+
+await test('seed the gardener has just said is not up yet gets no frost card', () => {
+  const beans = sownBeans('2027-05-12');
+  const unanswered = seasonOf(bed, beans, -3);
+  assert.ok(standingFrostCards(unanswered) > 0);
+  const notUpYet = seasonOf(bed, beans, -3, [sproutingQuestionIn(unanswered)]);
+  assert.equal(standingFrostCards(notUpYet), 0);
 });
 
 await test('seed sown long enough ago to be up gets a frost card', () => {

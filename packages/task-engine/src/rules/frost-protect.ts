@@ -28,6 +28,7 @@ import {
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
 import { hardeningRunOf, hardensOffHere } from '../hardening.js';
+import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
 import { type BandedWindow } from '../window-band.js';
@@ -73,16 +74,30 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
   return outside && !toleratesFrostAtStage(item.crop, item.planting);
 }
 
-function frostReaches(item: ResolvedPlanting, day: ForecastDay): boolean {
-  return !stillUnderTheSoil(item, day.date);
+function frostReaches(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  day: ForecastDay,
+): boolean {
+  if (item.planting.current_stage_key !== 'sown') return true;
+  return !tooSoonToBeUp(item, day.date) && !saidNotUpYet(context, item.planting, day.date);
 }
 
-function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
-  if (planting.current_stage_key !== 'sown') return false;
+function tooSoonToBeUp({ crop, planting }: ResolvedPlanting, night: string): boolean {
   const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
   if (earliest === undefined) return false;
   const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
   return parseIsoDate(night) < emerges;
+}
+
+function saidNotUpYet(context: GenerationContext, planting: Planting, night: string): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.planting_id === planting.id &&
+      stageObservedBy(task.template_id) === 'germinated' &&
+      context.answered.has(task.id) &&
+      parseIsoDate(night) < task.window_end,
+  );
 }
 
 function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -256,7 +271,7 @@ function coverCards(
   day: ForecastDay,
 ): readonly FrostCard[] {
   const needing = covered.filter(
-    (item) => needsFrostCover(context, item) && frostReaches(item, day),
+    (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
   );
   const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
