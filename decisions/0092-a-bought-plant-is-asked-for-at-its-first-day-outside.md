@@ -22,9 +22,9 @@ cold nights the forecast already showed. A weekly cap could cut "Get a stake" an
   against the forecast. A day held for frost, or for cold on a night out, pushes the finish by a
   day. The plant-out then waits as long as the frost hold of `decisions/0059` would.
 - **A card to get a support.** A planted-out plant still wants its support until its support job
-  is done or the gardener has said they have one. So "Get a stake" stands beside "Put a stake in",
-  goes first, and counts toward the weekly cap like any other card. When the cap cuts it, it cuts
-  the job too.
+  is done or the gardener has said they have one, as long as a stage still ahead of it is
+  supported. So "Get a stake" stands beside "Put a stake in", goes first, and counts toward the
+  weekly cap like any other card. When the cap cuts it, it cuts the job too.
 
 ## What it rules out
 

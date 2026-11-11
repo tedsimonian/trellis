@@ -14,7 +14,7 @@ import {
 } from '@trellis/domain';
 
 import { oneTimeJobIsDone } from './one-time-jobs.js';
-import { isUnderCover, stageBeforePlantingOut } from './stage.js';
+import { hasAStageStillWanting, isUnderCover, stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 const ACQUIRE_RULE_STEM = 'acquire';
@@ -52,7 +52,12 @@ function waitsForSupply(
 ): boolean {
   if (planting.status === 'planned') return true;
   if (supply === 'support') {
-    return planting.status === 'active' && !oneTimeJobIsDone(planting, 'support');
+    return (
+      planting.status === 'active' &&
+      !oneTimeJobIsDone(planting, 'support') &&
+      crop !== undefined &&
+      hasAStageStillWanting(crop, planting, 'support')
+    );
   }
   return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
