@@ -12,10 +12,7 @@ const COVERED_WATERING_SWAPS = {
   'water.outdoor.keep_it_even': [RAIN_CLAUSE_SWAP],
   'water.outdoor.planter_dry_spell': [
     RAIN_CLAUSE_SWAP,
-    [
-      'Check it again on the next dry day.',
-      'Check it again in a day or two.',
-    ],
+    ['Check it again on the next dry day.', 'Check it again in a day or two.'],
   ],
   'water.outdoor.planter_keep_it_even': [RAIN_CLAUSE_SWAP],
 } as const satisfies Readonly<Record<string, readonly LineSwap[]>>;
