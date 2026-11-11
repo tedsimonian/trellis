@@ -206,6 +206,34 @@ await test('a tender plant held by cold nights in an unheated greenhouse is note
   assert.ok(noted.some((day) => day.released.some((candidate) => candidate.family === 'pot_on')));
 });
 
+await test('a plant with an open plant-out card is not also told to wait for warmer nights', () => {
+  const season = replaySeason({
+    spaces: [growing],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  const plantOuts = season.days.flatMap((day) =>
+    day.released
+      .filter((candidate) => candidate.family === 'transplant')
+      .map((candidate) => ({ candidate, on: day.date })),
+  );
+  assert.ok(plantOuts.length > 0);
+  for (const day of season.days) {
+    for (const note of day.held) {
+      if (note.reason.kind !== 'plant_out_waits_for_warm_nights') continue;
+      const open = plantOuts.find(
+        ({ candidate, on }) =>
+          candidate.planting_id === note.planting_id &&
+          on <= day.date &&
+          lastUsableDate(candidate) >= day.date,
+      );
+      assert.equal(open, undefined, `${day.date} notes the wait beside an open plant-out card`);
+    }
+  }
+});
+
 await test('a greenhouse sowing card states no soil temperature', () => {
   const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
     (candidate) => candidate.family === 'sow.direct',

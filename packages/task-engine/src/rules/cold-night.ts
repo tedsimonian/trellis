@@ -6,12 +6,14 @@ import {
   type ForecastDay,
   type HeldReason,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
 import { type GenerationContext } from '../context.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
+import { familyOf, templateIdOf } from '../templates.js';
 import { stated } from './builder.js';
 
 // The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
@@ -53,7 +55,17 @@ export function heldByColdGreenhouseNights(
   return (
     isUnheated(context.space) &&
     isColdTender(crop, planting) &&
+    !onAnOpenTransplantCard(context, planting) &&
     unheatedGreenhouseColdHold(context) !== null
+  );
+}
+
+function onAnOpenTransplantCard(context: GenerationContext, planting: Planting): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.planting_id === planting.id &&
+      familyOf(templateIdOf(task)) === 'transplant' &&
+      lastUsableDate(task) >= context.today,
   );
 }
 
