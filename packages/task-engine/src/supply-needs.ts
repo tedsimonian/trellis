@@ -44,6 +44,7 @@ import {
   sowingQueryIn,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { hardeningRunOf } from './hardening.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';
@@ -71,8 +72,17 @@ export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 
 const SOWING_DAY_LEAD_DAYS = 0;
 
-function inHandLeadDays(supply: SupplyNeed['supply']): number {
-  return supply === 'seed' ? SOWING_DAY_LEAD_DAYS : IN_HAND_LEAD_DAYS;
+const PLANT_OUT_FIELD = 'sowing.transplant_weeks_relative_to_last_frost';
+
+function isDatedByThePlantOut(need: SupplyNeed): boolean {
+  if (need.citedField !== PLANT_OUT_FIELD) return false;
+  return need.supply === 'support' || (need.supply === 'growing_medium' && need.movesInto);
+}
+
+function inHandLeadDays(need: SupplyNeed): number {
+  return need.supply === 'seed' || isDatedByThePlantOut(need)
+    ? SOWING_DAY_LEAD_DAYS
+    : IN_HAND_LEAD_DAYS;
 }
 
 export type SupplyNeed =
@@ -253,14 +263,29 @@ function seedNeedFor(
   };
 }
 
+function hardeningDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
+  const run = hardeningRunOf(item.crop);
+  const done = item.planting.hardening_off_days_done;
+  if (run === null || done === 0 || !hardensOffIn(context.space.exposure)) return null;
+  return Math.max(0, run.length - done);
+}
+
+function plantOutAfterHardening(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const plantOut = plantOutDate(context, item);
+  const daysLeft = hardeningDaysLeft(context, item);
+  if (plantOut === null || daysLeft === null) return plantOut;
+  const hardened = addDays(passDay(context), daysLeft);
+  return hardened.getTime() > plantOut.getTime() ? hardened : plantOut;
+}
+
 function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const { crop } = item;
-  const plantOut = plantOutDate(context, item);
+  const plantOut = plantOutAfterHardening(context, item);
   if (plantOut !== null) {
     return {
       family: 'sow.direct',
       on: plantOut,
-      field: 'sowing.transplant_weeks_relative_to_last_frost',
+      field: PLANT_OUT_FIELD,
       closes: lastPlantingOutOfTheSeason(context, item),
       lastChance: lastPlantingOutOfTheSeason(context, item),
     };
@@ -679,9 +704,15 @@ export interface AcquisitionDates {
   readonly whileTheJobStands: boolean;
 }
 
+export function acquisitionLeadDays(need: SupplyNeed): number {
+  return need.supply === 'support' && isDatedByThePlantOut(need)
+    ? IN_HAND_LEAD_DAYS
+    : ACQUISITION_LEAD_DAYS;
+}
+
 export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
-  const opens = addDays(need.neededOn, -ACQUISITION_LEAD_DAYS);
-  const beforeTheJobAppears = addDays(need.neededOn, -inHandLeadDays(need.supply));
+  const opens = addDays(need.neededOn, -acquisitionLeadDays(need));
+  const beforeTheJobAppears = addDays(need.neededOn, -inHandLeadDays(need));
   if (at.getTime() <= beforeTheJobAppears.getTime()) {
     return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
   }
@@ -689,7 +720,7 @@ export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
 }
 
 export function isDatedByTheMove(need: SupplyNeed): boolean {
-  return need.supply === 'growing_medium' && need.movesInto;
+  return (need.supply === 'growing_medium' && need.movesInto) || isDatedByThePlantOut(need);
 }
 
 function moveLastDay(need: SupplyNeed, at: Date): Date {
@@ -701,8 +732,8 @@ function moveLastDay(need: SupplyNeed, at: Date): Date {
 }
 
 function openJobLastDay(need: SupplyNeed, at: Date): Date {
-  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
   if (isDatedByTheMove(need)) return moveLastDay(need, at);
+  if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
   const start = new Date(Math.max(at.getTime(), need.neededOn.getTime()));
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
   const job = windowWithinBand(need.sowing, start, requestedDays, need.usableUntil);
