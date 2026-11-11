@@ -223,3 +223,57 @@ void test('a harvest Done counts as picked only for the plantings the card showe
     ['p1'],
   );
 });
+
+const regrown = (id: string, startedOn: string): Planting => ({
+  ...planting(0),
+  id,
+  started_on: calendarDay(startedOn),
+  stage_entered_on: calendarDay(startedOn),
+});
+
+const cardFor = (plantingId: string, day: string): WireCandidate => ({
+  ...cardOn(day),
+  id: `s1:${plantingId}:harden_off:${day}`,
+  planting_id: plantingId,
+});
+
+function afterRegrown(
+  held: readonly [Planting, ...Planting[]],
+  cards: readonly WireCandidate[],
+  log: AnswerLog,
+) {
+  const wire = { ...wireWith(held[0]), spaces: [{ id: 's1', plantings: held }] };
+  const worked = withWorkDone(
+    wire as unknown as WireSeededSeason,
+    workDoneFrom(seasonWith(cards), log, {}),
+  );
+  return worked.spaces[0]?.plantings ?? [];
+}
+
+void test('a crop grown again starts its hardening run from zero', () => {
+  const lastYear = cardFor('old', '2027-05-06');
+  const old = { ...regrown('old', '2027-04-01'), status: 'ended' } as unknown as Planting;
+  const again = regrown('new', '2028-03-01');
+  const after = afterRegrown(
+    [old, again],
+    [lastYear],
+    [done(lastYear, '2027-05-06', false), done(lastYear, '2027-05-07', true)],
+  );
+  assert.equal(after[1]?.hardening_off_days_done, 0);
+  assert.equal(after[1], again);
+});
+
+void test('a Done from before a planting started does not count for it', () => {
+  const card = cardFor('new', '2028-02-20');
+  const again = regrown('new', '2028-03-01');
+  assert.equal(afterRegrown([again], [card], [done(card, '2028-02-20', false)])[0], again);
+});
+
+void test('a Done counts only for the planting its card named', () => {
+  const card = cardFor('a', '2028-04-10');
+  const a = regrown('a', '2028-03-01');
+  const b = regrown('b', '2028-03-01');
+  const after = afterRegrown([a, b], [card], [done(card, '2028-04-10', false)]);
+  assert.equal(after[0]?.hardening_off_days_done, 1);
+  assert.equal(after[1], b);
+});
