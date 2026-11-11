@@ -122,10 +122,12 @@ export function WayOut({
       {asking ? (
         <ActionSheet
           actions={[
+            { action: 'stay', label: STAY_SIGNED_IN },
             {
               action: 'sign-out',
               label: SIGN_OUT,
               caption: SIGN_OUT_LOSES_UNSAVED_ANSWERS,
+              danger: true,
             },
           ]}
           dismissLabel={STAY_SIGNED_IN}
@@ -133,9 +135,9 @@ export function WayOut({
           onDismiss={() => {
             setAsking(false);
           }}
-          onPick={() => {
+          onPick={(action) => {
             setAsking(false);
-            void ending.endSession();
+            if (action === 'sign-out') void ending.endSession();
           }}
         />
       ) : null}

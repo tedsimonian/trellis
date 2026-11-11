@@ -186,7 +186,7 @@ export const FROST_DATES_MOVED = `Frost dates here are less certain, so I plan $
 export const SIGN_OUT = 'Sign out';
 
 export const ANSWERS_STILL_ON_THIS_PHONE =
-  "Some of your answers aren't saved to your account yet. If you sign out now, you'll lose them.";
+  "Some of your answers aren't saved to your account yet. If you sign out now, you'll lose them. Stay online for a moment and I'll save them.";
 
 export const SIGN_OUT_AND_LOSE_ANSWERS = 'Sign out and lose some answers?';
 
