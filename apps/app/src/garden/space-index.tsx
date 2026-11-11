@@ -181,7 +181,7 @@ export function SpaceIndex({
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
           <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
           <NothingFound search={search} />
-          {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+          <ShownSummary search={search} />
         </ScrollView>
       </ContentBlock>
     </View>
@@ -209,6 +209,17 @@ function FindField({
       />
     </View>
   );
+}
+
+function ShownSummary({
+  search,
+}: {
+  readonly search: IndexSearch | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const shown = search?.shownSummary ?? null;
+  if (shown === null) return null;
+  return <Text style={styles.summary}>{shown}</Text>;
 }
 
 function NothingFound({

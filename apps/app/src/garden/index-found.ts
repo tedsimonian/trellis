@@ -12,6 +12,7 @@ export interface IndexSearch {
   readonly label: string;
   readonly missingHeading: string | null;
   readonly missingSentence: string | null;
+  readonly shownSummary: string | null;
 }
 
 export interface FoundIndex {
@@ -42,17 +43,18 @@ function narrowed(index: GardenIndex, wanted: string): GardenIndex {
   const asking = index.asking.filter((row) => answersTo(row, wanted));
   const quiet = index.quiet.filter((row) => answersTo(row, wanted));
   const resting = index.resting.filter((row) => answersTo(row, wanted));
-  const shown = asking.length + quiet.length + resting.length;
-  const summary = shown === 0 ? null : foundSummary(shown, index.spaces);
-  return { asking, quiet, resting, summary, spaces: index.spaces };
+  return { asking, quiet, resting, spaces: index.spaces };
 }
 
 function searchOf(typed: string, shown: GardenIndex): IndexSearch {
-  const missing = typed.trim() !== '' && rowsIn(shown) === 0;
+  const narrowing = typed.trim() !== '';
+  const rows = rowsIn(shown);
+  const missing = narrowing && rows === 0;
   return {
     typed,
     label: FIND_A_SPACE,
     missingHeading: missing ? NOTHING_BY_THAT_NAME : null,
     missingSentence: missing ? NOTHING_BY_THAT_NAME_SENTENCE : null,
+    shownSummary: narrowing && rows > 0 ? foundSummary(rows, shown.spaces) : null,
   };
 }

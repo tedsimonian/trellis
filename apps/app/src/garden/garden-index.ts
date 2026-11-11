@@ -35,7 +35,6 @@ export interface GardenIndex {
   readonly asking: readonly SpaceRow[];
   readonly quiet: readonly SpaceRow[];
   readonly resting: readonly SpaceRow[];
-  readonly summary: string | null;
   readonly spaces: number;
 }
 
@@ -144,7 +143,6 @@ export function gardenIndex(
     asking,
     quiet,
     resting,
-    summary: null,
     spaces: rows.length,
   };
 }
