@@ -338,8 +338,7 @@ function sowingWindowMet(asked: Asked): Answer {
   if (shut !== null) return orPlantsInstead(asked, shut);
   if (anOverwinteringSowingIsStillAhead(asked)) return 'met';
   const late = tooLateFor(asked);
-  if (late !== null) return orPlantsInstead(asked, late);
-  return 'met';
+  return late === null ? 'met' : orPlantsInstead(asked, late);
 }
 
 function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {

@@ -128,13 +128,23 @@ function directSowingShutOn(context: GenerationContext, item: ResolvedPlanting):
   return lastOutdoorSowingWindow(sowingQueryIn(context, item.crop, weeks), year).closes;
 }
 
+function anIndoorWindowStandsThisYear(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const today = passDay(context);
+  const window = indoorSowWindowFor(context, item);
+  return (
+    window !== null &&
+    !lastDayHasPassed(window.closes, today) &&
+    window.opens.getUTCFullYear() <= today.getUTCFullYear()
+  );
+}
+
 function indoorSowingShutOn(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const thisYear = indoorSowWindow(
     seasonQueryIn(context, item.crop),
     passDay(context).getUTCFullYear(),
   );
   const window = insistedIndoorSowWindow(context, item) ?? thisYear;
-  if (window === null) return null;
+  if (window === null || anIndoorWindowStandsThisYear(context, item)) return null;
   return lastDayHasPassed(window.closes, passDay(context)) ? window.closes : null;
 }
 
