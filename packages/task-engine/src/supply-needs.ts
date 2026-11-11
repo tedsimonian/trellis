@@ -442,6 +442,11 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
   const base = containerBaseName(container);
   const named = label !== `your ${base}` && !isNumberedGroup(container);
   if (named && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
+  return nameByCrops(container, group);
+}
+
+function nameByCrops(container: Container, group: readonly ResolvedPlanting[]): string {
+  const base = containerBaseName(container);
   const crops = namePhrase([...new Set(group.map((item) => item.crop.common_name))]);
   const byCrops = `the ${crops} ${base}${plural(container)}`;
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
