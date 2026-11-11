@@ -51,7 +51,8 @@ export function RecordProvider({
   const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
   const [stored, setStored] = useState<AnswerLog | null>(null);
   const cards = useAnsweredCards(log);
-  const shown = useMemo(() => shownLog(log, held), [log, held]);
+  const ready = cards.loaded ? log : null;
+  const shown = useMemo(() => shownLog(ready, held), [ready, held]);
 
   useEffect(() => {
     let subscribed = true;
@@ -93,11 +94,11 @@ export function RecordProvider({
   };
 
   const value: RecordHandle = {
-    log,
+    log: ready,
     shown,
     cards: cards.held,
     saveFailed,
-    stored: log !== null && log === stored,
+    stored: ready !== null && ready === stored,
     append: (draft) => {
       // Read before the update rather than inside it: React may run a state updater more than once,
       // and each run would stamp a different moment.
@@ -138,6 +139,7 @@ export function RecordProvider({
 
 interface CardsHandle {
   readonly held: AnsweredCards;
+  readonly loaded: boolean;
   readonly arrive: (arrived: AnsweredCards, arriving: readonly AnswerRecord[]) => void;
   readonly keep: (kept: AnsweredCards) => void;
   readonly answer: (answered: AnsweredCards) => void;
@@ -146,6 +148,7 @@ interface CardsHandle {
 function useAnsweredCards(log: AnswerLog | null): CardsHandle {
   const [held, setHeld] = useState<AnsweredCards | null>(null);
   const stored = useRef<AnsweredCards | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const latestLog = useRef(log);
 
   useEffect(() => {
@@ -158,6 +161,7 @@ function useAnsweredCards(log: AnswerLog | null): CardsHandle {
       if (!subscribed) return;
       const read = answeredCardsFrom(raw);
       stored.current = read;
+      setLoaded(true);
       setHeld((current) => withCardsKept(read, current ?? NO_ANSWERED_CARDS));
     });
     return () => {
@@ -173,6 +177,7 @@ function useAnsweredCards(log: AnswerLog | null): CardsHandle {
 
   return {
     held: held ?? NO_ANSWERED_CARDS,
+    loaded,
     arrive: (arrived, arriving) => {
       setHeld((current) =>
         withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, latestLog.current ?? []),
