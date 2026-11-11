@@ -58,7 +58,8 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
     } catch (error) {
-      if (!(error instanceof PlaceNotCoveredError)) steps.failed(TAP_YOUR_TOWN_AGAIN, 'frost-dates');
+      if (!(error instanceof PlaceNotCoveredError))
+        steps.failed(TAP_YOUR_TOWN_AGAIN, 'frost-dates');
       else if (location.latitude < 0) steps.failed(PLACE_NOT_COVERED, 'southern');
       else steps.failed(NO_FROST_HERE, 'frost-free');
     }
