@@ -120,3 +120,24 @@ void test('going forward settles the open stage question for that plant only', (
     ['question'],
   );
 });
+
+void test('going forward settles a stage question asked on the day of the check-in', () => {
+  const askedToday = {
+    ...card('question', false),
+    template_id: 'observe.confirm.harvest',
+    window_start: '2027-06-20T00:00:00.000Z',
+    window_end: '2027-06-27T00:00:00.000Z',
+  } as unknown as WireSeededDay['released'][number];
+  const questions = {
+    ...wire,
+    days: [{ date: TODAY, released: [askedToday], held: [], heldByBudget: [], withdrawn: [] }],
+  } as unknown as WireSeededSeason;
+  const forward = { ...correction, stageKey: 'fruiting' } as const;
+  const day = withStageCorrected(questions, forward, new Set()).days[0];
+  assert.ok(day);
+  assert.deepEqual(day.released, []);
+  assert.deepEqual(
+    day.withdrawn.map((one) => one.id),
+    ['question'],
+  );
+});

@@ -96,24 +96,35 @@ function openStageQuestion(
   );
 }
 
-type OpenCandidate = (
-  candidate: WireSeededDay['released'][number],
-  plantingId: string,
-  answered: ReadonlySet<string>,
-  today: CalendarDay,
-) => boolean;
+interface Withdrawal {
+  readonly isOpen: (
+    candidate: WireSeededDay['released'][number],
+    plantingId: string,
+    answered: ReadonlySet<string>,
+    today: CalendarDay,
+  ) => boolean;
+  readonly reachesToday: boolean;
+}
+
+const LATER_WORK: Withdrawal = { isOpen: openWork, reachesToday: false };
+
+const STAGE_QUESTION: Withdrawal = { isOpen: openStageQuestion, reachesToday: true };
+
+function untouched(day: WireSeededDay, today: CalendarDay, withdrawal: Withdrawal): boolean {
+  return withdrawal.reachesToday ? day.date > today : day.date >= today;
+}
 
 function withOpenWorkWithdrawn(
   days: readonly WireSeededDay[],
   plantingId: string,
   answered: ReadonlySet<string>,
   today: CalendarDay,
-  isOpen: OpenCandidate,
+  withdrawal: Withdrawal,
 ): readonly WireSeededDay[] {
   const open = (candidate: WireSeededDay['released'][number]): boolean =>
-    isOpen(candidate, plantingId, answered, today);
+    withdrawal.isOpen(candidate, plantingId, answered, today);
   const kept = days.map((day) => {
-    if (day.date >= today) return day;
+    if (untouched(day, today, withdrawal)) return day;
     const moved = day.released.filter(open);
     if (moved.length === 0) return day;
     return {
@@ -144,13 +155,13 @@ export function withStageCorrected(
   const crops = new Map(Object.entries(wire.crops));
   const spaces = wire.spaces.map((space) => correctedSpace(space, crops, correction));
   if (spaces.every((space, at) => space === wire.spaces[at])) return wire;
-  const isOpen = movedBack(wire, correction) ? openWork : openStageQuestion;
+  const withdrawal = movedBack(wire, correction) ? LATER_WORK : STAGE_QUESTION;
   const days = withOpenWorkWithdrawn(
     wire.days,
     correction.plantingId,
     answered,
     correction.on,
-    isOpen,
+    withdrawal,
   );
   return { ...wire, spaces, days };
 }
