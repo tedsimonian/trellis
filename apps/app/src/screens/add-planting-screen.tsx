@@ -16,6 +16,7 @@ import { QuestionHeading, UnderScreenTitleContext } from '../garden/setup/onboar
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,
+  addCropsLine,
   DISCARD_PICKS,
   DISCARD_YOUR_PICKS,
   ADD_A_CONTAINER,
@@ -25,8 +26,6 @@ import {
 import { howShouldIStartIt, NEXT, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
 import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
-import type { PlantGroup } from '../garden/group';
-import { AlreadyHere } from '../garden/already-here';
 import { useSnackbar } from '../ui/snackbar';
 import { useScheme } from '../ui/theme';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -52,7 +51,6 @@ export interface AddPlantingScreenProps {
   readonly timeInvestment: TimeInvestment;
   readonly units: UnitPreferences;
   readonly roomLeft: number | null;
-  readonly groups: readonly PlantGroup[];
   readonly soilTemperatureC: number | null;
   readonly onAddContainer: () => void;
   readonly onLeave: () => void;
@@ -112,16 +110,27 @@ function backOf(flow: AddPlantingHandle): (() => void) | null {
   return [flow.backFromRoute, flow.count?.back, flow.where?.back].find(isBack) ?? null;
 }
 
-function footIsHidden(flow: AddPlantingHandle): boolean {
-  return flow.routeAsked !== null || flow.where?.full === true;
+function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
+  return flow.routeAsked === null ? answerFootOf(flow, blank) : <RouteFoot flow={flow} />;
 }
 
-function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
-  if (footIsHidden(flow)) return null;
+function answerFootOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
+  if (flow.where?.full === true) return null;
   return flow.count === null ? (
     <EndFoot answered flow={flow} onFinish={flow.finish} />
   ) : (
     <CountFoot blank={blank} count={flow.count} flow={flow} />
+  );
+}
+
+function RouteFoot({ flow }: { readonly flow: AddPlantingHandle }): React.JSX.Element {
+  return (
+    <StepFoot>
+      <PrimaryButton
+        label={flow.addsNames === null ? NEXT : addCropsLine(flow.addsNames)}
+        onPress={flow.confirmRoute}
+      />
+    </StepFoot>
   );
 }
 
@@ -287,7 +296,6 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
       flow.openPlants(true);
     },
     onGrow: flow.grow,
-    growing: <AlreadyHere groups={props.groups} space={props.space} />,
     here: cropsHereBy(props.space),
   };
 }

@@ -385,9 +385,9 @@ export function noPickHasRoom(
 function containerNamesByCrop(space: GardenSpace): ReadonlyMap<string, ReadonlySet<string>> {
   const names = new Map<string, Set<string>>();
   for (const planting of space.plantings.filter(takesRoom)) {
+    const held = names.get(planting.crop_slug) ?? new Set<string>();
     const name = containerStoodIn(space, planting.container_id);
-    if (name === null) continue;
-    names.set(planting.crop_slug, (names.get(planting.crop_slug) ?? new Set()).add(name));
+    names.set(planting.crop_slug, name === null ? held : held.add(name));
   }
   return names;
 }

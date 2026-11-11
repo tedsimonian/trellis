@@ -4,7 +4,7 @@ import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-en
 
 import type { BandAppearance } from '../ui/band-appearance';
 import {
-  crowdedHereLine,
+  moreThanFitsLine,
   noCountForTheDepthLine,
   noCountForTheKindLine,
   noRoomHereLine,
@@ -46,18 +46,19 @@ function gateNote(capacity: Capacity, cropName: string): AddMoreNote | null {
 const NO_ROOM_LEFT = 0;
 
 interface RoomRequest {
+  readonly fits: number;
   readonly room: number;
   readonly total: number;
   readonly adding: number;
 }
 
 function roomNote(request: RoomRequest, basis: CapacityBasis): AddMoreNote {
-  const { room, total, adding } = request;
+  const { fits, room, total, adding } = request;
   if (room <= NO_ROOM_LEFT) {
     return { hue: 'due', mark: 'alert', sentence: noRoomHereLine(total, basis) };
   }
   if (adding > room) {
-    return { hue: 'due', mark: 'alert', sentence: crowdedHereLine(room, total, basis) };
+    return { hue: 'due', mark: 'alert', sentence: moreThanFitsLine(fits, basis) };
   }
   return { hue: 'rest', mark: 'leaf', sentence: roomHereLine(room, total, basis) };
 }
@@ -70,6 +71,7 @@ function noteFor(
 ): AddMoreNote {
   const capacity = capacityFor({ container, crop, sharing: request.sharing });
   const room = {
+    fits: capacity.count,
     room: capacity.count - planting.quantity,
     total: planting.quantity + request.adding,
     adding: request.adding,

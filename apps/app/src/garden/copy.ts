@@ -60,6 +60,10 @@ export const ADD_A_SPACE = 'Add a space';
 
 export const ADD_A_PLANT = 'Add a plant';
 
+export function addCropsLine(cropNames: readonly string[]): string {
+  return `Add ${andList(cropNames.map((name) => name.toLowerCase()))}`;
+}
+
 export const BEST_FIT = 'Best fit';
 
 export const MORE_THAN_ONE_CONTAINER_FITS =
@@ -148,12 +152,11 @@ export function spaceMeta(exposure: string, sunHours: number | undefined): strin
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
-export function alreadyHereLine(names: readonly string[]): string {
-  return `Already here: ${names.join(', ')}`;
-}
+const ALREADY_HERE = 'Already here';
 
 export function inContainerCaption(containers: readonly string[]): string {
-  return `In ${containers.join(', ')}`;
+  if (containers.length === 0) return ALREADY_HERE;
+  return `Already in ${containers.join(', ')}`;
 }
 
 function addedWhat(names: readonly string[]): string {
@@ -310,10 +313,6 @@ export function roomHereLine(room: number, total: number, basis: CapacityBasis):
 
 export function noRoomHereLine(total: number, basis: CapacityBasis): string {
   return `${NO_ROOM_BY_BASIS[basis]} ${thatWouldMakeLine(total)} ${PLANT_HERE_ANYWAY}`;
-}
-
-export function crowdedHereLine(room: number, total: number, basis: CapacityBasis): string {
-  return `${roomHereLine(room, total, basis)} ${PLANT_HERE_ANYWAY}`;
 }
 
 const NO_ROOM_LEFT = 0;
