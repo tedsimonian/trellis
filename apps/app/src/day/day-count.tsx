@@ -9,8 +9,8 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingBottom: tokens.space.sm,
-      paddingTop: tokens.space.xs,
+      paddingBottom: tokens.space.xs,
+      paddingTop: tokens.space.md,
     },
   });
 }

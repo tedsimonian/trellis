@@ -21,6 +21,7 @@ import { DiaryChapter, DiaryDayRow, DiaryQuietLine, DiaryTodayMark } from '../di
 import { ActionSheet } from '../ui/action-sheet';
 import { Pressable } from '../ui/pressable';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { DiarySkeleton } from '../diary/skeleton';
 import { NoticeStrip } from '../garden/notice-strip';
 
@@ -253,6 +254,7 @@ function BookView({
   const measured = (key: string, y: number): void => {
     headings.current.set(key, y);
   };
+  const edges = useScrollEdges();
   const opened = useRef(false);
   const openedAtToday = (y: number): void => {
     if (opened.current) return;
@@ -274,7 +276,8 @@ function BookView({
             <NoticeStrip notice={notice} onRetry={onRetry} today={today} />
           </View>
         )}
-        <ScrollView contentContainerStyle={styles.lane} ref={lane}>
+        <ScrollEdge shown={edges.above} />
+        <ScrollView {...edges.scrollProps} contentContainerStyle={styles.lane} ref={lane}>
           {rows === null ? (
             <DiarySkeleton />
           ) : (

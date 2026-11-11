@@ -46,6 +46,7 @@ function createLabelStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     rows: {
       ...cardSurface(scheme),
+      marginTop: tokens.space.md,
       paddingBottom: tokens.space['2xs'],
       paddingHorizontal: tokens.space['2xs'],
       paddingTop: tokens.space['2xs'],
@@ -133,7 +134,7 @@ function StartRows({
   return (
     <>
       <QuestionHeading body={CHOSEN_FOR_YOU} title={HOW_WILL_YOU_START_EACH_PLANT} />
-      <View style={[labels.rows, styles.cards]}>
+      <View style={labels.rows}>
         {asked.map((one, index) => (
           <PickRow
             caption={rowCaption(one)}
