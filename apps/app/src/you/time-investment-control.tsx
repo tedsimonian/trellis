@@ -145,11 +145,11 @@ export function TimeInvestmentControl({
           setShowingExact(!showingExact);
         }}
       />
-      <View ref={exactAnchor}>
-        {showingExact ? (
+      {showingExact ? (
+        <View ref={exactAnchor}>
           <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
-        ) : null}
-      </View>
+        </View>
+      ) : null}
     </View>
   );
 }

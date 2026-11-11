@@ -6,9 +6,12 @@ export const ScrollRefContext = createContext<RefObject<ScrollView | null> | nul
 export function useRevealWhen(shown: boolean): RefObject<View | null> {
   const scroll = useContext(ScrollRefContext);
   const anchor = useRef<View>(null);
+  const wasShown = useRef(shown);
   useEffect(() => {
+    const opened = shown && !wasShown.current;
+    wasShown.current = shown;
     const inner = scroll?.current?.getInnerViewNode() as number | null | undefined;
-    if (!shown || inner === undefined || inner === null) return;
+    if (!opened || inner === undefined || inner === null) return;
     anchor.current?.measureLayout(inner, (_x, y) => {
       scroll?.current?.scrollTo({ y, animated: true });
     });
