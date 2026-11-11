@@ -15,6 +15,7 @@ import {
   readForecast,
   type ClimateCell,
   type GardenSpace,
+  type Task,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
@@ -62,8 +63,8 @@ const kalePlannedInSeptember: GardenSpace = {
   ],
 };
 
-function templatesByDay(first: string, dayCount: number): readonly (readonly string[])[] {
-  const days: (readonly string[])[] = [];
+function tasksByDay(first: string, dayCount: number): readonly (readonly Task[])[] {
+  const days: (readonly Task[])[] = [];
   for (let index = 0; index < dayCount; index += 1) {
     const today = calendarDay(formatIsoDate(addDays(parseIsoDate(calendarDay(first)), index)));
     const outcome = runDay({
@@ -83,9 +84,13 @@ function templatesByDay(first: string, dayCount: number): readonly (readonly str
       toldTooLate: new Set(),
       releasedThisWeek: 0,
     });
-    days.push(outcome.tasks.map((task) => task.template_id));
+    days.push(outcome.tasks);
   }
   return days;
+}
+
+function templatesByDay(first: string, dayCount: number): readonly (readonly string[])[] {
+  return tasksByDay(first, dayCount).map((tasks) => tasks.map((task) => task.template_id));
 }
 
 void test('while an autumn indoor sowing is offered, the gardener is not told it is too late to sow seed', () => {
@@ -93,6 +98,21 @@ void test('while an autumn indoor sowing is offered, the gardener is not told it
   assert.ok(days.some((ids) => ids.some((id) => id.startsWith(SOW_INDOORS))));
   assert.deepEqual(
     days.filter((ids) => ids.some((id) => id.startsWith(BOUGHT_INSTEAD))),
+    [],
+  );
+});
+
+const TAMPA_AVERAGE_FIRST_FROST = '2026-12-15';
+
+const DAYS_LEFT_IN_THE_YEAR = 52;
+
+void test('where no hard freeze comes, plants bought instead of seed are still wanted before this year’s first frost', () => {
+  const neededBy = tasksByDay('2026-11-10', DAYS_LEFT_IN_THE_YEAR)
+    .flat()
+    .filter((task) => task.template_id.startsWith(BOUGHT_INSTEAD))
+    .map((task) => String(task.slot_values.needed_by));
+  assert.deepEqual(
+    neededBy.filter((day) => day > TAMPA_AVERAGE_FIRST_FROST),
     [],
   );
 });
