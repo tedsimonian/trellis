@@ -50,10 +50,12 @@ function createStyles(scheme: ColorScheme) {
       textDecorationLine: 'underline',
     },
     actionTarget: {
+      alignSelf: 'flex-start',
       justifyContent: 'center',
       minHeight: tokens.touch.min,
     },
     body: {
+      flexGrow: 1,
       flexShrink: 1,
     },
     close: {
