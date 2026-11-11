@@ -36,8 +36,7 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
     },
     scrim: {
-      flexGrow: 1,
-      flexShrink: 1,
+      ...StyleSheet.absoluteFill,
     },
     // `opacity` fades everything a view draws, the focus ring included, so the dimming sits on its
     // own view inside the target rather than on the target.
