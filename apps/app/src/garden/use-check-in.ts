@@ -50,11 +50,16 @@ export function useCheckInAnswers(checkIn: CheckIn): CheckInHandle {
 export function useAwayCheckIn(day: DayHandle): CheckIn | null {
   const checkIn = awayCheckInFor(day.season, day.checkIn, day.today);
   const nothingToAsk = day.checkInOwed && checkIn === null;
-  const { finishCheckIn } = day;
+  const asked = checkIn !== null;
+  const { finishCheckIn, markCheckInShown } = day;
 
   useEffect(() => {
     if (nothingToAsk) finishCheckIn();
   }, [nothingToAsk, finishCheckIn]);
+
+  useEffect(() => {
+    if (asked) markCheckInShown();
+  }, [asked, markCheckInShown]);
 
   return checkIn;
 }

@@ -29,6 +29,7 @@ export interface DayHandle {
   readonly checkIn: AwayCheckIn | null;
   readonly checkInOwed: boolean;
   readonly finishCheckIn: () => void;
+  readonly markCheckInShown: () => void;
   readonly showMore: () => void;
 }
 
@@ -164,9 +165,10 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     season: SEASON,
     answer: record.append,
     retry: record.retry,
-    checkIn: awayCheckIn(SEASON, away.record),
-    checkInOwed: checkInOwed(away.record),
+    checkIn: awayCheckIn(SEASON, away.record, today),
+    checkInOwed: checkInOwed(away.record, today),
     finishCheckIn: away.finishCheckIn,
+    markCheckInShown: away.markCheckInShown,
     showMore: () => {
       if (screen !== null) listing.keep([...screen.listed, ...screen.more]);
     },

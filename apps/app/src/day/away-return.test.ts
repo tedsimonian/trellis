@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay } from '@trellis/domain';
 
 import type { Season } from '../model/season';
-import { awayFor } from './away';
+import { awayFor, checkInOwed, checkInShown } from './away';
 import { awayLine } from './copy';
 
 const during = (grew: readonly string[], passed: number) => ({ grew, passed });
@@ -147,4 +147,26 @@ void test('a return names a planting the frost ended at harvest', () => {
   const away = awayFor(season, record, today, []);
   assert.ok(away !== null);
   assert.equal(awayLine(away), "You've been away 9 days. The frost on May\u00A05 ended the basil.");
+});
+
+void test('a check-in left unanswered is not offered again for a few days', () => {
+  const shownOn = calendarDay('2026-05-10');
+  const owed = {
+    from: calendarDay('2026-04-20'),
+    on: shownOn,
+    latestFrom: calendarDay('2026-04-20'),
+    shownOn,
+  };
+  const record = { openedOn: shownOn, reported: null, checkIn: owed };
+  assert.equal(checkInOwed(record, shownOn), true);
+  assert.equal(checkInOwed(record, calendarDay('2026-05-11')), false);
+  assert.equal(checkInOwed(record, calendarDay('2026-05-12')), false);
+  assert.equal(checkInOwed(record, calendarDay('2026-05-13')), true);
+});
+
+void test('showing the check-in marks the day it was shown', () => {
+  const on = calendarDay('2026-05-10');
+  const owed = { from: on, on, latestFrom: on, shownOn: null };
+  const shown = checkInShown({ openedOn: on, reported: null, checkIn: owed }, on);
+  assert.equal(shown.checkIn?.shownOn, on);
 });

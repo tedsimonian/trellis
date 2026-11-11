@@ -6,7 +6,7 @@ import {
   type Planting,
   type StageKey,
 } from '@trellis/domain';
-import { standingOn } from '@trellis/task-engine';
+import { isStageObservation, standingOn } from '@trellis/task-engine';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 
@@ -85,14 +85,33 @@ function openWork(
   );
 }
 
-function withLaterWorkWithdrawn(
+function openStageQuestion(
+  candidate: WireSeededDay['released'][number],
+  plantingId: string,
+  answered: ReadonlySet<string>,
+  today: CalendarDay,
+): boolean {
+  return (
+    isStageObservation(candidate.template_id) && openWork(candidate, plantingId, answered, today)
+  );
+}
+
+type OpenCandidate = (
+  candidate: WireSeededDay['released'][number],
+  plantingId: string,
+  answered: ReadonlySet<string>,
+  today: CalendarDay,
+) => boolean;
+
+function withOpenWorkWithdrawn(
   days: readonly WireSeededDay[],
   plantingId: string,
   answered: ReadonlySet<string>,
   today: CalendarDay,
+  isOpen: OpenCandidate,
 ): readonly WireSeededDay[] {
   const open = (candidate: WireSeededDay['released'][number]): boolean =>
-    openWork(candidate, plantingId, answered, today);
+    isOpen(candidate, plantingId, answered, today);
   const kept = days.map((day) => {
     if (day.date >= today) return day;
     const moved = day.released.filter(open);
@@ -125,8 +144,13 @@ export function withStageCorrected(
   const crops = new Map(Object.entries(wire.crops));
   const spaces = wire.spaces.map((space) => correctedSpace(space, crops, correction));
   if (spaces.every((space, at) => space === wire.spaces[at])) return wire;
-  const days = movedBack(wire, correction)
-    ? withLaterWorkWithdrawn(wire.days, correction.plantingId, answered, correction.on)
-    : wire.days;
+  const isOpen = movedBack(wire, correction) ? openWork : openStageQuestion;
+  const days = withOpenWorkWithdrawn(
+    wire.days,
+    correction.plantingId,
+    answered,
+    correction.on,
+    isOpen,
+  );
   return { ...wire, spaces, days };
 }

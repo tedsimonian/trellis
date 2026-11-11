@@ -1,12 +1,13 @@
 import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useState } from 'react';
 
-import { checkedIn, openingRecord, type AwayRecord } from './away';
+import { checkedIn, checkInShown, openingRecord, type AwayRecord } from './away';
 import { readAwayRecord, writeAwayRecord } from './away-store';
 
 export interface AwayHandle {
   readonly record: AwayRecord | null;
   readonly finishCheckIn: () => void;
+  readonly markCheckInShown: () => void;
 }
 
 export function useAway(today: CalendarDay): AwayHandle {
@@ -33,6 +34,13 @@ export function useAway(today: CalendarDay): AwayHandle {
       if (done === record) return;
       setRecord(done);
       void writeAwayRecord(done);
+    },
+    markCheckInShown: () => {
+      if (record === null) return;
+      const shown = checkInShown(record, today);
+      if (shown === record) return;
+      setRecord(shown);
+      void writeAwayRecord(shown);
     },
   };
 }
