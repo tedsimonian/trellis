@@ -40,6 +40,16 @@ function roundWeatherRows(
   return [...new Set(horizons)].map((date) => weatherRowKey(context, date));
 }
 
+function allBeforeShoots(due: readonly DueWatering[]): boolean {
+  return due.every(({ item }) => item.planting.current_stage_key === 'sown');
+}
+
+function planterRoundTemplateId(family: WateringFamily, due: readonly DueWatering[]): TemplateId {
+  return family === 'water.indoor' && allBeforeShoots(due)
+    ? 'water.indoor.planters_before_shoots'
+    : PLANTER_ROUND_TEMPLATES[family];
+}
+
 function pushPlanterRound(
   builder: Builder,
   family: WateringFamily,
@@ -49,7 +59,7 @@ function pushPlanterRound(
   const [first] = due;
   if (first === undefined) return;
   const bounds = windowFor(family, passDay(context), 1);
-  const templateId = PLANTER_ROUND_TEMPLATES[family];
+  const templateId = planterRoundTemplateId(family, due);
   const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
   push(builder, {
     planting_id: first.item.planting.id,
@@ -186,7 +196,7 @@ function trayNames(crops: readonly string[]): string {
 }
 
 function trayRoundTemplateId(due: readonly DueWatering[]): TemplateId {
-  return due.every(({ item }) => item.planting.current_stage_key === 'sown')
+  return allBeforeShoots(due)
     ? 'water.indoor.trays_before_shoots'
     : 'water.indoor.trays';
 }

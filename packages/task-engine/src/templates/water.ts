@@ -448,6 +448,30 @@ export const WATER_TEMPLATES = [
     fallback_clauses: {},
   },
   {
+    id: 'water.indoor.planters_before_shoots',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water your planters',
+    card_body: 'Water the {plant_names} planters until water runs from the bottom.',
+    instructions: [
+      'Water each planter that holds the {plant_names}.',
+      'Gently water the potting mix until water runs out of the bottom of each one.',
+      'Empty any saucer after a few minutes so the seeds do not sit in water.',
+      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered your planters',
+      note: 'Until water ran from the bottom of each one: the {plant_names}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'water.greenhouse.planters',
     family: 'water.greenhouse',
     work_group: 'water.greenhouse',
