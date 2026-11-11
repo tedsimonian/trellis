@@ -15,7 +15,7 @@ The gardener had been given nothing to do.
   keeps each forecast row as it was issued. The server has only the past week Open-Meteo sends
   with each forecast, which is the weather as measured, not as forecast. A single day with
   no row, with a row the day before and the day after, counts as held, because the app held the
-  step that day and said the forecast was silent. A longer run of days with no row is a gardener
+  step that day and said the forecast was silent. For yesterday, today's row is the day after. A longer run of days with no row is a gardener
   away past the stored forecast, so those days still count as missed and the gardener is asked.
 - **The server's margin.** A measured day can come in just above the line its forecast held at.
   So on the server a past day also counts as held when it came within 3 C of a hold line: a day

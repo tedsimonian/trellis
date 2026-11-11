@@ -168,15 +168,20 @@ function heldOnDayGone(
   if (before === undefined) return false;
   const day = before.days.on(date);
   return day === undefined
-    ? aDayLeftOutBetweenRows(before, date)
+    ? aDayLeftOutBetweenRows(context, before, date)
     : heldOnRow(context, item, step, before, day);
 }
 
-function aDayLeftOutBetweenRows(before: WeatherBefore, date: CalendarDay): boolean {
+function aDayLeftOutBetweenRows(
+  context: GenerationContext,
+  before: WeatherBefore,
+  date: CalendarDay,
+): boolean {
   const on = parseIsoDate(date);
+  const dayAfter = formatIsoDate(addDays(on, 1));
   return (
     before.days.on(formatIsoDate(addDays(on, -1))) !== undefined &&
-    before.days.on(formatIsoDate(addDays(on, 1))) !== undefined
+    (before.days.on(dayAfter) ?? context.forecast.days.on(dayAfter)) !== undefined
   );
 }
 
