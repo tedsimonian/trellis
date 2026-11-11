@@ -470,7 +470,20 @@ function filledContainers(
     if (group === undefined || fillVolume(container) === null) continue;
     filled.push({ container, group, headlineName: nameInAHeadline(container, group) });
   }
-  return filled;
+  return filled.map((one) => withDistinctHeadline(one, filled));
+}
+
+function withDistinctHeadline(
+  one: FilledContainer,
+  filled: readonly FilledContainer[],
+): FilledContainer {
+  const label = containerInASentence(one.container);
+  const collides = filled.some(
+    (other) => other !== one && other.headlineName === one.headlineName,
+  );
+  return collides && isNumberedGroup(one.container) && label.length <= CONTAINER_NAME_MAX_CHARS
+    ? { ...one, headlineName: label }
+    : one;
 }
 
 function waitingForMedium(
