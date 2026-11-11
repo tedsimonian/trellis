@@ -129,3 +129,24 @@ void test('where no hard freeze comes, a hardy crop sown this spring still gets 
   };
   assert.notDeepEqual(successionCardsFrom(radishSownInMarch, '2027-03-08', 14, TAMPA_CLIMATE), []);
 });
+
+void test('where no hard freeze comes, a hardy crop sown in January still gets its next batch after spring opens', () => {
+  assert.ok(bed);
+  assert.ok(firstPlanting);
+  const radishSownInJanuary: GardenSpace = {
+    ...bed,
+    plantings: [
+      {
+        ...firstPlanting,
+        current_stage_key: 'seedling',
+        stage_entered_on: calendarDay('2028-01-13'),
+        started_on: calendarDay('2028-01-10'),
+        last_watered_on: calendarDay('2028-01-13'),
+      },
+    ],
+  };
+  assert.notDeepEqual(
+    successionCardsFrom(radishSownInJanuary, '2028-01-13', 30, TAMPA_CLIMATE),
+    [],
+  );
+});
