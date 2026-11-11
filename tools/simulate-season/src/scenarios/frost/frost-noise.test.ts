@@ -92,12 +92,8 @@ function benchSeedling(): Planting {
   });
 }
 
-await test('a seedling raised in an unheated greenhouse gets no frost card on a light frost', () => {
-  assert.equal(frostCards(unheatedHouse, benchSeedling(), -2), 0);
-});
-
-await test('a seedling raised in an unheated greenhouse gets a frost card on a hard freeze', () => {
-  assert.ok(frostCards(unheatedHouse, benchSeedling(), -3) > 0);
+await test('a seedling still in the house gets no frost card on a hard freeze', () => {
+  assert.equal(frostCards(unheatedHouse, benchSeedling(), -8), 0);
 });
 
 await test('a tender plant growing in an unheated greenhouse still gets a frost card', () => {
@@ -115,6 +111,10 @@ function sownBeans(sownOn: string): Planting {
 
 await test('seed still under the soil gets no frost card', () => {
   assert.equal(frostCards(bed, sownBeans('2027-05-17'), -3), 0);
+});
+
+await test('seed sown less than its slowest sprouting ago gets no frost card', () => {
+  assert.equal(frostCards(bed, sownBeans('2027-05-12'), -3), 0);
 });
 
 await test('seed sown long enough ago to be up gets a frost card', () => {

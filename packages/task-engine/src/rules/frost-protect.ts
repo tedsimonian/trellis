@@ -50,8 +50,6 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
   const { exposure } = context.space;
   if (item.planting.status !== 'active') return false;
   if (!facesTheOutdoorNight(exposure)) return false;
-  // By dawn an unheated greenhouse sits close to the outdoor minimum, so a frost reaches under it.
-  if (exposure === 'greenhouse') return true;
   return !isUnderCover(item.crop, item.planting);
 }
 
@@ -75,28 +73,16 @@ function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): bo
   return outside && !toleratesFrostAtStage(item.crop, item.planting);
 }
 
-const UNHEATED_GREENHOUSE_FROST_MARGIN_C = -3;
-
-function frostReaches(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  day: ForecastDay,
-): boolean {
-  if (stillUnderTheSoil(item, day.date)) return false;
-  if (!raisedInTheGreenhouse(context, item)) return true;
-  return day.temperature_min_c <= UNHEATED_GREENHOUSE_FROST_MARGIN_C;
+function frostReaches(item: ResolvedPlanting, day: ForecastDay): boolean {
+  return !stillUnderTheSoil(item, day.date);
 }
 
 function stillUnderTheSoil({ crop, planting }: ResolvedPlanting, night: string): boolean {
   if (planting.current_stage_key !== 'sown') return false;
-  const earliest = stageFor(crop, 'sown')?.typical_duration_days?.min;
-  if (earliest === undefined) return false;
-  const emerges = addDays(parseIsoDate(planting.stage_entered_on), earliest);
+  const latest = stageFor(crop, 'sown')?.typical_duration_days?.max;
+  if (latest === undefined) return false;
+  const emerges = addDays(parseIsoDate(planting.stage_entered_on), latest);
   return parseIsoDate(night) < emerges;
-}
-
-function raisedInTheGreenhouse(context: GenerationContext, item: ResolvedPlanting): boolean {
-  return context.space.exposure === 'greenhouse' && isUnderCover(item.crop, item.planting);
 }
 
 function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -270,7 +256,7 @@ function coverCards(
   day: ForecastDay,
 ): readonly FrostCard[] {
   const needing = covered.filter(
-    (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
+    (item) => needsFrostCover(context, item) && frostReaches(item, day),
   );
   const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
