@@ -284,13 +284,17 @@ function askForPlanters(builder: Builder, family: WateringFamily): void {
   }
 }
 
+function askForBeds(builder: Builder, family: WateringFamily): void {
+  const beds = bedsToAsk(builder, family);
+  if (family === 'water.indoor') askForTrays(builder, beds);
+  else for (const due of beds) pushBedRound(builder, family, due);
+}
+
 export function ruleWaterRounds(builder: Builder): void {
   const before = builder.candidates.length;
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
     askForPlanters(builder, family);
-    const beds = bedsToAsk(builder, family);
-    if (family === 'water.indoor') askForTrays(builder, beds);
-    else for (const due of beds) pushBedRound(builder, family, due);
+    askForBeds(builder, family);
   }
   if (builder.waterSlot === null) return;
   const rounds = builder.candidates.splice(before);
