@@ -27,6 +27,14 @@ repeat-pick crops that stay ripe, then gave a harvest card every day.
 - A crop harvested whole (single cut, lift whole, dig) is never added early. Completing a card marks
   every planting on it harvested, so an unripe root crop would be ended.
 
+## Amended: a crop lifted whole has its own card
+
+Done on a round marks every plant on it as picked, and a lifted-whole crop is ended by that. So a
+crop harvested whole (single cut, lift whole, dig) is never on a round. When one is ripe, it gets a
+card of its own, and that card takes the pass: the round waits for the next one. A crop lifted whole
+that is ripe in a space with others lifted whole is asked for one at a time. Lift-whole crops are
+asked for as "Lift the carrot", and the card says they won't grow back.
+
 ## What it rules out
 
 - A harvest card in a space on two days within three.

@@ -21,6 +21,8 @@ export const HARVEST_TEMPLATE_BY_CATEGORY: Partial<
 
 export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
 
+export const LIFT_WHOLE_HARVEST_TEMPLATE = 'harvest.lift';
+
 export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
 
 export const HARVEST_TEMPLATES = [
@@ -43,6 +45,28 @@ export const HARVEST_TEMPLATES = [
     },
     success_criterion: 'What you picked matches the cues above.',
     technique: JUDGING_RIPENESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'harvest.lift',
+    family: 'harvest',
+    work_group: 'harvest',
+    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    measurement_slots: {},
+    headline: 'Lift the {plant_name}',
+    card_body: '{ripeness_cue}',
+    instructions: [
+      'What to look for in the {plant_name} in {container_label}:',
+      '{ripeness_detail}',
+      "Lift all of them once they're ready. They won't grow back.",
+    ].join('\n'),
+    diary: {
+      headline: 'Lifted the {plant_name}',
+      note: 'From {container_label}.',
+    },
+    success_criterion: 'What you lifted matches the cues above.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

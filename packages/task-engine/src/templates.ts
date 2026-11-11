@@ -40,6 +40,7 @@ export {
   DEFAULT_HARVEST_TEMPLATE,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
+  LIFT_WHOLE_HARVEST_TEMPLATE,
 } from './templates/harvest.js';
 export { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps } from './templates/heat-protect.js';
 
