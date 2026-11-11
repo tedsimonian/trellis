@@ -60,6 +60,7 @@ function createStyles(scheme: ColorScheme) {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
       flexGrow: 0,
+      flexShrink: 0,
       paddingBottom: tokens.space.xs,
       paddingTop: tokens.space['2xs'],
     },
