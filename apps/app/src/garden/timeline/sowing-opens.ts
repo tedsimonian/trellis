@@ -73,6 +73,19 @@ function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShut
   return null;
 }
 
+function waitSentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
+  for (const note of notes) {
+    if (note.planting_id !== plantingId) continue;
+    if (note.reason.kind === 'sowing_waits_for_warmth') {
+      return HELD_SENTENCE.sowing_waits_for_warmth();
+    }
+    if (note.reason.kind === 'sowing_waits_for_cooler_days') {
+      return HELD_SENTENCE.sowing_waits_for_cooler_days();
+    }
+  }
+  return null;
+}
+
 function sentenceFor(
   notes: readonly HeldNote[],
   plantingId: string,
@@ -83,7 +96,8 @@ function sentenceFor(
   const opens = sowingFactFor(notes, plantingId);
   if (opens !== null) return HELD_SENTENCE.sowing_opens(opens, today);
   const shut = shutFactFor(notes, plantingId);
-  return shut === null ? null : HELD_SENTENCE.sowing_shut(shut);
+  if (shut !== null) return HELD_SENTENCE.sowing_shut(shut);
+  return waitSentenceFor(notes, plantingId);
 }
 
 export function waitingToSow(
