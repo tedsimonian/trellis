@@ -49,6 +49,7 @@ import { ContainerRoom } from '../../garden/containers/container-room';
 import {
   containerDepthLine,
   objectNoun,
+  numberedContainerName,
   savedContainerName,
   shownContainerName,
 } from '../../garden/space';
@@ -178,21 +179,29 @@ function ContainerRows({
 }): React.JSX.Element {
   return (
     <View style={styles.rows}>
-      {flow.plans.map((plan, index) => (
-        <PickRow
-          caption={containerRowDetail(containerDepthLine(plan, units), plantAmountsIn(plan, units))}
-          divided={index > 0}
-          key={plan.key}
-          label={containerRowTitle(
-            plan.count,
-            objectNoun(plan.kind, plan.type, plan.count),
-            isPlot(plan.kind) ? null : plan.planterSize,
-          )}
-          onOpen={() => {
-            onOpen(plan.key);
-          }}
-        />
-      ))}
+      {flow.plans.map((plan, index) => {
+        const counted = containerRowTitle(
+          plan.count,
+          objectNoun(plan.kind, plan.type, plan.count),
+          isPlot(plan.kind) ? null : plan.planterSize,
+        );
+        const detail = containerRowDetail(
+          containerDepthLine(plan, units),
+          plantAmountsIn(plan, units),
+        );
+        const numbered = numberedContainerName(plan, flow.plans);
+        return (
+          <PickRow
+            caption={numbered === null ? detail : `${counted}\n${detail}`}
+            divided={index > 0}
+            key={plan.key}
+            label={numbered ?? counted}
+            onOpen={() => {
+              onOpen(plan.key);
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
