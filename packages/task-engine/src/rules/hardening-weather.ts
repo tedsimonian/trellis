@@ -79,6 +79,17 @@ function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): Hol
   );
 }
 
+function weatherHoldOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay,
+): HoldWords | null {
+  return step.phase === 'overnight'
+    ? overnightWeatherHold(context, item, day)
+    : daytimeWeatherHold(context, day);
+}
+
 export function hardeningWeatherHold(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -90,9 +101,7 @@ export function hardeningWeatherHold(
       ? null
       : nothingIsForecastForToday(context, step);
   }
-  return step.phase === 'overnight'
-    ? overnightWeatherHold(context, item, today)
-    : daytimeWeatherHold(context, today);
+  return weatherHoldOn(context, item, step, today);
 }
 
 function forecastHoldsTheStep(
@@ -114,8 +123,8 @@ export function daysHeldForWeather(
   const daysBetween = differenceInDays(lastStepOn, passDay(context)) - 1;
   let held = 0;
   for (let offset = 1; offset <= daysBetween; offset += 1) {
-    const day = formatIsoDate(addDays(lastStepOn, offset));
-    if (forecastHoldsTheStep(item, step, context.forecastBefore?.on(day))) held += 1;
+    const row = context.forecastBefore?.on(formatIsoDate(addDays(lastStepOn, offset)));
+    if (row !== undefined && weatherHoldOn(context, item, step, row) !== null) held += 1;
   }
   return held;
 }

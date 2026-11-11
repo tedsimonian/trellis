@@ -9,9 +9,11 @@ The gardener had been given nothing to do.
 ## What changes
 
 - **The count.** `missedDays` leaves out each day since the last confirmed step on which the
-  forecast would have held the pending step. The weather test is the one that holds today's step.
+  forecast would have held the pending step. The weather test is the one that holds today's step,
+  so a night held because no model answered on frost is held, not missed.
 - **Which rows.** The context carries `forecastBefore`, the forecast rows for days already gone.
-  The phone keeps them. A day with no row still counts as missed.
+  The phone keeps them. The server builds them from the past week Open-Meteo already sends with
+  each forecast. A day with no row still counts as missed.
 - **The day screen.** A held step says why: "No hardening off tonight. Frost is likely.", or the
   cold-night or cold-day line. It is a held note, `hardening_waits_for_weather`.
 
@@ -22,4 +24,4 @@ The gardener had been given nothing to do.
 
 ## What it costs
 
-The server engine reads no rows for past days, so it still counts every day since the last step.
+The server sees only the past week, so a day held longer ago than that counts as missed there.
