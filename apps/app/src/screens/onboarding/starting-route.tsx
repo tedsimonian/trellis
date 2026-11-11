@@ -180,7 +180,10 @@ function StartSheet({
 }): React.JSX.Element {
   return (
     <SheetSurface dismissLabel={CLOSE} onDismiss={onDismiss}>
-      <SheetHead heading={howWillYouStart(ask.name.toLowerCase())} />
+      <SheetHead
+        boundary={ask.why ?? undefined}
+        heading={howWillYouStart(ask.name.toLowerCase())}
+      />
       <ScrollView style={styles.sheetBody}>
         <View style={styles.answers}>
           {ask.choices.map((choice) => (
