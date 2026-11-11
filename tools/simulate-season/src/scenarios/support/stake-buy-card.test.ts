@@ -20,7 +20,7 @@ import {
 import { runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const THE_STAKE_LIST_IS_OPEN = calendarDay('2027-04-10');
+const THE_STAKE_LIST_IS_OPEN = calendarDay('2027-04-22');
 
 const TASKS_ALREADY_RELEASED_THIS_WEEK = 2;
 
