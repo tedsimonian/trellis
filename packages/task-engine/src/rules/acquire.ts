@@ -226,7 +226,7 @@ function boughtPlantCopy(
     slots: {
       plant_name,
       plant_count: need.plantCount,
-      needed_by: neededBy,
+      ...(whileTheJobStands ? {} : { needed_by: neededBy }),
       hardening_days: need.hardeningDays,
       ...standing,
     },

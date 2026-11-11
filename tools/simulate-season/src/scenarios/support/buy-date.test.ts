@@ -109,3 +109,12 @@ await test('a tomato bought as a seedling and still indoors gets its stake card 
   const cards = await buyCardsOn(calendarDay('2027-04-22'), 'bought');
   assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
 });
+
+await test('a bought plant asked for after its hardening should have started names no date', async () => {
+  const cards = await buyCardsOn(calendarDay('2027-04-21'));
+  const card = cards.find((task) => task.template_id.startsWith('acquire.plant'));
+  assert.ok(card);
+  assert.equal(card.template_id, 'acquire.plant.run_open');
+  assert.equal(card.slot_values['needed_by'], undefined);
+  assert.doesNotMatch(JSON.stringify(card), /Have them by/);
+});
