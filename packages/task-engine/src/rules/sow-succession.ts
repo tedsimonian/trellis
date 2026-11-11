@@ -12,6 +12,7 @@ import {
 import { capacityFor } from '../capacity.js';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import {
+  daysFromSowingToHarvest,
   firstOutdoorSowingWindow,
   lastOutdoorSowingWindow,
   lastSowingThatMatures,
@@ -80,14 +81,15 @@ interface SuccessionFacts {
   readonly sownOn: Date;
   readonly due: Date;
   readonly frost: Date;
-  readonly maturesInTime: Date;
+  readonly maturesInTime: Date | null;
   readonly opens: Date;
   readonly lastSeasonClosed: Date;
   readonly closes: Date;
   readonly intervalDays: number;
 }
 
-function earlierOf(maturesInTime: Date, windowCloses: Date): Date {
+function earlierOf(maturesInTime: Date | null, windowCloses: Date): Date {
+  if (maturesInTime === null) return new Date(windowCloses);
   return maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses);
 }
 
@@ -100,7 +102,8 @@ function successionFacts(
   const interval = crop.sowing.succession_interval_days;
   const year = passDay(context).getUTCFullYear();
   const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
-  if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
+  if (weeks === undefined || interval === undefined) return null;
+  if (maturesInTime === null && daysFromSowingToHarvest(crop) === null) return null;
 
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
   const frost = dateOfFirstAutumnFrost(
@@ -122,7 +125,7 @@ function successionFacts(
 }
 
 function chainEnd(facts: SuccessionFacts): string {
-  return facts.closes.getTime() === facts.maturesInTime.getTime()
+  return facts.maturesInTime !== null && facts.closes.getTime() === facts.maturesInTime.getTime()
     ? `${formatIsoDate(facts.closes)}, the last day a sowing could still be picked before the frost on ${formatIsoDate(facts.frost)}`
     : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
 }

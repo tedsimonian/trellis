@@ -53,7 +53,7 @@ await test('a held sowing names only the dates of the way that planting is sown'
         kind: 'sowing_opens',
         opens_on: '2027-03-31',
         indoors: null,
-        outdoors: { opens_on: '2027-03-31', last_sowing_on: '2027-05-28' },
+        outdoors: { opens_on: '2027-03-31', last_sowing_on: '2027-06-18' },
       },
     ],
   ]);
