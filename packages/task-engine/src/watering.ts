@@ -1,6 +1,7 @@
 import {
   type CalendarDay,
   CUBIC_CM_PER_LITRE,
+  DAYS_PER_WEEK,
   type Planting,
   type TaskCandidate,
   type TaskFamily,
@@ -53,6 +54,23 @@ export function planterCadenceDays(stageCadenceDays: number, depthCm: number | n
   const byDepth =
     depthCm === null ? belowBed : Math.round((stageCadenceDays * depthCm) / BED_DEPTH_CM);
   return Math.max(1, Math.min(belowBed, byDepth));
+}
+
+// Millimetres of water a centimetre of bed mix holds for the roots: decisions/0090.
+const BED_WATER_HELD_MM_PER_CM = 1.25;
+
+export function bedDoseCapMm(depthCm: number): number {
+  return depthCm * BED_WATER_HELD_MM_PER_CM;
+}
+
+export function bedCadenceDays(
+  stageCadenceDays: number,
+  weeklyNeedMm: number,
+  depthCm: number | null,
+): number {
+  if (depthCm === null) return stageCadenceDays;
+  const byCap = Math.floor(bedDoseCapMm(depthCm) / (weeklyNeedMm / DAYS_PER_WEEK));
+  return Math.max(1, Math.min(stageCadenceDays, byCap));
 }
 
 export const PLANTING_IDS_SLOT = 'planting_ids';

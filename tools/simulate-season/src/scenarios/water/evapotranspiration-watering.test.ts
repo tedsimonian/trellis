@@ -55,8 +55,12 @@ async function releasedWith(
   recording: typeof minneapolis,
   evapotranspirationMm: number | 'recorded',
   exposure: GardenSpace['exposure'] = 'outdoor',
+  bedDepthCm?: number,
 ) {
-  const space: GardenSpace = { ...fixture, exposure, plantings: [planting] };
+  const containers = fixture.containers.map((one) =>
+    bedDepthCm === undefined ? one : { ...one, depth_cm: bedDepthCm },
+  );
+  const space: GardenSpace = { ...fixture, containers, exposure, plantings: [planting] };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
   const reading = readForecast({
     ...recording,
@@ -106,8 +110,9 @@ async function depthWith(
   recording: typeof minneapolis,
   evapotranspirationMm: number | 'recorded',
   exposure: 'outdoor' | 'greenhouse',
+  bedDepthCm?: number,
 ) {
-  const released = await releasedWith(recording, evapotranspirationMm, exposure);
+  const released = await releasedWith(recording, evapotranspirationMm, exposure, bedDepthCm);
   const card = released.find((one) => one.family === `water.${exposure}`);
   assert.ok(card);
   const depth = card.slot_values['water_depth'];
@@ -142,4 +147,35 @@ await test('a greenhouse is not watered by the outdoor evapotranspiration', asyn
     await depthWith(minneapolis, 8, 'greenhouse'),
     await depthWith(minneapolis, 2, 'greenhouse'),
   );
+});
+
+const SHALLOW_BED_DEPTH_CM = 15;
+const DEEP_BED_DEPTH_CM = 60;
+const DESERT_EVAPOTRANSPIRATION_MM = 12;
+const SHALLOW_BED_HOLDS_MM = 19;
+
+await test('a shallow bed in desert heat is never given more than it holds in one watering', async () => {
+  const shallow = await depthWith(
+    flagstaff,
+    DESERT_EVAPOTRANSPIRATION_MM,
+    'outdoor',
+    SHALLOW_BED_DEPTH_CM,
+  );
+  assert.ok(shallow <= SHALLOW_BED_HOLDS_MM);
+});
+
+await test('a deep bed in the same heat is given more at once than a shallow one', async () => {
+  const deep = await depthWith(
+    flagstaff,
+    DESERT_EVAPOTRANSPIRATION_MM,
+    'outdoor',
+    DEEP_BED_DEPTH_CM,
+  );
+  const shallow = await depthWith(
+    flagstaff,
+    DESERT_EVAPOTRANSPIRATION_MM,
+    'outdoor',
+    SHALLOW_BED_DEPTH_CM,
+  );
+  assert.ok(deep > shallow);
 });

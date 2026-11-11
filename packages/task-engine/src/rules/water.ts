@@ -18,7 +18,7 @@ import { consistencyFaultPhraseAtStage } from '../crop-copy.js';
 import { isUnderCover, stageWanting } from '../stage.js';
 import { plantingsWateredWith } from '../subject.js';
 import { type TemplateId } from '../templates.js';
-import { lastWateredAcross, mixDepthCm, planterCadenceDays } from '../watering.js';
+import { bedCadenceDays, lastWateredAcross, mixDepthCm, planterCadenceDays } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
   type Builder,
@@ -90,6 +90,11 @@ function cadenceFor(context: GenerationContext, planting: Planting, stageCadence
   return planterCadenceDays(stageCadence, mixDepthCm(container));
 }
 
+function bedDepthCm(context: GenerationContext, planting: Planting): number | null {
+  const container = containerOf(context, planting);
+  return container?.kind === 'plot' ? mixDepthCm(container) : null;
+}
+
 function weeklyNeedMm(crop: CropRecord, stage: CropStage, generalBand: boolean): number {
   return generalBand
     ? GENERAL_VEGETABLE_WATER_MM_PER_WEEK
@@ -103,14 +108,17 @@ function waterFacts(
   planting: Planting,
 ): WaterFacts | null {
   if (stage.task_cadence_days === undefined) return null;
-  const cadence = cadenceFor(context, planting, stage.task_cadence_days);
-  const horizon = wateringHorizon(context, cadence);
+  const stageCadence = cadenceFor(context, planting, stage.task_cadence_days);
+  const stageHorizon = wateringHorizon(context, stageCadence);
   const figureFields = [
     'water.water_mm_per_week',
     `stages.${planting.current_stage_key}.water_mm_per_week`,
   ];
   const generalBand = silencingField(crop, figureFields) !== null;
-  const needMm = weeklyNeedMm(crop, stage, generalBand) * evapotranspirationScale(context, horizon);
+  const needMm =
+    weeklyNeedMm(crop, stage, generalBand) * evapotranspirationScale(context, stageHorizon);
+  const cadence = bedCadenceDays(stageCadence, needMm, bedDepthCm(context, planting));
+  const horizon = cadence === stageCadence ? stageHorizon : wateringHorizon(context, cadence);
   return {
     cadence,
     figureFields: generalBand ? [] : figureFields,
