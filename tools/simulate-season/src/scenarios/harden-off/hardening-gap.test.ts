@@ -214,30 +214,53 @@ await test('days that were not held still count as missed', () => {
   assert.equal(days.get('2027-05-16'), 'harden_off.check_in');
 });
 
+const FROST_UNKNOWN_NIGHTS = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
+
+const frostUnknown = warmNights.map((day) =>
+  FROST_UNKNOWN_NIGHTS.includes(day.date)
+    ? forecastDaySchema.parse({
+        ...day,
+        frost_probability: null,
+        frost_band: null,
+        frost_member_count: 0,
+      })
+    : day,
+);
+
+const AT_THE_NIGHTS_OUT = { hardening_off_days_done: 12, last_hardened_off_on: '2027-05-10' };
+
 await test('a night out held because the forecast said nothing of frost is not counted as missed', () => {
-  const held = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
-  const unanswered = warmNights.map((day) =>
-    held.includes(day.date)
-      ? forecastDaySchema.parse({
-          ...day,
-          frost_probability: null,
-          frost_band: null,
-          frost_member_count: 0,
-        })
-      : day,
-  );
   const cards = released(
-    [
-      plantingIn('tomato', 'grow-bags', 'cherry-tomato', {
-        hardening_off_days_done: 12,
-        last_hardened_off_on: '2027-05-10',
-      }),
-    ],
-    unanswered,
+    [plantingIn('tomato', 'grow-bags', 'cherry-tomato', AT_THE_NIGHTS_OUT)],
+    frostUnknown,
     calendarDay('2027-05-11'),
   ).filter((card) => card.family === 'harden_off');
   const days = new Map(cards.map((card) => [card.on, card.template_id]));
   assert.equal(days.get('2027-05-15'), 'harden_off.overnight');
+});
+
+await test('a night out held because the forecast said nothing of frost says why on the day', () => {
+  const space: GardenSpace = {
+    ...garden,
+    plantings: [plantingIn('tomato', 'grow-bags', 'cherry-tomato', AT_THE_NIGHTS_OUT)],
+  };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: [...frostUnknown] }),
+    from: calendarDay('2027-05-11'),
+  });
+  const day = season.days.find((one) => one.date === '2027-05-12');
+  assert.ok(day);
+  assert.ok(
+    day.held.some(
+      (note) =>
+        note.planting_id === 'tomato' &&
+        note.reason.kind === 'hardening_waits_for_weather' &&
+        note.reason.cause === 'frost_unknown',
+    ),
+  );
 });
 
 function hardeningCardOn15May(rows: WeatherBefore['rows']): string | undefined {

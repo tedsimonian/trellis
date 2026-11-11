@@ -74,7 +74,8 @@ export interface PlantOutWaitsForWarmNightsReason {
   readonly kind: 'plant_out_waits_for_warm_nights';
 }
 
-export type HardeningWeatherCause = 'frost' | 'cold_night' | 'cold_day';
+export type HardeningWeatherCause =
+  'frost' | 'frost_unknown' | 'cold_night' | 'cold_day' | 'warmth_unknown';
 
 export interface HardeningWaitsForWeatherReason {
   readonly kind: 'hardening_waits_for_weather';

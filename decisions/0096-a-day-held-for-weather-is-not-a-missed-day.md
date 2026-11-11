@@ -22,7 +22,8 @@ The gardener had been given nothing to do.
 - **The answer.** "Yes, I kept going" counts the days the card asked about, not every day since
   the last step.
 - **The day screen.** A held step says why: "No hardening off tonight. Frost is likely.", or the
-  cold-night or cold-day line. It is a held note, `hardening_waits_for_weather`.
+  cold-night or cold-day line, or that the forecast doesn't say if it will freeze or be warm
+  enough. It is a held note, `hardening_waits_for_weather`.
 
 ## What it rules out
 

@@ -18,10 +18,14 @@ import {
 } from '../context.js';
 import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
 import type { HardeningStep } from '../hardening.js';
-import { type HoldWords, forTheLogAlone, stated, todaysForecast } from './builder.js';
+import { type HoldWords, stated, todaysForecast } from './builder.js';
 
-function waitingOnWeather(reason: string, cause: HardeningWeatherCause): HoldWords {
-  return { reason, said: null, note: { kind: 'hardening_waits_for_weather', cause } };
+function waitingOnWeather(
+  reason: string,
+  cause: HardeningWeatherCause,
+  said: string | null = null,
+): HoldWords {
+  return { reason, said, note: { kind: 'hardening_waits_for_weather', cause } };
 }
 import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 
@@ -35,13 +39,15 @@ const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be 
 
 function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
   if (step.phase === 'overnight') {
-    return {
-      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
+    return waitingOnWeather(
+      `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      'frost_unknown',
+      NOTHING_SAID_ABOUT_TONIGHT,
+    );
   }
-  return forTheLogAlone(
+  return waitingOnWeather(
     `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
+    'warmth_unknown',
   );
 }
 
@@ -58,10 +64,11 @@ function overnightWeatherHold(
   today: ForecastDay,
 ): HoldWords | null {
   if (!frostWasAnswered(today)) {
-    return {
-      reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
+    return waitingOnWeather(
+      `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      'frost_unknown',
+      NOTHING_SAID_ABOUT_TONIGHT,
+    );
   }
   if (PROTECTIVE_FROST_BANDS.includes(today.frost_band)) {
     return waitingOnWeather(
