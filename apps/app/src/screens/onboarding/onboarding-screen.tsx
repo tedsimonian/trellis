@@ -248,13 +248,13 @@ function SaveStep({
   foot,
   onBack,
   holding,
-  returning,
+  returning = false,
 }: {
   readonly flow: OnboardingHandle;
   readonly foot: React.ReactNode;
   readonly onBack: (() => void) | null;
   readonly holding: boolean;
-  readonly returning: boolean;
+  readonly returning?: boolean;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
   const reached = stepProgress(cursor, answers, kind);
@@ -442,6 +442,7 @@ function SavingStep({
   readonly leave: () => void;
 }): React.JSX.Element {
   const { phase } = flow.state;
+  const signingIn = handoff.kind === 'signing-in';
   if (access.kind === 'signed-out') {
     const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
       holdSetupForSignIn();
@@ -451,7 +452,6 @@ function SavingStep({
       else releaseSetup();
       return outcome;
     };
-    const signingIn = handoff.kind === 'signing-in';
     return (
       <SaveStep
         flow={flow}
@@ -468,7 +468,6 @@ function SavingStep({
       />
     );
   }
-  const signingIn = handoff.kind === 'signing-in';
   const holding = signingIn || phase.kind === 'working';
   return (
     <SaveStep
@@ -476,7 +475,6 @@ function SavingStep({
       foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={signingIn} />}
       holding={holding}
       onBack={holding ? null : leave}
-      returning={false}
     />
   );
 }

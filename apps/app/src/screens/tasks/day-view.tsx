@@ -59,15 +59,7 @@ export function DayView({
   const [seasonOpen, setSeasonOpen] = useState(false);
   const stage = screen.stage;
   const settled = useSettled(screen, day.season);
-  const notice = (
-    <DayNotice
-      askAnswers={askAnswers}
-      cards={cards}
-      day={day}
-      onAddSpace={onAddSpace}
-      screen={screen}
-    />
-  );
+  const notice = <DayNotice {...{ askAnswers, cards, day, onAddSpace, screen }} />;
   const header = (
     <View style={styles.header}>
       <DateHeader
