@@ -13,6 +13,7 @@ import {
   parseIsoDate,
   positiveInt,
   readForecast,
+  type ClimateCell,
   type GardenSpace,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
@@ -60,6 +61,7 @@ function successionCardsFrom(
   space: GardenSpace,
   first: string,
   dayCount: number,
+  cell: ClimateCell = climate,
 ): readonly string[] {
   const cards: string[] = [];
   for (let index = 0; index < dayCount; index += 1) {
@@ -70,7 +72,7 @@ function successionCardsFrom(
       units,
       space,
       crops,
-      climate,
+      climate: cell,
       forecast,
       forecastReach: 'stops_short_of_today',
       minutesAWeek: null,
@@ -98,4 +100,32 @@ void test('the next batch is offered once it falls due inside the open window', 
 void test('a sowing started indoors before the outdoor window opens still anchors the next batch', () => {
   const cards = successionCardsFrom(startedIndoorsInApril, '2027-04-10', 90);
   assert.notDeepEqual(cards, []);
+});
+
+const TAMPA_CLIMATE: ClimateCell = {
+  ...climate,
+  hardiness_zone: '9b',
+  mean_annual_extreme_min_c: -3.5,
+  last_spring_frost: { p10_day_of_year: 20, p50_day_of_year: 40, p90_day_of_year: 60 },
+  first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
+  growing_season_days: 309,
+  soil_temp_10c_day_of_year: 1,
+};
+
+void test('where no hard freeze comes, a hardy crop sown this spring still gets its next batch', () => {
+  assert.ok(bed);
+  assert.ok(firstPlanting);
+  const radishSownInMarch: GardenSpace = {
+    ...bed,
+    plantings: [
+      {
+        ...firstPlanting,
+        current_stage_key: 'seedling',
+        stage_entered_on: calendarDay('2027-03-08'),
+        started_on: calendarDay('2027-03-01'),
+        last_watered_on: calendarDay('2027-03-08'),
+      },
+    ],
+  };
+  assert.notDeepEqual(successionCardsFrom(radishSownInMarch, '2027-03-08', 14, TAMPA_CLIMATE), []);
 });

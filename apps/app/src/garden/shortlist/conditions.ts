@@ -15,9 +15,9 @@ import type {
 } from '@trellis/domain';
 import {
   boughtPlantsStillFit,
-  dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
   depthSuffices,
+  frostThatEndsTheCrop,
   growingSeasonDays,
   lastSowingThatMatures,
   seasonYearFor,
@@ -336,6 +336,7 @@ function sowingWindowMet(asked: Asked): Answer {
   }
   const shut = sowingIsShutFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
+  if (anOverwinteringSowingIsStillAhead(asked)) return 'met';
   const late = tooLateFor(asked);
   if (late !== null) return orPlantsInstead(asked, late);
   return 'met';
@@ -350,6 +351,15 @@ function orPlantsInstead(asked: Asked, struggle: Struggle): Answer {
     today: facts.today,
   });
   return fits ? { plantsInstead: struggle } : struggle;
+}
+
+function anOverwinteringSowingIsStillAhead(asked: Asked): boolean {
+  const { outlook, crop } = asked;
+  return (
+    crop.sowing.late_sowing_habit === 'overwinters_from_autumn_sowing' &&
+    outlook.kind === 'available' &&
+    outlook.closes !== null
+  );
 }
 
 function sowingIsShutFor(asked: Asked): Struggle | null {
@@ -369,7 +379,7 @@ function tooLateFor(asked: Asked): Struggle | null {
   const last = lastSowingThatMatures(query, year);
   const needs = daysFromSowingToHarvest(crop);
   if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
-  const frost = dateOfFirstAutumnFrost(
+  const frost = frostThatEndsTheCrop(
     facts.climate,
     calendarOf(facts),
     year,

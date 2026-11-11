@@ -57,6 +57,7 @@ export {
   endOfTheGrowingSeason,
   firstAutumnFrostNight,
   firstKillingFreezeNight,
+  frostThatEndsTheCrop,
   frostUrgencyForBand,
   growingSeasonDays,
   latestSeasonEnd,

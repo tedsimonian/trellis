@@ -14,7 +14,12 @@ import {
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
-import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
+import {
+  dateFromLastFrost,
+  dateOfFirstAutumnFrost,
+  frostThatEndsTheCrop,
+  usedLateFrostAnchor,
+} from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
@@ -151,22 +156,23 @@ export function daysFromSowingToHarvest(crop: CropRecord): number | null {
   return lead === undefined ? null : maturity + Math.round(lead.max * DAYS_PER_WEEK);
 }
 
-function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
+type FrostDate = typeof dateOfFirstAutumnFrost;
+
+function lastSowingMaturingBy(query: SeasonQuery, year: number, frostOf: FrostDate): Date | null {
   const { crop, climate, place } = query;
   const span = daysFromSowingToHarvest(crop);
   if (span === null) return null;
-  const frost = dateOfFirstAutumnFrost(
-    climate,
-    calendarOf(place),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const frost = frostOf(climate, calendarOf(place), year, crop.suitability.frost_tolerance);
   return addDays(frost, -span);
+}
+
+function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
+  return lastSowingMaturingBy(query, year, dateOfFirstAutumnFrost);
 }
 
 export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | null {
   if (!keepsAnOutdoorSeason(query.place)) return null;
-  return lastMaturingSowing(query, year);
+  return lastSowingMaturingBy(query, year, frostThatEndsTheCrop);
 }
 
 const JANUARY = 0;

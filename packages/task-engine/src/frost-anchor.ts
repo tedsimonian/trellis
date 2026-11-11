@@ -111,12 +111,21 @@ export function dateOfFirstAutumnFrost(
   year: number,
   tolerance: FrostTolerance,
 ): Date {
-  if (killedByAHardFreeze(tolerance)) return hardFreezeDate(climate, calendar, year, tolerance);
   const band = autumnBand(climate, calendar);
   const dayOfYear = TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)
     ? band.p10_day_of_year
     : band.p50_day_of_year;
   return fromDayOfYear(year, dayOfYear);
+}
+
+export function frostThatEndsTheCrop(
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+  tolerance: FrostTolerance,
+): Date {
+  if (killedByAHardFreeze(tolerance)) return hardFreezeDate(climate, calendar, year, tolerance);
+  return dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
 }
 
 // A place that never reaches the killing low ends nothing, so its season runs past the year: decisions/0054.

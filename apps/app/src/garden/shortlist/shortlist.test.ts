@@ -5,6 +5,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   calendarDay,
   defaultUnitPreferences,
+  formatIsoDate,
   type ClimateCell,
   type CropCategory,
   type Location,
@@ -20,7 +21,7 @@ import {
   type PurposeAnswer,
 } from '../../model/onboarding-answers';
 import { shortlistFrom } from './shortlist-from';
-import { conditionGroups, plantsInsteadIn } from './conditions';
+import { conditionGroups, plantsInsteadIn, type ConditionReport } from './conditions';
 import { shortlistFor, type Shortlist } from './shortlist';
 
 const TODAY = calendarDay('2027-04-20');
@@ -285,7 +286,7 @@ void test('a crop started indoors or sown outdoors gives each way its own dates'
   assert.ok(broccoli);
   assert.match(
     broccoli.reason,
-    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to June\u00A018\./u,
+    /Start the seeds indoors from February\u00A010 to February\u00A024\. Sow it outdoors from March\u00A031 to May\u00A028\./u,
   );
 });
 
@@ -312,14 +313,52 @@ void test('a very hardy crop is not held to the first light frost where no hard 
 });
 
 void test('a very hardy crop is held to the first hard freeze where one comes', () => {
-  const last = lastKaleSowing(MINNEAPOLIS_CLIMATE);
-  assert.ok(last);
-  assert.ok(last.getTime() > new Date('2026-06-15T00:00:00Z').getTime());
+  assert.equal(formatIsoDate(lastKaleSowing(MINNEAPOLIS_CLIMATE) ?? new Date(0)), '2026-07-30');
 });
 
-function catalogueRowFor(slug: string, today: string, soldAsPlants = true) {
+const TAMPA: Location = {
+  label: 'Tampa, Florida',
+  latitude: 27.95,
+  longitude: -82.46,
+  timezone: 'America/New_York',
+  country: 'US',
+  source: 'manual',
+};
+
+const ZONE_7_CLIMATE: ClimateCell = {
+  ...MINNEAPOLIS_CLIMATE,
+  hardiness_zone: '7a',
+  mean_annual_extreme_min_c: -15,
+};
+
+function toldTooLate(report: ConditionReport): boolean {
+  return report.verdicts.some((verdict) => verdict.struggle?.kind === 'too_late_this_year');
+}
+
+void test('the plant list does not hold a very hardy crop as too late where no hard freeze comes', () => {
+  const row = catalogueRowFor('kale', '2026-09-15', true, {
+    location: TAMPA,
+    climate: TAMPA_CLIMATE,
+  });
+  assert.equal(toldTooLate(row.report), false);
+});
+
+void test('the plant list does not hold an autumn sowing that overwinters to the days a harvest needs', () => {
+  const row = catalogueRowFor('sweet-pea', '2026-09-15', true, {
+    location: MINNEAPOLIS,
+    climate: ZONE_7_CLIMATE,
+  });
+  assert.equal(toldTooLate(row.report), false);
+});
+
+function catalogueRowFor(
+  slug: string,
+  today: string,
+  soldAsPlants = true,
+  place = { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+) {
   const answers = answersAfter(NO_ANSWERS, {
-    place: { location: MINNEAPOLIS, climate: MINNEAPOLIS_CLIMATE },
+    place,
     ...FULL_SUN,
     purpose: 'food',
   });

@@ -12,7 +12,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { daysFromSowingToHarvest } from './dates.js';
-import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import { frostThatEndsTheCrop } from './frost-anchor.js';
 
 interface SeasonPlace {
   readonly climate: ClimateCell;
@@ -28,7 +28,7 @@ export function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
 }
 
 function firstFrostFor(context: SeasonPlace, crop: CropRecord, year: number): Date {
-  return dateOfFirstAutumnFrost(
+  return frostThatEndsTheCrop(
     context.climate,
     calendarOf(context.space),
     year,
