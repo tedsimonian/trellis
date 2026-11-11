@@ -33,27 +33,34 @@ export function coldNightHold(
   crop: CropRecord,
   planting: Planting,
 ): string | null {
-  if (isColdTender(crop, planting)) {
-    if (isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
-    return context.space.exposure === 'outdoor' ? outdoorFrostHold(context) : null;
-  }
-  return context.space.exposure === 'outdoor'
-    ? outdoorHardFreezeHold(context, crop, planting)
-    : null;
+  const tender = isColdTender(crop, planting);
+  if (tender && isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
+  const night = outdoorKillingNightFrom(context, crop, planting, context.today);
+  if (night === null) return null;
+  return tender
+    ? `${coldNightLow(context, night)}, which is cold enough for frost to kill a tender plant set out`
+    : `${coldNightLow(context, night)}, which is colder than this plant can take set out`;
 }
 
-function outdoorHardFreezeHold(
+function outdoorKillingNightFrom(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
-): string | null {
+  from: CalendarDay,
+): ForecastDay | null {
+  if (context.space.exposure !== 'outdoor') return null;
+  if (isColdTender(crop, planting)) {
+    return firstNightIn(
+      context,
+      OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
+      (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
+      from,
+    );
+  }
   const tolerance = frostToleranceAtStage(crop, planting);
   if (!killedByAHardFreeze(tolerance)) return null;
   const killingLow = killingLowC(tolerance);
-  const freeze = firstNightIn(context, OUTDOOR_HARDY_PLANT_OUT_NIGHTS, (low) => low <= killingLow);
-  return freeze === null
-    ? null
-    : `${coldNightLow(context, freeze)}, which is colder than this plant can take set out`;
+  return firstNightIn(context, OUTDOOR_HARDY_PLANT_OUT_NIGHTS, (low) => low <= killingLow, from);
 }
 
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
@@ -65,13 +72,6 @@ function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
   return cold === null
     ? null
     : `${coldNightLow(context, cold)}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;
-}
-
-function outdoorFrostHold(context: GenerationContext): string | null {
-  const frost = frostNightFrom(context, context.today);
-  return frost === null
-    ? null
-    : `${coldNightLow(context, frost)}, which is cold enough for frost to kill a tender plant set out`;
 }
 
 function firstNightIn(
@@ -87,23 +87,13 @@ function firstNightIn(
   return [...ahead.inDateOrder()].find((day) => tooCold(day.temperature_min_c)) ?? null;
 }
 
-function frostNightFrom(context: GenerationContext, from: CalendarDay): ForecastDay | null {
-  return firstNightIn(
-    context,
-    OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
-    (low) => low <= OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C,
-    from,
-  );
-}
-
 export function frostHoldsPlantOutOn(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
   day: Date,
 ): boolean {
-  if (!isColdTender(crop, planting) || context.space.exposure !== 'outdoor') return false;
-  return frostNightFrom(context, formatIsoDate(day)) !== null;
+  return outdoorKillingNightFrom(context, crop, planting, formatIsoDate(day)) !== null;
 }
 
 function coldNightLow(context: GenerationContext, day: ForecastDay): string {
