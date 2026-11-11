@@ -26,6 +26,7 @@ function peekingPotWidth(
   const wholePots = Math.floor((visibleWidth + gap) / (potWidth + gap));
   const shownOfNext = (visibleWidth - wholePots * (potWidth + gap)) / potWidth;
   const wholeBeforePeek = shownOfNext > MOST_OF_A_POT ? wholePots + 1 : wholePots;
+  if (wholeBeforePeek >= potCount) return (visibleWidth - (potCount - 1) * gap) / potCount;
   const peeking = (visibleWidth - wholeBeforePeek * gap) / (wholeBeforePeek + PEEK_FRACTION);
   return Math.min(potWidth, peeking);
 }
