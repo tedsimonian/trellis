@@ -117,12 +117,16 @@ export function clockStyleOf(locale?: string): ClockStyle {
   return written.includes(String(PROBE_HOUR)) ? 'twenty_four_hour' : 'twelve_hour';
 }
 
+export const NO_BREAK_SPACE = '\u00A0';
+
 export function dayAndShortMonth(date: string, order: DateOrder): string {
   const parts = shortDateParts(date);
   if (parts === null) return date;
   const day = String(parts.day);
   const month = MONTH_SHORT_NAMES[parts.month - 1] ?? '';
-  return order === 'month_first' ? `${month} ${day}` : `${day} ${month}`;
+  return order === 'month_first'
+    ? `${month}${NO_BREAK_SPACE}${day}`
+    : `${day}${NO_BREAK_SPACE}${month}`;
 }
 
 const YEAR_WIDTH = 4;

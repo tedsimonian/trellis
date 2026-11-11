@@ -23,7 +23,10 @@ const cameUp: DoneJob = {
 
 void test('a sown row says sown once', () => {
   assert.equal(plantRowLabel('Radish', 'sown'), 'Radish');
-  assert.match(batchRowLabel('Radish', '2027-05-25', 2), /^Radish, sown (May 25|25 May)$/);
+  assert.match(
+    batchRowLabel('Radish', '2027-05-25', 2),
+    /^Radish, sown (May\u00A025|25\u00A0May)$/,
+  );
 });
 
 void test('the timeline puts answered jobs in the past and later stages ahead', () => {

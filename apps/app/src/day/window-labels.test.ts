@@ -19,8 +19,8 @@ function taskBetween(start: string, end: string): Task {
 void test('a window that opened earlier names its first day and its last day', () => {
   const bar = windowBar(taskBetween('2027-04-10', '2027-05-01'), new Date('2027-04-17T12:00:00Z'));
   assert.ok(bar);
-  assert.equal(bar.start, 'From Apr 10');
-  assert.equal(bar.end, 'Last day Apr 30');
+  assert.equal(bar.start, 'From Apr\u00A010');
+  assert.equal(bar.end, 'Last day Apr\u00A030');
 });
 
 void test('a window that opens today says Today', () => {

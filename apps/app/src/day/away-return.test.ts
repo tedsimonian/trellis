@@ -35,7 +35,7 @@ void test('a loss still names what kept growing, and not that nothing needs redo
       lost: { crops: ['basil'], on: '2026-05-10' as never, lastClearNight: null },
       while: during(['radish'], 0),
     }),
-    "You've been away 9 days. The radish kept growing. The basil died in the frost on May 10.",
+    "You've been away 9 days. The radish kept growing. The basil died in the frost on May\u00A010.",
   );
 });
 
@@ -105,6 +105,6 @@ void test('a crop in two spaces is named by its space when one lived and one was
   assert.ok(away !== null);
   assert.equal(
     awayLine(away),
-    "You've been away 9 days. The basil in the pot and radish kept growing. The basil in the bed died in the frost on May 5.",
+    "You've been away 9 days. The basil in the pot and radish kept growing. The basil in the bed died in the frost on May\u00A05.",
   );
 });

@@ -31,11 +31,11 @@ const TWO_SOWINGS = seasonOf([
 void test('each sowing of a crop in one bed says which sowing it is', () => {
   assert.equal(
     batchLine(taskFor('a', 'thin.seedlings_planter'), TWO_SOWINGS),
-    'Radish, sown Apr 17',
+    'Radish, sown Apr\u00A017',
   );
   assert.equal(
     batchLine(taskFor('b', 'thin.seedlings_planter'), TWO_SOWINGS),
-    'Radish, sown Apr 27',
+    'Radish, sown Apr\u00A027',
   );
 });
 
@@ -91,6 +91,6 @@ void test('a question about a missed job names no sowing', () => {
 void test('a stage check asks about one sowing and names it', () => {
   assert.equal(
     batchLine(taskFor('b', 'observe.confirm.germinated'), TWO_SOWINGS),
-    'Radish, sown Apr 27',
+    'Radish, sown Apr\u00A027',
   );
 });

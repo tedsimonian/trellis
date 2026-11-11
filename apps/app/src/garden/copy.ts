@@ -1,4 +1,5 @@
 import {
+  NO_BREAK_SPACE,
   type CalendarDay,
   type Exposure,
   type PlantingStatus,
@@ -179,7 +180,7 @@ export function plantsAddedLine(names: readonly string[], containers: readonly s
 export const SEE_HOW_THIS_PLANT_IS_DOING = 'See how this plant is doing';
 
 export function plantCountLabel(count: number): string {
-  return `${count} ${count === 1 ? 'plant' : 'plants'}`;
+  return `${count}${NO_BREAK_SPACE}${count === 1 ? 'plant' : 'plants'}`;
 }
 
 export function plantStandsIn(spaceName: string, container: string | null): string {
