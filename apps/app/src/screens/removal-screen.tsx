@@ -139,7 +139,9 @@ function TypingStep({
         <ContentBlock style={styles.block}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             <View style={styles.head}>
-              <Text style={styles.question}>{ask.ask}</Text>
+              <Text accessibilityRole="header" style={styles.question}>
+                {ask.ask}
+              </Text>
               <View style={styles.typed}>
                 <TextField
                   label={typedName.label}
@@ -204,7 +206,9 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
       <ContentBlock style={styles.block}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.middle}>
-            <Text style={styles.question}>{ask.ask}</Text>
+            <Text accessibilityRole="header" style={styles.question}>
+              {ask.ask}
+            </Text>
             <WhatGoes ask={ask} />
           </View>
           {removal.typing ? null : (
