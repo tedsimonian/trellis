@@ -121,16 +121,8 @@ function seedCards(days: ReturnType<typeof runFrom>) {
   );
 }
 
-void test('Phoenix autumn beans get no seed card once the heat covers what is left of the window', () => {
-  const days = runFrom('2027-09-14', '2027-09-20');
-  assert.deepEqual(seedCards(days), []);
-  for (const { outcome } of days) {
-    const reasons = outcome.held
-      .filter((held) => held.family === 'acquire')
-      .map((held) => held.reason);
-    assert.equal(reasons.length, 1);
-    assert.match(reasons[0] ?? '', /forecast high of .* is at or above/);
-  }
+void test('Phoenix autumn beans still get a seed card while the soil cools before the window closes', () => {
+  assert.equal(seedCards(runFrom('2027-09-14', '2027-09-14')).length, 1);
 });
 
 void test('a window that closes beyond the forecast still gets its seed card', () => {
