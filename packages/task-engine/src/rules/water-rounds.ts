@@ -40,6 +40,16 @@ function roundWeatherRows(
   return [...new Set(horizons)].map((date) => weatherRowKey(context, date));
 }
 
+function allBeforeShoots(due: readonly DueWatering[]): boolean {
+  return due.every(({ item }) => item.planting.current_stage_key === 'sown');
+}
+
+function planterRoundTemplateId(family: WateringFamily, due: readonly DueWatering[]): TemplateId {
+  return family === 'water.indoor' && allBeforeShoots(due)
+    ? 'water.indoor.planters_before_shoots'
+    : PLANTER_ROUND_TEMPLATES[family];
+}
+
 function pushPlanterRound(
   builder: Builder,
   family: WateringFamily,
@@ -49,7 +59,7 @@ function pushPlanterRound(
   const [first] = due;
   if (first === undefined) return;
   const bounds = windowFor(family, passDay(context), 1);
-  const templateId = PLANTER_ROUND_TEMPLATES[family];
+  const templateId = planterRoundTemplateId(family, due);
   const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
   push(builder, {
     planting_id: first.item.planting.id,
@@ -176,6 +186,58 @@ function pushMixedBedRound(
   });
 }
 
+const TRAY_HEADLINE_FRAME_CHARS = 'Water the  indoors'.length;
+const TRAY_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - TRAY_HEADLINE_FRAME_CHARS;
+const TRAY_NAMES_FALLBACK = 'plants';
+
+function trayNames(crops: readonly string[]): string {
+  const phrase = namePhrase(crops);
+  return phrase.length <= TRAY_NAMES_MAX_CHARS ? phrase : TRAY_NAMES_FALLBACK;
+}
+
+function trayRoundTemplateId(due: readonly DueWatering[]): TemplateId {
+  return allBeforeShoots(due) ? 'water.indoor.trays_before_shoots' : 'water.indoor.trays';
+}
+
+function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {
+  const { context } = builder;
+  const lead = thirstiest(due);
+  const bounds = windowFor('water.indoor', passDay(context), 1);
+  const names = new Set(due.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const templateId = trayRoundTemplateId(due);
+  push(builder, {
+    planting_id: lead.item.planting.id,
+    family: 'water.indoor',
+    rule_id: templateId,
+    template_id: templateId,
+    slot_values: {
+      plant_names: trayNames([...names]),
+      [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: [`stages.${lead.item.planting.current_stage_key}.task_cadence_days`],
+      crop_version: lead.item.crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: `${String(due.length)} pots or trays are due on the same day, and they sit side by side indoors`,
+    },
+  });
+}
+
+function askForTrays(builder: Builder, beds: readonly (readonly DueWatering[])[]): void {
+  const fresh = beds.filter((bed) => !bed.some((one) => onAnOpenCard(builder.context, one)));
+  const [only] = fresh;
+  if (only === undefined) return;
+  if (fresh.length === 1) {
+    pushBedRound(builder, 'water.indoor', only);
+    return;
+  }
+  pushTrayRound(builder, fresh.flat());
+}
+
 function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean {
   return context.openTasks.some(
     (task) =>
@@ -230,11 +292,17 @@ function askForPlanters(builder: Builder, family: WateringFamily): void {
   }
 }
 
+function askForBeds(builder: Builder, family: WateringFamily): void {
+  const beds = bedsToAsk(builder, family);
+  if (family === 'water.indoor') askForTrays(builder, beds);
+  else for (const due of beds) pushBedRound(builder, family, due);
+}
+
 export function ruleWaterRounds(builder: Builder): void {
   const before = builder.candidates.length;
   for (const family of Object.keys(PLANTER_ROUND_TEMPLATES) as WateringFamily[]) {
     askForPlanters(builder, family);
-    for (const due of bedsToAsk(builder, family)) pushBedRound(builder, family, due);
+    askForBeds(builder, family);
   }
   if (builder.waterSlot === null) return;
   const rounds = builder.candidates.splice(before);

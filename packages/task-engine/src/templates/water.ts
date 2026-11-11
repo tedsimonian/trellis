@@ -171,7 +171,7 @@ export const WATER_TEMPLATES = [
     measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
-      'Water the {plant_name} until water runs from the bottom of its pot or tray, then tip out what collects in the saucer.',
+      'Water slowly until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.',
     instructions: [
       'Water the potting mix at the base of the {plant_name} until water runs out of the drainage holes.',
       "Empty the saucer after a few minutes so the roots don't sit in water.",
@@ -183,6 +183,78 @@ export const WATER_TEMPLATES = [
     },
     success_criterion:
       'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.until_it_drains_before_shoots',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_name'],
+    measurement_slots: {},
+    headline: 'Water the {plant_name}',
+    card_body:
+      'Water the potting mix until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.',
+    instructions: [
+      'Water the potting mix gently until water runs out of the drainage holes.',
+      "Empty the saucer after a few minutes so the seeds don't sit in water.",
+      'Feel the mix first. If it still feels damp, wait a day and water then.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_name}',
+      note: 'Until water ran from the bottom of the pot or tray.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.trays',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water the {plant_names} indoors',
+    card_body:
+      'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
+    instructions: [
+      'Water the potting mix in each pot or tray that holds the {plant_names} until water runs out of the drainage holes.',
+      "Empty the saucers after a few minutes so the roots don't sit in water.",
+      'Feel the mix first. If it still feels damp, wait a day and water then.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_names}',
+      note: 'Until water ran from the bottom of each pot or tray.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each container feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.trays_before_shoots',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water the {plant_names} indoors',
+    card_body:
+      'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
+    instructions: [
+      'Gently water the potting mix in each pot or tray that holds the {plant_names} until water runs out of the drainage holes.',
+      "Empty the saucers after a few minutes so the seeds don't sit in water.",
+      'Feel the mix first. If it still feels damp, wait a day and water then.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered the {plant_names}',
+      note: 'Until water ran from the bottom of each pot or tray.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each container feels heavy when you lift it.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -363,6 +435,30 @@ export const WATER_TEMPLATES = [
       'Water the potting mix slowly until water runs out of the bottom of each one.',
       'Water the mix at the base of the plants, not the leaves.',
       'Empty any saucer after a few minutes so the roots do not sit in water.',
+      'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
+    ].join('\n'),
+    diary: {
+      headline: 'Watered your planters',
+      note: 'Until water ran from the bottom of each one: the {plant_names}.',
+    },
+    success_criterion:
+      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
+    id: 'water.indoor.planters_before_shoots',
+    family: 'water.indoor',
+    work_group: 'water.indoor',
+    required_slots: ['plant_names', 'planting_ids'],
+    measurement_slots: {},
+    headline: 'Water your planters',
+    card_body: 'Water the {plant_names} planters until water runs from the bottom.',
+    instructions: [
+      'Water each planter that holds the {plant_names}.',
+      'Gently water the potting mix until water runs out of the bottom of each one.',
+      'Empty any saucer after a few minutes so the seeds do not sit in water.',
       'A shallow or small planter dries out faster than a bed, so I ask for it more often.',
     ].join('\n'),
     diary: {

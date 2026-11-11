@@ -15,6 +15,7 @@ import {
   parseIsoDate,
   type Planting,
   readForecast,
+  type Task,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -49,7 +50,7 @@ function growing(id: string, cropSlug: string, stage: string, lastWateredOn?: st
   };
 }
 
-async function waterCards(plantings: readonly Planting[]) {
+async function waterDay(plantings: readonly Planting[], openTasks: readonly Task[] = []) {
   const space: GardenSpace = { ...fixture, plantings: [...plantings] };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
   const reading = readForecast(recording);
@@ -64,13 +65,18 @@ async function waterCards(plantings: readonly Planting[]) {
     forecast: { ...reading, days: reading.days.narrowedTo(TODAY, last) },
     forecastReach: 'reaches_today',
     minutesAWeek: null,
-    openTasks: [],
+    openTasks: [...openTasks],
     recentlyReleased: [],
     answered: new Set(),
     unanswered: [],
     toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
+  return day;
+}
+
+async function waterCards(plantings: readonly Planting[]) {
+  const day = await waterDay(plantings);
   return day.released.filter((one) => one.family.startsWith('water.'));
 }
 
@@ -153,16 +159,47 @@ await test('only the crops that are due are named', async () => {
   assert.notEqual(card.template_id, 'water.outdoor.bed_mixed');
 });
 
-await test('seedlings indoors for a mixed bed are watered in their trays, not the bed', async () => {
+await test('seedlings indoors for a mixed bed are watered in one tray card, not the bed', async () => {
   const cards = await waterCards([
     { ...growing('tomato', 'cherry-tomato', 'seedling'), raised_under_cover: true },
     { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true },
   ]);
-  assert.equal(cards.length, 2);
-  for (const card of cards) {
-    assert.equal(card.family, 'water.indoor');
-    assert.equal(card.slot_values['container_label'], undefined);
-  }
+  assert.equal(cards.length, 1);
+  const [card] = cards;
+  assert.ok(card);
+  assert.equal(card.template_id, 'water.indoor.trays');
+  assert.equal(card.slot_values['container_label'], undefined);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), ['pepper', 'tomato']);
+});
+
+await test('a tray added after another tray card opened that day gets its own card', async () => {
+  const tomatoTray = {
+    ...growing('tomato', 'cherry-tomato', 'seedling'),
+    raised_under_cover: true,
+  };
+  const pepperTray = { ...growing('pepper', 'sweet-pepper', 'seedling'), raised_under_cover: true };
+  const { tasks: opened } = await waterDay([tomatoTray]);
+  assert.deepEqual(
+    opened.flatMap((task) => plantingIdsWateredBy(task)),
+    ['tomato'],
+  );
+
+  const next = await waterDay([tomatoTray, pepperTray], opened);
+  const watered = next.released.flatMap((card) => plantingIdsWateredBy(card));
+  assert.ok(watered.includes('pepper'));
+  assert.ok(!watered.includes('tomato'));
+});
+
+await test('seed trays watered together are told about the seeds, not roots', async () => {
+  const cards = await waterCards([
+    { ...growing('tomato', 'cherry-tomato', 'sown'), raised_under_cover: true },
+    { ...growing('pepper', 'sweet-pepper', 'sown'), raised_under_cover: true },
+  ]);
+  assert.equal(cards.length, 1);
+  const [card] = cards;
+  assert.ok(card);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), ['pepper', 'tomato']);
+  assert.equal(card.template_id, 'water.indoor.trays_before_shoots');
 });
 
 await test('a flower bed led by cosmos still gets its water card', async () => {

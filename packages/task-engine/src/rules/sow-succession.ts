@@ -253,7 +253,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      sow_depth: crop.sowing.sow_depth_mm.max,
+      sow_depth: crop.sowing.sow_depth_mm.min,
       days_since_last_sowing: differenceInDays(facts.sownOn, passDay(context)),
     },
     weather_dependent: false,

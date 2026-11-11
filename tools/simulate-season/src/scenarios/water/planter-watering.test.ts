@@ -214,3 +214,23 @@ await test('a planter that falls due while another planter card is open is asked
     [],
   );
 });
+
+await test('seeds sown indoors for two planters are told about the seeds, not roots', () => {
+  const pots = [planter('pot-one', 30), planter('pot-two', 30)];
+  const space: GardenSpace = {
+    ...fixture,
+    containers: pots,
+    plantings: pots.map((pot) => ({
+      ...growing(`tomato-in-${pot.id}`, pot.id, 'sown'),
+      raised_under_cover: true,
+    })),
+  };
+  const watered = runDay(dayInput(space, calendarDay(FIRST), [])).released.filter(
+    (candidate) => candidate.family === 'water.indoor',
+  );
+  assert.equal(watered.length, 1);
+  const [card] = watered;
+  assert.ok(card);
+  assert.equal(plantingIdsWateredBy(card).length, pots.length);
+  assert.equal(card.template_id, 'water.indoor.planters_before_shoots');
+});

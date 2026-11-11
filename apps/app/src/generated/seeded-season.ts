@@ -2836,7 +2836,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             container_label: 'your back raised bed',
-            sow_depth: 12.7,
+            sow_depth: 6.4,
             spacing: 10.2,
             soil_temp_min: 4.4,
           },
@@ -3602,7 +3602,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             container_label: 'your back raised bed',
-            sow_depth: 12.7,
+            sow_depth: 6.4,
             spacing: 10.2,
             soil_temp_min: 4.4,
           },

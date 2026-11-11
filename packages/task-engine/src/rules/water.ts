@@ -343,12 +343,16 @@ export function pushWaterIndoor(builder: Builder, item: ResolvedPlanting, facts:
   const { context } = builder;
   const { crop, planting } = item;
   const bounds = windowFor('water.indoor', passDay(context), 1);
+  const templateId: TemplateId =
+    planting.current_stage_key === 'sown'
+      ? 'water.indoor.until_it_drains_before_shoots'
+      : 'water.indoor.until_it_drains';
 
   push(builder, {
     planting_id: planting.id,
     family: 'water.indoor',
-    rule_id: 'water.indoor.until_it_drains',
-    template_id: 'water.indoor.until_it_drains',
+    rule_id: templateId,
+    template_id: templateId,
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
     },

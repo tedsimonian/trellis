@@ -256,7 +256,7 @@ function sowDirectSlots(
   return {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
-    sow_depth: crop.sowing.sow_depth_mm.max,
+    sow_depth: crop.sowing.sow_depth_mm.min,
     ...spacingSlots(context, { crop, planting }, crop.sowing.spacing_in_row_cm),
   };
 }
