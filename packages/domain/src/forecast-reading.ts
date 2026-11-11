@@ -1,5 +1,5 @@
 import type { CalendarDay } from './brands.js';
-import { RECENT_RAIN_DAYS } from './constants.js';
+import { RECENT_RAIN_DAYS, SENSOR_DAY_COVERAGE_FLOOR } from './constants.js';
 import { addDays, differenceInDays, formatIsoDate, parseIsoDate } from './clock.js';
 import type { Forecast, ForecastDay, RecentRainDay } from './weather.js';
 
@@ -19,6 +19,12 @@ export interface ForecastSpan {
   readonly rainfallMm: number;
   /** The mean over the days that publish one. Null when none does, so a missing figure is never read as a still day. */
   readonly meanEvapotranspirationMm: number | null;
+}
+
+export interface SensorRainDay {
+  readonly date: CalendarDay;
+  readonly precipitation_mm: number;
+  readonly coverage: number;
 }
 
 export type ForecastReading = Omit<Forecast, 'days'> & { readonly days: ForecastDays };
@@ -86,4 +92,26 @@ export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): Rec
     .filter((row) => within(row) && !held.has(row.date))
     .map((row) => ({ date: row.date, precipitation_mm: row.precipitation_mm }));
   return [...measured, ...predicted];
+}
+
+export function withSensorDays(
+  forecast: ForecastReading,
+  days: readonly SensorRainDay[],
+): ForecastReading {
+  const whole = days.filter(
+    (day) =>
+      day.coverage >= SENSOR_DAY_COVERAGE_FLOOR &&
+      Number.isFinite(day.precipitation_mm) &&
+      day.precipitation_mm >= 0,
+  );
+  const measured = new Map<CalendarDay, RecentRainDay>(
+    forecast.recent_rain.map((row) => [row.date, row]),
+  );
+  for (const day of whole) {
+    measured.set(day.date, { date: day.date, precipitation_mm: day.precipitation_mm });
+  }
+  const recent_rain = [...measured.values()].sort((left, right) =>
+    left.date.localeCompare(right.date),
+  );
+  return { ...forecast, recent_rain };
 }
