@@ -287,21 +287,43 @@ function firstSowingHold(
   );
 }
 
+function sowingHeldOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  day: ForecastDay | undefined,
+): HoldDecision | null {
+  return day === undefined ? null : firstSowingHold(context, item, day);
+}
+
+function forecastDayAfter(
+  context: GenerationContext,
+  day: ForecastDay | undefined,
+): ForecastDay | undefined {
+  return day === undefined ? undefined : context.forecast.days.dayAfter(day.date);
+}
+
+function firstHoldOfEachDay(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  daysLeft: number,
+): HoldDecision | null {
+  let first: HoldDecision | null = null;
+  let day = todaysForecast(context);
+  for (let at = 0; at <= daysLeft; at += 1) {
+    const held = sowingHeldOn(context, item, day);
+    if (held === null) return null;
+    first ??= held;
+    day = forecastDayAfter(context, day);
+  }
+  return first;
+}
+
 function holdsEveryDayLeft(
   context: GenerationContext,
   item: ResolvedPlanting,
 ): HoldDecision | null {
   const daysLeft = sowingDaysLeft(context, item);
-  if (daysLeft === null) return null;
-  let first: HoldDecision | null = null;
-  let day = todaysForecast(context);
-  for (let at = 0; at <= daysLeft; at += 1) {
-    const held = day === undefined ? null : firstSowingHold(context, item, day);
-    if (day === undefined || held === null) return null;
-    first ??= held;
-    day = context.forecast.days.dayAfter(day.date);
-  }
-  return first;
+  return daysLeft === null ? null : firstHoldOfEachDay(context, item, daysLeft);
 }
 
 function seedsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
