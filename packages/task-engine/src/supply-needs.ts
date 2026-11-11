@@ -395,6 +395,14 @@ function plantNeededOn(
     : firstDayOutside;
 }
 
+function plantUsableUntil(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  hardeningDays: number | null,
+): Date {
+  return addDays(lastPlantingOutOfTheSeason(context, item), -(hardeningDays ?? 0));
+}
+
 function plantNeedOutdoors(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -408,7 +416,7 @@ function plantNeedOutdoors(
     supply: 'plant',
     item,
     neededOn: plantNeededOn(context, item, opens, run),
-    usableUntil: addDays(lastPlantingOutOfTheSeason(context, item), -(run ?? 0)),
+    usableUntil: plantUsableUntil(context, item, run),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,

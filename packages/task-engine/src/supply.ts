@@ -158,7 +158,7 @@ function supplyOfCard(card: Pick<WeekCard, 'template_id'>): SupplyKind | undefin
 // decisions/0092: whether the weekly cap can cut the card that gets a support.
 const SUPPLIES_KEPT_WITH_THEIR_JOB: readonly SupplyKind[] = ['support'];
 
-export function isKeptWithItsJob(card: Pick<WeekCard, 'template_id'>): boolean {
+export function isKeptWithItsJob(card: Pick<TaskCandidate, 'template_id'>): boolean {
   const supply = supplyOfCard(card);
   return supply !== undefined && SUPPLIES_KEPT_WITH_THEIR_JOB.includes(supply);
 }
@@ -177,14 +177,14 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
+function isOutsideTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
+  return isKeptWithItsJob(card) || paysForAnExemptJob(card, releasedWith);
+}
+
 export function countsTowardTheWeek(card: WeekCard, releasedWith: readonly WeekCard[]): boolean {
   const family = TEMPLATES_BY_ID.get(card.template_id)?.family;
   if (family === undefined) return true;
-  return (
-    countsTowardTheWeeklyBudget(family) &&
-    !isKeptWithItsJob(card) &&
-    !paysForAnExemptJob(card, releasedWith)
-  );
+  return countsTowardTheWeeklyBudget(family) && !isOutsideTheWeek(card, releasedWith);
 }
 
 export function releasedAgainstTheWeek(

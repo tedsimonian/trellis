@@ -110,6 +110,19 @@ function stepGoesAheadOn(
   return day;
 }
 
+function firstPlantOutDayClearOfFrost(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  from: Date,
+): Date {
+  let out = from;
+  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
+    if (!frostHoldsPlantOutOn(context, item.crop, item.planting, out)) break;
+    out = addDays(out, 1);
+  }
+  return out;
+}
+
 export function plantingOutAfterTheForecast(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -120,10 +133,9 @@ export function plantingOutAfterTheForecast(
   for (const step of stepsLeft) {
     finishes = addDays(stepGoesAheadOn(context, item, step, finishes), 1);
   }
-  let out = finishes.getTime() > plantOut.getTime() ? finishes : plantOut;
-  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
-    if (!frostHoldsPlantOutOn(context, item.crop, item.planting, out)) break;
-    out = addDays(out, 1);
-  }
-  return out;
+  return firstPlantOutDayClearOfFrost(
+    context,
+    item,
+    finishes.getTime() > plantOut.getTime() ? finishes : plantOut,
+  );
 }
