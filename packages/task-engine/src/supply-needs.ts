@@ -386,9 +386,10 @@ function plantNeeds(
 
 function lastPlantingOutOfTheSeason(context: GenerationContext, item: ResolvedPlanting): Date {
   const year = plantingSeasonYearIn(context, item);
-  const end = endOfTheGrowingSeason(context.climate, calendarOf(context.space), year);
-  const last = lastPlantingOutThatCrops(context, item.crop, year);
-  return last === null || last.getTime() > end.getTime() ? end : last;
+  return (
+    lastPlantingOutThatCrops(context, item.crop, year) ??
+    endOfTheGrowingSeason(context.climate, calendarOf(context.space), year)
+  );
 }
 
 export function plantNeedFor(

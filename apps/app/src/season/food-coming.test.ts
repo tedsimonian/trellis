@@ -71,7 +71,24 @@ void test('no food is coming once the growing season is over', () => {
 });
 
 void test('a planned sowing whose window closed unsown brings no food', () => {
-  const food = foodOn('2026-09-20');
+  const season = seasonFromWire(SEEDED_SEASON);
+  const firstRadishPicked = [...candidatesById(season)].find(
+    ([, candidate]) =>
+      candidate.planting_id === 'planting-radish-first' &&
+      candidate.template_id === 'observe.confirm.harvest',
+  );
+  assert.ok(firstRadishPicked);
+  const log: AnswerLog = [
+    {
+      answer: 'done',
+      taskId: firstRadishPicked[0],
+      effectiveOn: TODAY,
+      answeredOn: TODAY,
+      occurredAt: '2026-08-18T09:00:00Z',
+      source: 'just-now',
+    },
+  ];
+  const food = foodOn('2026-09-25', log);
   assert.equal(
     food.find((item) => item.id === 'radish'),
     undefined,

@@ -41,10 +41,9 @@ export interface BoughtPlantsQuery {
 function lastDayToBuy(query: BoughtPlantsQuery): Date {
   const { crop, climate, place, today } = query;
   const year = today.getUTCFullYear();
-  const seasonEnd = endOfTheGrowingSeason(climate, calendarOf(place), year);
-  const lastOut = lastPlantingOutThatCrops({ climate, space: place }, crop, year);
   const lastPlantingOut =
-    lastOut === null || lastOut.getTime() > seasonEnd.getTime() ? seasonEnd : lastOut;
+    lastPlantingOutThatCrops({ climate, space: place }, crop, year) ??
+    endOfTheGrowingSeason(climate, calendarOf(place), year);
   const hardening = hardensOffIn(place.exposure) ? crop.sowing.hardening_off_days : undefined;
   return addDays(lastPlantingOut, -Math.round(hardening?.max ?? 0));
 }
