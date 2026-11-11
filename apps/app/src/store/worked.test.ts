@@ -79,7 +79,7 @@ const declined = (card: WireCandidate, on: string): AnswerRecord => ({
 const CHECK_IN = 'harden_off.check_in';
 
 function afterAnswers(held: Planting, cards: readonly WireCandidate[], log: AnswerLog): Planting {
-  const worked = withWorkDone(wireWith(held), workDoneFrom(seasonWith(cards), log));
+  const worked = withWorkDone(wireWith(held), workDoneFrom(seasonWith(cards), log, {}));
   const found = worked.spaces[0]?.plantings[0];
   assert.ok(found);
   return found;
@@ -143,4 +143,54 @@ void test('"already in the ground" finishes the run', () => {
   const planted = { ...done(card, '2027-05-10', false), lastOfIt: true };
   const after = afterAnswers(planting(4, '2027-04-01'), [card], [planted]);
   assert.equal(after.hardening_off_days_done, RUN);
+});
+
+const carrot = {
+  slug: 'carrot',
+  harvest: { harvest_method: 'dig' },
+  sowing: { propagation_methods: ['direct_sow'] },
+  stages: [{ stage_key: 'roots', actions: ['harvest'] }],
+} as unknown as CropRecord;
+
+const plantingOf = (id: string, slug: string): Planting =>
+  ({
+    id,
+    container_id: 'c1',
+    crop_slug: slug,
+    quantity: 1,
+    status: 'active',
+    current_stage_key: 'roots',
+    stage_entered_on: '2027-04-01',
+    started_on: '2027-04-01',
+    jobs_done: [],
+    supply_marks: [],
+  }) as unknown as Planting;
+
+const roundCard = (plantingIds: string): WireCandidate =>
+  ({
+    id: 's1:round:harvest:2027-06-22',
+    garden_space_id: 's1',
+    planting_id: 'p1',
+    family: 'harvest',
+    template_id: 'harvest.round',
+    slot_values: { planting_ids: plantingIds },
+    window_start: '2027-06-22T00:00:00.000Z',
+    window_end: '2027-06-24T00:00:00.000Z',
+  }) as unknown as WireCandidate;
+
+void test('a harvest Done ends only the plantings the card showed', () => {
+  const shown = roundCard('p1');
+  const grown = roundCard('p1,p2');
+  const wire = {
+    spaces: [{ id: 's1', plantings: [plantingOf('p1', 'carrot'), plantingOf('p2', 'carrot')] }],
+    crops: { carrot },
+    days: [],
+  } as unknown as WireSeededSeason;
+  const log: AnswerLog = [done(shown, '2027-06-22', false)];
+  const cards = { [shown.id]: shown };
+  const worked = withWorkDone(wire, workDoneFrom(seasonWith([grown]), log, cards));
+  assert.deepEqual(
+    worked.spaces[0]?.plantings.map((one) => one.status),
+    ['harvested', 'active'],
+  );
 });

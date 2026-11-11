@@ -21,6 +21,7 @@ import {
   type HarvestAnswer,
 } from '@trellis/task-engine';
 
+import { revivedCard, type AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import {
@@ -105,11 +106,24 @@ function workBehindAnswer(
   return workBehind(candidate, firstHardening, record.answeredOn, 'the_usual', false, true);
 }
 
-export function workDoneFrom(season: Season, log: AnswerLog): readonly WorkDone[] {
+function cardAsAnswered(
+  byId: ReadonlyMap<string, TaskCandidate>,
+  cards: AnsweredCards,
+  taskId: string,
+): TaskCandidate | undefined {
+  const shown = cards[taskId];
+  return shown === undefined ? byId.get(taskId) : revivedCard(shown);
+}
+
+export function workDoneFrom(
+  season: Season,
+  log: AnswerLog,
+  cards: AnsweredCards,
+): readonly WorkDone[] {
   const byId = candidatesById(season);
   const firstHardening = firstHardeningCards(byId);
   return standingAnswers(log).flatMap((record) =>
-    workBehindAnswer(record, byId.get(record.taskId), firstHardening),
+    workBehindAnswer(record, cardAsAnswered(byId, cards, record.taskId), firstHardening),
   );
 }
 
