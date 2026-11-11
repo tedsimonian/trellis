@@ -73,15 +73,15 @@ function shutFactFor(notes: readonly HeldNote[], plantingId: string): SowingShut
   return null;
 }
 
+const WAIT_SENTENCE: Partial<Record<HeldNote['reason']['kind'], () => string>> = {
+  sowing_waits_for_warmth: HELD_SENTENCE.sowing_waits_for_warmth,
+  sowing_waits_for_cooler_days: HELD_SENTENCE.sowing_waits_for_cooler_days,
+};
+
 function waitSentenceFor(notes: readonly HeldNote[], plantingId: string): string | null {
   for (const note of notes) {
-    if (note.planting_id !== plantingId) continue;
-    if (note.reason.kind === 'sowing_waits_for_warmth') {
-      return HELD_SENTENCE.sowing_waits_for_warmth();
-    }
-    if (note.reason.kind === 'sowing_waits_for_cooler_days') {
-      return HELD_SENTENCE.sowing_waits_for_cooler_days();
-    }
+    const spoken = note.planting_id === plantingId ? WAIT_SENTENCE[note.reason.kind] : undefined;
+    if (spoken !== undefined) return spoken();
   }
   return null;
 }
