@@ -231,15 +231,18 @@ const regrown = (id: string, startedOn: string): Planting => ({
   stage_entered_on: calendarDay(startedOn),
 });
 
-const cardFor = (plantingId: string, day: string): WireCandidate =>
-  ({
-    ...cardOn(day),
-    id: `s1:${plantingId}:harden_off:${day}`,
-    planting_id: plantingId,
-  }) as WireCandidate;
+const cardFor = (plantingId: string, day: string): WireCandidate => ({
+  ...cardOn(day),
+  id: `s1:${plantingId}:harden_off:${day}`,
+  planting_id: plantingId,
+});
 
-function afterRegrown(held: readonly Planting[], cards: readonly WireCandidate[], log: AnswerLog) {
-  const wire = { ...wireWith(held[0] as Planting), spaces: [{ id: 's1', plantings: held }] };
+function afterRegrown(
+  held: readonly [Planting, ...Planting[]],
+  cards: readonly WireCandidate[],
+  log: AnswerLog,
+) {
+  const wire = { ...wireWith(held[0]), spaces: [{ id: 's1', plantings: held }] };
   const worked = withWorkDone(
     wire as unknown as WireSeededSeason,
     workDoneFrom(seasonWith(cards), log, {}),
