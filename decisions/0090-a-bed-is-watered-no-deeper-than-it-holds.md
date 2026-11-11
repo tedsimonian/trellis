@@ -1,5 +1,8 @@
 # 0090 — A bed is watered no deeper than it holds
 
+This amends `decisions/0044`. A shallow bed in heat can now be watered more often than a planter
+of the same crop at the same stage.
+
 In desert heat a raised bed 15 cm deep was asked for 76 mm of water once a week. The evaporation
 scale raised the weekly need and left the stage's cadence alone, so one watering carried the
 whole week. A shallow bed cannot hold that: the water runs
