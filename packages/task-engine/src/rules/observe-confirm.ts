@@ -3,7 +3,7 @@ import { lastUsableDate, type Planting, type Urgency } from '@trellis/domain';
 import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { type ObservationRequest, observationsDue } from '../observe.js';
-import { wasRaisedUnderCover } from '../stage.js';
+import { isUnderCover } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
@@ -83,8 +83,8 @@ export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlant
   if (first !== undefined) pushObservation(builder, first);
 }
 
-function stillInTheTray({ crop, planting, stageKey }: ObservationRequest): boolean {
-  return stageKey === 'germinated' && wasRaisedUnderCover(crop, planting);
+function stillInTheTray({ crop, planting }: ObservationRequest): boolean {
+  return isUnderCover(crop, planting);
 }
 
 function pushObservation(builder: Builder, request: ObservationRequest): void {
