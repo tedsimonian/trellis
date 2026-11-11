@@ -449,13 +449,23 @@ function leftOffReason(
   const leftOff =
     (purpose === 'food' || purpose === 'flowers') && !eligibleFor(purpose, crop)
       ? notChosenLine(purpose)
-      : leftOffClause(crop, offered, size);
+      : leftOffClause(crop, purpose, offered, size);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
 }
 
-function leftOffClause(crop: CropRecord, offered: readonly CropRecord[], size: number): string {
-  const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
-  return sameKind === undefined
-    ? shortlistFullLine(size)
-    : crowdedOutLine(sameKind.crop_category, sameKind.common_name.toLowerCase());
+function leftOffClause(
+  crop: CropRecord,
+  purpose: SpacePurpose,
+  offered: readonly CropRecord[],
+  size: number,
+): string {
+  const flowers = offered.filter((row) => GROWN_FOR[row.crop_category] === 'looking');
+  const [flower] = flowers;
+  const cutByFlowerPlaces =
+    purpose === 'both' &&
+    GROWN_FOR[crop.crop_category] === 'looking' &&
+    flowers.length <= flowerPlacesIn(size);
+  return cutByFlowerPlaces && flower !== undefined
+    ? crowdedOutLine(flower.crop_category, flower.common_name.toLowerCase())
+    : shortlistFullLine(size);
 }
