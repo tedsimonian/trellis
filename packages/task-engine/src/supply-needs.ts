@@ -483,9 +483,7 @@ function withDistinctHeadline(
   filled: readonly FilledContainer[],
 ): FilledContainer {
   const label = containerInASentence(one.container);
-  const collides = filled.some(
-    (other) => other !== one && other.headlineName === one.headlineName,
-  );
+  const collides = filled.some((other) => other !== one && other.headlineName === one.headlineName);
   return collides && isNumberedGroup(one.container) && label.length <= CONTAINER_NAME_MAX_CHARS
     ? { ...one, headlineName: label }
     : one;
