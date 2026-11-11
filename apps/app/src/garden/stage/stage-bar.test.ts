@@ -75,7 +75,7 @@ void test('a bought seedling has four steps and starts at Planted', () => {
 void test('a plant that was already growing starts at its stage name', () => {
   const bar = stageBarFor(alreadyGrowing('seedling'));
   assert.deepEqual(bar?.steps, ['Seedling', 'Growing', 'Ready', 'Picked']);
-  assert.equal(bar?.reached, 1);
+  assert.equal(bar.reached, 1);
 });
 
 void test('each step has one of the five shapes, and a bought seedling skips the seed', () => {
