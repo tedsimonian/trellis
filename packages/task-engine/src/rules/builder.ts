@@ -212,7 +212,11 @@ function planterSlots(
 function partOfPlanters(container: Container, filled: number): string {
   const base = containerBaseName(container);
   if (isNumberedName(container) && filled > 1) {
-    return `${allOfGroup(filled, base)} in ${nameWithoutYour(container)}`;
+    const part =
+      filled === container.quantity
+        ? allOfGroup(filled, base)
+        : `each of ${String(filled)} ${base}s`;
+    return `${part} in ${nameWithoutYour(container)}`;
   }
   const part = filled === 1 ? onePlanterOf(container, base) : `each of ${String(filled)} ${base}s`;
   const named = isNumberedName(container) || !hasAPlainName(container);

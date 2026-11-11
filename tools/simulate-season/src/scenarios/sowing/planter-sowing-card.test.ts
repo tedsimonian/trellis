@@ -42,7 +42,13 @@ const days = Array.from({ length: 120 }, (_, index) =>
   calendarDay(formatIsoDate(addDays(parseIsoDate(FIRST_DAY), index))),
 );
 
-function sowingTaskIn(label: string, seeds: number): { card_body: string; instructions: string } {
+const PLANTERS_IN_A_GROUP = 3;
+
+function sowingTaskIn(
+  label: string,
+  seeds: number,
+  planterCount = PLANTERS_IN_A_GROUP,
+): { card_body: string; instructions: string } {
   const planters: Container = {
     ...sideBed,
     kind: 'container',
@@ -50,7 +56,7 @@ function sowingTaskIn(label: string, seeds: number): { card_body: string; instru
     label,
     depth_cm: 20,
     volume_l: 10,
-    quantity: positiveInt(3),
+    quantity: positiveInt(planterCount),
   };
   const space: GardenSpace = {
     ...bed,
@@ -91,15 +97,23 @@ function sowingTaskIn(label: string, seeds: number): { card_body: string; instru
   assert.fail('the radish is never sown');
 }
 
-function sowingCardIn(label: string, seeds: number): string {
-  return sowingTaskIn(label, seeds).card_body;
+function sowingCardIn(label: string, seeds: number, planterCount?: number): string {
+  return sowingTaskIn(label, seeds, planterCount).card_body;
 }
 
 void test('a planter with its default name is called one of your pots', () => {
   assert.match(sowingCardIn('Pot', 1), /^Sow seeds in one of your pots, /);
   assert.match(sowingCardIn('Pot 1', 1), /^Sow seeds in one of the pots in your Pot 1, /);
   assert.match(sowingCardIn('Pot', 2), /^Sow seeds in each of 2 pots, /);
-  assert.match(sowingCardIn('Pot 1', 2), /^Sow seeds in both pots in Pot 1, /);
+});
+
+void test('a numbered planter group sown whole is counted as the group', () => {
+  assert.match(sowingCardIn('Pot 1', 2, 2), /^Sow seeds in both pots in Pot 1, /);
+  assert.match(sowingCardIn('Pot 1', 3), /^Sow seeds in the 3 pots in Pot 1, /);
+});
+
+void test('a numbered planter group sown in part says how many of its planters', () => {
+  assert.match(sowingCardIn('Pot 1', 2), /^Sow seeds in each of 2 pots in Pot 1, /);
 });
 
 void test('a planter the gardener named keeps its name', () => {
