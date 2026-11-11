@@ -118,6 +118,9 @@ function createStyles(scheme: ColorScheme) {
     valueDisabled: {
       color: color('text.disabled', scheme),
     },
+    valueUnderBody: {
+      textAlign: 'left',
+    },
   });
 }
 
@@ -229,6 +232,54 @@ function FactRow({
   );
 }
 
+function PickPair({
+  label,
+  caption,
+  value,
+  danger,
+  disabled,
+}: {
+  readonly label: string;
+  readonly caption: string | undefined;
+  readonly value: string | undefined;
+  readonly danger: boolean | undefined;
+  readonly disabled: boolean;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [bodyTop, setBodyTop] = useState(0);
+  const [valueTop, setValueTop] = useState(0);
+  const underBody = valueTop > bodyTop;
+  return (
+    <View style={styles.pair}>
+      <View
+        onLayout={(event) => {
+          setBodyTop(event.nativeEvent.layout.y);
+        }}
+        style={styles.body}
+      >
+        <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
+        {caption === undefined ? null : (
+          <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
+        )}
+      </View>
+      {value === undefined ? null : (
+        <Text
+          onLayout={(event) => {
+            setValueTop(event.nativeEvent.layout.y);
+          }}
+          style={[
+            styles.value,
+            disabled && styles.valueDisabled,
+            underBody && styles.valueUnderBody,
+          ]}
+        >
+          {value}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 export function PickRow(props: PickRowProps): React.JSX.Element {
   const {
     label,
@@ -253,17 +304,13 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
 
   const content = (
     <>
-      <View style={styles.pair}>
-        <View style={styles.body}>
-          <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
-          {caption === undefined ? null : (
-            <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
-          )}
-        </View>
-        {value === undefined || on !== undefined ? null : (
-          <Text style={[styles.value, disabled && styles.valueDisabled]}>{value}</Text>
-        )}
-      </View>
+      <PickPair
+        caption={caption}
+        danger={danger}
+        disabled={disabled}
+        label={label}
+        value={on === undefined ? value : undefined}
+      />
       {on === undefined ? null : <Switch disabled={disabled} on={on} />}
       <RowMark disabled={disabled} leads={onOpen !== undefined} selected={selected} />
     </>
