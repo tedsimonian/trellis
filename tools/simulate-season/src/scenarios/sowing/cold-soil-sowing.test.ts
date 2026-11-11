@@ -32,7 +32,7 @@ const crops = indexCropsBySlug(await loadValidatedCrops());
 const { cell: climate } = await loadGuardedCell(bed, FIRST_DAY);
 const units = defaultUnitPreferences(bed.location.country);
 
-function heldReasonsOn(slug: string, today: ReturnType<typeof calendarDay>): readonly string[] {
+function sowingHoldsOn(slug: string, today: ReturnType<typeof calendarDay>) {
   const space: GardenSpace = {
     ...bed,
     plantings: [
@@ -63,13 +63,14 @@ function heldReasonsOn(slug: string, today: ReturnType<typeof calendarDay>): rea
     toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
-  return outcome.held.filter((held) => held.family === 'sow.direct').map((held) => held.reason);
+  return outcome.held.filter((held) => held.family === 'sow.direct');
 }
 
 for (const slug of ['basil', 'sunflower']) {
   void test(`${slug} is held out of cold soil`, () => {
-    const reasons = heldReasonsOn(slug, calendarDay('2027-04-20'));
-    assert.equal(reasons.length, 1);
-    assert.match(reasons[0] ?? '', /minimum for this crop/);
+    const holds = sowingHoldsOn(slug, calendarDay('2027-04-20'));
+    assert.equal(holds.length, 1);
+    assert.match(holds[0]?.reason ?? '', /minimum for this crop/);
+    assert.deepEqual(holds[0]?.note, { kind: 'sowing_waits_for_warmth' });
   });
 }

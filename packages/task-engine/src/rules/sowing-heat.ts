@@ -19,7 +19,7 @@ function seedlingHeatHold(context: GenerationContext, crop: CropRecord): HoldDec
   const onset = stated(context, heat.day_max_temp_c.min, 'C');
   return {
     reason: `a run of ${String(run.days)} days at or above ${onset} starts on ${run.startsOn}, and this crop's seedlings suffer in that heat`,
-    note: null,
+    note: { kind: 'sowing_waits_for_cooler_days' },
     said: `a hot spell at or above ${onset} is forecast, and seedlings sown now would suffer in it`,
   };
 }
@@ -40,7 +40,7 @@ function tooHotToSowHold(context: GenerationContext, crop: CropRecord): HoldDeci
   if (day === null) return null;
   return {
     reason: `the forecast high of ${stated(context, day.temperature_max_c, 'C')} on ${day.date} is at or above the ${stated(context, limit, 'C')} the hottest soil this crop's seed germinates in`,
-    note: null,
+    note: { kind: 'sowing_waits_for_cooler_days' },
     said: `it's too hot to sow this now, with highs of ${stated(context, day.temperature_max_c, 'C')} forecast`,
   };
 }

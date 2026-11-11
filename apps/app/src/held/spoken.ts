@@ -101,6 +101,10 @@ export const HELD_SENTENCE = {
     return `${fell} and ${ahead} will be enough water`;
   },
 
+  sowing_waits_for_warmth: (): string => 'Waiting for the soil to warm up before sowing.',
+
+  sowing_waits_for_cooler_days: (): string => 'Waiting for the heat to pass before sowing.',
+
   watered_recently: null,
 
   list_opens: null,

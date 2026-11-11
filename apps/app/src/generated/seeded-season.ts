@@ -2570,6 +2570,12 @@ export const SEEDED_SEASON: WireSeededSeason = {
             cadence_days: 3,
           },
         },
+        {
+          planting_id: 'planting-radish-second',
+          reason: {
+            kind: 'sowing_waits_for_cooler_days',
+          },
+        },
       ],
       heldByBudget: [],
       withdrawn: [
@@ -2752,7 +2758,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [],
+      held: [
+        {
+          planting_id: 'planting-radish-second',
+          reason: {
+            kind: 'sowing_waits_for_cooler_days',
+          },
+        },
+      ],
       heldByBudget: [],
       withdrawn: [],
     },
@@ -2821,7 +2834,14 @@ export const SEEDED_SEASON: WireSeededSeason = {
           subject_task_id: null,
         },
       ],
-      held: [],
+      held: [
+        {
+          planting_id: 'planting-radish-second',
+          reason: {
+            kind: 'sowing_waits_for_cooler_days',
+          },
+        },
+      ],
       heldByBudget: [],
       withdrawn: [],
     },

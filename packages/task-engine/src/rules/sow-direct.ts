@@ -79,7 +79,7 @@ function coldSoilHold(
   if (soil === null || minimum === undefined || soil >= minimum) return null;
   return {
     reason: `soil temperature ${stated(context, soil, 'C')} is below the ${stated(context, minimum, 'C')} minimum for this crop`,
-    note: null,
+    note: { kind: 'sowing_waits_for_warmth' },
     said: null,
   };
 }
