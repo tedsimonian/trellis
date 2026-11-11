@@ -106,14 +106,24 @@ function transplantHold(
   planting: Planting,
   plantOut: Date,
 ): HoldDecision | null {
-  const early =
-    notYetGrownHold(crop, planting) ??
-    hardeningRunHold(context, crop, planting) ??
-    beforePlantOutHold(context, plantOut);
+  const early = earlyHold(context, crop, planting, plantOut);
   if (early !== null) return { reason: early, note: null, said: null };
   const cold = coldNightHold(context, crop, planting);
   if (cold === null) return null;
   return { reason: cold, note: warmNightsNote(context, crop, planting), said: null };
+}
+
+function earlyHold(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  plantOut: Date,
+): string | null {
+  return (
+    notYetGrownHold(crop, planting) ??
+    hardeningRunHold(context, crop, planting) ??
+    beforePlantOutHold(context, plantOut)
+  );
 }
 
 function beforePlantOutHold(context: GenerationContext, plantOut: Date): string | null {
