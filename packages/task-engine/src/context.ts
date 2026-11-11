@@ -7,6 +7,7 @@ import {
 } from '@trellis/domain';
 import type {
   ClimateCell,
+  ForecastDays,
   ForecastReading,
   GardenSpace,
   Planting,
@@ -37,6 +38,8 @@ export interface GenerationContext {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly forecastReach: ForecastReach;
+  /** The forecast rows for the days already gone, where the caller kept them. */
+  readonly forecastBefore?: ForecastDays;
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];

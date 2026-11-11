@@ -2,6 +2,8 @@ import {
   addDays,
   type ForecastDay,
   FORECAST_HORIZON_DAYS,
+  type HardeningWeatherCause,
+  differenceInDays,
   formatIsoDate,
   frostWasAnswered,
   percentOf,
@@ -10,6 +12,10 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
 import type { HardeningStep } from '../hardening.js';
 import { type HoldWords, forTheLogAlone, stated, todaysForecast } from './builder.js';
+
+function waitingOnWeather(reason: string, cause: HardeningWeatherCause): HoldWords {
+  return { reason, said: null, note: { kind: 'hardening_waits_for_weather', cause } };
+}
 import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
@@ -48,13 +54,15 @@ function overnightWeatherHold(
     };
   }
   if (PROTECTIVE_FROST_BANDS.includes(today.frost_band)) {
-    return forTheLogAlone(
+    return waitingOnWeather(
       `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+      'frost',
     );
   }
   return tooColdToStayOut(item, today)
-    ? forTheLogAlone(
+    ? waitingOnWeather(
         `tonight's low is ${stated(context, today.temperature_min_c, 'C')}, and a tender plant does not stay out below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+        'cold_night',
       )
     : null;
 }
@@ -65,8 +73,9 @@ function isTooCoolByDay(today: ForecastDay): boolean {
 
 function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
   if (!isTooCoolByDay(today)) return null;
-  return forTheLogAlone(
+  return waitingOnWeather(
     `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+    'cold_day',
   );
 }
 
@@ -94,6 +103,21 @@ function forecastHoldsTheStep(
   if (day === undefined) return false;
   if (step.phase !== 'overnight') return isTooCoolByDay(day);
   return isFrostyNight(day) || tooColdToStayOut(item, day);
+}
+
+export function daysHeldForWeather(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  lastStepOn: Date,
+): number {
+  const daysBetween = differenceInDays(lastStepOn, passDay(context)) - 1;
+  let held = 0;
+  for (let offset = 1; offset <= daysBetween; offset += 1) {
+    const day = formatIsoDate(addDays(lastStepOn, offset));
+    if (forecastHoldsTheStep(item, step, context.forecastBefore?.on(day))) held += 1;
+  }
+  return held;
 }
 
 function stepGoesAheadOn(

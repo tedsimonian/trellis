@@ -60,7 +60,7 @@ export function ListDay({
       {notice}
       <PausedNote paused={screen.paused} />
       <ResumeButtons onResume={onResume} screen={screen} />
-      <ClosedSowings lines={screen.closedSowings} />
+      <ClosedSowings lines={[...screen.closedSowings, ...screen.hardeningWaits]} />
       <DayList
         at={screen.at}
         onChoose={setChosen}

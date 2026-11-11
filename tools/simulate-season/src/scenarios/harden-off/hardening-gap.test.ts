@@ -96,7 +96,7 @@ await test('the question does not wait on the weather', () => {
   const frosty = warmNights.map((day) =>
     forecastDaySchema.parse({
       ...day,
-      temperature_max_c: 2,
+      temperature_max_c: day.date >= '2027-05-20' ? 2 : day.temperature_max_c,
     }),
   );
   const cards = released(
@@ -182,4 +182,31 @@ await test('a check-in over eight plants keeps its card face within the card', (
   for (const name of ['bell pepper', 'eggplant', 'winter squash']) {
     assert.match(String(first.slot_values['hardening_crops']), new RegExp(name));
   }
+});
+
+function coldDaysOn(held: readonly string[]): ForecastDay[] {
+  return warmNights.map((day) =>
+    held.includes(day.date) ? forecastDaySchema.parse({ ...day, temperature_max_c: 5 }) : day,
+  );
+}
+
+function hardenIn(days: readonly ForecastDay[], from: string): Map<string, string> {
+  const cards = released(
+    [plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_STEP)],
+    days,
+    calendarDay(from),
+  ).filter((card) => card.family === 'harden_off');
+  return new Map(cards.map((card) => [card.on, card.template_id]));
+}
+
+await test('days held for weather are not counted as missed', () => {
+  const held = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05-14'];
+  const days = hardenIn(coldDaysOn(held), '2027-05-11');
+  assert.equal(days.get('2027-05-15'), 'harden_off.sheltered');
+});
+
+await test('days that were not held still count as missed', () => {
+  const days = hardenIn(coldDaysOn(['2027-05-11']), '2027-05-11');
+  assert.equal(days.get('2027-05-15'), 'harden_off.sheltered');
+  assert.equal(days.get('2027-05-16'), 'harden_off.check_in');
 });

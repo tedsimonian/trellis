@@ -222,6 +222,7 @@ function onePlanterOf(container: Container, base: string): string {
 export interface HoldWords {
   readonly reason: string;
   readonly said: string | null;
+  readonly note?: HeldReason;
 }
 
 export function forTheLogAlone(reason: string): HoldWords {
