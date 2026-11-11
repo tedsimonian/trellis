@@ -42,6 +42,7 @@ import {
   readyToMoveIndoorsOn,
   seasonQueryIn,
   sowingQueryIn,
+  theAutumnFrostHasPassed,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { hardeningRunOf } from './hardening.js';
@@ -337,8 +338,15 @@ function supportNeeds(
     items,
     'support',
     (group) => supportNeedFor(context, group),
-    (item) => item.crop.suitability.support_required !== 'none' && cropsThisYear(item),
+    (item) =>
+      item.crop.suitability.support_required !== 'none' &&
+      cropsThisYear(item) &&
+      !hasSeenItsLastFrost(context, item),
   );
+}
+
+function hasSeenItsLastFrost(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return item.planting.status === 'active' && theAutumnFrostHasPassed(context, item.crop);
 }
 
 function supportNeedFor(

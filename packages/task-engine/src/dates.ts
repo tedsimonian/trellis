@@ -125,17 +125,21 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
   return seasonYearFor(seasonQueryIn(context, crop), passDay(context));
 }
 
-function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number {
+export function theAutumnFrostHasPassed(context: GenerationContext, crop: CropRecord): boolean {
+  if (!keepsAnOutdoorSeason(context.space)) return false;
   const at = passDay(context);
-  const year = at.getUTCFullYear();
-  if (!keepsAnOutdoorSeason(context.space)) return year;
   const frost = dateOfFirstAutumnFrost(
     context.climate,
     calendarOf(context.space),
-    year,
+    at.getUTCFullYear(),
     crop.suitability.frost_tolerance,
   );
-  return lastDayHasPassed(frost, at) ? year + 1 : year;
+  return lastDayHasPassed(frost, at);
+}
+
+function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number {
+  const year = passDay(context).getUTCFullYear();
+  return theAutumnFrostHasPassed(context, crop) ? year + 1 : year;
 }
 
 function seedStillToSow(item: ResolvedPlanting): boolean {
