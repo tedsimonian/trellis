@@ -191,6 +191,78 @@ await test('a tender plant goes into an unheated greenhouse only when the nights
   assert.ok(first.on > '2027-04-20');
 });
 
+await test('a tender plant held by cold nights in an unheated greenhouse is noted and potted on', () => {
+  const season = replaySeason({
+    spaces: [growing],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  const noted = season.days.filter((day) =>
+    day.held.some((note) => note.reason.kind === 'plant_out_waits_for_warm_nights'),
+  );
+  assert.ok(noted.length > 0);
+  assert.ok(noted.some((day) => day.released.some((candidate) => candidate.family === 'pot_on')));
+});
+
+await test('a plant with an open plant-out card is not also told to wait for warmer nights', () => {
+  const season = replaySeason({
+    spaces: [growing],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  const plantOuts = season.days.flatMap((day) =>
+    day.released
+      .filter((candidate) => candidate.family === 'transplant')
+      .map((candidate) => ({ candidate, on: day.date })),
+  );
+  assert.ok(plantOuts.length > 0);
+  for (const day of season.days) {
+    for (const note of day.held) {
+      if (note.reason.kind !== 'plant_out_waits_for_warm_nights') continue;
+      const open = plantOuts.find(
+        ({ candidate, on }) =>
+          candidate.planting_id === note.planting_id &&
+          on <= day.date &&
+          lastUsableDate(candidate) >= day.date,
+      );
+      assert.equal(open, undefined, `${day.date} notes the wait beside an open plant-out card`);
+    }
+  }
+});
+
+await test('a plant is never told to pot on and plant out on the same day', () => {
+  const season = replaySeason({
+    spaces: [growing],
+    crops,
+    climate,
+    forecast: readForecast(recording),
+    from: FIRST_DAY,
+  });
+  const cards = season.days.flatMap((day) =>
+    day.released.map((candidate) => ({ candidate, on: day.date })),
+  );
+  const ofFamily = (family: string) => cards.filter(({ candidate }) => candidate.family === family);
+  const plantOuts = ofFamily('transplant');
+  assert.ok(plantOuts.length > 0);
+  for (const pot of ofFamily('pot_on')) {
+    const clash = plantOuts.find(
+      (plantOut) =>
+        plantOut.candidate.planting_id === pot.candidate.planting_id &&
+        plantOut.on <= lastUsableDate(pot.candidate) &&
+        pot.on <= lastUsableDate(plantOut.candidate),
+    );
+    assert.equal(
+      clash,
+      undefined,
+      `the pot-on card from ${pot.on} is open beside a plant-out card`,
+    );
+  }
+});
+
 await test('a greenhouse sowing card states no soil temperature', () => {
   const sowings = released(lettuceSownIn(fitted({ heating: 'none' }))).filter(
     (candidate) => candidate.family === 'sow.direct',

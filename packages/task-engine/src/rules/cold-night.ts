@@ -3,8 +3,11 @@ import {
   addDays,
   type CalendarDay,
   DAYS_PER_WEEK,
+  FORECAST_HORIZON_DAYS,
   type ForecastDay,
+  type HeldReason,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
@@ -12,6 +15,7 @@ import { type GenerationContext } from '../context.js';
 import { killedByAHardFreeze, killingLowC } from '../frost-anchor.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
+import { familyOf, templateIdOf } from '../templates.js';
 import { stated } from './builder.js';
 
 // The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
@@ -67,6 +71,56 @@ function outdoorKillingNightFrom(
   if (!killedByAHardFreeze(tolerance)) return null;
   const killingLow = killingLowC(tolerance);
   return firstNightIn(context, OUTDOOR_HARDY_PLANT_OUT_NIGHTS, (low) => low <= killingLow, from);
+}
+
+export function warmNightsNote(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): HeldReason | null {
+  return heldByColdGreenhouseNights(context, crop, planting)
+    ? { kind: 'plant_out_waits_for_warm_nights' }
+    : null;
+}
+
+export function heldByColdGreenhouseNights(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): boolean {
+  return (
+    isUnheated(context.space) &&
+    isColdTender(crop, planting) &&
+    !onAnOpenTransplantCard(context, planting) &&
+    unheatedGreenhouseColdHold(context) !== null
+  );
+}
+
+function onAnOpenTransplantCard(context: GenerationContext, planting: Planting): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.planting_id === planting.id &&
+      familyOf(templateIdOf(task)) === 'transplant' &&
+      lastUsableDate(task) >= context.today,
+  );
+}
+
+export function warmNightsFromWithin(context: GenerationContext, days: number): CalendarDay | null {
+  const starts = Array.from({ length: days }, (_, offset) =>
+    formatIsoDate(addDays(parseIsoDate(context.today), offset + 1)),
+  );
+  return starts.find((from) => warmToTheForecastEnd(context, from)) ?? null;
+}
+
+function warmToTheForecastEnd(context: GenerationContext, from: CalendarDay): boolean {
+  const forecastEnd = formatIsoDate(
+    addDays(parseIsoDate(context.today), FORECAST_HORIZON_DAYS - 1),
+  );
+  const nights = [...context.forecast.days.narrowedTo(from, forecastEnd).inDateOrder()];
+  return (
+    nights.length > 0 &&
+    nights.every((day) => day.temperature_min_c >= COLD_TENDER_PLANT_OUT_MIN_NIGHT_C)
+  );
 }
 
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
