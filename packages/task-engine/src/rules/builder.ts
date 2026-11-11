@@ -12,6 +12,7 @@ import {
   type Urgency,
   containerBaseName,
   containerInASentence,
+  isNumberedName,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
@@ -208,11 +209,14 @@ function planterSlots(
 
 function partOfPlanters(container: Container, filled: number): string {
   const base = containerBaseName(container);
-  if (hasAPlainName(container)) {
-    return filled === 1 ? `one of your ${base}s` : `each of ${String(filled)} ${base}s`;
-  }
-  const part = filled === 1 ? `one ${base}` : `each of ${String(filled)} ${base}s`;
-  return `${part} in ${containerInASentence(container)}`;
+  const part = filled === 1 ? onePlanterOf(container, base) : `each of ${String(filled)} ${base}s`;
+  const named = isNumberedName(container) || !hasAPlainName(container);
+  return named ? `${part} in ${containerInASentence(container)}` : part;
+}
+
+function onePlanterOf(container: Container, base: string): string {
+  if (isNumberedName(container)) return `one of the ${base}s`;
+  return hasAPlainName(container) ? `one of your ${base}s` : `one ${base}`;
 }
 
 export interface HoldWords {
