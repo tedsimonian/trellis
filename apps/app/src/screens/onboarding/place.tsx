@@ -6,6 +6,7 @@ import { deviceDateOf } from '../../model/calendar';
 import {
   APP_NAME,
   CLEAR_TOWN,
+  COULD_NOT_GET_FROST_DATES,
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
   FINDING_YOUR_FROST_DATES,
@@ -153,6 +154,8 @@ function failureShape(flow: PlaceSearchHandle): FailureShape | null {
       return { heading: FROST_SEASON_ONLY, hue: 'late' };
     case 'unmatched':
       return { heading: noTownCalled(town.trim()), hue: 'late' };
+    case 'frost-dates':
+      return { heading: COULD_NOT_GET_FROST_DATES, hue: 'late' };
     case 'other':
       return { heading: COULD_NOT_PLACE_YOU, hue: 'late' };
   }

@@ -10,6 +10,7 @@ import {
   LOCATION_REFUSED,
   NO_FROST_HERE,
   PLACE_NOT_COVERED,
+  TAP_YOUR_TOWN_AGAIN,
   TRY_A_ZIP_CODE,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
@@ -57,7 +58,7 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
     } catch (error) {
-      if (!(error instanceof PlaceNotCoveredError)) steps.failed(COULD_NOT_LOOK, 'other');
+      if (!(error instanceof PlaceNotCoveredError)) steps.failed(TAP_YOUR_TOWN_AGAIN, 'frost-dates');
       else if (location.latitude < 0) steps.failed(PLACE_NOT_COVERED, 'southern');
       else steps.failed(NO_FROST_HERE, 'frost-free');
     }

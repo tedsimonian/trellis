@@ -57,6 +57,10 @@ export function noTownCalled(town: string): string {
 
 export const COULD_NOT_LOOK = "Couldn't search right now. Check your connection and try again.";
 
+export const TAP_YOUR_TOWN_AGAIN = 'Check your connection and tap your town again.';
+
+export const COULD_NOT_GET_FROST_DATES = "Couldn't get your frost dates";
+
 export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
 
 export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
