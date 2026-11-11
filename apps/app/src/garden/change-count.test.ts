@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calendarDay, containerSchema, planterSides, type GardenSpace, type Planting } from '@trellis/domain';
+import {
+  calendarDay,
+  containerSchema,
+  planterSides,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
 import { capacityFor } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
