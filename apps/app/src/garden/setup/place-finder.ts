@@ -10,7 +10,9 @@ import {
   LOCATION_REFUSED,
   NO_FROST_HERE,
   PLACE_NOT_COVERED,
+  TAP_USE_MY_LOCATION_AGAIN,
   TAP_YOUR_TOWN_AGAIN,
+  TRY_AGAIN,
   TRY_A_ZIP_CODE,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
@@ -51,15 +53,14 @@ function deviceFixFrom(
 }
 
 export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
-  const settle = async (location: GardenLocation, on: WorkingOn): Promise<void> => {
+  const settle = async (location: GardenLocation, on: WorkingOn, retry: string): Promise<void> => {
     steps.working(on);
     try {
       const climate = await climateFor(location, now);
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
     } catch (error) {
-      if (!(error instanceof PlaceNotCoveredError))
-        steps.failed(TAP_YOUR_TOWN_AGAIN, 'frost-dates');
+      if (!(error instanceof PlaceNotCoveredError)) steps.failed(retry, 'frost-dates');
       else if (location.latitude < 0) steps.failed(PLACE_NOT_COVERED, 'southern');
       else steps.failed(NO_FROST_HERE, 'frost-free');
     }
@@ -73,13 +74,13 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       steps.failed(LOCATION_FAILED, 'other');
       return;
     }
-    await settle(await placeFromDevice(found), { kind: 'location' });
+    await settle(await placeFromDevice(found), { kind: 'location' }, TAP_USE_MY_LOCATION_AGAIN);
   };
 
   const takeMatches = async (found: readonly GardenLocation[]): Promise<void> => {
     const only = found.length === 1 ? found[0] : undefined;
     if (only !== undefined) {
-      await settle(only, { kind: 'search' });
+      await settle(only, { kind: 'search' }, TRY_AGAIN);
       return;
     }
     if (found.length === 0) steps.failed(TRY_A_ZIP_CODE, 'unmatched');
@@ -108,7 +109,8 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
         steps.failed(COULD_NOT_LOOK, 'other');
       }
     },
-    takeMatch: (place) => settle(place, { kind: 'place', key: placeKey(place) }),
+    takeMatch: (place) =>
+      settle(place, { kind: 'place', key: placeKey(place) }, TAP_YOUR_TOWN_AGAIN),
     suggest: async (town, stillWanted) => {
       const found = await searchPlaces(town).catch(() => null);
       if (!stillWanted()) return;
