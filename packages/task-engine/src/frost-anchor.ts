@@ -256,7 +256,10 @@ export function firstAutumnFrostNight(
   });
 }
 
-export function aHardFreezeReaches(climate: ClimateCell, tolerance: FreezeKilledTolerance): boolean {
+export function aHardFreezeReaches(
+  climate: ClimateCell,
+  tolerance: FreezeKilledTolerance,
+): boolean {
   return climate.mean_annual_extreme_min_c <= KILLING_LOW_C[tolerance];
 }
 
