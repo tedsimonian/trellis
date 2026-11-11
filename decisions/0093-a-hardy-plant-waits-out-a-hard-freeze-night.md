@@ -12,6 +12,7 @@ frost.
 - **Outdoor plant-out.** A plant whose frost tolerance at its stage is `half_hardy`, `hardy` or
   `very_hardy` is held while tonight or either of the next two nights has a forecast low at or below
   its killing low from `decisions/0054`. Nights the forecast does not reach count as silence.
+- **The harden-off card.** The plant-out date it names moves past the same nights.
 - **The line on the card.** Before the average last frost, that plant's card says "It can take a
   light frost now." From the average last frost on, it carries no weather line.
 - **Tender plants.** They keep the 2°C hold from 0059. Their card carries no weather line or
