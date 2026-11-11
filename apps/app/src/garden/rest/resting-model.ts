@@ -67,19 +67,32 @@ export interface RestingScreenModel<Answer extends string = RestAnswer> {
   readonly standing: Answer | null;
 }
 
+const PAUSED_SPACE_SCREEN: RestingScreenModel = {
+  question: SHALL_I_RESUME_THIS_BED,
+  body: IF_YOU_RESUME_I_WILL_ASK,
+  reason: null,
+  choices: [
+    { answer: 'tend', label: YES_PICK_IT_UP },
+    { answer: 'rest', label: NO_LEAVE_IT_RESTING },
+  ],
+  promise: null,
+  standing: 'rest',
+};
+
+const ACTIVE_SPACE_SCREEN: RestingScreenModel = {
+  question: AM_I_PLANNING_FOR_THIS_BED,
+  body: REST_IT_AND_I_WILL_STOP,
+  reason: null,
+  choices: [
+    { answer: 'tend', label: YES_KEEP_IT_ON_MY_LIST },
+    { answer: 'rest', label: NO_LET_IT_REST },
+  ],
+  promise: YOU_CAN_START_AGAIN,
+  standing: 'tend',
+};
+
 export function restingScreenModel(space: GardenSpace): RestingScreenModel {
-  const resting = isResting(space);
-  return {
-    question: resting ? SHALL_I_RESUME_THIS_BED : AM_I_PLANNING_FOR_THIS_BED,
-    body: resting ? IF_YOU_RESUME_I_WILL_ASK : REST_IT_AND_I_WILL_STOP,
-    reason: null,
-    choices: [
-      { answer: 'tend', label: resting ? YES_PICK_IT_UP : YES_KEEP_IT_ON_MY_LIST },
-      { answer: 'rest', label: resting ? NO_LEAVE_IT_RESTING : NO_LET_IT_REST },
-    ],
-    promise: resting ? null : YOU_CAN_START_AGAIN,
-    standing: resting ? 'rest' : 'tend',
-  };
+  return isResting(space) ? PAUSED_SPACE_SCREEN : ACTIVE_SPACE_SCREEN;
 }
 
 export function spaceAfterRestAnswer(
