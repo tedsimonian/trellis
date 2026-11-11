@@ -9,6 +9,9 @@ import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 import type { AnswerLog, AnswerRecord } from '../model/answer-log';
 import { revivedCard, withCardsAnswered } from '../model/answered-cards';
 import type { Season } from '../model/season';
+import { backFromTheAccount, towardTheAccount } from '../record/account-ids';
+import { arrivalsFrom } from '../record/arrivals';
+import { sendableOf } from '../record/outbox';
 import { pickingAnswersFrom } from './picking';
 import { workDoneFrom, withWorkDone } from './worked';
 
@@ -172,6 +175,7 @@ const roundCard = (plantingIds: string): WireCandidate =>
     id: 's1:round:harvest:2027-06-22',
     garden_space_id: 's1',
     planting_id: 'p1',
+    subject_task_id: null,
     family: 'harvest',
     template_id: 'harvest.round',
     slot_values: { planting_ids: plantingIds },
@@ -220,5 +224,26 @@ void test('a harvest Done counts as picked only for the plantings the card showe
   assert.deepEqual(
     picked.map((one) => one.plantingId),
     ['p1'],
+  );
+});
+
+void test('a second phone ends only the plantings the card showed on the first', () => {
+  const shown = roundCard('p1');
+  const grown = roundCard('p1,p2');
+  const ground = {
+    ids: towardTheAccount({}),
+    nameableSpaces: new Set<string>(),
+    nameablePlantings: new Set<string>(),
+    cardOf: () => shown,
+  };
+  const sent = sendableOf(done(shown, '2027-06-22', false), ground);
+  const arrived = arrivalsFrom([sent], backFromTheAccount({}));
+  const worked = withWorkDone(
+    carrotBed,
+    workDoneFrom(seasonWith([grown]), arrived.answers, arrived.cards),
+  );
+  assert.deepEqual(
+    worked.spaces[0]?.plantings.map((one) => one.status),
+    ['harvested', 'active'],
   );
 });

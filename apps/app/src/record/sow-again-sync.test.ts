@@ -39,7 +39,7 @@ function serverRowOf(record: AnswerRecord): unknown {
 }
 
 void test('a second phone sows again what the first phone sowed again', () => {
-  const arrived = arrivalsFrom([serverRowOf(sownAgainOnA)], backFromTheAccount(phoneB), () => true);
+  const arrived = arrivalsFrom([serverRowOf(sownAgainOnA)], backFromTheAccount(phoneB));
   const [onA] = resowingsFrom([sownAgainOnA]);
   assert.deepEqual(resowingsFrom(arrived.answers), [
     { ...onA, spaceId: 'b-bed', plantingId: 'b-peas' },
@@ -53,7 +53,7 @@ void test('a not-yet answer that sowed nothing again arrives sowing nothing agai
     answeredOn: sownAgainOnA.answeredOn,
     occurredAt: sownAgainOnA.occurredAt,
   };
-  const arrived = arrivalsFrom([serverRowOf(waited)], backFromTheAccount(phoneB), () => true);
+  const arrived = arrivalsFrom([serverRowOf(waited)], backFromTheAccount(phoneB));
   assert.equal(arrived.answers.length, 1);
   assert.deepEqual(resowingsFrom(arrived.answers), []);
 });

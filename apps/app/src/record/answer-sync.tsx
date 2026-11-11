@@ -56,7 +56,7 @@ function groundFor(season: Season, cards: AnsweredCards, account: AccountView): 
     nameablePlantings: nameablePlantings(season.spaces, identities, held, account.cellKey),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
-      return planned === undefined ? (cards[taskId] ?? null) : wireCard(planned);
+      return cards[taskId] ?? (planned === undefined ? null : wireCard(planned));
     },
   };
 }
@@ -213,13 +213,12 @@ export function AnswerSyncProvider({
       return;
     reading.current = true;
     const readFrom = caughtUp;
-    const planned = candidatesById(synced.season);
     void Promise.all([readAccountAnswers(readFromOf(cursor)), readAccountView(synced.season)])
       .then(([rows, account]) => {
         const ids = restoringIds(synced.season, account);
         if (rows === null || ids === null) return;
         read.current = clock;
-        const arrived = arrivalsFrom(rows, ids, (id) => planned.has(id));
+        const arrived = arrivalsFrom(rows, ids);
         setOutbox((current) => withDeliveries(current ?? {}, arrived.sent));
         arrive(arrived.answers, arrived.cards);
         advanceCursor(cursorAfter(cursor, rows));
