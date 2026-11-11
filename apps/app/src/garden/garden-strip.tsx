@@ -1,4 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTextScale } from '../layout/use-width';
@@ -11,6 +12,20 @@ import type { StripPot } from './strip';
 
 const POT_WIDTH = 72;
 const PLANT_SIZE = 28;
+const PEEK_FRACTION = 0.5;
+
+function peekingPotWidth(
+  potWidth: number,
+  potCount: number,
+  gap: number,
+  visibleWidth: number,
+): number {
+  const allPotsWidth = potCount * potWidth + (potCount - 1) * gap;
+  if (visibleWidth === 0 || allPotsWidth <= visibleWidth) return potWidth;
+  const wholePots = Math.floor((visibleWidth + gap) / (potWidth + gap));
+  const peeking = (visibleWidth - wholePots * gap) / (wholePots + PEEK_FRACTION);
+  return Math.min(potWidth, peeking);
+}
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -54,14 +69,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 function PotView({
   pot,
+  width,
   onOpen,
 }: {
   readonly pot: StripPot;
+  readonly width: number;
   readonly onOpen: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scale = useTextScale();
-  const width = POT_WIDTH * scale;
   return (
     <Pressable
       accessibilityLabel={stripPotLabel(pot.cropName, pot.stage)}
@@ -89,11 +105,22 @@ export function GardenStrip({
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
+  const scale = useTextScale();
+  const [stripWidth, setStripWidth] = useState(0);
   if (pots.length === 0) return null;
+  const width = peekingPotWidth(
+    POT_WIDTH * scale,
+    pots.length,
+    tokens.space.xs,
+    stripWidth - tokens.space.sm,
+  );
   return (
     <View style={styles.strip}>
       <ScrollView
         contentContainerStyle={styles.pots}
+        onLayout={(event) => {
+          setStripWidth(event.nativeEvent.layout.width);
+        }}
         horizontal
         showsHorizontalScrollIndicator={false}
       >
@@ -104,6 +131,7 @@ export function GardenStrip({
               onOpenPlant(pot.spaceId, pot.plantingId);
             }}
             pot={pot}
+            width={width}
           />
         ))}
       </ScrollView>
