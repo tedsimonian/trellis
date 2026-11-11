@@ -3332,7 +3332,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   calendula: {
     slug: 'calendula',
-    version: 4,
+    version: 5,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -15791,7 +15791,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   radish: {
     slug: 'radish',
-    version: 5,
+    version: 6,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,

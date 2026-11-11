@@ -13,7 +13,7 @@
 # different failure from the one in the bed.
 
 slug: calendula
-version: 4
+version: 5
 common_name: Calendula
 scientific_name: Calendula officinalis
 crop_family: asteraceae
