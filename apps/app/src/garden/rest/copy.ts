@@ -12,6 +12,11 @@ export function restedWhileAwayLine(since: string): string {
 
 export const START_PLANNING_AGAIN = 'Resume tasks for this space';
 
+export const SHALL_I_RESUME_THIS_BED = 'Resume tasks for this space?';
+
+export const IF_YOU_RESUME_I_WILL_ASK =
+  "If you resume, I'll ask what's still growing before I give you tasks again.";
+
 export const AM_I_PLANNING_FOR_THIS_BED = 'Pause tasks for this space?';
 
 export const REST_IT_AND_I_WILL_STOP = "If you pause it, I'll stop giving you tasks for it.";
