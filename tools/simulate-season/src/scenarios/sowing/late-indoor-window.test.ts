@@ -210,3 +210,45 @@ void test('where no hard freeze comes, plants bought instead of seed are still w
     [],
   );
 });
+
+const broccoliBought: GardenSpace = {
+  ...kalePlannedInSeptember,
+  plantings: kalePlannedInSeptember.plantings.map((planting) => ({
+    ...planting,
+    crop_slug: 'broccoli',
+    source: 'seedling' as const,
+    status: 'active' as const,
+    current_stage_key: 'seedling' as const,
+    raised_under_cover: true,
+    started_on: calendarDay('2026-09-20'),
+    last_watered_on: calendarDay('2026-09-20'),
+    stage_entered_on: calendarDay('2026-09-20'),
+  })),
+};
+
+void test('where no hard freeze comes, a bought hardy plant is asked for after the light frost date too', () => {
+  for (const day of ['2026-12-10', '2026-12-16', '2026-12-20'] as const) {
+    const today = calendarDay(day);
+    const outcome = runDay({
+      at: parseIsoDate(today),
+      today,
+      units,
+      space: broccoliBought,
+      crops,
+      climate: TAMPA_CLIMATE,
+      forecast,
+      forecastReach: 'stops_short_of_today',
+      minutesAWeek: null,
+      openTasks: [],
+      recentlyReleased: [],
+      answered: new Set(),
+      unanswered: [],
+      toldTooLate: new Set(),
+      releasedThisWeek: 0,
+    });
+    assert.ok(
+      outcome.tasks.some((task) => task.template_id === 'transplant.plant_out'),
+      day,
+    );
+  }
+});
