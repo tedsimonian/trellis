@@ -142,9 +142,7 @@ function timelineOf(
   },
 ): Timeline {
   return plantTimeline({
-    source: planting.source,
-    alreadyGrowing: wasAlreadyGrowing(planting),
-    startedOn: planting.started_on ?? null,
+    ...startOf(planting),
     done: context.done,
     spine: crop === undefined ? [] : crop.stages.map((stage) => stage.stage_key),
     standing: crop === undefined ? null : standingOn(crop, planting, context.shown).stageKey,
@@ -153,6 +151,18 @@ function timelineOf(
     readyAbout: context.readyAbout,
     ended: hasEnded(planting.status),
   });
+}
+
+function startOf(planting: Planting): {
+  readonly source: Planting['source'];
+  readonly alreadyGrowing: boolean;
+  readonly startedOn: CalendarDay | null;
+} {
+  return {
+    source: planting.source,
+    alreadyGrowing: wasAlreadyGrowing(planting),
+    startedOn: planting.started_on ?? null,
+  };
 }
 
 function stageSetBy(planting: Planting): StageSetting | null {

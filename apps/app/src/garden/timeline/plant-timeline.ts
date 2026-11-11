@@ -51,6 +51,14 @@ function sownLabel(source: PlantingSource, alreadyGrowing: boolean): string {
   return source === 'seedling' ? PLANTED : SEEDS_SOWN;
 }
 
+function sownRow(
+  source: PlantingSource,
+  alreadyGrowing: boolean,
+  on: CalendarDay | null,
+): readonly TimelineRow[] {
+  return on === null ? [] : [{ label: sownLabel(source, alreadyGrowing), on, about: false }];
+}
+
 function byDay(rows: readonly TimelineRow[]): readonly TimelineRow[] {
   return [...rows].sort((a, b) => (a.on ?? '').localeCompare(b.on ?? ''));
 }
@@ -99,10 +107,7 @@ export function plantTimeline(input: {
 }): Timeline {
   const sowings = input.done.filter((job) => SOWINGS.includes(job.family)).map((job) => job.on);
   const sownOn = sowings.length > 0 ? sowings.reduce((a, b) => (a < b ? a : b)) : input.startedOn;
-  const sown: readonly TimelineRow[] =
-    sownOn === null
-      ? []
-      : [{ label: sownLabel(input.source, input.alreadyGrowing), on: sownOn, about: false }];
+  const sown = sownRow(input.source, input.alreadyGrowing, sownOn);
   const passed = (stage: StageKey | undefined): boolean =>
     stage === undefined || input.standing === null || !isLater(input.spine, stage, input.standing);
   const set: readonly TimelineRow[] =
