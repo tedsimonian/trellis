@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  calendarDay,
+  forecastSchema,
+  parseIsoDate,
+  readForecast,
+  type CalendarDay,
+  type Container,
+  type Task,
+} from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { runDay } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const PLANT_OUT_DAY = '2027-05-05';
+
+async function buyCardsOn(day: CalendarDay): Promise<readonly Task[]> {
+  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
+  assert.ok(loaded);
+  const [bed] = loaded.containers;
+  assert.ok(bed);
+  const planter: Container = { ...bed, kind: 'container', volume_l: 40 };
+  delete planter.growing_medium;
+  const space = {
+    ...loaded,
+    containers: [planter],
+    plantings: loaded.plantings.map((planting) => ({
+      ...planting,
+      source: 'seedling' as const,
+      status: 'planned' as const,
+    })),
+  };
+  const recording = readForecast(
+    forecastSchema.parse(
+      JSON.parse(
+        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+      ),
+    ),
+  );
+  const { cell: climate } = await loadGuardedCell(space, day);
+  const outcome = runDay({
+    at: parseIsoDate(day),
+    today: day,
+    units: unitPreferencesFrom(space),
+    space,
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate,
+    forecast: { ...recording, days: recording.days.narrowedTo(day, day) },
+    forecastReach: 'stops_short_of_today',
+    minutesAWeek: null,
+    openTasks: [],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek: 0,
+  });
+  return outcome.tasks;
+}
+
+function neededByOf(tasks: readonly Task[], templateStem: string): unknown {
+  const card = tasks.find((task) => task.template_id.startsWith(templateStem));
+  assert.ok(card, templateStem);
+  return card.slot_values['needed_by'];
+}
+
+for (const day of ['2027-04-08', '2027-04-22']) {
+  await test(`on ${day} the stake is to be bought by the day the tomato goes out`, async () => {
+    const cards = await buyCardsOn(calendarDay(day));
+    assert.equal(neededByOf(cards, 'acquire.support'), PLANT_OUT_DAY);
+  });
+
+  await test(`on ${day} the potting mix is to be bought by the day the tomato moves in`, async () => {
+    const cards = await buyCardsOn(calendarDay(day));
+    assert.equal(neededByOf(cards, 'acquire.growing_medium'), PLANT_OUT_DAY);
+  });
+}
