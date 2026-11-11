@@ -86,7 +86,9 @@ function notYetStands(
 ): boolean {
   const said = planting.still_picking_said_on;
   if (said === undefined || said < pickingPeriodEndsOn(crop, planting)) return false;
-  return askAgainAfterNotYetOn(crop, said) > on && !plannedSinceLastYear(said, on, planningOpenedOn);
+  return (
+    askAgainAfterNotYetOn(crop, said) > on && !plannedSinceLastYear(said, on, planningOpenedOn)
+  );
 }
 
 type PickingRangeTriggers = Pick<FinishedTriggers, 'pickingRanOutOn' | 'pickingDays'>;
