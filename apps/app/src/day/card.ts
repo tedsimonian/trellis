@@ -46,7 +46,10 @@ function cardStatus(task: Task, at: Date): CardStatus {
   if (questionAbout(task) === 'job') return 'unconfirmed';
   if (taskWindowState(task, at) === 'overdue') return 'late';
   const weather = weatherStatus(task);
-  if (weather !== null) return weather;
+  return weather ?? paceStatus(task, at);
+}
+
+function paceStatus(task: Task, at: Date): CardStatus {
   if (isNoRushFamily(familyOf(templateIdOf(task)))) return 'routine';
   return spentShare(task, at) >= CLOSING_FROM_SPENT_SHARE ? 'closing' : 'routine';
 }

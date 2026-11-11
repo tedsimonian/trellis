@@ -26,7 +26,11 @@ import { rememberAccountName } from '../../garden/sync/identity-store';
 import { sayWhoNoLongerFits } from '../../garden/shortlist/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
-import { restingScreenModel, spaceAfterRestAnswer } from '../../garden/rest/resting-model';
+import {
+  restingScreenModel,
+  spaceAfterRestAnswer,
+  type RestAnswer,
+} from '../../garden/rest/resting-model';
 import { fittingAfterPress, spaceSettings } from '../../garden/space-settings';
 import {
   sunAnswer,
@@ -35,7 +39,7 @@ import {
   sunScreenModel,
 } from '../../garden/shortlist/sun';
 import { useResume } from '../../garden/use-resume';
-import { isResting } from '@trellis/domain';
+import { isResting, type CalendarDay, type GardenSpace } from '@trellis/domain';
 import { deviceDateOf } from '../../model/calendar';
 import type { PurposeAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore } from '../../store/season';
@@ -221,6 +225,14 @@ export function SpaceSettingsRoute({
   );
 }
 
+function restingSinceAfter(
+  space: GardenSpace,
+  answer: RestAnswer,
+  today: CalendarDay,
+): CalendarDay | null {
+  return spaceAfterRestAnswer(space, answer, today).resting_since ?? null;
+}
+
 export function RestingRoute({
   navigation,
   route,
@@ -250,7 +262,7 @@ export function RestingRoute({
   return (
     <RestingScreen
       onAnswer={(answer) => {
-        const resting = spaceAfterRestAnswer(space, answer, today).resting_since ?? null;
+        const resting = restingSinceAfter(space, answer, today);
         if (resting === null && isResting(space)) {
           resume(spaceId);
           return;

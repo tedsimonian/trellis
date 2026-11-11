@@ -13,7 +13,7 @@ import { planterLine, planterQuestion, unansweredPlantingIds } from '../../garde
 import { useSeasonSheet } from '../../season/use-sheet';
 import { PLANTERS_NOTED } from '../../garden/containers/copy';
 import { useSeasonStore } from '../../store/season';
-import { useSnackbar } from '../../ui/snackbar';
+import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
 import type { Removal } from '../../model/what-goes';
 import { useThemed } from '../../ui/theme';
 import { DayView } from './day-view';
@@ -31,6 +31,10 @@ export interface TasksScreenProps {
   readonly onMovePlant: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly showing: boolean;
+}
+
+function sayNoted(say: SaySnackbar, noted: string | null): void {
+  if (noted !== null) say(noted);
 }
 
 export function TasksDay({
@@ -70,8 +74,7 @@ export function TasksDay({
           for (const unanswered of planters?.unanswered ?? []) {
             store.setSupplyMark(unanswered.spaceId, unanswered.plantingId, 'container', mark);
           }
-          const noted = PLANTERS_NOTED[mark];
-          if (noted !== null) say(noted);
+          sayNoted(say, PLANTERS_NOTED[mark]);
         },
         onHideSetup: setupCard.hide,
       }}

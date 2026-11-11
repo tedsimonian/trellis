@@ -108,14 +108,14 @@ await test('a shared hardening card too long to name in its headline names its c
   ).filter((card) => card.family === 'harden_off');
   const [first] = cards;
   assert.ok(first);
-  assert.equal(first.slot_values['hardening_names'], 'plants');
+  assert.equal(first.slot_values['hardening_names'], 'basil and 2 more');
   const task = synthesise(
     first,
     new Date(`${first.on}T08:00:00Z`),
     defaultUnitPreferences('US'),
     'month_first',
   );
-  assert.match(task.headline, /the plants/);
+  assert.match(task.headline, /the basil and 2 more/);
   assert.equal(
     task.instructions.split('\n')[0],
     'These plants: basil, cherry tomato and cucumber.',

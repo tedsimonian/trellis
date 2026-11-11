@@ -88,17 +88,22 @@ function moreTodayBody(
   others: number,
   low: string | null,
 ): string {
-  const alone =
-    (low === null ? null : bodyIfItFits(headline, lowThenMoreLine(low, others))) ??
-    moreTodayLine(others);
-  if (cardBody === '') return alone;
+  const alone = moreTodayAlone(headline, others, low);
+  return cardBody === '' ? alone : (cardBodyThatFits(headline, cardBody, others) ?? alone);
+}
+
+function moreTodayAlone(headline: string, others: number, low: string | null): string {
+  const withLow = low === null ? null : bodyIfItFits(headline, lowThenMoreLine(low, others));
+  return withLow ?? moreTodayLine(others);
+}
+
+function cardBodyThatFits(headline: string, cardBody: string, others: number): string | null {
   const more = moreAfterBody(others);
   const lead = firstSentence(cardBody);
   return (
     bodyIfItFits(headline, `${cardBody} ${more}`) ??
     bodyIfItFits(headline, `${lead} ${more}`) ??
-    bodyIfItFits(headline, lead) ??
-    alone
+    bodyIfItFits(headline, lead)
   );
 }
 

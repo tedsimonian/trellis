@@ -15,11 +15,23 @@ function isObservation(templateId: string | undefined): boolean {
   return templateId !== undefined && (isStageObservation(templateId) || watchesFlowers(templateId));
 }
 
+function templateIdIn(
+  cards: AnsweredCards,
+  byId: ReadonlyMap<string, TaskCandidate>,
+): (taskId: string) => string | undefined {
+  return (taskId) => cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
+}
+
 function observedIn(
   cards: AnsweredCards,
   byId: ReadonlyMap<string, TaskCandidate>,
 ): (taskId: string) => boolean {
-  return (taskId) => isObservation(cards[taskId]?.template_id ?? byId.get(taskId)?.template_id);
+  const templateIdOf = templateIdIn(cards, byId);
+  return (taskId) => isObservation(templateIdOf(taskId));
+}
+
+function hardeningLabels(templateId: string, planted: boolean): Readonly<Record<Answer, string>> {
+  return planted ? { ...YES_NO_LABELS, done: alreadyPlantedAnswerOf(templateId) } : YES_NO_LABELS;
 }
 
 export function useObserved(season: Season): (taskId: string) => boolean {
@@ -43,12 +55,11 @@ export function useAnswerLabels(
   const byId = useMemo(() => candidatesById(season), [season]);
   const planted = useMemo(() => alreadyPlantedIn(shown ?? []), [shown]);
   const observed = observedIn(cards, byId);
+  const templateIdOf = templateIdIn(cards, byId);
   return (taskId) => {
-    const templateId = cards[taskId]?.template_id ?? byId.get(taskId)?.template_id;
+    const templateId = templateIdOf(taskId);
     if (templateId !== undefined && isHardeningCheckIn(templateId)) {
-      return planted.has(taskId)
-        ? { ...YES_NO_LABELS, done: alreadyPlantedAnswerOf(templateId) }
-        : YES_NO_LABELS;
+      return hardeningLabels(templateId, planted.has(taskId));
     }
     return observed(taskId) ? OBSERVED_LABELS : ANSWERED_LABELS;
   };
