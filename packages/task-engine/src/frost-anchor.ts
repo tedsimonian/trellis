@@ -36,6 +36,10 @@ const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
   very_hardy: -8,
 };
 
+export function killingLowC(tolerance: FreezeKilledTolerance): number {
+  return KILLING_LOW_C[tolerance];
+}
+
 // How long after the average first frost a hardy annual is ended when no weather shows its freeze: decisions/0054.
 const DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE = 21;
 

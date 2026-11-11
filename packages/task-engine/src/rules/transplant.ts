@@ -1,11 +1,18 @@
 import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
-import { DAYS_PER_WEEK, formatIsoDate, keepsAnOutdoorSeason, type Planting } from '@trellis/domain';
+import {
+  calendarOf,
+  DAYS_PER_WEEK,
+  formatIsoDate,
+  keepsAnOutdoorSeason,
+  type Planting,
+} from '@trellis/domain';
 import { standsInAFinalPosition } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate, readyToMoveIndoorsOn } from '../dates.js';
+import { averageLastFrost, killedByAHardFreeze } from '../frost-anchor.js';
 import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { plantOutFields } from '../planting-out.js';
-import { isUnderCover, stageBeforePlantingOut } from '../stage.js';
+import { frostToleranceAtStage, isUnderCover, stageBeforePlantingOut } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { coldNightHold } from './cold-night.js';
 import {
@@ -58,7 +65,7 @@ function plantOutAfterTheFrost(
     hold(builder, 'transplant', item, reason);
     return;
   }
-  pushTransplant(builder, item, spacing, transplantCopyFor(context, planting, plantOut));
+  pushTransplant(builder, item, spacing, transplantCopyFor(context, crop, planting, plantOut));
 }
 
 function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: CuratedRange): void {
@@ -140,13 +147,45 @@ interface TransplantCopy {
   readonly precondition: string;
 }
 
+function hardyTemplateFor(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+  inAPlanter: boolean,
+): TemplateId | null {
+  if (!killedByAHardFreeze(frostToleranceAtStage(crop, planting))) return null;
+  if (context.space.exposure !== 'outdoor') return null;
+  const lastFrost = averageLastFrost(
+    context.climate,
+    calendarOf(context.space),
+    passDay(context).getUTCFullYear(),
+  );
+  const early = passDay(context).getTime() < lastFrost.getTime();
+  if (early)
+    return inAPlanter
+      ? 'transplant.plant_out_light_frost_planter'
+      : 'transplant.plant_out_light_frost';
+  return inAPlanter ? 'transplant.plant_out_hardy_planter' : 'transplant.plant_out_hardy';
+}
+
 function transplantCopyFor(
   context: GenerationContext,
+  crop: CropRecord,
   planting: Planting,
   plantOut: Date,
 ): TransplantCopy {
   const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
   const inAPlanter = growsInAPlanter(context, planting);
+  const hardy = hardyTemplateFor(context, crop, planting, inAPlanter);
+  if (hardy !== null) {
+    return {
+      templateId: hardy,
+      cropFields: plantOutFields(hardensOffHere(context)),
+      precondition: hardensOffHere(context)
+        ? `the hardening-off run is finished and ${frostHasPassed}`
+        : frostHasPassed,
+    };
+  }
   if (!hardensOffHere(context)) {
     return {
       templateId: inAPlanter

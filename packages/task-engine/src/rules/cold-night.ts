@@ -9,6 +9,7 @@ import {
   type Planting,
 } from '@trellis/domain';
 import { type GenerationContext } from '../context.js';
+import { killedByAHardFreeze, killingLowC } from '../frost-anchor.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
 import { stated } from './builder.js';
@@ -19,6 +20,9 @@ const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 // The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
 const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
 const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
+
+// A frost-hardy plant waits out a night colder than its stage's killing low over the same nights: decisions/0093-a-hardy-plant-waits-out-a-hard-freeze-night.md.
+const OUTDOOR_HARDY_PLANT_OUT_NIGHTS = 3;
 export function isColdTender(crop: CropRecord, planting: Planting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'tender' || tolerance === 'very_tender';
@@ -29,9 +33,27 @@ export function coldNightHold(
   crop: CropRecord,
   planting: Planting,
 ): string | null {
-  if (!isColdTender(crop, planting)) return null;
-  if (isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
-  return context.space.exposure === 'outdoor' ? outdoorFrostHold(context) : null;
+  if (isColdTender(crop, planting)) {
+    if (isUnheated(context.space)) return unheatedGreenhouseColdHold(context);
+    return context.space.exposure === 'outdoor' ? outdoorFrostHold(context) : null;
+  }
+  return context.space.exposure === 'outdoor'
+    ? outdoorHardFreezeHold(context, crop, planting)
+    : null;
+}
+
+function outdoorHardFreezeHold(
+  context: GenerationContext,
+  crop: CropRecord,
+  planting: Planting,
+): string | null {
+  const tolerance = frostToleranceAtStage(crop, planting);
+  if (!killedByAHardFreeze(tolerance)) return null;
+  const killingLow = killingLowC(tolerance);
+  const freeze = firstNightIn(context, OUTDOOR_HARDY_PLANT_OUT_NIGHTS, (low) => low <= killingLow);
+  return freeze === null
+    ? null
+    : `${coldNightLow(context, freeze)}, which is colder than this plant can take set out`;
 }
 
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
