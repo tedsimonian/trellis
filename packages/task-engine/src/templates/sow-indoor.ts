@@ -17,6 +17,8 @@ interface SowIndoorPlace<Id extends string = string> {
 
 const TOO_COLD_OUTSIDE = "It's too cold outside for this one yet, so it starts indoors.";
 
+const TOO_HOT_OUTSIDE = "It's too hot outside to sow this, so it starts indoors.";
+
 function sowIndoorTemplate<const Id extends string>(
   place: SowIndoorPlace<Id>,
 ): IdentifiedTemplate<Id> {
@@ -58,6 +60,18 @@ export const SOW_INDOOR_TEMPLATES = [
     moves:
       'After the last frost, in about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they move into the greenhouse.',
     clause: TOO_COLD_OUTSIDE,
+  }),
+  sowIndoorTemplate({
+    id: 'sow.indoor.autumn',
+    moves:
+      'In about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they move outside.',
+    clause: TOO_HOT_OUTSIDE,
+  }),
+  sowIndoorTemplate({
+    id: 'sow.indoor.autumn_greenhouse',
+    moves:
+      'In about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they move into the greenhouse.',
+    clause: TOO_HOT_OUTSIDE,
   }),
   sowIndoorTemplate({
     id: 'sow.indoor.indoors',

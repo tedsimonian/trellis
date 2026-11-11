@@ -2,6 +2,7 @@ import {
   DAYS_PER_WEEK,
   SOWING_LOOKAHEAD_DAYS,
   type SlotValue,
+  calendarDay,
   differenceInDays,
   formatIsoDate,
   lastDayHasPassed,
@@ -9,6 +10,7 @@ import {
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
 import { type IndoorSowWindow } from '../dates.js';
+import { isAnAutumnNight } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
 import { tooLateWords } from '../late-planting.js';
@@ -139,13 +141,18 @@ function sowIndoorCopy(
     };
   }
   return {
-    templateId:
-      context.space.exposure === 'greenhouse'
-        ? 'sow.indoor.open_window_greenhouse'
-        : 'sow.indoor.open_window',
+    templateId: plantOutTemplate(context, start),
     slots: {
       weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
     },
     precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
   };
+}
+
+function plantOutTemplate(context: GenerationContext, start: Date): TemplateId {
+  const greenhouse = context.space.exposure === 'greenhouse';
+  if (isAnAutumnNight(context.climate, calendarDay(formatIsoDate(start)))) {
+    return greenhouse ? 'sow.indoor.autumn_greenhouse' : 'sow.indoor.autumn';
+  }
+  return greenhouse ? 'sow.indoor.open_window_greenhouse' : 'sow.indoor.open_window';
 }

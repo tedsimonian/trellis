@@ -63,7 +63,29 @@ const kalePlannedInSeptember: GardenSpace = {
   ],
 };
 
-function tasksByDay(first: string, dayCount: number): readonly (readonly Task[])[] {
+const kaleSownInNovember: GardenSpace = {
+  ...kalePlannedInSeptember,
+  plantings: [
+    {
+      ...firstPlanting,
+      crop_slug: 'kale',
+      cultivar: undefined,
+      quantity: positiveInt(4),
+      status: 'active',
+      source: 'seed',
+      raised_under_cover: true,
+      current_stage_key: 'seedling',
+      stage_entered_on: calendarDay('2026-11-24'),
+      started_on: calendarDay('2026-11-24'),
+    },
+  ],
+};
+
+function tasksByDay(
+  first: string,
+  dayCount: number,
+  space: GardenSpace = kalePlannedInSeptember,
+): readonly (readonly Task[])[] {
   const days: (readonly Task[])[] = [];
   for (let index = 0; index < dayCount; index += 1) {
     const today = calendarDay(formatIsoDate(addDays(parseIsoDate(calendarDay(first)), index)));
@@ -71,7 +93,7 @@ function tasksByDay(first: string, dayCount: number): readonly (readonly Task[])
       at: parseIsoDate(today),
       today,
       units,
-      space: kalePlannedInSeptember,
+      space,
       crops,
       climate: TAMPA_CLIMATE,
       forecast,
@@ -100,6 +122,27 @@ void test('while an autumn indoor sowing is offered, the gardener is not told it
     days.filter((ids) => ids.some((id) => id.startsWith(BOUGHT_INSTEAD))),
     [],
   );
+});
+
+void test('an autumn indoor sowing is not told it waits for the last frost', () => {
+  const sowing = tasksByDay('2026-11-10', 24)
+    .flat()
+    .filter((task) => task.template_id.startsWith(SOW_INDOORS));
+  assert.ok(sowing.length > 0);
+  assert.deepEqual(
+    sowing.filter((task) => !task.template_id.startsWith('sow.indoor.autumn')),
+    [],
+  );
+});
+
+const TAMPA_KALE_PLANT_OUT = '2027-01-05';
+
+void test('kale sown in autumn is hardened off for the plant-out day its sowing was dated from', () => {
+  const first = tasksByDay('2026-11-24', 40, kaleSownInNovember)
+    .flat()
+    .find((task) => task.template_id.startsWith('harden_off'));
+  assert.ok(first);
+  assert.equal(first.slot_values['planting_out_date'], TAMPA_KALE_PLANT_OUT);
 });
 
 const TAMPA_AVERAGE_FIRST_FROST = '2026-12-15';
