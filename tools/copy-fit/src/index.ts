@@ -29,7 +29,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   frost_probability_percent: 3,
   hardening_asked: 'the '.length + HARDENING_NAMES_MAX_CHARS,
   hardening_day: 3,
-  hardening_listed: 88,
+  hardening_face: CARD_BODY_MAX_CHARS,
   hardening_names: HARDENING_NAMES_MAX_CHARS,
   hardening_days: 3,
   heat_from: 'Wednesday'.length,

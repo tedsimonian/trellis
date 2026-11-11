@@ -5,6 +5,7 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  CARD_BODY_MAX_CHARS,
   calendarDay,
   type CalendarDay,
   type ForecastDay,
@@ -152,8 +153,33 @@ await test('a check-in over too many plants to name in its headline asks about t
     first.slot_values['hardening_crops'],
     'These plants: basil, cherry tomato and cucumber.',
   );
-  assert.equal(
-    first.slot_values['hardening_listed'],
-    'These plants: basil, cherry tomato and cucumber. ',
+  assert.match(
+    String(first.slot_values['hardening_face']),
+    /^These plants: basil, cherry tomato and cucumber\. I haven't heard about the last \d+ days\.$/,
   );
+});
+
+await test('a check-in over eight plants keeps its card face within the card', () => {
+  const slugs = [
+    'basil',
+    'sweet-pepper',
+    'cherry-tomato',
+    'aubergine',
+    'courgette',
+    'cucumber',
+    'watermelon',
+    'squash',
+  ];
+  const [first] = released(
+    slugs.map((slug) => plantingIn(slug, 'grow-bags', slug, LAST_STEP)),
+    warmNights,
+    calendarDay('2027-05-20'),
+  ).filter((card) => card.template_id.startsWith('harden_off.check_in'));
+  assert.ok(first);
+  const face = String(first.slot_values['hardening_face']);
+  assert.ok(face.length <= CARD_BODY_MAX_CHARS, face);
+  assert.match(face, /^Basil, /);
+  for (const name of ['bell pepper', 'eggplant', 'winter squash']) {
+    assert.match(String(first.slot_values['hardening_crops']), new RegExp(name));
+  }
 });
