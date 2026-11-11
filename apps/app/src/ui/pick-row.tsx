@@ -232,6 +232,43 @@ function FactRow({
   );
 }
 
+function valueStyle(
+  styles: ReturnType<typeof createStyles>,
+  disabled: boolean,
+  underBody: boolean,
+): StyleProp<TextStyle> {
+  return [styles.value, disabled && styles.valueDisabled, underBody && styles.valueUnderBody];
+}
+
+function PairBody({
+  label,
+  caption,
+  danger,
+  disabled,
+  onTop,
+}: {
+  readonly label: string;
+  readonly caption: string | undefined;
+  readonly danger: boolean | undefined;
+  readonly disabled: boolean;
+  readonly onTop: (top: number) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View
+      onLayout={(event) => {
+        onTop(event.nativeEvent.layout.y);
+      }}
+      style={styles.body}
+    >
+      <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
+      {caption === undefined ? null : (
+        <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
+      )}
+    </View>
+  );
+}
+
 function PickPair({
   label,
   caption,
@@ -248,30 +285,21 @@ function PickPair({
   const styles = useThemed(THEMES);
   const [bodyTop, setBodyTop] = useState(0);
   const [valueTop, setValueTop] = useState(0);
-  const underBody = valueTop > bodyTop;
   return (
     <View style={styles.pair}>
-      <View
-        onLayout={(event) => {
-          setBodyTop(event.nativeEvent.layout.y);
-        }}
-        style={styles.body}
-      >
-        <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
-        {caption === undefined ? null : (
-          <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
-        )}
-      </View>
+      <PairBody
+        caption={caption}
+        danger={danger}
+        disabled={disabled}
+        label={label}
+        onTop={setBodyTop}
+      />
       {value === undefined ? null : (
         <Text
           onLayout={(event) => {
             setValueTop(event.nativeEvent.layout.y);
           }}
-          style={[
-            styles.value,
-            disabled && styles.valueDisabled,
-            underBody && styles.valueUnderBody,
-          ]}
+          style={valueStyle(styles, disabled, valueTop > bodyTop)}
         >
           {value}
         </Text>
@@ -280,29 +308,29 @@ function PickPair({
   );
 }
 
-export function PickRow(props: PickRowProps): React.JSX.Element {
-  const {
-    label,
-    caption,
-    value,
-    onPress,
-    onOpen,
-    hint,
-    divided = false,
-    selected,
-    on,
-    disabled = false,
-    danger,
-  } = props;
-  const styles = useThemed(THEMES);
-
-  const act = onOpen ?? onPress;
-
-  if (act === undefined && selected === undefined) {
-    return <FactRow caption={caption} divided={divided} label={label} value={value} />;
+function rowAccessibility(props: PickRowProps) {
+  const { hint, selected, on, disabled = false } = props;
+  if (on === undefined) {
+    return {
+      accessibilityHint: hint,
+      accessibilityRole: 'button',
+      accessibilityState: { selected, disabled },
+    } as const;
   }
+  return { accessibilityRole: 'switch', accessibilityState: { checked: on, disabled } } as const;
+}
 
-  const content = (
+function rowBox(
+  styles: ReturnType<typeof createStyles>,
+  divided: boolean,
+  selected: boolean | undefined,
+): StyleProp<ViewStyle>[] {
+  return [styles.row, divided && styles.rowDivided, selected === true && styles.rowSelected];
+}
+
+function RowContent(props: PickRowProps): React.JSX.Element {
+  const { label, caption, value, onOpen, selected, on, disabled = false, danger } = props;
+  return (
     <>
       <PickPair
         caption={caption}
@@ -315,26 +343,43 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
       <RowMark disabled={disabled} leads={onOpen !== undefined} selected={selected} />
     </>
   );
+}
 
-  const box = [styles.row, divided && styles.rowDivided, selected === true && styles.rowSelected];
+function ActRow(props: PickRowProps & { readonly act: (() => void) | undefined }): React.JSX.Element {
+  const { act, divided = false, selected, disabled = false } = props;
+  const styles = useThemed(THEMES);
+  const box = rowBox(styles, divided, selected);
 
   if (act === undefined) {
-    return <View style={box}>{content}</View>;
+    return (
+      <View style={box}>
+        <RowContent {...props} />
+      </View>
+    );
   }
 
   return (
     <Pressable
-      accessibilityHint={on === undefined ? hint : undefined}
+      {...rowAccessibility(props)}
       accessibilityLabel={accessibleName(props)}
-      accessibilityRole={on === undefined ? 'button' : 'switch'}
-      accessibilityState={on === undefined ? { selected, disabled } : { checked: on, disabled }}
       disabled={disabled}
       onPress={act}
       style={({ pressed }) => [...box, pressed && styles.rowPressed]}
     >
-      {content}
+      <RowContent {...props} />
     </Pressable>
   );
+}
+
+export function PickRow(props: PickRowProps): React.JSX.Element {
+  const { label, caption, value, onPress, onOpen, divided = false, selected } = props;
+  const act = onOpen ?? onPress;
+
+  if (act === undefined && selected === undefined) {
+    return <FactRow caption={caption} divided={divided} label={label} value={value} />;
+  }
+
+  return <ActRow {...props} act={act} />;
 }
 
 export function PickGroup({
