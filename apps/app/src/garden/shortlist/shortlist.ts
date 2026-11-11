@@ -461,11 +461,20 @@ function leftOffClause(
 ): string {
   const flowers = offered.filter((row) => GROWN_FOR[row.crop_category] === 'looking');
   const [flower] = flowers;
-  const cutByFlowerPlaces =
-    purpose === 'both' &&
-    GROWN_FOR[crop.crop_category] === 'looking' &&
-    flowers.length <= flowerPlacesIn(size);
-  return cutByFlowerPlaces && flower !== undefined
+  return flower !== undefined && cutByFlowerPlaces(crop, purpose, flowers.length, size)
     ? crowdedOutLine(flower.common_name.toLowerCase())
     : shortlistFullLine(size);
+}
+
+function cutByFlowerPlaces(
+  crop: CropRecord,
+  purpose: SpacePurpose,
+  offeredFlowers: number,
+  size: number,
+): boolean {
+  return (
+    purpose === 'both' &&
+    GROWN_FOR[crop.crop_category] === 'looking' &&
+    offeredFlowers <= flowerPlacesIn(size)
+  );
 }
