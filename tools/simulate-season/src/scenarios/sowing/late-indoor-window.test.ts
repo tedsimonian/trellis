@@ -81,10 +81,37 @@ const kaleSownInNovember: GardenSpace = {
   ],
 };
 
+const CHARLESTON_CLIMATE: ClimateCell = {
+  ...climate,
+  hardiness_zone: '8b',
+  mean_annual_extreme_min_c: -8,
+  last_spring_frost: { p10_day_of_year: 45, p50_day_of_year: 62, p90_day_of_year: 80 },
+  first_autumn_frost: { p10_day_of_year: 310, p50_day_of_year: 325, p90_day_of_year: 340 },
+  growing_season_days: 263,
+  soil_temp_10c_day_of_year: 60,
+};
+
+const broccoliPlannedInNovember: GardenSpace = {
+  ...kalePlannedInSeptember,
+  plantings: [
+    {
+      ...firstPlanting,
+      crop_slug: 'broccoli',
+      cultivar: undefined,
+      quantity: positiveInt(4),
+      status: 'planned',
+      source: 'seed',
+      raised_under_cover: true,
+      stage_entered_on: calendarDay('2026-11-15'),
+    },
+  ],
+};
+
 function tasksByDay(
   first: string,
   dayCount: number,
   space: GardenSpace = kalePlannedInSeptember,
+  cell: ClimateCell = TAMPA_CLIMATE,
 ): readonly (readonly Task[])[] {
   const days: (readonly Task[])[] = [];
   for (let index = 0; index < dayCount; index += 1) {
@@ -95,7 +122,7 @@ function tasksByDay(
       units,
       space,
       crops,
-      climate: TAMPA_CLIMATE,
+      climate: cell,
       forecast,
       forecastReach: 'stops_short_of_today',
       minutesAWeek: null,
@@ -133,6 +160,30 @@ void test('an autumn indoor sowing is not told it waits for the last frost', () 
     sowing.filter((task) => !task.template_id.startsWith('sow.indoor.autumn')),
     [],
   );
+});
+
+const TOO_HOT = /too hot/i;
+
+const LAST_FROST = /last frost/i;
+
+void test('a November kale sowing where it is still hot says it is too hot outside', () => {
+  const sowing = tasksByDay('2026-11-10', 24)
+    .flat()
+    .filter((task) => task.template_id.startsWith(SOW_INDOORS));
+  assert.ok(sowing.length > 0);
+  assert.ok(sowing.every((task) => TOO_HOT.test(task.instructions)));
+});
+
+void test('a December broccoli sowing in a mild winter is not told it is too hot or waits for the last frost', () => {
+  const sowing = tasksByDay('2026-12-01', 45, broccoliPlannedInNovember, CHARLESTON_CLIMATE)
+    .flat()
+    .filter((task) => task.template_id.startsWith(SOW_INDOORS));
+  assert.ok(sowing.length > 0);
+  assert.deepEqual(
+    sowing.filter((task) => TOO_HOT.test(task.instructions) || LAST_FROST.test(task.instructions)),
+    [],
+  );
+  assert.equal(new Set(sowing.map((task) => task.template_id)).size, 1);
 });
 
 const TAMPA_KALE_PLANT_OUT = '2027-01-05';
