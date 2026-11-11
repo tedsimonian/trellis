@@ -13,7 +13,7 @@ const COVERED_WATERING_SWAPS = {
   'water.outdoor.planter_dry_spell': [
     RAIN_CLAUSE_SWAP,
     [
-      'A planter dries out faster than a bed, so check it again on the next dry day.',
+      'Check it again on the next dry day.',
       'Check it again in a day or two.',
     ],
   ],
@@ -122,7 +122,7 @@ export const WATER_TEMPLATES = [
       '{connective_weather_clause}',
       'Water the potting mix slowly until water runs out of the bottom of the planter.',
       'Water the mix at the base of the plants, not the leaves.',
-      'A planter dries out faster than a bed, so check it again on the next dry day.',
+      'Check it again on the next dry day.',
     ].join('\n'),
     diary: {
       headline: 'Watered the {plant_name}',
