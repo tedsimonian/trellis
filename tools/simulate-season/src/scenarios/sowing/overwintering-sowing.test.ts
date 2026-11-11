@@ -6,7 +6,8 @@ import { calendarDay, formatIsoDate } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
 import { sowWindowsWhereItGrows } from '@trellis/task-engine';
 
-const MILD_WINTER_LOW_C = -2;
+const MILD_WINTER_LOW_C = -1;
+const ZONE_9B_WINTER_LOW_C = -3;
 const SEATTLE_WINTER_LOW_C = -8;
 
 async function windowsFor(slug: string, winterLowC: number): Promise<readonly string[][]> {
@@ -23,8 +24,9 @@ async function windowsFor(slug: string, winterLowC: number): Promise<readonly st
   );
 }
 
-await test('a half hardy sweet pea is planned for spring only where the usual winter low is below what it survives', async () => {
+await test('a half hardy sweet pea is planned for spring only where the usual winter low is as cold as the night that ends it', async () => {
   assert.equal((await windowsFor('sweet-pea', SEATTLE_WINTER_LOW_C)).length, 1);
+  assert.equal((await windowsFor('sweet-pea', ZONE_9B_WINTER_LOW_C)).length, 1);
   assert.equal((await windowsFor('sweet-pea', MILD_WINTER_LOW_C)).length, 2);
 });
 

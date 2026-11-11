@@ -9,12 +9,13 @@ never asked whether a half hardy plant lives through the place's winter.
 
 ## What changes
 
-- A crop gets an overwintering window only when `germination_days` is not low confidence, the place
-  is in or above `autumn_sowing_overwinters_from_zone`, and the place's mean annual extreme minimum is
-  no colder than the crop's frost tolerance survives.
+- A crop gets an overwintering window only when none of the fields its overwintering card cites is
+  low confidence, the place is in or above `autumn_sowing_overwinters_from_zone`, and the engine would
+  not end it in the place's winter.
 - Otherwise the crop is planned for spring.
-- Hardy and very hardy crops have no cold limit here. Half hardy survives down to −3.9 °C, the
-  25 F at which Cornell has sweet pea seedlings covered. Tender and very tender never overwinter.
+- The cold limit is the killing low of `decisions/0054`: an annual is not sown in autumn where the
+  mean annual extreme minimum reaches it. A crop that carries over between seasons has no cold limit
+  here. Tender and very tender never overwinter.
 
 ## What stays
 

@@ -32,7 +32,7 @@ const LATE_SOW_FIELDS: readonly string[] = ['sowing.late_sowing_habit', 'sowing.
 
 const EMERGENCE_FIELD = 'sowing.germination_days';
 
-const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
+export const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   curated_band: [],
   matures_before_frost: LATE_SOW_FIELDS,
   overwinters: [...LATE_SOW_FIELDS, EMERGENCE_FIELD],

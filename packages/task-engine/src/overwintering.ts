@@ -1,19 +1,13 @@
-import { hardinessZoneNumber, type ClimateCell, type FrostTolerance } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
+import { hardinessZoneNumber, type ClimateCell } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
-const EMERGENCE_KEY = 'germination_days';
+import { silencingField } from './confidence.js';
+import { carriesOverBetweenSeasons } from './finished.js';
+import { aHardFreezeReaches, killedByAHardFreeze } from './frost-anchor.js';
+import { LATE_SOW_FIELDS_BY_DATING } from './sowing-confidence.js';
 
-// A half hardy plant is checked by a light air frost: Cornell has the seedlings covered below 25 F, which is 3.9 C. decisions/0089
-const COLDEST_WINTER_LOW_C_SURVIVED: Readonly<Record<FrostTolerance, number>> = {
-  very_hardy: Number.NEGATIVE_INFINITY,
-  hardy: Number.NEGATIVE_INFINITY,
-  half_hardy: -3.9,
-  tender: Number.POSITIVE_INFINITY,
-  very_tender: Number.POSITIVE_INFINITY,
-};
-
-function emergenceIsDependable(crop: CropRecord): boolean {
-  return fieldConfidence(crop.sowing, EMERGENCE_KEY) !== 'low';
+function itsCardCanBeBuilt(crop: CropRecord): boolean {
+  return silencingField(crop, LATE_SOW_FIELDS_BY_DATING.overwinters) === null;
 }
 
 function zoneAllowsAutumnSowing(crop: CropRecord, climate: ClimateCell): boolean {
@@ -24,13 +18,14 @@ function zoneAllowsAutumnSowing(crop: CropRecord, climate: ClimateCell): boolean
 }
 
 function survivesTheUsualWinterLow(crop: CropRecord, climate: ClimateCell): boolean {
-  const coldest = COLDEST_WINTER_LOW_C_SURVIVED[crop.suitability.frost_tolerance];
-  return climate.mean_annual_extreme_min_c >= coldest;
+  const tolerance = crop.suitability.frost_tolerance;
+  if (!killedByAHardFreeze(tolerance)) return false;
+  return carriesOverBetweenSeasons(crop) || !aHardFreezeReaches(climate, tolerance);
 }
 
 export function overwintersIn(crop: CropRecord, climate: ClimateCell): boolean {
   return (
-    emergenceIsDependable(crop) &&
+    itsCardCanBeBuilt(crop) &&
     zoneAllowsAutumnSowing(crop, climate) &&
     survivesTheUsualWinterLow(crop, climate)
   );
