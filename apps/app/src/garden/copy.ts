@@ -519,6 +519,7 @@ export const CITY = 'Location';
 export const COVER = 'Where it grows';
 
 export const GROW_LIGHT = 'Grow light';
+export const GROW_LIGHT_CAPTION = 'I plan for the light it gives';
 
 export const CONTAINERS = 'Containers';
 export const SETUP = 'What you need';
@@ -526,8 +527,10 @@ export const GROWING_FOR = 'Growing for';
 export const MOVES_YOUR_WHOLE_GARDEN = 'Moves your whole garden';
 
 export const THERMOMETER = 'Thermometer';
+export const THERMOMETER_CAPTION = 'So I can tell you temperatures to keep it at';
 
 export const HEATER = 'Heater';
+export const HEATER_CAPTION = 'Keeps frost out, so I plan it like indoors';
 
 const COVER_WORD = {
   outdoor: 'Outdoors',
@@ -540,6 +543,7 @@ export function coverRowLabel(exposure: Exposure): string {
 }
 
 export const VENTS = 'Vents';
+export const VENTS_CAPTION = 'I tell you when to open them on hot days';
 
 export const RESTING_AND_REMOVING = 'Pause or delete';
 

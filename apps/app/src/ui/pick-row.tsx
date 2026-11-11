@@ -1,6 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon, ChevronIcon } from './icons';
@@ -175,21 +182,30 @@ function labelStyle(
   return [styles.label, danger === true && styles.labelDanger, disabled && styles.labelDisabled];
 }
 
+function factStyle(
+  styles: ReturnType<typeof createStyles>,
+  divided: boolean,
+): StyleProp<ViewStyle> {
+  return [styles.fact, divided && styles.rowDivided];
+}
+
 function FactRow({
   label,
   value,
   caption,
+  divided,
 }: {
   readonly label: string;
   readonly value: string | undefined;
   readonly caption: string | undefined;
+  readonly divided: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [labelTop, setLabelTop] = useState(0);
   const [valueTop, setValueTop] = useState(0);
   const underLabel = valueTop > labelTop;
   return (
-    <View accessible style={styles.fact}>
+    <View accessible style={factStyle(styles, divided)}>
       <Text
         onLayout={(event) => {
           setLabelTop(event.nativeEvent.layout.y);
@@ -232,7 +248,7 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
   const act = onOpen ?? onPress;
 
   if (act === undefined && selected === undefined) {
-    return <FactRow caption={caption} label={label} value={value} />;
+    return <FactRow caption={caption} divided={divided} label={label} value={value} />;
   }
 
   const content = (

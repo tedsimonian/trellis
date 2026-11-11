@@ -65,7 +65,6 @@ const ROW_DRAWN: {
   goal: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onGoal }),
   city: (row, acts) => ({
     label: row.label,
-    value: row.value,
     caption: row.caption,
     onOpen: acts.onCity,
   }),
@@ -74,6 +73,7 @@ const ROW_DRAWN: {
   setup: (row, acts) => ({ label: row.label, onOpen: acts.onSetup }),
   fitting: (row, acts) => ({
     label: row.label,
+    caption: row.caption,
     on: row.fitted,
     onPress: () => {
       acts.onFitting(row.fitting, row.fitted);
