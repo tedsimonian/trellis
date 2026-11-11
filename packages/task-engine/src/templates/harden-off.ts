@@ -14,28 +14,64 @@ const HARDENING_OFF: TaskTechnique = {
 
 interface HardeningPlace<Suffix extends string = string> {
   readonly suffix: Suffix;
+  readonly dated: boolean;
   readonly settles: string;
   readonly goesOut: string;
   readonly ready: string;
   readonly alreadyOut: string;
 }
 
+const SETTLES_OUTSIDE =
+  '{plant_count:It can|They can} stay outside from around {planting_out_date}.';
+const SETTLES_IN_THE_GROUND =
+  '{plant_count:It goes|They go} in the ground around {planting_out_date}.';
+
 const HARDENING_PLACES = [
   {
     suffix: '',
-    settles: '{plant_count:It can|They can} stay outside from around {planting_out_date}.',
+    dated: true,
+    settles: SETTLES_OUTSIDE,
     goesOut: '{plant_count:it goes|they go} outside for good',
     ready: 'That plant is ready to stay outside.',
     alreadyOut: "{plant_count:it's|they're} already outside for good",
   },
   {
     suffix: '_bed',
-    settles: '{plant_count:It goes|They go} in the ground around {planting_out_date}.',
+    dated: true,
+    settles: SETTLES_IN_THE_GROUND,
+    goesOut: '{plant_count:it goes|they go} in the ground',
+    ready: 'That plant is ready for the ground.',
+    alreadyOut: "{plant_count:it's|they're} already in the ground",
+  },
+  {
+    suffix: '_mixed',
+    dated: false,
+    settles: '',
+    goesOut: '{plant_count:it goes|they go} outside for good',
+    ready: 'That plant is ready to stay outside.',
+    alreadyOut: "{plant_count:it's|they're} already outside for good",
+  },
+  {
+    suffix: '_mixed_bed',
+    dated: false,
+    settles: '',
     goesOut: '{plant_count:it goes|they go} in the ground',
     ready: 'That plant is ready for the ground.',
     alreadyOut: "{plant_count:it's|they're} already in the ground",
   },
 ] as const satisfies readonly HardeningPlace[];
+
+function datedSlots(place: HardeningPlace): readonly string[] {
+  return place.dated ? ['planting_out_date'] : [];
+}
+
+function settlingLines(place: HardeningPlace): readonly string[] {
+  return place.dated ? [place.settles] : [];
+}
+
+function settlingTail(place: HardeningPlace): string {
+  return place.dated ? ` ${place.settles}` : '';
+}
 
 function hardeningCheckInTemplate<const Suffix extends string>(
   place: HardeningPlace<Suffix>,
@@ -45,9 +81,13 @@ function hardeningCheckInTemplate<const Suffix extends string>(
     id: hardeningCheckInTemplateId(slid, place.suffix),
     family: 'harden_off',
     work_group: 'harden_off.run',
-    required_slots: slid
-      ? ['hardening_names', 'hardening_crops', 'plant_count', 'missed_days', 'planting_out_date']
-      : ['hardening_names', 'hardening_crops', 'plant_count', 'missed_days'],
+    required_slots: [
+      'hardening_names',
+      'hardening_crops',
+      'plant_count',
+      'missed_days',
+      ...(slid ? datedSlots(place) : []),
+    ],
     measurement_slots: {},
     headline: 'Did you harden off the {hardening_names}?',
     card_body:
@@ -59,7 +99,9 @@ function hardeningCheckInTemplate<const Suffix extends string>(
       "If you didn't, say so and I'll start again at day 1, so the plants get used to the sun and wind a little at a time.",
       ...(slid
         ? [
-            `Planting out was meant for around {planting_out_date}. If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`,
+            place.dated
+              ? `Planting out was meant for around {planting_out_date}. If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`
+              : `If ${place.alreadyOut}, say so and I'll stop asking about hardening off.`,
           ]
         : []),
     ].join('\n'),
@@ -93,7 +135,7 @@ function hardeningTemplates<const Suffix extends string>(
         'hardening_crops',
         'plant_count',
         'hardening_days',
-        'planting_out_date',
+        ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Start hardening off the {hardening_names}',
@@ -103,7 +145,7 @@ function hardeningTemplates<const Suffix extends string>(
         '{connective_weather_clause}',
         `Put {plant_count:the plant|the plants} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.`,
         'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
-        place.settles,
+        ...settlingLines(place),
       ].join('\n'),
       diary: {
         headline: 'Started hardening off the {hardening_names}',
@@ -128,11 +170,11 @@ function hardeningTemplates<const Suffix extends string>(
         'plant_count',
         'hardening_day',
         'outdoor_hours',
-        'planting_out_date',
+        ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in. ${place.settles}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -141,7 +183,7 @@ function hardeningTemplates<const Suffix extends string>(
       ].join('\n'),
       diary: {
         headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind. ${place.settles}`,
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind.${settlingTail(place)}`,
       },
       success_criterion:
         'The leaves stay firm and green through the whole session. A plant that wilts in the shade needs water, not more shelter.',
@@ -162,11 +204,11 @@ function hardeningTemplates<const Suffix extends string>(
         'plant_count',
         'hardening_day',
         'outdoor_hours',
-        'planting_out_date',
+        ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day {hardening_day}',
-      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night. ${place.settles}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -176,7 +218,7 @@ function hardeningTemplates<const Suffix extends string>(
       ].join('\n'),
       diary: {
         headline: 'Hardened off the {hardening_names}, day {hardening_day}',
-        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night. ${place.settles}`,
+        note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.${settlingTail(place)}`,
       },
       success_criterion:
         'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
@@ -197,21 +239,21 @@ function hardeningTemplates<const Suffix extends string>(
         'hardening_crops',
         'plant_count',
         'hardening_day',
-        'planting_out_date',
+        ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Leave the {hardening_names} out overnight',
-      card_body: `Leave the {hardening_names} outside tonight. This is the last step. ${place.settles}`,
+      card_body: `Leave the {hardening_names} outside tonight. This is the last step.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
         'Leave {plant_count:the plant|the plants} outside tonight.',
         'This is the last step.',
-        place.settles,
+        ...settlingLines(place),
       ].join('\n'),
       diary: {
         headline: 'Left the {hardening_names} out overnight',
-        note: `Day {hardening_day}, the last step. ${place.settles}`,
+        note: `Day {hardening_day}, the last step.${settlingTail(place)}`,
       },
       success_criterion: `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
       technique: HARDENING_OFF,

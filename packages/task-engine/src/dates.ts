@@ -2,6 +2,7 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   calendarOf,
+  differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   parseIsoDate,
@@ -13,7 +14,12 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import {
+  passDay,
+  resolvePlantings,
+  type GenerationContext,
+  type ResolvedPlanting,
+} from './context.js';
 import {
   dateFromLastFrost,
   dateOfFirstAutumnFrost,
@@ -21,6 +27,10 @@ import {
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
+import { hardensOffIn } from './planting-out.js';
+import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
+
+const HARDENING_SHARED_START_DAYS = DAYS_PER_WEEK;
 
 const SOW_DIRECT_CARD_MAX_DAYS = WINDOW_BOUNDS_BY_FAMILY['sow.direct'].maxHours / HOURS_PER_DAY;
 
@@ -352,9 +362,65 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
   return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
+function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const days = item.crop.sowing.hardening_off_days;
   const plantOut = plantOutDate(context, item);
   if (days === undefined || plantOut === null) return null;
   return addDays(plantOut, -Math.round(days.max));
+}
+
+function isBoughtAndNotYetHardening(planting: Planting): boolean {
+  return (
+    planting.source === 'seedling' &&
+    ['planned', 'active'].includes(planting.status) &&
+    planting.hardening_off_days_done === 0
+  );
+}
+
+function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boolean {
+  return (
+    isBoughtAndNotYetHardening(planting) &&
+    wasRaisedUnderCover(crop, planting) &&
+    hasAStageStillWanting(crop, planting, 'harden_off')
+  );
+}
+
+function boughtHardeningOpensInTheSpace(context: GenerationContext): readonly Date[] {
+  if (!hardensOffIn(context.space.exposure)) return [];
+  return resolvePlantings(context)
+    .filter(isBoughtAndStillToPlantOut)
+    .flatMap((item) => ownHardeningOffOpens(context, item) ?? []);
+}
+
+function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[] {
+  const groups: Date[][] = [];
+  for (const day of sorted) {
+    const group = groups.at(-1);
+    if (group !== undefined && startsWithinAWeekOf(group, day)) {
+      group.push(day);
+    } else {
+      groups.push([day]);
+    }
+  }
+  return groups;
+}
+
+function startsWithinAWeekOf(group: readonly Date[], day: Date): boolean {
+  const first = group[0];
+  return first !== undefined && differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS;
+}
+
+function sharedStartOf(own: Date, opens: readonly Date[]): Date {
+  const sorted = [...opens, own].sort((a, b) => a.getTime() - b.getTime());
+  const group = startsWithinAWeek(sorted).find((days) =>
+    days.some((day) => day.getTime() === own.getTime()),
+  );
+  return group?.at(-1) ?? own;
+}
+
+/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
+export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const own = ownHardeningOffOpens(context, item);
+  if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
+  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context));
 }

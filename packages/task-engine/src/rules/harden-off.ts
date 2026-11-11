@@ -175,9 +175,34 @@ function hardeningSuffix(
   return anyInAPlanter ? '' : '_bed';
 }
 
+function plantOutDaysOf(
+  context: GenerationContext,
+  round: readonly HardeningDay[],
+  checkIn: boolean,
+): ReadonlySet<string> {
+  return new Set(
+    round.map((day) =>
+      formatIsoDate(checkIn ? day.facts.plantOut : hardeningPlantingOut(context, day)),
+    ),
+  );
+}
+
+function plantingOutSlot(suffix: HardeningSuffix, plantOut: Date): Record<string, SlotValue> {
+  return suffix.startsWith('_mixed') ? {} : { planting_out_date: formatIsoDate(plantOut) };
+}
+
+function withDating(suffix: HardeningSuffix, dated: boolean): HardeningSuffix {
+  if (dated) return suffix;
+  return suffix === '' ? '_mixed' : '_mixed_bed';
+}
+
 function hardeningCheckInKey({ checkIn, chain }: HardeningFacts): string {
   if (checkIn === null) return 'step';
   return `${checkIn.slid ? 'slid' : 'asks'}:${String(chain.missedDays)}`;
+}
+
+function isBought({ planting }: ResolvedPlanting): boolean {
+  return planting.source === 'seedling';
 }
 
 function hardeningRoundKey(context: GenerationContext, day: HardeningDay): string {
@@ -188,7 +213,7 @@ function hardeningRoundKey(context: GenerationContext, day: HardeningDay): strin
     step.day,
     step.phase,
     step.hours,
-    formatIsoDate(hardeningPlantingOut(context, day)),
+    isBought(day.item) ? '' : formatIsoDate(hardeningPlantingOut(context, day)),
   ].join('|');
 }
 
@@ -310,18 +335,18 @@ function hardeningCopy(
   plantingOut: Date,
   suffix: HardeningSuffix,
 ): HardeningCopy {
-  const planting_out_date = formatIsoDate(plantingOut);
+  const dateSlot = plantingOutSlot(suffix, plantingOut);
   if (step.day === 1) {
     return {
       templateId: `harden_off.first_day${suffix}`,
-      slots: { ...names, hardening_days: totalDays, planting_out_date },
+      slots: { ...names, hardening_days: totalDays, ...dateSlot },
       precondition: 'the plants are still under cover and have not been outside yet',
     };
   }
   if (step.phase === 'overnight') {
     return {
       templateId: `harden_off.overnight${suffix}`,
-      slots: { ...names, hardening_day: step.day, planting_out_date },
+      slots: { ...names, hardening_day: step.day, ...dateSlot },
       precondition: 'no frost is forecast tonight',
     };
   }
@@ -331,7 +356,7 @@ function hardeningCopy(
       ...names,
       hardening_day: step.day,
       outdoor_hours: step.hours ?? 0,
-      planting_out_date,
+      ...dateSlot,
     },
     precondition: `day ${String(step.day - 1)} of hardening off has been done and today is warm enough to put the plants out`,
   };
@@ -349,7 +374,7 @@ function hardeningCheckInCopy(
     slots: {
       ...names,
       missed_days: chain.missedDays,
-      ...(slid ? { planting_out_date: formatIsoDate(plantOut) } : {}),
+      ...(slid ? plantingOutSlot(suffix, plantOut) : {}),
     },
     precondition: `${String(chain.missedDays)} days have gone by since the last confirmed day of hardening off, and nothing says whether the plants kept going outside`,
   };
@@ -361,8 +386,9 @@ function hardeningCopyFor(
   first: HardeningDay,
 ): HardeningCopy {
   const names = hardeningNames(round);
-  const suffix = hardeningSuffix(context, round);
   const { checkIn, chain, plantOut, schedule } = first.facts;
+  const dated = plantOutDaysOf(context, round, checkIn !== null).size === 1;
+  const suffix = withDating(hardeningSuffix(context, round), dated);
   if (checkIn !== null) return hardeningCheckInCopy(names, checkIn, chain, plantOut, suffix);
   return hardeningCopy(
     names,
