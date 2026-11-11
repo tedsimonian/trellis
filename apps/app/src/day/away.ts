@@ -24,14 +24,22 @@ export interface Absence {
 export interface AwayRecord {
   readonly openedOn: CalendarDay;
   readonly reported: Absence | null;
-  readonly checkIn: (Absence & { readonly latestFrom: CalendarDay }) | null;
+  readonly checkIn: (Absence & OwedCheckInDetail) | null;
+}
+
+interface OwedCheckInDetail {
+  readonly latestFrom: CalendarDay;
+  readonly shownOn: CalendarDay | null;
 }
 
 type OwedCheckIn = NonNullable<AwayRecord['checkIn']>;
 
 const absenceSchema = z.object({ from: calendarDaySchema, on: calendarDaySchema });
 
-const owedCheckInSchema = absenceSchema.extend({ latestFrom: calendarDaySchema });
+const owedCheckInSchema = absenceSchema.extend({
+  latestFrom: calendarDaySchema,
+  shownOn: calendarDaySchema.nullable().default(null),
+});
 
 const awayRecordSchema = z.object({
   openedOn: calendarDaySchema,
@@ -48,6 +56,8 @@ const AWAY_FROM_DAYS = 7;
 
 const CHECK_IN_FROM_DAYS = 14;
 
+const CHECK_IN_REPEAT_DAYS = 3;
+
 export function openingRecord(previous: AwayRecord | null, today: CalendarDay): AwayRecord {
   if (previous === null) return { openedOn: today, reported: null, checkIn: null };
   if (today <= previous.openedOn) return previous;
@@ -61,7 +71,7 @@ function reopened(previous: AwayRecord, today: CalendarDay, days: number): AwayR
 }
 
 function owedAfter(owed: OwedCheckIn | null, reported: Absence, days: number): OwedCheckIn | null {
-  const latest = { on: reported.on, latestFrom: reported.from };
+  const latest = { on: reported.on, latestFrom: reported.from, shownOn: null };
   if (owed !== null) return { from: owed.from, ...latest };
   return days >= CHECK_IN_FROM_DAYS ? { from: reported.from, ...latest } : null;
 }
@@ -70,12 +80,23 @@ export function checkedIn(record: AwayRecord): AwayRecord {
   return record.checkIn === null ? record : { ...record, checkIn: null };
 }
 
-function owedCheckIn(record: AwayRecord | null): OwedCheckIn | null {
-  return record === null ? null : record.checkIn;
+export function checkInShown(record: AwayRecord, today: CalendarDay): AwayRecord {
+  if (record.checkIn === null || record.checkIn.shownOn === today) return record;
+  return { ...record, checkIn: { ...record.checkIn, shownOn: today } };
 }
 
-export function checkInOwed(record: AwayRecord | null): boolean {
-  return owedCheckIn(record) !== null;
+function leftForLater(owed: OwedCheckIn, today: CalendarDay): boolean {
+  if (owed.shownOn === null || owed.shownOn === today) return false;
+  return (daysBetween(owed.shownOn, today) ?? CHECK_IN_REPEAT_DAYS) < CHECK_IN_REPEAT_DAYS;
+}
+
+function owedCheckIn(record: AwayRecord | null, today: CalendarDay): OwedCheckIn | null {
+  const owed = record === null ? null : record.checkIn;
+  return owed === null || leftForLater(owed, today) ? null : owed;
+}
+
+export function checkInOwed(record: AwayRecord | null, today: CalendarDay): boolean {
+  return owedCheckIn(record, today) !== null;
 }
 
 interface FailedPlanting {
@@ -258,8 +279,12 @@ export function awayFor(
   return days < AWAY_FROM_DAYS ? null : awayOf(season, log, reported, days);
 }
 
-export function awayCheckIn(season: Season, record: AwayRecord | null): AwayCheckIn | null {
-  const absence = owedCheckIn(record);
+export function awayCheckIn(
+  season: Season,
+  record: AwayRecord | null,
+  today: CalendarDay,
+): AwayCheckIn | null {
+  const absence = owedCheckIn(record, today);
   if (absence === null) return null;
   if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
   return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence, true) };

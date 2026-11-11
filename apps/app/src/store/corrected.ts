@@ -6,7 +6,7 @@ import {
   type Planting,
   type StageKey,
 } from '@trellis/domain';
-import { standingOn } from '@trellis/task-engine';
+import { isStageObservation, standingOn } from '@trellis/task-engine';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 
@@ -85,16 +85,46 @@ function openWork(
   );
 }
 
-function withLaterWorkWithdrawn(
+function openStageQuestion(
+  candidate: WireSeededDay['released'][number],
+  plantingId: string,
+  answered: ReadonlySet<string>,
+  today: CalendarDay,
+): boolean {
+  return (
+    isStageObservation(candidate.template_id) && openWork(candidate, plantingId, answered, today)
+  );
+}
+
+interface Withdrawal {
+  readonly isOpen: (
+    candidate: WireSeededDay['released'][number],
+    plantingId: string,
+    answered: ReadonlySet<string>,
+    today: CalendarDay,
+  ) => boolean;
+  readonly reachesToday: boolean;
+}
+
+const LATER_WORK: Withdrawal = { isOpen: openWork, reachesToday: false };
+
+const STAGE_QUESTION: Withdrawal = { isOpen: openStageQuestion, reachesToday: true };
+
+function untouched(day: WireSeededDay, today: CalendarDay, withdrawal: Withdrawal): boolean {
+  return withdrawal.reachesToday ? day.date > today : day.date >= today;
+}
+
+function withOpenWorkWithdrawn(
   days: readonly WireSeededDay[],
   plantingId: string,
   answered: ReadonlySet<string>,
   today: CalendarDay,
+  withdrawal: Withdrawal,
 ): readonly WireSeededDay[] {
   const open = (candidate: WireSeededDay['released'][number]): boolean =>
-    openWork(candidate, plantingId, answered, today);
+    withdrawal.isOpen(candidate, plantingId, answered, today);
   const kept = days.map((day) => {
-    if (day.date >= today) return day;
+    if (untouched(day, today, withdrawal)) return day;
     const moved = day.released.filter(open);
     if (moved.length === 0) return day;
     return {
@@ -125,8 +155,13 @@ export function withStageCorrected(
   const crops = new Map(Object.entries(wire.crops));
   const spaces = wire.spaces.map((space) => correctedSpace(space, crops, correction));
   if (spaces.every((space, at) => space === wire.spaces[at])) return wire;
-  const days = movedBack(wire, correction)
-    ? withLaterWorkWithdrawn(wire.days, correction.plantingId, answered, correction.on)
-    : wire.days;
+  const withdrawal = movedBack(wire, correction) ? LATER_WORK : STAGE_QUESTION;
+  const days = withOpenWorkWithdrawn(
+    wire.days,
+    correction.plantingId,
+    answered,
+    correction.on,
+    withdrawal,
+  );
   return { ...wire, spaces, days };
 }
