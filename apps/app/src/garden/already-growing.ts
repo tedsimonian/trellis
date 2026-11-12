@@ -134,7 +134,6 @@ export interface AddAgain {
   readonly cropSlug: string;
   readonly along: HowFarAlong;
   readonly underCover: boolean;
-  readonly stageKey: StageKey;
 }
 
 function stageIndexOf(crop: CropRecord, stageKey: StageKey): number {
@@ -153,13 +152,10 @@ export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
   const reached = alongOffered(crop).filter(
     (along) => stageIndexOf(crop, STAGE_ASKED[along]) <= reachedAt,
   );
-  const along = reached[reached.length - 1] ?? JUST_STARTED;
-  const answered = stageReached(crop, along);
   return {
     cropSlug: crop.slug,
-    along,
+    along: reached[reached.length - 1] ?? JUST_STARTED,
     underCover: isUnderCover(crop, { ...planting, current_stage_key: endedAt }),
-    stageKey: stageIndexOf(crop, answered) > reachedAt ? answered : endedAt,
   };
 }
 
@@ -170,7 +166,7 @@ export function keptUnderCover(
   if (again?.underCover !== true) return plantings;
   return plantings.map((planting) =>
     planting.crop_slug === again.cropSlug && planting.status === 'active'
-      ? { ...planting, current_stage_key: again.stageKey, raised_under_cover: true }
+      ? { ...planting, raised_under_cover: true }
       : planting,
   );
 }
