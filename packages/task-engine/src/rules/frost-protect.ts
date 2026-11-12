@@ -376,7 +376,7 @@ function coverCardFor(
   const names = new Set(plants.map(({ crop }) => crop.common_name.toLowerCase()));
   const named = {
     plant_name: namePhrase([...names]),
-    [PLANTING_IDS_SLOT]: plants.map(({ planting }) => planting.id).join(','),
+    [PLANTING_IDS_SLOT]: plantingIdsOf(plants),
   };
   return [{ ...card, item: speaker, named }];
 }
