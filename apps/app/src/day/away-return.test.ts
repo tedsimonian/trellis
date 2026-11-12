@@ -171,7 +171,7 @@ void test('showing the check-in marks the day it was shown', () => {
   assert.equal(shown.checkIn?.shownOn, on);
 });
 
-function seasonWhereFrostEnded(): Season {
+function seasonWhereFrostEnded(ending: object = {}): Season {
   return {
     spaces: [
       {
@@ -186,6 +186,7 @@ function seasonWhereFrostEnded(): Season {
             status: 'harvested',
             started_on: '2026-04-20',
             ended_on: '2026-05-05',
+            ...ending,
           },
         ],
       },
@@ -203,4 +204,15 @@ void test('a trip of 7 days is owed a check-in only when a plant ended', () => {
   assert.equal(awayCheckIn(seasonWhereFrostEnded(), owed, today)?.days, 9);
   const quiet = { spaces: [], crops: new Map(), days: [] } as unknown as Season;
   assert.equal(awayCheckIn(quiet, owed, today), null);
+});
+
+void test('a trip of 7 days is owed a check-in when the frost ending awaits an answer', () => {
+  const from = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const owed = openingRecord({ openedOn: from, reported: null, checkIn: null }, today);
+  const awaiting = seasonWhereFrostEnded({
+    ending_awaits_answer: true,
+    last_clear_night: '2026-05-04',
+  });
+  assert.equal(awayCheckIn(awaiting, owed, today)?.days, 9);
 });
