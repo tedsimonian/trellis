@@ -1,34 +1,50 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { CalendarDay, GardenSpace, Planting, StageKey, TaskCandidate } from '@trellis/domain';
-import { plantingAfterObservation, stageObservedBy } from '@trellis/task-engine';
+import {
+  plantingAfterLookSaidNotYet,
+  plantingAfterObservation,
+  stageObservedBy,
+} from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
-import { completions, type AnswerLog } from '../model/answer-log';
+import { standingAnswers, type AnswerLog, type AnswerRecord } from '../model/answer-log';
 
 export interface Observation {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly stageKey: StageKey;
   readonly on: CalendarDay;
+  readonly saw: boolean;
 }
 
 function observationBehind(
   candidate: TaskCandidate | undefined,
   on: CalendarDay,
+  saw: boolean,
 ): Observation | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId } = candidate;
   const stageKey = stageObservedBy(candidate.template_id);
   if (plantingId === null || stageKey === null) return null;
-  return { spaceId, plantingId, stageKey, on };
+  return { spaceId, plantingId, stageKey, on, saw };
+}
+
+function lookAnswerOf(
+  record: AnswerRecord,
+): { readonly on: CalendarDay; readonly saw: boolean } | null {
+  if (record.answer === 'done') return { on: record.effectiveOn, saw: true };
+  if (record.answer === 'not-yet') return { on: record.answeredOn, saw: false };
+  return null;
 }
 
 export function observationsFrom(season: Season, log: AnswerLog): readonly Observation[] {
   const byId = candidatesById(season);
   const seen: Observation[] = [];
-  for (const completion of completions(log)) {
-    const observation = observationBehind(byId.get(completion.taskId), completion.effectiveOn);
+  for (const record of standingAnswers(log)) {
+    const look = lookAnswerOf(record);
+    if (look === null) continue;
+    const observation = observationBehind(byId.get(record.taskId), look.on, look.saw);
     if (observation !== null) seen.push(observation);
   }
   return seen;
@@ -40,7 +56,9 @@ function observedPlanting(
   observation: Observation,
 ): Planting {
   if (crop === undefined) return planting;
-  return plantingAfterObservation(crop, planting, observation.stageKey, observation.on);
+  return observation.saw
+    ? plantingAfterObservation(crop, planting, observation.stageKey, observation.on)
+    : plantingAfterLookSaidNotYet(crop, planting, observation.stageKey, observation.on);
 }
 
 function observedSpace(

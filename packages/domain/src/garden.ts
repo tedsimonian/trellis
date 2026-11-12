@@ -273,6 +273,12 @@ export const jobDoneSchema = z.strictObject({
 });
 export type JobDone = z.infer<typeof jobDoneSchema>;
 
+export const stageLookSaidNotYetSchema = z.strictObject({
+  stage_key: stageKeySchema,
+  on: calendarDaySchema,
+});
+export type StageLookSaidNotYet = z.infer<typeof stageLookSaidNotYetSchema>;
+
 export const plantingSchema = z.strictObject({
   id: z.string().min(1),
   container_id: z.string().min(1),
@@ -299,6 +305,7 @@ export const plantingSchema = z.strictObject({
   kept_growing_on: calendarDaySchema.optional(),
   frost_nights_kept: z.array(calendarDaySchema).optional(),
   frost_cover_unchecked: z.array(calendarDaySchema).optional(),
+  look_said_not_yet: stageLookSaidNotYetSchema.optional(),
   planting_year_index: positiveIntSchema.default(positiveInt(1)),
   supply_marks: z.array(supplyMarkSchema).default([]),
   jobs_done: z.array(jobDoneSchema).default([]),
