@@ -174,28 +174,43 @@ async function connectStation(
   keys: EcowittKeys,
   isNew: boolean,
 ): Promise<ConnectFailure | null> {
-  const failed = (sentence: string): ConnectFailure => ({ heading: COULD_NOT_CONNECT, sentence });
   let add: (() => Promise<string>) | null = null;
   let sensorId: string | null = null;
   try {
     const place = await readPlace();
-    if (place === null) return failed(NO_PLACE_YET);
+    if (place === null) return connectFailed(NO_PLACE_YET);
     add = () => addSensor(stationClientKey(station), label, station.vendor_ref, place);
     sensorId = await add();
-    const stored = await storeKeys(keys, sensorId);
-    if (stored.kind === 'stored') return null;
-    if (isNew) await removeUnconnected(sensorId);
-    return failed(stored.reason);
+    return await storeKeysOrRemove(keys, sensorId, isNew);
   } catch (thrown: unknown) {
     logFailure('the sensor was not connected', reasonFrom(thrown));
-    if (isNew && add !== null) await removeUnconnected(sensorId ?? add);
-    return failed(THE_ENGINE_DID_NOT_ANSWER);
+    if (isNew) await removeUnconnected(sensorId, add);
+    return connectFailed(THE_ENGINE_DID_NOT_ANSWER);
   }
 }
 
-async function removeUnconnected(sensor: string | (() => Promise<string>)): Promise<void> {
+async function storeKeysOrRemove(
+  keys: EcowittKeys,
+  sensorId: string,
+  isNew: boolean,
+): Promise<ConnectFailure | null> {
+  const stored = await storeKeys(keys, sensorId);
+  if (stored.kind === 'stored') return null;
+  if (isNew) await removeUnconnected(sensorId);
+  return connectFailed(stored.reason);
+}
+
+function connectFailed(sentence: string): ConnectFailure {
+  return { heading: COULD_NOT_CONNECT, sentence };
+}
+
+async function removeUnconnected(
+  sensorId: string | null,
+  add: (() => Promise<string>) | null = null,
+): Promise<void> {
   try {
-    await removeSensor(typeof sensor === 'string' ? sensor : await sensor());
+    if (sensorId !== null) await removeSensor(sensorId);
+    else if (add !== null) await removeSensor(await add());
   } catch (thrown: unknown) {
     logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
   }
