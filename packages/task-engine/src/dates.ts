@@ -271,8 +271,17 @@ interface LateSowingEnd {
 function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null {
   const habit = query.crop.sowing.late_sowing_habit;
   if (habit === 'none') return null;
-  if (habit === 'overwinters_from_autumn_sowing') return lastOverwinteringSowing(query, year);
+  if (habit === 'overwinters_from_autumn_sowing' && aWinterEndsTheCrop(query, year))
+    return lastOverwinteringSowing(query, year);
   return lastCountedBackSowing(query, year);
+}
+
+function aWinterEndsTheCrop(query: SeasonQuery, year: number): boolean {
+  const { crop, climate, place } = query;
+  return (
+    frostThatEndsTheCrop(climate, calendarOf(place), year, crop.suitability.frost_tolerance) !==
+    null
+  );
 }
 
 function lastCountedBackSowing(query: SowingQuery, year: number): LateSowingEnd | null {
