@@ -100,7 +100,9 @@ export {
   isAStageQuestion,
   isStageAssumption,
   isStageObservation,
+  plantingAfterLookSaidNotYet,
   plantingAfterObservation,
+  STAGE_LOOK_TEMPLATE_IDS,
   stageAssumedBy,
   stageObservedBy,
 } from './observe.js';

@@ -1,6 +1,11 @@
 import { calendarDaySchema, type Task } from '@trellis/domain';
 import { storedContainerRowSchema, storedPlantingRowSchema } from '@trellis/db/garden-read';
-import { PHONE_ANSWER_KINDS, type JobGround, type PhoneAnswer } from '@trellis/task-engine';
+import {
+  PHONE_ANSWER_KINDS,
+  STAGE_LOOK_TEMPLATE_IDS,
+  type JobGround,
+  type PhoneAnswer,
+} from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { readRows, type EngineClient } from '../supabase.js';
@@ -87,6 +92,26 @@ export async function readPhoneAnswers(
         .in('card->>garden_space_id', [...spaceIds])
         .in('profile_id', [...new Set(owners.values())])
         .gt('card->>window_end', from.toISOString()),
+    phoneAnswerRowSchema,
+  );
+  return ownersAnswers(rows, owners);
+}
+
+export async function readLooksSaidNotYet(
+  client: EngineClient,
+  spaceId: string,
+): Promise<readonly PhoneAnswer[]> {
+  const owners = await readSpaceOwners(client, [spaceId]);
+  const rows = await readRows(
+    'answers',
+    () =>
+      client
+        .from('answers')
+        .select(ANSWER_COLUMNS)
+        .eq('card->>garden_space_id', spaceId)
+        .eq('answer', 'not-yet')
+        .in('card->>template_id', [...STAGE_LOOK_TEMPLATE_IDS])
+        .in('profile_id', [...new Set(owners.values())]),
     phoneAnswerRowSchema,
   );
   return ownersAnswers(rows, owners);

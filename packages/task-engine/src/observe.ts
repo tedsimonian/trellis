@@ -44,6 +44,10 @@ export function stageObservedBy(templateId: string): StageKey | null {
   return null;
 }
 
+export const STAGE_LOOK_TEMPLATE_IDS: readonly TemplateId[] = Object.values(
+  OBSERVATION_TEMPLATE_BY_STAGE,
+);
+
 export function isStageObservation(templateId: string): boolean {
   return stageObservedBy(templateId) !== null;
 }
@@ -255,4 +259,18 @@ export function plantingAfterObservation(
   const wait = standingOn(crop, planting, on).waitingOn;
   if (wait.kind !== 'observation' || wait.stageKey !== stageKey) return planting;
   return { ...planting, current_stage_key: stageKey, stage_entered_on: on };
+}
+
+export function plantingAfterLookSaidNotYet(
+  crop: CropRecord,
+  planting: Planting,
+  stageKey: StageKey,
+  on: CalendarDay,
+): Planting {
+  if (planting.status !== 'active') return planting;
+  const wait = standingOn(crop, planting, on).waitingOn;
+  if (wait.kind !== 'observation' || wait.stageKey !== stageKey) return planting;
+  const said = planting.look_said_not_yet;
+  if (said?.stage_key === stageKey && said.on >= on) return planting;
+  return { ...planting, look_said_not_yet: { stage_key: stageKey, on } };
 }
