@@ -7,6 +7,7 @@ import {
   parseIsoDate,
   type CalendarDay,
   type SensorRainDay,
+  wholeSensorDays,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -67,4 +68,11 @@ export function sameSensorDays(
   right: readonly SensorRainDay[],
 ): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+export function sensorDaysMovePlan(
+  held: readonly SensorRainDay[],
+  read: readonly SensorRainDay[],
+): boolean {
+  return wholeSensorDays(held).length > 0 || wholeSensorDays(read).length > 0;
 }

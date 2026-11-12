@@ -40,6 +40,7 @@ import {
   newerSensorDays,
   sameSensorDays,
   sensorDaysFrom,
+  sensorDaysMovePlan,
 } from '../season/sensor-days';
 import { reversalsBetween, type Reversal } from '../model/reversals';
 import { answerSettles } from '../model/answer-log';
@@ -522,10 +523,12 @@ export function SeasonProvider({
     today: CalendarDay,
     awaySince: CalendarDay | null,
   ): void => {
+    const movesPlan = sensorDaysMovePlan(sensorDays.current, days);
     if (!sameSensorDays(sensorDays.current, days)) {
       sensorDays.current = days;
       changeSensorDays(() => days);
     }
+    if (!movesPlan) return;
     update((current) => withSensorDaysPlanned(current, today, awaySince, answered.current, days));
   };
 

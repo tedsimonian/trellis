@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { calendarDay } from '@trellis/domain';
 
-import { rainDaysFrom, sensorDaysFrom, sensorDaysSince } from './sensor-days';
+import { rainDaysFrom, sensorDaysFrom, sensorDaysMovePlan, sensorDaysSince } from './sensor-days';
 
 void test('two sensors on one day leave the day the fuller one read', () => {
   const days = rainDaysFrom([
@@ -29,4 +29,14 @@ void test('stored days that cannot be read leave the phone with none', () => {
 
 void test('the read reaches back two weeks from today', () => {
   assert.equal(sensorDaysSince(calendarDay('2026-08-18')), '2026-08-04');
+});
+
+void test('only a whole gauge day, held or read, moves the plan', () => {
+  const partial = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 0.5 };
+  const whole = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 1 };
+  assert.equal(sensorDaysMovePlan([], []), false);
+  assert.equal(sensorDaysMovePlan([partial], [partial]), false);
+  assert.equal(sensorDaysMovePlan([], [whole]), true);
+  assert.equal(sensorDaysMovePlan([whole], []), true);
+  assert.equal(sensorDaysMovePlan([whole], [whole]), true);
 });
