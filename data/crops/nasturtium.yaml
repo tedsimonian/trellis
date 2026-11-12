@@ -12,14 +12,15 @@
 # the page is drawn. Its chart carries a Days from Seed to Bloom column, and the
 # nasturtium row reads 120.
 #
-# That figure is carried as published and marked low confidence, because it is
-# the only one any consulted source states and its own chart is written for a
-# desert winter rather than a temperate spring. See the conflict note in
-# `sowing`. Nothing in the engine cites the field for this crop, because only
-# the succession rule reads it and nasturtium is sown once.
+# The University of Florida's Plantings of the Month page for nasturtium says
+# the plant "should start producing flowers about 6 weeks after planting", which
+# is 42 days. It is the only tier 1 figure for a temperate-style spring sowing,
+# so it is carried and marked low confidence. Arizona's chart figure of 120 is
+# for a desert winter sowing and is not used. See the conflict note in
+# `sowing`.
 
 slug: nasturtium
-version: 5
+version: 6
 common_name: Nasturtium
 scientific_name: Tropaeolum majus
 # Tropaeolaceae is a family of its own and the enumeration does not carry it, so
@@ -218,9 +219,10 @@ sowing:
   # floor rather than a range, stated twice, exactly as the marigold record does.
   hardening_off_days: { min: 14, max: 14 }
   # Days to the first bloom rather than to a first pick, which is what maturity
-  # means on a crop grown for flowers. See the conflict note: one source, one
-  # figure, and the field is marked low.
-  days_to_maturity: { min: 120, max: 120 }
+  # means on a crop grown for flowers. University of Florida: flowers "about 6
+  # weeks after planting", which is 42 days. See the conflict note: one source,
+  # one figure, and the field is marked low.
+  days_to_maturity: { min: 42, max: 42 }
   days_to_maturity_basis: sowing
   # Wisconsin sows the seed "10 to 12 inches apart" and Penn State's table of
   # spacings for annual flowering plant seeds gives Tropaeolum majus the same
@@ -270,12 +272,19 @@ sowing:
       curator: ted
       locator: Culture, sowing outdoors after the danger of frost has passed and the soil has warmed
     - tier: 1
+      publisher: University of Florida IFAS Extension
+      title: Plantings of the Month Program, 2023 Nasturtium
+      url: https://sites.google.com/ufl.edu/plant-of-the-month/January/january/2023-nasturtium
+      read_on: 2026-11-13
+      curator: ted
+      locator: Growth habit, nasturtiums should start producing flowers about 6 weeks after planting
+    - tier: 1
       publisher: University of Arizona Cooperative Extension
       title: 'Flower Planting Guide for the Low Desert, AZ1100'
       url: https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf
       read_on: 2026-08-13
       curator: ted
-      locator: The planting chart, Nasturtiums row, Days from Seed to Bloom column
+      locator: The planting chart, Nasturtiums row, Days from Seed to Bloom column, which reads 120 for a desert winter sowing
     - tier: 1
       publisher: NC State Extension
       title: 'Extension Gardener Handbook, chapter 13: Propagation'
@@ -310,16 +319,16 @@ sowing:
     - field: days_to_maturity
       resolution: unresolved
       note: >-
-        Arizona's chart is the only consulted source that publishes a
-        days-from-seed-to-bloom figure for nasturtium, and it gives 120. That
-        chart is written for the Arizona low desert, where the plant is sown in
-        autumn and flowers through the winter, so its figure carries months of
-        cool-season growth that a temperate spring sowing does not have.
-        Wisconsin and NC State both describe a spring-sown plant flowering
-        through the summer and neither publishes a count. The record states the
-        one published figure rather than a corrected one, because correcting it
-        would mean stating a number nobody published, and marks the field low so
-        that no task is ever built from it.
+        Two tier 1 figures and they do not agree. The University of Florida
+        says a nasturtium should start flowering about 6 weeks after planting,
+        which is 42 days. Arizona's chart gives 120 days from seed to bloom, but
+        it is written for the low desert, where the plant is sown in autumn and
+        flowers through the winter, so its figure carries months of cool-season
+        growth that a spring sowing does not have. The record takes Florida's
+        figure, because it describes a plant sown into warm soil and flowering
+        the same season. It is one source and an approximate one, so the field
+        stays low. Wisconsin and NC State describe a spring-sown plant flowering
+        through the summer and neither publishes a count.
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
       note: >-
@@ -508,7 +517,7 @@ stages:
     entry_condition:
       kind: user_observation
       prompt: Have the first shoots pushed through, each carrying one small round leaf?
-    typical_duration_days: { min: 10, max: 16 }
+    typical_duration_days: { min: 5, max: 16 }
     frost_tolerance_at_stage: tender
     task_cadence_days: 2
     actions: [water, thin]
@@ -518,7 +527,7 @@ stages:
     entry_condition:
       kind: user_observation
       prompt: Does the plant carry several round leaves on their own long stalks?
-    typical_duration_days: { min: 14, max: 21 }
+    typical_duration_days: { min: 7, max: 21 }
     frost_tolerance_at_stage: tender
     task_cadence_days: 3
     actions: [water, pot_on, harden_off]
@@ -539,7 +548,7 @@ stages:
     # can never be met for it. This is what the stage was entered by before the
     # split, carried across unchanged: the same look, or the same count of days.
     entry_condition_direct_sown: { kind: elapsed_days, days: 14 }
-    typical_duration_days: { min: 30, max: 55 }
+    typical_duration_days: { min: 14, max: 55 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
     task_cadence_days: 4
