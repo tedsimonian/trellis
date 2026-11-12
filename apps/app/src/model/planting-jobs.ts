@@ -1,4 +1,4 @@
-import { HARVEST_OBSERVATION_TEMPLATE } from '@trellis/task-engine';
+import { HARVEST_OBSERVATION_TEMPLATE, stageAssumedBy } from '@trellis/task-engine';
 import type { CalendarDay, TaskCandidate, TaskFamily } from '@trellis/domain';
 
 import type { AnswerLog } from './answer-log';
@@ -26,6 +26,14 @@ export function doneJobsFor(
   });
 }
 
+export function isHarvestCard(candidate: TaskCandidate): boolean {
+  return (
+    candidate.family === 'harvest' ||
+    candidate.template_id === HARVEST_OBSERVATION_TEMPLATE ||
+    stageAssumedBy(candidate.template_id) === 'harvest'
+  );
+}
+
 export function readyAbout(
   season: Season,
   plantingId: string,
@@ -34,9 +42,7 @@ export function readyAbout(
   for (const day of season.days) {
     if (day.date <= after) continue;
     const ready = day.released.some(
-      (candidate) =>
-        candidate.planting_id === plantingId &&
-        (candidate.family === 'harvest' || candidate.template_id === HARVEST_OBSERVATION_TEMPLATE),
+      (candidate) => candidate.planting_id === plantingId && isHarvestCard(candidate),
     );
     if (ready) return day.date;
   }
