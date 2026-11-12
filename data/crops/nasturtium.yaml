@@ -504,6 +504,12 @@ training: null
 # nobody stated would be an invented one.
 heat: null
 
+# The sown stage is germination: Wisconsin gives seven to ten days and Iowa
+# State's table 10 to 14, so it runs 7 to 14. No consulted source gives a length
+# for any later stage, so those figures are uncited and the schema has no field
+# to mark them low. Their minimums are set so the fastest plant opens a flower
+# inside Florida's 42 days to first bloom: 7 sown, 5 germinated, 7 seedling, 14
+# vegetative and 7 flowering make 40. The maximums are not bound by it.
 stages:
   - stage_key: sown
     entry_condition: { kind: task_completed, family: sow.direct }
