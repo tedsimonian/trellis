@@ -16,6 +16,7 @@ import {
   type Planting,
   type SlotValue,
   type StageKey,
+  type Task,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -131,9 +132,13 @@ function namedOnAnOpenCard(
     (task) =>
       task.template_id === templateId &&
       lastUsableDate(task) === night.day.date &&
-      (context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_BAND[night.band]) &&
+      stillSpeaksFor(context, task, night) &&
       plantingIdsWateredBy(task).includes(item.planting.id),
   );
+}
+
+function stillSpeaksFor(context: GenerationContext, task: Task, night: FrostNight): boolean {
+  return context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_BAND[night.band];
 }
 
 function notYetNamed(
