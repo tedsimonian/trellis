@@ -181,6 +181,15 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   ],
   readiness_mark: ['have_it', 'need_it', 'not_said'],
   region_scope: ['country', 'admin1', 'hardiness_zone', 'climate_cell'],
+  sensor_quantity: [
+    'rain_mm',
+    'air_temp_min_c',
+    'air_temp_max_c',
+    'soil_moisture_pct',
+    'soil_temp_c',
+    'relative_humidity',
+  ],
+  sensor_source: ['ecowitt', 'ambient_weather', 'web_push'],
   shade_level: ['none', 'light', 'partial', 'heavy'],
   space_placement: [
     'balcony',

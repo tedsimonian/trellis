@@ -801,6 +801,35 @@ export type RegionScope = (typeof REGION_SCOPE_VALUES)[number];
 export const regionScopeSchema = z.enum(REGION_SCOPE_VALUES);
 
 /**
+ * What a sensor measures. Each value names its unit, so a stored number never needs a second column
+ * to say what it is: metric on disk, converted for the gardener's chosen unit system only when it
+ * is shown.
+ */
+export const SENSOR_QUANTITY_VALUES = [
+  'rain_mm',
+  'air_temp_min_c',
+  'air_temp_max_c',
+  'soil_moisture_pct',
+  'soil_temp_c',
+  'relative_humidity',
+] as const;
+
+export type SensorQuantity = (typeof SENSOR_QUANTITY_VALUES)[number];
+
+export const sensorQuantitySchema = z.enum(SENSOR_QUANTITY_VALUES);
+
+/**
+ * Which brand or route a sensor's numbers come from. It decides how the engine gets the readings:
+ * Ecowitt and Ambient Weather are pulled with the gardener's own keys, and a web push is sent by
+ * the gardener's own hub.
+ */
+export const SENSOR_SOURCE_VALUES = ['ecowitt', 'ambient_weather', 'web_push'] as const;
+
+export type SensorSource = (typeof SENSOR_SOURCE_VALUES)[number];
+
+export const sensorSourceSchema = z.enum(SENSOR_SOURCE_VALUES);
+
+/**
  * How much the space is shaded by things the sun-hours estimate does not already capture, such as a
  * wall, a fence or a tree. The vision asks for it explicitly as user-supplied context.
  */
@@ -3158,6 +3187,78 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         rationale:
           'A single derived climate cell. The finest scope, reserved for a genuinely local correction such as a coastal strip that behaves unlike its zone.',
         reserved: 'Declared and unused. Every override list is empty at launch.',
+      },
+    ],
+  },
+  sensor_quantity: {
+    name: 'sensor_quantity',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'sensor_quantity',
+    ordered: false,
+    summary:
+      "What a sensor measures. Each value names its unit, so a stored number never needs a second column to say what it is: metric on disk, converted for the gardener's chosen unit system only when it is shown.",
+    values: [
+      {
+        value: 'rain_mm',
+        rationale:
+          "Rain that fell, in millimetres. A day's value is whole days only, folded from the running total.",
+        reserved: null,
+      },
+      {
+        value: 'air_temp_min_c',
+        rationale: 'The lowest air temperature of a day, in degrees Celsius.',
+        reserved: 'Declared and unused. A later phase reads measured lows for frost.',
+      },
+      {
+        value: 'air_temp_max_c',
+        rationale: 'The highest air temperature of a day, in degrees Celsius.',
+        reserved: 'Declared and unused. A later phase reads measured highs for heat.',
+      },
+      {
+        value: 'soil_moisture_pct',
+        rationale: 'How wet the soil is, as a percentage of what the sensor can read.',
+        reserved: 'Declared and unused. A later phase holds watering when the soil is moist.',
+      },
+      {
+        value: 'soil_temp_c',
+        rationale: 'Soil temperature, in degrees Celsius.',
+        reserved: 'Declared and unused. A later phase reads it for sowing.',
+      },
+      {
+        value: 'relative_humidity',
+        rationale: 'Relative humidity of the air, as a percentage.',
+        reserved: 'Declared and unused. A later phase reads it for greenhouse venting.',
+      },
+    ],
+  },
+  sensor_source: {
+    name: 'sensor_source',
+    scope: 'shared',
+    valueType: 'string',
+    postgresType: 'sensor_source',
+    ordered: false,
+    summary:
+      "Which brand or route a sensor's numbers come from. It decides how the engine gets the readings: Ecowitt and Ambient Weather are pulled with the gardener's own keys, and a web push is sent by the gardener's own hub.",
+    values: [
+      {
+        value: 'ecowitt',
+        rationale:
+          "An Ecowitt station read from the Ecowitt cloud with the gardener's own two keys.",
+        reserved: null,
+      },
+      {
+        value: 'ambient_weather',
+        rationale:
+          "An Ambient Weather station read from its cloud with the gardener's keys and a Trellis application key.",
+        reserved:
+          'Declared and unused. A later source, and it needs a Trellis developer key first.',
+      },
+      {
+        value: 'web_push',
+        rationale:
+          'A sensor that sends its own readings over HTTPS, for example through Home Assistant.',
+        reserved: 'Declared and unused. A later source, with a per-sensor push key.',
       },
     ],
   },

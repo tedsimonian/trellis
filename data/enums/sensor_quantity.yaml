@@ -1,0 +1,27 @@
+name: sensor_quantity
+scope: shared
+value_type: string
+postgres_type: sensor_quantity
+ordered: false
+summary: >-
+  What a sensor measures. Each value names its unit, so a stored number never
+  needs a second column to say what it is: metric on disk, converted for the
+  gardener's chosen unit system only when it is shown.
+values:
+  - value: rain_mm
+    rationale: Rain that fell, in millimetres. A day's value is whole days only, folded from the running total.
+  - value: air_temp_min_c
+    rationale: The lowest air temperature of a day, in degrees Celsius.
+    reserved: Declared and unused. A later phase reads measured lows for frost.
+  - value: air_temp_max_c
+    rationale: The highest air temperature of a day, in degrees Celsius.
+    reserved: Declared and unused. A later phase reads measured highs for heat.
+  - value: soil_moisture_pct
+    rationale: How wet the soil is, as a percentage of what the sensor can read.
+    reserved: Declared and unused. A later phase holds watering when the soil is moist.
+  - value: soil_temp_c
+    rationale: Soil temperature, in degrees Celsius.
+    reserved: Declared and unused. A later phase reads it for sowing.
+  - value: relative_humidity
+    rationale: Relative humidity of the air, as a percentage.
+    reserved: Declared and unused. A later phase reads it for greenhouse venting.
