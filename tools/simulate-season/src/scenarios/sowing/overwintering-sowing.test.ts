@@ -30,6 +30,6 @@ await test('a half hardy sweet pea is planned for spring only where the usual wi
   assert.equal((await windowsFor('sweet-pea', MILD_WINTER_LOW_C)).length, 2);
 });
 
-await test('parsley is planned for spring only, because its emergence figure cannot build an autumn card', async () => {
-  assert.equal((await windowsFor('parsley', MILD_WINTER_LOW_C)).length, 1);
+await test('parsley is planned for spring only where a winter ends it, because its emergence figure cannot build an autumn card', async () => {
+  assert.equal((await windowsFor('parsley', SEATTLE_WINTER_LOW_C)).length, 1);
 });

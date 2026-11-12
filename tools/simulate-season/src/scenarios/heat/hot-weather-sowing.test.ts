@@ -92,7 +92,7 @@ const beansSownJune = spaceWith({
 const DIRECT_DAY = calendarDay('2027-05-10');
 const SPRING_DAY = calendarDay('2027-04-22');
 const SUCCESSION_DAY = calendarDay('2027-06-25');
-const LATE_SUMMER_DAY = calendarDay('2027-07-27');
+const LATE_SUMMER_DAY = calendarDay('2027-08-17');
 
 function sows(outcome: ReturnType<typeof runOn>, family: string): boolean {
   return outcome.tasks.some((task) => task.template_id.startsWith(family));

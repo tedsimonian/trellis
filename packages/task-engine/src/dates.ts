@@ -39,7 +39,8 @@ export type SowWindowDating =
   | 'matures_before_frost'
   | 'overwinters'
   | 'chosen_after_the_window_shut'
-  | 'frost_free_here';
+  | 'frost_free_here'
+  | 'runs_into_spring';
 
 export interface SowWindow {
   readonly opens: Date;
@@ -83,26 +84,31 @@ function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow {
 }
 
 function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
-  const frost = dateOfFirstAutumnFrost(
-    query.climate,
-    calendarOf(query.place),
-    year,
-    query.crop.suitability.frost_tolerance,
-  );
+  const { crop, climate, place } = query;
+  const calendar = calendarOf(place);
+  const tolerance = crop.suitability.frost_tolerance;
   const spent = lastDayWithSomethingToMature(query, year);
-  return spent !== null && spent.getTime() < frost.getTime() ? spent : frost;
+  const end = frostThatEndsTheCrop(climate, calendar, year, tolerance);
+  if (end === null) return spent ?? dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+  return spentBefore(spent, end);
+}
+
+function spentBefore(spent: Date | null, end: Date): Date {
+  return spent !== null && spent.getTime() < end.getTime() ? spent : end;
 }
 
 export function seasonYearFor(query: SeasonQuery, at: Date): number {
   const year = at.getUTCFullYear();
   if (!keepsAnOutdoorSeason(query.place)) return year;
+  if (!lastDayHasPassed(lastDayOfTheSeason(query, year - 1), at)) return year - 1;
   return lastDayHasPassed(lastDayOfTheSeason(query, year), at) ? year + 1 : year;
 }
 
 function lastDayWithSomethingToMature(query: SeasonQuery, year: number): Date | null {
-  const last = lastMaturingSowing(query, year);
-  if (last === null) return null;
+  if (daysFromSowingToHarvest(query.crop) === null) return null;
   const days = daysOfTheYearFor(query, year);
+  const last = lastMaturingSowingOrWindow(query, year, days);
+  if (last === null) return null;
   const opens = Math.min(...days.opens.map((day) => day.getTime()));
   if (opens > last.getTime()) return null;
   return new Date(Math.max(last.getTime(), ...days.closes.map((day) => day.getTime())));
@@ -131,6 +137,20 @@ function closingDays(
   return [...windows.map((window) => window.closes), ...(plantOut === null ? [] : [plantOut])];
 }
 
+function lastMaturingSowingOrWindow(
+  query: SeasonQuery,
+  year: number,
+  days: { readonly closes: readonly Date[] },
+): Date | null {
+  return lastMaturingSowing(query, year) ?? lastDayOfTheWindows(days);
+}
+
+function lastDayOfTheWindows(days: { readonly closes: readonly Date[] }): Date | null {
+  return days.closes.length === 0
+    ? null
+    : new Date(Math.max(...days.closes.map((day) => day.getTime())));
+}
+
 export function seasonYearIn(context: GenerationContext, crop: CropRecord): number {
   return seasonYearFor(seasonQueryIn(context, crop), passDay(context));
 }
@@ -138,13 +158,13 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
 export function theAutumnFrostHasPassed(context: GenerationContext, crop: CropRecord): boolean {
   if (!keepsAnOutdoorSeason(context.space)) return false;
   const at = passDay(context);
-  const frost = dateOfFirstAutumnFrost(
+  const frost = frostThatEndsTheCrop(
     context.climate,
     calendarOf(context.space),
     at.getUTCFullYear(),
     crop.suitability.frost_tolerance,
   );
-  return lastDayHasPassed(frost, at);
+  return frost !== null && lastDayHasPassed(frost, at);
 }
 
 function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number {
@@ -180,13 +200,13 @@ function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const span = daysFromSowingToHarvest(crop);
   if (span === null) return null;
-  const frost = dateOfFirstAutumnFrost(
+  const end = frostThatEndsTheCrop(
     climate,
     calendarOf(place),
     year,
     crop.suitability.frost_tolerance,
   );
-  return addDays(frost, -span);
+  return end === null ? null : addDays(end, -span);
 }
 
 export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | null {
@@ -245,15 +265,47 @@ function closedBeforeTooLateToEmerge(spring: SowWindow, lastEmerging: Date): Sow
 
 interface LateSowingEnd {
   readonly on: Date;
+  readonly countedFrom?: Date;
   readonly dating: SowWindowDating;
 }
 
-function lastLateSowing(query: SeasonQuery, year: number): LateSowingEnd | null {
+function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null {
   const habit = query.crop.sowing.late_sowing_habit;
   if (habit === 'none') return null;
-  if (habit === 'overwinters_from_autumn_sowing') return lastOverwinteringSowing(query, year);
+  if (habit === 'overwinters_from_autumn_sowing' && aWinterEndsTheCrop(query, year))
+    return lastOverwinteringSowing(query, year);
+  return lastCountedBackSowing(query, year);
+}
+
+function aWinterEndsTheCrop(query: SeasonQuery, year: number): boolean {
+  const { crop, climate, place } = query;
+  return (
+    frostThatEndsTheCrop(climate, calendarOf(place), year, crop.suitability.frost_tolerance) !==
+    null
+  );
+}
+
+function lastCountedBackSowing(query: SowingQuery, year: number): LateSowingEnd | null {
+  const span = daysFromSowingToHarvest(query.crop);
+  if (span === null) return null;
   const matures = lastMaturingSowing(query, year);
-  return matures === null ? null : { on: matures, dating: 'matures_before_frost' };
+  if (matures === null) return runsIntoTheNextSpring(query, year, span);
+  return { on: matures, dating: 'matures_before_frost' };
+}
+
+function runsIntoTheNextSpring(query: SowingQuery, year: number, span: number): LateSowingEnd {
+  const { crop, climate, place } = query;
+  const light = dateOfFirstAutumnFrost(
+    climate,
+    calendarOf(place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+  return {
+    on: frostAnchoredWindow(query, year + 1).opens,
+    countedFrom: addDays(light, -span),
+    dating: 'runs_into_spring',
+  };
 }
 
 function lastOverwinteringSowing(query: SeasonQuery, year: number): LateSowingEnd | null {
@@ -278,7 +330,7 @@ function lastSowingThatEmergesBeforeFrost(query: SeasonQuery, year: number): Dat
 
 function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowingEnd): SowWindow {
   return {
-    opens: lateWindowOpens(crop, spring, late.on),
+    opens: lateWindowOpens(crop, spring, late.countedFrom ?? late.on),
     closes: late.on,
     lateAnchored: false,
     dating: late.dating,
@@ -322,7 +374,7 @@ export function plantOutDate(context: GenerationContext, item: ResolvedPlanting)
   return plantOutDay(seasonQueryIn(context, item.crop), plantingSeasonYearIn(context, item));
 }
 
-function plantOutDay(query: SeasonQuery, year: number): Date | null {
+export function plantOutDay(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (offset === undefined) return null;

@@ -196,17 +196,95 @@ void test('kale sown in autumn is hardened off for the plant-out day its sowing 
   assert.equal(first.slot_values['planting_out_date'], TAMPA_KALE_PLANT_OUT);
 });
 
-const TAMPA_AVERAGE_FIRST_FROST = '2026-12-15';
+const TAMPA_AVERAGE_LAST_FROST = '2027-02-09';
 
 const DAYS_LEFT_IN_THE_YEAR = 52;
 
-void test('where no hard freeze comes, plants bought instead of seed are still wanted before this year’s first frost', () => {
+void test('where no hard freeze comes, plants bought instead of seed are wanted before next spring’s last frost', () => {
   const neededBy = tasksByDay('2026-11-10', DAYS_LEFT_IN_THE_YEAR)
     .flat()
     .filter((task) => task.template_id.startsWith(BOUGHT_INSTEAD))
-    .map((task) => String(task.slot_values['needed_by']));
+    .flatMap((task) =>
+      task.slot_values['needed_by'] === undefined ? [] : [String(task.slot_values['needed_by'])],
+    );
+  assert.ok(neededBy.length > 0);
   assert.deepEqual(
-    neededBy.filter((day) => day > TAMPA_AVERAGE_FIRST_FROST),
+    neededBy.filter((day) => day > TAMPA_AVERAGE_LAST_FROST),
     [],
   );
+});
+
+const broccoliBought: GardenSpace = {
+  ...kalePlannedInSeptember,
+  plantings: kalePlannedInSeptember.plantings.map((planting) => ({
+    ...planting,
+    crop_slug: 'broccoli',
+    source: 'seedling' as const,
+    status: 'active' as const,
+    current_stage_key: 'seedling' as const,
+    raised_under_cover: true,
+    started_on: calendarDay('2026-09-20'),
+    last_watered_on: calendarDay('2026-09-20'),
+    stage_entered_on: calendarDay('2026-09-20'),
+  })),
+};
+
+void test('where no hard freeze comes, a bought hardy plant is asked for after the light frost date too', () => {
+  for (const day of ['2026-12-10', '2026-12-16', '2026-12-20'] as const) {
+    const today = calendarDay(day);
+    const outcome = runDay({
+      at: parseIsoDate(today),
+      today,
+      units,
+      space: broccoliBought,
+      crops,
+      climate: TAMPA_CLIMATE,
+      forecast,
+      forecastReach: 'stops_short_of_today',
+      minutesAWeek: null,
+      openTasks: [],
+      recentlyReleased: [],
+      answered: new Set(),
+      unanswered: [],
+      toldTooLate: new Set(),
+      releasedThisWeek: 0,
+    });
+    assert.ok(
+      outcome.tasks.some((task) => task.template_id === 'transplant.plant_out'),
+      day,
+    );
+  }
+});
+
+const broccoliToBuy: GardenSpace = {
+  ...kalePlannedInSeptember,
+  plantings: kalePlannedInSeptember.plantings.map((planting) => ({
+    ...planting,
+    crop_slug: 'broccoli',
+    source: 'seedling' as const,
+    current_stage_key: 'seedling' as const,
+    stage_entered_on: calendarDay('2026-09-20'),
+  })),
+};
+
+void test('where no hard freeze comes, a hardy plant to buy is asked for in autumn rather than held past the light frost', () => {
+  const today = calendarDay('2026-09-20');
+  const outcome = runDay({
+    at: parseIsoDate(today),
+    today,
+    units,
+    space: broccoliToBuy,
+    crops,
+    climate: TAMPA_CLIMATE,
+    forecast,
+    forecastReach: 'stops_short_of_today',
+    minutesAWeek: null,
+    openTasks: [],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek: 0,
+  });
+  assert.ok(outcome.tasks.some((task) => task.template_id.startsWith('acquire.plant')));
 });

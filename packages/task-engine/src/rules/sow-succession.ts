@@ -1,4 +1,4 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
+import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   addDays,
   calendarOf,
@@ -12,13 +12,15 @@ import {
 import { capacityFor } from '../capacity.js';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import {
+  daysFromSowingToHarvest,
   firstOutdoorSowingWindow,
   lastOutdoorSowingWindow,
   lastSowingThatMatures,
   seasonQueryIn,
+  seasonYearIn,
   sowingQueryIn,
 } from '../dates.js';
-import { dateOfFirstAutumnFrost } from '../frost-anchor.js';
+import { frostThatEndsTheCrop } from '../frost-anchor.js';
 import { windowWithinBand } from '../window-band.js';
 import {
   type Builder,
@@ -79,15 +81,16 @@ function successionChain(context: GenerationContext, cropSlug: string): Successi
 interface SuccessionFacts {
   readonly sownOn: Date;
   readonly due: Date;
-  readonly frost: Date;
-  readonly maturesInTime: Date;
+  readonly frost: Date | null;
+  readonly maturesInTime: Date | null;
   readonly opens: Date;
   readonly lastSeasonClosed: Date;
   readonly closes: Date;
   readonly intervalDays: number;
 }
 
-function earlierOf(maturesInTime: Date, windowCloses: Date): Date {
+function earlierOf(maturesInTime: Date | null, windowCloses: Date): Date {
+  if (maturesInTime === null) return new Date(windowCloses);
   return maturesInTime.getTime() < windowCloses.getTime() ? maturesInTime : new Date(windowCloses);
 }
 
@@ -98,12 +101,13 @@ function successionFacts(
 ): SuccessionFacts | null {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
-  const year = passDay(context).getUTCFullYear();
+  if (weeks === undefined || interval === undefined) return null;
+  if (daysFromSowingToHarvest(crop) === null) return null;
+  const year = successionYear(context, crop, weeks);
   const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
-  if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
-  const frost = dateOfFirstAutumnFrost(
+  const frost = frostThatEndsTheCrop(
     context.climate,
     calendarOf(context.space),
     year,
@@ -121,10 +125,27 @@ function successionFacts(
   };
 }
 
+function successionYear(context: GenerationContext, crop: CropRecord, weeks: CuratedRange): number {
+  const season = seasonYearIn(context, crop);
+  const today = passDay(context);
+  const calendarYear = today.getUTCFullYear();
+  if (season <= calendarYear) return season;
+  const opens = firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), season).opens;
+  return opens.getTime() <= today.getTime() ? season : calendarYear;
+}
+
 function chainEnd(facts: SuccessionFacts): string {
-  return facts.closes.getTime() === facts.maturesInTime.getTime()
+  return facts.frost !== null &&
+    facts.maturesInTime !== null &&
+    facts.closes.getTime() === facts.maturesInTime.getTime()
     ? `${formatIsoDate(facts.closes)}, the last day a sowing could still be picked before the frost on ${formatIsoDate(facts.frost)}`
     : `${formatIsoDate(facts.closes)}, when the outdoor sowing window for this crop closes`;
+}
+
+function sowingTodayStill(facts: SuccessionFacts): string {
+  return facts.frost === null
+    ? `a sowing today still falls before ${chainEnd(facts)}`
+    : `a sowing today still reaches picking before ${formatIsoDate(facts.frost)}`;
 }
 
 function successionWindowHold(context: GenerationContext, facts: SuccessionFacts): string | null {
@@ -134,10 +155,13 @@ function successionWindowHold(context: GenerationContext, facts: SuccessionFacts
   if (passDay(context).getTime() < facts.opens.getTime()) {
     return `this year's outdoor sowing window for this crop opens on ${formatIsoDate(facts.opens)}`;
   }
-  if (facts.sownOn.getTime() <= facts.lastSeasonClosed.getTime()) {
-    return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
-  }
-  return null;
+  return sownBeforeLastSeasonClosed(facts);
+}
+
+function sownBeforeLastSeasonClosed(facts: SuccessionFacts): string | null {
+  if (facts.lastSeasonClosed.getTime() >= facts.opens.getTime()) return null;
+  if (facts.sownOn.getTime() > facts.lastSeasonClosed.getTime()) return null;
+  return `the last sowing went in before last year's outdoor sowing window closed on ${formatIsoDate(facts.lastSeasonClosed)}`;
 }
 
 function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
@@ -271,7 +295,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
       crop_version: crop.version,
       weather_rows: [],
       observations: [],
-      precondition: `the last sowing of this crop went in on ${formatIsoDate(facts.sownOn)} and a sowing today still reaches picking before ${formatIsoDate(facts.frost)}`,
+      precondition: `the last sowing of this crop went in on ${formatIsoDate(facts.sownOn)} and ${sowingTodayStill(facts)}`,
     },
   });
 }

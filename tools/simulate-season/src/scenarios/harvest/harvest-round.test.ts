@@ -395,7 +395,13 @@ await test('at ten minutes a week the tomato is still told to harvest, one card 
   );
   assert.ok(pickedTomato.length > 0);
   const perDay = new Map<string, number>();
-  for (const entry of resolutions.filter((one) => one.family === 'harvest')) {
+  const pickings = resolutions.filter(
+    (one) =>
+      one.family === 'harvest' &&
+      one.task.template_id !== 'harvest.lift' &&
+      one.task.template_id !== 'harvest.cut_whole',
+  );
+  for (const entry of pickings) {
     const key = `${entry.task.garden_space_id}|${formatIsoDate(entry.task.created_at)}`;
     perDay.set(key, (perDay.get(key) ?? 0) + 1);
   }
