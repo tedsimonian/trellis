@@ -107,8 +107,8 @@ function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolea
 }
 
 export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const lastPickings = new Map<string, LastPicking>();
-  const bringIns = new Map<string, BringIn>();
+  const lastPickings = new Map<CalendarDay, LastPicking>();
+  const bringIns = new Map<CalendarDay, BringIn>();
   for (const group of groupedBy(items, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
     if (speaker !== null)
@@ -118,15 +118,24 @@ export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlant
   pushLastPickings(builder, lastPickings);
 }
 
-function pushBringIns(builder: Builder, bringIns: ReadonlyMap<string, BringIn>): void {
-  for (const { night, carried } of bringIns.values()) {
+function byNight<T>(held: ReadonlyMap<CalendarDay, T>): readonly T[] {
+  return [...held.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, value]) => value);
+}
+
+function pushBringIns(builder: Builder, bringIns: ReadonlyMap<CalendarDay, BringIn>): void {
+  for (const { night, carried } of byNight(bringIns)) {
     const [card] = bringInCard(builder.context, carried);
     if (card !== undefined) pushFrostCard(builder, card, night);
   }
 }
 
-function pushLastPickings(builder: Builder, lastPickings: ReadonlyMap<string, LastPicking>): void {
-  for (const { night, picking } of lastPickings.values()) {
+function pushLastPickings(
+  builder: Builder,
+  lastPickings: ReadonlyMap<CalendarDay, LastPicking>,
+): void {
+  for (const { night, picking } of byNight(lastPickings)) {
     const card = lastPickingCard(builder.context, picking);
     if (card !== null) pushFrostCard(builder, card, night);
   }
@@ -241,8 +250,8 @@ interface BringIn {
 interface FrostGroup {
   readonly speaker: ResolvedPlanting;
   readonly group: readonly ResolvedPlanting[];
-  readonly lastPickings: Map<string, LastPicking>;
-  readonly bringIns: Map<string, BringIn>;
+  readonly lastPickings: Map<CalendarDay, LastPicking>;
+  readonly bringIns: Map<CalendarDay, BringIn>;
 }
 
 interface FrostCard {
@@ -277,6 +286,7 @@ function lastPickingCard(
     named: {
       plant_names: namePhrase([...names]),
       container_label: pickedFromLabel(context, picking),
+      [PLANTING_IDS_SLOT]: plantingIdsOf(picking),
     },
     variant: ':last_picking',
   };
@@ -301,6 +311,10 @@ function coverCards(
   };
 }
 
+function plantingIdsOf(plants: readonly ResolvedPlanting[]): string {
+  return plants.map(({ planting }) => planting.id).join(',');
+}
+
 function bringInCard(
   context: GenerationContext,
   carried: readonly ResolvedPlanting[],
@@ -309,7 +323,10 @@ function bringInCard(
     ruleId: 'frost.protect.bring_in',
     templateId: 'frost.protect.bring_in',
     variant: ':bring_in',
-  });
+  }).map((card) => ({
+    ...card,
+    named: { ...card.named, [PLANTING_IDS_SLOT]: plantingIdsOf(carried) },
+  }));
 }
 
 function coverCardFor(

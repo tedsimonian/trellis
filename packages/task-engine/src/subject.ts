@@ -7,7 +7,7 @@ import {
   watersThePlant,
 } from '@trellis/domain';
 
-import { familyOf, templateIdOf, workGroupOf } from './templates.js';
+import { familyOf, templateIdOf, type WorkGroup, workGroupOf } from './templates.js';
 import { plantingIdsWateredBy } from './watering.js';
 
 type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_container';
@@ -83,8 +83,18 @@ export interface JobIdentity {
   readonly template_id: string;
 }
 
+const SPACE_WIDE_WORK_GROUPS: ReadonlySet<WorkGroup> = new Set<WorkGroup>([
+  'frost.protect.bring_in',
+  'frost.protect.last_picking',
+]);
+
+function isSpaceWide(job: JobIdentity): boolean {
+  return SPACE_WIDE_WORK_GROUPS.has(workGroupOf(templateIdOf(job)));
+}
+
 export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
   if (workGroupOf(templateIdOf(one)) !== workGroupOf(templateIdOf(other))) return false;
+  if (isSpaceWide(one)) return true;
   const family = familyOf(templateIdOf(one));
   return (
     jobSubjectKey(space, one.planting_id, family) ===
@@ -101,7 +111,7 @@ function wateredInAPlanter(space: GardenSpace, job: JobIdentity): boolean {
 
 export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: WateringJob): boolean {
   if (!isTheSameJob(space, open, other)) return false;
-  if (!wateredInAPlanter(space, other)) return true;
+  if (!isSpaceWide(other) && !wateredInAPlanter(space, other)) return true;
   const covered = new Set(plantingIdsWateredBy(open));
   return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }

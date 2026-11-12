@@ -15,10 +15,16 @@ import {
   positiveInt,
   type Planting,
   readForecast,
+  type Task,
   type TaskCandidate,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { replaySeason } from '@trellis/task-engine';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { plantingIdsWateredBy, replaySeason, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-05-15');
@@ -181,6 +187,41 @@ await test('plants carried in from two containers share one bring-in card a nigh
   assert.equal(new Set(nights).size, nights.length);
   assert.ok(cards.some((card) => /basil/.test(String(card.slot_values['plant_name']))));
   assert.ok(cards.some((card) => /tomato/.test(String(card.slot_values['plant_name']))));
+});
+
+const DAY_BEFORE_THE_FROST = calendarDay('2027-05-19');
+
+function passBeforeTheFrost(plantings: readonly Planting[], openTasks: readonly Task[]) {
+  const space: GardenSpace = { ...garden, plantings: [...plantings] };
+  const reading = readForecast({ ...recording, days: frostOn(FROST_NIGHT) });
+  return runDay({
+    at: parseIsoDate(DAY_BEFORE_THE_FROST),
+    today: DAY_BEFORE_THE_FROST,
+    units: unitPreferencesFrom(space),
+    space,
+    crops,
+    climate,
+    forecast: reading,
+    forecastReach: 'reaches_today',
+    minutesAWeek: null,
+    openTasks: [...openTasks],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek: 0,
+  });
+}
+
+await test("a plant carried in after that night's bring-in card opened is still named", () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const tomato = plantingOf('cherry-tomato', { container_id: 'grow-bags', ...HARDENED });
+  const { tasks: opened } = passBeforeTheFrost([basil], []);
+  assert.ok(opened.some((task) => task.template_id === 'frost.protect.bring_in'));
+  const named = passBeforeTheFrost([basil, tomato], opened)
+    .released.filter((card) => card.template_id === 'frost.protect.bring_in')
+    .flatMap(plantingIdsWateredBy);
+  assert.ok(named.includes(tomato.id));
 });
 
 await test('a tender plant in an outdoor bed is still covered', () => {
