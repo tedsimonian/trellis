@@ -360,7 +360,9 @@ function bringInCard(
 }
 
 function bringInNames(carried: readonly ResolvedPlanting[]): string {
-  const phrase = namePhrase([...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase()))]);
+  const phrase = namePhrase([
+    ...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase())),
+  ]);
   return phrase.length <= BRING_IN_NAMES_MAX_CHARS ? phrase : BRING_IN_NAMES_FALLBACK;
 }
 
