@@ -29,7 +29,7 @@ function withTimedFruiting(crop: CropRecord): CropRecord {
         ? stage
         : { ...stage, entry_condition: { kind: 'elapsed_days', days } };
     }),
-  } as CropRecord;
+  };
 }
 
 function pulledOutAfterGrowing(stageKey: string, enteredOn: string, endedOn: string): Planting {
