@@ -162,6 +162,7 @@ function plantingSubject(
   if (planting === undefined) return null;
   const crop = season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
+  const sown = planting.started_on;
   const jobs = jobsStillPlanned(
     season,
     log,
@@ -170,10 +171,7 @@ function plantingSubject(
   );
   return {
     name: crop.common_name.toLowerCase(),
-    rows: [
-      ...(planting.started_on === undefined ? [] : [sownRow(planting.started_on)]),
-      ...countedRow(ROW_NAME.jobs, jobs),
-    ],
+    rows: [...(sown === undefined ? [] : [sownRow(sown)]), ...countedRow(ROW_NAME.jobs, jobs)],
   };
 }
 

@@ -5,8 +5,6 @@ import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
 import type { PlantEnding, Removal } from '../../model/what-goes';
-import { sentenceCase } from '../../model/words';
-import { DONE_BY_ENDING } from '../../removal/copy';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
@@ -52,6 +50,7 @@ import { StageScreen } from '../stage-screen';
 import { backAfterAdding, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
+import { useEndPlant } from './use-end-plant';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
 
@@ -76,6 +75,7 @@ export function PlantRoute({
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const say = useSnackbar();
+  const endPlant = useEndPlant();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
   const back = (): void => {
@@ -86,18 +86,7 @@ export function PlantRoute({
     if (plant !== null) say(broughtBack(plant.cropName));
   };
   const end = (ending: PlantEnding): void => {
-    if (plant === null) return;
-    const held: Removal = { kind: 'planting', spaceId, plantingId, ending };
-    store.holdRemoval(held, today);
-    say(DONE_BY_ENDING[ending](sentenceCase(plant.cropName)), {
-      write: () => {
-        store.releaseRemoval(held);
-        store.end({ spaceId, plantingId, ending, on: today }, today);
-      },
-      undo: () => {
-        store.releaseRemoval(held);
-      },
-    });
+    if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
     back();
   };
   const choose = (action: PlantAction): void => {
