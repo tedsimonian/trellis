@@ -147,8 +147,37 @@ await test('the morning after a cover the app asks if the plant came through, an
   const [question] = covered.resolutions.filter(
     (entry) => entry.task.template_id === 'observe.confirm.frost_check',
   );
-  assert.equal(question?.task.headline, 'Did the cherry tomato survive the frost?');
+  assert.equal(question?.task.headline, 'Did the cherry tomato come through the frost?');
 
   const answered = await asked({ frost_nights_kept: [COVERED_NIGHT], frost_cover_unchecked: [] });
   assert.deepEqual(askedOn(answered, 'observe.confirm.frost_check'), []);
+});
+
+await test('a cover card names only the plants that need covering, not a hardy one in the same bed', async () => {
+  const { spaces, account, recording, climate, crops } = await minneapolis();
+  const [tomato] = tomatoWith(account.plantings, {});
+  assert.ok(tomato);
+  const kale: Planting = {
+    ...tomato,
+    id: 'planting-kale',
+    crop_slug: 'kale',
+    current_stage_key: 'vegetative',
+  };
+  const season = await simulateSeason({
+    spaces: [{ ...account, plantings: [tomato, kale] }, ...spaces.slice(1)],
+    crops,
+    climate,
+    recording,
+    units: unitPreferencesFrom(account),
+    timeBudget: null,
+    behaviour: 'diligent',
+    seed: 'trellis',
+  });
+  const covers = season.resolutions.filter(
+    (entry) => entry.task.template_id === 'frost.protect.cover',
+  );
+  assert.ok(covers.length > 0);
+  for (const cover of covers) {
+    assert.equal(cover.task.slot_values['planting_ids'], tomato.id);
+  }
 });

@@ -27,7 +27,7 @@ export function ruleFrostCheck(builder: Builder, item: ResolvedPlanting): void {
       rule_id: FROST_CHECK_TEMPLATE,
       template_id: FROST_CHECK_TEMPLATE,
       slot_values: {
-        plant_name: crop.common_name.toLowerCase(),
+        crop_name: crop.common_name.toLowerCase(),
         container_label: containerLabel(context, planting.container_id),
         covered_on: night,
       },

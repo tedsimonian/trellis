@@ -82,7 +82,7 @@ function workBehind(
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
   const plantingIds =
-    family === 'harvest' || family === 'harden_off'
+    family === 'harvest' || family === 'harden_off' || family === 'frost.protect'
       ? plantingIdsWateredBy(candidate)
       : plantingIdOf(candidate);
   return plantingIds.map((plantingId) => ({
@@ -190,10 +190,9 @@ function movedPlanting(planting: Planting, crop: CropRecord, work: WorkDone): Pl
 
 function protectedSpace(space: GardenSpace, climate: ClimateCell, work: WorkDone): GardenSpace {
   const protection = frostProtectionOf(work.templateId);
-  const named = space.plantings.find((planting) => planting.id === work.plantingId);
-  if (protection === null || named === undefined) return space;
+  if (protection === null) return space;
   const plantings = space.plantings.map((planting) =>
-    planting.container_id === named.container_id
+    planting.id === work.plantingId
       ? plantingAfterFrostProtection(climate, planting, protection, work.night)
       : planting,
   );
