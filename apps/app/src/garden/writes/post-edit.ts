@@ -3,6 +3,7 @@ import { asJson } from '@trellis/db/postgrest';
 import type {
   CalendarDay,
   ClimateCell,
+  ContainerType,
   GreenhouseHeating,
   GreenhouseThermometer,
   GreenhouseVentilation,
@@ -28,6 +29,7 @@ import type {
   SetContainerRestingCall,
   SetEmptyHandedPickingsCall,
   SetContainerQuantityCall,
+  SetContainerTypeCall,
   SetContainerSizeCall,
   SetContainerLabelCall,
   SetHardeningProgressCall,
@@ -99,6 +101,16 @@ export const postContainerLabel: SetContainerLabelCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_container_label', { p_container: containerId, p_label: label })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+export const postContainerType: SetContainerTypeCall = async (
+  containerId: string,
+  type: ContainerType,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_type', { p_container: containerId, p_type: type })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

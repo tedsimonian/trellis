@@ -1,5 +1,6 @@
 import type {
   CalendarDay,
+  ContainerType,
   PositiveInt,
   ReadinessMark,
   SensorRainDay,
@@ -18,6 +19,7 @@ import {
   withContainerQuantity,
   withWireContainerResting,
   withContainerSize,
+  withContainerType,
   withFitting,
   withPlanMovedSaid,
   withPlantingCount,
@@ -179,6 +181,12 @@ export interface SeasonHandle {
     spaceId: string,
     containerId: string,
     filled: boolean,
+    today: CalendarDay,
+  ) => void;
+  readonly setContainerType: (
+    spaceId: string,
+    containerId: string,
+    type: ContainerType,
     today: CalendarDay,
   ) => void;
   readonly addContainer: (added: AddedContainer) => void;
@@ -408,6 +416,17 @@ export function SeasonProvider({
     );
   };
 
+  const setContainerType = (
+    spaceId: string,
+    containerId: string,
+    type: ContainerType,
+    today: CalendarDay,
+  ): void => {
+    updateAndReplan(today, recontainedSeason, (current) =>
+      withContainerType(current, spaceId, containerId, type),
+    );
+  };
+
   const addContainer = (added: AddedContainer): void => {
     updateAndReplan(added.today, recontainedSeason, (current) =>
       withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
@@ -514,6 +533,7 @@ export function SeasonProvider({
         setContainerSize,
         setContainerCount,
         setContainerFilled,
+        setContainerType,
         addContainer,
         movePlanting,
         setCount,

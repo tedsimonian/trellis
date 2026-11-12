@@ -15,6 +15,7 @@ import {
 import {
   postContainerLabel,
   postContainerFilled,
+  postContainerType,
   postEmptyHandedPickings,
   postHardeningProgress,
   postJobDone,
@@ -67,6 +68,7 @@ const STEPS = {
   readCell: readMeasuredCell,
   setLabel: postContainerLabel,
   setFilled: postContainerFilled,
+  setContainerType: postContainerType,
   setCount: postPlantingCount,
   setContainer: postPlantingContainer,
   setSown: postPlantingSown,

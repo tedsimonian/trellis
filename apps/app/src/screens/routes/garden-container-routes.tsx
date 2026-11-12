@@ -3,7 +3,13 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { type Container, type GardenSpace, positiveInt, type PositiveInt } from '@trellis/domain';
+import {
+  type Container,
+  containerTypeSchema,
+  type GardenSpace,
+  positiveInt,
+  type PositiveInt,
+} from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
@@ -143,6 +149,9 @@ export function ContainerRoute({
         onLabel: () => {
           navigation.navigate('Name', { spaceId, containerId });
         },
+        onType: () => {
+          openAnswer('type');
+        },
         onSize: openAnswer,
         onFilled: () => {
           openAnswer('alreadyFilled');
@@ -278,6 +287,8 @@ function useContainerAnswers(
     consequenceOf: (container, count) => plantCountsWillChange(changesFor(container, count)),
     answer: (container, value) => {
       if (ask === 'count') recount(container, positiveInt(Number(value)));
+      else if (ask === 'type')
+        store.setContainerType(spaceId, container.id, containerTypeSchema.parse(value), today);
       else if (ask === 'alreadyFilled')
         store.setContainerFilled(spaceId, container.id, value === IT_IS_ALREADY_FILLED, today);
       else

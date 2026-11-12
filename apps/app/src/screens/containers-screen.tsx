@@ -39,6 +39,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export interface ContainerActs {
   readonly onCount: () => void;
   readonly onLabel: () => void;
+  readonly onType: () => void;
   readonly onSize: (dimension: 'length' | 'width' | 'depth' | 'planterSize') => void;
   readonly onFilled: () => void;
   readonly onResting: () => void;
@@ -52,6 +53,8 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
       return { label, value: row.value };
     case 'count':
       return { label, value: row.value, onOpen: acts.onCount };
+    case 'type':
+      return { label, value: row.value, onOpen: acts.onType };
     case 'name':
       return { label, caption: row.caption, onOpen: acts.onLabel };
     case 'size':
