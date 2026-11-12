@@ -68,6 +68,10 @@ function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boole
   });
 }
 
+function plantDegreesOf(task: Task): readonly ConfirmationDegree[] {
+  return isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES;
+}
+
 export function confirmationOf(
   task: Task,
   season: Season,
@@ -81,7 +85,7 @@ export function confirmationOf(
       asks,
       question: task,
       subject: task,
-      degrees: isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES,
+      degrees: plantDegreesOf(task),
       offersSowAgain: offersToSowAgain(task, season, today),
     };
   }

@@ -90,6 +90,11 @@ function rulesFor(builder: Builder, item: ResolvedPlanting, heldFrom: Date | und
   for (const rule of rules) rule(builder, item);
 }
 
+function askAfterTheSeason(builder: Builder, item: ResolvedPlanting): void {
+  ruleAskIfFinished(builder, item);
+  ruleFrostCheck(builder, item);
+}
+
 export function generateCandidates(context: GenerationContext): GenerationResult {
   if (isResting(context.space)) return { candidates: [], held: [] };
   const builder: Builder = {
@@ -105,8 +110,7 @@ export function generateCandidates(context: GenerationContext): GenerationResult
   for (const rule of CONTAINER_RULES) rule(builder, going);
   for (const item of items) rulesFor(builder, item, over.get(item.planting.id));
   spaceRulesFor(builder, items, going);
-  for (const item of going) ruleAskIfFinished(builder, item);
-  for (const item of going) ruleFrostCheck(builder, item);
+  for (const item of going) askAfterTheSeason(builder, item);
   ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }

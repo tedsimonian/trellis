@@ -268,7 +268,7 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
 
 export type KeptNights = ReadonlySet<CalendarDay>;
 
-export const NO_KEPT_NIGHTS: KeptNights = new Set();
+const NO_KEPT_NIGHTS: KeptNights = new Set();
 
 // decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.
 // decisions/0099: a night the gardener protected the plant does not end it.

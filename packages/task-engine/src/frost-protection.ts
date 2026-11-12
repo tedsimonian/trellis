@@ -38,6 +38,14 @@ function withNight(nights: readonly CalendarDay[] | undefined, night: CalendarDa
   return [...(nights ?? []), night].sort();
 }
 
+function keepsTheNight(climate: ClimateCell, planting: Planting, night: CalendarDay): boolean {
+  return (
+    planting.status === 'active' &&
+    isAnAutumnNight(climate, night) &&
+    !nightsKept(planting).has(night)
+  );
+}
+
 // decisions/0099: a bring-in is trusted, and a cover is kept until the gardener says how the plant came through.
 export function plantingAfterFrostProtection(
   climate: ClimateCell,
@@ -45,8 +53,7 @@ export function plantingAfterFrostProtection(
   protection: FrostProtection,
   night: CalendarDay,
 ): Planting {
-  if (planting.status !== 'active' || !isAnAutumnNight(climate, night)) return planting;
-  if (nightsKept(planting).has(night)) return planting;
+  if (!keepsTheNight(climate, planting, night)) return planting;
   const kept = { ...planting, frost_nights_kept: withNight(planting.frost_nights_kept, night) };
   if (protection === 'brought_in') return kept;
   return { ...kept, frost_cover_unchecked: withNight(planting.frost_cover_unchecked, night) };

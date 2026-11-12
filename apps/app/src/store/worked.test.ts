@@ -323,13 +323,22 @@ const mixedBed = {
   days: [],
 } as unknown as WireSeededSeason;
 
+function protectionNightsOf(planting: Planting): readonly unknown[] {
+  return [planting.frost_nights_kept, planting.frost_cover_unchecked];
+}
+
 void test('a cover Done keeps and asks about only the plants the card said to cover', () => {
   const card = coverCard('lettuce');
   const log: AnswerLog = [done(card, AUTUMN_NIGHT, false)];
   const worked = withWorkDone(mixedBed, workDoneFrom(seasonWith([card]), log, {}));
-  const [lettuce, tomato, kale] = worked.spaces[0]?.plantings ?? [];
-  assert.deepEqual(lettuce?.frost_nights_kept, [AUTUMN_NIGHT]);
-  assert.deepEqual(lettuce?.frost_cover_unchecked, [AUTUMN_NIGHT]);
-  assert.equal(tomato, mixedBed.spaces[0]?.plantings[1]);
-  assert.equal(kale, mixedBed.spaces[0]?.plantings[2]);
+  const [space] = worked.spaces;
+  const [before] = mixedBed.spaces;
+  assert.ok(space);
+  assert.ok(before);
+  assert.deepEqual(space.plantings.map(protectionNightsOf), [
+    [[AUTUMN_NIGHT], [AUTUMN_NIGHT]],
+    [undefined, undefined],
+    [undefined, undefined],
+  ]);
+  assert.deepEqual(space.plantings.slice(1), before.plantings.slice(1));
 });

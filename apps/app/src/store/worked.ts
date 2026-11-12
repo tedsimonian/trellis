@@ -81,11 +81,7 @@ function workBehind(
 ): readonly WorkDone[] {
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
-  const plantingIds =
-    family === 'harvest' || family === 'harden_off' || family === 'frost.protect'
-      ? plantingIdsWateredBy(candidate)
-      : plantingIdOf(candidate);
-  return plantingIds.map((plantingId) => ({
+  return plantingIdsBehind(candidate).map((plantingId) => ({
     spaceId,
     plantingId,
     family,
@@ -98,6 +94,13 @@ function workBehind(
     since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
     daysCounted: daysCountedBy(candidate),
   }));
+}
+
+function plantingIdsBehind(candidate: TaskCandidate): readonly string[] {
+  const { family } = candidate;
+  return family === 'harvest' || family === 'harden_off' || family === 'frost.protect'
+    ? plantingIdsWateredBy(candidate)
+    : plantingIdOf(candidate);
 }
 
 function plantingIdOf(candidate: TaskCandidate): readonly string[] {
@@ -169,6 +172,12 @@ function answersFor(planting: Planting, work: WorkDone): boolean {
   return planting.id === work.plantingId && (planting.started_on ?? work.on) <= work.on;
 }
 
+function spaceWith(space: GardenSpace, plantings: Planting[]): GardenSpace {
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}
+
 function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): GardenSpace {
   const runLength = hardeningRunLength(crop);
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
@@ -177,9 +186,7 @@ function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): Ga
       ? hardenedPlanting(planting, crop, work, runLength)
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  return spaceWith(space, plantings);
 }
 
 function movedPlanting(planting: Planting, crop: CropRecord, work: WorkDone): Planting {
@@ -196,18 +203,27 @@ function protectedSpace(space: GardenSpace, climate: ClimateCell, work: WorkDone
       ? plantingAfterFrostProtection(climate, planting, protection, work.night)
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  return spaceWith(space, plantings);
 }
 
 function checkedSpace(space: GardenSpace, work: WorkDone): GardenSpace {
   const plantings = space.plantings.map((planting) =>
     planting.id === work.plantingId ? plantingAfterFrostCheck(planting, work.on) : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  return spaceWith(space, plantings);
+}
+
+function movedSpace(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  work: WorkDone,
+): GardenSpace {
+  const named = space.plantings.find((planting) => planting.id === work.plantingId);
+  const crop = named === undefined ? undefined : crops.get(named.crop_slug);
+  if (crop === undefined) return space;
+  if (work.family === 'harden_off') return hardenedSpace(space, crop, work);
+  const plantings = space.plantings.map((planting) => movedPlanting(planting, crop, work));
+  return spaceWith(space, plantings);
 }
 
 function workedSpace(
@@ -219,14 +235,7 @@ function workedSpace(
   if (space.id !== work.spaceId) return space;
   if (work.family === 'frost.protect') return protectedSpace(space, climate, work);
   if (isFrostCheck(work.templateId)) return checkedSpace(space, work);
-  const named = space.plantings.find((planting) => planting.id === work.plantingId);
-  const crop = named === undefined ? undefined : crops.get(named.crop_slug);
-  if (crop === undefined) return space;
-  if (work.family === 'harden_off') return hardenedSpace(space, crop, work);
-  const plantings = space.plantings.map((planting) => movedPlanting(planting, crop, work));
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  return movedSpace(space, crops, work);
 }
 
 export function withWorkDone(wire: WireSeededSeason, work: readonly WorkDone[]): WireSeededSeason {
