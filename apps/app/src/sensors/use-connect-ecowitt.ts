@@ -90,7 +90,7 @@ function stepBefore(step: ConnectStep, stationCount: number): ConnectStep | null
 }
 
 export function useConnectEcowitt(
-  alreadyConnected: ReadonlySet<string>,
+  connectedStations: ReadonlySet<string> | null,
   onConnected: () => void,
   onLeave: () => void,
 ): ConnectEcowittHandle {
@@ -120,7 +120,7 @@ export function useConnectEcowitt(
         return;
       }
       setStations(looked.stations);
-      const only = onlyOpenStation(looked.stations, alreadyConnected);
+      const only = onlyOpenStation(looked.stations, connectedStations ?? new Set());
       if (only === null) setStep('pick');
       else choose(only);
     });
@@ -130,7 +130,8 @@ export function useConnectEcowitt(
     const label = name.trim();
     if (chosen === null || label === '') return;
     attempt(async () => {
-      const failed = await connectStation(chosen, label, keys());
+      const isNew = connectedStations !== null && !connectedStations.has(chosen.vendor_ref);
+      const failed = await connectStation(chosen, label, keys(), isNew);
       if (failed === null) onConnected();
       else setFailure(failed);
     });
@@ -166,11 +167,12 @@ async function lookUpStations(keys: EcowittKeys): Promise<Looked> {
   }
 }
 
-// A sensor is added first, so the engine has a row to store the keys against. When the keys are not stored the new row goes again, because a sensor with no keys would wait for a first reading for good.
+// A sensor is added first, so the engine has a row to store the keys against. When the keys are not stored a row this connect made goes again, because a sensor with no keys would wait for a first reading for good. `add_sensor` hands back an existing row for the same station, so a row that may already have been there is kept.
 async function connectStation(
   station: Station,
   label: string,
   keys: EcowittKeys,
+  isNew: boolean,
 ): Promise<ConnectFailure | null> {
   const failed = (sentence: string): ConnectFailure => ({ heading: COULD_NOT_CONNECT, sentence });
   let add: (() => Promise<string>) | null = null;
@@ -182,11 +184,11 @@ async function connectStation(
     sensorId = await add();
     const stored = await storeKeys(keys, sensorId);
     if (stored.kind === 'stored') return null;
-    await removeUnconnected(sensorId);
+    if (isNew) await removeUnconnected(sensorId);
     return failed(stored.reason);
   } catch (thrown: unknown) {
     logFailure('the sensor was not connected', reasonFrom(thrown));
-    if (add !== null) await removeUnconnected(sensorId ?? add);
+    if (isNew && add !== null) await removeUnconnected(sensorId ?? add);
     return failed(THE_ENGINE_DID_NOT_ANSWER);
   }
 }

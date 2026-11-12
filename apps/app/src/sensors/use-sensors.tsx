@@ -9,6 +9,7 @@ export interface SensorsHandle {
   readonly sensors: readonly Sensor[];
   readonly ready: boolean;
   readonly loadFailed: boolean;
+  readonly connectedStations: ReadonlySet<string> | null;
   readonly refresh: () => void;
   readonly hide: (sensorId: string) => void;
   readonly unhide: (sensorId: string) => void;
@@ -62,6 +63,7 @@ export function SensorsProvider({
       sensors: read.filter((sensor) => !hidden.includes(sensor.id)),
       ready,
       loadFailed,
+      connectedStations: ready ? new Set(read.flatMap((sensor) => sensor.vendorRef ?? [])) : null,
       refresh,
       hide,
       unhide,

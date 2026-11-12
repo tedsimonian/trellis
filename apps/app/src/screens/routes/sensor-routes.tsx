@@ -57,13 +57,13 @@ export function AddSensorRoute({ navigation }: YouProps<'AddSensor'>): React.JSX
 }
 
 export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>): React.JSX.Element {
-  const { sensors, refresh } = useSensors();
+  const { connectedStations, refresh } = useSensors();
   const alreadyConnected = useMemo(
-    () => new Set(sensors.flatMap((sensor) => sensor.vendorRef ?? [])),
-    [sensors],
+    () => connectedStations ?? new Set<string>(),
+    [connectedStations],
   );
   const flow = useConnectEcowitt(
-    alreadyConnected,
+    connectedStations,
     () => {
       refresh();
       navigation.popTo('Sensors');
