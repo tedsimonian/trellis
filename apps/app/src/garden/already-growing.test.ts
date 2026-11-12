@@ -121,3 +121,10 @@ void test('an indoor seedling pulled before planting out is added again at the s
   const [readded] = keptUnderCover([readdedAsGrowing()], again);
   assert.equal(readded?.current_stage_key, 'seedling');
 });
+
+void test('a plant sown indoors and pulled before it was small is added again at the small stage', () => {
+  assert.ok(TOMATO !== undefined);
+  const again = addAgainOf(TOMATO, sownIndoorsThenPulled('germinated'));
+  const [readded] = keptUnderCover([readdedAsGrowing()], again);
+  assert.equal(readded?.current_stage_key, 'seedling');
+});

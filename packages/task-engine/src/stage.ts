@@ -144,12 +144,17 @@ function entryConditionOf(stage: CropStage, underCover: boolean): StageEntryCond
   return stage.entry_condition_direct_sown ?? stage.entry_condition;
 }
 
+function entersOnPlantingOut(condition: StageEntryCondition): boolean {
+  return condition.kind === 'task_completed' && condition.family === 'transplant';
+}
+
 function timedEntryOf(
   stage: CropStage,
   enteredOn: CalendarDay,
   underCover: boolean,
 ): CalendarDay | null {
   const condition = entryConditionOf(stage, underCover);
+  if (!underCover && entersOnPlantingOut(condition)) return enteredOn;
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
 }
 

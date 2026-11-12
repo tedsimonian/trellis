@@ -11,7 +11,6 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { stagePlantedOutFrom } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
@@ -21,8 +20,6 @@ const LAST_DAY = calendarDay('2027-10-31');
 const FAMILIES_PAST_PLANTING_OUT: readonly TaskFamily[] = ['harvest', 'prune.pinch'];
 
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const tomato = crops.get('cherry-tomato');
-assert.ok(tomato);
 
 async function familiesFor(
   fields: Readonly<Record<string, unknown>>,
@@ -54,11 +51,11 @@ async function familiesFor(
   return new Set(result.resolutions.map((entry) => entry.family));
 }
 
-await test('a seedling added as already growing in a bed is still asked to prune and pick', async () => {
+await test('a seedling stored as already growing in a bed is still asked to prune and pick', async () => {
   const fields = {
     source: 'seedling',
     status: 'active',
-    current_stage_key: stagePlantedOutFrom(tomato, 'seedling'),
+    current_stage_key: 'seedling',
     stage_entered_on: FIRST_DAY,
     started_on: FIRST_DAY,
     raised_under_cover: false,

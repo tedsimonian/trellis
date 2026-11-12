@@ -159,11 +159,13 @@ export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
   const reached = alongOffered(crop).filter(
     (along) => stageIndexOf(crop, STAGE_ASKED[along]) <= reachedAt,
   );
+  const along = reached[reached.length - 1] ?? JUST_STARTED;
+  const answered = stageReached(crop, along);
   return {
     cropSlug: crop.slug,
-    along: reached[reached.length - 1] ?? JUST_STARTED,
+    along,
     underCover: isUnderCover(crop, { ...planting, current_stage_key: endedAt }),
-    stageKey: endedAt,
+    stageKey: stageIndexOf(crop, answered) > reachedAt ? answered : endedAt,
   };
 }
 
