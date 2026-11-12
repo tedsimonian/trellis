@@ -108,11 +108,21 @@ function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolea
 
 export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const lastPickings = new Map<string, LastPicking>();
+  const bringIns = new Map<string, BringIn>();
   for (const group of groupedBy(items, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
-    if (speaker !== null) coverFirstFrostyNight(builder, { speaker, group, lastPickings });
+    if (speaker !== null)
+      coverFirstFrostyNight(builder, { speaker, group, lastPickings, bringIns });
   }
+  pushBringIns(builder, bringIns);
   pushLastPickings(builder, lastPickings);
+}
+
+function pushBringIns(builder: Builder, bringIns: ReadonlyMap<string, BringIn>): void {
+  for (const { night, carried } of bringIns.values()) {
+    const [card] = bringInCard(builder.context, carried);
+    if (card !== undefined) pushFrostCard(builder, card, night);
+  }
 }
 
 function pushLastPickings(builder: Builder, lastPickings: ReadonlyMap<string, LastPicking>): void {
@@ -223,10 +233,16 @@ interface LastPicking {
   readonly picking: ResolvedPlanting[];
 }
 
+interface BringIn {
+  readonly night: FrostNight;
+  readonly carried: ResolvedPlanting[];
+}
+
 interface FrostGroup {
   readonly speaker: ResolvedPlanting;
   readonly group: readonly ResolvedPlanting[];
   readonly lastPickings: Map<string, LastPicking>;
+  readonly bringIns: Map<string, BringIn>;
 }
 
 interface FrostCard {
@@ -270,24 +286,30 @@ function coverCards(
   context: GenerationContext,
   covered: readonly ResolvedPlanting[],
   day: ForecastDay,
-): readonly FrostCard[] {
+): { readonly cards: readonly FrostCard[]; readonly carried: readonly ResolvedPlanting[] } {
   const needing = covered.filter(
     (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
   );
-  const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
-  return [
-    ...coverCardFor(context, staying, {
+  return {
+    cards: coverCardFor(context, staying, {
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
       variant: '',
     }),
-    ...coverCardFor(context, carried, {
-      ruleId: 'frost.protect.bring_in',
-      templateId: 'frost.protect.bring_in',
-      variant: ':bring_in',
-    }),
-  ];
+    carried: needing.filter((item) => isCarriedIn(context, item)),
+  };
+}
+
+function bringInCard(
+  context: GenerationContext,
+  carried: readonly ResolvedPlanting[],
+): readonly FrostCard[] {
+  return coverCardFor(context, carried, {
+    ruleId: 'frost.protect.bring_in',
+    templateId: 'frost.protect.bring_in',
+    variant: ':bring_in',
+  });
 }
 
 function coverCardFor(
@@ -309,11 +331,15 @@ function frostCardsFor(
   context: GenerationContext,
   frost: FrostGroup,
   night: FrostNight,
-): { readonly picking: readonly ResolvedPlanting[]; readonly cards: readonly FrostCard[] } {
+): {
+  readonly picking: readonly ResolvedPlanting[];
+  readonly cards: readonly FrostCard[];
+  readonly carried: readonly ResolvedPlanting[];
+} {
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return { picking, cards: coverCards(context, covered, night.day) };
+  return { picking, ...coverCards(context, covered, night.day) };
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -375,10 +401,11 @@ interface FrostNight {
 }
 
 function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
-  const { picking, cards } = frostCardsFor(builder.context, frost, night);
+  const { picking, cards, carried } = frostCardsFor(builder.context, frost, night);
   for (const card of cards) pushFrostCard(builder, card, night);
   rememberLastPicking(frost, night, picking);
-  return cards.length > 0 || picking.length > 0;
+  rememberBringIn(frost, night, carried);
+  return cards.length > 0 || carried.length > 0 || picking.length > 0;
 }
 
 function rememberLastPicking(
@@ -390,6 +417,17 @@ function rememberLastPicking(
   const held = frost.lastPickings.get(night.day.date);
   if (held === undefined) frost.lastPickings.set(night.day.date, { night, picking: [...picking] });
   else held.picking.push(...picking);
+}
+
+function rememberBringIn(
+  frost: FrostGroup,
+  night: FrostNight,
+  carried: readonly ResolvedPlanting[],
+): void {
+  if (carried.length === 0) return;
+  const held = frost.bringIns.get(night.day.date);
+  if (held === undefined) frost.bringIns.set(night.day.date, { night, carried: [...carried] });
+  else held.carried.push(...carried);
 }
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {

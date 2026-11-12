@@ -16,6 +16,9 @@ read the forecast before an outdoor plant-out.
 - **Bring in, not cover.** On a frost night, a plant that can be carried gets a "bring in" card
   instead of the cover card. That is a plant in a pot outdoors, and a hardened plant still waiting
   to go out. A hardened plant waiting to go out used to get no frost card at all.
+- **One bring-in card a night.** Every plant to carry in on a night shares one card, whatever its
+  planter. The card says to cover a planter with frost cloth if it is too heavy to move. No size
+  decides it, because the gardener may not have given one.
 
 ## What it rules out
 

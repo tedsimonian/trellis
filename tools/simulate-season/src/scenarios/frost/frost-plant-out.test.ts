@@ -171,6 +171,18 @@ await test('a tender plant in an outdoor planter is told to come in, not to be c
   for (const card of cards) assert.equal(card.template_id, 'frost.protect.bring_in');
 });
 
+await test('plants carried in from two containers share one bring-in card a night', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const tomato = plantingOf('cherry-tomato', { container_id: 'grow-bags', ...HARDENED });
+  const cards = released([basil, tomato], frostOn(FROST_NIGHT)).filter(
+    (card) => card.template_id === 'frost.protect.bring_in',
+  );
+  const nights = cards.map((card) => card.on);
+  assert.equal(new Set(nights).size, nights.length);
+  assert.ok(cards.some((card) => /basil/.test(String(card.slot_values['plant_name']))));
+  assert.ok(cards.some((card) => /tomato/.test(String(card.slot_values['plant_name']))));
+});
+
 await test('a tender plant in an outdoor bed is still covered', () => {
   const basil = plantingOf('basil', {
     container_id: 'back-raised-bed',
