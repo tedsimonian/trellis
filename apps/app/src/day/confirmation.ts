@@ -2,8 +2,8 @@ import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import {
   familyOf,
   isFrostCheck,
+  isAStageQuestion,
   isStageAssumption,
-  isStageObservation,
   sowAgainOffered,
   stageAssumedBy,
   stageObservedBy,
@@ -57,10 +57,7 @@ export interface Confirmation {
 
 export function questionAbout(task: Task): QuestionAbout | null {
   if (familyOf(templateIdOf(task)) !== 'observe.confirm') return null;
-  const aboutThePlant =
-    isStageObservation(task.template_id) ||
-    isStageAssumption(task.template_id) ||
-    isFrostCheck(task.template_id);
+  const aboutThePlant = isAStageQuestion(task.template_id) || isFrostCheck(task.template_id);
   return aboutThePlant ? 'plant' : 'job';
 }
 

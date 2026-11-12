@@ -217,6 +217,14 @@ function entryOn(
   return assumed === null ? null : { on: assumed, assumed: true };
 }
 
+function assumedAfter(
+  entry: { readonly on: CalendarDay; readonly assumed: boolean },
+  next: CropStage,
+  before: AssumedStage | null,
+): AssumedStage | null {
+  return entry.assumed ? { stageKey: next.stage_key, on: entry.on } : before;
+}
+
 function walkedSpine(
   crop: CropRecord,
   start: Position,
@@ -231,7 +239,7 @@ function walkedSpine(
     if (entry === null || entry.on > on) {
       return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover), lastAssumed };
     }
-    if (entry.assumed) lastAssumed = { stageKey: next.stage_key, on: entry.on };
+    lastAssumed = assumedAfter(entry, next, lastAssumed);
     sitting = { stageKey: next.stage_key, enteredOn: entry.on };
   }
   return { ...sitting, waitingOn: { kind: 'end_of_spine' }, lastAssumed };

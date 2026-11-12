@@ -96,6 +96,7 @@ export {
 } from './held.js';
 export {
   HARVEST_OBSERVATION_TEMPLATE,
+  isAStageQuestion,
   isStageAssumption,
   isStageObservation,
   plantingAfterObservation,

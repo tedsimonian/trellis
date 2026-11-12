@@ -1,4 +1,4 @@
-import type { CalendarDay, Task } from '@trellis/domain';
+import type { CalendarDay, StageKey, Task } from '@trellis/domain';
 import { isFrostCheck, isStageAssumption, stageAssumedBy } from '@trellis/task-engine';
 import { useState } from 'react';
 
@@ -120,12 +120,19 @@ function frostEndingOf(question: Task, today: CalendarDay): Ending | null {
     : { spaceId: question.garden_space_id, plantingId, ending: 'died', on: today };
 }
 
+function stageBefore<Stage extends { readonly stage_key: StageKey }>(
+  stages: readonly Stage[],
+  stageKey: StageKey,
+): Stage | undefined {
+  const at = stages.findIndex((stage) => stage.stage_key === stageKey);
+  return at > 0 ? stages[at - 1] : undefined;
+}
+
 function setBackOf(question: Task, plan: Season, today: CalendarDay): StageCorrection | null {
   const assumed = stageAssumedBy(question.template_id);
   const subject = plantSubjectOf(question, plan);
   if (assumed === null || subject === null) return null;
-  const at = subject.crop.stages.findIndex((stage) => stage.stage_key === assumed);
-  const before = at > 0 ? subject.crop.stages[at - 1] : undefined;
+  const before = stageBefore(subject.crop.stages, assumed);
   if (before === undefined) return null;
   return {
     spaceId: subject.space.id,
@@ -151,6 +158,19 @@ function assumptionAnswer(
     false,
     ASSUMPTION_LABELS.setBack,
   ];
+}
+
+function sowAgainAnswer(
+  question: Task,
+  sowAgain: boolean,
+  today: CalendarDay,
+  season: ChangesPlantings,
+  plan: Season,
+): Recorded {
+  if (!sowAgain && isStageAssumption(question.template_id)) {
+    return assumptionAnswer(question, today, season, plan);
+  }
+  return [[sowAgainDraft(question, sowAgain, today)]];
 }
 
 function observationAnswer(
@@ -454,12 +474,7 @@ export function useAnswering(
     },
     answerSowAgain: (sowAgain) => {
       if (asked?.asks !== 'plant') return;
-      const { question } = asked;
-      if (!sowAgain && isStageAssumption(question.template_id)) {
-        record(...assumptionAnswer(question, today, season, plan));
-      } else {
-        record([sowAgainDraft(question, sowAgain, today)]);
-      }
+      record(...sowAgainAnswer(asked.question, sowAgain, today, season, plan));
       setAskingToSowAgain(false);
       report(null);
     },

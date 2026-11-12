@@ -59,6 +59,10 @@ export function isStageAssumption(templateId: string): boolean {
   return stageAssumedBy(templateId) !== null;
 }
 
+export function isAStageQuestion(templateId: string): boolean {
+  return isStageObservation(templateId) || isStageAssumption(templateId);
+}
+
 export interface ObservationRequest {
   readonly planting: ResolvedPlanting['planting'];
   readonly crop: CropRecord;

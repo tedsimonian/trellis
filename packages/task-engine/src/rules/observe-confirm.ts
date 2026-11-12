@@ -14,7 +14,14 @@ import {
   type ObservationRequest,
   observationsDue,
 } from '../observe.js';
-import { ASSUMPTION_NOTICE_DAYS, isStillBeingTold, isUnderCover, standingOn } from '../stage.js';
+import {
+  ASSUMPTION_NOTICE_DAYS,
+  type AssumedStage,
+  isStillBeingTold,
+  isUnderCover,
+  standingOn,
+} from '../stage.js';
+import type { TemplateId } from '../templates.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
@@ -104,15 +111,25 @@ function cardsFor(
   );
 }
 
+function assumptionNoticeDue(
+  context: GenerationContext,
+  planting: ResolvedPlanting['planting'],
+  crop: CropRecord,
+): { readonly lastAssumed: AssumedStage; readonly templateId: TemplateId } | null {
+  const { lastAssumed } = standingOn(crop, planting, context.today);
+  if (!isStillBeingTold(lastAssumed, context.today)) return null;
+  const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[lastAssumed.stageKey];
+  if (templateId === undefined) return null;
+  return cardsFor(context, planting.id, templateId).length > 0 ? null : { lastAssumed, templateId };
+}
+
 export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const { context } = builder;
   for (const { planting, crop } of items) {
-    const { lastAssumed } = standingOn(crop, planting, context.today);
-    if (!isStillBeingTold(lastAssumed, context.today)) continue;
-    const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[lastAssumed.stageKey];
-    if (templateId === undefined) continue;
+    const due = assumptionNoticeDue(context, planting, crop);
+    if (due === null) continue;
+    const { lastAssumed, templateId } = due;
     const noticeEnds = addDays(parseIsoDate(lastAssumed.on), ASSUMPTION_NOTICE_DAYS);
-    if (cardsFor(context, planting.id, templateId).length > 0) continue;
     push(
       builder,
       {
