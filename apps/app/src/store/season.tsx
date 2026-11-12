@@ -390,18 +390,30 @@ export function SeasonProvider({
     updateAndReplan(today, refittedSeason, (current) => withFitting(current, spaceId, fitted));
   };
 
-  const recontainWith =
-    <T,>(change: ContainerChange<T>) =>
-    (spaceId: string, containerId: string, value: T, today: CalendarDay): void => {
-      updateAndReplan(today, recontainedSeason, (current) =>
-        change(current, spaceId, containerId, value),
-      );
-    };
+  const recontain = <T,>(
+    change: ContainerChange<T>,
+    spaceId: string,
+    containerId: string,
+    value: T,
+    today: CalendarDay,
+  ): void => {
+    updateAndReplan(today, recontainedSeason, (current) =>
+      change(current, spaceId, containerId, value),
+    );
+  };
 
-  const setContainerSize = recontainWith(withContainerSize);
-  const setContainerCount = recontainWith(withContainerQuantity);
-  const setContainerFilled = recontainWith(withContainerFilled);
-  const setContainerType = recontainWith(withContainerType);
+  const setContainerSize: SeasonHandle['setContainerSize'] = (...args) => {
+    recontain(withContainerSize, ...args);
+  };
+  const setContainerCount: SeasonHandle['setContainerCount'] = (...args) => {
+    recontain(withContainerQuantity, ...args);
+  };
+  const setContainerFilled: SeasonHandle['setContainerFilled'] = (...args) => {
+    recontain(withContainerFilled, ...args);
+  };
+  const setContainerType: SeasonHandle['setContainerType'] = (...args) => {
+    recontain(withContainerType, ...args);
+  };
 
   const addContainer = (added: AddedContainer): void => {
     updateAndReplan(added.today, recontainedSeason, (current) =>
