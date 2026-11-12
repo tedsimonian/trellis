@@ -4,7 +4,9 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
-import type { Removal } from '../../model/what-goes';
+import type { PlantEnding, Removal } from '../../model/what-goes';
+import { sentenceCase } from '../../model/words';
+import { DONE_BY_ENDING } from '../../removal/copy';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
@@ -53,9 +55,8 @@ import { THEMES } from './route-themes';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
 
-function plantRemoval(spaceId: string, plantingId: string, action: PlantAction): Removal {
-  const planting = { kind: 'planting', spaceId, plantingId } as const;
-  return isEnding(action) ? { ...planting, ending: action } : planting;
+function plantRemoval(spaceId: string, plantingId: string): Removal {
+  return { kind: 'planting', spaceId, plantingId };
 }
 
 const SCREEN_OF_ACTION: Readonly<
@@ -84,11 +85,27 @@ export function PlantRoute({
     store.bringBack({ spaceId, plantingId }, today);
     if (plant !== null) say(broughtBack(plant.cropName));
   };
+  const end = (ending: PlantEnding): void => {
+    if (plant === null) return;
+    const held: Removal = { kind: 'planting', spaceId, plantingId, ending };
+    store.holdRemoval(held, today);
+    say(DONE_BY_ENDING[ending](sentenceCase(plant.cropName)), {
+      write: () => {
+        store.releaseRemoval(held);
+        store.end({ spaceId, plantingId, ending, on: today }, today);
+      },
+      undo: () => {
+        store.releaseRemoval(held);
+      },
+    });
+    back();
+  };
   const choose = (action: PlantAction): void => {
     const screen = SCREEN_OF_ACTION[action];
     if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
     else if (action === 'bring-back') bringBack();
-    else openRemoval(plantRemoval(spaceId, plantingId, action));
+    else if (isEnding(action)) end(action);
+    else openRemoval(plantRemoval(spaceId, plantingId));
   };
 
   if (opened.reading) return <View style={styles.page} />;

@@ -61,28 +61,6 @@ export const WORDS_BY_KIND: Readonly<
   planting: { act: 'Remove', working: 'Removing…', wayBack: 'Cancel' },
 };
 
-export const ASK_BY_ENDING: Readonly<Record<PlantEnding, (name: string) => string>> = {
-  died: (name) => `Did the ${name} die?`,
-  'pulled-out': (name) => `Did you pull out the ${name}?`,
-  finished: (name) => `Is the ${name} finished?`,
-};
-
-export const WORDS_BY_ENDING: Readonly<
-  Record<PlantEnding, { readonly act: string; readonly working: string; readonly wayBack: string }>
-> = {
-  died: { act: 'Mark as died', working: 'Saving…', wayBack: 'No, keep it' },
-  'pulled-out': {
-    act: 'Mark as pulled out',
-    working: 'Saving…',
-    wayBack: 'No, keep it',
-  },
-  finished: { act: 'Mark as finished', working: 'Saving…', wayBack: 'No, keep it' },
-};
-
-export const ENDING_HEADING = 'What happens';
-
-export const ENDING_CLOSING = 'I stop giving you tasks for it and add it to your diary.';
-
 export function typeToBeSure(phrase: string): string {
   return `To confirm, type: ${phrase}`;
 }

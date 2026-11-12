@@ -11,27 +11,22 @@ import { settledTasks, type AnswerLog } from '../model/answer-log';
 import {
   ACCOUNT_CLOSING,
   ACCOUNT_NAME,
-  ASK_BY_ENDING,
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
-  DONE_BY_ENDING,
   DONE_BY_KIND,
-  ENDING_CLOSING,
-  ENDING_HEADING,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
   START_OVER_ASK,
   START_OVER_CLOSING,
   START_OVER_WORDS,
-  WORDS_BY_ENDING,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
 import { isTheOnlySpace } from '../model/containers';
 import { typedNameFor, type TypedName } from './typed-name';
-import type { PlantEnding, Removal, RemovalKind } from '../model/what-goes';
+import type { Removal, RemovalKind } from '../model/what-goes';
 
 export interface RemovalAsk {
   readonly ask: string;
@@ -162,13 +157,11 @@ function plantingSubject(
   today: CalendarDay,
   space: GardenSpace,
   plantingId: string,
-  ended: boolean,
 ): Subject | null {
   const planting = space.plantings.find((row) => row.id === plantingId);
   if (planting === undefined) return null;
   const crop = season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
-  const sown = ended ? undefined : planting.started_on;
   const jobs = jobsStillPlanned(
     season,
     log,
@@ -177,7 +170,10 @@ function plantingSubject(
   );
   return {
     name: crop.common_name.toLowerCase(),
-    rows: [...(sown === undefined ? [] : [sownRow(sown)]), ...countedRow(ROW_NAME.jobs, jobs)],
+    rows: [
+      ...(planting.started_on === undefined ? [] : [sownRow(planting.started_on)]),
+      ...countedRow(ROW_NAME.jobs, jobs),
+    ],
   };
 }
 
@@ -192,8 +188,7 @@ function failureFor(name: string): RemovalCardWords {
 function doneSentence(removal: Removal, name: string): string {
   const said = sentenceCase(name);
   if (removal.kind === 'account') return said;
-  const ending = endingOf(removal);
-  return ending === null ? DONE_BY_KIND[removal.kind](said) : DONE_BY_ENDING[ending](said);
+  return DONE_BY_KIND[removal.kind](said);
 }
 
 function startsOver(season: Season, removal: Removal): boolean {
@@ -221,25 +216,12 @@ interface Wording {
   readonly words: { readonly act: string; readonly working: string; readonly wayBack: string };
 }
 
-function endingOf(removal: Removal): PlantEnding | null {
-  return removal.kind === 'planting' ? (removal.ending ?? null) : null;
-}
-
 function wordingFor(removal: Removal, over: boolean): Wording {
-  const ending = endingOf(removal);
-  if (ending === null) {
-    return {
-      ask: (name) => askFor(removal.kind, over, name),
-      heading: BLOCK_HEADING,
-      closing: closingFor(removal.kind, over),
-      words: over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind],
-    };
-  }
   return {
-    ask: ASK_BY_ENDING[ending],
-    heading: ENDING_HEADING,
-    closing: ENDING_CLOSING,
-    words: WORDS_BY_ENDING[ending],
+    ask: (name) => askFor(removal.kind, over, name),
+    heading: BLOCK_HEADING,
+    closing: closingFor(removal.kind, over),
+    words: over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind],
   };
 }
 
@@ -257,11 +239,11 @@ function subjectOf(
   if (removal.kind === 'container') {
     return containerSubject(season, log, today, space, removal.containerId);
   }
-  return plantingSubject(season, log, today, space, removal.plantingId, endingOf(removal) !== null);
+  return plantingSubject(season, log, today, space, removal.plantingId);
 }
 
-function headingOf(heading: string, rows: readonly TableFigure[], removal: Removal): string | null {
-  return rows.length === 0 && endingOf(removal) === null ? null : heading;
+function headingOf(heading: string, rows: readonly TableFigure[]): string | null {
+  return rows.length === 0 ? null : heading;
 }
 
 export interface RemovalAskInput {
@@ -281,7 +263,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const words = wording.words;
   return {
     ask: wording.ask(subject.name),
-    heading: headingOf(wording.heading, subject.rows, removal),
+    heading: headingOf(wording.heading, subject.rows),
     rows: subject.rows,
     closing: wording.closing,
     done: doneSentence(removal, subject.name),
