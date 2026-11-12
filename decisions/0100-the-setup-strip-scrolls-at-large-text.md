@@ -1,4 +1,4 @@
-# 0099 — The setup strip scrolls at large text
+# 0100 — The setup strip scrolls at large text
 
 This amends `decisions/0057` and `decisions/0072`, which pinned the one-line strip under the step
 bar on every step from step 2.

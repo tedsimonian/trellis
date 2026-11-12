@@ -256,6 +256,17 @@ function stageStyleOf(
   return shortWindow ? [styles.stage, styles.stageShort] : styles.stage;
 }
 
+function useStripSlots(
+  steps: StepProgress,
+  preview: React.ReactNode,
+): { readonly pinned: React.ReactNode; readonly scrolled: React.ReactNode } {
+  const textScale = useTextScale();
+  const shortWindow = useShortWindow();
+  const strip = steps.filled > 1 ? preview : null;
+  const scrolls = textScale >= SCROLLING_STRIP_TEXT_SCALE || shortWindow;
+  return scrolls ? { pinned: null, scrolled: strip } : { pinned: strip, scrolled: null };
+}
+
 const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 const ONBOARDING_COLUMN_ID = 'onboarding-column';
@@ -281,8 +292,7 @@ export function OnboardingFrame({
 
   const footPadding = useFootPadding(tokens.space.lg);
   const shortWindow = useShortWindow();
-  const stripScrolls = useTextScale() >= SCROLLING_STRIP_TEXT_SCALE || shortWindow;
-  const stripShown = steps.filled > 1 ? preview : null;
+  const strip = useStripSlots(steps, preview);
   const edges = useScrollEdges(stepKey);
   const keyboardShown = useKeyboardShown();
   const scroll = useRef<ScrollView>(null);
@@ -294,7 +304,7 @@ export function OnboardingFrame({
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
           <StepBar onBack={onBack} steps={steps} />
-          {stripScrolls ? null : stripShown}
+          {strip.pinned}
           <ScrollEdge shown={edges.above} />
           <ScrollView
             contentContainerStyle={styles.scrollContent}
@@ -303,7 +313,7 @@ export function OnboardingFrame({
             {...edges.scrollProps}
             style={styles.scroll}
           >
-            {stripScrolls ? stripShown : null}
+            {strip.scrolled}
             <View style={[styles.stageFill, stageStyleOf(styles, { listed, shortWindow })]}>
               {children}
             </View>
