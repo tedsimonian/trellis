@@ -170,11 +170,16 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | n
   );
 }
 
+type TabStack = NonNullable<BottomTabBarProps['state']['routes'][number]['state']>;
+
 function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
   const nested = state.routes[state.index]?.state;
-  if (nested === undefined) return false;
-  const depth = nested.index ?? 0;
-  return depth > 0 && nested.routes[depth]?.name !== 'Space';
+  return nested !== undefined && hidesTheTabBar(nested);
+}
+
+function hidesTheTabBar(stack: TabStack): boolean {
+  const depth = stack.index ?? 0;
+  return depth > 0 && stack.routes[depth]?.name !== 'Space';
 }
 
 export function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
