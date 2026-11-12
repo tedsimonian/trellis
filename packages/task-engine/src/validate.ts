@@ -22,6 +22,7 @@ import {
   frostNightIsAfter,
   supersessionReplacements,
 } from './weather-supersession.js';
+import { isStageObservation } from './observe.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
 import { fundsJob, isOutsideTheWeeklyCap } from './supply.js';
@@ -369,7 +370,7 @@ function rejectForPassCaps(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
 ): string | null {
-  const acceptedNotWatering = accepted.filter((one) => !isWatering(one.family)).length;
+  const acceptedNotWatering = accepted.filter((one) => !isOutsideThePassCaps(one)).length;
   if (acceptedNotWatering >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
     return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
   }
@@ -383,6 +384,10 @@ function rejectForPassCaps(
   return null;
 }
 
+function isOutsideThePassCaps(candidate: TaskCandidate): boolean {
+  return isWatering(candidate.family) || isStageObservation(candidate.template_id);
+}
+
 function rejectForVolume(
   context: GenerationContext,
   candidate: TaskCandidate,
@@ -391,7 +396,7 @@ function rejectForVolume(
 ): string | null {
   const weekly = weeklyBudgetReason(context, candidate, accepted, unwithholdable);
   if (weekly !== null) return weekly;
-  return isWatering(candidate.family) ? null : rejectForPassCaps(context, accepted);
+  return isOutsideThePassCaps(candidate) ? null : rejectForPassCaps(context, accepted);
 }
 
 function emitInto(
