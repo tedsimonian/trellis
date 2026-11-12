@@ -12,6 +12,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `add_container`                      | [0070_a_container_says_what_it_is.sql](migrations/0070_a_container_says_what_it_is.sql)                                       | 5           |
 | `add_planting`                       | [0075_an_answer_reaches_the_account.sql](migrations/0075_an_answer_reaches_the_account.sql)                                   | 4           |
+| `add_sensor`                         | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
 | `add_space`                          | [0077_an_indoor_space_gets_a_grow_light_and_a_window.sql](migrations/0077_an_indoor_space_gets_a_grow_light_and_a_window.sql) | 11          |
 | `advance_planting_stage`             | [0083_a_plant_can_be_set_back_a_stage.sql](migrations/0083_a_plant_can_be_set_back_a_stage.sql)                               | 2           |
 | `append_only`                        | [0026_what_a_plant_looks_like.sql](migrations/0026_what_a_plant_looks_like.sql)                                               | 3           |
@@ -33,7 +34,10 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `record_rest_while_away`             | [0044_resting_one_container_and_coming_back.sql](migrations/0044_resting_one_container_and_coming_back.sql)                   | 1           |
 | `register_push_device`               | [0012_purpose_time_budget_and_reach.sql](migrations/0012_purpose_time_budget_and_reach.sql)                                   | 1           |
 | `remove_planting`                    | [0090_a_removed_ended_plant_stays_removed.sql](migrations/0090_a_removed_ended_plant_stays_removed.sql)                       | 2           |
+| `remove_sensor`                      | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
+| `rename_sensor`                      | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
 | `resume_planting`                    | [0093_an_ending_can_be_undone.sql](migrations/0093_an_ending_can_be_undone.sql)                                               | 1           |
+| `sensors_label_is_a_name`            | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
 | `set_container_already_filled`       | [0036_whether_a_container_is_already_filled.sql](migrations/0036_whether_a_container_is_already_filled.sql)                   | 1           |
 | `set_container_label`                | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
 | `set_container_quantity`             | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |

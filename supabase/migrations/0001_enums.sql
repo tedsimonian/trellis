@@ -551,6 +551,27 @@ CREATE TYPE region_scope AS ENUM (
   'climate_cell'
 );
 
+-- What a sensor measures. Each value names its unit, so a stored number never needs a second column
+-- to say what it is: metric on disk, converted for the gardener's chosen unit system only when it
+-- is shown.
+CREATE TYPE sensor_quantity AS ENUM (
+  'rain_mm',
+  'air_temp_min_c',
+  'air_temp_max_c',
+  'soil_moisture_pct',
+  'soil_temp_c',
+  'relative_humidity'
+);
+
+-- Which brand or route a sensor's numbers come from. It decides how the engine gets the readings:
+-- Ecowitt and Ambient Weather are pulled with the gardener's own keys, and a web push is sent by
+-- the gardener's own hub.
+CREATE TYPE sensor_source AS ENUM (
+  'ecowitt',
+  'ambient_weather',
+  'web_push'
+);
+
 -- How much the space is shaded by things the sun-hours estimate does not already capture, such as a
 -- wall, a fence or a tree. The vision asks for it explicitly as user-supplied context.
 CREATE TYPE shade_level AS ENUM (

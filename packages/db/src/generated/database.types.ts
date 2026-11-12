@@ -1435,6 +1435,160 @@ export type Database = {
           },
         ];
       };
+      sensor_days: {
+        Row: {
+          coverage: number;
+          local_date: string;
+          quantity: Database['public']['Enums']['sensor_quantity'];
+          sensor_id: string;
+          value: number;
+        };
+        Insert: {
+          coverage: number;
+          local_date: string;
+          quantity: Database['public']['Enums']['sensor_quantity'];
+          sensor_id: string;
+          value: number;
+        };
+        Update: {
+          coverage?: number;
+          local_date?: string;
+          quantity?: Database['public']['Enums']['sensor_quantity'];
+          sensor_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sensor_days_sensor_id_fkey';
+            columns: ['sensor_id'];
+            isOneToOne: false;
+            referencedRelation: 'sensors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sensor_readings: {
+        Row: {
+          observed_at: string;
+          quantity: Database['public']['Enums']['sensor_quantity'];
+          raw_value: number | null;
+          sensor_id: string;
+          value: number;
+        };
+        Insert: {
+          observed_at: string;
+          quantity: Database['public']['Enums']['sensor_quantity'];
+          raw_value?: number | null;
+          sensor_id: string;
+          value: number;
+        };
+        Update: {
+          observed_at?: string;
+          quantity?: Database['public']['Enums']['sensor_quantity'];
+          raw_value?: number | null;
+          sensor_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sensor_readings_sensor_id_fkey';
+            columns: ['sensor_id'];
+            isOneToOne: false;
+            referencedRelation: 'sensors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sensor_secrets: {
+        Row: {
+          ciphertext: string;
+          key_version: number;
+          sensor_id: string;
+        };
+        Insert: {
+          ciphertext: string;
+          key_version: number;
+          sensor_id: string;
+        };
+        Update: {
+          ciphertext?: string;
+          key_version?: number;
+          sensor_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sensor_secrets_sensor_id_fkey';
+            columns: ['sensor_id'];
+            isOneToOne: true;
+            referencedRelation: 'sensors';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      sensors: {
+        Row: {
+          client_key: string;
+          container_id: string | null;
+          created_at: string;
+          id: string;
+          label: string;
+          last_heard_at: string | null;
+          location_id: string;
+          profile_id: string;
+          push_key_hash: string | null;
+          source: Database['public']['Enums']['sensor_source'];
+          vendor_ref: string | null;
+        };
+        Insert: {
+          client_key: string;
+          container_id?: string | null;
+          created_at?: string;
+          id?: string;
+          label: string;
+          last_heard_at?: string | null;
+          location_id: string;
+          profile_id: string;
+          push_key_hash?: string | null;
+          source: Database['public']['Enums']['sensor_source'];
+          vendor_ref?: string | null;
+        };
+        Update: {
+          client_key?: string;
+          container_id?: string | null;
+          created_at?: string;
+          id?: string;
+          label?: string;
+          last_heard_at?: string | null;
+          location_id?: string;
+          profile_id?: string;
+          push_key_hash?: string | null;
+          source?: Database['public']['Enums']['sensor_source'];
+          vendor_ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'sensors_container_id_fkey';
+            columns: ['container_id'];
+            isOneToOne: false;
+            referencedRelation: 'containers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sensors_location_id_fkey';
+            columns: ['location_id'];
+            isOneToOne: false;
+            referencedRelation: 'locations';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'sensors_profile_id_fkey';
+            columns: ['profile_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       task_candidates: {
         Row: {
           candidate_key: string | null;
@@ -1924,6 +2078,16 @@ export type Database = {
         Returns: string;
       };
       add_planting: { Args: { p_planting: Json }; Returns: string };
+      add_sensor: {
+        Args: {
+          p_client_key: string;
+          p_label: string;
+          p_location_id: string;
+          p_source: Database['public']['Enums']['sensor_source'];
+          p_vendor_ref: string;
+        };
+        Returns: string;
+      };
       add_space: { Args: { p_space: Json }; Returns: Json };
       advance_planting_stage: {
         Args: {
@@ -1997,6 +2161,11 @@ export type Database = {
       remove_planting: {
         Args: { p_on: string; p_planting: string };
         Returns: undefined;
+      };
+      remove_sensor: { Args: { p_sensor: string }; Returns: boolean };
+      rename_sensor: {
+        Args: { p_label: string; p_sensor: string };
+        Returns: boolean;
       };
       resume_planting: { Args: { p_planting: string }; Returns: undefined };
       set_container_already_filled: {
@@ -2374,6 +2543,14 @@ export type Database = {
         | 'grafted';
       readiness_mark: 'have_it' | 'need_it' | 'not_said';
       region_scope: 'country' | 'admin1' | 'hardiness_zone' | 'climate_cell';
+      sensor_quantity:
+        | 'rain_mm'
+        | 'air_temp_min_c'
+        | 'air_temp_max_c'
+        | 'soil_moisture_pct'
+        | 'soil_temp_c'
+        | 'relative_humidity';
+      sensor_source: 'ecowitt' | 'ambient_weather' | 'web_push';
       shade_level: 'none' | 'light' | 'partial' | 'heavy';
       space_placement:
         | 'balcony'
@@ -2751,6 +2928,15 @@ export const Constants = {
       ],
       readiness_mark: ['have_it', 'need_it', 'not_said'],
       region_scope: ['country', 'admin1', 'hardiness_zone', 'climate_cell'],
+      sensor_quantity: [
+        'rain_mm',
+        'air_temp_min_c',
+        'air_temp_max_c',
+        'soil_moisture_pct',
+        'soil_temp_c',
+        'relative_humidity',
+      ],
+      sensor_source: ['ecowitt', 'ambient_weather', 'web_push'],
       shade_level: ['none', 'light', 'partial', 'heavy'],
       space_placement: [
         'balcony',

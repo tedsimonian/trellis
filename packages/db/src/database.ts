@@ -30,6 +30,7 @@ interface NullAcceptingArguments {
     | 'p_volume_l';
   set_container_resting: 'p_since';
   set_space_resting: 'p_since';
+  add_sensor: 'p_vendor_ref';
 }
 
 export type Database = Omit<GeneratedDatabase, 'public'> & {
