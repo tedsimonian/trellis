@@ -1,5 +1,11 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { containerFactsOf, isUnderCover, plantCountFor, standingOn } from '@trellis/task-engine';
+import {
+  containerFactsOf,
+  isUnderCover,
+  plantCountFor,
+  stagePlantedOutFrom,
+  standingOn,
+} from '@trellis/task-engine';
 import {
   type CalendarDay,
   type ClimateCell,
@@ -134,6 +140,7 @@ export interface AddAgain {
   readonly cropSlug: string;
   readonly along: HowFarAlong;
   readonly underCover: boolean;
+  readonly stageKey: StageKey;
 }
 
 function stageIndexOf(crop: CropRecord, stageKey: StageKey): number {
@@ -156,6 +163,7 @@ export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
     cropSlug: crop.slug,
     along: reached[reached.length - 1] ?? JUST_STARTED,
     underCover: isUnderCover(crop, { ...planting, current_stage_key: endedAt }),
+    stageKey: endedAt,
   };
 }
 
@@ -166,7 +174,7 @@ export function keptUnderCover(
   if (again?.underCover !== true) return plantings;
   return plantings.map((planting) =>
     planting.crop_slug === again.cropSlug && planting.status === 'active'
-      ? { ...planting, raised_under_cover: true }
+      ? { ...planting, current_stage_key: again.stageKey, raised_under_cover: true }
       : planting,
   );
 }
@@ -204,7 +212,7 @@ export function alreadyGrowingFields(input: {
   return {
     source: 'seedling',
     status: 'active',
-    current_stage_key: stageReached(input.crop, input.along),
+    current_stage_key: stagePlantedOutFrom(input.crop, stageReached(input.crop, input.along)),
     stage_entered_on: input.today,
     started_on: input.today,
     raised_under_cover: !isFinalPosition(input.kind),

@@ -226,6 +226,15 @@ export function isUnderCover(crop: CropRecord, planting: Planting): boolean {
   return wasRaisedUnderCover(crop, planting);
 }
 
+export function stagePlantedOutFrom(crop: CropRecord, stageKey: StageKey): StageKey {
+  const waiting = stageBeforePlantingOut(crop);
+  if (waiting === undefined || stageIndex(crop, stageKey) > stageIndex(crop, waiting.stage_key)) {
+    return stageKey;
+  }
+  const plantedOut = crop.stages[stageIndex(crop, waiting.stage_key) + 1];
+  return plantedOut?.stage_key ?? stageKey;
+}
+
 export function stageFor(crop: CropRecord, stageKey: string): CropStage | undefined {
   return crop.stages.find((stage) => stage.stage_key === stageKey);
 }
