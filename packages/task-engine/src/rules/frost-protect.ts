@@ -47,13 +47,20 @@ import {
   stated,
   weatherRowKey,
 } from './builder.js';
-import type { TemplateId } from '../templates.js';
+import { type TemplateId, TEMPLATES_BY_ID } from '../templates.js';
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
 const BRING_IN_TEMPLATE = 'frost.protect.bring_in';
-const BRING_IN_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Bring the  in'.length;
+const BRING_IN_NAMES_MAX_CHARS =
+  HEADLINE_MAX_CHARS - headlineWithout(BRING_IN_TEMPLATE, 'plant_names').length;
 const BRING_IN_NAMES_FALLBACK = 'tender plants';
+
+function headlineWithout(templateId: TemplateId, slot: string): string {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) throw new Error(`Template ${templateId} is not in the catalogue.`);
+  return template.headline.replace(`{${slot}}`, '');
+}
 
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { exposure } = context.space;
