@@ -362,15 +362,25 @@ function bringInCard(
     variant: ':bring_in',
   }).map((card) => ({
     ...card,
-    named: { plant_names: bringInNames(carried), [PLANTING_IDS_SLOT]: plantingIdsOf(carried) },
+    named: bringInNames(carried),
   }));
 }
 
-function bringInNames(carried: readonly ResolvedPlanting[]): string {
-  const phrase = namePhrase([
-    ...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase())),
-  ]);
-  return phrase.length <= BRING_IN_NAMES_MAX_CHARS ? phrase : BRING_IN_NAMES_FALLBACK;
+function bringInNames(carried: readonly ResolvedPlanting[]): Record<string, SlotValue> {
+  const names = [...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase()))];
+  const every = namePhrase(names);
+  return {
+    plant_names: every.length <= BRING_IN_NAMES_MAX_CHARS ? every : headlineNames(names),
+    carried_plant_names: every,
+    [PLANTING_IDS_SLOT]: plantingIdsOf(carried),
+  };
+}
+
+function headlineNames(names: readonly string[]): string {
+  const [first, ...rest] = names;
+  if (first === undefined) return BRING_IN_NAMES_FALLBACK;
+  const short = `${first} and ${String(rest.length)} more`;
+  return short.length <= BRING_IN_NAMES_MAX_CHARS ? short : BRING_IN_NAMES_FALLBACK;
 }
 
 function coverCardFor(

@@ -39,6 +39,7 @@ export const FROST_PROTECT_TEMPLATES = [
     work_group: 'frost.protect.bring_in',
     required_slots: [
       'plant_names',
+      'carried_plant_names',
       'planting_ids',
       'frost_night',
       'frost_probability_percent',
@@ -50,13 +51,13 @@ export const FROST_PROTECT_TEMPLATES = [
       'Frost is likely {frost_night}, low about {temperature_min}. Bring them in before dark, or cover a heavy planter with frost cloth.',
     instructions: [
       'Frost is likely {frost_night}, with a low of about {temperature_min}.',
-      'Carry the {plant_names} indoors or into a garage before dark.',
+      'Carry the {carried_plant_names} indoors or into a garage before dark.',
       'If a planter is too heavy to move, cover it with frost cloth instead.',
       'Put them back outside in the morning once the air has warmed up.',
     ].join('\n'),
     diary: {
-      headline: 'Brought the {plant_names} in against frost',
-      note: 'Brought the {plant_names} in before dark, with a low of about {temperature_min} forecast.',
+      headline: 'Brought the {carried_plant_names} in against frost',
+      note: 'Brought the {carried_plant_names} in before dark, with a low of about {temperature_min} forecast.',
     },
     success_criterion: 'The plants look the same in the morning as they did at dusk.',
     model_writable_slots: [],
