@@ -48,7 +48,7 @@ async function minneapolis() {
   return { spaces, account, recording, climate, crops };
 }
 
-function tomatoWith(plantings: readonly Planting[], patch: Partial<Planting>): readonly Planting[] {
+function tomatoWith(plantings: readonly Planting[], patch: Partial<Planting>): Planting[] {
   return plantings.map((planting) => ({
     ...planting,
     status: 'active' as const,
