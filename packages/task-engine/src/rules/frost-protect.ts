@@ -131,7 +131,7 @@ function namedOnAnOpenCard(
     (task) =>
       task.template_id === templateId &&
       lastUsableDate(task) === night.day.date &&
-      task.urgency === FROST_URGENCY_BY_BAND[night.band] &&
+      (context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_BAND[night.band]) &&
       plantingIdsWateredBy(task).includes(item.planting.id),
   );
 }

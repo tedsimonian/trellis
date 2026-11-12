@@ -209,6 +209,7 @@ function passBeforeTheFrost(
   plantings: readonly Planting[],
   openTasks: readonly Task[],
   days: readonly ForecastDay[] = frostOn(FROST_NIGHT),
+  answered: ReadonlySet<string> = new Set(),
 ) {
   const space: GardenSpace = { ...garden, plantings: [...plantings] };
   const reading = readForecast({ ...recording, days: [...days] });
@@ -224,7 +225,7 @@ function passBeforeTheFrost(
     minutesAWeek: null,
     openTasks: [...openTasks],
     recentlyReleased: [],
-    answered: new Set(),
+    answered,
     unanswered: [],
     toldTooLate: new Set(),
     releasedThisWeek: 0,
@@ -254,6 +255,21 @@ await test('a bring-in card replaced when the frost firms up still names every p
     .released.filter((one) => one.template_id === 'frost.protect.bring_in')
     .flatMap(plantingIdsWateredBy);
   assert.deepEqual([...named].sort(), [basil.id, tomato.id].sort());
+});
+
+await test('a plant on an answered bring-in card is not named again when the frost firms up', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const tomato = plantingOf('cherry-tomato', { container_id: 'grow-bags', ...HARDENED });
+  const { tasks: opened } = passBeforeTheFrost([basil], [], elevatedFrostOn(FROST_NIGHT));
+  const answered = new Set(
+    opened.filter((task) => task.template_id === 'frost.protect.bring_in').map((task) => task.id),
+  );
+  assert.equal(answered.size, 1);
+  const named = passBeforeTheFrost([basil, tomato], opened, frostOn(FROST_NIGHT), answered)
+    .released.filter((one) => one.template_id === 'frost.protect.bring_in')
+    .flatMap(plantingIdsWateredBy);
+  assert.ok(named.includes(tomato.id));
+  assert.ok(!named.includes(basil.id));
 });
 
 await test('a tender plant in an outdoor bed is still covered', () => {

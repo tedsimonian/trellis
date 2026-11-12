@@ -90,7 +90,7 @@ const SPACE_WIDE_WORK_GROUPS: ReadonlySet<WorkGroup> = new Set<WorkGroup>([
   'frost.protect.last_picking',
 ]);
 
-function isSpaceWide(job: JobIdentity): boolean {
+export function isSpaceWide(job: JobIdentity): boolean {
   return SPACE_WIDE_WORK_GROUPS.has(workGroupOf(templateIdOf(job)));
 }
 
