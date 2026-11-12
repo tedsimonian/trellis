@@ -20,7 +20,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `archive_garden_space`               | [0037_before_something_is_gone.sql](migrations/0037_before_something_is_gone.sql)                                             | 1           |
 | `close_open_tasks_of_rested`         | [0092_a_paused_space_closes_its_open_tasks.sql](migrations/0092_a_paused_space_closes_its_open_tasks.sql)                     | 1           |
 | `containers_label_is_a_name`         | [0061_a_name_a_caption_can_hold.sql](migrations/0061_a_name_a_caption_can_hold.sql)                                           | 1           |
-| `create_garden`                      | [0096_a_tender_plant_waits_for_warm_nights.sql](migrations/0096_a_tender_plant_waits_for_warm_nights.sql)                     | 6           |
+| `create_garden`                      | [0098_a_tender_plant_waits_for_warm_nights.sql](migrations/0098_a_tender_plant_waits_for_warm_nights.sql)                     | 6           |
 | `crop_revisions_append_only`         | [0062_a_published_revision_is_never_rewritten.sql](migrations/0062_a_published_revision_is_never_rewritten.sql)               | 1           |
 | `current_profile_id`                 | [0002_roles_and_identity.sql](migrations/0002_roles_and_identity.sql)                                                         | 1           |
 | `end_planting`                       | [0078_a_plant_keeps_the_night_the_frost_ended_it.sql](migrations/0078_a_plant_keeps_the_night_the_frost_ended_it.sql)         | 3           |
@@ -64,7 +64,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_planting_watered_back`          | [0084_a_changed_answer_steps_the_plant_back.sql](migrations/0084_a_changed_answer_steps_the_plant_back.sql)                   | 1           |
 | `set_space_grow_light`               | [0077_an_indoor_space_gets_a_grow_light_and_a_window.sql](migrations/0077_an_indoor_space_gets_a_grow_light_and_a_window.sql) | 1           |
 | `set_space_name`                     | [0025_what_a_gardener_calls_a_bed.sql](migrations/0025_what_a_gardener_calls_a_bed.sql)                                       | 1           |
-| `set_space_place`                    | [0096_a_tender_plant_waits_for_warm_nights.sql](migrations/0096_a_tender_plant_waits_for_warm_nights.sql)                     | 2           |
+| `set_space_place`                    | [0098_a_tender_plant_waits_for_warm_nights.sql](migrations/0098_a_tender_plant_waits_for_warm_nights.sql)                     | 2           |
 | `set_space_purpose`                  | [0022_changing_a_bed_and_its_plants.sql](migrations/0022_changing_a_bed_and_its_plants.sql)                                   | 1           |
 | `set_space_resting`                  | [0092_a_paused_space_closes_its_open_tasks.sql](migrations/0092_a_paused_space_closes_its_open_tasks.sql)                     | 3           |
 | `set_space_sun`                      | [0054_a_bed_nobody_has_watched.sql](migrations/0054_a_bed_nobody_has_watched.sql)                                             | 2           |
