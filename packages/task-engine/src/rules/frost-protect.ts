@@ -9,6 +9,7 @@ import {
   type FrostAnsweredDay,
   frostWasAnswered,
   type GreenhouseProfile,
+  lastUsableDate,
   MILLISECONDS_PER_HOUR,
   parseIsoDate,
   percentOf,
@@ -31,7 +32,7 @@ import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
-import { PLANTING_IDS_SLOT } from '../watering.js';
+import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { type BandedWindow } from '../window-band.js';
 import {
   type Builder,
@@ -47,6 +48,8 @@ import {
 import type { TemplateId } from '../templates.js';
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
+const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
+const BRING_IN_TEMPLATE = 'frost.protect.bring_in';
 
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { exposure } = context.space;
@@ -118,15 +121,34 @@ export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlant
   pushLastPickings(builder, lastPickings);
 }
 
-function byNight<T>(held: ReadonlyMap<CalendarDay, T>): readonly T[] {
-  return [...held.entries()]
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([, value]) => value);
+function namedOnAnOpenCard(
+  context: GenerationContext,
+  templateId: TemplateId,
+  night: CalendarDay,
+  item: ResolvedPlanting,
+): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.template_id === templateId &&
+      lastUsableDate(task) === night &&
+      plantingIdsWateredBy(task).includes(item.planting.id),
+  );
+}
+
+function notYetNamed(
+  context: GenerationContext,
+  templateId: TemplateId,
+  night: CalendarDay,
+  plants: readonly ResolvedPlanting[],
+): readonly ResolvedPlanting[] {
+  const fresh = plants.filter((item) => !namedOnAnOpenCard(context, templateId, night, item));
+  return fresh.length === 0 ? plants.slice(0, 1) : fresh;
 }
 
 function pushBringIns(builder: Builder, bringIns: ReadonlyMap<CalendarDay, BringIn>): void {
-  for (const { night, carried } of byNight(bringIns)) {
-    const [card] = bringInCard(builder.context, carried);
+  for (const { night, carried } of bringIns.values()) {
+    const fresh = notYetNamed(builder.context, BRING_IN_TEMPLATE, night.day.date, carried);
+    const [card] = bringInCard(builder.context, fresh);
     if (card !== undefined) pushFrostCard(builder, card, night);
   }
 }
@@ -135,8 +157,9 @@ function pushLastPickings(
   builder: Builder,
   lastPickings: ReadonlyMap<CalendarDay, LastPicking>,
 ): void {
-  for (const { night, picking } of byNight(lastPickings)) {
-    const card = lastPickingCard(builder.context, picking);
+  for (const { night, picking } of lastPickings.values()) {
+    const fresh = notYetNamed(builder.context, LAST_PICKING_TEMPLATE, night.day.date, picking);
+    const card = lastPickingCard(builder.context, fresh);
     if (card !== null) pushFrostCard(builder, card, night);
   }
 }
@@ -262,8 +285,6 @@ interface FrostCard {
   readonly variant: string;
 }
 
-const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
-
 function pickedFromLabel(context: GenerationContext, picking: readonly ResolvedPlanting[]): string {
   const containerIds = new Set(picking.map(({ planting }) => planting.container_id));
   const [only] = [...containerIds];
@@ -320,8 +341,8 @@ function bringInCard(
   carried: readonly ResolvedPlanting[],
 ): readonly FrostCard[] {
   return coverCardFor(context, carried, {
-    ruleId: 'frost.protect.bring_in',
-    templateId: 'frost.protect.bring_in',
+    ruleId: BRING_IN_TEMPLATE,
+    templateId: BRING_IN_TEMPLATE,
     variant: ':bring_in',
   }).map((card) => ({
     ...card,

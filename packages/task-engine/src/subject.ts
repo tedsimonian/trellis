@@ -1,6 +1,7 @@
 import {
   type Container,
   type GardenSpace,
+  lastUsableDate,
   type Planting,
   type SlotValue,
   type TaskFamily,
@@ -81,6 +82,7 @@ export function jobSubjectKey(
 export interface JobIdentity {
   readonly planting_id: string | null;
   readonly template_id: string;
+  readonly window_end: Date;
 }
 
 const SPACE_WIDE_WORK_GROUPS: ReadonlySet<WorkGroup> = new Set<WorkGroup>([
@@ -94,7 +96,7 @@ function isSpaceWide(job: JobIdentity): boolean {
 
 export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
   if (workGroupOf(templateIdOf(one)) !== workGroupOf(templateIdOf(other))) return false;
-  if (isSpaceWide(one)) return true;
+  if (isSpaceWide(one)) return lastUsableDate(one) === lastUsableDate(other);
   const family = familyOf(templateIdOf(one));
   return (
     jobSubjectKey(space, one.planting_id, family) ===

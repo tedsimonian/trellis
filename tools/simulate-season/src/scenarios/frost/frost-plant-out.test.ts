@@ -222,6 +222,7 @@ await test("a plant carried in after that night's bring-in card opened is still 
     .released.filter((card) => card.template_id === 'frost.protect.bring_in')
     .flatMap(plantingIdsWateredBy);
   assert.ok(named.includes(tomato.id));
+  assert.ok(!named.includes(basil.id));
 });
 
 await test('a tender plant in an outdoor bed is still covered', () => {
