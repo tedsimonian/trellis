@@ -245,6 +245,14 @@ export function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void
   giveWater(builder, item, 'water.outdoor', facts);
 }
 
+function sensorRainObservations(context: GenerationContext, rainFell: RainFell): string[] {
+  if (!rainReaches(context)) return [];
+  const from = formatIsoDate(addDays(parseIsoDate(context.today), -rainFell.days));
+  return (context.sensorRainDays ?? [])
+    .filter((date) => date >= from && date < context.today)
+    .map((date) => `sensor:rain_mm:${date}`);
+}
+
 function wateringPrecondition(context: GenerationContext, facts: WaterFacts): string {
   const { cadence, needOverCadence } = facts;
   return rainReaches(context)
@@ -289,7 +297,7 @@ export function pushWaterOutdoor(
       ],
       crop_version: crop.version,
       weather_rows: horizon.datesHeld.map((date) => weatherRowKey(context, date)),
-      observations: [],
+      observations: sensorRainObservations(context, facts.rainFell),
       precondition: wateringPrecondition(context, facts),
     },
   });

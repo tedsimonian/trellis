@@ -94,16 +94,20 @@ export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): Rec
   return [...measured, ...predicted];
 }
 
-export function withSensorDays(
-  forecast: ForecastReading,
-  days: readonly SensorRainDay[],
-): ForecastReading {
-  const whole = days.filter(
+export function wholeSensorDays(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
+  return days.filter(
     (day) =>
       day.coverage >= SENSOR_DAY_COVERAGE_FLOOR &&
       Number.isFinite(day.precipitation_mm) &&
       day.precipitation_mm >= 0,
   );
+}
+
+export function withSensorDays(
+  forecast: ForecastReading,
+  days: readonly SensorRainDay[],
+): ForecastReading {
+  const whole = wholeSensorDays(days);
   const measured = new Map<CalendarDay, RecentRainDay>(
     forecast.recent_rain.map((row) => [row.date, row]),
   );
