@@ -217,10 +217,7 @@ function takenBackSpace(
 function unfilled(container: Container, before: AnswerBefore['fills']): Container {
   const held = before.find((fill) => fill.container_id === container.id);
   if (held === undefined || container.already_filled !== true) return container;
-  const { already_filled: _filled, ...rest } = container;
-  return held.already_filled === undefined
-    ? rest
-    : { ...rest, already_filled: held.already_filled };
+  return { ...container, already_filled: held.already_filled ?? false };
 }
 
 function withFillsTakenBack(space: GardenSpace, fills: AnswerBefore['fills']): GardenSpace {

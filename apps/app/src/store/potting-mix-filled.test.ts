@@ -73,14 +73,14 @@ void test('a Done on any other supply card leaves the planter unanswered', () =>
   assert.equal(filledOf(stocked, 'c1'), undefined);
 });
 
-void test('taking the Done back returns the planter to what was said before', () => {
+void test('taking the Done back says the planter is not filled', () => {
   for (const said of [undefined, false] as const) {
     const wire = wireWith([container('c1', said)]);
     const before = answerBefore(wire, pottingMixCard.id, TODAY);
     assert.ok(before);
     const stocked = withStockings(wire, [stocking]);
     assert.equal(filledOf(stocked, 'c1'), true);
-    assert.equal(filledOf(withAnswerTakenBack(stocked, before), 'c1'), said);
+    assert.equal(filledOf(withAnswerTakenBack(stocked, before), 'c1'), false);
   }
 });
 
