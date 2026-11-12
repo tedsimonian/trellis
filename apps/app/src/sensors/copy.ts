@@ -84,18 +84,12 @@ export const THE_ENGINE_DID_NOT_ANSWER = "I couldn't reach the service. Try agai
 
 const MINUTES_PER_HOUR = 60;
 
-const HOURS_PER_DAY = 24;
-
-const STALE_AFTER_DAYS = 2;
-
-export const STALE_AFTER_HOURS = STALE_AFTER_DAYS * HOURS_PER_DAY;
+export const HEARD_FROM_YESTERDAY = 'Heard from yesterday';
 
 export function heardFrom(minutes: number): string {
   if (minutes < 1) return 'Heard from just now';
   if (minutes < MINUTES_PER_HOUR) return `Heard from ${String(minutes)} min ago`;
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  if (hours < HOURS_PER_DAY) return `Heard from ${String(hours)} hr ago`;
-  return 'Heard from yesterday';
+  return `Heard from ${String(Math.floor(minutes / MINUTES_PER_HOUR))} hr ago`;
 }
 
 export function notHeardFromSince(weekday: string): string {

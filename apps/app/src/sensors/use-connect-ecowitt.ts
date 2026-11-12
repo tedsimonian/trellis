@@ -166,25 +166,31 @@ async function lookUpStations(keys: EcowittKeys): Promise<Looked> {
   }
 }
 
-// A sensor is added first, so the engine has a row to store the keys against. When the engine refuses the keys the new row goes again, because a sensor with no keys would wait for a first reading for good.
+// A sensor is added first, so the engine has a row to store the keys against. When the keys are not stored the new row goes again, because a sensor with no keys would wait for a first reading for good.
 async function connectStation(
   station: Station,
   label: string,
   keys: EcowittKeys,
 ): Promise<ConnectFailure | null> {
   const failed = (sentence: string): ConnectFailure => ({ heading: COULD_NOT_CONNECT, sentence });
+  let sensorId: string | null = null;
   try {
     const place = await readPlace();
     if (place === null) return failed(NO_PLACE_YET);
-    const sensorId = await addSensor(stationClientKey(station), label, station.vendor_ref, place);
+    sensorId = await addSensor(stationClientKey(station), label, station.vendor_ref, place);
     const stored = await storeKeys(keys, sensorId);
     if (stored.kind === 'stored') return null;
-    await removeSensor(sensorId).catch((thrown: unknown) => {
-      logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
-    });
+    await removeUnconnected(sensorId);
     return failed(stored.reason);
   } catch (thrown: unknown) {
     logFailure('the sensor was not connected', reasonFrom(thrown));
+    if (sensorId !== null) await removeUnconnected(sensorId);
     return failed(THE_ENGINE_DID_NOT_ANSWER);
   }
+}
+
+async function removeUnconnected(sensorId: string): Promise<void> {
+  await removeSensor(sensorId).catch((thrown: unknown) => {
+    logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
+  });
 }

@@ -1,21 +1,23 @@
 import { sensorSourceSchema, type SensorSource } from '@trellis/domain';
 import { z } from 'zod';
 
-import { calendarWeekdayName, deviceDateOf } from '../model/calendar';
+import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
 
 import {
+  HEARD_FROM_YESTERDAY,
   heardFrom,
   NONE_YET,
   notHeardFromSince,
   RAIN_GAUGE,
   sensorCount,
-  STALE_AFTER_HOURS,
   WAITING_FOR_THE_FIRST_READING,
 } from './copy';
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 1440;
+
+const ONE_DAY_BEFORE = 1;
 
 export interface Sensor {
   readonly id: string;
@@ -52,10 +54,11 @@ export function heardLine(sensor: Sensor, now: Date): string {
     0,
     Math.floor((now.getTime() - sensor.lastHeardAt.getTime()) / MILLISECONDS_PER_MINUTE),
   );
-  if (minutes >= STALE_AFTER_HOURS * MINUTES_PER_HOUR) {
-    return notHeardFromSince(calendarWeekdayName(deviceDateOf(sensor.lastHeardAt)));
-  }
-  return heardFrom(minutes);
+  if (minutes < MINUTES_PER_DAY) return heardFrom(minutes);
+  const heardOn = deviceDateOf(sensor.lastHeardAt);
+  const today = deviceDateOf(now);
+  if (daysBetween(heardOn, today) === ONE_DAY_BEFORE) return HEARD_FROM_YESTERDAY;
+  return notHeardFromSince(nearDayName(heardOn, today));
 }
 
 function lowerFirst(line: string): string {
