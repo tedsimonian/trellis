@@ -4,7 +4,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
-import type { Removal } from '../../model/what-goes';
+import type { PlantEnding, Removal } from '../../model/what-goes';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
@@ -50,12 +50,12 @@ import { StageScreen } from '../stage-screen';
 import { backAfterAdding, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
+import { useEndPlant } from './use-end-plant';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
 
-function plantRemoval(spaceId: string, plantingId: string, action: PlantAction): Removal {
-  const planting = { kind: 'planting', spaceId, plantingId } as const;
-  return isEnding(action) ? { ...planting, ending: action } : planting;
+function plantRemoval(spaceId: string, plantingId: string): Removal {
+  return { kind: 'planting', spaceId, plantingId };
 }
 
 const SCREEN_OF_ACTION: Readonly<
@@ -75,6 +75,7 @@ export function PlantRoute({
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const say = useSnackbar();
+  const endPlant = useEndPlant();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
   const back = (): void => {
@@ -84,11 +85,16 @@ export function PlantRoute({
     store.bringBack({ spaceId, plantingId }, today);
     if (plant !== null) say(broughtBack(plant.cropName));
   };
+  const end = (ending: PlantEnding): void => {
+    if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
+    back();
+  };
   const choose = (action: PlantAction): void => {
     const screen = SCREEN_OF_ACTION[action];
     if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
     else if (action === 'bring-back') bringBack();
-    else openRemoval(plantRemoval(spaceId, plantingId, action));
+    else if (isEnding(action)) end(action);
+    else openRemoval(plantRemoval(spaceId, plantingId));
   };
 
   if (opened.reading) return <View style={styles.page} />;

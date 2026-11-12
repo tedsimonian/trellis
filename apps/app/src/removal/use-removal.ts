@@ -48,15 +48,6 @@ function entriesIn(rows: readonly DiaryRow[]): number {
   return rows.reduce((total, row) => total + (row.kind === 'day' ? row.items.length : 0), 0);
 }
 
-function settle(store: SeasonHandle, removal: Removal, today: CalendarDay): void {
-  if (removal.kind === 'planting' && removal.ending !== undefined) {
-    const { spaceId, plantingId, ending } = removal;
-    store.end({ spaceId, plantingId, ending, on: today }, today);
-    return;
-  }
-  store.remove(removal, today);
-}
-
 function leaveTheGarden(
   store: SeasonHandle,
   removal: Removal,
@@ -65,7 +56,7 @@ function leaveTheGarden(
   done: string,
 ): void {
   if (removal.kind === 'account') return;
-  settle(store, removal, today);
+  store.remove(removal, today);
   say(done);
 }
 
@@ -96,7 +87,7 @@ async function removeAfterUndo(
     return;
   }
   for (const reason of outcome.unfinished) logFailure('removal', reason);
-  settle(store, removal, deviceDateOf(clock));
+  store.remove(removal, deviceDateOf(clock));
 }
 
 function accountEntries(
