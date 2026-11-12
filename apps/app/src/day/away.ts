@@ -287,7 +287,11 @@ export function awayCheckIn(
   if (absence === null) return null;
   if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
   const days = daysAway(absence.from, absence.on);
-  const endedWhileAway = lostPlants(season, absence, false).length > 0;
-  if (!endedWhileAway && days < CHECK_IN_WITHOUT_LOSS_FROM_DAYS) return null;
+  if (!checkInHelps(season, absence, days)) return null;
   return { days, lost: lostIn(season, absence, true) };
+}
+
+function checkInHelps(season: Season, absence: Absence, days: number): boolean {
+  if (days >= CHECK_IN_WITHOUT_LOSS_FROM_DAYS) return true;
+  return lostPlants(season, absence, false).length > 0;
 }
