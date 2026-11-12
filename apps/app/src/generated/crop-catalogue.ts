@@ -13528,7 +13528,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   nasturtium: {
     slug: 'nasturtium',
-    version: 5,
+    version: 6,
     common_name: 'Nasturtium',
     scientific_name: 'Tropaeolum majus',
     crop_family: 'other',
@@ -13697,8 +13697,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 14,
       },
       days_to_maturity: {
-        min: 120,
-        max: 120,
+        min: 42,
+        max: 42,
       },
       days_to_maturity_basis: 'sowing',
       sow_spacing_cm: {
@@ -13766,12 +13766,23 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
         {
           tier: 1,
+          publisher: 'University of Florida IFAS Extension',
+          title: 'Plantings of the Month Program, 2023 Nasturtium',
+          url: 'https://sites.google.com/ufl.edu/plant-of-the-month/January/january/2023-nasturtium',
+          read_on: '2026-11-13',
+          curator: 'ted',
+          locator:
+            'Growth habit, nasturtiums should start producing flowers about 6 weeks after planting; sowing outside after the danger of frost, usually around mid-March',
+        },
+        {
+          tier: 1,
           publisher: 'University of Arizona Cooperative Extension',
           title: 'Flower Planting Guide for the Low Desert, AZ1100',
           url: 'https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf',
           read_on: '2026-08-13',
           curator: 'ted',
-          locator: 'The planting chart, Nasturtiums row, Days from Seed to Bloom column',
+          locator:
+            'The planting chart, Nasturtiums row, Days from Seed to Bloom column, which reads 120 for a desert winter sowing',
         },
         {
           tier: 1,
@@ -13816,7 +13827,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'days_to_maturity',
           resolution: 'unresolved',
-          note: "Arizona's chart is the only consulted source that publishes a days-from-seed-to-bloom figure for nasturtium, and it gives 120. That chart is written for the Arizona low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a temperate spring sowing does not have. Wisconsin and NC State both describe a spring-sown plant flowering through the summer and neither publishes a count. The record states the one published figure rather than a corrected one, because correcting it would mean stating a number nobody published, and marks the field low so that no task is ever built from it.",
+          note: "Two tier 1 figures and they do not agree. The University of Florida says a nasturtium should start flowering about 6 weeks after planting, which is 42 days. Arizona's chart gives 120 days from seed to bloom, but it is written for the low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a spring sowing does not have. The record takes Florida's figure. The page is filed under January, but it sows the seed outdoors after the danger of frost, about mid-March in North Central Florida, and 42 days sits inside the 35 to 60 days general guides give. It is one source and an approximate one, so the field stays low. Wisconsin and NC State describe a spring-sown plant flowering through the summer and neither publishes a count.",
         },
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
@@ -13992,7 +14003,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           prompt: 'Have the first shoots pushed through, each carrying one small round leaf?',
         },
         typical_duration_days: {
-          min: 10,
+          min: 5,
           max: 16,
         },
         frost_tolerance_at_stage: 'tender',
@@ -14008,7 +14019,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           prompt: 'Does the plant carry several round leaves on their own long stalks?',
         },
         typical_duration_days: {
-          min: 14,
+          min: 7,
           max: 21,
         },
         frost_tolerance_at_stage: 'tender',
@@ -14028,7 +14039,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           days: 14,
         },
         typical_duration_days: {
-          min: 30,
+          min: 14,
           max: 55,
         },
         water_mm_per_week: 25.4,
