@@ -20,6 +20,15 @@ const STATIONS_PER_REQUEST = '50';
 
 const SUCCESS_CODE = 0;
 
+const ILLEGAL_APPLICATION_KEY_CODE = 40010;
+
+const ILLEGAL_API_KEY_CODE = 40011;
+
+const KEY_REFUSAL_CODES: ReadonlySet<number> = new Set([
+  ILLEGAL_APPLICATION_KEY_CODE,
+  ILLEGAL_API_KEY_CODE,
+]);
+
 const STATION_NAME_CEILING = 80;
 
 const envelopeSchema = z.object({ code: z.number(), data: z.unknown().optional() });
@@ -65,7 +74,8 @@ export async function listEcowittStations(
   }
   const envelope = envelopeSchema.safeParse(body);
   if (!envelope.success) return err('brand_unreachable');
-  if (envelope.data.code !== SUCCESS_CODE) return err('keys_refused');
+  if (KEY_REFUSAL_CODES.has(envelope.data.code)) return err('keys_refused');
+  if (envelope.data.code !== SUCCESS_CODE) return err('brand_unreachable');
   const stations = stationsSchema.safeParse(envelope.data.data);
   return stations.success ? ok(stations.data.list.map(stationOf)) : err('brand_unreachable');
 }
