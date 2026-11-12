@@ -66,7 +66,7 @@ function yearlyRainOf(data: unknown): YearlyRain | null {
 
 function rainSlotsFrom(data: unknown): readonly RainTotalSlot[] {
   const yearly = yearlyRainOf(data);
-  if (yearly === null || yearly.list === null) return [];
+  if (!yearly?.list) return [];
   if (yearly.unit !== MILLIMETRES)
     throw new Error(`Ecowitt answered in ${yearly.unit} and the request asked for ${MILLIMETRES}.`);
   return Object.entries(yearly.list).map(([seconds, total]) => ({
