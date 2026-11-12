@@ -10,7 +10,8 @@ and the gardener had no way to say it was still growing.
   ended in the absence.
 - Every ending counts, including one that awaits an answer. That is the plant the check-in lets the
   gardener mark Still growing.
-- A short absence with no ending is cleared without a check-in.
+- A short absence with no ending is cleared without a check-in, but only once the season has grown
+  for today. Before that, an ending in the absence may not be written yet.
 
 ## What this rules out
 
