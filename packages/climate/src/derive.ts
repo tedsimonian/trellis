@@ -1,4 +1,10 @@
-import { dayOfYear, parseIsoDate, type ClimateCell, type FrostDateBand } from '@trellis/domain';
+import {
+  dayOfYear,
+  parseIsoDate,
+  TENDER_PLANT_OUT_MIN_NIGHT_C,
+  type ClimateCell,
+  type FrostDateBand,
+} from '@trellis/domain';
 
 import { climateCellKey } from './cell.js';
 import { deriveHardinessZone } from './zone.js';
@@ -91,6 +97,39 @@ function soilGateDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
+// The day after the last night under the tender line before midsummer, so no night after it holds a plant back. A year still cold at midsummer has no such day.
+function warmNightsDay(year: readonly ArchiveDay[]): number | null {
+  const lastColdNight = Math.max(
+    0,
+    ...year
+      .filter((day) => day.temperatureMinC < TENDER_PLANT_OUT_MIN_NIGHT_C)
+      .map((day) => dayOfYear(parseIsoDate(day.date)))
+      .filter((doy) => doy < MIDSUMMER_DAY_OF_YEAR),
+  );
+  return lastColdNight === MIDSUMMER_DAY_OF_YEAR - 1 ? null : lastColdNight + 1;
+}
+
+function yearsInOrder(byYear: ReadonlyMap<number, ArchiveDay[]>): ArchiveDay[][] {
+  return [...byYear.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([, rows]) => rows.sort((left, right) => left.date.localeCompare(right.date)));
+}
+
+function presentDays(
+  years: readonly (readonly ArchiveDay[])[],
+  dayIn: (year: readonly ArchiveDay[]) => number | null,
+): number[] {
+  return years.map(dayIn).filter((day) => day !== null);
+}
+
+function medianOrNull(daysOfYear: readonly number[]): number | null {
+  if (daysOfYear.length === 0) return null;
+  return percentile(
+    [...daysOfYear].sort((left, right) => left - right),
+    BAND_PERCENTILES.p50,
+  );
+}
+
 export function refuseSouthernLatitude(latitude: number): void {
   if (latitude < 0) throw new PlaceNotCoveredError('it is in the southern hemisphere');
 }
@@ -113,27 +152,15 @@ export interface DeriveInput {
 
 export function deriveClimateCell(input: DeriveInput): ClimateCell {
   refuseSouthernLatitude(input.latitude);
-  const byYear = groupByYear(input.days);
-  const years = [...byYear.keys()].sort((left, right) => left - right);
+  const yearly = yearsInOrder(groupByYear(input.days));
 
-  const springDays: number[] = [];
-  const autumnDays: number[] = [];
-  const soilDays: number[] = [];
-  const yearlyMinima: number[] = [];
-
-  for (const year of years) {
-    const rows = (byYear.get(year) ?? []).sort((left, right) =>
-      left.date.localeCompare(right.date),
-    );
-    const spring = lastSpringFrostDay(rows);
-    const autumn = firstAutumnFrostDay(rows);
-    const soil = soilGateDay(rows);
-    if (spring !== null) springDays.push(spring);
-    if (autumn !== null) autumnDays.push(autumn);
-    if (soil !== null) soilDays.push(soil);
-    const minimum = Math.min(...rows.map((row) => row.temperatureMinC));
-    if (Number.isFinite(minimum)) yearlyMinima.push(minimum);
-  }
+  const springDays = presentDays(yearly, lastSpringFrostDay);
+  const autumnDays = presentDays(yearly, firstAutumnFrostDay);
+  const soilDays = presentDays(yearly, soilGateDay);
+  const warmNightsDays = presentDays(yearly, warmNightsDay);
+  const yearlyMinima = yearly
+    .map((rows) => Math.min(...rows.map((row) => row.temperatureMinC)))
+    .filter(Number.isFinite);
 
   refuseFrostFreeHalf(springDays, autumnDays);
 
@@ -142,7 +169,6 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
   const derivedZone = deriveHardinessZone(meanAnnualExtremeMinC);
   const lastSpringFrost = toBand(springDays);
   const firstAutumnFrost = toBand(autumnDays);
-  const sortedSoil = [...soilDays].sort((left, right) => left - right);
 
   return {
     cell_key: climateCellKey(input.latitude, input.longitude),
@@ -155,8 +181,8 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     last_spring_frost: lastSpringFrost,
     first_autumn_frost: firstAutumnFrost,
     growing_season_days: firstAutumnFrost.p50_day_of_year - lastSpringFrost.p50_day_of_year,
-    soil_temp_10c_day_of_year:
-      sortedSoil.length === 0 ? null : percentile(sortedSoil, BAND_PERCENTILES.p50),
+    soil_temp_10c_day_of_year: medianOrNull(soilDays),
+    warm_nights_day_of_year: medianOrNull(warmNightsDays),
     source_note: input.sourceNote,
     computed_at: input.computedAt,
   };

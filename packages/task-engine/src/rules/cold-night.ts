@@ -10,6 +10,7 @@ import {
   lastUsableDate,
   parseIsoDate,
   type Planting,
+  TENDER_PLANT_OUT_MIN_NIGHT_C,
 } from '@trellis/domain';
 import { type GenerationContext } from '../context.js';
 import { killedByAHardFreeze, killingLowC } from '../frost-anchor.js';
@@ -17,9 +18,6 @@ import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
 import { familyOf, templateIdOf } from '../templates.js';
 import { stated } from './builder.js';
-
-// The coldest forecast night a tender plant goes into an unheated greenhouse in: decisions/0051.
-const COLD_TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 
 // The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
 const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
@@ -119,16 +117,12 @@ function warmToTheForecastEnd(context: GenerationContext, from: CalendarDay): bo
   const nights = [...context.forecast.days.narrowedTo(from, forecastEnd).inDateOrder()];
   return (
     nights.length > 0 &&
-    nights.every((day) => day.temperature_min_c >= COLD_TENDER_PLANT_OUT_MIN_NIGHT_C)
+    nights.every((day) => day.temperature_min_c >= TENDER_PLANT_OUT_MIN_NIGHT_C)
   );
 }
 
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
-  const cold = firstNightIn(
-    context,
-    DAYS_PER_WEEK,
-    (low) => low < COLD_TENDER_PLANT_OUT_MIN_NIGHT_C,
-  );
+  const cold = firstNightIn(context, DAYS_PER_WEEK, (low) => low < TENDER_PLANT_OUT_MIN_NIGHT_C);
   return cold === null
     ? null
     : `${coldNightLow(context, cold)}, and an unheated greenhouse stays that cold at night, which is too cold for a tender plant to go out`;

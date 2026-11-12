@@ -110,6 +110,7 @@ const TAMPA_CLIMATE: ClimateCell = {
   first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
   growing_season_days: 309,
   soil_temp_10c_day_of_year: 1,
+  warm_nights_day_of_year: null,
 };
 
 void test('where no hard freeze comes, a hardy crop sown this spring still gets its next batch', () => {
