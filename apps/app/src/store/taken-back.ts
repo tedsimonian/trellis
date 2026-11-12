@@ -18,15 +18,10 @@ import { z } from 'zod';
 
 import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 
-const fillBeforeSchema = z.strictObject({
-  container_id: z.string().min(1),
-  already_filled: z.boolean().optional(),
-});
-
 const answerBeforeSchema = z.strictObject({
   answeredOn: calendarDaySchema,
   plantings: z.array(plantingSchema).readonly(),
-  fills: z.array(fillBeforeSchema).readonly().default([]),
+  fills: z.array(z.string().min(1)).readonly().default([]),
   after: z.array(plantingSchema).readonly(),
   sown: z.string().min(1).nullable(),
 });
@@ -106,12 +101,7 @@ function fillsTouched(
   const ids = new Set(touched.map((planting) => planting.container_id));
   return space.containers
     .filter((container) => ids.has(container.id) && container.already_filled !== true)
-    .map((container) => ({
-      container_id: container.id,
-      ...(container.already_filled === undefined
-        ? {}
-        : { already_filled: container.already_filled }),
-    }));
+    .map((container) => container.id);
 }
 
 export function answerBefore(
@@ -214,10 +204,9 @@ function takenBackSpace(
   return { ...space, plantings };
 }
 
-function unfilled(container: Container, before: AnswerBefore['fills']): Container {
-  const held = before.find((fill) => fill.container_id === container.id);
-  if (held === undefined || container.already_filled !== true) return container;
-  return { ...container, already_filled: held.already_filled ?? false };
+function unfilled(container: Container, fills: AnswerBefore['fills']): Container {
+  if (!fills.includes(container.id) || container.already_filled !== true) return container;
+  return { ...container, already_filled: false };
 }
 
 function withFillsTakenBack(space: GardenSpace, fills: AnswerBefore['fills']): GardenSpace {
