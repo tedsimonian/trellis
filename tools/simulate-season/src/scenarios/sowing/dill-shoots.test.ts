@@ -17,7 +17,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { replaySeason, runDay, sowAgainOffered } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
@@ -40,7 +40,7 @@ async function dillSown() {
   };
 }
 
-async function questionsOn(day: string): Promise<readonly string[]> {
+async function cardsOn(day: string): Promise<readonly string[]> {
   const space = await dillSown();
   const today = calendarDay(day);
   const recording = readForecast(
@@ -68,17 +68,59 @@ async function questionsOn(day: string): Promise<readonly string[]> {
     toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
-  return outcome.tasks
-    .filter((task) => task.template_id.startsWith('observe.'))
-    .map((task) => task.template_id);
+  return outcome.tasks.map((task) => task.template_id).filter((id) => id.startsWith('observe.'));
 }
 
 await test('sown dill is not asked about shoots before its shortest germination', async () => {
-  assert.deepEqual(await questionsOn('2027-05-05'), []);
+  assert.deepEqual(await cardsOn('2027-05-05'), []);
 });
 
 await test('sown dill is asked whether shoots are up once germination can have finished', async () => {
-  assert.deepEqual(await questionsOn('2027-05-10'), ['observe.confirm.germinated']);
+  assert.deepEqual(await cardsOn('2027-05-10'), ['observe.confirm.germinated']);
+});
+
+async function daysTheDillIsTakenAsUp(): Promise<readonly string[]> {
+  const space = await dillSown();
+  const recording = readForecast(
+    forecastSchema.parse(
+      JSON.parse(
+        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+      ),
+    ),
+  );
+  const season = replaySeason({
+    spaces: [space],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate: (await loadGuardedCell(space, SOWN_ON)).cell,
+    forecast: recording,
+    from: SOWN_ON,
+  });
+  return season.days
+    .filter((day) => day.released.some((card) => card.template_id === 'observe.assumed.germinated'))
+    .map((day) => day.date);
+}
+
+await test('unanswered sown dill is told once it is taken as up, after its longest stay and one window', async () => {
+  assert.deepEqual(await daysTheDillIsTakenAsUp(), ['2027-06-05']);
+});
+
+await test('dill taken as up on its notice day is offered a second sowing when the gardener says not yet', async () => {
+  const space = await dillSown();
+  const [dill] = space.plantings;
+  assert.ok(dill);
+  const crop = indexCropsBySlug(await loadValidatedCrops()).get('dill');
+  assert.ok(crop);
+  const noticeDay = calendarDay('2027-06-05');
+  assert.ok(
+    sowAgainOffered({
+      crop,
+      planting: dill,
+      climate: (await loadGuardedCell(space, noticeDay)).cell,
+      place: space,
+      containers: space.containers,
+      on: noticeDay,
+    }),
+  );
 });
 
 async function firstHarvestDaysAfterSowing(): Promise<number> {

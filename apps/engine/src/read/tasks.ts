@@ -13,7 +13,7 @@ import {
   WEEKLY_BUDGET_REFUSAL,
   heldAfter,
   heldKeysOf,
-  isStageObservation,
+  isAStageQuestion,
   plantingsToldTooLate,
   releasedAgainstTheWeek,
   TOO_LATE_TEMPLATE_ID,
@@ -185,7 +185,7 @@ export async function countReleasedToday(
     templateOnlySchema,
   );
   return rows.filter((row) => {
-    if (isStageObservation(row.template_id)) return false;
+    if (isAStageQuestion(row.template_id)) return false;
     const family = TEMPLATES_BY_ID.get(row.template_id)?.family;
     return family === undefined || !isWatering(family);
   }).length;

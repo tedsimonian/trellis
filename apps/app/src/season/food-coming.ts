@@ -11,7 +11,7 @@ import type {
 } from '@trellis/domain';
 
 import { firstFoodOn } from '../day/stage-line';
-import { doneJobsFor, readyAbout } from '../model/planting-jobs';
+import { doneJobsFor, isHarvestCard, readyAbout } from '../model/planting-jobs';
 import { settledTasks, type AnswerLog } from '../model/answer-log';
 import { addCalendarDays, windowDateOf } from '../model/calendar';
 import { seasonPosition, type Season } from '../model/season';
@@ -52,10 +52,6 @@ function openCardsFor(
         candidate.window_end > input.at,
     ),
   );
-}
-
-function isHarvestCard(candidate: TaskCandidate): boolean {
-  return candidate.family === 'harvest' || candidate.template_id === HARVEST_OBSERVATION_TEMPLATE;
 }
 
 function earliest(days: readonly CalendarDay[]): CalendarDay | null {

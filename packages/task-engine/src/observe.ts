@@ -22,6 +22,15 @@ export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, Te
   harvest: 'observe.confirm.harvest',
 };
 
+export const ASSUMPTION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
+  germinated: 'observe.assumed.germinated',
+  seedling: 'observe.assumed.seedling',
+  vegetative: 'observe.assumed.vegetative',
+  flowering: 'observe.assumed.flowering',
+  fruiting: 'observe.assumed.fruiting',
+  harvest: 'observe.assumed.harvest',
+};
+
 function templateForStage(stageKey: StageKey): TemplateId | undefined {
   return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
 }
@@ -37,6 +46,21 @@ export function stageObservedBy(templateId: string): StageKey | null {
 
 export function isStageObservation(templateId: string): boolean {
   return stageObservedBy(templateId) !== null;
+}
+
+export function stageAssumedBy(templateId: string): StageKey | null {
+  for (const [stageKey, id] of Object.entries(ASSUMPTION_TEMPLATE_BY_STAGE)) {
+    if (id === templateId) return stageKey as StageKey;
+  }
+  return null;
+}
+
+export function isStageAssumption(templateId: string): boolean {
+  return stageAssumedBy(templateId) !== null;
+}
+
+export function isAStageQuestion(templateId: string): boolean {
+  return isStageObservation(templateId) || isStageAssumption(templateId);
 }
 
 export interface ObservationRequest {

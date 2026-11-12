@@ -9,14 +9,15 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { sowingOutlookFor, type SowingContainers } from './sowing-outlook.js';
-import { standingOn } from './stage.js';
+import { isStillBeingTold, standingOn } from './stage.js';
 
 const GERMINATED = 'germinated';
 
 function waitingForShoots(crop: CropRecord, planting: Planting, on: CalendarDay): boolean {
   if (planting.source !== 'seed') return false;
-  const wait = standingOn(crop, planting, on).waitingOn;
-  return wait.kind === 'observation' && wait.stageKey === GERMINATED;
+  const { waitingOn, lastAssumed } = standingOn(crop, planting, on);
+  if (isStillBeingTold(lastAssumed, on)) return lastAssumed.stageKey === GERMINATED;
+  return waitingOn.kind === 'observation' && waitingOn.stageKey === GERMINATED;
 }
 
 function daysToExpectShoots(crop: CropRecord, planting: Planting): number {

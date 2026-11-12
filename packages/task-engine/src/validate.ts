@@ -23,7 +23,7 @@ import {
   supersessionReplacements,
 } from './weather-supersession.js';
 import { isFrostCheck } from './frost-protection.js';
-import { isStageObservation } from './observe.js';
+import { isAStageQuestion } from './observe.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
 import { fundsJob, isOutsideTheWeeklyCap } from './supply.js';
@@ -368,7 +368,7 @@ function unwithholdableIn(
 }
 
 function isAQuestionAboutThePlant(templateId: string): boolean {
-  return isStageObservation(templateId) || isFrostCheck(templateId);
+  return isAStageQuestion(templateId) || isFrostCheck(templateId);
 }
 
 function rejectForPassCaps(

@@ -1,9 +1,27 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
-import { lastUsableDate, type Planting, type Urgency } from '@trellis/domain';
+import {
+  addDays,
+  lastUsableDate,
+  parseIsoDate,
+  type Planting,
+  type Task,
+  type Urgency,
+} from '@trellis/domain';
 import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
-import { type ObservationRequest, observationsDue } from '../observe.js';
-import { isUnderCover } from '../stage.js';
+import {
+  ASSUMPTION_TEMPLATE_BY_STAGE,
+  type ObservationRequest,
+  observationsDue,
+} from '../observe.js';
+import {
+  ASSUMPTION_NOTICE_DAYS,
+  type AssumedStage,
+  isStillBeingTold,
+  isUnderCover,
+  standingOn,
+} from '../stage.js';
+import type { TemplateId } from '../templates.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
@@ -81,6 +99,62 @@ export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlant
   }
   const first = pass.due[0];
   if (first !== undefined) pushObservation(builder, first);
+}
+
+function cardsFor(
+  context: GenerationContext,
+  plantingId: string,
+  templateId: string,
+): readonly Task[] {
+  return [...context.openTasks, ...context.recentlyReleased].filter(
+    (task) => task.planting_id === plantingId && task.template_id === templateId,
+  );
+}
+
+function assumptionNoticeDue(
+  context: GenerationContext,
+  planting: ResolvedPlanting['planting'],
+  crop: CropRecord,
+): { readonly lastAssumed: AssumedStage; readonly templateId: TemplateId } | null {
+  const { lastAssumed } = standingOn(crop, planting, context.today);
+  if (!isStillBeingTold(lastAssumed, context.today)) return null;
+  const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[lastAssumed.stageKey];
+  if (templateId === undefined) return null;
+  return cardsFor(context, planting.id, templateId).length > 0 ? null : { lastAssumed, templateId };
+}
+
+export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  for (const { planting, crop } of items) {
+    const due = assumptionNoticeDue(context, planting, crop);
+    if (due === null) continue;
+    const { lastAssumed, templateId } = due;
+    const noticeEnds = addDays(parseIsoDate(lastAssumed.on), ASSUMPTION_NOTICE_DAYS);
+    push(
+      builder,
+      {
+        planting_id: planting.id,
+        family: 'observe.confirm',
+        rule_id: templateId,
+        template_id: templateId,
+        slot_values: {
+          plant_name: crop.common_name.toLowerCase(),
+          container_label: containerLabel(context, planting.container_id),
+        },
+        weather_dependent: false,
+        window_start: passDay(context),
+        window_end: noticeEnds,
+        justification: {
+          crop_fields: [],
+          crop_version: crop.version,
+          weather_rows: [],
+          observations: [],
+          precondition: `nobody has said whether the ${crop.slug} reached ${lastAssumed.stageKey}, and its longest typical stay is over`,
+        },
+      },
+      '.assumed',
+    );
+  }
 }
 
 function stillInTheTray({ crop, planting }: ObservationRequest): boolean {

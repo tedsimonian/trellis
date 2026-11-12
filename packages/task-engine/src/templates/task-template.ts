@@ -42,7 +42,8 @@ export type WorkGroup =
   | 'observe.confirm.frost_check'
   | 'end_of_life.is_it_finished'
   | 'end_of_life.too_late'
-  | StageObservation;
+  | StageObservation
+  | StageAssumption;
 
 export interface TaskTemplate {
   readonly id: string;
@@ -73,6 +74,17 @@ export const STAGE_OBSERVATIONS = [
 ] as const;
 
 export type StageObservation = (typeof STAGE_OBSERVATIONS)[number];
+
+export const STAGE_ASSUMPTIONS = [
+  'observe.assumed.germinated',
+  'observe.assumed.seedling',
+  'observe.assumed.vegetative',
+  'observe.assumed.flowering',
+  'observe.assumed.fruiting',
+  'observe.assumed.harvest',
+] as const;
+
+export type StageAssumption = (typeof STAGE_ASSUMPTIONS)[number];
 
 export interface DiaryPair {
   readonly headline: string;

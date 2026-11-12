@@ -96,8 +96,11 @@ export {
 } from './held.js';
 export {
   HARVEST_OBSERVATION_TEMPLATE,
+  isAStageQuestion,
+  isStageAssumption,
   isStageObservation,
   plantingAfterObservation,
+  stageAssumedBy,
   stageObservedBy,
 } from './observe.js';
 export { plantingAfterOneTimeJob } from './one-time-jobs.js';
