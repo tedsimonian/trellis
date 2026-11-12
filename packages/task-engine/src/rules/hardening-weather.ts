@@ -18,7 +18,7 @@ import {
   type WeatherBefore,
 } from '../context.js';
 import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
-import type { HardeningStep } from '../hardening.js';
+import { HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, type HardeningStep } from '../hardening.js';
 import { type HoldWords, stated, todaysForecast } from './builder.js';
 
 function waitingOnWeather(
@@ -29,9 +29,6 @@ function waitingOnWeather(
   return { reason, said, note: { kind: 'hardening_waits_for_weather', cause } };
 }
 import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
-
-/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
-const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
 // decisions/0097: why a measured past day near the hold line counts as held.
 const MEASURED_DAY_MARGIN_C = 3;

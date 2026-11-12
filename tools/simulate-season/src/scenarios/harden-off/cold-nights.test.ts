@@ -52,7 +52,7 @@ function cardsFrom(
     container_id: 'grow-bags',
     crop_slug: 'cherry-tomato',
     quantity: 3,
-    source: 'seedling',
+    source: 'seed',
     status: 'active',
     current_stage_key: 'seedling',
     stage_entered_on: '2027-05-01',

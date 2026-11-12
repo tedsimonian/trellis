@@ -6,6 +6,7 @@ import {
 } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { hardeningDaysOf } from '../bought-plant-hardening.js';
 import { namePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
@@ -106,11 +107,11 @@ function hardeningDatesOf(
   context: GenerationContext,
   item: ResolvedPlanting,
 ): Omit<HardeningInputs, 'chain'> | null {
-  const days = item.crop.sowing.hardening_off_days;
+  const days = hardeningDaysOf(context, item);
   const plantOut = plantOutDate(context, item);
   const opens = hardeningOffOpens(context, item);
-  if (days === undefined || plantOut === null || opens === null) return null;
-  return { days: Math.round(days.max), plantOut, opens };
+  if (days === null || plantOut === null || opens === null) return null;
+  return { days, plantOut, opens };
 }
 
 function hardeningInputsOf(

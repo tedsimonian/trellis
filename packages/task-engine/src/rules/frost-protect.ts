@@ -30,7 +30,8 @@ import {
 } from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
-import { hardeningRunOf, hardensOffHere } from '../hardening.js';
+import { hardensOffHere } from '../hardening.js';
+import { hardeningRunFor } from '../bought-plant-hardening.js';
 import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
@@ -69,9 +70,9 @@ function facesTheNight(context: GenerationContext, item: ResolvedPlanting): bool
   return !isUnderCover(item.crop, item.planting);
 }
 
-function hardeningIsDone(crop: CropRecord, planting: Planting): boolean {
-  const run = hardeningRunOf(crop);
-  return run !== null && planting.hardening_off_days_done >= run.length;
+function hardeningIsDone(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const run = hardeningRunFor(context, item);
+  return run !== null && item.planting.hardening_off_days_done >= run.length;
 }
 
 function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting): boolean {
@@ -80,7 +81,7 @@ function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting
     planting.status === 'active' &&
     hardensOffHere(context) &&
     isUnderCover(crop, planting) &&
-    hardeningIsDone(crop, planting)
+    hardeningIsDone(context, item)
   );
 }
 

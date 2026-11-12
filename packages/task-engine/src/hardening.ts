@@ -24,6 +24,9 @@ const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
 /** Illinois Extension puts the overnight stretch at a couple of days, the only count either source gives. */
 const HARDENING_OVERNIGHT_DAYS = 2;
 
+/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
+export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
+
 const HARDENING_MISSED_DAYS_BEFORE_ASKING = 3;
 
 const HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED = 14;
@@ -184,11 +187,6 @@ export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number
 
 export function hardensOffHere(context: GenerationContext): boolean {
   return hardensOffIn(context.space.exposure);
-}
-
-export function hardeningRunOf(crop: CropRecord): readonly HardeningStep[] | null {
-  const days = crop.sowing.hardening_off_days;
-  return days === undefined ? null : hardeningSchedule(Math.round(days.max));
 }
 
 export function plantingsHardeningOff(space: GardenSpace, crop: CropRecord): readonly Planting[] {

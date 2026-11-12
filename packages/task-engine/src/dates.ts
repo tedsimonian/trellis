@@ -28,6 +28,7 @@ import {
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
+import { hardeningDaysOf } from './bought-plant-hardening.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
 
@@ -424,10 +425,10 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
 }
 
 function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const days = item.crop.sowing.hardening_off_days;
+  const days = hardeningDaysOf(context, item);
   const plantOut = plantOutDate(context, item);
-  if (days === undefined || plantOut === null) return null;
-  return addDays(plantOut, -Math.round(days.max));
+  if (days === null || plantOut === null) return null;
+  return addDays(plantOut, -days);
 }
 
 function isBoughtAndNotYetHardening(planting: Planting): boolean {
