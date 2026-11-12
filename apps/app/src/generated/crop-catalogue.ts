@@ -13772,7 +13772,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-11-13',
           curator: 'ted',
           locator:
-            'Growth habit, nasturtiums should start producing flowers about 6 weeks after planting',
+            'Growth habit, nasturtiums should start producing flowers about 6 weeks after planting; sowing outside after the danger of frost, usually around mid-March',
         },
         {
           tier: 1,
@@ -13827,7 +13827,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         {
           field: 'days_to_maturity',
           resolution: 'unresolved',
-          note: "Two tier 1 figures and they do not agree. The University of Florida says a nasturtium should start flowering about 6 weeks after planting, which is 42 days. Arizona's chart gives 120 days from seed to bloom, but it is written for the low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a spring sowing does not have. The record takes Florida's figure, because it describes a plant sown into warm soil and flowering the same season. It is one source and an approximate one, so the field stays low. Wisconsin and NC State describe a spring-sown plant flowering through the summer and neither publishes a count.",
+          note: "Two tier 1 figures and they do not agree. The University of Florida says a nasturtium should start flowering about 6 weeks after planting, which is 42 days. Arizona's chart gives 120 days from seed to bloom, but it is written for the low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a spring sowing does not have. The record takes Florida's figure. The page is filed under January, but it sows the seed outdoors after the danger of frost, about mid-March in North Central Florida, and 42 days sits inside the 35 to 60 days general guides give. It is one source and an approximate one, so the field stays low. Wisconsin and NC State describe a spring-sown plant flowering through the summer and neither publishes a count.",
         },
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
