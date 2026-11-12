@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { deviceDateOf } from '../../model/calendar';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
+import { useLatest } from '../../store/use-latest';
 
 import { gardenReadSteps } from './read-garden';
 import { storedCellAnswer } from './stored-cell';
@@ -11,6 +12,7 @@ export function useStoredCell(): void {
   const { season, adoptClimate } = useSeasonStore();
   const clock = useClock();
   const asked = useRef<string | null>(null);
+  const adopt = useLatest(adoptClimate);
   const climate = season?.climate ?? null;
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export function useStoredCell(): void {
           asked.current = null;
           return;
         }
-        if (stored.adopt !== null) adoptClimate(stored.adopt, deviceDateOf(clock));
+        if (stored.adopt !== null) adopt.current(stored.adopt, deviceDateOf(clock));
       });
-  }, [climate, clock, adoptClimate]);
+  }, [climate, clock, adopt]);
 }
