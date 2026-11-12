@@ -8,6 +8,7 @@ import { signOutWithinTheBudget } from '../../account/google-auth';
 import { readBuildIdentity } from '../../device/read-build-identity';
 import { useAnswerSync } from '../../record/answer-sync';
 import { useSeason } from '../../store/season';
+import { SensorsProvider } from '../../sensors/use-sensors';
 import { gardenCity } from '../../you/city';
 import { signInProviderName } from '../../you/provider';
 import { AccountScreen } from '../account-screen';
@@ -16,6 +17,7 @@ import { TimeInvestmentScreen } from '../time-investment-screen';
 import { YouScreen } from '../you-screen';
 import { ChangeCityRoute } from './change-city-route';
 import type { YouStackParamList } from './params';
+import { AddSensorRoute, ConnectEcowittRoute, SensorRoute, SensorsRoute } from './sensor-routes';
 import { useOpenRemoval } from './use-open-removal';
 
 const YouStack = createNativeStackNavigator<YouStackParamList>();
@@ -39,6 +41,9 @@ function YouScreenRoute({
       }}
       onOpenNotifications={() => {
         navigation.navigate('Notifications');
+      }}
+      onOpenSensors={() => {
+        navigation.navigate('Sensors');
       }}
       onOpenTime={() => {
         navigation.navigate('Time');
@@ -116,12 +121,18 @@ function AccountRoute({
 
 export function YouTab(): React.JSX.Element {
   return (
-    <YouStack.Navigator screenOptions={{ headerShown: false }}>
-      <YouStack.Screen component={YouScreenRoute} name="You" />
-      <YouStack.Screen component={YouCityRoute} name="City" />
-      <YouStack.Screen component={TimeInvestmentRoute} name="Time" />
-      <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
-      <YouStack.Screen component={AccountRoute} name="Account" />
-    </YouStack.Navigator>
+    <SensorsProvider>
+      <YouStack.Navigator screenOptions={{ headerShown: false }}>
+        <YouStack.Screen component={YouScreenRoute} name="You" />
+        <YouStack.Screen component={YouCityRoute} name="City" />
+        <YouStack.Screen component={TimeInvestmentRoute} name="Time" />
+        <YouStack.Screen component={NotificationSettingsRoute} name="Notifications" />
+        <YouStack.Screen component={SensorsRoute} name="Sensors" />
+        <YouStack.Screen component={AddSensorRoute} name="AddSensor" />
+        <YouStack.Screen component={ConnectEcowittRoute} name="ConnectEcowitt" />
+        <YouStack.Screen component={SensorRoute} name="Sensor" />
+        <YouStack.Screen component={AccountRoute} name="Account" />
+      </YouStack.Navigator>
+    </SensorsProvider>
   );
 }

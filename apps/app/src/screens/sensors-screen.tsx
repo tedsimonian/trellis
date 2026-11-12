@@ -1,0 +1,70 @@
+import { FailureCard } from '../message/statements';
+import {
+  ADD_A_SENSOR,
+  BACK_TO_SENSORS,
+  CHECK_YOUR_CONNECTION,
+  COULD_NOT_LOAD_SENSORS,
+  NO_SENSORS,
+  RAIN_GAUGE,
+  SENSORS,
+} from '../sensors/copy';
+import { heardLine, type Sensor } from '../sensors/sensor';
+import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PushedScreen } from '../ui/pushed-screen';
+
+import { Purpose, SensorPage } from './sensor-page';
+
+function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void): PickRowProps {
+  return {
+    label: sensor.label,
+    caption: `${RAIN_GAUGE}\n${heardLine(sensor, now)}`,
+    onOpen: () => {
+      onOpen(sensor);
+    },
+  };
+}
+
+function Note({
+  ready,
+  loadFailed,
+  empty,
+}: {
+  readonly ready: boolean;
+  readonly loadFailed: boolean;
+  readonly empty: boolean;
+}): React.JSX.Element | null {
+  if (!ready) {
+    return loadFailed ? (
+      <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION} />
+    ) : null;
+  }
+  return empty ? <Purpose>{NO_SENSORS}</Purpose> : null;
+}
+
+export function SensorsScreen({
+  sensors,
+  ready,
+  loadFailed,
+  now,
+  onAdd,
+  onOpen,
+  onBack,
+}: {
+  readonly sensors: readonly Sensor[];
+  readonly ready: boolean;
+  readonly loadFailed: boolean;
+  readonly now: Date;
+  readonly onAdd: () => void;
+  readonly onOpen: (sensor: Sensor) => void;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const rows = sensors.map((sensor) => sensorRow(sensor, now, onOpen));
+  return (
+    <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={SENSORS}>
+      <SensorPage>
+        <Note empty={sensors.length === 0} loadFailed={loadFailed} ready={ready} />
+        <PickGroup rows={[...rows, { label: ADD_A_SENSOR, onOpen: onAdd }]} />
+      </SensorPage>
+    </PushedScreen>
+  );
+}

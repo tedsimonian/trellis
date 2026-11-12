@@ -8,7 +8,7 @@ const READ_TIMEOUT_MS = 10_000;
 
 const spaceLocationRowSchema = z.object({ location_id: z.string().min(1) });
 
-async function readSpaceLocation(spaceId: string): Promise<string | null> {
+export async function readSpaceLocation(spaceId: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('garden_spaces')
     .select('location_id')

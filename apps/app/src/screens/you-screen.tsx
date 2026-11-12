@@ -22,6 +22,10 @@ import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
+import { SENSORS } from '../sensors/copy';
+import { sensorsCaptionOf } from '../sensors/sensor';
+import { useSensors } from '../sensors/use-sensors';
+import { useClock } from '../device/use-clock';
 import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
 import type { AccountCity } from '../you/city';
 import {
@@ -86,6 +90,7 @@ function gardenRows(
   city: AccountCity,
   time: TimeInvestmentHandle,
   notifications: PickRowProps,
+  sensors: PickRowProps,
   onOpenCity: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
@@ -94,11 +99,12 @@ function gardenRows(
       ? city.location.label
       : `${city.location.label}\n${FROST_DATES_MOVED}`;
   const place: PickRowProps = { label: CITY, caption, onOpen: onOpenCity };
-  if (!time.ready) return [place, notifications];
+  if (!time.ready) return [place, notifications, sensors];
   return [
     place,
     { label: TIME_INVESTMENT, caption: investmentPhrase(time.investment), onOpen: onOpenTime },
     notifications,
+    sensors,
   ];
 }
 
@@ -109,6 +115,14 @@ function notificationsRow(
   return {
     label: NOTIFICATIONS,
     onOpen: onOpenNotifications,
+    ...(caption === undefined ? {} : { caption }),
+  };
+}
+
+function sensorsRow(caption: string | undefined, onOpenSensors: () => void): PickRowProps {
+  return {
+    label: SENSORS,
+    onOpen: onOpenSensors,
     ...(caption === undefined ? {} : { caption }),
   };
 }
@@ -194,6 +208,7 @@ function GardenGroup({
   reach,
   onOpenCity,
   onOpenNotifications,
+  onOpenSensors,
   onOpenTime,
 }: {
   readonly city: AccountCity;
@@ -201,6 +216,7 @@ function GardenGroup({
   readonly reach: ReachHandle;
   readonly onOpenCity: () => void;
   readonly onOpenNotifications: () => void;
+  readonly onOpenSensors: () => void;
   readonly onOpenTime: () => void;
 }): React.JSX.Element {
   const notificationsOn = notificationsAreOn(useNotificationPermission());
@@ -208,10 +224,11 @@ function GardenGroup({
     notificationsCaption(reach, notificationsOn),
     onOpenNotifications,
   );
+  const sensors = sensorsRow(sensorsCaptionOf(useSensors(), useClock()), onOpenSensors);
   return (
     <PickGroup
       label={GARDEN}
-      rows={gardenRows(city, time, notifications, onOpenCity, onOpenTime)}
+      rows={gardenRows(city, time, notifications, sensors, onOpenCity, onOpenTime)}
     />
   );
 }
@@ -287,6 +304,7 @@ export function YouScreen({
   time,
   onOpenCity,
   onOpenNotifications,
+  onOpenSensors,
   onOpenTime,
   onOpenAccount,
   reach,
@@ -298,6 +316,7 @@ export function YouScreen({
   readonly time: TimeInvestmentHandle;
   readonly onOpenCity: () => void;
   readonly onOpenNotifications: () => void;
+  readonly onOpenSensors: () => void;
   readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
   readonly reach: ReachHandle;
@@ -324,6 +343,7 @@ export function YouScreen({
             city={city}
             onOpenCity={onOpenCity}
             onOpenNotifications={onOpenNotifications}
+            onOpenSensors={onOpenSensors}
             onOpenTime={onOpenTime}
             reach={reach}
             time={time}
