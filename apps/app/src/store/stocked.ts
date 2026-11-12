@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
   CalendarDay,
+  Container,
   GardenSpace,
   Planting,
   SupplyKind,
@@ -72,6 +73,24 @@ function stockedPlanting(
   }, planting);
 }
 
+function filledContainerIds(
+  space: GardenSpace,
+  named: ReadonlyMap<string, Got[]>,
+): ReadonlySet<string> {
+  return new Set(
+    space.plantings
+      .filter((planting) =>
+        (named.get(planting.id) ?? []).some((got) => got.supply === 'growing_medium'),
+      )
+      .map((planting) => planting.container_id),
+  );
+}
+
+function stockedContainer(container: Container, filled: ReadonlySet<string>): Container {
+  if (!filled.has(container.id) || container.already_filled === true) return container;
+  return { ...container, already_filled: true };
+}
+
 function stockedSpace(
   space: GardenSpace,
   named: ReadonlyMap<string, Got[]>,
@@ -80,9 +99,12 @@ function stockedSpace(
   const plantings = space.plantings.map((planting) =>
     stockedPlanting(crops[planting.crop_slug], planting, named.get(planting.id) ?? []),
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
+  const filled = filledContainerIds(space, named);
+  const containers = space.containers.map((container) => stockedContainer(container, filled));
+  const unchanged =
+    plantings.every((planting, at) => planting === space.plantings[at]) &&
+    containers.every((container, at) => container === space.containers[at]);
+  return unchanged ? space : { ...space, plantings, containers };
 }
 
 function suppliesByPlanting(stockings: readonly Stocking[]): ReadonlyMap<string, Got[]> {

@@ -3,6 +3,7 @@ import {
   formatIsoDate,
   plantingSchema,
   type CalendarDay,
+  type Container,
   type GardenSpace,
   type Planting,
 } from '@trellis/domain';
@@ -20,6 +21,7 @@ import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
 const answerBeforeSchema = z.strictObject({
   answeredOn: calendarDaySchema,
   plantings: z.array(plantingSchema).readonly(),
+  fills: z.array(z.string().min(1)).readonly().default([]),
   after: z.array(plantingSchema).readonly(),
   sown: z.string().min(1).nullable(),
 });
@@ -90,6 +92,18 @@ function plantingsTouched(
   return space.plantings.filter((planting) => touched.has(planting.id));
 }
 
+function fillsTouched(
+  card: WireCandidate,
+  space: GardenSpace,
+  touched: readonly Planting[],
+): AnswerBefore['fills'] {
+  if (supplyAcquiredBy(card) !== 'growing_medium') return [];
+  const ids = new Set(touched.map((planting) => planting.container_id));
+  return space.containers
+    .filter((container) => ids.has(container.id) && container.already_filled !== true)
+    .map((container) => container.id);
+}
+
 export function answerBefore(
   wire: WireSeededSeason,
   taskId: string,
@@ -99,9 +113,11 @@ export function answerBefore(
   if (card === null) return null;
   const space = wire.spaces.find((one) => one.id === card.garden_space_id);
   if (space === undefined) return null;
+  const plantings = plantingsTouched(wire, card, space, answeredOn);
   return {
     answeredOn,
-    plantings: plantingsTouched(wire, card, space, answeredOn),
+    plantings,
+    fills: fillsTouched(card, space, plantings),
     after: [],
     sown: batchSownBy(card, space),
   };
@@ -188,12 +204,27 @@ function takenBackSpace(
   return { ...space, plantings };
 }
 
+function unfilled(container: Container, fills: AnswerBefore['fills']): Container {
+  if (!fills.includes(container.id) || container.already_filled !== true) return container;
+  return { ...container, already_filled: false };
+}
+
+function withFillsTakenBack(space: GardenSpace, fills: AnswerBefore['fills']): GardenSpace {
+  if (fills.length === 0) return space;
+  const containers = space.containers.map((container) => unfilled(container, fills));
+  return containers.every((container, at) => container === space.containers[at])
+    ? space
+    : { ...space, containers };
+}
+
 export function withAnswerTakenBack(
   wire: WireSeededSeason,
   before: AnswerBefore,
 ): WireSeededSeason {
   const held = new Map(before.plantings.map((planting) => [planting.id, planting]));
   const after = new Map(before.after.map((planting) => [planting.id, planting]));
-  const spaces = wire.spaces.map((space) => takenBackSpace(space, held, after, before.sown));
+  const spaces = wire.spaces.map((space) =>
+    withFillsTakenBack(takenBackSpace(space, held, after, before.sown), before.fills),
+  );
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }
