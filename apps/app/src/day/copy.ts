@@ -402,6 +402,12 @@ export const OBSERVATION_LABELS = {
   notYet: 'Not yet',
 } as const;
 
+export const ASSUMPTION_LABELS = {
+  notUpYet: 'Not up yet',
+  notYet: 'Not yet',
+  setBack: "I've moved it back a stage",
+} as const;
+
 export const FROST_CHECK = {
   yes: 'Yes',
   no: 'No',

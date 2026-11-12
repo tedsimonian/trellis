@@ -98,7 +98,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
     card_body: 'Tell me if not.',
     instructions: [
       "You haven't said how the {plant_name} in {container_label} is doing, so I'm planning as if it got there.",
-      "If it didn't, open the {plant_name} and pick Change how far along it is.",
+      "If it isn't, say so here and I'll move it back a stage.",
     ].join('\n'),
     success_criterion:
       'The {plant_name} stays on the stage I planned for it, or goes back to yours.',

@@ -2,15 +2,17 @@ import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import {
   familyOf,
   isFrostCheck,
+  isStageAssumption,
   isStageObservation,
   sowAgainOffered,
+  stageAssumedBy,
   stageObservedBy,
   templateIdOf,
 } from '@trellis/task-engine';
 
 import type { Answer } from '../model/job-answer';
 
-import { CONFIRMATION_LABELS, FROST_CHECK, OBSERVATION_LABELS } from './copy';
+import { ASSUMPTION_LABELS, CONFIRMATION_LABELS, FROST_CHECK, OBSERVATION_LABELS } from './copy';
 import { drawn } from '../model/drawn';
 import { plantSubjectOf } from './moving';
 import { candidatesById, type Season } from '../model/season';
@@ -35,6 +37,14 @@ const OBSERVATION_DEGREES: readonly ConfirmationDegree[] = [
   { label: OBSERVATION_LABELS.notYet, settles: 'not-yet' },
 ];
 
+function assumptionDegreesOf(templateId: string): readonly ConfirmationDegree[] {
+  const label =
+    stageAssumedBy(templateId) === 'germinated'
+      ? ASSUMPTION_LABELS.notUpYet
+      : ASSUMPTION_LABELS.notYet;
+  return [{ label, settles: 'not-yet' }];
+}
+
 export type QuestionAbout = 'job' | 'plant';
 
 export interface Confirmation {
@@ -47,7 +57,11 @@ export interface Confirmation {
 
 export function questionAbout(task: Task): QuestionAbout | null {
   if (familyOf(templateIdOf(task)) !== 'observe.confirm') return null;
-  return isStageObservation(task.template_id) || isFrostCheck(task.template_id) ? 'plant' : 'job';
+  const aboutThePlant =
+    isStageObservation(task.template_id) ||
+    isStageAssumption(task.template_id) ||
+    isFrostCheck(task.template_id);
+  return aboutThePlant ? 'plant' : 'job';
 }
 
 export function isConfirmation(task: Task): boolean {
@@ -69,6 +83,7 @@ function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boole
 }
 
 function plantDegreesOf(task: Task): readonly ConfirmationDegree[] {
+  if (isStageAssumption(task.template_id)) return assumptionDegreesOf(task.template_id);
   return isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES;
 }
 

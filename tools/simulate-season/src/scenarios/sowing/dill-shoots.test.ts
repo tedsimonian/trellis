@@ -17,7 +17,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { replaySeason, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
@@ -79,10 +79,29 @@ await test('sown dill is asked whether shoots are up once germination can have f
   assert.deepEqual(await cardsOn('2027-05-10'), ['observe.confirm.germinated']);
 });
 
-await test('unanswered sown dill is taken as up once its longest stay and one window are over', async () => {
-  assert.ok(!(await cardsOn('2027-06-04')).includes('observe.assumed.germinated'));
-  assert.ok((await cardsOn('2027-06-05')).includes('observe.assumed.germinated'));
-  assert.ok(!(await cardsOn('2027-06-06')).includes('observe.assumed.germinated'));
+async function daysTheDillIsTakenAsUp(): Promise<readonly string[]> {
+  const space = await dillSown();
+  const recording = readForecast(
+    forecastSchema.parse(
+      JSON.parse(
+        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+      ),
+    ),
+  );
+  const season = replaySeason({
+    spaces: [space],
+    crops: indexCropsBySlug(await loadValidatedCrops()),
+    climate: (await loadGuardedCell(space, SOWN_ON)).cell,
+    forecast: recording,
+    from: SOWN_ON,
+  });
+  return season.days
+    .filter((day) => day.released.some((card) => card.template_id === 'observe.assumed.germinated'))
+    .map((day) => day.date);
+}
+
+await test('unanswered sown dill is told once it is taken as up, after its longest stay and one window', async () => {
+  assert.deepEqual(await daysTheDillIsTakenAsUp(), ['2027-06-05']);
 });
 
 async function firstHarvestDaysAfterSowing(): Promise<number> {

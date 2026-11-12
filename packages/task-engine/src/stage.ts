@@ -25,16 +25,10 @@ export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
   return HARVEST_TAKES_THE_WHOLE_PLANT[crop.harvest.harvest_method];
 }
 
-export interface AssumedStage {
-  readonly stageKey: StageKey;
-  readonly on: CalendarDay;
-}
-
 export interface StageStanding {
   readonly stageKey: StageKey;
   readonly enteredOn: CalendarDay;
   readonly waitingOn: StageWait;
-  readonly lastAssumed: AssumedStage | null;
 }
 
 export type StageWait =
@@ -203,16 +197,11 @@ function entryOn(
   sitting: Position,
   next: CropStage,
   underCover: boolean,
-): { readonly on: CalendarDay; readonly assumed: boolean } | null {
-  const timed = timedEntryOf(next, sitting.enteredOn, underCover);
-  if (timed !== null) return { on: timed, assumed: false };
-  const assumed = assumedEntryOf(
-    stageFor(crop, sitting.stageKey),
-    next,
-    sitting.enteredOn,
-    underCover,
+): CalendarDay | null {
+  return (
+    timedEntryOf(next, sitting.enteredOn, underCover) ??
+    assumedEntryOf(stageFor(crop, sitting.stageKey), next, sitting.enteredOn, underCover)
   );
-  return assumed === null ? null : { on: assumed, assumed: true };
 }
 
 function walkedSpine(
@@ -223,16 +212,14 @@ function walkedSpine(
   underCover: boolean,
 ): StageStanding {
   let sitting = start;
-  let lastAssumed: AssumedStage | null = null;
   for (const next of crop.stages.slice(from + 1)) {
-    const entry = entryOn(crop, sitting, next, underCover);
-    if (entry === null || entry.on > on) {
-      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover), lastAssumed };
+    const entered = entryOn(crop, sitting, next, underCover);
+    if (entered === null || entered > on) {
+      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover) };
     }
-    if (entry.assumed) lastAssumed = { stageKey: next.stage_key, on: entry.on };
-    sitting = { stageKey: next.stage_key, enteredOn: entry.on };
+    sitting = { stageKey: next.stage_key, enteredOn: entered };
   }
-  return { ...sitting, waitingOn: { kind: 'end_of_spine' }, lastAssumed };
+  return { ...sitting, waitingOn: { kind: 'end_of_spine' } };
 }
 
 export function standingOn(crop: CropRecord, planting: Planting, on: CalendarDay): StageStanding {
@@ -240,12 +227,10 @@ export function standingOn(crop: CropRecord, planting: Planting, on: CalendarDay
     stageKey: planting.current_stage_key,
     enteredOn: planting.stage_entered_on,
   };
-  if (planting.status !== 'active') {
-    return { ...sitting, waitingOn: { kind: 'not_started' }, lastAssumed: null };
-  }
+  if (planting.status !== 'active') return { ...sitting, waitingOn: { kind: 'not_started' } };
 
   const from = crop.stages.findIndex((stage) => stage.stage_key === sitting.stageKey);
-  if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' }, lastAssumed: null };
+  if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' } };
 
   return walkedSpine(crop, sitting, from, on, wasRaisedUnderCover(crop, planting));
 }

@@ -48,6 +48,17 @@ export function isStageObservation(templateId: string): boolean {
   return stageObservedBy(templateId) !== null;
 }
 
+export function stageAssumedBy(templateId: string): StageKey | null {
+  for (const [stageKey, id] of Object.entries(ASSUMPTION_TEMPLATE_BY_STAGE)) {
+    if (id === templateId) return stageKey as StageKey;
+  }
+  return null;
+}
+
+export function isStageAssumption(templateId: string): boolean {
+  return stageAssumedBy(templateId) !== null;
+}
+
 export interface ObservationRequest {
   readonly planting: ResolvedPlanting['planting'];
   readonly crop: CropRecord;

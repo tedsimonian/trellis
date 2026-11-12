@@ -1,15 +1,16 @@
 import type { CalendarDay, Task } from '@trellis/domain';
-import { isFrostCheck } from '@trellis/task-engine';
+import { isFrostCheck, isStageAssumption, stageAssumedBy } from '@trellis/task-engine';
 import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answer-record';
+import type { StageCorrection } from '../store/corrected';
 import type { Ending } from '../store/ended';
-import { cardsOf } from '../model/season';
+import { cardsOf, type Season } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID, countedDays, FROST_CHECK } from './copy';
+import { ANSWER_SAID, ASSUMPTION_LABELS, countedDays, FROST_CHECK } from './copy';
 import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
@@ -18,6 +19,7 @@ import {
   type CompletionDay,
   type CompletionPicker,
 } from './completion';
+import { plantSubjectOf } from './moving';
 import { isOnLastDay } from './window';
 
 const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
@@ -106,8 +108,9 @@ type Recorded = readonly [
   string?,
 ];
 
-interface EndsPlantings {
+interface ChangesPlantings {
   readonly end: (ending: Ending, on: CalendarDay) => void;
+  readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
 }
 
 function frostEndingOf(question: Task, today: CalendarDay): Ending | null {
@@ -117,12 +120,48 @@ function frostEndingOf(question: Task, today: CalendarDay): Ending | null {
     : { spaceId: question.garden_space_id, plantingId, ending: 'died', on: today };
 }
 
+function setBackOf(question: Task, plan: Season, today: CalendarDay): StageCorrection | null {
+  const assumed = stageAssumedBy(question.template_id);
+  const subject = plantSubjectOf(question, plan);
+  if (assumed === null || subject === null) return null;
+  const at = subject.crop.stages.findIndex((stage) => stage.stage_key === assumed);
+  const before = at > 0 ? subject.crop.stages[at - 1] : undefined;
+  if (before === undefined) return null;
+  return {
+    spaceId: subject.space.id,
+    plantingId: subject.planting.id,
+    stageKey: before.stage_key,
+    on: today,
+  };
+}
+
+function assumptionAnswer(
+  question: Task,
+  today: CalendarDay,
+  season: ChangesPlantings,
+  plan: Season,
+): Recorded {
+  const setBack = setBackOf(question, plan, today);
+  const moveBack = (): void => {
+    if (setBack !== null) season.correctStage(setBack, today);
+  };
+  return [
+    [{ answer: 'not-yet', taskId: question.id, answeredOn: today }],
+    moveBack,
+    false,
+    ASSUMPTION_LABELS.setBack,
+  ];
+}
+
 function observationAnswer(
   question: Task,
   degree: ConfirmationDegree,
   today: CalendarDay,
-  season: EndsPlantings,
+  season: ChangesPlantings,
+  plan: Season,
 ): Recorded {
+  if (isStageAssumption(question.template_id))
+    return assumptionAnswer(question, today, season, plan);
   if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
     return [[observationDraft(question, degree, today)]];
   }
@@ -278,7 +317,7 @@ export function useAnswering(
       setAskingToSowAgain(true);
       return;
     }
-    record(...observationAnswer(question.question, degree, today, season));
+    record(...observationAnswer(question.question, degree, today, season, plan));
     setAsking(false);
     setPicking(false);
     report(null);
