@@ -124,13 +124,14 @@ export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlant
 function namedOnAnOpenCard(
   context: GenerationContext,
   templateId: TemplateId,
-  night: CalendarDay,
+  night: FrostNight,
   item: ResolvedPlanting,
 ): boolean {
   return context.openTasks.some(
     (task) =>
       task.template_id === templateId &&
-      lastUsableDate(task) === night &&
+      lastUsableDate(task) === night.day.date &&
+      task.urgency === FROST_URGENCY_BY_BAND[night.band] &&
       plantingIdsWateredBy(task).includes(item.planting.id),
   );
 }
@@ -138,7 +139,7 @@ function namedOnAnOpenCard(
 function notYetNamed(
   context: GenerationContext,
   templateId: TemplateId,
-  night: CalendarDay,
+  night: FrostNight,
   plants: readonly ResolvedPlanting[],
 ): readonly ResolvedPlanting[] {
   const fresh = plants.filter((item) => !namedOnAnOpenCard(context, templateId, night, item));
@@ -147,7 +148,7 @@ function notYetNamed(
 
 function pushBringIns(builder: Builder, bringIns: ReadonlyMap<CalendarDay, BringIn>): void {
   for (const { night, carried } of bringIns.values()) {
-    const fresh = notYetNamed(builder.context, BRING_IN_TEMPLATE, night.day.date, carried);
+    const fresh = notYetNamed(builder.context, BRING_IN_TEMPLATE, night, carried);
     const [card] = bringInCard(builder.context, fresh);
     if (card !== undefined) pushFrostCard(builder, card, night);
   }
@@ -158,7 +159,7 @@ function pushLastPickings(
   lastPickings: ReadonlyMap<CalendarDay, LastPicking>,
 ): void {
   for (const { night, picking } of lastPickings.values()) {
-    const fresh = notYetNamed(builder.context, LAST_PICKING_TEMPLATE, night.day.date, picking);
+    const fresh = notYetNamed(builder.context, LAST_PICKING_TEMPLATE, night, picking);
     const card = lastPickingCard(builder.context, fresh);
     if (card !== null) pushFrostCard(builder, card, night);
   }

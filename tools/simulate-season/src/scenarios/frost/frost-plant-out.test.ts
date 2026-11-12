@@ -49,6 +49,20 @@ const warmNights: ForecastDay[] = recording.days.map((day) =>
   }),
 );
 
+function elevatedFrostOn(date: string): ForecastDay[] {
+  return warmNights.map((day) =>
+    day.date === date
+      ? forecastDaySchema.parse({
+          ...day,
+          temperature_min_c: 0,
+          frost_probability: 0.5,
+          frost_band: 'elevated',
+          frost_probability_resolution: 'ensemble',
+        })
+      : day,
+  );
+}
+
 function frostOn(date: string): ForecastDay[] {
   return warmNights.map((day) =>
     day.date === date
@@ -185,15 +199,19 @@ await test('plants carried in from two containers share one bring-in card a nigh
   );
   const nights = cards.map((card) => card.on);
   assert.equal(new Set(nights).size, nights.length);
-  assert.ok(cards.some((card) => /basil/.test(String(card.slot_values['plant_name']))));
-  assert.ok(cards.some((card) => /tomato/.test(String(card.slot_values['plant_name']))));
+  assert.ok(cards.some((card) => String(card.slot_values['plant_name']).includes('basil')));
+  assert.ok(cards.some((card) => String(card.slot_values['plant_name']).includes('tomato')));
 });
 
 const DAY_BEFORE_THE_FROST = calendarDay('2027-05-19');
 
-function passBeforeTheFrost(plantings: readonly Planting[], openTasks: readonly Task[]) {
+function passBeforeTheFrost(
+  plantings: readonly Planting[],
+  openTasks: readonly Task[],
+  days: readonly ForecastDay[] = frostOn(FROST_NIGHT),
+) {
   const space: GardenSpace = { ...garden, plantings: [...plantings] };
-  const reading = readForecast({ ...recording, days: frostOn(FROST_NIGHT) });
+  const reading = readForecast({ ...recording, days: [...days] });
   return runDay({
     at: parseIsoDate(DAY_BEFORE_THE_FROST),
     today: DAY_BEFORE_THE_FROST,
@@ -223,6 +241,19 @@ await test("a plant carried in after that night's bring-in card opened is still 
     .flatMap(plantingIdsWateredBy);
   assert.ok(named.includes(tomato.id));
   assert.ok(!named.includes(basil.id));
+});
+
+await test('a bring-in card replaced when the frost firms up still names every plant', () => {
+  const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });
+  const tomato = plantingOf('cherry-tomato', { container_id: 'grow-bags', ...HARDENED });
+  const { tasks: opened } = passBeforeTheFrost([basil, tomato], [], elevatedFrostOn(FROST_NIGHT));
+  const card = opened.find((task) => task.template_id === 'frost.protect.bring_in');
+  assert.ok(card);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), [basil.id, tomato.id].sort());
+  const named = passBeforeTheFrost([basil, tomato], opened)
+    .released.filter((one) => one.template_id === 'frost.protect.bring_in')
+    .flatMap(plantingIdsWateredBy);
+  assert.deepEqual([...named].sort(), [basil.id, tomato.id].sort());
 });
 
 await test('a tender plant in an outdoor bed is still covered', () => {
