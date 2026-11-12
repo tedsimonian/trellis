@@ -522,9 +522,10 @@ export function SeasonProvider({
     today: CalendarDay,
     awaySince: CalendarDay | null,
   ): void => {
-    if (sameSensorDays(sensorDays.current, days)) return;
-    sensorDays.current = days;
-    changeSensorDays(() => days);
+    if (!sameSensorDays(sensorDays.current, days)) {
+      sensorDays.current = days;
+      changeSensorDays(() => days);
+    }
     update((current) => withSensorDaysPlanned(current, today, awaySince, answered.current, days));
   };
 

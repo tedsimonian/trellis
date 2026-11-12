@@ -1,5 +1,6 @@
 import {
   addDays,
+  bestSensorRainDays,
   calendarDay,
   formatIsoDate,
   parseIsoDate,
@@ -18,26 +19,6 @@ const sensorDayRowSchema = z.object({
   value: z.number(),
   coverage: z.number(),
 });
-
-type SensorDayRow = z.infer<typeof sensorDayRowSchema>;
-
-function betterReading(row: SensorDayRow, held: SensorDayRow): boolean {
-  if (row.coverage !== held.coverage) return row.coverage > held.coverage;
-  return row.value > held.value;
-}
-
-function bestSensorRainDays(rows: readonly SensorDayRow[]): readonly SensorRainDay[] {
-  const bestByDate = new Map<CalendarDay, SensorDayRow>();
-  for (const row of rows) {
-    const held = bestByDate.get(row.local_date);
-    if (held === undefined || betterReading(row, held)) bestByDate.set(row.local_date, row);
-  }
-  return [...bestByDate.values()].map((row) => ({
-    date: row.local_date,
-    precipitation_mm: row.value,
-    coverage: row.coverage,
-  }));
-}
 
 // Remove once 0095_sensors_and_their_days is applied to the live database.
 const TABLE_NOT_FOUND_CODES: ReadonlySet<string> = new Set(['PGRST205', '42P01']);
@@ -72,5 +53,11 @@ export async function readSensorRainDays(
     },
     sensorDayRowSchema,
   );
-  return bestSensorRainDays(rows);
+  return bestSensorRainDays(
+    rows.map((row) => ({
+      date: row.local_date,
+      precipitation_mm: row.value,
+      coverage: row.coverage,
+    })),
+  );
 }

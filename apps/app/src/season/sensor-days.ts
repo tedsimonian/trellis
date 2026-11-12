@@ -1,6 +1,7 @@
 import {
   RECENT_RAIN_DAYS,
   addDays,
+  bestSensorRainDays,
   calendarDaySchema,
   formatIsoDate,
   parseIsoDate,
@@ -33,19 +34,10 @@ export function sensorDaysSince(today: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(today), -SENSOR_DAYS_READ_BACK));
 }
 
-function onePerDay(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
-  const best = new Map<CalendarDay, SensorRainDay>();
-  for (const day of days) {
-    const held = best.get(day.date);
-    if (held === undefined || day.coverage > held.coverage) best.set(day.date, day);
-  }
-  return [...best.values()].sort((left, right) => left.date.localeCompare(right.date));
-}
-
 export function rainDaysFrom(rows: unknown): readonly SensorRainDay[] | null {
   const parsed = storedRowsSchema.safeParse(rows);
   if (!parsed.success) return null;
-  return onePerDay(
+  return bestSensorRainDays(
     parsed.data.map((row) => ({
       date: row.local_date,
       precipitation_mm: row.value,
