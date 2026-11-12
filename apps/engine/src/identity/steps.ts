@@ -19,7 +19,10 @@ export function reasonFor(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : UNKNOWN_REASON;
 }
 
-async function readCaller(client: EngineClient, token: string): Promise<Result<string, string>> {
+export async function readCaller(
+  client: EngineClient,
+  token: string,
+): Promise<Result<string, string>> {
   try {
     const answer = await client.auth.getUser(token);
     if (answer.error !== null) return err(answer.error.message);

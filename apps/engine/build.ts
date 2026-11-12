@@ -12,6 +12,10 @@ import { build } from 'esbuild';
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
   { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
+  {
+    entry: 'apps/engine/src/sensors/handler.ts',
+    outfile: 'apps/engine/dist/sensors-connect.js',
+  },
 ] as const;
 
 const ROOT_ANCHOR = fileURLToPath(import.meta.resolve('@trellis/config'));

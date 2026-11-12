@@ -12,6 +12,7 @@ export {
   frostProviderSchema,
   loadEnv,
   readRepositoryEnvFile,
+  sensorSecretKeyOf,
   type RepositoryEnvFile,
   type TrellisEnv,
 } from './env.js';

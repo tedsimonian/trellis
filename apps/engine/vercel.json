@@ -6,6 +6,9 @@
     },
     "api/identity.js": {
       "maxDuration": 30
+    },
+    "api/sensors/connect.js": {
+      "maxDuration": 30
     }
   }
 }
