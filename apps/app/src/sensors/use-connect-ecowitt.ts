@@ -173,24 +173,28 @@ async function connectStation(
   keys: EcowittKeys,
 ): Promise<ConnectFailure | null> {
   const failed = (sentence: string): ConnectFailure => ({ heading: COULD_NOT_CONNECT, sentence });
+  let add: (() => Promise<string>) | null = null;
   let sensorId: string | null = null;
   try {
     const place = await readPlace();
     if (place === null) return failed(NO_PLACE_YET);
-    sensorId = await addSensor(stationClientKey(station), label, station.vendor_ref, place);
+    add = () => addSensor(stationClientKey(station), label, station.vendor_ref, place);
+    sensorId = await add();
     const stored = await storeKeys(keys, sensorId);
     if (stored.kind === 'stored') return null;
     await removeUnconnected(sensorId);
     return failed(stored.reason);
   } catch (thrown: unknown) {
     logFailure('the sensor was not connected', reasonFrom(thrown));
-    if (sensorId !== null) await removeUnconnected(sensorId);
+    if (add !== null) await removeUnconnected(sensorId ?? add);
     return failed(THE_ENGINE_DID_NOT_ANSWER);
   }
 }
 
-async function removeUnconnected(sensorId: string): Promise<void> {
-  await removeSensor(sensorId).catch((thrown: unknown) => {
+async function removeUnconnected(sensor: string | (() => Promise<string>)): Promise<void> {
+  try {
+    await removeSensor(typeof sensor === 'string' ? sensor : await sensor());
+  } catch (thrown: unknown) {
     logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
-  });
+  }
 }

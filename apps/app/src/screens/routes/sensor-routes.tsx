@@ -98,6 +98,7 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
                   'the sensor was not removed',
                   thrown instanceof Error ? thrown.message : '',
                 );
+                unhide(sensor.id);
               })
               .finally(refresh);
           },
