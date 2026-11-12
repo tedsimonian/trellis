@@ -19,6 +19,15 @@ export const SENSOR_DAY_COVERAGE_FLOOR = 0.9;
 /** A mild temperate summer day loses about this much to the air, so a crop's stated weekly need is read at this rate. */
 export const REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY = 4;
 
+/** An outdoor planting's water need is scaled by the first band whose ceiling the space's sun hours are under. Six hours or more is full sun and unscaled: `decisions/0102-sun-hours-scale-the-water-an-outdoor-planting-is-given.md`. */
+export const SUN_EVAPORATION_SCALE_BANDS: readonly {
+  readonly underHours: number;
+  readonly scale: number;
+}[] = [
+  { underHours: 4, scale: 0.6 },
+  { underHours: 6, scale: 0.8 },
+];
+
 export const FROST_THRESHOLD_C = 0;
 
 export const FROST_BAND_THRESHOLDS: Readonly<

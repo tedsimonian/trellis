@@ -38,6 +38,8 @@ const flagstaff = await recorded('35.14_-111.67_2027-03-01.json');
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(fixture);
+const unansweredSun: GardenSpace = { ...fixture };
+delete unansweredSun.sun_hours_estimate;
 const [tomato] = fixture.plantings;
 assert.ok(tomato);
 const planting: Planting = {
@@ -56,11 +58,19 @@ async function releasedWith(
   evapotranspirationMm: number | 'recorded',
   exposure: GardenSpace['exposure'] = 'outdoor',
   bedDepthCm?: number,
+  sunHours?: number,
+  rainFellMm = RAIN_FELL_YESTERDAY_MM,
 ) {
   const containers = fixture.containers.map((one) =>
     bedDepthCm === undefined ? one : { ...one, depth_cm: bedDepthCm },
   );
-  const space: GardenSpace = { ...fixture, containers, exposure, plantings: [planting] };
+  const space: GardenSpace = {
+    ...unansweredSun,
+    containers,
+    exposure,
+    plantings: [planting],
+    ...(sunHours === undefined ? {} : { sun_hours_estimate: sunHours }),
+  };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
   const reading = readForecast({
     ...recording,
@@ -84,7 +94,7 @@ async function releasedWith(
     forecast: {
       ...reading,
       days: reading.days.narrowedTo(TODAY, last),
-      recent_rain: [{ date: yesterday(), precipitation_mm: RAIN_FELL_YESTERDAY_MM }],
+      recent_rain: [{ date: yesterday(), precipitation_mm: rainFellMm }],
     },
     forecastReach: 'reaches_today',
     minutesAWeek: null,
@@ -111,8 +121,17 @@ async function depthWith(
   evapotranspirationMm: number | 'recorded',
   exposure: 'outdoor' | 'greenhouse',
   bedDepthCm?: number,
+  sunHours?: number,
+  rainFellMm?: number,
 ) {
-  const released = await releasedWith(recording, evapotranspirationMm, exposure, bedDepthCm);
+  const released = await releasedWith(
+    recording,
+    evapotranspirationMm,
+    exposure,
+    bedDepthCm,
+    sunHours,
+    rainFellMm,
+  );
   const card = released.find((one) => one.family === `water.${exposure}`);
   assert.ok(card);
   const depth = card.slot_values['water_depth'];
@@ -178,4 +197,24 @@ await test('a deep bed in the same heat is given more at once than a shallow one
     SHALLOW_BED_DEPTH_CM,
   );
   assert.ok(deep > shallow);
+});
+
+await test('part sun asks for less water than full sun, and less again under four hours', async () => {
+  const full = await depthWith(minneapolis, 8, 'outdoor', undefined, 8);
+  const part = await depthWith(minneapolis, 8, 'outdoor', undefined, 5);
+  const shade = await depthWith(minneapolis, 8, 'outdoor', undefined, 2);
+  assert.ok(part < full);
+  assert.ok(shade < part);
+  assert.equal(await depthWith(minneapolis, 8, 'outdoor'), full);
+});
+
+await test('less sun asks for less water in a hot spell and in a cool spell', async () => {
+  const NO_RAIN_MM = 0;
+  for (const evapotranspirationMm of [14, 1]) {
+    const depthAt = (sunHours: number) =>
+      depthWith(minneapolis, evapotranspirationMm, 'outdoor', undefined, sunHours, NO_RAIN_MM);
+    const [full, part, shade] = [await depthAt(8), await depthAt(5), await depthAt(2)];
+    assert.ok(part < full);
+    assert.ok(shade < part);
+  }
 });

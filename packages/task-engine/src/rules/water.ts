@@ -11,6 +11,7 @@ import {
   rainBefore,
   RECENT_RAIN_DAYS,
   REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
+  SUN_EVAPORATION_SCALE_BANDS,
 } from '@trellis/domain';
 import { silencingField } from '../confidence.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -36,7 +37,7 @@ import {
   weatherRowKey,
 } from './builder.js';
 
-/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. */
+/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. The sun factor is applied after this range. */
 const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
@@ -77,11 +78,18 @@ function rainFellOverCadence(context: GenerationContext, cadence: number): RainF
   return { mm: rainBefore(context.forecast, context.today, days), days };
 }
 
+function sunScale(context: GenerationContext): number {
+  const hours = context.space.sun_hours_estimate;
+  if (hours === undefined) return 1;
+  return SUN_EVAPORATION_SCALE_BANDS.find((band) => hours < band.underHours)?.scale ?? 1;
+}
+
 function evapotranspirationScale(context: GenerationContext, horizon: ForecastSpan): number {
-  if (context.space.exposure !== 'outdoor' || horizon.meanEvapotranspirationMm === null) return 1;
+  if (context.space.exposure !== 'outdoor') return 1;
   const { min, max } = WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE;
-  const ratio = horizon.meanEvapotranspirationMm / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
-  return Math.min(max, Math.max(min, ratio));
+  const meanMm = horizon.meanEvapotranspirationMm ?? REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
+  const ratio = meanMm / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
+  return Math.min(max, Math.max(min, ratio)) * sunScale(context);
 }
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
