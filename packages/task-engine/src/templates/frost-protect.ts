@@ -47,7 +47,7 @@ export const FROST_PROTECT_TEMPLATES = [
     measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Bring the {plant_name} in',
     card_body:
-      'Frost is likely {frost_night}, low about {temperature_min}. Bring the {plant_name} in before dark, or cover a heavy planter with frost cloth.',
+      'Frost is likely {frost_night}, low about {temperature_min}. Bring them in before dark, or cover a heavy planter with frost cloth.',
     instructions: [
       'Frost is likely {frost_night}, with a low of about {temperature_min}.',
       'Carry the {plant_name} indoors or into a garage before dark.',
