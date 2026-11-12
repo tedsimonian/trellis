@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { calendarDay } from '@trellis/domain';
+
+import { rainDaysFrom, sensorDaysFrom, sensorDaysMovePlan, sensorDaysSince } from './sensor-days';
+
+void test('two sensors on one day leave the day the fuller one read', () => {
+  const days = rainDaysFrom([
+    { local_date: '2026-08-17', value: 3, coverage: 0.5 },
+    { local_date: '2026-08-17', value: 9, coverage: 1 },
+    { local_date: '2026-08-16', value: 0, coverage: 1 },
+  ]);
+  assert.deepEqual(days, [
+    { date: calendarDay('2026-08-16'), precipitation_mm: 0, coverage: 1 },
+    { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 1 },
+  ]);
+});
+
+void test('a row the phone cannot read is no answer at all', () => {
+  assert.equal(rainDaysFrom([{ local_date: '2026-08-17', value: -1, coverage: 1 }]), null);
+  assert.equal(rainDaysFrom(null), null);
+});
+
+void test('stored days that cannot be read leave the phone with none', () => {
+  assert.deepEqual(sensorDaysFrom('{'), []);
+  assert.deepEqual(sensorDaysFrom(null), []);
+});
+
+void test('the read reaches back two weeks from today', () => {
+  assert.equal(sensorDaysSince(calendarDay('2026-08-18')), '2026-08-04');
+});
+
+void test('only a whole gauge day, held or read, moves the plan', () => {
+  const partial = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 0.5 };
+  const whole = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 1 };
+  assert.equal(sensorDaysMovePlan([], []), false);
+  assert.equal(sensorDaysMovePlan([partial], [partial]), false);
+  assert.equal(sensorDaysMovePlan([], [whole]), true);
+  assert.equal(sensorDaysMovePlan([whole], []), true);
+  assert.equal(sensorDaysMovePlan([whole], [whole]), true);
+});

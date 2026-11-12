@@ -3,7 +3,12 @@ import { test } from 'node:test';
 
 import type { CalendarDay } from './brands.js';
 import { SENSOR_DAY_COVERAGE_FLOOR } from './constants.js';
-import { readForecast, recentRainAsOf, withSensorDays } from './forecast-reading.js';
+import {
+  bestSensorRainDays,
+  readForecast,
+  recentRainAsOf,
+  withSensorDays,
+} from './forecast-reading.js';
 import type { Forecast } from './weather.js';
 
 const day = (date: string): CalendarDay => date as CalendarDay;
@@ -64,4 +69,11 @@ void test('the forecast it was given is not changed', () => {
   const reading = readForecast(forecastWithGridRain());
   withSensorDays(reading, [{ date: day('2026-06-08'), precipitation_mm: 1, coverage: 1 }]);
   assert.equal(rainOn(reading, '2026-06-08'), GRID_RAIN_MM);
+});
+
+void test('two whole gauges on one day give the larger reading in either order', () => {
+  const light = { date: day('2026-06-08'), precipitation_mm: 3, coverage: 1 };
+  const heavy = { date: day('2026-06-08'), precipitation_mm: 9, coverage: 1 };
+  assert.deepEqual(bestSensorRainDays([light, heavy]), [heavy]);
+  assert.deepEqual(bestSensorRainDays([heavy, light]), [heavy]);
 });

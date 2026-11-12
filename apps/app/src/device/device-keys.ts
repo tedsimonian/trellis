@@ -29,6 +29,8 @@ export const OUTBOX_KEY = 'trellis.outbox.v1';
 
 export const ANSWER_READ_CURSOR_KEY = 'trellis.answer-read-cursor.v1';
 
+export const SENSOR_DAYS_KEY = 'trellis.sensor-days.v1';
+
 export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 
 const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
@@ -61,6 +63,7 @@ const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: ANSWER_READ_CURSOR_KEY, owner: 'gardener' },
+  { key: SENSOR_DAYS_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
   { key: ACCOUNT_CITY_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },

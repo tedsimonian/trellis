@@ -1,5 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { CalendarDay, Container, Forecast, GardenSpace, Planting } from '@trellis/domain';
+import type {
+  CalendarDay,
+  Container,
+  Forecast,
+  GardenSpace,
+  Planting,
+  SensorRainDay,
+} from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 import { withBedsPlace, type MovedPlace } from '../model/season';
@@ -77,6 +84,7 @@ export function withSpace(
   current: WireSeededSeason,
   added: AddedSpace,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   return replannedSeason({
     wire: current,
@@ -85,6 +93,7 @@ export function withSpace(
     forecast: added.forecast,
     today: added.today,
     answered,
+    sensorDays,
     added: { noun: 'space', count: 1 },
   });
 }
@@ -93,6 +102,7 @@ export function withPlantings(
   current: WireSeededSeason,
   added: AddedPlantings,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const spaces = current.spaces.map((space) =>
     space.id === added.spaceId
@@ -107,6 +117,7 @@ export function withPlantings(
     forecast: added.forecast,
     today: added.today,
     answered,
+    sensorDays,
     added: { noun: 'plant', count: added.plantings.length },
   });
 }
@@ -116,6 +127,7 @@ export function withSown(
   sown: Sown,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const planted = withSowings(current, sown);
   if (planted === current || !forecastStillReaches(planted, today)) return planted;
@@ -126,6 +138,7 @@ export function withSown(
     forecast: planted.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -134,6 +147,7 @@ export function withStocked(
   stockings: readonly Stocking[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const stocked = withStockings(current, stockings);
   if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
@@ -144,6 +158,7 @@ export function withStocked(
     forecast: stocked.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -152,6 +167,7 @@ export function withObserved(
   observations: readonly Observation[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -162,6 +178,7 @@ export function withObserved(
     forecast: moved.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -170,6 +187,7 @@ export function withResown(
   resowings: readonly Resowing[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const moved = withResowings(current, resowings);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -180,6 +198,7 @@ export function withResown(
     forecast: moved.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -188,6 +207,7 @@ export function withWorked(
   done: readonly WorkDone[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const moved = withWorkDone(current, done);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -198,6 +218,7 @@ export function withWorked(
     forecast: moved.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -206,6 +227,7 @@ export function withSettled(
   jobs: readonly OneTimeJob[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const settled = withOneTimeJobs(current, jobs);
   if (settled === current || !forecastStillReaches(settled, today)) return settled;
@@ -216,6 +238,7 @@ export function withSettled(
     forecast: settled.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -224,6 +247,7 @@ export function withPicked(
   answers: readonly PickingAnswers[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const picked = withPickingAnswers(current, answers);
   if (picked === current || !forecastStillReaches(picked, today)) return picked;
@@ -234,6 +258,7 @@ export function withPicked(
     forecast: picked.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -242,6 +267,7 @@ export function withWatered(
   waterings: readonly Watering[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const watered = withWaterings(current, waterings);
   if (watered === current || !forecastStillReaches(watered, today)) return watered;
@@ -252,6 +278,7 @@ export function withWatered(
     forecast: watered.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -260,6 +287,7 @@ export function withShaded(
   shadings: readonly Shading[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const shaded = withShadings(current, shadings);
   if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
@@ -270,6 +298,7 @@ export function withShaded(
     forecast: shaded.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -277,6 +306,7 @@ export function withBedsMoved(
   current: WireSeededSeason,
   moved: MovedBeds,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const relocated = withBedsPlace(current, moved);
   return relocatedSeason({
@@ -286,6 +316,7 @@ export function withBedsMoved(
     forecast: moved.forecast,
     today: moved.today,
     answered,
+    sensorDays,
   });
 }
 
@@ -293,6 +324,7 @@ export function withForecast(
   current: WireSeededSeason,
   refreshed: RefreshedForecast,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   return reforecastSeason({
     wire: current,
@@ -302,6 +334,26 @@ export function withForecast(
     today: refreshed.today,
     awaySince: refreshed.awaySince,
     answered,
+    sensorDays,
+  });
+}
+
+export function withSensorDaysPlanned(
+  current: WireSeededSeason,
+  today: CalendarDay,
+  awaySince: CalendarDay | null,
+  answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
+): WireSeededSeason {
+  return reforecastSeason({
+    wire: current,
+    spaces: current.spaces,
+    crops: new Map(Object.entries(current.crops)),
+    forecast: current.forecast,
+    today,
+    awaySince,
+    answered,
+    sensorDays,
   });
 }
 
@@ -310,6 +362,7 @@ export function withRemoved(
   removal: Removal,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason | null {
   const left = withoutRemoved(current, removal);
   if (left.spaces.length === 0) return null;
@@ -321,6 +374,7 @@ export function withRemoved(
     forecast: left.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -333,14 +387,15 @@ export function withHeldRemovals(
   wire: WireSeededSeason | null,
   held: readonly HeldRemoval[],
   answered: ReadonlySet<string>,
+  days: readonly SensorRainDay[],
 ): WireSeededSeason | null {
   return held.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
     if (shown === null) return shown;
     if (removal.kind === 'planting' && removal.ending !== undefined) {
       const { spaceId, plantingId, ending } = removal;
-      return withEnded(shown, { spaceId, plantingId, ending, on: today }, today, answered);
+      return withEnded(shown, { spaceId, plantingId, ending, on: today }, today, answered, days);
     }
-    return withRemoved(shown, removal, today, answered) ?? shown;
+    return withRemoved(shown, removal, today, answered, days) ?? shown;
   }, wire);
 }
 
@@ -349,6 +404,7 @@ export function withEnded(
   ending: Ending,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const ended = withPlantingEnded(current, ending, answered);
   if (ended === current || !forecastStillReaches(ended, today)) return ended;
@@ -359,6 +415,7 @@ export function withEnded(
     forecast: ended.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -367,6 +424,7 @@ export function withBroughtBack(
   back: BringBack,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   return rebuiltAround(
     current,
@@ -374,6 +432,7 @@ export function withBroughtBack(
     today,
     broughtBackSeason,
     answered,
+    sensorDays,
   );
 }
 
@@ -382,6 +441,7 @@ export function withCorrected(
   correction: StageCorrection,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const corrected = withStageCorrected(current, correction, answered);
   if (corrected === current || !forecastStillReaches(corrected, today)) return corrected;
@@ -392,6 +452,7 @@ export function withCorrected(
     forecast: corrected.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -400,6 +461,7 @@ export function withTakenBack(
   before: AnswerBefore,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const restored = withAnswerTakenBack(current, before);
   if (!forecastStillReaches(restored, today)) return restored;
@@ -410,6 +472,7 @@ export function withTakenBack(
     forecast: restored.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -440,10 +503,11 @@ export function withCheckedIn(
   changes: CheckInChanges,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   const checked = withCheckInApplied(current, changes, answered, today);
   return withCheckInSpoken(
-    replannedAfterCheckIn(current, checked, today, answered),
+    replannedAfterCheckIn(current, checked, today, answered, sensorDays),
     changes,
     today,
   );
@@ -454,6 +518,7 @@ function replannedAfterCheckIn(
   checked: WireSeededSeason,
   today: CalendarDay,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   if (checked === current || !forecastStillReaches(checked, today)) return checked;
   return correctedSeason({
@@ -463,6 +528,7 @@ function replannedAfterCheckIn(
     forecast: checked.forecast,
     today,
     answered,
+    sensorDays,
   });
 }
 
@@ -472,6 +538,7 @@ export function rebuiltAround(
   today: CalendarDay,
   rebuild: (input: ReplanInput) => WireSeededSeason,
   answered: ReadonlySet<string>,
+  sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   if (changed === current || !forecastStillReaches(changed, today)) return changed;
   return rebuild({
@@ -481,5 +548,6 @@ export function rebuiltAround(
     forecast: changed.forecast,
     today,
     answered,
+    sensorDays,
   });
 }

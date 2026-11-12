@@ -36,6 +36,7 @@ import { OnboardingScreen } from './screens/onboarding/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
 import { takeLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
+import { useSensorDaysSync } from './garden/sync/use-sensor-days-sync';
 import { useAnswersIntoSeason } from './season/use-answers-into-season';
 import { useGrowingPlants } from './season/use-growing-plants';
 import { useRetimedSeason } from './use-retimed-season';
@@ -233,6 +234,11 @@ function ForecastRefresh(): null {
   return null;
 }
 
+function SensorDaysSync(): null {
+  useSensorDaysSync();
+  return null;
+}
+
 function RetimedSeason(): null {
   useRetimedSeason();
   return null;
@@ -288,6 +294,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <GrowingPlants />
           <RetimedSeason />
           <ForecastRefresh />
+          <SensorDaysSync />
           <RestWhileAway />
           <GardenEdits />
           <GardenCatchUp>

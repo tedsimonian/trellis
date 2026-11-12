@@ -20,6 +20,7 @@ function plannedAt(investment: TimeInvestment): typeof SEEDED_SEASON {
     forecast: wire.forecast,
     today: TODAY,
     answered: new Set<string>(),
+    sensorDays: [],
   });
 }
 
@@ -47,6 +48,7 @@ void test('going back to the first time investment gives the first plan again', 
     forecast: less.forecast,
     today: TODAY,
     answered: new Set<string>(),
+    sensorDays: [],
   });
   assert.deepEqual(back.days, less.days);
 });
@@ -65,6 +67,7 @@ void test('at launch the season takes the time an account with a garden holds', 
     forecast: phone.forecast,
     today: TODAY,
     answered: new Set<string>(),
+    sensorDays: [],
   });
   assert.deepEqual(retimed.timeInvestment, THREE_HOURS);
   assert.deepEqual(retimed.days, plannedAt(THREE_HOURS).days);

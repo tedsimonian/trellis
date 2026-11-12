@@ -94,6 +94,20 @@ export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): Rec
   return [...measured, ...predicted];
 }
 
+function betterSensorDay(day: SensorRainDay, held: SensorRainDay): boolean {
+  if (day.coverage !== held.coverage) return day.coverage > held.coverage;
+  return day.precipitation_mm > held.precipitation_mm;
+}
+
+export function bestSensorRainDays(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
+  const best = new Map<CalendarDay, SensorRainDay>();
+  for (const day of days) {
+    const held = best.get(day.date);
+    if (held === undefined || betterSensorDay(day, held)) best.set(day.date, day);
+  }
+  return [...best.values()].sort((left, right) => left.date.localeCompare(right.date));
+}
+
 export function wholeSensorDays(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
   return days.filter(
     (day) =>

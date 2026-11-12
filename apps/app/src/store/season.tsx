@@ -2,12 +2,13 @@ import type {
   CalendarDay,
   PositiveInt,
   ReadinessMark,
+  SensorRainDay,
   ShadeLevel,
   SpacePurpose,
   SupplyKind,
   TimeInvestment,
 } from '@trellis/domain';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 
 import {
   seasonFromWire,
@@ -74,7 +75,6 @@ import {
   withCorrected,
   withEnded,
   withForecast,
-  withHeldRemovals,
   withObserved,
   withPicked,
   withPlantings,
@@ -91,11 +91,12 @@ import {
   type AddedContainer,
   type AddedPlantings,
   type AddedSpace,
-  type HeldRemoval,
   type MovedBeds,
   type RefreshedForecast,
 } from './season-folds';
+import { useHeldRemovals } from './use-held-removals';
 import { useReversals } from './use-reversals';
+import { useSensorDays } from './use-sensor-days';
 import { useStoredSeason } from './use-stored-season';
 import { useStoredOnPhone } from '../device/use-stored-on-phone';
 
@@ -130,6 +131,11 @@ export interface SeasonHandle {
   readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
   readonly grow: (today: CalendarDay, awaySince: CalendarDay | null) => void;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
+  readonly receiveSensorDays: (
+    days: readonly SensorRainDay[],
+    today: CalendarDay,
+    awaySince: CalendarDay | null,
+  ) => void;
   readonly remove: (removal: Removal, today: CalendarDay) => void;
   readonly holdRemoval: (removal: Removal, today: CalendarDay) => void;
   readonly releaseRemoval: (removal: Removal) => void;
@@ -199,7 +205,6 @@ export function SeasonProvider({
   useEffect(() => {
     answered.current = settled;
   }, [settled]);
-  const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
   const latest = useRef(wire);
   useEffect(() => {
     latest.current = wire;
@@ -215,13 +220,17 @@ export function SeasonProvider({
   const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
     setWire((current) => (current === null ? current : fold(current)));
   };
+  const { heldSensorDays, sensorDays: rain, receiveSensorDays } = useSensorDays(update, answered);
+  const { shownWire, holdRemoval, releaseRemoval } = useHeldRemovals(wire, settled, heldSensorDays);
 
   const updateAndReplan = (
     today: CalendarDay,
     rebuild: Parameters<typeof rebuiltAround>[3],
     change: (current: WireSeededSeason) => WireSeededSeason,
   ): void => {
-    update((current) => rebuiltAround(current, change(current), today, rebuild, answered.current));
+    update((current) =>
+      rebuiltAround(current, change(current), today, rebuild, answered.current, rain.current),
+    );
   };
 
   const setSpaceName = (spaceId: string, name: string): void => {
@@ -241,35 +250,27 @@ export function SeasonProvider({
   };
 
   const addSpace = (added: AddedSpace): void => {
-    update((current) => withSpace(current, added, answered.current));
+    update((current) => withSpace(current, added, answered.current, rain.current));
   };
 
   const addPlanting = (added: AddedPlantings): void => {
-    update((current) => withPlantings(current, added, answered.current));
+    update((current) => withPlantings(current, added, answered.current, rain.current));
   };
 
   const sow = (sown: Sown, today: CalendarDay): void => {
-    update((current) => withSown(current, sown, today, answered.current));
+    update((current) => withSown(current, sown, today, answered.current, rain.current));
   };
 
   const stock = (stockings: readonly Stocking[], today: CalendarDay): void => {
-    update((current) => withStocked(current, stockings, today, answered.current));
+    update((current) => withStocked(current, stockings, today, answered.current, rain.current));
   };
 
   const remove = (removal: Removal, today: CalendarDay): void => {
-    update((current) => withRemoved(current, removal, today, answered.current));
-  };
-
-  const holdRemoval = (removal: Removal, today: CalendarDay): void => {
-    setHeld((current) => [...current, { removal, today }]);
-  };
-
-  const releaseRemoval = (removal: Removal): void => {
-    setHeld((current) => current.filter((one) => one.removal !== removal));
+    update((current) => withRemoved(current, removal, today, answered.current, rain.current));
   };
 
   const end = (ending: Ending, today: CalendarDay): void => {
-    update((current) => withEnded(current, ending, today, answered.current));
+    update((current) => withEnded(current, ending, today, answered.current, rain.current));
   };
 
   const bringBack = (back: BringBack, today: CalendarDay): void => {
@@ -277,12 +278,12 @@ export function SeasonProvider({
     if (current !== null) {
       owe(reversalsBetween(current.spaces, withPlantingBroughtBack(current, back, today).spaces));
     }
-    update((now) => withBroughtBack(now, back, today, answered.current));
+    update((now) => withBroughtBack(now, back, today, answered.current, rain.current));
   };
 
   const correctStage = (correction: StageCorrection, today: CalendarDay): void => {
     pinAfter([correction.plantingId]);
-    update((current) => withCorrected(current, correction, today, answered.current));
+    update((current) => withCorrected(current, correction, today, answered.current, rain.current));
   };
 
   const keepBefore = (taskIds: readonly string[], answeredOn: CalendarDay): void => {
@@ -325,12 +326,12 @@ export function SeasonProvider({
       owe(reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces));
     }
     const settled = answeredWith(answered.current, taskId, answerSettles(answer));
-    update((current) => withTakenBack(current, before, today, settled));
+    update((current) => withTakenBack(current, before, today, settled, rain.current));
   };
 
   const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
     pinAfter(changes.corrections.map((correction) => correction.plantingId));
-    update((current) => withCheckedIn(current, changes, today, answered.current));
+    update((current) => withCheckedIn(current, changes, today, answered.current, rain.current));
   };
 
   const rest = (spaceId: string, since: CalendarDay | null, today: CalendarDay): void => {
@@ -354,7 +355,7 @@ export function SeasonProvider({
       const rested = withWireRestedWhileAway(current, spaceIds, today);
       return rested === current
         ? current
-        : rebuiltAround(current, rested, today, restedSeason, answered.current);
+        : rebuiltAround(current, rested, today, restedSeason, answered.current, rain.current);
     });
   };
 
@@ -445,31 +446,31 @@ export function SeasonProvider({
   };
 
   const observe = (observations: readonly Observation[], today: CalendarDay): void => {
-    update((current) => withObserved(current, observations, today, answered.current));
+    update((current) => withObserved(current, observations, today, answered.current, rain.current));
   };
 
   const resow = (resowings: readonly Resowing[], today: CalendarDay): void => {
-    update((current) => withResown(current, resowings, today, answered.current));
+    update((current) => withResown(current, resowings, today, answered.current, rain.current));
   };
 
   const work = (done: readonly WorkDone[], today: CalendarDay): void => {
-    update((current) => withWorked(current, done, today, answered.current));
+    update((current) => withWorked(current, done, today, answered.current, rain.current));
   };
 
   const settle = (jobs: readonly OneTimeJob[], today: CalendarDay): void => {
-    update((current) => withSettled(current, jobs, today, answered.current));
+    update((current) => withSettled(current, jobs, today, answered.current, rain.current));
   };
 
   const pick = (answers: readonly PickingAnswers[], today: CalendarDay): void => {
-    update((current) => withPicked(current, answers, today, answered.current));
+    update((current) => withPicked(current, answers, today, answered.current, rain.current));
   };
 
   const water = (waterings: readonly Watering[], today: CalendarDay): void => {
-    update((current) => withWatered(current, waterings, today, answered.current));
+    update((current) => withWatered(current, waterings, today, answered.current, rain.current));
   };
 
   const shade = (shadings: readonly Shading[], today: CalendarDay): void => {
-    update((current) => withShaded(current, shadings, today, answered.current));
+    update((current) => withShaded(current, shadings, today, answered.current, rain.current));
   };
 
   const grow = (today: CalendarDay, awaySince: CalendarDay | null): void => {
@@ -477,7 +478,7 @@ export function SeasonProvider({
   };
 
   const refreshForecast = (refreshed: RefreshedForecast): void => {
-    update((current) => withForecast(current, refreshed, answered.current));
+    update((current) => withForecast(current, refreshed, answered.current, rain.current));
   };
 
   const sayPlanMoved = (today: CalendarDay): void => {
@@ -485,7 +486,7 @@ export function SeasonProvider({
   };
 
   const moveBeds = (moved: MovedBeds): void => {
-    update((current) => withBedsMoved(current, moved, answered.current));
+    update((current) => withBedsMoved(current, moved, answered.current, rain.current));
   };
 
   const setTimeInvestment = (investment: TimeInvestment, today: CalendarDay): void => {
@@ -493,7 +494,6 @@ export function SeasonProvider({
   };
 
   const season = wire === null ? null : seasonFromWire(wire);
-  const shownWire = useMemo(() => withHeldRemovals(wire, held, settled), [wire, held, settled]);
   const shown = shownWire === null || shownWire === wire ? season : seasonFromWire(shownWire);
 
   return (
@@ -545,6 +545,7 @@ export function SeasonProvider({
         checkIn,
         grow,
         refreshForecast,
+        receiveSensorDays,
         sayPlanMoved,
         moveBeds,
         setTimeInvestment,

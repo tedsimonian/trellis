@@ -1,6 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { type CalendarDay, readForecast } from '@trellis/domain';
-import type { Forecast, ForecastDay, GardenSpace, TaskCandidate } from '@trellis/domain';
+import { type CalendarDay, readForecast, withSensorDays } from '@trellis/domain';
+import type {
+  Forecast,
+  ForecastDay,
+  GardenSpace,
+  SensorRainDay,
+  TaskCandidate,
+} from '@trellis/domain';
 import { replaySeason, stageObservedBy } from '@trellis/task-engine';
 
 import { jobKey } from '../model/job-key';
@@ -22,6 +28,7 @@ export interface ReplanInput {
   readonly today: CalendarDay;
   readonly awaySince?: CalendarDay | null;
   readonly answered: ReadonlySet<string>;
+  readonly sensorDays: readonly SensorRainDay[];
 }
 
 interface Placement {
@@ -200,7 +207,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     spaces: input.spaces,
     crops: input.crops,
     climate: wire.climate,
-    forecast: readForecast(forecast),
+    forecast: withSensorDays(readForecast(forecast), input.sensorDays),
     from: today,
     awaySince: input.awaySince ?? null,
     timeInvestment: wire.timeInvestment,
