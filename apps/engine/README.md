@@ -5,9 +5,12 @@ decides when a gardener is asked something and the only thing that writes a task
 
 ## What it does
 
-Serves two routes. `/api/inngest`, from `apps/engine/src/handler.ts`, hands Inngest the functions
+Serves three routes. `/api/inngest`, from `apps/engine/src/handler.ts`, hands Inngest the functions
 `apps/engine/src/index.ts` exports. `/api/identity`, from `apps/engine/src/identity/handler.ts`,
 answers a `DELETE` carrying a gardener's own session by deleting the sign-in identity behind it.
+`/api/sensors/connect`, from `apps/engine/src/sensors/handler.ts`, answers a `POST` carrying a
+gardener's session and their Ecowitt keys: it lists the stations the keys reach, or, given a sensor
+the gardener owns, checks the keys reach its station and stores them encrypted.
 
 | Function          | Fires on                   |                                                                              |
 | ----------------- | -------------------------- | ---------------------------------------------------------------------------- |
@@ -22,7 +25,7 @@ record the schema refuses, or whose prose will not render, costs that crop and n
 `dailyPass` then fails once every space is done (`decisions/0001`).
 
 ```
-pnpm engine:dev                                              serve both routes on port 3010, in Inngest dev mode
+pnpm engine:dev                                              serve every route on port 3010, in Inngest dev mode
 pnpm engine:pass --space <garden space id> [--at <instant>]  run one pass and print what it did
 ```
 

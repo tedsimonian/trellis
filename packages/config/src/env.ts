@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -24,6 +25,19 @@ const ENSEMBLE_IS_NOT_WIRED =
   'that reading on the ensemble bands, where one model in four falls short of elevated and ' +
   'no frost card is raised. See decisions/0006.';
 
+const SENSOR_SECRET_KEY_BYTES = 32;
+
+const SENSOR_SECRET_KEY_FORMAT =
+  'TRELLIS_SENSOR_SECRET_KEY must be 32 random bytes in base64, such as the output of `openssl rand -base64 32`.';
+
+const BASE64_ALPHABET = /^[A-Za-z0-9+/]+={0,2}$/;
+
+function isSensorSecretKey(value: string): boolean {
+  return (
+    BASE64_ALPHABET.test(value) && Buffer.from(value, 'base64').length === SENSOR_SECRET_KEY_BYTES
+  );
+}
+
 const envSchema = z.object({
   TRELLIS_FORECAST_HOST: z.url().default(DEFAULT_FORECAST_HOST),
   TRELLIS_ARCHIVE_HOST: z.url().default(DEFAULT_ARCHIVE_HOST),
@@ -37,6 +51,10 @@ const envSchema = z.object({
     .positive()
     .default(DEFAULT_REQUEST_TIMEOUT_MS),
   TRELLIS_OPEN_METEO_API_KEY: z.string().min(1).optional(),
+  TRELLIS_SENSOR_SECRET_KEY: z
+    .string()
+    .refine(isSensorSecretKey, SENSOR_SECRET_KEY_FORMAT)
+    .optional(),
 });
 
 export type TrellisEnv = z.infer<typeof envSchema>;
@@ -47,6 +65,14 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): TrellisEnv {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
   return parsed.data;
+}
+
+const SENSOR_SECRET_KEY_ABSENT = `TRELLIS_SENSOR_SECRET_KEY is not set, so the engine cannot seal or open a gardener's sensor keys. ${SENSOR_SECRET_KEY_FORMAT}`;
+
+export function sensorSecretKeyOf(settings: TrellisEnv): Buffer {
+  const encoded = settings.TRELLIS_SENSOR_SECRET_KEY;
+  if (encoded === undefined) throw new Error(SENSOR_SECRET_KEY_ABSENT);
+  return Buffer.from(encoded, 'base64');
 }
 
 export type RepositoryEnvFile = 'development' | 'production';

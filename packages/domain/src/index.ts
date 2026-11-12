@@ -12,6 +12,7 @@ export * from './garden.js';
 export * from './held.js';
 export * from './identity.js';
 export * from './notifications.js';
+export * from './sensor-connect.js';
 export * from './task.js';
 export * from './time-investment.js';
 export * from './units.js';
