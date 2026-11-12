@@ -13,6 +13,8 @@ const engineEnvSchema = z.object({
   // Expo Push requires an access token only where the Expo account has enhanced security switched
   // on. https://docs.expo.dev/push-notifications/sending-notifications/
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+  // Read only where a pull opens a gardener's sensor keys, so an engine with no sensors needs none.
+  TRELLIS_SENSOR_SECRET_KEY: z.string().min(1).optional(),
 });
 
 export type EngineEnv = z.infer<typeof engineEnvSchema>;

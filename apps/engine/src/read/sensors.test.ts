@@ -5,7 +5,7 @@ import { calendarDay } from '@trellis/domain';
 
 import type { EngineClient } from '../supabase.js';
 
-import { readSensorRainDays } from './sensors.js';
+import { readEcowittSensors, readSensorRainDays, sensorsDueAt } from './sensors.js';
 
 const SPACE = '6f1b2c3d-0000-4000-8000-000000000001';
 const LOCATION = '6f1b2c3d-0000-4000-8000-0000000000bb';
@@ -115,4 +115,37 @@ await test('any other sensor read failure stops the pass', async () => {
     ),
     /sensor_days/,
   );
+});
+
+function clientAnswering(answer: { data: unknown; error: unknown }): EngineClient {
+  const chain: unknown = new Proxy(() => chain, {
+    get: (_target, property) => {
+      if (property !== 'then') return () => chain;
+      return (resolve: (value: unknown) => void) => {
+        resolve(answer);
+      };
+    },
+  });
+  return { from: () => chain } as unknown as EngineClient;
+}
+
+await test('an engine with no sensors has nothing to pull and needs no key', async () => {
+  const sensors = await readEcowittSensors(clientAnswering({ data: [], error: null }));
+  assert.deepEqual(sensors, []);
+  assert.deepEqual(sensorsDueAt(sensors, new Date('2026-11-12T10:00:00Z'), 3), []);
+});
+
+await test('a database without the sensor tables yet has nothing to pull', async () => {
+  const error = {
+    message: 'Could not find the table',
+    details: null,
+    hint: null,
+    code: 'PGRST205',
+  };
+  assert.deepEqual(await readEcowittSensors(clientAnswering({ data: null, error })), []);
+});
+
+await test('any other read failure still fails', async () => {
+  const error = { message: 'permission denied', details: null, hint: null, code: '42501' };
+  await assert.rejects(readEcowittSensors(clientAnswering({ data: null, error })));
 });

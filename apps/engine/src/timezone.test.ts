@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { MILLISECONDS_PER_HOUR } from '@trellis/domain';
 
-import { calendarDayIn, localHourIn, zonedDayBounds } from './timezone.js';
+import { calendarDayIn, localHourIn, localTimestampIn, zonedDayBounds } from './timezone.js';
 
 function hoursInDay(timeZone: string, at: string): number {
   const { start, end } = zonedDayBounds(timeZone, new Date(at));
@@ -39,4 +39,11 @@ await test('a day with a skipped midnight starts at the jump', () => {
   const { start, end } = zonedDayBounds('America/Havana', new Date('2026-03-08T12:00:00Z'));
   assert.equal(start.toISOString(), '2026-03-08T05:00:00.000Z');
   assert.equal(end.toISOString(), '2026-03-09T04:00:00.000Z');
+});
+
+await test('a local timestamp reads in the zone and in 24 hours', () => {
+  assert.equal(
+    localTimestampIn('America/Denver', new Date('2026-11-11T07:05:09Z')),
+    '2026-11-11 00:05:09',
+  );
 });
