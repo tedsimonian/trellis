@@ -155,6 +155,14 @@ export interface DeriveInput {
   readonly computedAt: string;
 }
 
+function zoneOf(
+  officialZone: DeriveInput['officialZone'],
+  derivedZone: string,
+): Pick<ClimateCell, 'hardiness_zone' | 'zone_source'> {
+  if (officialZone === undefined) return { hardiness_zone: derivedZone, zone_source: 'derived' };
+  return { hardiness_zone: officialZone.zone, zone_source: officialZone.source };
+}
+
 export function deriveClimateCell(input: DeriveInput): ClimateCell {
   refuseSouthernLatitude(input.latitude);
   const yearly = yearsInOrder(groupByYear(input.days));
@@ -178,8 +186,7 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     cell_key: climateCellKey(input.latitude, input.longitude),
     latitude: input.latitude,
     longitude: input.longitude,
-    hardiness_zone: input.officialZone?.zone ?? derivedZone,
-    zone_source: input.officialZone?.source ?? 'derived',
+    ...zoneOf(input.officialZone, derivedZone),
     derived_hardiness_zone: derivedZone,
     mean_annual_extreme_min_c: Number(meanAnnualExtremeMinC.toFixed(1)),
     last_spring_frost: lastSpringFrost,

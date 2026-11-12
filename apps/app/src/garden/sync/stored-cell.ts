@@ -9,10 +9,14 @@ import type { ReadAnswer } from './restore';
 
 const storedCellsSchema = z.array(storedCellRowSchema);
 
-type AdoptedClimate = Pick<MovedPlace, 'climate' | 'climateWarning'>;
+type StoredCellRow = z.infer<typeof storedCellRowSchema>;
 
-type StoredCellAnswer =
-  { readonly kind: 'unread' } | { readonly kind: 'held'; readonly adopt: AdoptedClimate | null };
+export type StoredCellAnswer =
+  | { readonly kind: 'unread' }
+  | {
+      readonly kind: 'held';
+      readonly adopt: Pick<MovedPlace, 'climate' | 'climateWarning'> | null;
+    };
 
 function plannedFrom(cell: ClimateCell): string {
   return JSON.stringify([
@@ -25,11 +29,15 @@ function plannedFrom(cell: ClimateCell): string {
   ]);
 }
 
+function storedRowOf(answer: ReadAnswer | null): StoredCellRow | undefined {
+  if (answer?.error !== null) return undefined;
+  const parsed = storedCellsSchema.safeParse(answer.data);
+  return parsed.success ? parsed.data[0] : undefined;
+}
+
 // decisions/0105: which cell the phone plans against once the account holds the garden's place
 export function storedCellAnswer(held: ClimateCell, answer: ReadAnswer | null): StoredCellAnswer {
-  if (answer?.error !== null) return { kind: 'unread' };
-  const parsed = storedCellsSchema.safeParse(answer.data);
-  const [stored] = parsed.success ? parsed.data : [];
+  const stored = storedRowOf(answer);
   if (stored === undefined) return { kind: 'unread' };
   const { cell, warning } = guardFrostDates(climateCellFrom(stored));
   const adopt =
