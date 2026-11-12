@@ -8,7 +8,7 @@ import type {
   SupplyKind,
   TimeInvestment,
 } from '@trellis/domain';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import {
   seasonFromWire,
@@ -130,6 +130,7 @@ export interface SeasonHandle {
   readonly water: (waterings: readonly Watering[], today: CalendarDay) => void;
   readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
   readonly grow: (today: CalendarDay, awaySince: CalendarDay | null) => void;
+  readonly grownOn: CalendarDay | null;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   readonly receiveSensorDays: (
     days: readonly SensorRainDay[],
@@ -473,8 +474,10 @@ export function SeasonProvider({
     update((current) => withShaded(current, shadings, today, answered.current, rain.current));
   };
 
+  const [grownOn, setGrownOn] = useState<CalendarDay | null>(null);
   const grow = (today: CalendarDay, awaySince: CalendarDay | null): void => {
     update((current) => withGrowth(current, today, awaySince));
+    setGrownOn(today);
   };
 
   const refreshForecast = (refreshed: RefreshedForecast): void => {
@@ -544,6 +547,7 @@ export function SeasonProvider({
         settleReversals,
         checkIn,
         grow,
+        grownOn,
         refreshForecast,
         receiveSensorDays,
         sayPlanMoved,
