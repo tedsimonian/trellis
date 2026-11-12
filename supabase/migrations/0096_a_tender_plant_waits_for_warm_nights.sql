@@ -7,6 +7,11 @@ ALTER TABLE climate_cells
 ALTER TABLE climate_cells
   ADD CONSTRAINT warm_nights_doy_in_year CHECK (warm_nights_doy BETWEEN 1 AND 366);
 
+UPDATE climate_cells SET warm_nights_doy = 164 WHERE cell_key = '35.14,-111.67';
+UPDATE climate_cells SET warm_nights_doy = 123 WHERE cell_key = '37.39,-5.98';
+UPDATE climate_cells SET warm_nights_doy = 140 WHERE cell_key = '37.57,126.98';
+UPDATE climate_cells SET warm_nights_doy = 155 WHERE cell_key = '44.98,-93.26';
+
 CREATE OR REPLACE FUNCTION create_garden(p_garden jsonb) RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -94,9 +99,7 @@ BEGIN
     source_note               text,
     computed_at               timestamptz
   )
-  ON CONFLICT (cell_key) DO UPDATE
-    SET warm_nights_doy = EXCLUDED.warm_nights_doy
-    WHERE climate_cells.warm_nights_doy IS NULL;
+  ON CONFLICT (cell_key) DO NOTHING;
 
   -- The cell key comes from the cell just written, so a key carried twice cannot disagree.
   INSERT INTO locations (
@@ -192,9 +195,7 @@ BEGIN
     source_note               text,
     computed_at               timestamptz
   )
-  ON CONFLICT (cell_key) DO UPDATE
-    SET warm_nights_doy = EXCLUDED.warm_nights_doy
-    WHERE climate_cells.warm_nights_doy IS NULL;
+  ON CONFLICT (cell_key) DO NOTHING;
 
   UPDATE locations l
      SET label = p.label,

@@ -97,8 +97,8 @@ function soilGateDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
-// The day after the last night under the tender line before midsummer, so no night after it holds a plant back. A year still cold at midsummer has no such day.
-function warmNightsDay(year: readonly ArchiveDay[]): number | null {
+// The day after the last night under the tender line before midsummer, so no night after it holds a plant back. A year still cold at midsummer counts as midsummer.
+function warmNightsDay(year: readonly ArchiveDay[]): number {
   const lastColdNight = Math.max(
     0,
     ...year
@@ -106,7 +106,12 @@ function warmNightsDay(year: readonly ArchiveDay[]): number | null {
       .map((day) => dayOfYear(parseIsoDate(day.date)))
       .filter((doy) => doy < MIDSUMMER_DAY_OF_YEAR),
   );
-  return lastColdNight === MIDSUMMER_DAY_OF_YEAR - 1 ? null : lastColdNight + 1;
+  return lastColdNight + 1;
+}
+
+function medianWarmNightsDay(years: readonly (readonly ArchiveDay[])[]): number | null {
+  const median = medianOrNull(years.map(warmNightsDay));
+  return median === MIDSUMMER_DAY_OF_YEAR ? null : median;
 }
 
 function yearsInOrder(byYear: ReadonlyMap<number, ArchiveDay[]>): ArchiveDay[][] {
@@ -157,7 +162,6 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
   const springDays = presentDays(yearly, lastSpringFrostDay);
   const autumnDays = presentDays(yearly, firstAutumnFrostDay);
   const soilDays = presentDays(yearly, soilGateDay);
-  const warmNightsDays = presentDays(yearly, warmNightsDay);
   const yearlyMinima = yearly
     .map((rows) => Math.min(...rows.map((row) => row.temperatureMinC)))
     .filter(Number.isFinite);
@@ -182,7 +186,7 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     first_autumn_frost: firstAutumnFrost,
     growing_season_days: firstAutumnFrost.p50_day_of_year - lastSpringFrost.p50_day_of_year,
     soil_temp_10c_day_of_year: medianOrNull(soilDays),
-    warm_nights_day_of_year: medianOrNull(warmNightsDays),
+    warm_nights_day_of_year: medianWarmNightsDay(yearly),
     source_note: input.sourceNote,
     computed_at: input.computedAt,
   };

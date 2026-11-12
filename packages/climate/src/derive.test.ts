@@ -135,6 +135,26 @@ void test('a year still cold the night before midsummer has no warm nights day',
   assert.equal(deriveClimateCell(inputOver(days)).warm_nights_day_of_year, null);
 });
 
+void test('a year still cold at midsummer counts in the median, so a mostly cold cell has none', () => {
+  const coldYears = YEARS / 2 + 1;
+  const days = Array.from({ length: YEARS }, (_, offset) => {
+    const year = FIRST_YEAR + offset;
+    const shape = yearOf(year, {
+      springFrostDay: FIRST_SPRING_FROST_DAY + offset,
+      autumnFrostDay: FIRST_AUTUMN_FROST_DAY,
+      autumnMinimumC: AUTUMN_FROST_DERIVATION_THRESHOLD_C,
+      soilGateDay: null,
+    });
+    const coldNight = {
+      date: dateOf(year, LAST_DAY_BEFORE_MIDSUMMER),
+      temperatureMinC: 4,
+      soilTemperatureC: null,
+    };
+    return offset < coldYears ? [...shape, coldNight] : shape;
+  }).flat();
+  assert.equal(deriveClimateCell(inputOver(days)).warm_nights_day_of_year, null);
+});
+
 void test('an autumn night just above the autumn threshold is not a frost', () => {
   const warmer = AUTUMN_FROST_DERIVATION_THRESHOLD_C + 0.1;
   const days = Array.from({ length: YEARS }, (_, offset) =>
