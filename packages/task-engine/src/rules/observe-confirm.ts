@@ -2,12 +2,18 @@ import { type CropRecord } from '@trellis/crop-schema/pure';
 import { lastUsableDate, type Planting, type Urgency } from '@trellis/domain';
 import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
-import { type ObservationRequest, observationsDue } from '../observe.js';
-import { isUnderCover } from '../stage.js';
+import {
+  ASSUMPTION_TEMPLATE_BY_STAGE,
+  type ObservationRequest,
+  observationsDue,
+} from '../observe.js';
+import { isUnderCover, standingOn } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
 const OBSERVATION_URGENCY: Urgency = 3;
+
+const ASSUMPTION_NOTICE_DAYS = 1;
 
 const SEEDLING_TRAY = 'your tray';
 
@@ -81,6 +87,41 @@ export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlant
   }
   const first = pass.due[0];
   if (first !== undefined) pushObservation(builder, first);
+}
+
+export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
+  const { context } = builder;
+  for (const { planting, crop } of items) {
+    const { lastAssumed } = standingOn(crop, planting, context.today);
+    if (lastAssumed?.on !== context.today) continue;
+    const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[lastAssumed.stageKey];
+    if (templateId === undefined) continue;
+    const bounds = windowFor('observe.confirm', passDay(context), ASSUMPTION_NOTICE_DAYS);
+    push(
+      builder,
+      {
+        planting_id: planting.id,
+        family: 'observe.confirm',
+        rule_id: templateId,
+        template_id: templateId,
+        slot_values: {
+          plant_name: crop.common_name.toLowerCase(),
+          container_label: containerLabel(context, planting.container_id),
+        },
+        weather_dependent: false,
+        window_start: bounds.start,
+        window_end: bounds.end,
+        justification: {
+          crop_fields: [],
+          crop_version: crop.version,
+          weather_rows: [],
+          observations: [],
+          precondition: `nobody has said whether the ${crop.slug} reached ${lastAssumed.stageKey}, and its longest typical stay is over`,
+        },
+      },
+      '.assumed',
+    );
+  }
 }
 
 function stillInTheTray({ crop, planting }: ObservationRequest): boolean {

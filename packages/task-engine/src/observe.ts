@@ -22,6 +22,15 @@ export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, Te
   harvest: 'observe.confirm.harvest',
 };
 
+export const ASSUMPTION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
+  germinated: 'observe.assumed.germinated',
+  seedling: 'observe.assumed.seedling',
+  vegetative: 'observe.assumed.vegetative',
+  flowering: 'observe.assumed.flowering',
+  fruiting: 'observe.assumed.fruiting',
+  harvest: 'observe.assumed.harvest',
+};
+
 function templateForStage(stageKey: StageKey): TemplateId | undefined {
   return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
 }

@@ -40,7 +40,7 @@ async function dillSown() {
   };
 }
 
-async function questionsOn(day: string): Promise<readonly string[]> {
+async function cardsOn(day: string): Promise<readonly string[]> {
   const space = await dillSown();
   const today = calendarDay(day);
   const recording = readForecast(
@@ -68,17 +68,21 @@ async function questionsOn(day: string): Promise<readonly string[]> {
     toldTooLate: new Set(),
     releasedThisWeek: 0,
   });
-  return outcome.tasks
-    .filter((task) => task.template_id.startsWith('observe.'))
-    .map((task) => task.template_id);
+  return outcome.tasks.map((task) => task.template_id).filter((id) => id.startsWith('observe.'));
 }
 
 await test('sown dill is not asked about shoots before its shortest germination', async () => {
-  assert.deepEqual(await questionsOn('2027-05-05'), []);
+  assert.deepEqual(await cardsOn('2027-05-05'), []);
 });
 
 await test('sown dill is asked whether shoots are up once germination can have finished', async () => {
-  assert.deepEqual(await questionsOn('2027-05-10'), ['observe.confirm.germinated']);
+  assert.deepEqual(await cardsOn('2027-05-10'), ['observe.confirm.germinated']);
+});
+
+await test('unanswered sown dill is taken as up once its longest stay and one window are over', async () => {
+  assert.ok(!(await cardsOn('2027-06-04')).includes('observe.assumed.germinated'));
+  assert.ok((await cardsOn('2027-06-05')).includes('observe.assumed.germinated'));
+  assert.ok(!(await cardsOn('2027-06-06')).includes('observe.assumed.germinated'));
 });
 
 async function firstHarvestDaysAfterSowing(): Promise<number> {

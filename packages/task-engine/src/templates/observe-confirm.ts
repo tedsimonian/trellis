@@ -2,7 +2,9 @@ import {
   type IdentifiedTemplate,
   type TaskTemplate,
   type DiaryPair,
+  type StageAssumption,
   type StageObservation,
+  STAGE_ASSUMPTIONS,
   STAGE_OBSERVATIONS,
 } from './task-template.js';
 
@@ -76,6 +78,36 @@ function stageObservationTemplate<const Id extends StageObservation>(
   };
 }
 
+const STAGE_ASSUMPTION_HEADLINES: Readonly<Record<StageAssumption, string>> = {
+  'observe.assumed.germinated': "I'll take it the {plant_name} is up",
+  'observe.assumed.seedling': "I'll take it the {plant_name} is growing",
+  'observe.assumed.vegetative': "I'll take it the {plant_name} has leaves",
+  'observe.assumed.flowering': "I'll take it the {plant_name} is flowering",
+  'observe.assumed.fruiting': "I'll take it the {plant_name} has fruit",
+  'observe.assumed.harvest': "I'll take it the {plant_name} is ready",
+};
+
+function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): IdentifiedTemplate<Id> {
+  return {
+    id,
+    family: 'observe.confirm',
+    work_group: id,
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: STAGE_ASSUMPTION_HEADLINES[id],
+    card_body: 'Tell me if not.',
+    instructions: [
+      "You haven't said how the {plant_name} in {container_label} is doing, so I'm planning as if it got there.",
+      "If it didn't, open the {plant_name} and pick Change how far along it is.",
+    ].join('\n'),
+    success_criterion:
+      'The {plant_name} stays on the stage I planned for it, or goes back to yours.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
 export const OBSERVE_CONFIRM_TEMPLATES = [
   {
     id: 'observe.confirm.missed_job',
@@ -118,4 +150,5 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
     fallback_clauses: {},
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
+  ...STAGE_ASSUMPTIONS.map(stageAssumptionTemplate),
 ] as const satisfies readonly TaskTemplate[];

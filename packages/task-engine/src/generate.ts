@@ -2,7 +2,7 @@ import { isResting, type TaskCandidate } from '@trellis/domain';
 import { ruleAcquire } from './rules/acquire.js';
 import { ruleAskIfFinished } from './rules/ask-if-finished.js';
 import { ruleFrostCheck } from './rules/frost-check.js';
-import { ruleConfirm, ruleObserveStage } from './rules/observe-confirm.js';
+import { ruleAssumedStage, ruleConfirm, ruleObserveStage } from './rules/observe-confirm.js';
 import { ruleGreenhouseCondition } from './rules/greenhouse-condition.js';
 import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
 import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
@@ -73,6 +73,7 @@ const SPACE_RULES: readonly SpaceRuleEntry[] = [
   { rule: ruleHarvest, sees: 'going_plantings' },
   { rule: ruleAcquire, sees: 'every_planting' },
   { rule: ruleObserveStage, sees: 'going_plantings' },
+  { rule: ruleAssumedStage, sees: 'going_plantings' },
 ];
 
 function spaceRulesFor(
