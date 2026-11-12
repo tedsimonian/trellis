@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { containerFactsOf, plantCountFor } from '@trellis/task-engine';
+import { containerFactsOf, plantCountFor, standingOn } from '@trellis/task-engine';
 import {
   type CalendarDay,
   type ClimateCell,
@@ -139,8 +139,14 @@ function stageIndexOf(crop: CropRecord, stageKey: StageKey): number {
   return crop.stages.findIndex((stage) => stage.stage_key === stageKey);
 }
 
+function stageWhenEnded(crop: CropRecord, planting: Planting): StageKey {
+  const endedOn = planting.ended_said_on ?? planting.ended_on;
+  if (planting.started_on === undefined || endedOn === undefined) return planting.current_stage_key;
+  return standingOn(crop, { ...planting, status: 'active' }, endedOn).stageKey;
+}
+
 export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
-  const reachedAt = stageIndexOf(crop, planting.current_stage_key);
+  const reachedAt = stageIndexOf(crop, stageWhenEnded(crop, planting));
   const reached = alongOffered(crop).filter(
     (along) => stageIndexOf(crop, STAGE_ASKED[along]) <= reachedAt,
   );
