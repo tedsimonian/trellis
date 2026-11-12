@@ -15,7 +15,7 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `dailyDigest`     | `TZ=UTC 0 * * * *`         | The day's one message, to every gardener whose own chosen hour it is         |
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                    |
 | `pushReceipts`    | `trellis/push.sent`        | Fifteen minutes on, reads Expo's receipts and deletes the dead tokens        |
-| `pullSensorDays`  | `TZ=UTC 0 * * * *`         | Yesterday's rain from every Ecowitt gauge where it is hour 3 in its garden   |
+| `pullSensorDays`  | `TZ=UTC 0 * * * *`         | Each missing recent day of rain from every Ecowitt gauge at hour 3 locally   |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`. A crop
 record the schema refuses, or whose prose will not render, costs that crop and nothing more.
@@ -33,8 +33,9 @@ keeps the hourly crons off a `preview` deployment.
 ## Contributing
 
 The judgment is not here: when a task appears and what it says belong to `@trellis/task-engine`.
-Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass and `notify/`
-composes and sends. `apps/engine/src/clock.ts` is the only file here allowed to read the wall clock.
+Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass, `sensors/`
+reads a gardener's devices and `notify/` composes and sends. `apps/engine/src/clock.ts` is the only
+file here allowed to read the wall clock.
 A route needs a committed entry under `apps/engine/api/` and a target in `apps/engine/build.ts`.
 
 ## Running it locally
