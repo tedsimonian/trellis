@@ -6,7 +6,7 @@ import {
   type Planting,
   type StageKey,
 } from '@trellis/domain';
-import { isStageObservation, standingOn } from '@trellis/task-engine';
+import { isAStageQuestion, standingOn } from '@trellis/task-engine';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 
@@ -92,7 +92,7 @@ function openStageQuestion(
   today: CalendarDay,
 ): boolean {
   return (
-    isStageObservation(candidate.template_id) && openWork(candidate, plantingId, answered, today)
+    isAStageQuestion(candidate.template_id) && openWork(candidate, plantingId, answered, today)
   );
 }
 
