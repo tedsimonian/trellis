@@ -14,6 +14,12 @@ card saying so, if a look for that stage was asked and nobody said they saw it. 
 question about the plant: it skips the pass caps as a stage check-in does (decision 0098). Its one
 answer, "Not yet", sets the plant back a stage through decision 0047, which restarts the count.
 
+## What is not settled
+
+A "Not yet" answer to the look does not restart the count, so the projection can overrule it. That
+is a gap, not the choice. Closing it needs the answer history in `standingOn` on the phone and on
+the account, and the account reads answers only for cards still open.
+
 ## What this rules out
 
 A stored marker that a stage was assumed. A second write path for the stage.
