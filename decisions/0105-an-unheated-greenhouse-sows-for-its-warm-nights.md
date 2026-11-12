@@ -15,9 +15,11 @@ the plant until nights reached 10 C.
   the later of its frost-anchored day and that day. The indoor sowing window counts back from it.
 - **Stored cells.** The migration backfills the cells in `data/climate`. A client never sets the
   field on a cell that is already stored.
-- **The phone plans against the stored cell.** When the account already holds a cell for a place,
-  the phone plans against that cell rather than its own measurement, so the phone and the engine
-  date a sowing from the same day, even when the stored cell has no value for the field.
+- **The phone plans against the stored cell.** Cells are shared rows, and a client never rewrites
+  one, so a gardener's garden may land in a cell another gardener stored first. Once signed in and
+  the garden is written, the phone reads its place's stored cell back and replans against it, so
+  the phone and the engine date a sowing from the same day, even when the stored cell has no value
+  for the field.
 
 ## What stays
 

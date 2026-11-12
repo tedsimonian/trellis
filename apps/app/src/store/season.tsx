@@ -51,7 +51,13 @@ import type { Removal } from '../model/what-goes';
 import type { StageCorrection } from './corrected';
 import { withPlantingBroughtBack, type BringBack, type Ending } from './ended';
 import type { CheckInChanges } from './checked-in';
-import { recontainedSeason, refittedSeason, restedSeason, retimedSeason } from './replan';
+import {
+  reclimatedSeason,
+  recontainedSeason,
+  refittedSeason,
+  restedSeason,
+  retimedSeason,
+} from './replan';
 import {
   answerBefore,
   answersBeforeFrom,
@@ -198,6 +204,10 @@ export interface SeasonHandle {
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
   readonly moveBeds: (moved: MovedBeds) => void;
+  readonly adoptClimate: (
+    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    today: CalendarDay,
+  ) => void;
   readonly setTimeInvestment: (investment: TimeInvestment, today: CalendarDay) => void;
   readonly saveFailed: boolean;
 }
@@ -494,6 +504,13 @@ export function SeasonProvider({
     update((current) => withBedsMoved(current, moved, answered.current, rain.current));
   };
 
+  const adoptClimate = (
+    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    today: CalendarDay,
+  ): void => {
+    updateAndReplan(today, reclimatedSeason, (current) => ({ ...current, ...adopted }));
+  };
+
   const setTimeInvestment = (investment: TimeInvestment, today: CalendarDay): void => {
     updateAndReplan(today, retimedSeason, (current) => withInvestment(current, investment));
   };
@@ -555,6 +572,7 @@ export function SeasonProvider({
         receiveSensorDays,
         sayPlanMoved,
         moveBeds,
+        adoptClimate,
         setTimeInvestment,
         saveFailed,
       }}
