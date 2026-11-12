@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { containerFactsOf, plantCountFor } from '@trellis/task-engine';
+import { containerFactsOf, isUnderCover, plantCountFor, standingOn } from '@trellis/task-engine';
 import {
   type CalendarDay,
   type ClimateCell,
@@ -18,6 +18,7 @@ import {
   type GrowingAnswer,
   HOW_FAR_ALONG_ANSWERS,
   type HowFarAlong,
+  JUST_STARTED,
   SOMETHING_IS_ALREADY_GROWING,
 } from '../model/onboarding-answers';
 import { stageLabel } from './copy';
@@ -127,6 +128,47 @@ const STAGE_ASKED: Readonly<Record<HowFarAlong, StageKey>> = {
 
 export function wasAlreadyGrowing(planting: Planting): boolean {
   return planting.source === 'seedling' && readinessMarkFor(planting, 'plant') !== 'have_it';
+}
+
+export interface AddAgain {
+  readonly cropSlug: string;
+  readonly along: HowFarAlong;
+  readonly underCover: boolean;
+}
+
+function stageIndexOf(crop: CropRecord, stageKey: StageKey): number {
+  return crop.stages.findIndex((stage) => stage.stage_key === stageKey);
+}
+
+function stageWhenEnded(crop: CropRecord, planting: Planting): StageKey {
+  const endedOn = planting.ended_said_on ?? planting.ended_on;
+  if (planting.started_on === undefined || endedOn === undefined) return planting.current_stage_key;
+  return standingOn(crop, { ...planting, status: 'active' }, endedOn).stageKey;
+}
+
+export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
+  const endedAt = stageWhenEnded(crop, planting);
+  const reachedAt = stageIndexOf(crop, endedAt);
+  const reached = alongOffered(crop).filter(
+    (along) => stageIndexOf(crop, STAGE_ASKED[along]) <= reachedAt,
+  );
+  return {
+    cropSlug: crop.slug,
+    along: reached[reached.length - 1] ?? JUST_STARTED,
+    underCover: isUnderCover(crop, { ...planting, current_stage_key: endedAt }),
+  };
+}
+
+export function keptUnderCover(
+  plantings: readonly Planting[],
+  again: AddAgain | undefined,
+): readonly Planting[] {
+  if (again?.underCover !== true) return plantings;
+  return plantings.map((planting) =>
+    planting.crop_slug === again.cropSlug && planting.status === 'active'
+      ? { ...planting, raised_under_cover: true }
+      : planting,
+  );
 }
 
 export function alongLabel(along: HowFarAlong): string {

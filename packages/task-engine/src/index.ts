@@ -130,6 +130,7 @@ export {
 } from './sowing-outlook.js';
 export {
   harvestTakesTheWholePlant,
+  isUnderCover,
   plantingAfterCompletedTask,
   plantingAfterSowing,
   SOWING_FAMILIES,

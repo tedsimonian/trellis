@@ -208,6 +208,7 @@ export const PLANT_ACTION_LABEL: Readonly<Record<PlantAction, string>> = {
   'pulled-out': 'I pulled it out',
   finished: "It's finished",
   'bring-back': 'Bring it back',
+  'add-again': 'Add it again as already growing',
   count: 'Change how many',
   stage: 'Change how far along it is',
   move: 'Move it',

@@ -15,7 +15,7 @@ import {
 import { batchLine } from '../day/batch';
 import { endsThePlanting } from '../day/finished';
 import { stagesAhead, stagesToPick } from '../store/corrected';
-import { wasAlreadyGrowing } from './already-growing';
+import { addAgainOf, wasAlreadyGrowing, type AddAgain } from './already-growing';
 import { containerRowFor } from './containers/container-model';
 import { tooShallowLine } from './shortlist/conditions';
 import { lengthIn } from './containers/length-in';
@@ -64,6 +64,7 @@ export interface PlantDetail {
   readonly status: PlantingStatus;
   readonly endedOn: CalendarDay | null;
   readonly actions: readonly PlantAction[];
+  readonly addAgain: AddAgain | null;
   readonly stages: readonly StageChoice[];
   readonly comingUp: readonly ComingUp[];
   readonly tooLateNotice: string | null;
@@ -171,15 +172,39 @@ function stageSetBy(planting: Planting): StageSetting | null {
 }
 
 const BRING_BACK = 'bring-back' satisfies PlantAction;
+const ADD_AGAIN = 'add-again' satisfies PlantAction;
 
 function actionsOf(
   planting: Planting,
   stages: readonly { readonly current: boolean }[],
   shown: CalendarDay,
+  canAddAgain: boolean,
 ): readonly PlantAction[] {
   const actions = plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length);
-  const comesBack = hasEnded(planting.status) && planting.ended_said_on === shown;
-  return comesBack ? [BRING_BACK, ...actions] : actions;
+  if (!hasEnded(planting.status)) return actions;
+  if (planting.ended_said_on === shown) return [BRING_BACK, ...actions];
+  return canAddAgain ? [ADD_AGAIN, ...actions] : actions;
+}
+
+function addAgainFor(
+  planting: Planting,
+  {
+    crop,
+    container,
+  }: { readonly crop: CropRecord | undefined; readonly container: PlantContainer | null },
+): AddAgain | null {
+  if (crop === undefined || container === null || !hasEnded(planting.status)) return null;
+  return addAgainOf(crop, planting);
+}
+
+function endedChoicesOf(
+  planting: Planting,
+  stages: readonly { readonly current: boolean }[],
+  shown: CalendarDay,
+  where: { readonly crop: CropRecord | undefined; readonly container: PlantContainer | null },
+): Pick<PlantDetail, 'actions' | 'addAgain'> {
+  const addAgain = addAgainFor(planting, where);
+  return { actions: actionsOf(planting, stages, shown, addAgain !== null), addAgain };
 }
 
 export function plantDetail(
@@ -217,7 +242,7 @@ export function plantDetail(
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
-    actions: actionsOf(planting, stages, context.shown),
+    ...endedChoicesOf(planting, stages, context.shown, { crop, container }),
     stages,
     comingUp: context.comingUp,
     tooLateNotice: dueTooLateNotice(tasks, plantingId),

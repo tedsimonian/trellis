@@ -30,6 +30,7 @@ import {
   suitedBy,
 } from '../../garden/move';
 import { isEnding, type PlantAction } from '../../garden/plant-actions';
+import type { PlantDetail } from '../../garden/plant';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
 import { useStageCorrection } from '../../garden/stage/use-stage-correction';
@@ -62,6 +63,51 @@ const SCREEN_OF_ACTION: Readonly<
   Partial<Record<PlantAction, 'ChangeCount' | 'Stage' | 'MovePlant'>>
 > = { count: 'ChangeCount', stage: 'Stage', move: 'MovePlant' };
 
+function usePlantActions(
+  navigation: NativeStackScreenProps<GardenStackParamList, 'Plant'>['navigation'],
+  { spaceId, plantingId }: GardenStackParamList['Plant'],
+  plant: PlantDetail | null,
+): { readonly back: () => void; readonly choose: (action: PlantAction) => void } {
+  const openRemoval = useOpenRemoval();
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const say = useSnackbar();
+  const endPlant = useEndPlant();
+  const back = (): void => {
+    navigation.goBack();
+  };
+  const bringBack = (): void => {
+    store.bringBack({ spaceId, plantingId }, today);
+    if (plant !== null) say(broughtBack(plant.cropName));
+  };
+  const addAgain = (): void => {
+    if (!plant?.addAgain || !plant.container) return;
+    navigation.navigate('AddPlanting', {
+      spaceId,
+      containerId: plant.container.containerId,
+      again: plant.addAgain,
+    });
+  };
+  const end = (ending: PlantEnding): void => {
+    if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
+    back();
+  };
+  const remove = (): void => {
+    openRemoval(plantRemoval(spaceId, plantingId));
+  };
+  const runs: Partial<Record<PlantAction, () => void>> = {
+    'bring-back': bringBack,
+    'add-again': addAgain,
+  };
+  const choose = (action: PlantAction): void => {
+    const screen = SCREEN_OF_ACTION[action];
+    if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
+    else if (isEnding(action)) end(action);
+    else (runs[action] ?? remove)();
+  };
+  return { back, choose };
+}
+
 export function PlantRoute({
   navigation,
   route,
@@ -71,31 +117,9 @@ export function PlantRoute({
   const { spaceId, plantingId } = route.params;
   const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
-  const openRemoval = useOpenRemoval();
-  const store = useSeasonStore();
-  const today = deviceDateOf(useClock());
-  const say = useSnackbar();
-  const endPlant = useEndPlant();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
-  const back = (): void => {
-    navigation.goBack();
-  };
-  const bringBack = (): void => {
-    store.bringBack({ spaceId, plantingId }, today);
-    if (plant !== null) say(broughtBack(plant.cropName));
-  };
-  const end = (ending: PlantEnding): void => {
-    if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
-    back();
-  };
-  const choose = (action: PlantAction): void => {
-    const screen = SCREEN_OF_ACTION[action];
-    if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
-    else if (action === 'bring-back') bringBack();
-    else if (isEnding(action)) end(action);
-    else openRemoval(plantRemoval(spaceId, plantingId));
-  };
+  const { back, choose } = usePlantActions(navigation, { spaceId, plantingId }, plant);
 
   if (opened.reading) return <View style={styles.page} />;
   if (space === undefined) {
@@ -338,7 +362,7 @@ export function AddPlantingRoute({
   const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAPlant(caps);
-  const { spaceId, containerId } = route.params;
+  const { spaceId, containerId, again } = route.params;
   const space = season.spaces.find((held_) => held_.id === spaceId);
   const container =
     containerId === undefined
@@ -376,6 +400,7 @@ export function AddPlantingRoute({
   }
   return (
     <AddPlantingScreen
+      again={again}
       climate={season.climate}
       container={container}
       onFinished={(plantingId) => {

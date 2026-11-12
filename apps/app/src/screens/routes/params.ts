@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { Removal } from '../../model/what-goes';
+import type { AddAgain } from '../../garden/already-growing';
 import type { AddContainerAnswers } from '../../garden/add-container';
 import type { ContainerQuestion } from '../../garden/containers/container-model';
 import type { SunQuestion, SunRun } from '../../garden/shortlist/sun';
@@ -35,7 +36,7 @@ export interface GardenStackParamList extends Record<string, object | undefined>
   Space: { spaceId: string } & ShownParams;
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
-  AddPlanting: { spaceId: string; containerId?: string };
+  AddPlanting: { spaceId: string; containerId?: string; again?: AddAgain };
   Plant: { spaceId: string; plantingId: string };
   ChangeCount: { spaceId: string; plantingId: string };
   Stage: { spaceId: string; plantingId: string };
