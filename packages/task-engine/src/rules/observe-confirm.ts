@@ -4,7 +4,6 @@ import {
   lastUsableDate,
   parseIsoDate,
   type Planting,
-  type StageKey,
   type Task,
   type Urgency,
 } from '@trellis/domain';
@@ -12,17 +11,14 @@ import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import {
   ASSUMPTION_TEMPLATE_BY_STAGE,
-  OBSERVATION_TEMPLATE_BY_STAGE,
   type ObservationRequest,
   observationsDue,
 } from '../observe.js';
-import { isUnderCover, standingOn } from '../stage.js';
+import { ASSUMPTION_NOTICE_DAYS, isStillBeingTold, isUnderCover, standingOn } from '../stage.js';
 import { windowFor } from '../window-band.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
 const OBSERVATION_URGENCY: Urgency = 3;
-
-const ASSUMPTION_NOTICE_DAYS = 7;
 
 const SEEDLING_TRAY = 'your tray';
 
@@ -108,29 +104,14 @@ function cardsFor(
   );
 }
 
-function lookWentUnseen(
-  context: GenerationContext,
-  plantingId: string,
-  stageKey: StageKey,
-): boolean {
-  const lookId = OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
-  if (lookId === undefined) return false;
-  const looks = cardsFor(context, plantingId, lookId);
-  return (
-    looks.length > 0 &&
-    looks.every((look) => !context.answered.has(look.id) || context.notYet?.has(look.id) === true)
-  );
-}
-
 export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
   const { context } = builder;
   for (const { planting, crop } of items) {
-    const standing = standingOn(crop, planting, context.today);
-    const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[standing.stageKey];
+    const { lastAssumed } = standingOn(crop, planting, context.today);
+    if (!isStillBeingTold(lastAssumed, context.today)) continue;
+    const templateId = ASSUMPTION_TEMPLATE_BY_STAGE[lastAssumed.stageKey];
     if (templateId === undefined) continue;
-    const noticeEnds = addDays(parseIsoDate(standing.enteredOn), ASSUMPTION_NOTICE_DAYS);
-    if (passDay(context) >= noticeEnds) continue;
-    if (!lookWentUnseen(context, planting.id, standing.stageKey)) continue;
+    const noticeEnds = addDays(parseIsoDate(lastAssumed.on), ASSUMPTION_NOTICE_DAYS);
     if (cardsFor(context, planting.id, templateId).length > 0) continue;
     push(
       builder,
@@ -151,7 +132,7 @@ export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlant
           crop_version: crop.version,
           weather_rows: [],
           observations: [],
-          precondition: `nobody has said whether the ${crop.slug} reached ${standing.stageKey}, and its longest typical stay is over`,
+          precondition: `nobody has said whether the ${crop.slug} reached ${lastAssumed.stageKey}, and its longest typical stay is over`,
         },
       },
       '.assumed',

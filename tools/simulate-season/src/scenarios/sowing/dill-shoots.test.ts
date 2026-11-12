@@ -17,7 +17,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { replaySeason, runDay } from '@trellis/task-engine';
+import { replaySeason, runDay, sowAgainOffered } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
@@ -102,6 +102,25 @@ async function daysTheDillIsTakenAsUp(): Promise<readonly string[]> {
 
 await test('unanswered sown dill is told once it is taken as up, after its longest stay and one window', async () => {
   assert.deepEqual(await daysTheDillIsTakenAsUp(), ['2027-06-05']);
+});
+
+await test('dill taken as up on its notice day is offered a second sowing when the gardener says not yet', async () => {
+  const space = await dillSown();
+  const [dill] = space.plantings;
+  assert.ok(dill);
+  const crop = indexCropsBySlug(await loadValidatedCrops()).get('dill');
+  assert.ok(crop);
+  const noticeDay = calendarDay('2027-06-05');
+  assert.ok(
+    sowAgainOffered({
+      crop,
+      planting: dill,
+      climate: (await loadGuardedCell(space, noticeDay)).cell,
+      place: space,
+      containers: space.containers,
+      on: noticeDay,
+    }),
+  );
 });
 
 async function firstHarvestDaysAfterSowing(): Promise<number> {

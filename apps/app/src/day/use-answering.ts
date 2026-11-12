@@ -454,7 +454,12 @@ export function useAnswering(
     },
     answerSowAgain: (sowAgain) => {
       if (asked?.asks !== 'plant') return;
-      record([sowAgainDraft(asked.question, sowAgain, today)]);
+      const { question } = asked;
+      if (!sowAgain && isStageAssumption(question.template_id)) {
+        record(...assumptionAnswer(question, today, season, plan));
+      } else {
+        record([sowAgainDraft(question, sowAgain, today)]);
+      }
       setAskingToSowAgain(false);
       report(null);
     },

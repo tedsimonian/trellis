@@ -69,7 +69,8 @@ export function isConfirmation(task: Task): boolean {
 }
 
 function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boolean {
-  if (stageObservedBy(task.template_id) !== 'germinated') return false;
+  const about = stageObservedBy(task.template_id) ?? stageAssumedBy(task.template_id);
+  if (about !== 'germinated') return false;
   const subject = plantSubjectOf(task, season);
   if (subject === null) return false;
   return sowAgainOffered({

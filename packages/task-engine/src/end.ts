@@ -21,7 +21,7 @@ import {
   hardFreezeToleranceOf,
 } from './frost-anchor.js';
 import { nightsKept } from './frost-protection.js';
-import { advancedPlanting, harvestTakesTheWholePlant } from './stage.js';
+import { advancedPlanting, grownPlanting, harvestTakesTheWholePlant } from './stage.js';
 
 export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';
 
@@ -157,7 +157,7 @@ function settledPlanting(
   if (crop === undefined) return planting;
   const ended = plantingAfterAutumn(space, crop, planting, when.season, when.on);
   if (ended === planting || keptThroughUnseenEnding(planting, ended)) {
-    return advancedPlanting(crop, planting, when.on);
+    return grownPlanting(crop, planting, when.on);
   }
   return ended;
 }
