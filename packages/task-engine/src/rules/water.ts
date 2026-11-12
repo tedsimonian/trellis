@@ -245,7 +245,7 @@ export function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void
   giveWater(builder, item, 'water.outdoor', facts);
 }
 
-function sensorRainObservations(context: GenerationContext, rainFell: RainFell): string[] {
+export function sensorRainObservations(context: GenerationContext, rainFell: RainFell): string[] {
   if (!rainReaches(context)) return [];
   const from = formatIsoDate(addDays(parseIsoDate(context.today), -rainFell.days));
   return (context.sensorRainDays ?? [])

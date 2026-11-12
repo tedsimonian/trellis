@@ -63,6 +63,21 @@ await test('two sensors on one day give the day with the better coverage', async
   assert.deepEqual(days, [{ date: '2027-07-09', precipitation_mm: 12, coverage: 1 }]);
 });
 
+await test('two sensors with equal coverage on one day give the larger reading in either order', async () => {
+  const readings = [
+    { local_date: '2027-07-09', value: 12, coverage: 1 },
+    { local_date: '2027-07-09', value: 3, coverage: 1 },
+  ];
+  for (const sensorDays of [readings, [...readings].reverse()]) {
+    const days = await readSensorRainDays(
+      clientHolding({ garden_spaces: [{ location_id: LOCATION }], sensor_days: sensorDays }),
+      SPACE,
+      TODAY,
+    );
+    assert.deepEqual(days, [{ date: '2027-07-09', precipitation_mm: 12, coverage: 1 }]);
+  }
+});
+
 await test('a space that is gone has no sensor days', async () => {
   assert.deepEqual(await readSensorRainDays(clientHolding({}), SPACE, TODAY), []);
 });

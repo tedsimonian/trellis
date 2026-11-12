@@ -14,7 +14,12 @@ import {
   type WateringFamily,
   weatherRowKey,
 } from './builder.js';
-import { pushWaterGreenhouse, pushWaterIndoor, pushWaterOutdoor } from './water.js';
+import {
+  pushWaterGreenhouse,
+  pushWaterIndoor,
+  pushWaterOutdoor,
+  sensorRainObservations,
+} from './water.js';
 
 const PLANTER_ROUND_TEMPLATES: Readonly<Record<WateringFamily, TemplateId>> = {
   'water.outdoor': 'water.outdoor.planters',
@@ -38,6 +43,16 @@ function roundWeatherRows(
   if (family !== 'water.outdoor') return [];
   const horizons = due.flatMap(({ facts }) => facts.horizon.datesHeld);
   return [...new Set(horizons)].map((date) => weatherRowKey(context, date));
+}
+
+function roundObservations(
+  context: GenerationContext,
+  family: WateringFamily,
+  due: readonly DueWatering[],
+): string[] {
+  if (family !== 'water.outdoor') return [];
+  const observed = due.flatMap(({ facts }) => sensorRainObservations(context, facts.rainFell));
+  return [...new Set(observed)].sort();
 }
 
 function allBeforeShoots(due: readonly DueWatering[]): boolean {
@@ -77,7 +92,7 @@ function pushPlanterRound(
       crop_fields: ['stages.task_cadence_days', 'container.depth_cm'],
       crop_version: first.item.crop.version,
       weather_rows: roundWeatherRows(context, family, due),
-      observations: [],
+      observations: roundObservations(context, family, due),
       precondition: `${String(due.length)} planters are due, each on a cadence its own depth sets`,
     },
   });
@@ -180,7 +195,7 @@ function pushMixedBedRound(
       crop_fields: bedRoundCropFields(family, lead),
       crop_version: lead.item.crop.version,
       weather_rows: roundWeatherRows(context, family, due),
-      observations: [],
+      observations: roundObservations(context, family, due),
       precondition: `${String(cropCount)} crops share this bed and are all due, sized for the one that needs the most`,
     },
   });

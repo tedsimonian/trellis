@@ -21,11 +21,16 @@ const sensorDayRowSchema = z.object({
 
 type SensorDayRow = z.infer<typeof sensorDayRowSchema>;
 
+function betterReading(row: SensorDayRow, held: SensorDayRow): boolean {
+  if (row.coverage !== held.coverage) return row.coverage > held.coverage;
+  return row.value > held.value;
+}
+
 function bestSensorRainDays(rows: readonly SensorDayRow[]): readonly SensorRainDay[] {
   const bestByDate = new Map<CalendarDay, SensorDayRow>();
   for (const row of rows) {
     const held = bestByDate.get(row.local_date);
-    if (held === undefined || row.coverage > held.coverage) bestByDate.set(row.local_date, row);
+    if (held === undefined || betterReading(row, held)) bestByDate.set(row.local_date, row);
   }
   return [...bestByDate.values()].map((row) => ({
     date: row.local_date,
