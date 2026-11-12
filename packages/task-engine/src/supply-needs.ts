@@ -8,8 +8,10 @@ import {
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   containerBaseName,
+  allOfGroup,
   containerInASentence,
   hasAPlainName,
+  nameWithoutYour,
   isPlot,
   mediaForContainer,
   type Container,
@@ -496,7 +498,9 @@ function isNumberedGroup(container: Container): boolean {
 function allOf(container: Container): string {
   const label = containerInASentence(container);
   const base = containerBaseName(container);
-  if (isNumberedGroup(container)) return `all ${String(container.quantity)} ${base}s in ${label}`;
+  if (isNumberedGroup(container)) {
+    return `${allOfGroup(container.quantity, base)} in ${nameWithoutYour(container)}`;
+  }
   return label === `your ${base}` ? `${label}${plural(container)}` : label;
 }
 

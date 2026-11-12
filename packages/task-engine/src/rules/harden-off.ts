@@ -322,7 +322,7 @@ function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   const names = cropNamesOf(round);
   const phrase = namePhrase(names);
   const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
-  if (phrase.length <= HARDENING_NAMES_MAX_CHARS) {
+  if (names.length <= 2 || phrase.length <= HARDENING_NAMES_MAX_CHARS) {
     return { hardening_names: phrase, hardening_crops: '', plant_count };
   }
   return {

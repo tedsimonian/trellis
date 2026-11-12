@@ -119,7 +119,7 @@ void test('a food crop cut by list size says the list is full, not that its kind
   );
   assert.ok(leftOff.length > 0);
   for (const row of leftOff) {
-    assert.match(row.reason, /Your time fits \d+ plants/);
+    assert.match(row.reason, /Your time fits \d+ kinds of plant/);
     assert.doesNotMatch(row.reason, /already has/);
   }
 });

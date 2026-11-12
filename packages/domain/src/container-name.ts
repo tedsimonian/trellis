@@ -51,3 +51,11 @@ export function isNumberedName(held: Pick<Container, 'kind' | 'type' | 'label'>)
   const plain = held.label.trim().toLowerCase();
   return plain !== base && isBaseOrNumbered(plain, base);
 }
+
+export function nameWithoutYour(held: Pick<Container, 'kind' | 'type' | 'label'>): string {
+  return containerInASentence(held).replace(/^your /, '');
+}
+
+export function allOfGroup(count: number, base: string): string {
+  return count === 2 ? `both ${base}s` : `the ${String(count)} ${base}s`;
+}

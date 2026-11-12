@@ -503,14 +503,14 @@ export function nothingMatchedLine(search: string): string {
   return `No plants match "${search.trim()}".`;
 }
 
-export function maturityClause(low: number, high: number, fromTransplant: boolean): string {
-  const after = fromTransplant ? 'transplanting' : 'sowing';
+export function maturityClause(lead: string, low: number, high: number, setOut: boolean): string {
+  const after = setOut ? 'transplanting' : 'sowing';
   if (low === high && low % DAYS_PER_WEEK === 0) {
     const weeks = low / DAYS_PER_WEEK;
-    return `Ready to pick ${String(weeks)} ${weeks === 1 ? 'week' : 'weeks'} after ${after}`;
+    return `${lead} ${String(weeks)} ${weeks === 1 ? 'week' : 'weeks'} after ${after}`;
   }
   const figure = low === high ? String(low) : `${String(low)}–${String(high)}`;
-  return `Ready to pick ${figure} days after ${after}`;
+  return `${lead} ${figure} days after ${after}`;
 }
 
 export const DISTINGUISHING_CLAUSE = {
@@ -546,7 +546,7 @@ export function notChosenLine(chosen: 'food' | 'flowers'): string {
 }
 
 export function shortlistFullLine(size: number): string {
-  return `Not suggested. Your time fits ${String(size)} plants, and those ${String(size)} suit you better.`;
+  return `Not suggested. Your time fits ${String(size)} kinds of plant, and those ${String(size)} suit you better.`;
 }
 
 export function runsPastSeasonLine(needs: number, has: number): string {
@@ -772,6 +772,7 @@ export const HOW_FAR_ALONG_EACH = 'How far along is each one?';
 export const TELL_ME_HOW_FAR_ALONG = "I'll plan from where each one is now.";
 
 export const READY_TO_PICK = 'Ready to pick';
+export const READY_TO_BLOOM = 'Blooms';
 
 export function thatStartsItSooner(inATray: boolean, on: string, instead: string): string {
   const way = inATray ? 'Starting in a tray' : 'Sowing where it will grow';
