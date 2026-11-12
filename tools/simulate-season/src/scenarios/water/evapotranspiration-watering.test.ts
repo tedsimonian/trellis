@@ -56,11 +56,18 @@ async function releasedWith(
   evapotranspirationMm: number | 'recorded',
   exposure: GardenSpace['exposure'] = 'outdoor',
   bedDepthCm?: number,
+  sunHours?: number,
 ) {
   const containers = fixture.containers.map((one) =>
     bedDepthCm === undefined ? one : { ...one, depth_cm: bedDepthCm },
   );
-  const space: GardenSpace = { ...fixture, containers, exposure, plantings: [planting] };
+  const space: GardenSpace = {
+    ...fixture,
+    containers,
+    exposure,
+    plantings: [planting],
+    ...(sunHours === undefined ? {} : { sun_hours_estimate: sunHours }),
+  };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
   const reading = readForecast({
     ...recording,
@@ -111,8 +118,15 @@ async function depthWith(
   evapotranspirationMm: number | 'recorded',
   exposure: 'outdoor' | 'greenhouse',
   bedDepthCm?: number,
+  sunHours?: number,
 ) {
-  const released = await releasedWith(recording, evapotranspirationMm, exposure, bedDepthCm);
+  const released = await releasedWith(
+    recording,
+    evapotranspirationMm,
+    exposure,
+    bedDepthCm,
+    sunHours,
+  );
   const card = released.find((one) => one.family === `water.${exposure}`);
   assert.ok(card);
   const depth = card.slot_values['water_depth'];
@@ -178,4 +192,13 @@ await test('a deep bed in the same heat is given more at once than a shallow one
     SHALLOW_BED_DEPTH_CM,
   );
   assert.ok(deep > shallow);
+});
+
+await test('part sun asks for less water than full sun, and less again under four hours', async () => {
+  const full = await depthWith(minneapolis, 8, 'outdoor', undefined, 8);
+  const part = await depthWith(minneapolis, 8, 'outdoor', undefined, 5);
+  const shade = await depthWith(minneapolis, 8, 'outdoor', undefined, 2);
+  assert.ok(part < full);
+  assert.ok(shade < part);
+  assert.equal(await depthWith(minneapolis, 8, 'outdoor'), full);
 });

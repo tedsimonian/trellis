@@ -11,6 +11,7 @@ import {
   rainBefore,
   RECENT_RAIN_DAYS,
   REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
+  SUN_EVAPORATION_SCALE_BANDS,
 } from '@trellis/domain';
 import { silencingField } from '../confidence.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -77,10 +78,17 @@ function rainFellOverCadence(context: GenerationContext, cadence: number): RainF
   return { mm: rainBefore(context.forecast, context.today, days), days };
 }
 
+function sunScale(context: GenerationContext): number {
+  const hours = context.space.sun_hours_estimate;
+  if (hours === undefined) return 1;
+  return SUN_EVAPORATION_SCALE_BANDS.find((band) => hours < band.underHours)?.scale ?? 1;
+}
+
 function evapotranspirationScale(context: GenerationContext, horizon: ForecastSpan): number {
-  if (context.space.exposure !== 'outdoor' || horizon.meanEvapotranspirationMm === null) return 1;
+  if (context.space.exposure !== 'outdoor') return 1;
   const { min, max } = WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE;
-  const ratio = horizon.meanEvapotranspirationMm / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
+  const meanMm = horizon.meanEvapotranspirationMm ?? REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
+  const ratio = (meanMm * sunScale(context)) / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
   return Math.min(max, Math.max(min, ratio));
 }
 
