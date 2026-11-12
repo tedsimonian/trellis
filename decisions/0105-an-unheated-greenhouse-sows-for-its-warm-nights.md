@@ -1,4 +1,4 @@
-# 0104 — An unheated greenhouse sows a tender plant for the day its nights are warm
+# 0105 — An unheated greenhouse sows a tender plant for the day its nights are warm
 
 This amends `decisions/0051`.
 
@@ -15,6 +15,9 @@ the plant until nights reached 10 C.
   the later of its frost-anchored day and that day. The indoor sowing window counts back from it.
 - **Stored cells.** The migration backfills the cells in `data/climate`. A client never sets the
   field on a cell that is already stored.
+- **The phone plans against the stored cell.** When the account already holds a cell for a place,
+  the phone plans against that cell rather than its own measurement, so the phone and the engine
+  date a sowing from the same day, even when the stored cell has no value for the field.
 
 ## What stays
 

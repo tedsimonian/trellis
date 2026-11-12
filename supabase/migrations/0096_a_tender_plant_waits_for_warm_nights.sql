@@ -1,5 +1,5 @@
 -- The usual day a tender plant's nights are warm enough for an unheated greenhouse.
--- decisions/0104
+-- decisions/0105
 
 ALTER TABLE climate_cells
   ADD COLUMN warm_nights_doy smallint;

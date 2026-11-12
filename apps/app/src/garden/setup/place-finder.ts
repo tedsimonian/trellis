@@ -3,6 +3,8 @@ import type { Location as GardenLocation } from '@trellis/domain';
 import * as Device from 'expo-location';
 
 import { rememberMeasuredCell } from '../sync/measured-cell-store';
+import { gardenReadSteps } from '../sync/read-garden';
+import { cellAsStored } from '../sync/stored-cell';
 import type { FoundPlace } from '../../model/onboarding-answers';
 import {
   COULD_NOT_LOOK,
@@ -56,7 +58,7 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
   const settle = async (location: GardenLocation, on: WorkingOn, retry: string): Promise<void> => {
     steps.working(on);
     try {
-      const climate = await climateFor(location, now);
+      const climate = await cellAsStored(await climateFor(location, now), gardenReadSteps.readCell);
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
     } catch (error) {
