@@ -11,6 +11,7 @@ import {
   forecastDaySchema,
   forecastSchema,
   type GardenSpace,
+  HEADLINE_MAX_CHARS,
   parseIsoDate,
   positiveInt,
   type Planting,
@@ -152,7 +153,7 @@ await test('hardened plants waiting to go out are told to come in on a frost nig
   assert.ok(cards.length > 0);
   for (const card of cards) {
     assert.equal(card.template_id, 'frost.protect.bring_in');
-    assert.equal(card.slot_values['plant_name'], 'basil');
+    assert.equal(card.slot_values['plant_names'], 'basil');
   }
 });
 
@@ -199,8 +200,8 @@ await test('plants carried in from two containers share one bring-in card a nigh
   );
   const nights = cards.map((card) => card.on);
   assert.equal(new Set(nights).size, nights.length);
-  assert.ok(cards.some((card) => String(card.slot_values['plant_name']).includes('basil')));
-  assert.ok(cards.some((card) => String(card.slot_values['plant_name']).includes('tomato')));
+  assert.ok(cards.some((card) => String(card.slot_values['plant_names']).includes('basil')));
+  assert.ok(cards.some((card) => String(card.slot_values['plant_names']).includes('tomato')));
 });
 
 const DAY_BEFORE_THE_FROST = calendarDay('2027-05-19');
@@ -231,6 +232,38 @@ function passBeforeTheFrost(
     releasedThisWeek: 0,
   });
 }
+
+function bringInTasksOf(plantings: readonly Planting[]): readonly Task[] {
+  return passBeforeTheFrost(plantings, []).tasks.filter(
+    (task) => task.template_id === 'frost.protect.bring_in',
+  );
+}
+
+await test('three carried plants share one bring-in card that names all three', () => {
+  const plants = [
+    plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED }),
+    plantingOf('aubergine', { container_id: 'grow-bags', ...HARDENED }),
+    plantingOf('cucumber', { container_id: 'grow-bags', ...HARDENED }),
+  ];
+  const [card, ...others] = bringInTasksOf(plants);
+  assert.ok(card);
+  assert.deepEqual(others, []);
+  for (const name of ['basil', 'eggplant', 'cucumber']) assert.ok(card.headline.includes(name));
+  assert.ok(card.headline.length <= HEADLINE_MAX_CHARS);
+});
+
+await test('a bring-in card whose plant list would not fit the headline still covers them all', () => {
+  const plants = [
+    plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED }),
+    plantingOf('cherry-tomato', { container_id: 'grow-bags', ...HARDENED }),
+    plantingOf('chili', { container_id: 'grow-bags', ...HARDENED }),
+  ];
+  const [card, ...others] = bringInTasksOf(plants);
+  assert.ok(card);
+  assert.deepEqual(others, []);
+  assert.ok(card.headline.length <= HEADLINE_MAX_CHARS);
+  assert.deepEqual([...plantingIdsWateredBy(card)].sort(), plants.map(({ id }) => id).sort());
+});
 
 await test("a plant carried in after that night's bring-in card opened is still named", () => {
   const basil = plantingOf('basil', { container_id: 'back-raised-bed', ...HARDENED });

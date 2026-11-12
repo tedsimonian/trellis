@@ -6,6 +6,7 @@ import {
   type ForecastDay,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
+  HEADLINE_MAX_CHARS,
   type FrostAnsweredDay,
   frostWasAnswered,
   type GreenhouseProfile,
@@ -51,6 +52,8 @@ import type { TemplateId } from '../templates.js';
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
 const BRING_IN_TEMPLATE = 'frost.protect.bring_in';
+const BRING_IN_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Bring the  in'.length;
+const BRING_IN_NAMES_FALLBACK = 'tender plants';
 
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { exposure } = context.space;
@@ -352,8 +355,13 @@ function bringInCard(
     variant: ':bring_in',
   }).map((card) => ({
     ...card,
-    named: { ...card.named, [PLANTING_IDS_SLOT]: plantingIdsOf(carried) },
+    named: { plant_names: bringInNames(carried), [PLANTING_IDS_SLOT]: plantingIdsOf(carried) },
   }));
+}
+
+function bringInNames(carried: readonly ResolvedPlanting[]): string {
+  const phrase = namePhrase([...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase()))]);
+  return phrase.length <= BRING_IN_NAMES_MAX_CHARS ? phrase : BRING_IN_NAMES_FALLBACK;
 }
 
 function coverCardFor(
