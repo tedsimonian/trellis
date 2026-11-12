@@ -8,7 +8,7 @@ import type {
   SupplyKind,
   TimeInvestment,
 } from '@trellis/domain';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 import {
   seasonFromWire,
@@ -95,6 +95,7 @@ import {
   type RefreshedForecast,
 } from './season-folds';
 import { useHeldRemovals } from './use-held-removals';
+import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
 import { useSensorDays } from './use-sensor-days';
 import { useStoredSeason } from './use-stored-season';
@@ -202,14 +203,8 @@ export function SeasonProvider({
 }): React.JSX.Element {
   const { wire, setWire, reading, planted: plant, saveFailed } = useStoredSeason();
   const settled = useSettledJobs();
-  const answered = useRef(settled);
-  useEffect(() => {
-    answered.current = settled;
-  }, [settled]);
-  const latest = useRef(wire);
-  useEffect(() => {
-    latest.current = wire;
-  }, [wire]);
+  const answered = useLatest(settled);
+  const latest = useLatest(wire);
   const [befores, changeBefores] = useStoredOnPhone(
     ANSWER_BEFORE_KEY,
     answersBeforeFrom,
