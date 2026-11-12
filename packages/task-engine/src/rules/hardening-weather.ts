@@ -33,7 +33,7 @@ import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
-// decisions/0096: why a measured past day near the hold line counts as held.
+// decisions/0097: why a measured past day near the hold line counts as held.
 const MEASURED_DAY_MARGIN_C = 3;
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";

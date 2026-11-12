@@ -1,4 +1,4 @@
-# 0096 — A day held for weather is not a missed day
+# 0097 — A day held for weather is not a missed day
 
 Extends `decisions/0074`. Picked on scenario audit 5, N6.
 
