@@ -109,6 +109,30 @@ export function dateFromLastFrost(
   return offset.getTime() >= late.getTime() ? offset : late;
 }
 
+function dateNightsAreWarm(
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+  tolerance: FrostTolerance,
+): Date | null {
+  const day = climate.warm_nights_day_of_year;
+  const holdsTenderPlants =
+    calendar === 'unheated_greenhouse' && TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance);
+  return holdsTenderPlants && day !== null ? fromDayOfYear(year, day) : null;
+}
+
+// decisions/0105: an unheated greenhouse holds a tender plant until its nights are warm, so that day is its plant-out day when it comes after the frost one.
+export function dateTenderPlantsGoIntoGlass(
+  climate: ClimateCell,
+  calendar: Calendar,
+  year: number,
+  frostDate: Date,
+  tolerance: FrostTolerance,
+): Date {
+  const warm = dateNightsAreWarm(climate, calendar, year, tolerance);
+  return warm !== null && warm.getTime() > frostDate.getTime() ? warm : frostDate;
+}
+
 export function dateOfFirstAutumnFrost(
   climate: ClimateCell,
   calendar: Calendar,

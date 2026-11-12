@@ -30,6 +30,9 @@ export const SUN_EVAPORATION_SCALE_BANDS: readonly {
 
 export const FROST_THRESHOLD_C = 0;
 
+/** The coldest night a tender plant goes into an unheated greenhouse in, from the usual advice to wait for nights above 50 F: decisions/0051. */
+export const TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
+
 export const FROST_BAND_THRESHOLDS: Readonly<
   Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, UnitInterval>>>
 > = {

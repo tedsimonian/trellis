@@ -24,6 +24,8 @@ export const climateCellSchema = z.strictObject({
   first_autumn_frost: frostDateBandSchema,
   growing_season_days: z.number().int().positive(),
   soil_temp_10c_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable(),
+  /** The median day after the last night under `TENDER_PLANT_OUT_MIN_NIGHT_C` before midsummer. Null where that median is midsummer. */
+  warm_nights_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),
   source_note: z.string().min(1),
   computed_at: z.string().min(1),
 });

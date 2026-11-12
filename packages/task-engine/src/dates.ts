@@ -23,6 +23,7 @@ import {
 import {
   dateFromLastFrost,
   dateOfFirstAutumnFrost,
+  dateTenderPlantsGoIntoGlass,
   frostThatEndsTheCrop,
   usedLateFrostAnchor,
 } from './frost-anchor.js';
@@ -378,12 +379,14 @@ export function plantOutDay(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (offset === undefined) return null;
-  return dateFromLastFrost(
+  const calendar = calendarOf(place);
+  const tolerance = crop.suitability.frost_tolerance;
+  return dateTenderPlantsGoIntoGlass(
     climate,
-    calendarOf(place),
+    calendar,
     year,
-    offset.min,
-    crop.suitability.frost_tolerance,
+    dateFromLastFrost(climate, calendar, year, offset.min, tolerance),
+    tolerance,
   );
 }
 

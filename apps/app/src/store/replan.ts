@@ -268,6 +268,10 @@ export function retimedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
 
+export function reclimatedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
 export function relocatedSeason(input: ReplanInput): WireSeededSeason {
   const rebuilt = rebuiltSeason(input);
   if (rebuilt === null) return withoutRebuilding(input);

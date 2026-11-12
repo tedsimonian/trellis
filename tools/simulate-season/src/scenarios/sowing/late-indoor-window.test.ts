@@ -45,6 +45,7 @@ const TAMPA_CLIMATE: ClimateCell = {
   first_autumn_frost: { p10_day_of_year: 330, p50_day_of_year: 349, p90_day_of_year: 365 },
   growing_season_days: 309,
   soil_temp_10c_day_of_year: 1,
+  warm_nights_day_of_year: null,
 };
 
 const kalePlannedInSeptember: GardenSpace = {
@@ -89,6 +90,7 @@ const CHARLESTON_CLIMATE: ClimateCell = {
   first_autumn_frost: { p10_day_of_year: 310, p50_day_of_year: 325, p90_day_of_year: 340 },
   growing_season_days: 263,
   soil_temp_10c_day_of_year: 60,
+  warm_nights_day_of_year: null,
 };
 
 const broccoliPlannedInNovember: GardenSpace = {

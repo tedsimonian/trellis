@@ -10,6 +10,10 @@ import { routesAfterPicks, startPlanFor, type RouteJudgement } from './starting-
 const SEOUL = '37.57,126.98';
 const MIDWINTER = new Date(Date.UTC(2027, 0, 10));
 const CATALOGUE = Object.values(CROP_CATALOGUE);
+const MINNEAPOLIS = '44.98,-93.26';
+const LATE_MAY = new Date(Date.UTC(2027, 4, 20));
+// data/climate/44.98_-93.26.yaml gives warm_nights_day_of_year 155, which is 4 June in 2027.
+const MINNEAPOLIS_WARM_NIGHTS = new Date(Date.UTC(2027, 5, 4));
 
 async function judgementOn(at: Date): Promise<RouteJudgement> {
   const climate = (await loadClimateCells()).get(SEOUL);
@@ -44,4 +48,17 @@ void test('every row says the route onboarding then stores for that crop', async
       assert.equal(plan.route, storedRoute(crop.slug, judgement), crop.slug);
     }
   }
+});
+
+void test('bought plants for unheated glass go in on the day its nights are usually warm', async () => {
+  const climate = (await loadClimateCells()).get(MINNEAPOLIS);
+  const tomato = CROP_CATALOGUE['cherry-tomato'];
+  assert.ok(climate !== undefined && tomato !== undefined);
+  const plan = startPlanFor(tomato, {
+    climate,
+    place: { exposure: 'greenhouse', greenhouse: { heating: 'none' } },
+    at: LATE_MAY,
+    soilTemperatureC: null,
+  });
+  assert.deepEqual(plan, { route: 'bought_plants', opens: MINNEAPOLIS_WARM_NIGHTS });
 });

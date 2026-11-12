@@ -31,6 +31,7 @@ const PHOENIX_CELL = climateCellSchema.parse({
   first_autumn_frost: { p10_day_of_year: 323, p50_day_of_year: 339, p90_day_of_year: 354 },
   growing_season_days: 311,
   soil_temp_10c_day_of_year: 1,
+  warm_nights_day_of_year: null,
   source_note:
     'Derived from Open-Meteo era5_land daily minimum air temperature and 6 cm soil temperature at 33.45,-112.07 for 1995-01-01 to 2024-12-31, timezone America/Phoenix.',
   computed_at: '2026-10-30T12:00:00.000Z',

@@ -57,6 +57,7 @@ const MINNEAPOLIS_CLIMATE: ClimateCell = {
   first_autumn_frost: { p10_day_of_year: 268, p50_day_of_year: 287, p90_day_of_year: 299 },
   growing_season_days: 176,
   soil_temp_10c_day_of_year: 101,
+  warm_nights_day_of_year: null,
   source_note: 'Minneapolis, 1995 to 2024.',
   computed_at: '2026-08-07T00:00:00.000Z',
 };

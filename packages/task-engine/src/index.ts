@@ -26,9 +26,11 @@ export {
 } from './context.js';
 export {
   daysFromSowingToHarvest,
+  indoorSowWindow,
   lastSowingBeforeTheCropEnds,
   lastSowingThatMatures,
   nextSowWindow,
+  plantOutDay,
   seasonYearFor,
   sowWindowsWhereItGrows,
 } from './dates.js';
@@ -54,7 +56,6 @@ export {
 } from './finished.js';
 export {
   averageLastFrost,
-  dateFromLastFrost,
   dateOfFirstAutumnFrost,
   endOfTheGrowingSeason,
   firstAutumnFrostNight,

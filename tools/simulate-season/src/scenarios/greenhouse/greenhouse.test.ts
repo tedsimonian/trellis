@@ -7,11 +7,13 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   type CalendarDay,
+  type ClimateCell,
   calendarDay,
   differenceInDays,
   forecastSchema,
   type GardenSpace,
   formatIsoDate,
+  fromDayOfYear,
   type GreenhouseProfile,
   lastUsableDate,
   parseIsoDate,
@@ -27,6 +29,7 @@ import {
 import {
   endOfTheGrowingSeason,
   IN_HAND_LEAD_DAYS,
+  indoorSowWindow,
   nextSowWindow,
   plantingIdsWateredBy,
   replaySeason,
@@ -191,11 +194,11 @@ await test('a tender plant goes into an unheated greenhouse only when the nights
   assert.ok(first.on > '2027-04-20');
 });
 
-await test('a tender plant held by cold nights in an unheated greenhouse is noted and potted on', () => {
+await test('a tender plant held by cold nights in a cell with no warm nights day is noted and potted on', () => {
   const season = replaySeason({
     spaces: [growing],
     crops,
-    climate,
+    climate: { ...climate, warm_nights_day_of_year: null },
     forecast: readForecast(recording),
     from: FIRST_DAY,
   });
@@ -477,4 +480,26 @@ await test('a greenhouse card ticked done is not asked again until its window en
     );
     assert.deepEqual(repeated, []);
   }
+});
+
+const WARM_NIGHTS_DAY = 160;
+
+await test('a tender crop in an unheated greenhouse is sown for the day its nights are warm', () => {
+  const cherryTomato = crops.get('cherry-tomato');
+  assert.ok(cherryTomato);
+  const warmNights = fromDayOfYear(2027, WARM_NIGHTS_DAY);
+  const windowIn = (
+    space: GardenSpace,
+    cell: ClimateCell = { ...climate, warm_nights_day_of_year: WARM_NIGHTS_DAY },
+  ) => indoorSowWindow({ crop: cherryTomato, climate: cell, place: space }, 2027);
+  const unheated = windowIn(fitted({ heating: 'none' }));
+  assert.equal(unheated?.plantOut?.getTime(), warmNights.getTime());
+  const withoutTheDay = windowIn(fitted({ heating: 'none' }), {
+    ...climate,
+    warm_nights_day_of_year: null,
+  });
+  assert.ok(withoutTheDay?.plantOut && withoutTheDay.plantOut.getTime() < warmNights.getTime());
+  const heated = windowIn(fitted({ heating: 'frost_free_heater' }));
+  assert.equal(heated?.plantOut, null);
+  assert.equal(windowIn(bed)?.plantOut?.getTime() === warmNights.getTime(), false);
 });

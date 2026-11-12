@@ -10,6 +10,7 @@ import { BundledFontGate } from './ui/bundled-fonts';
 import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/sync/use-catch-up';
 import { useGardenEdits } from './garden/sync/use-edits';
+import { useStoredCell } from './garden/sync/use-stored-cell';
 import { useGardenRestore, type GardenRestoreState } from './garden/sync/use-restore';
 import { useRestWhileAway } from './garden/rest/use-rest-while-away';
 import { useHandsetSettled } from './garden/sync/use-handset-settled';
@@ -268,6 +269,11 @@ function GardenEdits(): null {
   return null;
 }
 
+function GardenStoredCell(): null {
+  useStoredCell();
+  return null;
+}
+
 function Root(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const state = useSession();
@@ -297,6 +303,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <SensorDaysSync />
           <RestWhileAway />
           <GardenEdits />
+          <GardenStoredCell />
           <GardenCatchUp>
             <SnackbarProvider>
               <GardenGate />

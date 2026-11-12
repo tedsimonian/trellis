@@ -20,6 +20,7 @@ const FIRST_SOIL_GATE_DAY = 131;
 const SPRING_FROST_MINIMUM_C = -10;
 const WARM_MINIMUM_C = 12;
 const MIDSUMMER_PROBE_DAY = 200;
+const LAST_DAY_BEFORE_MIDSUMMER = 181;
 const COLD_SOIL_C = 4;
 
 function dateOf(year: number, dayOfYear: number): string {
@@ -113,6 +114,45 @@ void test('the soil day is the median day the soil reaches the gate', () => {
 void test('an archive with no soil readings leaves the soil day absent, not zero', () => {
   const days = stepwiseArchive().map((day) => ({ ...day, soilTemperatureC: null }));
   assert.equal(deriveClimateCell(inputOver(days)).soil_temp_10c_day_of_year, null);
+});
+
+void test('the warm nights day is the median day after the last night under the tender line', () => {
+  const cell = deriveClimateCell(inputOver(stepwiseArchive()));
+  assert.equal(cell.warm_nights_day_of_year, FIRST_SPRING_FROST_DAY + 4 + 1);
+});
+
+void test('a year still cold the night before midsummer has no warm nights day', () => {
+  const coldYear = (year: number): ArchiveDay[] => [
+    ...yearOf(year, {
+      springFrostDay: FIRST_SPRING_FROST_DAY,
+      autumnFrostDay: FIRST_AUTUMN_FROST_DAY,
+      autumnMinimumC: AUTUMN_FROST_DERIVATION_THRESHOLD_C,
+      soilGateDay: null,
+    }),
+    { date: dateOf(year, LAST_DAY_BEFORE_MIDSUMMER), temperatureMinC: 4, soilTemperatureC: null },
+  ];
+  const days = Array.from({ length: YEARS }, (_, offset) => coldYear(FIRST_YEAR + offset)).flat();
+  assert.equal(deriveClimateCell(inputOver(days)).warm_nights_day_of_year, null);
+});
+
+void test('a year still cold at midsummer counts in the median, so a mostly cold cell has none', () => {
+  const coldYears = YEARS / 2 + 1;
+  const days = Array.from({ length: YEARS }, (_, offset) => {
+    const year = FIRST_YEAR + offset;
+    const shape = yearOf(year, {
+      springFrostDay: FIRST_SPRING_FROST_DAY + offset,
+      autumnFrostDay: FIRST_AUTUMN_FROST_DAY,
+      autumnMinimumC: AUTUMN_FROST_DERIVATION_THRESHOLD_C,
+      soilGateDay: null,
+    });
+    const coldNight = {
+      date: dateOf(year, LAST_DAY_BEFORE_MIDSUMMER),
+      temperatureMinC: 4,
+      soilTemperatureC: null,
+    };
+    return offset < coldYears ? [...shape, coldNight] : shape;
+  }).flat();
+  assert.equal(deriveClimateCell(inputOver(days)).warm_nights_day_of_year, null);
 });
 
 void test('an autumn night just above the autumn threshold is not a frost', () => {

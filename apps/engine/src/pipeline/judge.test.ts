@@ -365,7 +365,7 @@ await test('a vent task is not crowded out by supplies bought ahead when the pas
         stage_entered_on: '2027-07-01',
         last_watered_on: '2027-07-14',
       },
-      ...['lettuce', 'basil', 'kale', 'mustard'].map(plannedFromSeed),
+      ...['lettuce', 'sweet-pepper', 'kale', 'mustard'].map(plannedFromSeed),
     ],
   });
   const date = calendarDay('2027-07-15');

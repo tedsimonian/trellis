@@ -157,6 +157,7 @@ export type Database = {
           mean_annual_extreme_min_c: number;
           soil_temp_10c_doy: number | null;
           source_note: string;
+          warm_nights_doy: number | null;
           zone_source: Database['public']['Enums']['zone_source'];
         };
         Insert: {
@@ -176,6 +177,7 @@ export type Database = {
           mean_annual_extreme_min_c: number;
           soil_temp_10c_doy?: number | null;
           source_note: string;
+          warm_nights_doy?: number | null;
           zone_source: Database['public']['Enums']['zone_source'];
         };
         Update: {
@@ -195,6 +197,7 @@ export type Database = {
           mean_annual_extreme_min_c?: number;
           soil_temp_10c_doy?: number | null;
           source_note?: string;
+          warm_nights_doy?: number | null;
           zone_source?: Database['public']['Enums']['zone_source'];
         };
         Relationships: [];
