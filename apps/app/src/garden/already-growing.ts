@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { containerFactsOf, plantCountFor, standingOn } from '@trellis/task-engine';
+import { containerFactsOf, isUnderCover, plantCountFor, standingOn } from '@trellis/task-engine';
 import {
   type CalendarDay,
   type ClimateCell,
@@ -133,6 +133,7 @@ export function wasAlreadyGrowing(planting: Planting): boolean {
 export interface AddAgain {
   readonly cropSlug: string;
   readonly along: HowFarAlong;
+  readonly underCover: boolean;
 }
 
 function stageIndexOf(crop: CropRecord, stageKey: StageKey): number {
@@ -146,11 +147,28 @@ function stageWhenEnded(crop: CropRecord, planting: Planting): StageKey {
 }
 
 export function addAgainOf(crop: CropRecord, planting: Planting): AddAgain {
-  const reachedAt = stageIndexOf(crop, stageWhenEnded(crop, planting));
+  const endedAt = stageWhenEnded(crop, planting);
+  const reachedAt = stageIndexOf(crop, endedAt);
   const reached = alongOffered(crop).filter(
     (along) => stageIndexOf(crop, STAGE_ASKED[along]) <= reachedAt,
   );
-  return { cropSlug: crop.slug, along: reached[reached.length - 1] ?? JUST_STARTED };
+  return {
+    cropSlug: crop.slug,
+    along: reached[reached.length - 1] ?? JUST_STARTED,
+    underCover: isUnderCover(crop, { ...planting, current_stage_key: endedAt }),
+  };
+}
+
+export function keptUnderCover(
+  plantings: readonly Planting[],
+  again: AddAgain | undefined,
+): readonly Planting[] {
+  if (again?.underCover !== true) return plantings;
+  return plantings.map((planting) =>
+    planting.crop_slug === again.cropSlug && planting.status === 'active'
+      ? { ...planting, raised_under_cover: true }
+      : planting,
+  );
 }
 
 export function alongLabel(along: HowFarAlong): string {

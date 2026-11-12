@@ -58,7 +58,7 @@ import {
   type CropRoom,
   type UnplacedPick,
 } from './add-planting';
-import type { AddAgain } from './already-growing';
+import { keptUnderCover, type AddAgain } from './already-growing';
 import { containerStoodIn } from './naming';
 import { readAccountNames, readIdentities, rememberSpace } from './sync/identity-store';
 import { readOwnSpaces } from './read-own-spaces';
@@ -374,7 +374,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     counted: ReadonlyMap<string, number>,
   ): Promise<void> => {
     counting.leave();
-    const chosen = plantingsFor({
+    const planned = plantingsFor({
       space,
       container: placedIn,
       picks,
@@ -383,6 +383,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       routes: settled,
       counts: counted,
     });
+    const chosen = { ...planned, plantings: keptUnderCover(planned.plantings, options.again) };
     if (chosen.plantings.length === 0) {
       setPhase({ kind: 'failed', message: nowhereToPutAnyLine(namesOf(chosen.unplaced)) });
       return;
