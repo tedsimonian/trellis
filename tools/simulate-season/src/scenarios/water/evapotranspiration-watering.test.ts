@@ -38,6 +38,8 @@ const flagstaff = await recorded('35.14_-111.67_2027-03-01.json');
 const crops = indexCropsBySlug(await loadValidatedCrops());
 const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(fixture);
+const unansweredSun: GardenSpace = { ...fixture };
+delete unansweredSun.sun_hours_estimate;
 const [tomato] = fixture.plantings;
 assert.ok(tomato);
 const planting: Planting = {
@@ -63,7 +65,7 @@ async function releasedWith(
     bedDepthCm === undefined ? one : { ...one, depth_cm: bedDepthCm },
   );
   const space: GardenSpace = {
-    ...fixture,
+    ...unansweredSun,
     containers,
     exposure,
     plantings: [planting],
