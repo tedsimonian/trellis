@@ -249,15 +249,29 @@ export function observationsDue(
   };
 }
 
+function isWaitingToSee(
+  crop: CropRecord,
+  planting: Planting,
+  stageKey: StageKey,
+  on: CalendarDay,
+): boolean {
+  if (planting.status !== 'active') return false;
+  const wait = standingOn(crop, planting, on).waitingOn;
+  return wait.kind === 'observation' && wait.stageKey === stageKey;
+}
+
+function wasSaidNotYetSince(planting: Planting, stageKey: StageKey, on: CalendarDay): boolean {
+  const said = planting.look_said_not_yet;
+  return said?.stage_key === stageKey && said.on >= on;
+}
+
 export function plantingAfterObservation(
   crop: CropRecord,
   planting: Planting,
   stageKey: StageKey,
   on: CalendarDay,
 ): Planting {
-  if (planting.status !== 'active') return planting;
-  const wait = standingOn(crop, planting, on).waitingOn;
-  if (wait.kind !== 'observation' || wait.stageKey !== stageKey) return planting;
+  if (!isWaitingToSee(crop, planting, stageKey, on)) return planting;
   return { ...planting, current_stage_key: stageKey, stage_entered_on: on };
 }
 
@@ -267,10 +281,7 @@ export function plantingAfterLookSaidNotYet(
   stageKey: StageKey,
   on: CalendarDay,
 ): Planting {
-  if (planting.status !== 'active') return planting;
-  const wait = standingOn(crop, planting, on).waitingOn;
-  if (wait.kind !== 'observation' || wait.stageKey !== stageKey) return planting;
-  const said = planting.look_said_not_yet;
-  if (said?.stage_key === stageKey && said.on >= on) return planting;
+  if (!isWaitingToSee(crop, planting, stageKey, on)) return planting;
+  if (wasSaidNotYetSince(planting, stageKey, on)) return planting;
   return { ...planting, look_said_not_yet: { stage_key: stageKey, on } };
 }

@@ -8,7 +8,7 @@ import {
 
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
-import { standingAnswers, type AnswerLog } from '../model/answer-log';
+import { standingAnswers, type AnswerLog, type AnswerRecord } from '../model/answer-log';
 
 export interface Observation {
   readonly spaceId: string;
@@ -30,14 +30,21 @@ function observationBehind(
   return { spaceId, plantingId, stageKey, on, saw };
 }
 
+function lookAnswerOf(
+  record: AnswerRecord,
+): { readonly on: CalendarDay; readonly saw: boolean } | null {
+  if (record.answer === 'done') return { on: record.effectiveOn, saw: true };
+  if (record.answer === 'not-yet') return { on: record.answeredOn, saw: false };
+  return null;
+}
+
 export function observationsFrom(season: Season, log: AnswerLog): readonly Observation[] {
   const byId = candidatesById(season);
   const seen: Observation[] = [];
   for (const record of standingAnswers(log)) {
-    if (record.answer !== 'done' && record.answer !== 'not-yet') continue;
-    const saw = record.answer === 'done';
-    const on = record.answer === 'done' ? record.effectiveOn : record.answeredOn;
-    const observation = observationBehind(byId.get(record.taskId), on, saw);
+    const look = lookAnswerOf(record);
+    if (look === null) continue;
+    const observation = observationBehind(byId.get(record.taskId), look.on, look.saw);
     if (observation !== null) seen.push(observation);
   }
   return seen;

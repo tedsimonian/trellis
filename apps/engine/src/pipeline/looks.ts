@@ -27,15 +27,21 @@ function isSeenLater(said: PhoneAnswer, standing: readonly PhoneAnswer[]): boole
   );
 }
 
+function isStillNotYet(answer: PhoneAnswer, standing: readonly PhoneAnswer[]): boolean {
+  return answer.answer === 'not-yet' && !isSeenLater(answer, standing);
+}
+
 function plantingAfterLooks(
   crop: CropRecord,
   planting: Planting,
   standing: readonly PhoneAnswer[],
 ): Planting {
-  return standing.reduce((carried, answer) => {
+  const notYets = standing.filter(
+    (answer) => answer.card.planting_id === planting.id && isStillNotYet(answer, standing),
+  );
+  return notYets.reduce((carried, answer) => {
     const stageKey = stageObservedBy(answer.card.template_id);
-    if (stageKey === null || answer.card.planting_id !== planting.id) return carried;
-    if (answer.answer !== 'not-yet' || isSeenLater(answer, standing)) return carried;
+    if (stageKey === null) return carried;
     return plantingAfterLookSaidNotYet(crop, carried, stageKey, answer.answered_on);
   }, planting);
 }

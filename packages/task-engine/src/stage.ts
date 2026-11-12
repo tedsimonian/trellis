@@ -244,9 +244,10 @@ function walkedSpine(
   start: Position,
   from: number,
   on: CalendarDay,
-  underCover: boolean,
-  look: StageLookSaidNotYet | undefined,
+  planting: Planting,
 ): StageStanding {
+  const underCover = wasRaisedUnderCover(crop, planting);
+  const look = planting.look_said_not_yet;
   let sitting = start;
   let lastAssumed: AssumedStage | null = null;
   for (const next of crop.stages.slice(from + 1)) {
@@ -272,14 +273,7 @@ export function standingOn(crop: CropRecord, planting: Planting, on: CalendarDay
   const from = crop.stages.findIndex((stage) => stage.stage_key === sitting.stageKey);
   if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' }, lastAssumed: null };
 
-  return walkedSpine(
-    crop,
-    sitting,
-    from,
-    on,
-    wasRaisedUnderCover(crop, planting),
-    planting.look_said_not_yet,
-  );
+  return walkedSpine(crop, sitting, from, on, planting);
 }
 
 export function advancedPlanting(crop: CropRecord, planting: Planting, on: CalendarDay): Planting {
