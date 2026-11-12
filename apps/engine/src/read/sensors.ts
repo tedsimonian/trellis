@@ -34,13 +34,8 @@ function bestSensorRainDays(rows: readonly SensorDayRow[]): readonly SensorRainD
   }));
 }
 
-const TABLE_NOT_FOUND_CODES = ['PGRST205', '42P01'];
-
-function isTableNotFound(error: unknown): boolean {
-  return (
-    error instanceof Error && TABLE_NOT_FOUND_CODES.some((code) => error.message.includes(code))
-  );
-}
+// Remove once 0095_sensors_and_their_days is applied to the live database.
+const TABLE_NOT_FOUND_CODES: ReadonlySet<string> = new Set(['PGRST205', '42P01']);
 
 export async function readSensorRainDays(
   client: EngineClient,
@@ -54,23 +49,23 @@ export async function readSensorRainDays(
   );
   if (space === null) return [];
   const from = formatIsoDate(addDays(parseIsoDate(today), -RECENT_RAIN_DAYS));
-  try {
-    const rows = await readRows(
-      'sensor_days',
-      () =>
-        client
-          .from('sensor_days')
-          .select('local_date,value,coverage,sensors!inner(location_id)')
-          .eq('quantity', 'rain_mm')
-          .eq('sensors.location_id', space.location_id)
-          .gte('local_date', from)
-          .lt('local_date', today),
-      sensorDayRowSchema,
-    );
-    return bestSensorRainDays(rows);
-  } catch (error) {
-    // The sensor tables reach the live database after the code that reads them.
-    if (isTableNotFound(error)) return [];
-    throw error;
-  }
+  const rows = await readRows(
+    'sensor_days',
+    async () => {
+      const response = await client
+        .from('sensor_days')
+        .select('local_date,value,coverage,sensors!inner(location_id)')
+        .eq('quantity', 'rain_mm')
+        .eq('sensors.location_id', space.location_id)
+        .gte('local_date', from)
+        .lt('local_date', today);
+      if (response.error === null || !TABLE_NOT_FOUND_CODES.has(response.error.code)) {
+        return response;
+      }
+      console.warn(`sensor_days: ${response.error.message}; planning without sensor days.`);
+      return { data: [], error: null };
+    },
+    sensorDayRowSchema,
+  );
+  return bestSensorRainDays(rows);
 }
