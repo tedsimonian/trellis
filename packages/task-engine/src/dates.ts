@@ -39,7 +39,8 @@ export type SowWindowDating =
   | 'matures_before_frost'
   | 'overwinters'
   | 'chosen_after_the_window_shut'
-  | 'frost_free_here';
+  | 'frost_free_here'
+  | 'runs_into_spring';
 
 export interface SowWindow {
   readonly opens: Date;
@@ -303,7 +304,7 @@ function runsIntoTheNextSpring(query: SowingQuery, year: number, span: number): 
   return {
     on: frostAnchoredWindow(query, year + 1).opens,
     countedFrom: addDays(light, -span),
-    dating: 'frost_free_here',
+    dating: 'runs_into_spring',
   };
 }
 

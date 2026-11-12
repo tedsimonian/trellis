@@ -8,7 +8,7 @@ const MATURITY_SPAN_KEY = 'days_to_maturity';
 const MATURITY_SPAN_FIELD = `sowing.${MATURITY_SPAN_KEY}`;
 
 function citesTheSpan(crop: CropRecord, window: SowWindow): boolean {
-  if (window.dating === 'matures_before_frost') return true;
+  if (window.dating === 'matures_before_frost' || window.dating === 'runs_into_spring') return true;
   if (crop.sowing.days_to_maturity_basis !== 'sowing') return false;
   return fieldConfidence(crop.sowing, MATURITY_SPAN_KEY) !== 'low';
 }
@@ -35,6 +35,7 @@ const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   overwinters: OVERWINTERING_SOW_FIELDS,
   chosen_after_the_window_shut: [],
   frost_free_here: [],
+  runs_into_spring: LATE_SOW_FIELDS,
 };
 
 const SOW_INDOOR_FIELDS: readonly string[] = [

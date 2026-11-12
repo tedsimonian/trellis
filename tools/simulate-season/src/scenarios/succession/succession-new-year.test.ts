@@ -150,3 +150,31 @@ void test('where no hard freeze comes, a hardy crop sown in January still gets i
     [],
   );
 });
+
+void test('where no hard freeze comes, a hardy crop sown in December gets its next batch before New Year', () => {
+  assert.ok(bed);
+  assert.ok(firstPlanting);
+  const radishSownInDecember: GardenSpace = {
+    ...bed,
+    plantings: [
+      {
+        ...firstPlanting,
+        current_stage_key: 'seedling',
+        stage_entered_on: calendarDay('2027-12-14'),
+        started_on: calendarDay('2027-12-10'),
+        last_watered_on: calendarDay('2027-12-14'),
+      },
+    ],
+  };
+  const springOpensBeforeNewYear: ClimateCell = {
+    ...TAMPA_CLIMATE,
+    last_spring_frost: { p10_day_of_year: 5, p50_day_of_year: 20, p90_day_of_year: 40 },
+  };
+  const cards = successionCardsFrom(
+    radishSownInDecember,
+    '2027-12-20',
+    12,
+    springOpensBeforeNewYear,
+  );
+  assert.ok(cards.includes('2027-12-31'));
+});

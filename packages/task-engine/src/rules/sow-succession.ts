@@ -1,4 +1,4 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
+import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   addDays,
   calendarOf,
@@ -101,10 +101,10 @@ function successionFacts(
 ): SuccessionFacts | null {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
-  const year = Math.min(seasonYearIn(context, crop), passDay(context).getUTCFullYear());
-  const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
   if (weeks === undefined || interval === undefined) return null;
   if (daysFromSowingToHarvest(crop) === null) return null;
+  const year = successionYear(context, crop, weeks);
+  const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
 
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
   const frost = frostThatEndsTheCrop(
@@ -123,6 +123,15 @@ function successionFacts(
     closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
   };
+}
+
+function successionYear(context: GenerationContext, crop: CropRecord, weeks: CuratedRange): number {
+  const season = seasonYearIn(context, crop);
+  const today = passDay(context);
+  const calendarYear = today.getUTCFullYear();
+  if (season <= calendarYear) return season;
+  const opens = firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), season).opens;
+  return opens.getTime() <= today.getTime() ? season : calendarYear;
 }
 
 function chainEnd(facts: SuccessionFacts): string {
