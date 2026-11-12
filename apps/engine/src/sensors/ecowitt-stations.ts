@@ -55,6 +55,18 @@ function stationOf(row: z.infer<typeof stationsSchema>['list'][number]): Ecowitt
   };
 }
 
+function refusalFor(code: number): StationRefusal {
+  return KEY_REFUSAL_CODES.has(code) ? 'keys_refused' : 'brand_unreachable';
+}
+
+function stationsIn(body: unknown): Result<readonly EcowittStation[], StationRefusal> {
+  const envelope = envelopeSchema.safeParse(body);
+  if (!envelope.success) return err('brand_unreachable');
+  if (envelope.data.code !== SUCCESS_CODE) return err(refusalFor(envelope.data.code));
+  const stations = stationsSchema.safeParse(envelope.data.data);
+  return stations.success ? ok(stations.data.list.map(stationOf)) : err('brand_unreachable');
+}
+
 async function bodyOf(keys: EcowittKeys, timeoutMs: number): Promise<unknown> {
   const response = await fetch(requestUrl(keys), { signal: AbortSignal.timeout(timeoutMs) });
   return response.json();
@@ -72,10 +84,5 @@ export async function listEcowittStations(
   } catch {
     return err('brand_unreachable');
   }
-  const envelope = envelopeSchema.safeParse(body);
-  if (!envelope.success) return err('brand_unreachable');
-  if (KEY_REFUSAL_CODES.has(envelope.data.code)) return err('keys_refused');
-  if (envelope.data.code !== SUCCESS_CODE) return err('brand_unreachable');
-  const stations = stationsSchema.safeParse(envelope.data.data);
-  return stations.success ? ok(stations.data.list.map(stationOf)) : err('brand_unreachable');
+  return stationsIn(body);
 }

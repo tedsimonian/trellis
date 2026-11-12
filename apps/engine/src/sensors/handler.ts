@@ -103,6 +103,23 @@ function requestIn(body: string): SensorConnectRequest | null {
   }
 }
 
+type ReadConnection =
+  | { readonly kind: 'read'; readonly token: string; readonly connection: SensorConnectRequest }
+  | { readonly kind: 'refused'; readonly status: number; readonly reason: string };
+
+async function connectionIn(request: IncomingMessage): Promise<ReadConnection> {
+  const token = tokenIn(request.headers.authorization);
+  if (token === null) {
+    return { kind: 'refused', status: NO_SESSION, reason: REASON_BY_REFUSAL.no_session };
+  }
+  const body = await bodyOf(request);
+  if (body === null) return { kind: 'refused', status: TOO_LARGE, reason: BODY_IS_TOO_LARGE };
+  const connection = requestIn(body);
+  return connection === null
+    ? { kind: 'refused', status: NOT_A_REQUEST, reason: NOT_A_SENSOR_REQUEST }
+    : { kind: 'read', token, connection };
+}
+
 async function sensorConnectRoute(
   request: IncomingMessage,
   response: ServerResponse,
@@ -112,22 +129,12 @@ async function sensorConnectRoute(
     refuse(response, WRONG_METHOD, NOT_A_CONNECTION);
     return;
   }
-  const token = tokenIn(request.headers.authorization);
-  if (token === null) {
-    refuse(response, NO_SESSION, REASON_BY_REFUSAL.no_session);
+  const read = await connectionIn(request);
+  if (read.kind === 'refused') {
+    refuse(response, read.status, read.reason);
     return;
   }
-  const body = await bodyOf(request);
-  if (body === null) {
-    refuse(response, TOO_LARGE, BODY_IS_TOO_LARGE);
-    return;
-  }
-  const connection = requestIn(body);
-  if (connection === null) {
-    refuse(response, NOT_A_REQUEST, NOT_A_SENSOR_REQUEST);
-    return;
-  }
-  const outcome = await connectSensor(steps, token, connection);
+  const outcome = await connectSensor(steps, read.token, read.connection);
   if (outcome.kind === 'answered') {
     answer(response, OK, outcome.answer);
     return;

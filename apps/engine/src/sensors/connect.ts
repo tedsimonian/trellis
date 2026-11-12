@@ -48,6 +48,15 @@ function isReachedBy(sensor: OwnedSensor, stations: readonly EcowittStation[]): 
   );
 }
 
+function refusalOf(
+  sensor: Result<OwnedSensor | null, string>,
+  stations: readonly EcowittStation[],
+): ConnectRefusal | null {
+  if (!sensor.ok) return 'the_engine_could_not_store_them';
+  if (sensor.value === null) return 'no_such_sensor';
+  return isReachedBy(sensor.value, stations) ? null : 'keys_refused';
+}
+
 async function storeForSensor(
   steps: SensorConnectSteps,
   caller: string,
@@ -56,14 +65,25 @@ async function storeForSensor(
   stations: readonly EcowittStation[],
   sealingKey: Uint8Array,
 ): Promise<ConnectOutcome> {
-  const sensor = await steps.readOwnedSensor(caller, sensorId);
-  if (!sensor.ok) return refused('the_engine_could_not_store_them');
-  if (sensor.value === null) return refused('no_such_sensor');
-  if (!isReachedBy(sensor.value, stations)) return refused('keys_refused');
+  const refusal = refusalOf(await steps.readOwnedSensor(caller, sensorId), stations);
+  if (refusal !== null) return refused(refusal);
   const stored = await steps.storeKeys(sensorId, request, sealingKey);
   return stored.ok
     ? { kind: 'answered', answer: { kind: 'connected' } }
     : refused('the_engine_could_not_store_them');
+}
+
+async function answerWith(
+  steps: SensorConnectSteps,
+  caller: string,
+  request: SensorConnectRequest,
+  stations: readonly EcowittStation[],
+  sealingKey: Uint8Array,
+): Promise<ConnectOutcome> {
+  if (request.sensor_id === undefined) {
+    return { kind: 'answered', answer: { kind: 'stations', stations: [...stations] } };
+  }
+  return storeForSensor(steps, caller, request.sensor_id, request, stations, sealingKey);
 }
 
 export async function connectSensor(
@@ -77,15 +97,5 @@ export async function connectSensor(
   if (!sealingKey.ok) return refused('not_set_up');
   const stations = await steps.listStations(request);
   if (!stations.ok) return refused(stations.error);
-  if (request.sensor_id === undefined) {
-    return { kind: 'answered', answer: { kind: 'stations', stations: [...stations.value] } };
-  }
-  return storeForSensor(
-    steps,
-    caller.value,
-    request.sensor_id,
-    request,
-    stations.value,
-    sealingKey.value,
-  );
+  return answerWith(steps, caller.value, request, stations.value, sealingKey.value);
 }
