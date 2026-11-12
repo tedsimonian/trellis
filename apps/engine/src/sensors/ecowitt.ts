@@ -21,7 +21,7 @@ const historySchema = z.object({
   data: z.unknown(),
 });
 
-const nothingSchema = z.tuple([]);
+const nothingSchema = z.tuple([]).transform(() => null);
 
 const yearlyRainSchema = z.object({
   unit: z.string(),
@@ -58,15 +58,18 @@ function historyUrl(request: RainHistoryRequest): string {
   return url.toString();
 }
 
+type YearlyRain = z.infer<typeof yearlyRainSchema>;
+
+function yearlyRainOf(data: unknown): YearlyRain | null {
+  return rainHistoryDataSchema.parse(data)?.rainfall?.yearly ?? null;
+}
+
 function rainSlotsFrom(data: unknown): readonly RainTotalSlot[] {
-  const parsed = rainHistoryDataSchema.parse(data);
-  if (Array.isArray(parsed) || parsed.rainfall === undefined || Array.isArray(parsed.rainfall))
-    return [];
-  const { unit, list } = parsed.rainfall.yearly;
-  if (Array.isArray(list)) return [];
-  if (unit !== MILLIMETRES)
-    throw new Error(`Ecowitt answered in ${unit} and the request asked for ${MILLIMETRES}.`);
-  return Object.entries(list).map(([seconds, total]) => ({
+  const yearly = yearlyRainOf(data);
+  if (yearly === null || yearly.list === null) return [];
+  if (yearly.unit !== MILLIMETRES)
+    throw new Error(`Ecowitt answered in ${yearly.unit} and the request asked for ${MILLIMETRES}.`);
+  return Object.entries(yearly.list).map(([seconds, total]) => ({
     at: new Date(Number(seconds) * MILLISECONDS_PER_SECOND),
     totalMm: typeof total === 'number' ? total : Number.parseFloat(total),
   }));
