@@ -1,9 +1,8 @@
 import type { CalendarDay, SensorRainDay } from '@trellis/domain';
 import { z } from 'zod';
 
-import { supabase } from '../backend/supabase';
-
-import { rainDaysFrom } from './sensor-days';
+import { supabase } from '../../backend/supabase';
+import { rainDaysFrom } from '../../store/sensor-days';
 
 const READ_TIMEOUT_MS = 10_000;
 

@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-export const SENSOR_DAYS_READ_BACK = 2 * RECENT_RAIN_DAYS;
+const SENSOR_DAYS_READ_BACK = 2 * RECENT_RAIN_DAYS;
 
 export const NO_SENSOR_DAYS: readonly SensorRainDay[] = [];
 

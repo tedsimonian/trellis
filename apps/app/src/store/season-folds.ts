@@ -387,21 +387,15 @@ export function withHeldRemovals(
   wire: WireSeededSeason | null,
   held: readonly HeldRemoval[],
   answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  days: readonly SensorRainDay[],
 ): WireSeededSeason | null {
   return held.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
     if (shown === null) return shown;
     if (removal.kind === 'planting' && removal.ending !== undefined) {
       const { spaceId, plantingId, ending } = removal;
-      return withEnded(
-        shown,
-        { spaceId, plantingId, ending, on: today },
-        today,
-        answered,
-        sensorDays,
-      );
+      return withEnded(shown, { spaceId, plantingId, ending, on: today }, today, answered, days);
     }
-    return withRemoved(shown, removal, today, answered, sensorDays) ?? shown;
+    return withRemoved(shown, removal, today, answered, days) ?? shown;
   }, wire);
 }
 

@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-import { ignoreFailure } from '../crash/log';
-import { readAwaySince } from '../day/away-store';
-import { useClock } from '../device/use-clock';
-import { readIdentities } from '../garden/sync/identity-store';
-import { deviceDateOf } from '../model/calendar';
-import { mintedFor } from '../model/identities';
-import { useSeasonStore } from '../store/season';
+import { ignoreFailure } from '../../crash/log';
+import { readAwaySince } from '../../day/away-store';
+import { useClock } from '../../device/use-clock';
+import { deviceDateOf } from '../../model/calendar';
+import { mintedFor } from '../../model/identities';
+import { useSeasonStore } from '../../store/season';
+import { sensorDaysSince } from '../../store/sensor-days';
 
+import { readIdentities } from './identity-store';
 import { readSensorRainDays } from './read-sensor-days';
-import { sensorDaysSince } from './sensor-days';
 
 export function useSensorDaysSync(): void {
   const { season, receiveSensorDays } = useSeasonStore();
