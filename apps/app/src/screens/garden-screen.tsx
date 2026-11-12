@@ -150,7 +150,7 @@ function OpenSpace({
       <ContentBlock style={styles.block}>
         <PinnedBar
           collapsed={collapsed}
-          leading={<UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={onUp} />}
+          leading={<UpPill glyph={BackIcon} iconAtLargeText label={UP_TO_GARDEN} onPress={onUp} />}
           title={space.name}
           trailing={
             <BarActions>
