@@ -8,7 +8,7 @@ import type {
   SupplyKind,
   TimeInvestment,
 } from '@trellis/domain';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 import {
   seasonFromWire,
@@ -95,6 +95,7 @@ import {
   type RefreshedForecast,
 } from './season-folds';
 import { useHeldRemovals } from './use-held-removals';
+import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
 import { useSensorDays } from './use-sensor-days';
 import { useStoredSeason } from './use-stored-season';
@@ -130,6 +131,7 @@ export interface SeasonHandle {
   readonly water: (waterings: readonly Watering[], today: CalendarDay) => void;
   readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
   readonly grow: (today: CalendarDay, awaySince: CalendarDay | null) => void;
+  readonly grownOn: CalendarDay | null;
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   readonly receiveSensorDays: (
     days: readonly SensorRainDay[],
@@ -201,14 +203,8 @@ export function SeasonProvider({
 }): React.JSX.Element {
   const { wire, setWire, reading, planted: plant, saveFailed } = useStoredSeason();
   const settled = useSettledJobs();
-  const answered = useRef(settled);
-  useEffect(() => {
-    answered.current = settled;
-  }, [settled]);
-  const latest = useRef(wire);
-  useEffect(() => {
-    latest.current = wire;
-  }, [wire]);
+  const answered = useLatest(settled);
+  const latest = useLatest(wire);
   const [befores, changeBefores] = useStoredOnPhone(
     ANSWER_BEFORE_KEY,
     answersBeforeFrom,
@@ -473,8 +469,10 @@ export function SeasonProvider({
     update((current) => withShaded(current, shadings, today, answered.current, rain.current));
   };
 
+  const [grownOn, setGrownOn] = useState<CalendarDay | null>(null);
   const grow = (today: CalendarDay, awaySince: CalendarDay | null): void => {
     update((current) => withGrowth(current, today, awaySince));
+    setGrownOn(today);
   };
 
   const refreshForecast = (refreshed: RefreshedForecast): void => {
@@ -544,6 +542,7 @@ export function SeasonProvider({
         settleReversals,
         checkIn,
         grow,
+        grownOn,
         refreshForecast,
         receiveSensorDays,
         sayPlanMoved,

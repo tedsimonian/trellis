@@ -48,8 +48,9 @@ export function useCheckInAnswers(checkIn: CheckIn): CheckInHandle {
 }
 
 export function useAwayCheckIn(day: DayHandle): CheckIn | null {
+  const { grownOn } = useSeasonStore();
   const checkIn = awayCheckInFor(day.season, day.checkIn, day.today);
-  const nothingToAsk = day.checkInOwed && checkIn === null;
+  const nothingToAsk = day.checkInOwed && checkIn === null && grownOn === day.today;
   const asked = checkIn !== null;
   const { finishCheckIn, markCheckInShown } = day;
 

@@ -54,7 +54,7 @@ export function awayRecordFrom(stored: unknown): AwayRecord | null {
 
 const AWAY_FROM_DAYS = 7;
 
-const CHECK_IN_FROM_DAYS = 14;
+const CHECK_IN_WITHOUT_LOSS_FROM_DAYS = 14;
 
 const CHECK_IN_REPEAT_DAYS = 3;
 
@@ -67,13 +67,12 @@ export function openingRecord(previous: AwayRecord | null, today: CalendarDay): 
 function reopened(previous: AwayRecord, today: CalendarDay, days: number): AwayRecord {
   if (days < AWAY_FROM_DAYS) return { openedOn: today, reported: null, checkIn: previous.checkIn };
   const reported = { from: previous.openedOn, on: today };
-  return { openedOn: today, reported, checkIn: owedAfter(previous.checkIn, reported, days) };
+  return { openedOn: today, reported, checkIn: owedAfter(previous.checkIn, reported) };
 }
 
-function owedAfter(owed: OwedCheckIn | null, reported: Absence, days: number): OwedCheckIn | null {
+function owedAfter(owed: OwedCheckIn | null, reported: Absence): OwedCheckIn {
   const latest = { on: reported.on, latestFrom: reported.from, shownOn: null };
-  if (owed !== null) return { from: owed.from, ...latest };
-  return days >= CHECK_IN_FROM_DAYS ? { from: reported.from, ...latest } : null;
+  return { from: owed === null ? reported.from : owed.from, ...latest };
 }
 
 export function checkedIn(record: AwayRecord): AwayRecord {
@@ -287,5 +286,12 @@ export function awayCheckIn(
   const absence = owedCheckIn(record, today);
   if (absence === null) return null;
   if (seasonHasTurned(season, daysAway(absence.latestFrom, absence.on))) return null;
-  return { days: daysAway(absence.from, absence.on), lost: lostIn(season, absence, true) };
+  const days = daysAway(absence.from, absence.on);
+  if (!checkInHelps(season, absence, days)) return null;
+  return { days, lost: lostIn(season, absence, true) };
+}
+
+function checkInHelps(season: Season, absence: Absence, days: number): boolean {
+  if (days >= CHECK_IN_WITHOUT_LOSS_FROM_DAYS) return true;
+  return lostPlants(season, absence, false).length > 0;
 }

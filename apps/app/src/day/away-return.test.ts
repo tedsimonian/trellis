@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay } from '@trellis/domain';
 
 import type { Season } from '../model/season';
-import { awayFor, checkInOwed, checkInShown } from './away';
+import { awayCheckIn, awayFor, checkInOwed, checkInShown, openingRecord } from './away';
 import { awayLine } from './copy';
 
 const during = (grew: readonly string[], passed: number) => ({ grew, passed });
@@ -169,4 +169,50 @@ void test('showing the check-in marks the day it was shown', () => {
   const owed = { from: on, on, latestFrom: on, shownOn: null };
   const shown = checkInShown({ openedOn: on, reported: null, checkIn: owed }, on);
   assert.equal(shown.checkIn?.shownOn, on);
+});
+
+function seasonWhereFrostEnded(ending: object = {}): Season {
+  return {
+    spaces: [
+      {
+        id: 'bed',
+        name: 'the bed',
+        exposure: 'indoor',
+        plantings: [
+          {
+            id: 'p1',
+            container_id: 'c1',
+            crop_slug: 'basil',
+            status: 'harvested',
+            started_on: '2026-04-20',
+            ended_on: '2026-05-05',
+            ...ending,
+          },
+        ],
+      },
+    ],
+    crops: new Map([['basil', { common_name: 'Basil' }]]),
+    days: [],
+  } as unknown as Season;
+}
+
+void test('a trip of 7 days is owed a check-in only when a plant ended', () => {
+  const from = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const owed = openingRecord({ openedOn: from, reported: null, checkIn: null }, today);
+  assert.notEqual(owed.checkIn, null);
+  assert.equal(awayCheckIn(seasonWhereFrostEnded(), owed, today)?.days, 9);
+  const quiet = { spaces: [], crops: new Map(), days: [] } as unknown as Season;
+  assert.equal(awayCheckIn(quiet, owed, today), null);
+});
+
+void test('a trip of 7 days is owed a check-in when the frost ending awaits an answer', () => {
+  const from = calendarDay('2026-05-01');
+  const today = calendarDay('2026-05-10');
+  const owed = openingRecord({ openedOn: from, reported: null, checkIn: null }, today);
+  const awaiting = seasonWhereFrostEnded({
+    ending_awaits_answer: true,
+    last_clear_night: '2026-05-04',
+  });
+  assert.equal(awayCheckIn(awaiting, owed, today)?.days, 9);
 });
