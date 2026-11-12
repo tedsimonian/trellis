@@ -15,6 +15,7 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 | `dailyDigest`     | `TZ=UTC 0 * * * *`         | The day's one message, to every gardener whose own chosen hour it is         |
 | `forecastChanged` | `trellis/forecast.changed` | A pass over the one space the event names                                    |
 | `pushReceipts`    | `trellis/push.sent`        | Fifteen minutes on, reads Expo's receipts and deletes the dead tokens        |
+| `pullSensorDays`  | `TZ=UTC 0 * * * *`         | Each missing recent day of rain from every Ecowitt gauge at hour 3 locally   |
 
 `dailyPass` and `forecastChanged` share `runSpacePass` in `apps/engine/src/pipeline/pass.ts`. A crop
 record the schema refuses, or whose prose will not render, costs that crop and nothing more.
@@ -27,13 +28,14 @@ pnpm engine:pass --space <garden space id> [--at <instant>]  run one pass and pr
 
 Both need `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the repository `.env` and check `process.env`
 against the `TRELLIS_*` schema `@trellis/config` owns (`decisions/0006`). `apps/engine/src/schedules.ts`
-keeps both crons off a `preview` deployment.
+keeps the hourly crons off a `preview` deployment.
 
 ## Contributing
 
 The judgment is not here: when a task appears and what it says belong to `@trellis/task-engine`.
-Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass and `notify/`
-composes and sends. `apps/engine/src/clock.ts` is the only file here allowed to read the wall clock.
+Under `apps/engine/src/`, `read/` reads, `write/` writes, `pipeline/` orders the pass, `sensors/`
+reads a gardener's devices and `notify/` composes and sends. `apps/engine/src/clock.ts` is the only
+file here allowed to read the wall clock.
 A route needs a committed entry under `apps/engine/api/` and a target in `apps/engine/build.ts`.
 
 ## Running it locally
@@ -42,8 +44,8 @@ A route needs a committed entry under `apps/engine/api/` and a target in `apps/e
    reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` before it serves anything and refuses without them.
 2. Run `pnpm engine:dev`. It serves the same handler Vercel serves, over `node:http`, so the function
    list is not wired twice.
-3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers all four functions,
+3. Run `npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest`. It discovers all five functions,
    runs the crons on their own schedule and gives a UI on `http://127.0.0.1:8288`. Without it nothing
-   fires, because Inngest is what drives `dailyPass`, `dailyDigest`, `forecastChanged` and `pushReceipts`.
+   fires, because Inngest is what drives `dailyPass`, `dailyDigest`, `forecastChanged`, `pullSensorDays` and `pushReceipts`.
 4. To run one pass by hand instead, `pnpm engine:pass --space <garden space id>`. A project with no
    garden in it has nothing to plan for; `tools/dev-garden/README.md` is how one is loaded.

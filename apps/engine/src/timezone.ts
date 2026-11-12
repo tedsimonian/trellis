@@ -81,3 +81,10 @@ const WEEKDAY_LOCALE = 'en-GB';
 export function weekdayIn(timeZone: string, at: Date): string {
   return new Intl.DateTimeFormat(WEEKDAY_LOCALE, { timeZone, weekday: 'long' }).format(at);
 }
+
+// `sv-SE` is the locale whose short date and time format is exactly `YYYY-MM-DD HH:mm:ss`.
+const TIMESTAMP_LOCALE = 'sv-SE';
+
+export function localTimestampIn(timeZone: string, at: Date): string {
+  return at.toLocaleString(TIMESTAMP_LOCALE, { timeZone });
+}
