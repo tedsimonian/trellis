@@ -204,6 +204,13 @@ export interface SeasonHandle {
 
 const SeasonContext = createContext<SeasonHandle | null>(null);
 
+type ContainerChange<T> = (
+  wire: WireSeededSeason,
+  spaceId: string,
+  containerId: string,
+  value: T,
+) => WireSeededSeason;
+
 export function SeasonProvider({
   children,
 }: {
@@ -383,49 +390,18 @@ export function SeasonProvider({
     updateAndReplan(today, refittedSeason, (current) => withFitting(current, spaceId, fitted));
   };
 
-  const setContainerSize = (
-    spaceId: string,
-    containerId: string,
-    size: ContainerSize,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
-      withContainerSize(current, spaceId, containerId, size),
-    );
-  };
+  const recontainWith =
+    <T,>(change: ContainerChange<T>) =>
+    (spaceId: string, containerId: string, value: T, today: CalendarDay): void => {
+      updateAndReplan(today, recontainedSeason, (current) =>
+        change(current, spaceId, containerId, value),
+      );
+    };
 
-  const setContainerCount = (
-    spaceId: string,
-    containerId: string,
-    quantity: PositiveInt,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
-      withContainerQuantity(current, spaceId, containerId, quantity),
-    );
-  };
-
-  const setContainerFilled = (
-    spaceId: string,
-    containerId: string,
-    filled: boolean,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
-      withContainerFilled(current, spaceId, containerId, filled),
-    );
-  };
-
-  const setContainerType = (
-    spaceId: string,
-    containerId: string,
-    type: ContainerType,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
-      withContainerType(current, spaceId, containerId, type),
-    );
-  };
+  const setContainerSize = recontainWith(withContainerSize);
+  const setContainerCount = recontainWith(withContainerQuantity);
+  const setContainerFilled = recontainWith(withContainerFilled);
+  const setContainerType = recontainWith(withContainerType);
 
   const addContainer = (added: AddedContainer): void => {
     updateAndReplan(added.today, recontainedSeason, (current) =>

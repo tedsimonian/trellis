@@ -46,15 +46,18 @@ export interface ContainerActs {
   readonly onRemove: () => void;
 }
 
+const OPENED_BY = {
+  count: 'onCount',
+  type: 'onType',
+  filled: 'onFilled',
+  resting: 'onResting',
+} as const satisfies Partial<Record<ContainerRow['kind'], keyof ContainerActs>>;
+
 function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
   const { label } = row;
   switch (row.kind) {
     case 'stated':
       return { label, value: row.value };
-    case 'count':
-      return { label, value: row.value, onOpen: acts.onCount };
-    case 'type':
-      return { label, value: row.value, onOpen: acts.onType };
     case 'name':
       return { label, caption: row.caption, onOpen: acts.onLabel };
     case 'size':
@@ -65,12 +68,10 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
           acts.onSize(row.dimension);
         },
       };
-    case 'filled':
-      return { label, value: row.value, onOpen: acts.onFilled };
-    case 'resting':
-      return { label, value: row.value, onOpen: acts.onResting };
     case 'remove':
       return { label, caption: row.caption, danger: true, onOpen: acts.onRemove };
+    default:
+      return { label, value: row.value, onOpen: acts[OPENED_BY[row.kind]] };
   }
 }
 

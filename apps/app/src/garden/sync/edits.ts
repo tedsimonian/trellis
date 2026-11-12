@@ -443,20 +443,23 @@ function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
       ),
     ),
     purposes: Object.fromEntries(spaces.map((space) => [space.id, space.purpose ?? null] as const)),
+    ...containerAnswersIn(spaces),
+  };
+}
+
+function containerAnswersIn(
+  spaces: readonly GardenSpace[],
+): Pick<GardenAnswers, 'containerTypes' | 'containerSizes' | 'containerCounts'> {
+  const containers = spaces.flatMap((space) => space.containers);
+  return {
     containerTypes: Object.fromEntries(
-      spaces.flatMap((space) =>
-        space.containers.map((container) => [container.id, container.type ?? null] as const),
-      ),
+      containers.map((container) => [container.id, container.type ?? null] as const),
     ),
     containerSizes: Object.fromEntries(
-      spaces.flatMap((space) =>
-        space.containers.map((container) => [container.id, sizeOfContainer(container)] as const),
-      ),
+      containers.map((container) => [container.id, sizeOfContainer(container)] as const),
     ),
     containerCounts: Object.fromEntries(
-      spaces.flatMap((space) =>
-        space.containers.map((container) => [container.id, container.quantity] as const),
-      ),
+      containers.map((container) => [container.id, container.quantity] as const),
     ),
   };
 }
