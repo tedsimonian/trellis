@@ -30,6 +30,7 @@ import {
   suitedBy,
 } from '../../garden/move';
 import { isEnding, type PlantAction } from '../../garden/plant-actions';
+import type { PlantDetail } from '../../garden/plant';
 import { useChangeCount } from '../../garden/use-change-count';
 import { usePlant } from '../../garden/use-plant';
 import { useStageCorrection } from '../../garden/stage/use-stage-correction';
@@ -62,22 +63,16 @@ const SCREEN_OF_ACTION: Readonly<
   Partial<Record<PlantAction, 'ChangeCount' | 'Stage' | 'MovePlant'>>
 > = { count: 'ChangeCount', stage: 'Stage', move: 'MovePlant' };
 
-export function PlantRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<GardenStackParamList, 'Plant'>): React.JSX.Element {
-  const { units } = useAccount();
-  const styles = useThemed(THEMES);
-  const { spaceId, plantingId } = route.params;
-  const space = useHeldSpace(spaceId);
-  const opened = usePlant(spaceId, plantingId, units.preferences);
+function usePlantActions(
+  navigation: NativeStackScreenProps<GardenStackParamList, 'Plant'>['navigation'],
+  { spaceId, plantingId }: GardenStackParamList['Plant'],
+  plant: PlantDetail | null,
+): { readonly back: () => void; readonly choose: (action: PlantAction) => void } {
   const openRemoval = useOpenRemoval();
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const say = useSnackbar();
   const endPlant = useEndPlant();
-  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
-  const plant = opened.plant;
   const back = (): void => {
     navigation.goBack();
   };
@@ -97,14 +92,34 @@ export function PlantRoute({
     if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
     back();
   };
+  const remove = (): void => {
+    openRemoval(plantRemoval(spaceId, plantingId));
+  };
+  const runs: Partial<Record<PlantAction, () => void>> = {
+    'bring-back': bringBack,
+    'add-again': addAgain,
+  };
   const choose = (action: PlantAction): void => {
     const screen = SCREEN_OF_ACTION[action];
     if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
-    else if (action === 'bring-back') bringBack();
-    else if (action === 'add-again') addAgain();
     else if (isEnding(action)) end(action);
-    else openRemoval(plantRemoval(spaceId, plantingId));
+    else (runs[action] ?? remove)();
   };
+  return { back, choose };
+}
+
+export function PlantRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Plant'>): React.JSX.Element {
+  const { units } = useAccount();
+  const styles = useThemed(THEMES);
+  const { spaceId, plantingId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const opened = usePlant(spaceId, plantingId, units.preferences);
+  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const plant = opened.plant;
+  const { back, choose } = usePlantActions(navigation, { spaceId, plantingId }, plant);
 
   if (opened.reading) return <View style={styles.page} />;
   if (space === undefined) {

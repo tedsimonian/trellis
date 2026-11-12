@@ -319,20 +319,26 @@ function answersForAddAgain(
   return [{ slug: again.cropSlug, route: fresh?.route ?? FALLBACK_ROUTE, along: again.along }];
 }
 
+function judgementOf(options: AddPlantingOptions, today: CalendarDay): RouteJudgement {
+  return {
+    climate: options.climate,
+    place: options.space,
+    containers: containersIn(options.space, options.container),
+    at: dayStartOf(today),
+    soilTemperatureC: options.soilTemperatureC,
+  };
+}
+
+function picksForAddAgain(again: AddAgain | undefined): readonly string[] {
+  return again === undefined ? [] : [again.cropSlug];
+}
+
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const { space, container, climate, timeInvestment, units, roomLeft, onFinished } = options;
   const clock = useClock();
   const today = deviceDateOf(clock);
-  const judgement: RouteJudgement = {
-    climate,
-    place: space,
-    containers: containersIn(space, container),
-    at: dayStartOf(today),
-    soilTemperatureC: options.soilTemperatureC,
-  };
-  const [picks, setPicks] = useState<readonly string[]>(() =>
-    options.again === undefined ? [] : [options.again.cropSlug],
-  );
+  const judgement = judgementOf(options, today);
+  const [picks, setPicks] = useState(() => picksForAddAgain(options.again));
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
   const [routes, setRoutes] = useState<readonly StartingAnswer[]>(() =>

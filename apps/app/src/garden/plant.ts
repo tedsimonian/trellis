@@ -186,6 +186,27 @@ function actionsOf(
   return canAddAgain ? [ADD_AGAIN, ...actions] : actions;
 }
 
+function addAgainFor(
+  planting: Planting,
+  {
+    crop,
+    container,
+  }: { readonly crop: CropRecord | undefined; readonly container: PlantContainer | null },
+): AddAgain | null {
+  if (crop === undefined || container === null || !hasEnded(planting.status)) return null;
+  return addAgainOf(crop, planting);
+}
+
+function endedChoicesOf(
+  planting: Planting,
+  stages: readonly { readonly current: boolean }[],
+  shown: CalendarDay,
+  where: { readonly crop: CropRecord | undefined; readonly container: PlantContainer | null },
+): Pick<PlantDetail, 'actions' | 'addAgain'> {
+  const addAgain = addAgainFor(planting, where);
+  return { actions: actionsOf(planting, stages, shown, addAgain !== null), addAgain };
+}
+
 export function plantDetail(
   space: GardenSpace,
   garden: Garden,
@@ -207,10 +228,6 @@ export function plantDetail(
   const stages = stagesOf(garden, planting, context.shown);
   const crop = garden.crops.get(planting.crop_slug);
   const container = containerOf(space, group.containerId, context.units);
-  const addAgain =
-    crop === undefined || container === null || !hasEnded(planting.status)
-      ? null
-      : addAgainOf(crop, planting);
   return {
     spaceId: space.id,
     plantingId,
@@ -225,8 +242,7 @@ export function plantDetail(
     count: group.count,
     status: planting.status,
     endedOn: planting.ended_said_on ?? null,
-    actions: actionsOf(planting, stages, context.shown, addAgain !== null),
-    addAgain,
+    ...endedChoicesOf(planting, stages, context.shown, { crop, container }),
     stages,
     comingUp: context.comingUp,
     tooLateNotice: dueTooLateNotice(tasks, plantingId),
