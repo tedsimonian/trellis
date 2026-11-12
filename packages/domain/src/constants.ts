@@ -13,6 +13,9 @@ export const FORECAST_HORIZON_DAYS = 7;
 /** How many days before today the forecast feed is asked to report, which is also the longest rain still counted as watering. */
 export const RECENT_RAIN_DAYS = 7;
 
+/** The share of a garden's local day a sensor must have reported for the day to count. A day under it is absent, and the grid stands. */
+export const SENSOR_DAY_COVERAGE_FLOOR = 0.9;
+
 /** A mild temperate summer day loses about this much to the air, so a crop's stated weekly need is read at this rate. */
 export const REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY = 4;
 
