@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext, useEffect, useRef } from 'react';
-import { useShortWindow } from '../../layout/use-width';
+import { useShortWindow, useTextScale } from '../../layout/use-width';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { StepProgress } from './onboarding-flow';
@@ -18,6 +18,8 @@ import { StandingFailure } from '../../message/statements';
 import { PROSE_MEASURE } from '../../ui/prose';
 import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
 import { useKeyboardShown } from '../../ui/use-keyboard-shown';
+
+const SCROLLING_STRIP_TEXT_SCALE = 1.3;
 
 const STEP_TRACK_HEIGHT = tokens.space['2xs'];
 
@@ -99,6 +101,12 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xl,
       paddingHorizontal: WIZARD_GUTTER,
       paddingTop: tokens.space['2xl'],
+    },
+    stageFill: {
+      flexGrow: 1,
+    },
+    scrollContent: {
+      flexGrow: 1,
     },
     stageShort: {
       paddingTop: tokens.space.lg,
@@ -248,6 +256,17 @@ function stageStyleOf(
   return shortWindow ? [styles.stage, styles.stageShort] : styles.stage;
 }
 
+function useStripSlots(
+  steps: StepProgress,
+  preview: React.ReactNode,
+): { readonly pinned: React.ReactNode; readonly scrolled: React.ReactNode } {
+  const textScale = useTextScale();
+  const shortWindow = useShortWindow();
+  const strip = steps.filled > 1 ? preview : null;
+  const scrolls = textScale >= SCROLLING_STRIP_TEXT_SCALE || shortWindow;
+  return scrolls ? { pinned: null, scrolled: strip } : { pinned: strip, scrolled: null };
+}
+
 const ONBOARDING_PAGE_ID = 'onboarding-page';
 
 const ONBOARDING_COLUMN_ID = 'onboarding-column';
@@ -273,6 +292,7 @@ export function OnboardingFrame({
 
   const footPadding = useFootPadding(tokens.space.lg);
   const shortWindow = useShortWindow();
+  const strip = useStripSlots(steps, preview);
   const edges = useScrollEdges(stepKey);
   const keyboardShown = useKeyboardShown();
   const scroll = useRef<ScrollView>(null);
@@ -284,16 +304,19 @@ export function OnboardingFrame({
       <KeyboardClear style={styles.column} testID={ONBOARDING_COLUMN_ID}>
         <ContentBlock gutter={WIZARD_GUTTER} style={styles.block}>
           <StepBar onBack={onBack} steps={steps} />
-          {steps.filled > 1 ? preview : null}
+          {strip.pinned}
           <ScrollEdge shown={edges.above} />
           <ScrollView
-            contentContainerStyle={stageStyleOf(styles, { listed, shortWindow })}
+            contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             ref={scroll}
             {...edges.scrollProps}
             style={styles.scroll}
           >
-            {children}
+            {strip.scrolled}
+            <View style={[styles.stageFill, stageStyleOf(styles, { listed, shortWindow })]}>
+              {children}
+            </View>
           </ScrollView>
           {keyboardShown ? null : (
             <>
