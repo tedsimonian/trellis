@@ -125,7 +125,7 @@ function askedOn(
 
 await test('the morning after a cover the app asks if the plant came through, and stops once it has been said', async () => {
   const { spaces, account, recording, climate, crops } = await minneapolis();
-  const asked = async (patch: Partial<Planting>) =>
+  const asked = (patch: Partial<Planting>) =>
     simulateSeason({
       spaces: [{ ...account, plantings: tomatoWith(account.plantings, patch) }, ...spaces.slice(1)],
       crops,
@@ -137,7 +137,7 @@ await test('the morning after a cover the app asks if the plant came through, an
       seed: 'trellis',
     });
 
-  const covered = await asked({
+  const covered = asked({
     frost_nights_kept: [COVERED_NIGHT],
     frost_cover_unchecked: [COVERED_NIGHT],
   });
@@ -149,7 +149,7 @@ await test('the morning after a cover the app asks if the plant came through, an
   );
   assert.equal(question?.task.headline, 'Did the cherry tomato come through the frost?');
 
-  const answered = await asked({ frost_nights_kept: [COVERED_NIGHT], frost_cover_unchecked: [] });
+  const answered = asked({ frost_nights_kept: [COVERED_NIGHT], frost_cover_unchecked: [] });
   assert.deepEqual(askedOn(answered, 'observe.confirm.frost_check'), []);
 });
 
@@ -163,7 +163,7 @@ await test('a cover card names only the plants that need covering, not a hardy o
     crop_slug: 'kale',
     current_stage_key: 'vegetative',
   };
-  const season = await simulateSeason({
+  const season = simulateSeason({
     spaces: [{ ...account, plantings: [tomato, kale] }, ...spaces.slice(1)],
     crops,
     climate,
