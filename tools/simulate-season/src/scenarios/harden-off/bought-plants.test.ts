@@ -91,3 +91,44 @@ await test('a plant raised at home keeps the full run in mild weather', () => {
   const card = firstHardeningCard('seed', () => WARM_NIGHT_C);
   assert.equal(card.slot_values['hardening_days'], FULL_RUN_DAYS);
 });
+
+const LARGEST_STEP_HOURS = 2;
+const LAST_DONE_ON = '2027-04-29';
+const NEXT_DAY = calendarDay('2027-04-30');
+
+function nextHoursAfter(daysDone: number): unknown {
+  const basil = plantingSchema.parse({
+    id: 'basil',
+    container_id: 'back-raised-bed',
+    crop_slug: 'basil',
+    quantity: 2,
+    source: 'seedling',
+    status: 'active',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-03-01',
+    started_on: '2027-03-01',
+    raised_under_cover: true,
+    hardening_off_days_done: daysDone,
+    last_hardened_off_on: LAST_DONE_ON,
+  });
+  const space: GardenSpace = { ...account, plantings: [basil] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: days(() => WARM_NIGHT_C) }),
+    from: NEXT_DAY,
+  });
+  return season.days.flatMap((day) => day.released).find((card) => card.family === 'harden_off')
+    ?.slot_values['outdoor_hours'];
+}
+
+await test('a run that turns short partway never jumps the hours outside', () => {
+  const fourDaysGiven = 4;
+  assert.equal(nextHoursAfter(fourDaysGiven), fourDaysGiven + LARGEST_STEP_HOURS);
+});
+
+await test('a run early in its days follows the short ramp', () => {
+  const oneDayGiven = 1;
+  assert.equal(nextHoursAfter(oneDayGiven), oneDayGiven + LARGEST_STEP_HOURS);
+});

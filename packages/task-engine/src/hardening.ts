@@ -18,6 +18,8 @@ export const HARDENING_FIRST_DAY_HOURS = 1;
 /** Michigan State publishes the ramp as 1 to 2 hours more each day, so both rates here are published ones. */
 const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
 
+export const HARDENING_LARGEST_STEP_HOURS = Math.max(...HARDENING_STEP_HOURS);
+
 /** Illinois Extension works the plants up to 10 to 12 hours a day before the nights out. https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings */
 const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
 

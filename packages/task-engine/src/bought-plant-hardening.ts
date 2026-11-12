@@ -9,6 +9,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from './contex
 import { PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
 import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  HARDENING_LARGEST_STEP_HOURS,
   hardeningSchedule,
   type HardeningStep,
 } from './hardening.js';
@@ -43,6 +44,24 @@ export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanti
   const days = Math.round(stated.max);
   const shortRun = item.planting.source === 'seedling' && everyNightAheadIsSettled(context, item);
   return shortRun ? Math.min(days, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : days;
+}
+
+// decisions/0102: a run that turns short partway never gives more than one published step above the hours already given.
+export function withoutAJumpInHours(
+  item: ResolvedPlanting,
+  schedule: readonly HardeningStep[],
+): readonly HardeningStep[] {
+  const done = item.planting.hardening_off_days_done;
+  const stated = item.crop.sowing.hardening_off_days;
+  if (done === 0 || stated === undefined) return schedule;
+  const full = hardeningSchedule(Math.round(stated.max));
+  if (full === null || schedule.length >= full.length) return schedule;
+  const given = full[done - 1]?.hours;
+  if (given === null || given === undefined) return schedule;
+  const ceiling = given + HARDENING_LARGEST_STEP_HOURS;
+  return schedule.map((step, at) =>
+    at === done && step.hours !== null && step.hours > ceiling ? { ...step, hours: ceiling } : step,
+  );
 }
 
 export function hardeningRunFor(

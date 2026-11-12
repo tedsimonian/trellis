@@ -19,6 +19,10 @@ for 14 days, a fifth of its season.
   opens, the days the cards count, the plant-out hold, the frost cover for a hardened plant waiting
   to go out, and the late-plants check.
 - A seedling the gardener raised from seed keeps the record's run.
+- The length is read again each day, so it can grow with a cold night and shrink once the cold night
+  has passed. A run that turns short partway never gives a gardener a sudden jump: the hours a
+  step gives are capped at the hours the record's full ramp gave on the day just done, plus the
+  largest published step (2 hours). The cap only lowers hours.
 
 ## Why 9
 
@@ -40,7 +44,7 @@ the shortest run the ramp can draw, and it sits inside every range above.
 - A run shorter than a week for a bought plant, or none at all.
 - A length stored on the planting. The length is worked out from the forecast each day, so a cold
   night that enters the forecast mid-run gives the plant the full run, counting the days it has
-  done.
+  done, and a run that was long can turn short only under the hours cap above.
 - A short run for plants not bought. A home-raised seedling has had no days outside.
 
 ## Not changed
