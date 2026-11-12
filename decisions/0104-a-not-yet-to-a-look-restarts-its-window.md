@@ -13,7 +13,8 @@ and the day the stage began. Only the hop into the stage the look was about read
 other stage, or a card that is not a stage look, changes nothing.
 
 The phone derives the field from its answer log, the way it derives a "Done" to a look. The engine
-derives it each pass from the `answers` rows of the space. Neither stores it on the account.
+derives it each pass from the `answers` rows of the space. On both, only the latest answer to a card
+stands, and a later "Done" to the same look ends the "Not yet". Neither stores it on the account.
 
 ## What this rules out
 

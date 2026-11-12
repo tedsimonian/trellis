@@ -97,7 +97,7 @@ export async function readPhoneAnswers(
   return ownersAnswers(rows, owners);
 }
 
-export async function readLooksSaidNotYet(
+export async function readStageLookAnswers(
   client: EngineClient,
   spaceId: string,
 ): Promise<readonly PhoneAnswer[]> {
@@ -109,7 +109,6 @@ export async function readLooksSaidNotYet(
         .from('answers')
         .select(ANSWER_COLUMNS)
         .eq('card->>garden_space_id', spaceId)
-        .eq('answer', 'not-yet')
         .in('card->>template_id', [...STAGE_LOOK_TEMPLATE_IDS])
         .in('profile_id', [...new Set(owners.values())]),
     phoneAnswerRowSchema,

@@ -17,7 +17,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { readLooksSaidNotYet } from '../read/answers.js';
+import { readStageLookAnswers } from '../read/answers.js';
 import { readClimateCell } from '../read/climate.js';
 import { readSensorRainDays } from '../read/sensors.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/space.js';
@@ -34,7 +34,7 @@ import {
 } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
 import { calendarDayIn, zonedDayBounds } from '../timezone.js';
-import { spaceAfterLooksSaidNotYet } from './looks.js';
+import { spaceAfterLookAnswers } from './looks.js';
 
 export interface AssembledPass {
   readonly context: GenerationContext;
@@ -109,10 +109,10 @@ export async function assemblePass(
       // The date where the bed stands is not the date in UTC at five in the morning.
       today,
       units: unitsFrom(state),
-      space: spaceAfterLooksSaidNotYet(
+      space: spaceAfterLookAnswers(
         state.space,
         state.crops,
-        await readLooksSaidNotYet(client, spaceId),
+        await readStageLookAnswers(client, spaceId),
       ),
       otherSpaces: await neighbouringSpaces(
         client,
