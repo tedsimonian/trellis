@@ -58,6 +58,7 @@ import {
   type CropRoom,
   type UnplacedPick,
 } from './add-planting';
+import type { AddAgain } from './already-growing';
 import { containerStoodIn } from './naming';
 import { readAccountNames, readIdentities, rememberSpace } from './sync/identity-store';
 import { readOwnSpaces } from './read-own-spaces';
@@ -287,6 +288,7 @@ export interface AddPlantingOptions {
   readonly roomLeft: number | null;
   // Open-Meteo may serve soil temperature as null on any hour.
   readonly soilTemperatureC: number | null;
+  readonly again?: AddAgain | undefined;
   readonly onFinished: (plantingId: string, added: string) => void;
 }
 
@@ -301,18 +303,45 @@ function addsNamesAt(
 
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
+const FALLBACK_ROUTE: StartingAnswer['route'] = 'bought_plants';
+
+function answersForAddAgain(
+  again: AddAgain | undefined,
+  judgement: RouteJudgement,
+): readonly StartingAnswer[] {
+  if (again === undefined) return [];
+  const [fresh] = routesAfterPicks({
+    held: [],
+    picks: [again.cropSlug],
+    catalogue: CATALOGUE,
+    judgement,
+  });
+  return [{ slug: again.cropSlug, route: fresh?.route ?? FALLBACK_ROUTE, along: again.along }];
+}
+
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const { space, container, climate, timeInvestment, units, roomLeft, onFinished } = options;
-  const [picks, setPicks] = useState<readonly string[]>([]);
+  const clock = useClock();
+  const today = deviceDateOf(clock);
+  const judgement: RouteJudgement = {
+    climate,
+    place: space,
+    containers: containersIn(space, container),
+    at: dayStartOf(today),
+    soilTemperatureC: options.soilTemperatureC,
+  };
+  const [picks, setPicks] = useState<readonly string[]>(() =>
+    options.again === undefined ? [] : [options.again.cropSlug],
+  );
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
-  const [routes, setRoutes] = useState<readonly StartingAnswer[]>([]);
+  const [routes, setRoutes] = useState<readonly StartingAnswer[]>(() =>
+    answersForAddAgain(options.again, judgement),
+  );
   const [asking, setAsking] = useState<number | null>(null);
   const [whereOpen, setWhereOpen] = useState(false);
   const [whereId, setWhereId] = useState<string | null>(null);
-  const clock = useClock();
   const store = useSeasonStore();
-  const today = deviceDateOf(clock);
   const shortlist = shortlistForSpace({
     space,
     container,
@@ -339,13 +368,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       afterCounts(counted);
     },
   });
-  const judgement: RouteJudgement = {
-    climate,
-    place: space,
-    containers: containersIn(space, container),
-    at: dayStartOf(today),
-    soilTemperatureC: options.soilTemperatureC,
-  };
 
   const plant = async (
     settled: readonly StartingAnswer[],

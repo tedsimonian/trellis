@@ -24,6 +24,7 @@ import {
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
 import { howShouldIStartIt, NEXT, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
+import type { AddAgain } from '../garden/already-growing';
 import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import { useSnackbar } from '../ui/snackbar';
@@ -45,6 +46,7 @@ const styles = StyleSheet.create({
 });
 
 export interface AddPlantingScreenProps {
+  readonly again?: AddAgain | undefined;
   readonly space: GardenSpace;
   readonly container: Container | null;
   readonly climate: ClimateCell;
@@ -60,6 +62,7 @@ export interface AddPlantingScreenProps {
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
   const say = useSnackbar();
   const flow = useAddPlanting({
+    again: props.again,
     space: props.space,
     container: props.container,
     climate: props.climate,

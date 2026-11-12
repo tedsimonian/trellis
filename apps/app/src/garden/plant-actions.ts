@@ -2,7 +2,8 @@ import { hasEnded, type PlantingStatus } from '@trellis/domain';
 
 import type { PlantEnding } from '../model/what-goes';
 
-export type PlantAction = PlantEnding | 'bring-back' | 'count' | 'stage' | 'move' | 'remove';
+export type PlantAction =
+  PlantEnding | 'bring-back' | 'add-again' | 'count' | 'stage' | 'move' | 'remove';
 
 export function plantActionsFor(
   status: PlantingStatus,

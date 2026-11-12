@@ -85,6 +85,14 @@ export function PlantRoute({
     store.bringBack({ spaceId, plantingId }, today);
     if (plant !== null) say(broughtBack(plant.cropName));
   };
+  const addAgain = (): void => {
+    if (!plant?.addAgain || !plant.container) return;
+    navigation.navigate('AddPlanting', {
+      spaceId,
+      containerId: plant.container.containerId,
+      again: plant.addAgain,
+    });
+  };
   const end = (ending: PlantEnding): void => {
     if (plant !== null) endPlant({ spaceId, plantingId, cropName: plant.cropName, today }, ending);
     back();
@@ -93,6 +101,7 @@ export function PlantRoute({
     const screen = SCREEN_OF_ACTION[action];
     if (screen !== undefined) navigation.navigate(screen, { spaceId, plantingId });
     else if (action === 'bring-back') bringBack();
+    else if (action === 'add-again') addAgain();
     else if (isEnding(action)) end(action);
     else openRemoval(plantRemoval(spaceId, plantingId));
   };
@@ -338,7 +347,7 @@ export function AddPlantingRoute({
   const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAPlant(caps);
-  const { spaceId, containerId } = route.params;
+  const { spaceId, containerId, again } = route.params;
   const space = season.spaces.find((held_) => held_.id === spaceId);
   const container =
     containerId === undefined
@@ -376,6 +385,7 @@ export function AddPlantingRoute({
   }
   return (
     <AddPlantingScreen
+      again={again}
       climate={season.climate}
       container={container}
       onFinished={(plantingId) => {
