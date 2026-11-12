@@ -31,6 +31,7 @@ import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
+import { PLANTING_IDS_SLOT } from '../watering.js';
 import { type BandedWindow } from '../window-band.js';
 import {
   type Builder,
@@ -297,7 +298,11 @@ function coverCardFor(
   const speaker = frostSpeakerIn(context, plants);
   if (speaker === null) return [];
   const names = new Set(plants.map(({ crop }) => crop.common_name.toLowerCase()));
-  return [{ ...card, item: speaker, named: { plant_name: namePhrase([...names]) } }];
+  const named = {
+    plant_name: namePhrase([...names]),
+    [PLANTING_IDS_SLOT]: plants.map(({ planting }) => planting.id).join(','),
+  };
+  return [{ ...card, item: speaker, named }];
 }
 
 function frostCardsFor(

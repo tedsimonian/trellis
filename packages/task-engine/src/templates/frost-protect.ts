@@ -8,6 +8,7 @@ export const FROST_PROTECT_TEMPLATES = [
     work_group: 'frost.protect.cover',
     required_slots: [
       'plant_name',
+      'planting_ids',
       'container_label',
       'frost_night',
       'frost_probability_percent',
@@ -36,7 +37,13 @@ export const FROST_PROTECT_TEMPLATES = [
     id: 'frost.protect.bring_in',
     family: 'frost.protect',
     work_group: 'frost.protect.bring_in',
-    required_slots: ['plant_name', 'frost_night', 'frost_probability_percent', 'temperature_min'],
+    required_slots: [
+      'plant_name',
+      'planting_ids',
+      'frost_night',
+      'frost_probability_percent',
+      'temperature_min',
+    ],
     measurement_slots: { temperature_min: TEMPERATURE },
     headline: 'Bring {plant_name} in {frost_night}',
     card_body:
@@ -90,6 +97,7 @@ export const FROST_PROTECT_TEMPLATES = [
     work_group: 'frost.protect.cover',
     required_slots: [
       'plant_name',
+      'planting_ids',
       'container_label',
       'frost_night',
       'frost_probability_percent',

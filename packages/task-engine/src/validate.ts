@@ -22,6 +22,7 @@ import {
   frostNightIsAfter,
   supersessionReplacements,
 } from './weather-supersession.js';
+import { isFrostCheck } from './frost-protection.js';
 import { isStageObservation } from './observe.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
@@ -366,6 +367,10 @@ function unwithholdableIn(
   return unwithholdable;
 }
 
+function isAQuestionAboutThePlant(templateId: string): boolean {
+  return isStageObservation(templateId) || isFrostCheck(templateId);
+}
+
 function rejectForPassCaps(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
@@ -378,9 +383,9 @@ function rejectForPassCaps(
     return `this space has already had ${String(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay)} tasks released today`;
   }
   const unansweredOpen = context.openTasks.filter(
-    (task) => !context.answered.has(task.id) && !isStageObservation(task.template_id),
+    (task) => !context.answered.has(task.id) && !isAQuestionAboutThePlant(task.template_id),
   ).length;
-  const acceptedOpen = accepted.filter((one) => !isStageObservation(one.template_id)).length;
+  const acceptedOpen = accepted.filter((one) => !isAQuestionAboutThePlant(one.template_id)).length;
   if (unansweredOpen + acceptedOpen >= TASK_VOLUME_CAPS.maxOpenPerSpace) {
     return `this space already has ${String(TASK_VOLUME_CAPS.maxOpenPerSpace)} open tasks`;
   }
@@ -388,7 +393,7 @@ function rejectForPassCaps(
 }
 
 function isOutsideThePassCaps(candidate: TaskCandidate): boolean {
-  return isWatering(candidate.family) || isStageObservation(candidate.template_id);
+  return isWatering(candidate.family) || isAQuestionAboutThePlant(candidate.template_id);
 }
 
 function rejectForVolume(

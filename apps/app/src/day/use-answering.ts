@@ -1,4 +1,5 @@
 import type { CalendarDay, Task } from '@trellis/domain';
+import { isFrostCheck } from '@trellis/task-engine';
 import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
@@ -8,7 +9,7 @@ import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID, countedDays } from './copy';
+import { ANSWER_SAID, countedDays, FROST_CHECK } from './copy';
 import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
@@ -96,6 +97,45 @@ function observationDraft(
     };
   }
   return { answer: 'not-yet', taskId: question.id, answeredOn: today };
+}
+
+type Recorded = readonly [
+  readonly [AnswerDraft, ...AnswerDraft[]],
+  (() => void)?,
+  boolean?,
+  string?,
+];
+
+interface EndsPlantings {
+  readonly end: (ending: Ending, on: CalendarDay) => void;
+}
+
+function frostEndingOf(question: Task, today: CalendarDay): Ending | null {
+  const plantingId = question.planting_id;
+  return plantingId === null
+    ? null
+    : { spaceId: question.garden_space_id, plantingId, ending: 'died', on: today };
+}
+
+function observationAnswer(
+  question: Task,
+  degree: ConfirmationDegree,
+  today: CalendarDay,
+  season: EndsPlantings,
+): Recorded {
+  if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
+    return [[observationDraft(question, degree, today)]];
+  }
+  const ending = frostEndingOf(question, today);
+  const endIt = (): void => {
+    if (ending !== null) season.end(ending, today);
+  };
+  return [
+    [{ answer: 'declined', taskId: question.id, answeredOn: today }],
+    endIt,
+    false,
+    FROST_CHECK.gone,
+  ];
 }
 
 function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolean {
@@ -238,7 +278,7 @@ export function useAnswering(
       setAskingToSowAgain(true);
       return;
     }
-    record([observationDraft(question.question, degree, today)]);
+    record(...observationAnswer(question.question, degree, today, season));
     setAsking(false);
     setPicking(false);
     report(null);

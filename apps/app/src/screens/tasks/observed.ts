@@ -1,5 +1,5 @@
 import type { TaskCandidate } from '@trellis/domain';
-import { isHardeningCheckIn, isStageObservation } from '@trellis/task-engine';
+import { isFrostCheck, isHardeningCheckIn, isStageObservation } from '@trellis/task-engine';
 import { useMemo } from 'react';
 
 import { ANSWERED_LABELS, OBSERVED_LABELS, YES_NO_LABELS } from '../../day/copy';
@@ -48,6 +48,14 @@ function alreadyPlantedIn(log: AnswerLog): ReadonlySet<string> {
   );
 }
 
+function templateLabels(
+  templateId: string,
+  plantedAlready: boolean,
+): Readonly<Record<Answer, string>> | null {
+  if (isHardeningCheckIn(templateId)) return hardeningLabels(templateId, plantedAlready);
+  return isFrostCheck(templateId) ? YES_NO_LABELS : null;
+}
+
 export function useAnswerLabels(
   season: Season,
 ): (taskId: string) => Readonly<Record<Answer, string>> {
@@ -58,9 +66,8 @@ export function useAnswerLabels(
   const templateIdOf = templateIdIn(cards, byId);
   return (taskId) => {
     const templateId = templateIdOf(taskId);
-    if (templateId !== undefined && isHardeningCheckIn(templateId)) {
-      return hardeningLabels(templateId, planted.has(taskId));
-    }
+    const asked = templateId === undefined ? null : templateLabels(templateId, planted.has(taskId));
+    if (asked !== null) return asked;
     return observed(taskId) ? OBSERVED_LABELS : ANSWERED_LABELS;
   };
 }

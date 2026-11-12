@@ -98,5 +98,24 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
     safety_critical: false,
     fallback_clauses: {},
   },
+  {
+    id: 'observe.confirm.frost_check',
+    family: 'observe.confirm',
+    work_group: 'observe.confirm.frost_check',
+    required_slots: ['crop_name', 'container_label', 'covered_on'],
+    measurement_slots: {},
+    headline: 'Did the {crop_name} come through the frost?',
+    card_body: 'You covered it on {covered_on}.',
+    instructions: [
+      'Look at the {crop_name} in {container_label}.',
+      'If the leaves look fine, say Yes.',
+      "If they're black or soft, say No and I'll take it off your list.",
+    ].join('\n'),
+    success_criterion:
+      "The {crop_name} stays on your list if it came through, and leaves it if it didn't.",
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
 ] as const satisfies readonly TaskTemplate[];

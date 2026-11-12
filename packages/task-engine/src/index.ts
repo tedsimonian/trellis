@@ -64,6 +64,12 @@ export {
   latestSeasonEnd,
 } from './frost-anchor.js';
 export { frostNightPhrase } from './frost-night.js';
+export {
+  frostProtectionOf,
+  isFrostCheck,
+  plantingAfterFrostCheck,
+  plantingAfterFrostProtection,
+} from './frost-protection.js';
 export { daysFromPlantingOutToHarvest } from './late-planting.js';
 export { generateCandidates } from './generate.js';
 export { planningOpensOn } from './planning.js';

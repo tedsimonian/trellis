@@ -288,3 +288,57 @@ void test('a Done counts only for the planting its card named', () => {
   assert.equal(after[0]?.hardening_off_days_done, 1);
   assert.equal(after[1], b);
 });
+
+const AUTUMN_NIGHT = '2027-10-20';
+
+const coverCard = (plantingIds: string): WireCandidate =>
+  ({
+    id: `s1:lettuce:frost.protect:${AUTUMN_NIGHT}`,
+    garden_space_id: 's1',
+    planting_id: 'lettuce',
+    subject_task_id: null,
+    family: 'frost.protect',
+    template_id: 'frost.protect.cover',
+    slot_values: { plant_name: 'lettuce', planting_ids: plantingIds },
+    window_start: `${AUTUMN_NIGHT}T00:00:00.000Z`,
+    window_end: '2027-10-21T00:00:00.000Z',
+  }) as unknown as WireCandidate;
+
+const mixedBed = {
+  spaces: [
+    {
+      id: 's1',
+      plantings: [
+        plantingOf('lettuce', 'lettuce'),
+        plantingOf('tomato', 'cherry-tomato'),
+        plantingOf('kale', 'kale'),
+      ],
+    },
+  ],
+  crops: {},
+  climate: {
+    last_spring_frost: { p50_day_of_year: 130 },
+    first_autumn_frost: { p50_day_of_year: 270 },
+  },
+  days: [],
+} as unknown as WireSeededSeason;
+
+function protectionNightsOf(planting: Planting): readonly unknown[] {
+  return [planting.frost_nights_kept, planting.frost_cover_unchecked];
+}
+
+void test('a cover Done keeps and asks about only the plants the card said to cover', () => {
+  const card = coverCard('lettuce');
+  const log: AnswerLog = [done(card, AUTUMN_NIGHT, false)];
+  const worked = withWorkDone(mixedBed, workDoneFrom(seasonWith([card]), log, {}));
+  const [space] = worked.spaces;
+  const [before] = mixedBed.spaces;
+  assert.ok(space);
+  assert.ok(before);
+  assert.deepEqual(space.plantings.map(protectionNightsOf), [
+    [[AUTUMN_NIGHT], [AUTUMN_NIGHT]],
+    [undefined, undefined],
+    [undefined, undefined],
+  ]);
+  assert.deepEqual(space.plantings.slice(1), before.plantings.slice(1));
+});
