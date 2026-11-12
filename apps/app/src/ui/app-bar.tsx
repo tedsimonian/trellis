@@ -11,6 +11,7 @@ import {
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { BackIcon, type IconProps } from './icons';
+import { useTextScale } from '../layout/use-width';
 import { Pressable } from './pressable';
 
 export const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
@@ -20,6 +21,8 @@ const ACTIONS_GAP = BACK_TARGET_INSET * 2;
 const UP_ICON_GAP = 6;
 
 const UP_ICON_SIZE = 13;
+
+const ICON_ONLY_TEXT_SCALE = 1.5;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -121,6 +124,7 @@ export interface UpPillProps {
   readonly label: string;
   readonly glyph: (props: IconProps) => React.JSX.Element;
   readonly onPress: () => void;
+  readonly iconAtLargeText?: boolean;
 }
 
 function UpBody({ label, glyph: Glyph }: Omit<UpPillProps, 'onPress'>): React.JSX.Element {
@@ -134,8 +138,16 @@ function UpBody({ label, glyph: Glyph }: Omit<UpPillProps, 'onPress'>): React.JS
   );
 }
 
-export function UpPill({ label, glyph, onPress }: UpPillProps): React.JSX.Element {
+export function UpPill({
+  label,
+  glyph,
+  onPress,
+  iconAtLargeText = false,
+}: UpPillProps): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const iconOnly = useTextScale() >= ICON_ONLY_TEXT_SCALE;
+  if (iconAtLargeText && iconOnly)
+    return <GlyphControl glyph={glyph} label={label} onPress={onPress} />;
   return (
     <Pressable
       accessibilityRole="button"
