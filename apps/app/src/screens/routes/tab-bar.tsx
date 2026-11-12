@@ -172,7 +172,9 @@ function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | n
 
 function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
   const nested = state.routes[state.index]?.state;
-  return nested !== undefined && (nested.index ?? 0) > 0;
+  if (nested === undefined) return false;
+  const depth = nested.index ?? 0;
+  return depth > 0 && nested.routes[depth]?.name !== 'Space';
 }
 
 export function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
