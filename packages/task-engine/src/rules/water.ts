@@ -37,7 +37,7 @@ import {
   weatherRowKey,
 } from './builder.js';
 
-/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. */
+/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. The sun factor is applied after this range. */
 const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
@@ -88,8 +88,8 @@ function evapotranspirationScale(context: GenerationContext, horizon: ForecastSp
   if (context.space.exposure !== 'outdoor') return 1;
   const { min, max } = WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE;
   const meanMm = horizon.meanEvapotranspirationMm ?? REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
-  const ratio = (meanMm * sunScale(context)) / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
-  return Math.min(max, Math.max(min, ratio));
+  const ratio = meanMm / REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY;
+  return Math.min(max, Math.max(min, ratio)) * sunScale(context);
 }
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
