@@ -66,8 +66,7 @@ export function useAnswerLabels(
   const templateIdOf = templateIdIn(cards, byId);
   return (taskId) => {
     const templateId = templateIdOf(taskId);
-    const asked =
-      templateId === undefined ? null : templateLabels(templateId, planted.has(taskId));
+    const asked = templateId === undefined ? null : templateLabels(templateId, planted.has(taskId));
     if (asked !== null) return asked;
     return observed(taskId) ? OBSERVED_LABELS : ANSWERED_LABELS;
   };
