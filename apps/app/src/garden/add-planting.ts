@@ -255,19 +255,22 @@ function placePicks(
   const rows = new Map(everyRowOf(shortlist).map((row) => [row.crop.slug, row]));
   const placed: PlacedPick[] = [];
   const unplaced: UnplacedPick[] = [];
-  const arrivals = new Map<string, CropRecord[]>();
   for (const slug of picks) {
     const row = rows.get(slug);
     if (row === undefined) continue;
-    const container = chosen ?? containerForCrop(space, row.crop, arrivals);
-    if (container === null) {
+    const container = chosen ?? containerForCrop(space, row.crop, arrivalsOf(placed));
+    if (container === null)
       unplaced.push({ crop: row.crop, reason: unplacedReason(space, row.crop) });
-      continue;
-    }
-    placed.push({ row, container });
-    arrivals.set(container.id, [...arrivedIn(arrivals, container), row.crop]);
+    else placed.push({ row, container });
   }
-  return { placed, unplaced, arrivals };
+  return { placed, unplaced, arrivals: arrivalsOf(placed) };
+}
+
+function arrivalsOf(placed: readonly PlacedPick[]): Arrivals {
+  const arrivals = new Map<string, CropRecord[]>();
+  for (const { row, container } of placed)
+    arrivals.set(container.id, [...arrivedIn(arrivals, container), row.crop]);
+  return arrivals;
 }
 
 export function fullRowsIn(space: GardenSpace, shortlist: Shortlist): readonly string[] {
