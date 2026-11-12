@@ -24,8 +24,17 @@ export async function writeRainDays(
   );
 }
 
-export async function markHeard(client: EngineClient, sensorId: string, at: Date): Promise<void> {
+export async function markHeard(
+  client: EngineClient,
+  sensorId: string,
+  readingAt: Date,
+): Promise<void> {
+  const heardAt = readingAt.toISOString();
   await send('sensors', () =>
-    client.from('sensors').update({ last_heard_at: at.toISOString() }).eq('id', sensorId),
+    client
+      .from('sensors')
+      .update({ last_heard_at: heardAt })
+      .eq('id', sensorId)
+      .or(`last_heard_at.is.null,last_heard_at.lt."${heardAt}"`),
   );
 }

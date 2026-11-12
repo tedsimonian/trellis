@@ -31,7 +31,14 @@ interface PullSettings {
 
 interface PulledDay {
   readonly row: RainDayRow | null;
-  readonly heard: boolean;
+  readonly lastHeard: Date | null;
+}
+
+function latestOf(times: readonly Date[]): Date | null {
+  return times.reduce<Date | null>(
+    (latest, time) => (latest === null || time > latest ? time : latest),
+    null,
+  );
 }
 
 async function pullDay(
@@ -48,7 +55,7 @@ async function pullDay(
   });
   const folded = foldRainDay(slots, day.window);
   return {
-    heard: slots.length > 0,
+    lastHeard: latestOf(slots.map((slot) => slot.at)),
     row:
       folded === null
         ? null
@@ -61,7 +68,7 @@ async function foldWantedDays(
   wanted: readonly PastDay[],
   keys: EcowittKeys,
   timeoutMs: number,
-): Promise<{ readonly rows: readonly RainDayRow[]; readonly heard: boolean }> {
+): Promise<{ readonly rows: readonly RainDayRow[]; readonly lastHeard: Date | null }> {
   const pulled: PulledDay[] = [];
   for (const day of wanted) {
     if (pulled.length > 0) await pause(ECOWITT_CALL_SPACING_MS);
@@ -69,7 +76,7 @@ async function foldWantedDays(
   }
   return {
     rows: pulled.flatMap((day) => (day.row === null ? [] : [day.row])),
-    heard: pulled.some((day) => day.heard),
+    lastHeard: latestOf(pulled.flatMap((day) => (day.lastHeard === null ? [] : [day.lastHeard]))),
   };
 }
 
@@ -93,14 +100,14 @@ async function pullSensor(
   const sealed = await readSealedKeys(client, sensor.id);
   if (sealed === null) throw new Error(`Sensor ${sensor.id} holds no keys.`);
   const keys = openEcowittKeys(sealed, settings.secretKey);
-  const { rows, heard } = await foldWantedDays(
+  const { rows, lastHeard } = await foldWantedDays(
     sensor,
     await wantedDays(client, sensor, at),
     keys,
     settings.timeoutMs,
   );
   await writeRainDays(client, sensor.id, rows);
-  if (heard) await markHeard(client, sensor.id, at);
+  if (lastHeard !== null) await markHeard(client, sensor.id, lastHeard);
   return { sensorId: sensor.id, wrote: rows.length };
 }
 

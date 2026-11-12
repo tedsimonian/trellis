@@ -21,14 +21,19 @@ const historySchema = z.object({
   data: z.unknown(),
 });
 
+const nothingSchema = z.tuple([]);
+
 const yearlyRainSchema = z.object({
-  rainfall: z.object({
-    yearly: z.object({
-      unit: z.string(),
-      list: z.record(z.string(), z.union([z.string(), z.number()])),
-    }),
-  }),
+  unit: z.string(),
+  list: z.union([nothingSchema, z.record(z.string(), z.union([z.string(), z.number()]))]),
 });
+
+const rainHistoryDataSchema = z.union([
+  nothingSchema,
+  z.object({
+    rainfall: z.union([nothingSchema, z.object({ yearly: yearlyRainSchema })]).optional(),
+  }),
+]);
 
 export interface RainHistoryRequest {
   readonly keys: EcowittKeys;
@@ -54,7 +59,11 @@ function historyUrl(request: RainHistoryRequest): string {
 }
 
 function rainSlotsFrom(data: unknown): readonly RainTotalSlot[] {
-  const { unit, list } = yearlyRainSchema.parse(data).rainfall.yearly;
+  const parsed = rainHistoryDataSchema.parse(data);
+  if (Array.isArray(parsed) || parsed.rainfall === undefined || Array.isArray(parsed.rainfall))
+    return [];
+  const { unit, list } = parsed.rainfall.yearly;
+  if (Array.isArray(list)) return [];
   if (unit !== MILLIMETRES)
     throw new Error(`Ecowitt answered in ${unit} and the request asked for ${MILLIMETRES}.`);
   return Object.entries(list).map(([seconds, total]) => ({
