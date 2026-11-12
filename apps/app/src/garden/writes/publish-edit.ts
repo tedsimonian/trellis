@@ -3,6 +3,7 @@ import { instantFor, type MintedGarden } from '@trellis/db/garden-write';
 import type {
   CalendarDay,
   ClimateCell,
+  ContainerType,
   GardenSpace,
   GreenhouseHeating,
   GreenhouseThermometer,
@@ -32,6 +33,11 @@ export type SetSpaceNameCall = (
 export type SetContainerLabelCall = (
   containerId: string,
   label: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+export type SetContainerTypeCall = (
+  containerId: string,
+  type: ContainerType,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetContainerFilledCall = (
@@ -227,6 +233,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
   readonly setLabel: SetContainerLabelCall;
   readonly setFilled: SetContainerFilledCall;
+  readonly setContainerType: SetContainerTypeCall;
   readonly setCount: SetPlantingCountCall;
   readonly setContainer: SetPlantingContainerCall;
   readonly setSown: SetPlantingSownCall;
@@ -448,7 +455,15 @@ async function sendAboutAPlant(
 
 type ContainerEdit = Extract<
   GardenEdit,
-  { kind: 'label' | 'filled' | 'containerSize' | 'containerCount' | 'containerResting' }
+  {
+    kind:
+      | 'label'
+      | 'filled'
+      | 'containerType'
+      | 'containerSize'
+      | 'containerCount'
+      | 'containerResting';
+  }
 >;
 
 type CarriedContainer<K extends ContainerEdit['kind']> = (
@@ -460,6 +475,7 @@ type CarriedContainer<K extends ContainerEdit['kind']> = (
 const CARRIED_BY_CONTAINER_KIND: { readonly [K in ContainerEdit['kind']]: CarriedContainer<K> } = {
   label: (steps, container, edit) => steps.setLabel(container, edit.label),
   filled: (steps, container, edit) => steps.setFilled(container, edit.filled),
+  containerType: (steps, container, edit) => steps.setContainerType(container, edit.type),
   containerSize: (steps, container, edit) => steps.setContainerSize(container, edit.size),
   containerCount: (steps, container, edit) => steps.setContainerCount(container, edit.quantity),
   containerResting: (steps, container, edit) => steps.setContainerResting(container, edit.since),

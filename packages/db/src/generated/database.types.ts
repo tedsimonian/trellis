@@ -2197,6 +2197,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_container_type: {
+        Args: { p_container: string; p_type: Database['public']['Enums']['container_type'] };
+        Returns: undefined;
+      };
       set_digest_preference: {
         Args: { p_enabled: boolean; p_hour: number };
         Returns: undefined;

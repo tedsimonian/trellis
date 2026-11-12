@@ -28,7 +28,7 @@ import type { Measurement, UnitPreferences } from '@trellis/domain';
 
 import { planterSizeOptions } from './size-band-choices';
 import type { AlreadyFilledAnswer } from '../../model/onboarding-answers';
-import { questionsFor, type Answered, type Question } from '../questions';
+import { questionsFor, typeQuestion, type Answered, type Question } from '../questions';
 import {
   ALREADY_FILLED_LABEL,
   BAND_JOINER,
@@ -84,6 +84,7 @@ import { containerRestingRowValue } from '../rest/resting-model';
 export type ContainerRow =
   | { readonly kind: 'stated'; readonly label: string; readonly value: string }
   | { readonly kind: 'count'; readonly label: string; readonly value: string }
+  | { readonly kind: 'type'; readonly label: string; readonly value: string }
   | { readonly kind: 'name'; readonly label: string; readonly caption: string }
   | {
       readonly kind: 'size';
@@ -237,28 +238,36 @@ function fillValue(filled: boolean | undefined): string {
   return ALREADY_FILLED_LABEL[FILLED_ANSWER_OF[filled ? 'true' : 'false']];
 }
 
+function typeRows(container: Container): readonly ContainerRow[] {
+  const { type } = container;
+  return [
+    {
+      kind: 'type',
+      label: CONTAINER_ROW_LABEL.type,
+      value: type === undefined ? NOT_SAID_YET : CONTAINER_TYPE_LABEL[type],
+    },
+  ];
+}
+
 function whatItIs(container: Container): ContainerGroup {
   return {
     heading: CONTAINER,
     rows: [
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
+      ...typeRows(container),
     ],
   };
 }
 
 function whatCannotChange(container: Container): ContainerGroup {
-  const { type } = container;
   return {
     heading: CANNOT_BE_CHANGED,
     rows: [
       {
         kind: 'stated',
         label: CONTAINER_ROW_LABEL.kind,
-        value:
-          type === undefined
-            ? sentenceCase(CONTAINER_KIND_NAMES[container.kind])
-            : CONTAINER_TYPE_LABEL[type],
+        value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
       },
     ],
   };
@@ -426,7 +435,7 @@ export interface ContainerAsk {
 }
 
 export type ContainerQuestion =
-  'count' | 'length' | 'width' | 'depth' | 'planterSize' | 'alreadyFilled';
+  'count' | 'type' | 'length' | 'width' | 'depth' | 'planterSize' | 'alreadyFilled';
 
 function questionFor(kind: Container['kind'], question: ContainerQuestion): Question | undefined {
   return questionsFor('outdoor', kind).find((asked) =>
@@ -439,6 +448,7 @@ export function containerAsk(
   question: ContainerQuestion,
   units: UnitPreferences,
 ): ContainerAsk | null {
+  if (question === 'type') return typeAsk(container);
   const asked = questionFor(container.kind, question);
   if (asked === undefined) return null;
   return ASK_BY_ANSWER[asked.answered.kind](container, asked, units);
@@ -452,6 +462,20 @@ const ASK_BY_ANSWER: Readonly<Record<Answered['kind'], AskOf>> = {
   choice: choiceAsk,
   band: sizeAsk,
 };
+
+function typeAsk(container: Container): ContainerAsk | null {
+  const asked = typeQuestion(container.kind);
+  if (asked.answered.kind !== 'choice') return null;
+  return {
+    title: asked.title,
+    body: asked.body,
+    answered: {
+      kind: 'list',
+      options: asked.answered.options,
+      standing: container.type ?? null,
+    },
+  };
+}
 
 function countAsk(container: Container, asked: Question): ContainerAsk {
   return {

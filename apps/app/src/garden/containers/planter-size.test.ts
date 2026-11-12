@@ -15,7 +15,7 @@ import { plantCountFor, plantsPerContainerFor } from '@trellis/task-engine';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import type { WireSeededSeason } from '../../model/wire-season';
 import type { ContainerPlan } from '../../model/onboarding-answers';
-import { withContainerQuantity, withContainerSize } from '../../model/season';
+import { withContainerQuantity, withContainerSize, withContainerType } from '../../model/season';
 import { containerAsk, containerSizeAfter } from './container-model';
 import { plansFor, plantRowsOf } from '../shortlist/recommend';
 import { plantCountIn } from '../space';
@@ -263,4 +263,29 @@ void test('a sized planter holds a volume so an unfilled one needs potting mix',
   const size = containerSizeAfter(pot, 'planterSize', 'large', units);
   const { length_cm, width_cm } = planterSides('large', 'pot');
   assert.equal(size.volumeL, (length_cm * width_cm * 25) / 1000);
+});
+
+void test('changing a planter between a pot and a tray keeps its size answer and redraws its sides', () => {
+  const pot = containerSchema.parse({
+    id: 'c1',
+    kind: 'container',
+    type: 'pot',
+    label: 'Pot',
+    depth_cm: 25,
+    ...planterSides('large', 'pot'),
+    quantity: 1,
+  });
+  const wire = {
+    spaces: [{ id: 's1', containers: [pot], plantings: [] }],
+    crops: {},
+  } as unknown as WireSeededSeason;
+  const tray = withContainerType(wire, 's1', 'c1', 'tray').spaces[0]?.containers[0];
+  assert.ok(tray);
+  assert.equal(tray.type, 'tray');
+  assert.equal(planterSizeOf(tray), 'large');
+  assert.deepEqual(
+    { length_cm: tray.length_cm, width_cm: tray.width_cm },
+    planterSides('large', 'tray'),
+  );
+  assert.notEqual(tray.volume_l, pot.volume_l);
 });

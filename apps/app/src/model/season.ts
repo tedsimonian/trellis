@@ -5,6 +5,8 @@ import {
   type Container,
   type ContainerDepthBand,
   type ContainerLengthBand,
+  type ContainerType,
+  bedVolumeLitres,
   type Forecast,
   type ForecastDay,
   type GardenSpace,
@@ -15,6 +17,8 @@ import {
   type Location,
   type GrowLight,
   type Planting,
+  planterSides,
+  planterSizeOf,
   type PositiveInt,
   type ReadinessMark,
   redrawn,
@@ -303,6 +307,38 @@ export function withContainerQuantity(
     ?.containers.find((one) => one.id === containerId);
   if (before === undefined) return counted;
   return withSpaceRemade(counted, spaceId, (space) =>
+    recounted(space, before, containerId, wire.crops),
+  );
+}
+
+function planterRedrawnFor(container: Container, type: ContainerType): Partial<Container> {
+  const size = planterSizeOf(container);
+  if (size === null) return {};
+  const { length_cm, width_cm } = planterSides(size, type);
+  return {
+    length_cm,
+    width_cm,
+    ...(container.depth_cm === undefined
+      ? {}
+      : { volume_l: bedVolumeLitres(length_cm, width_cm, container.depth_cm) }),
+  };
+}
+
+export function withContainerType(
+  wire: WireSeededSeason,
+  spaceId: string,
+  containerId: string,
+  type: ContainerType,
+): WireSeededSeason {
+  const before = wire.spaces
+    .find((one) => one.id === spaceId)
+    ?.containers.find((one) => one.id === containerId);
+  if (before === undefined) return wire;
+  const typed = withContainerAnswer(wire, spaceId, containerId, {
+    type,
+    ...planterRedrawnFor(before, type),
+  });
+  return withSpaceRemade(typed, spaceId, (space) =>
     recounted(space, before, containerId, wire.crops),
   );
 }
