@@ -20,7 +20,11 @@ import {
   plantOutHasSlid,
 } from '../hardening.js';
 import { wasRaisedUnderCover, stageWanting } from '../stage.js';
-import { hardeningWeatherHold, plantingOutAfterTheForecast } from './hardening-weather.js';
+import {
+  daysHeldForWeather,
+  hardeningWeatherHold,
+  plantingOutAfterTheForecast,
+} from './hardening-weather.js';
 import { PLANTING_IDS_SLOT } from '../watering.js';
 import { windowFor } from '../window-band.js';
 import {
@@ -119,14 +123,27 @@ function hardeningInputsOf(
   return chain === null ? null : { ...dates, chain };
 }
 
+function chainWithoutHeldDays(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  schedule: readonly HardeningStep[],
+  chain: HardeningChain,
+): HardeningChain {
+  const step = schedule[chain.daysDone];
+  if (step === undefined || chain.lastStepOn === null) return chain;
+  const held = daysHeldForWeather(context, item, step, chain.lastStepOn);
+  return { ...chain, missedDays: chain.missedDays - held };
+}
+
 function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFacts | null {
   const { context } = builder;
   if (!isHardeningOffHere(context, item)) return null;
   const inputs = hardeningInputsOf(context, item);
   if (inputs === null) return null;
-  const { chain, opens, plantOut } = inputs;
+  const { opens, plantOut } = inputs;
   const schedule = hardeningScheduleOrHold(builder, item, inputs.days);
   if (schedule === null) return null;
+  const chain = chainWithoutHeldDays(context, item, schedule, inputs.chain);
   const checkIn = checkInFor(context, chain, plantOut);
   return { schedule, chain, checkIn, step: schedule[chain.daysDone], opens, plantOut };
 }
@@ -154,7 +171,7 @@ function hardeningDayUnlessHeld(
 ): HardeningDay | null {
   const words = hardeningHold(builder.context, item, facts);
   if (words !== null) {
-    hold(builder, 'harden_off', item, words.reason, { said: words.said });
+    hold(builder, 'harden_off', item, words.reason, { said: words.said, note: words.note ?? null });
     return null;
   }
   return facts.step === undefined ? null : { item, facts, step: facts.step };

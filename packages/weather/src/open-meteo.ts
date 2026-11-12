@@ -236,20 +236,33 @@ function recentRainOf(
   });
 }
 
-function withoutPastDays<T extends { daily: Record<string, unknown> }>(
+function dailySlice<T extends { daily: Record<string, unknown> }>(
   response: T,
-  pastDays: number,
+  from: number,
+  to?: number,
 ): T {
   const daily = Object.fromEntries(
     Object.entries(response.daily).map(([key, series]) => [
       key,
-      Array.isArray(series) ? series.slice(pastDays) : series,
+      Array.isArray(series) ? series.slice(from, to) : series,
     ]),
   );
   return { ...response, daily };
 }
 
+export interface ForecastWithPastDays {
+  readonly forecast: Forecast;
+  readonly pastDays: readonly ForecastDay[];
+}
+
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
+  return (await fetchForecastWithPastDays(request, issuedAt)).forecast;
+}
+
+export async function fetchForecastWithPastDays(
+  request: ForecastRequest,
+  issuedAt: Date,
+): Promise<ForecastWithPastDays> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
     daily: [
       TEMPERATURE_MIN_VARIABLE,
@@ -275,13 +288,19 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   ]);
 
   const withPast = forecastResponseSchema.parse(aggregateRaw);
-  const aggregate = withoutPastDays(withPast, RECENT_RAIN_DAYS);
-  const members = withoutPastDays(memberResponseSchema.parse(memberRaw), RECENT_RAIN_DAYS);
+  const membersWithPast = memberResponseSchema.parse(memberRaw);
+  const aggregate = dailySlice(withPast, RECENT_RAIN_DAYS);
+  const members = dailySlice(membersWithPast, RECENT_RAIN_DAYS);
   const days = toForecastDays(aggregate, members, request.provider);
+  const pastDays = toForecastDays(
+    dailySlice(withPast, 0, RECENT_RAIN_DAYS),
+    dailySlice(membersWithPast, 0, RECENT_RAIN_DAYS),
+    request.provider,
+  );
 
   refuseWhatTheMappingLost(request.cellKey, days.length, completeAggregateDays(aggregate));
 
-  return forecastSchema.parse({
+  const forecast = forecastSchema.parse({
     cell_key: request.cellKey,
     latitude: aggregate.latitude,
     longitude: aggregate.longitude,
@@ -294,4 +313,5 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
     days: days.slice(0, FORECAST_HORIZON_DAYS),
     recent_rain: recentRainOf(withPast, RECENT_RAIN_DAYS),
   });
+  return { forecast, pastDays };
 }

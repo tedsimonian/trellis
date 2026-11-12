@@ -285,6 +285,18 @@ function warmNightsLine(season: Season, note: HeldNote): string[] {
   return name === null ? [] : [`${name}: ${HELD_SENTENCE.plant_out_waits_for_warm_nights()}`];
 }
 
+function hardeningWaitLine(season: Season, note: HeldNote): string[] {
+  if (note.reason.kind !== 'hardening_waits_for_weather') return [];
+  const name = cropNameOf(season, note.planting_id);
+  return name === null
+    ? []
+    : [`${name}: ${HELD_SENTENCE.hardening_waits_for_weather(note.reason)}`];
+}
+
+function hardeningWaitsFor(season: Season, held: readonly HeldNote[]): readonly string[] {
+  return [...new Set(held.flatMap((note) => hardeningWaitLine(season, note)))];
+}
+
 function nextYearSowingLine(
   season: Season,
   date: CalendarDay,
@@ -373,6 +385,7 @@ export interface DayStack {
   readonly next: NextThing | null;
   readonly restReason: string | null;
   readonly closedSowings: readonly string[];
+  readonly hardeningWaits: readonly string[];
 }
 
 export function buildDay(
@@ -393,5 +406,6 @@ export function buildDay(
     next,
     restReason: restReasonFor(season, date, day.held, next),
     closedSowings: closedSowingsFor(season, date, day.held),
+    hardeningWaits: hardeningWaitsFor(season, day.held),
   };
 }

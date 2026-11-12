@@ -1,5 +1,6 @@
 import type {
   CalendarDay,
+  HardeningWaitsForWeatherReason,
   HeldReasonKind,
   RainCoversWateringReason,
   RainFellReason,
@@ -76,6 +77,14 @@ const RAIN_FELL_YESTERDAY = "yesterday's rain";
 
 const RAIN_TODAY = "today's rain";
 
+const HARDENING_WAITS_FOR_WEATHER = {
+  frost: 'No hardening off tonight. Frost is likely.',
+  cold_night: "No hardening off tonight. It's too cold for the plants to stay out.",
+  cold_day: "No hardening off today. It's too cold for the plants to go out.",
+  frost_unknown: "No hardening off tonight. The forecast doesn't say if it will freeze.",
+  warmth_unknown: "No hardening off today. The forecast doesn't say if it will be warm enough.",
+} as const satisfies Record<HardeningWaitsForWeatherReason['cause'], string>;
+
 type HeldSentenceTable = Readonly<Record<HeldReasonKind, unknown>>;
 
 export const HELD_SENTENCE = {
@@ -106,6 +115,9 @@ export const HELD_SENTENCE = {
   sowing_waits_for_cooler_days: (): string => 'Waiting for the heat to pass before sowing.',
 
   plant_out_waits_for_warm_nights: (): string => 'Waiting for warmer nights before planting out.',
+
+  hardening_waits_for_weather: (reason: HardeningWaitsForWeatherReason): string =>
+    HARDENING_WAITS_FOR_WEATHER[reason.cause],
 
   watered_recently: null,
 

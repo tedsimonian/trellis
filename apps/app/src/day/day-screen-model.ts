@@ -37,6 +37,7 @@ export interface DayScreenModel {
   readonly next: NextThing | null;
   readonly restReason: string | null;
   readonly closedSowings: readonly string[];
+  readonly hardeningWaits: readonly string[];
   readonly paused: PausedSpaces;
   readonly notice: Notice | null;
   readonly ask: RestAsk | null;
@@ -81,7 +82,7 @@ function stageOf(listing: Listing): Stage {
 }
 
 function emptyStack(date: CalendarDay): DayStack {
-  return { date, ordered: [], next: null, restReason: null, closedSowings: [] };
+  return { date, ordered: [], next: null, restReason: null, closedSowings: [], hardeningWaits: [] };
 }
 
 export function dayScreenModel(input: DayInput): DayScreenModel {
@@ -109,6 +110,7 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,
+    hardeningWaits: stack.hardeningWaits,
     paused: pausedSpacesIn(input.season),
     notice: noticeFor({
       today: input.today,

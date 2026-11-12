@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { calendarDay } from '@trellis/domain';
-import { fetchForecast, MULTI_MODEL_MEMBERS, multiModelProvider } from '@trellis/weather/pure';
+import {
+  fetchForecastWithPastDays,
+  MULTI_MODEL_MEMBERS,
+  multiModelProvider,
+} from '@trellis/weather/pure';
 
 const PAST = 7;
 const AHEAD = 7;
@@ -16,6 +20,12 @@ function series(value: (index: number) => number | null): (number | null)[] {
 }
 
 const RAINY_YESTERDAY = 83;
+const FROSTY_NIGHT_INDEX = TODAY_INDEX - 2;
+const FROSTY_LOW_C = -4;
+
+function lows(): (number | null)[] {
+  return series((index) => (index === FROSTY_NIGHT_INDEX ? FROSTY_LOW_C : 12));
+}
 
 function aggregate(): unknown {
   return {
@@ -24,7 +34,7 @@ function aggregate(): unknown {
     timezone: 'America/Chicago',
     daily: {
       time: DATES,
-      temperature_2m_min: series(() => 12),
+      temperature_2m_min: lows(),
       temperature_2m_max: series(() => 24),
       precipitation_sum: series((index) => {
         if (index === TODAY_INDEX - 1) return RAINY_YESTERDAY;
@@ -38,7 +48,7 @@ function aggregate(): unknown {
 function members(): unknown {
   const daily: Record<string, unknown> = { time: DATES };
   for (const model of MULTI_MODEL_MEMBERS) {
-    daily[`temperature_2m_min_${model}`] = series(() => 12);
+    daily[`temperature_2m_min_${model}`] = lows();
     daily[`temperature_2m_max_${model}`] = series(() => 24);
   }
   return { daily };
@@ -54,7 +64,7 @@ async function forecastWithStubbedFeed() {
     return Promise.resolve(Response.json(body));
   };
   try {
-    const forecast = await fetchForecast(
+    const { forecast, pastDays } = await fetchForecastWithPastDays(
       {
         host: 'https://feed.invalid',
         latitude: 44.98,
@@ -66,7 +76,7 @@ async function forecastWithStubbedFeed() {
       },
       new Date('2027-07-08T12:00:00Z'),
     );
-    return { forecast, asked };
+    return { forecast, pastDays, asked };
   } finally {
     globalThis.fetch = real;
   }
@@ -89,6 +99,22 @@ await test('the rain that fell yesterday is carried and a day with no reading is
   assert.equal(yesterday?.precipitation_mm, RAINY_YESTERDAY);
   assert.equal(
     forecast.recent_rain.some((row) => row.date === DATES[TODAY_INDEX - 3]),
+    false,
+  );
+});
+
+await test('the days already gone come back as forecast rows, frost and all', async () => {
+  const { forecast, pastDays } = await forecastWithStubbedFeed();
+  assert.deepEqual(
+    pastDays.map((row) => row.date),
+    DATES.slice(0, PAST).filter((_, index) => index !== TODAY_INDEX - 3),
+  );
+  const frosty = pastDays.find((row) => row.date === DATES[FROSTY_NIGHT_INDEX]);
+  assert.ok(frosty);
+  assert.equal(frosty.temperature_min_c, FROSTY_LOW_C);
+  assert.ok(frosty.frost_band === 'elevated' || frosty.frost_band === 'high');
+  assert.equal(
+    forecast.days.some((row) => row.date === DATES[FROSTY_NIGHT_INDEX]),
     false,
   );
 });

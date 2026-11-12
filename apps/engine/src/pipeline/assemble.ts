@@ -1,12 +1,16 @@
 import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext, NeighbouringSpace } from '@trellis/task-engine';
-import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
 import {
+  frostProviderFor,
+  fetchForecastWithPastDays,
+  type ForecastWithPastDays,
+} from '@trellis/weather/pure';
+import {
+  forecastDays,
   minutesAWeekOf,
   readForecast,
   unitPreferencesOf,
-  type Forecast,
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -45,9 +49,13 @@ function minutesAWeekFrom(state: SpaceState): number {
   return minutesAWeekOf(investment);
 }
 
-async function forecastFor(state: SpaceState, settings: TrellisEnv, at: Date): Promise<Forecast> {
+async function forecastFor(
+  state: SpaceState,
+  settings: TrellisEnv,
+  at: Date,
+): Promise<ForecastWithPastDays> {
   const { latitude, longitude, timezone } = state.space.location;
-  return fetchForecast(
+  return fetchForecastWithPastDays(
     {
       host: settings.TRELLIS_FORECAST_HOST,
       latitude,
@@ -83,7 +91,7 @@ export async function assemblePass(
 
   const { latitude, longitude, timezone } = state.space.location;
   const guarded = await readClimateCell(client, latitude, longitude);
-  const forecast = await forecastFor(state, settings, at);
+  const { forecast, pastDays } = await forecastFor(state, settings, at);
   const day = zonedDayBounds(timezone, at);
   const ownedSpaceIds = await readOwnedSpaceIds(client, state.profile.id);
 
@@ -104,6 +112,7 @@ export async function assemblePass(
       forecast: readForecast(forecast),
       // A live forecast always carries the day it was issued for, so it reaches today.
       forecastReach: 'reaches_today',
+      weatherBefore: { days: forecastDays(pastDays), rows: 'as_measured' },
       minutesAWeek: minutesAWeekFrom(state),
       openTasks: await readOpenTasks(client, spaceId),
       completedInWindow: await readCompletedInWindow(client, spaceId, at),

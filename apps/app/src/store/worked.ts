@@ -11,6 +11,7 @@ import {
   hardeningRunLength,
   isHardeningCheckIn,
   plantingAfterCompletedTask,
+  plantingAfterCountedHardeningDays,
   plantingAfterHardeningDay,
   plantingAfterHardeningDays,
   plantingAfterHarvest,
@@ -40,6 +41,7 @@ export interface WorkDone {
   readonly everyDay: boolean;
   readonly startsAgain: boolean;
   readonly since: CalendarDay;
+  readonly daysCounted: number | null;
 }
 
 function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): ReadonlyMap<string, Date> {
@@ -54,6 +56,11 @@ function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): Readonly
     }
   }
   return first;
+}
+
+function daysCountedBy(candidate: TaskCandidate): number | null {
+  const counted = candidate.slot_values['missed_days'];
+  return isHardeningCheckIn(candidate.template_id) && typeof counted === 'number' ? counted : null;
 }
 
 function workBehind(
@@ -79,6 +86,7 @@ function workBehind(
     everyDay,
     startsAgain,
     since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
+    daysCounted: daysCountedBy(candidate),
   }));
 }
 
@@ -122,6 +130,17 @@ function isHardeningCheckInCard(candidate: TaskCandidate | undefined): boolean {
   return candidate !== undefined && isHardeningCheckIn(candidate.template_id);
 }
 
+function plantingAfterHardeningWork(
+  planting: Planting,
+  work: WorkDone,
+  runLength: number,
+): Planting {
+  if (!work.everyDay) return plantingAfterHardeningDay(planting, work.on);
+  return work.daysCounted === null
+    ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
+    : plantingAfterCountedHardeningDays(planting, work.on, work.daysCounted, runLength);
+}
+
 function hardenedPlanting(
   planting: Planting,
   crop: CropRecord,
@@ -133,9 +152,7 @@ function hardenedPlanting(
     const hardened = plantingHardenedOff(planting, work.on, runLength);
     return plantingAfterCompletedTask(crop, hardened, 'transplant', work.on);
   }
-  return work.everyDay
-    ? plantingAfterHardeningDays(planting, work.on, work.since, runLength)
-    : plantingAfterHardeningDay(planting, work.on);
+  return plantingAfterHardeningWork(planting, work, runLength);
 }
 
 function answersFor(planting: Planting, work: WorkDone): boolean {

@@ -1,9 +1,11 @@
 import {
   addDays,
+  calendarDay,
   type CalendarDay,
   type ClimateCell,
   defaultUnitPreferences,
   FORECAST_HORIZON_DAYS,
+  type ForecastDays,
   type ForecastReading,
   formatIsoDate,
   type GardenSpace,
@@ -133,6 +135,14 @@ function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
 interface ForecastOnADay {
   readonly forecast: ForecastReading;
   readonly reach: ForecastReach;
+  readonly before: ForecastDays;
+}
+
+const FIRST_DAY_KEPT = calendarDay('0001-01-01');
+
+function daysBefore(forecast: ForecastReading, date: CalendarDay): ForecastDays {
+  const dayBefore = formatIsoDate(addDays(parseIsoDate(date), -1));
+  return forecast.days.narrowedTo(FIRST_DAY_KEPT, dayBefore);
 }
 
 function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
@@ -144,16 +154,19 @@ function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
 function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
   const reach = reachOn(forecast, date);
   const recent_rain = recentRainAsOf(forecast, date);
+  const before = daysBefore(forecast, date);
   if (forecast.days.on(date) === undefined) {
     return {
       forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, date) },
       reach,
+      before,
     };
   }
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
   return {
     forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, last) },
     reach,
+    before,
   };
 }
 
@@ -293,6 +306,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       climate: input.climate,
       forecast: weather.forecast,
       forecastReach: weather.reach,
+      weatherBefore: { days: weather.before, rows: 'as_issued' },
       minutesAWeek: replay.minutesAWeek,
       openTasks: openIn(ledger, space.id, at, withdrawn),
       recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),

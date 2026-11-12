@@ -1,31 +1,54 @@
 import {
   addDays,
+  type CalendarDay,
   type ForecastDay,
   FORECAST_HORIZON_DAYS,
+  type HardeningWeatherCause,
+  differenceInDays,
   formatIsoDate,
+  parseIsoDate,
   frostWasAnswered,
+  FROST_THRESHOLD_C,
   percentOf,
 } from '@trellis/domain';
-import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import {
+  type GenerationContext,
+  passDay,
+  type ResolvedPlanting,
+  type WeatherBefore,
+} from '../context.js';
 import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
 import type { HardeningStep } from '../hardening.js';
-import { type HoldWords, forTheLogAlone, stated, todaysForecast } from './builder.js';
+import { type HoldWords, stated, todaysForecast } from './builder.js';
+
+function waitingOnWeather(
+  reason: string,
+  cause: HardeningWeatherCause,
+  said: string | null = null,
+): HoldWords {
+  return { reason, said, note: { kind: 'hardening_waits_for_weather', cause } };
+}
 import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 
 /** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
+// decisions/0097: why a measured past day near the hold line counts as held.
+const MEASURED_DAY_MARGIN_C = 3;
+
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
 function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
   if (step.phase === 'overnight') {
-    return {
-      reason: `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
+    return waitingOnWeather(
+      `the forecast holds no row for ${context.today}, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      'frost_unknown',
+      NOTHING_SAID_ABOUT_TONIGHT,
+    );
   }
-  return forTheLogAlone(
+  return waitingOnWeather(
     `the forecast holds no row for ${context.today}, so nothing says whether the day reaches the ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')} a soft plant goes outside above`,
+    'warmth_unknown',
   );
 }
 
@@ -42,19 +65,22 @@ function overnightWeatherHold(
   today: ForecastDay,
 ): HoldWords | null {
   if (!frostWasAnswered(today)) {
-    return {
-      reason: `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
-      said: NOTHING_SAID_ABOUT_TONIGHT,
-    };
+    return waitingOnWeather(
+      `no national model gave a minimum temperature for tonight, so nothing says whether a night out is safe, and a night out is the one thing that would undo the whole run`,
+      'frost_unknown',
+      NOTHING_SAID_ABOUT_TONIGHT,
+    );
   }
   if (PROTECTIVE_FROST_BANDS.includes(today.frost_band)) {
-    return forTheLogAlone(
+    return waitingOnWeather(
       `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
+      'frost',
     );
   }
   return tooColdToStayOut(item, today)
-    ? forTheLogAlone(
+    ? waitingOnWeather(
         `tonight's low is ${stated(context, today.temperature_min_c, 'C')}, and a tender plant does not stay out below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+        'cold_night',
       )
     : null;
 }
@@ -65,9 +91,21 @@ function isTooCoolByDay(today: ForecastDay): boolean {
 
 function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
   if (!isTooCoolByDay(today)) return null;
-  return forTheLogAlone(
+  return waitingOnWeather(
     `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+    'cold_day',
   );
+}
+
+function weatherHoldOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay,
+): HoldWords | null {
+  return step.phase === 'overnight'
+    ? overnightWeatherHold(context, item, day)
+    : daytimeWeatherHold(context, day);
 }
 
 export function hardeningWeatherHold(
@@ -81,9 +119,7 @@ export function hardeningWeatherHold(
       ? null
       : nothingIsForecastForToday(context, step);
   }
-  return step.phase === 'overnight'
-    ? overnightWeatherHold(context, item, today)
-    : daytimeWeatherHold(context, today);
+  return weatherHoldOn(context, item, step, today);
 }
 
 function forecastHoldsTheStep(
@@ -94,6 +130,73 @@ function forecastHoldsTheStep(
   if (day === undefined) return false;
   if (step.phase !== 'overnight') return isTooCoolByDay(day);
   return isFrostyNight(day) || tooColdToStayOut(item, day);
+}
+
+function measuredNearTheHoldLine(
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay,
+): boolean {
+  if (step.phase !== 'overnight') {
+    return day.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C;
+  }
+  if (day.temperature_min_c < FROST_THRESHOLD_C + MEASURED_DAY_MARGIN_C) return true;
+  return (
+    isColdTender(item.crop, item.planting) &&
+    day.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C
+  );
+}
+
+function heldOnRow(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  before: WeatherBefore,
+  day: ForecastDay,
+): boolean {
+  if (weatherHoldOn(context, item, step, day) !== null) return true;
+  return before.rows === 'as_measured' && measuredNearTheHoldLine(item, step, day);
+}
+
+function heldOnDayGone(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  date: CalendarDay,
+): boolean {
+  const before = context.weatherBefore;
+  if (before === undefined) return false;
+  const day = before.days.on(date);
+  return day === undefined
+    ? aDayLeftOutBetweenRows(context, before, date)
+    : heldOnRow(context, item, step, before, day);
+}
+
+function aDayLeftOutBetweenRows(
+  context: GenerationContext,
+  before: WeatherBefore,
+  date: CalendarDay,
+): boolean {
+  const on = parseIsoDate(date);
+  const dayAfter = formatIsoDate(addDays(on, 1));
+  return (
+    before.days.on(formatIsoDate(addDays(on, -1))) !== undefined &&
+    (before.days.on(dayAfter) ?? context.forecast.days.on(dayAfter)) !== undefined
+  );
+}
+
+export function daysHeldForWeather(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  lastStepOn: Date,
+): number {
+  const daysBetween = differenceInDays(lastStepOn, passDay(context)) - 1;
+  let held = 0;
+  for (let offset = 1; offset <= daysBetween; offset += 1) {
+    if (heldOnDayGone(context, item, step, formatIsoDate(addDays(lastStepOn, offset)))) held += 1;
+  }
+  return held;
 }
 
 function stepGoesAheadOn(

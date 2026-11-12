@@ -49,7 +49,7 @@ export function StillDay({
             />
           )}
           {paused.all ? null : <PausedNote paused={paused} />}
-          <ClosedSowings lines={screen.closedSowings} />
+          <ClosedSowings lines={[...screen.closedSowings, ...screen.hardeningWaits]} />
         </View>
       </ScrollView>
       <View style={styles.footer}>

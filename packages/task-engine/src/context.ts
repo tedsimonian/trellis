@@ -7,6 +7,7 @@ import {
 } from '@trellis/domain';
 import type {
   ClimateCell,
+  ForecastDays,
   ForecastReading,
   GardenSpace,
   Planting,
@@ -20,6 +21,11 @@ import type { HeldSince } from './held.js';
 export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 
 export const RECENT_RELEASE_DAYS = 14;
+
+export interface WeatherBefore {
+  readonly days: ForecastDays;
+  readonly rows: 'as_issued' | 'as_measured';
+}
 
 export interface NeighbouringSpace {
   readonly space: GardenSpace;
@@ -37,6 +43,8 @@ export interface GenerationContext {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly forecastReach: ForecastReach;
+  /** The weather rows for the days already gone, where the caller has them. */
+  readonly weatherBefore?: WeatherBefore;
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];
