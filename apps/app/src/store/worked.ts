@@ -2,16 +2,22 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   formatIsoDate,
   type CalendarDay,
+  type ClimateCell,
   type GardenSpace,
+  lastUsableDate,
   type Planting,
   type TaskCandidate,
   type TaskFamily,
 } from '@trellis/domain';
 import {
+  frostProtectionOf,
   hardeningRunLength,
+  isFrostCheck,
   isHardeningCheckIn,
   plantingAfterCompletedTask,
   plantingAfterCountedHardeningDays,
+  plantingAfterFrostCheck,
+  plantingAfterFrostProtection,
   plantingAfterHardeningDay,
   plantingAfterHardeningDays,
   plantingAfterHarvest,
@@ -36,6 +42,8 @@ export interface WorkDone {
   readonly spaceId: string;
   readonly plantingId: string;
   readonly family: TaskFamily;
+  readonly templateId: string;
+  readonly night: CalendarDay;
   readonly on: CalendarDay;
   readonly answer: HarvestAnswer;
   readonly everyDay: boolean;
@@ -81,6 +89,8 @@ function workBehind(
     spaceId,
     plantingId,
     family,
+    templateId: candidate.template_id,
+    night: lastUsableDate(candidate),
     on,
     answer,
     everyDay,
@@ -178,12 +188,38 @@ function movedPlanting(planting: Planting, crop: CropRecord, work: WorkDone): Pl
   return work.family === 'harvest' ? plantingAfterHarvest(crop, moved, work.answer) : moved;
 }
 
+function protectedSpace(space: GardenSpace, climate: ClimateCell, work: WorkDone): GardenSpace {
+  const protection = frostProtectionOf(work.templateId);
+  const named = space.plantings.find((planting) => planting.id === work.plantingId);
+  if (protection === null || named === undefined) return space;
+  const plantings = space.plantings.map((planting) =>
+    planting.container_id === named.container_id
+      ? plantingAfterFrostProtection(climate, planting, protection, work.night)
+      : planting,
+  );
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}
+
+function checkedSpace(space: GardenSpace, work: WorkDone): GardenSpace {
+  const plantings = space.plantings.map((planting) =>
+    planting.id === work.plantingId ? plantingAfterFrostCheck(planting, work.on) : planting,
+  );
+  return plantings.every((planting, at) => planting === space.plantings[at])
+    ? space
+    : { ...space, plantings };
+}
+
 function workedSpace(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
+  climate: ClimateCell,
   work: WorkDone,
 ): GardenSpace {
   if (space.id !== work.spaceId) return space;
+  if (work.family === 'frost.protect') return protectedSpace(space, climate, work);
+  if (isFrostCheck(work.templateId)) return checkedSpace(space, work);
   const named = space.plantings.find((planting) => planting.id === work.plantingId);
   const crop = named === undefined ? undefined : crops.get(named.crop_slug);
   if (crop === undefined) return space;
@@ -197,7 +233,7 @@ function workedSpace(
 export function withWorkDone(wire: WireSeededSeason, work: readonly WorkDone[]): WireSeededSeason {
   const crops = new Map(Object.entries(wire.crops));
   return work.reduce<WireSeededSeason>((carried, one) => {
-    const spaces = carried.spaces.map((space) => workedSpace(space, crops, one));
+    const spaces = carried.spaces.map((space) => workedSpace(space, crops, wire.climate, one));
     return spaces.every((space, at) => space === carried.spaces[at])
       ? carried
       : { ...carried, spaces };

@@ -39,6 +39,7 @@ export type WorkGroup =
   | 'acquire.support'
   | 'harvest'
   | 'observe.confirm.missed_job'
+  | 'observe.confirm.frost_check'
   | 'end_of_life.is_it_finished'
   | 'end_of_life.too_late'
   | StageObservation;

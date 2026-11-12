@@ -1,6 +1,7 @@
 import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
 import {
   familyOf,
+  isFrostCheck,
   isStageObservation,
   sowAgainOffered,
   stageObservedBy,
@@ -9,7 +10,7 @@ import {
 
 import type { Answer } from '../model/job-answer';
 
-import { CONFIRMATION_LABELS, OBSERVATION_LABELS } from './copy';
+import { CONFIRMATION_LABELS, FROST_CHECK, OBSERVATION_LABELS } from './copy';
 import { drawn } from '../model/drawn';
 import { plantSubjectOf } from './moving';
 import { candidatesById, type Season } from '../model/season';
@@ -18,6 +19,11 @@ export interface ConfirmationDegree {
   readonly label: string;
   readonly settles: Extract<Answer, 'done' | 'declined' | 'not-yet'>;
 }
+
+const FROST_CHECK_DEGREES: readonly ConfirmationDegree[] = [
+  { label: FROST_CHECK.yes, settles: 'done' },
+  { label: FROST_CHECK.no, settles: 'declined' },
+];
 
 const DEGREES: readonly ConfirmationDegree[] = [
   { label: CONFIRMATION_LABELS.did, settles: 'done' },
@@ -41,7 +47,7 @@ export interface Confirmation {
 
 export function questionAbout(task: Task): QuestionAbout | null {
   if (familyOf(templateIdOf(task)) !== 'observe.confirm') return null;
-  return isStageObservation(task.template_id) ? 'plant' : 'job';
+  return isStageObservation(task.template_id) || isFrostCheck(task.template_id) ? 'plant' : 'job';
 }
 
 export function isConfirmation(task: Task): boolean {
@@ -75,7 +81,7 @@ export function confirmationOf(
       asks,
       question: task,
       subject: task,
-      degrees: OBSERVATION_DEGREES,
+      degrees: isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES,
       offersSowAgain: offersToSowAgain(task, season, today),
     };
   }

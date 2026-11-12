@@ -1,5 +1,5 @@
 import type { TaskCandidate } from '@trellis/domain';
-import { isHardeningCheckIn, isStageObservation } from '@trellis/task-engine';
+import { isFrostCheck, isHardeningCheckIn, isStageObservation } from '@trellis/task-engine';
 import { useMemo } from 'react';
 
 import { ANSWERED_LABELS, OBSERVED_LABELS, YES_NO_LABELS } from '../../day/copy';
@@ -61,6 +61,7 @@ export function useAnswerLabels(
     if (templateId !== undefined && isHardeningCheckIn(templateId)) {
       return hardeningLabels(templateId, planted.has(taskId));
     }
+    if (templateId !== undefined && isFrostCheck(templateId)) return YES_NO_LABELS;
     return observed(taskId) ? OBSERVED_LABELS : ANSWERED_LABELS;
   };
 }

@@ -402,6 +402,12 @@ export const OBSERVATION_LABELS = {
   notYet: 'Not yet',
 } as const;
 
+export const FROST_CHECK = {
+  yes: 'Yes',
+  no: 'No',
+  gone: "I'll take it off your list",
+} as const;
+
 export const SOW_AGAIN = {
   question: 'Sow again?',
   yes: 'Yes, sow again',

@@ -266,17 +266,24 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
 
+export type KeptNights = ReadonlySet<CalendarDay>;
+
+export const NO_KEPT_NIGHTS: KeptNights = new Set();
+
 // decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.
+// decisions/0099: a night the gardener protected the plant does not end it.
 export function firstAutumnFrostNight(
   season: SeasonWeather,
   calendar: Calendar,
   year: number,
+  kept: KeptNights = NO_KEPT_NIGHTS,
 ): AutumnEnd {
   return autumnEnd(season, year, {
     average: formatIsoDate(endOfTheGrowingSeason(season.climate, calendar, year)),
     kills: (day) =>
-      day.frost_band === 'high' ||
-      (day.date < season.forecastFrom && day.temperature_min_c <= FROST_THRESHOLD_C),
+      !kept.has(day.date) &&
+      (day.frost_band === 'high' ||
+        (day.date < season.forecastFrom && day.temperature_min_c <= FROST_THRESHOLD_C)),
   });
 }
 
@@ -293,12 +300,13 @@ export function firstKillingFreezeNight(
   calendar: Calendar,
   year: number,
   tolerance: FreezeKilledTolerance,
+  kept: KeptNights = NO_KEPT_NIGHTS,
 ): AutumnEnd | null {
   if (!aHardFreezeReaches(season.climate, tolerance)) return null;
   const killingLow = KILLING_LOW_C[tolerance];
   return autumnEnd(season, year, {
     average: formatIsoDate(hardFreezeDate(season.climate, calendar, year)),
-    kills: (day) => day.temperature_min_c <= killingLow,
+    kills: (day) => !kept.has(day.date) && day.temperature_min_c <= killingLow,
   });
 }
 

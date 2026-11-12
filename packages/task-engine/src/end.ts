@@ -20,6 +20,7 @@ import {
   endsAtTheAutumnFrost,
   hardFreezeToleranceOf,
 } from './frost-anchor.js';
+import { nightsKept } from './frost-protection.js';
 import { advancedPlanting, harvestTakesTheWholePlant } from './stage.js';
 
 export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';
@@ -81,7 +82,12 @@ function plantingAfterTheFrost(
   planting: Planting,
   when: Autumn,
 ): Planting {
-  const end = firstAutumnFrostNight(when.season, calendarOf(space), seasonYearOf(planting));
+  const end = firstAutumnFrostNight(
+    when.season,
+    calendarOf(space),
+    seasonYearOf(planting),
+    nightsKept(planting),
+  );
   if (when.on <= end.night) return planting;
   const atTheFrost = advancedPlanting(crop, planting, end.night);
   if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
@@ -100,7 +106,13 @@ function freezeEnding(
 ): AutumnEnd | null {
   const tolerance = hardFreezeToleranceOf(space, crop, planting);
   if (tolerance === null) return null;
-  const end = firstKillingFreezeNight(season, calendarOf(space), seasonYearOf(planting), tolerance);
+  const end = firstKillingFreezeNight(
+    season,
+    calendarOf(space),
+    seasonYearOf(planting),
+    tolerance,
+    nightsKept(planting),
+  );
   return startedBefore(planting, end) ? end : null;
 }
 

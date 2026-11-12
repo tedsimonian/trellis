@@ -297,6 +297,8 @@ export const plantingSchema = z.strictObject({
   last_clear_night: calendarDaySchema.optional(),
   ending_awaits_answer: z.literal(true).optional(),
   kept_growing_on: calendarDaySchema.optional(),
+  frost_nights_kept: z.array(calendarDaySchema).optional(),
+  frost_cover_unchecked: z.array(calendarDaySchema).optional(),
   planting_year_index: positiveIntSchema.default(positiveInt(1)),
   supply_marks: z.array(supplyMarkSchema).default([]),
   jobs_done: z.array(jobDoneSchema).default([]),

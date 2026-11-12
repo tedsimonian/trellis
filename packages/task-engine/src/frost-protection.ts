@@ -1,0 +1,72 @@
+import {
+  addDays,
+  type CalendarDay,
+  type ClimateCell,
+  formatIsoDate,
+  parseIsoDate,
+  type Planting,
+} from '@trellis/domain';
+
+import { isAnAutumnNight, type KeptNights } from './frost-anchor.js';
+import type { TemplateId } from './templates.js';
+
+export const FROST_CHECK_TEMPLATE = 'observe.confirm.frost_check' satisfies TemplateId;
+
+export const FROST_CHECK_DAYS = 3;
+
+export type FrostProtection = 'brought_in' | 'covered';
+
+const PROTECTION_BY_TEMPLATE: Readonly<Record<string, FrostProtection>> = {
+  'frost.protect.bring_in': 'brought_in',
+  'frost.protect.cover': 'covered',
+  'frost.protect.cover_greenhouse': 'covered',
+};
+
+export function frostProtectionOf(templateId: string): FrostProtection | null {
+  return PROTECTION_BY_TEMPLATE[templateId] ?? null;
+}
+
+export function isFrostCheck(templateId: string): boolean {
+  return templateId === FROST_CHECK_TEMPLATE;
+}
+
+export function nightsKept(planting: Planting): KeptNights {
+  return new Set(planting.frost_nights_kept);
+}
+
+function withNight(nights: readonly CalendarDay[] | undefined, night: CalendarDay): CalendarDay[] {
+  const held = nights ?? [];
+  return held.includes(night) ? [...held] : [...held, night].sort();
+}
+
+// decisions/0099: a bring-in is trusted, and a cover is kept until the gardener says how the plant came through.
+export function plantingAfterFrostProtection(
+  climate: ClimateCell,
+  planting: Planting,
+  protection: FrostProtection,
+  night: CalendarDay,
+): Planting {
+  if (planting.status !== 'active' || !isAnAutumnNight(climate, night)) return planting;
+  const alreadyKept = nightsKept(planting).has(night);
+  const kept = { ...planting, frost_nights_kept: withNight(planting.frost_nights_kept, night) };
+  if (protection === 'brought_in' || alreadyKept) return kept;
+  return { ...kept, frost_cover_unchecked: withNight(planting.frost_cover_unchecked, night) };
+}
+
+export function plantingAfterFrostCheck(planting: Planting, on: CalendarDay): Planting {
+  const unchecked = planting.frost_cover_unchecked;
+  if (unchecked === undefined) return planting;
+  const tonight = unchecked.filter((night) => night >= on);
+  return tonight.length === unchecked.length
+    ? planting
+    : { ...planting, frost_cover_unchecked: tonight };
+}
+
+export function coveredNightToCheck(planting: Planting, today: CalendarDay): CalendarDay | null {
+  const unchecked = planting.frost_cover_unchecked ?? [];
+  const asked = unchecked.filter(
+    (night) =>
+      night < today && formatIsoDate(addDays(parseIsoDate(night), FROST_CHECK_DAYS)) >= today,
+  );
+  return asked.at(-1) ?? null;
+}

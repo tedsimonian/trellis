@@ -27,6 +27,7 @@ const SINGULAR_FIGURE = '1';
 
 const DATE_SLOTS: ReadonlySet<string> = new Set([
   'closed_on',
+  'covered_on',
   'needed_by',
   'picking_ran_out_on',
   'planting_out_date',

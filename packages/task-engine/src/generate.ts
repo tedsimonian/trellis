@@ -1,6 +1,7 @@
 import { isResting, type TaskCandidate } from '@trellis/domain';
 import { ruleAcquire } from './rules/acquire.js';
 import { ruleAskIfFinished } from './rules/ask-if-finished.js';
+import { ruleFrostCheck } from './rules/frost-check.js';
 import { ruleConfirm, ruleObserveStage } from './rules/observe-confirm.js';
 import { ruleGreenhouseCondition } from './rules/greenhouse-condition.js';
 import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
@@ -105,6 +106,7 @@ export function generateCandidates(context: GenerationContext): GenerationResult
   for (const item of items) rulesFor(builder, item, over.get(item.planting.id));
   spaceRulesFor(builder, items, going);
   for (const item of going) ruleAskIfFinished(builder, item);
+  for (const item of going) ruleFrostCheck(builder, item);
   ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }

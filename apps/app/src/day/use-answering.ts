@@ -1,4 +1,5 @@
 import type { CalendarDay, Task } from '@trellis/domain';
+import { isFrostCheck } from '@trellis/task-engine';
 import { useState } from 'react';
 
 import type { AnswerDraft, CompletionSource } from '../model/answer-log';
@@ -8,7 +9,7 @@ import type { Ending } from '../store/ended';
 import { cardsOf } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID, countedDays } from './copy';
+import { ANSWER_SAID, countedDays, FROST_CHECK } from './copy';
 import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
@@ -233,7 +234,30 @@ export function useAnswering(
     });
   };
 
+  const sayTheFrostEndedIt = (question: Task): void => {
+    const plantingId = question.planting_id;
+    const ending: Ending | null =
+      plantingId === null
+        ? null
+        : { spaceId: question.garden_space_id, plantingId, ending: 'died', on: today };
+    record(
+      [{ answer: 'declined', taskId: question.id, answeredOn: today }],
+      () => {
+        if (ending !== null) season.end(ending, today);
+      },
+      false,
+      FROST_CHECK.gone,
+    );
+    setAsking(false);
+    setPicking(false);
+    report(null);
+  };
+
   const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
+    if (isFrostCheck(question.question.template_id) && degree.settles === 'declined') {
+      sayTheFrostEndedIt(question.question);
+      return;
+    }
     if (asksToSowAgain(question, degree)) {
       setAskingToSowAgain(true);
       return;
