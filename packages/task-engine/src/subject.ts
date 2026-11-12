@@ -1,13 +1,14 @@
 import {
   type Container,
   type GardenSpace,
+  lastUsableDate,
   type Planting,
   type SlotValue,
   type TaskFamily,
   watersThePlant,
 } from '@trellis/domain';
 
-import { familyOf, templateIdOf, workGroupOf } from './templates.js';
+import { familyOf, templateIdOf, type WorkGroup, workGroupOf } from './templates.js';
 import { plantingIdsWateredBy } from './watering.js';
 
 type JobSubject = 'the_planting' | 'the_crop_in_the_container' | 'the_container';
@@ -81,10 +82,21 @@ export function jobSubjectKey(
 export interface JobIdentity {
   readonly planting_id: string | null;
   readonly template_id: string;
+  readonly window_end: Date;
+}
+
+const SPACE_WIDE_WORK_GROUPS: ReadonlySet<WorkGroup> = new Set<WorkGroup>([
+  'frost.protect.bring_in',
+  'frost.protect.last_picking',
+]);
+
+export function isSpaceWide(job: JobIdentity): boolean {
+  return SPACE_WIDE_WORK_GROUPS.has(workGroupOf(templateIdOf(job)));
 }
 
 export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
   if (workGroupOf(templateIdOf(one)) !== workGroupOf(templateIdOf(other))) return false;
+  if (isSpaceWide(one)) return lastUsableDate(one) === lastUsableDate(other);
   const family = familyOf(templateIdOf(one));
   return (
     jobSubjectKey(space, one.planting_id, family) ===
@@ -101,7 +113,7 @@ function wateredInAPlanter(space: GardenSpace, job: JobIdentity): boolean {
 
 export function repeatsTheJob(space: GardenSpace, open: WateringJob, other: WateringJob): boolean {
   if (!isTheSameJob(space, open, other)) return false;
-  if (!wateredInAPlanter(space, other)) return true;
+  if (!isSpaceWide(other) && !wateredInAPlanter(space, other)) return true;
   const covered = new Set(plantingIdsWateredBy(open));
   return plantingIdsWateredBy(other).every((id) => covered.has(id));
 }

@@ -6,15 +6,18 @@ import {
   type ForecastDay,
   FROST_BAND_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
+  HEADLINE_MAX_CHARS,
   type FrostAnsweredDay,
   frostWasAnswered,
   type GreenhouseProfile,
+  lastUsableDate,
   MILLISECONDS_PER_HOUR,
   parseIsoDate,
   percentOf,
   type Planting,
   type SlotValue,
   type StageKey,
+  type Task,
   WINDOW_BOUNDS_BY_FAMILY,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -31,7 +34,7 @@ import { hardeningRunOf, hardensOffHere } from '../hardening.js';
 import { stageObservedBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
-import { PLANTING_IDS_SLOT } from '../watering.js';
+import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
 import { type BandedWindow } from '../window-band.js';
 import {
   type Builder,
@@ -44,9 +47,20 @@ import {
   stated,
   weatherRowKey,
 } from './builder.js';
-import type { TemplateId } from '../templates.js';
+import { type TemplateId, TEMPLATES_BY_ID } from '../templates.js';
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
+const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
+const BRING_IN_TEMPLATE = 'frost.protect.bring_in';
+const BRING_IN_NAMES_MAX_CHARS =
+  HEADLINE_MAX_CHARS - headlineWithout(BRING_IN_TEMPLATE, 'plant_names').length;
+const BRING_IN_NAMES_FALLBACK = 'tender plants';
+
+function headlineWithout(templateId: TemplateId, slot: string): string {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) throw new Error(`Template ${templateId} is not in the catalogue.`);
+  return template.headline.replace(`{${slot}}`, '');
+}
 
 function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
   const { exposure } = context.space;
@@ -107,17 +121,61 @@ function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolea
 }
 
 export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const lastPickings = new Map<string, LastPicking>();
+  const lastPickings = new Map<CalendarDay, LastPicking>();
+  const bringIns = new Map<CalendarDay, BringIn>();
   for (const group of groupedBy(items, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
-    if (speaker !== null) coverFirstFrostyNight(builder, { speaker, group, lastPickings });
+    if (speaker !== null)
+      coverFirstFrostyNight(builder, { speaker, group, lastPickings, bringIns });
   }
+  pushBringIns(builder, bringIns);
   pushLastPickings(builder, lastPickings);
 }
 
-function pushLastPickings(builder: Builder, lastPickings: ReadonlyMap<string, LastPicking>): void {
+function namedOnAnOpenCard(
+  context: GenerationContext,
+  templateId: TemplateId,
+  night: FrostNight,
+  item: ResolvedPlanting,
+): boolean {
+  return context.openTasks.some(
+    (task) =>
+      task.template_id === templateId &&
+      lastUsableDate(task) === night.day.date &&
+      stillSpeaksFor(context, task, night) &&
+      plantingIdsWateredBy(task).includes(item.planting.id),
+  );
+}
+
+function stillSpeaksFor(context: GenerationContext, task: Task, night: FrostNight): boolean {
+  return context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_BAND[night.band];
+}
+
+function notYetNamed(
+  context: GenerationContext,
+  templateId: TemplateId,
+  night: FrostNight,
+  plants: readonly ResolvedPlanting[],
+): readonly ResolvedPlanting[] {
+  const fresh = plants.filter((item) => !namedOnAnOpenCard(context, templateId, night, item));
+  return fresh.length === 0 ? plants.slice(0, 1) : fresh;
+}
+
+function pushBringIns(builder: Builder, bringIns: ReadonlyMap<CalendarDay, BringIn>): void {
+  for (const { night, carried } of bringIns.values()) {
+    const fresh = notYetNamed(builder.context, BRING_IN_TEMPLATE, night, carried);
+    const [card] = bringInCard(builder.context, fresh);
+    if (card !== undefined) pushFrostCard(builder, card, night);
+  }
+}
+
+function pushLastPickings(
+  builder: Builder,
+  lastPickings: ReadonlyMap<CalendarDay, LastPicking>,
+): void {
   for (const { night, picking } of lastPickings.values()) {
-    const card = lastPickingCard(builder.context, picking);
+    const fresh = notYetNamed(builder.context, LAST_PICKING_TEMPLATE, night, picking);
+    const card = lastPickingCard(builder.context, fresh);
     if (card !== null) pushFrostCard(builder, card, night);
   }
 }
@@ -223,10 +281,16 @@ interface LastPicking {
   readonly picking: ResolvedPlanting[];
 }
 
+interface BringIn {
+  readonly night: FrostNight;
+  readonly carried: ResolvedPlanting[];
+}
+
 interface FrostGroup {
   readonly speaker: ResolvedPlanting;
   readonly group: readonly ResolvedPlanting[];
-  readonly lastPickings: Map<string, LastPicking>;
+  readonly lastPickings: Map<CalendarDay, LastPicking>;
+  readonly bringIns: Map<CalendarDay, BringIn>;
 }
 
 interface FrostCard {
@@ -236,8 +300,6 @@ interface FrostCard {
   readonly named: Record<string, SlotValue>;
   readonly variant: string;
 }
-
-const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
 
 function pickedFromLabel(context: GenerationContext, picking: readonly ResolvedPlanting[]): string {
   const containerIds = new Set(picking.map(({ planting }) => planting.container_id));
@@ -261,6 +323,7 @@ function lastPickingCard(
     named: {
       plant_names: namePhrase([...names]),
       container_label: pickedFromLabel(context, picking),
+      [PLANTING_IDS_SLOT]: plantingIdsOf(picking),
     },
     variant: ':last_picking',
   };
@@ -270,24 +333,54 @@ function coverCards(
   context: GenerationContext,
   covered: readonly ResolvedPlanting[],
   day: ForecastDay,
-): readonly FrostCard[] {
+): { readonly cards: readonly FrostCard[]; readonly carried: readonly ResolvedPlanting[] } {
   const needing = covered.filter(
     (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
   );
-  const carried = needing.filter((item) => isCarriedIn(context, item));
   const staying = needing.filter((item) => !isCarriedIn(context, item));
-  return [
-    ...coverCardFor(context, staying, {
+  return {
+    cards: coverCardFor(context, staying, {
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
       variant: '',
     }),
-    ...coverCardFor(context, carried, {
-      ruleId: 'frost.protect.bring_in',
-      templateId: 'frost.protect.bring_in',
-      variant: ':bring_in',
-    }),
-  ];
+    carried: needing.filter((item) => isCarriedIn(context, item)),
+  };
+}
+
+function plantingIdsOf(plants: readonly ResolvedPlanting[]): string {
+  return plants.map(({ planting }) => planting.id).join(',');
+}
+
+function bringInCard(
+  context: GenerationContext,
+  carried: readonly ResolvedPlanting[],
+): readonly FrostCard[] {
+  return coverCardFor(context, carried, {
+    ruleId: BRING_IN_TEMPLATE,
+    templateId: BRING_IN_TEMPLATE,
+    variant: ':bring_in',
+  }).map((card) => ({
+    ...card,
+    named: bringInNames(carried),
+  }));
+}
+
+function bringInNames(carried: readonly ResolvedPlanting[]): Record<string, SlotValue> {
+  const names = [...new Set(carried.map(({ crop }) => crop.common_name.toLowerCase()))];
+  const every = namePhrase(names);
+  return {
+    plant_names: every.length <= BRING_IN_NAMES_MAX_CHARS ? every : headlineNames(names),
+    carried_plant_names: every,
+    [PLANTING_IDS_SLOT]: plantingIdsOf(carried),
+  };
+}
+
+function headlineNames(names: readonly string[]): string {
+  const [first, ...rest] = names;
+  if (first === undefined) return BRING_IN_NAMES_FALLBACK;
+  const short = `${first} and ${String(rest.length)} more`;
+  return short.length <= BRING_IN_NAMES_MAX_CHARS ? short : BRING_IN_NAMES_FALLBACK;
 }
 
 function coverCardFor(
@@ -300,7 +393,7 @@ function coverCardFor(
   const names = new Set(plants.map(({ crop }) => crop.common_name.toLowerCase()));
   const named = {
     plant_name: namePhrase([...names]),
-    [PLANTING_IDS_SLOT]: plants.map(({ planting }) => planting.id).join(','),
+    [PLANTING_IDS_SLOT]: plantingIdsOf(plants),
   };
   return [{ ...card, item: speaker, named }];
 }
@@ -309,11 +402,15 @@ function frostCardsFor(
   context: GenerationContext,
   frost: FrostGroup,
   night: FrostNight,
-): { readonly picking: readonly ResolvedPlanting[]; readonly cards: readonly FrostCard[] } {
+): {
+  readonly picking: readonly ResolvedPlanting[];
+  readonly cards: readonly FrostCard[];
+  readonly carried: readonly ResolvedPlanting[];
+} {
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
     night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
-  return { picking, cards: coverCards(context, covered, night.day) };
+  return { picking, ...coverCards(context, covered, night.day) };
 }
 
 function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
@@ -375,10 +472,11 @@ interface FrostNight {
 }
 
 function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
-  const { picking, cards } = frostCardsFor(builder.context, frost, night);
+  const { picking, cards, carried } = frostCardsFor(builder.context, frost, night);
   for (const card of cards) pushFrostCard(builder, card, night);
   rememberLastPicking(frost, night, picking);
-  return cards.length > 0 || picking.length > 0;
+  rememberBringIn(frost, night, carried);
+  return cards.length > 0 || carried.length > 0 || picking.length > 0;
 }
 
 function rememberLastPicking(
@@ -390,6 +488,17 @@ function rememberLastPicking(
   const held = frost.lastPickings.get(night.day.date);
   if (held === undefined) frost.lastPickings.set(night.day.date, { night, picking: [...picking] });
   else held.picking.push(...picking);
+}
+
+function rememberBringIn(
+  frost: FrostGroup,
+  night: FrostNight,
+  carried: readonly ResolvedPlanting[],
+): void {
+  if (carried.length === 0) return;
+  const held = frost.bringIns.get(night.day.date);
+  if (held === undefined) frost.bringIns.set(night.day.date, { night, carried: [...carried] });
+  else held.carried.push(...carried);
 }
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {

@@ -1,6 +1,6 @@
 import type { CalendarDay, Task } from '@trellis/domain';
 
-import { isTheSameJob, type JobGround } from './subject.js';
+import { isSpaceWide, isTheSameJob, type JobGround } from './subject.js';
 import { TEMPLATES_BY_ID } from './templates.js';
 
 export const PHONE_ANSWER_KINDS = ['done', 'declined', 'not-today', 'not-yet'] as const;
@@ -37,13 +37,20 @@ function windowsMeet(card: AnsweredCard, task: Task): boolean {
   );
 }
 
+function isTheSameCardsJob(ground: JobGround, task: Task, card: AnsweredCard): boolean {
+  return (
+    isTheSameJob(ground, task, card) &&
+    (!isSpaceWide(task) || card.planting_id === task.planting_id)
+  );
+}
+
 // decisions/0050: which phone card a server task is.
 function isTheTasksCard(ground: JobGround, task: Task, card: AnsweredCard): boolean {
   return (
     TEMPLATES_BY_ID.has(card.template_id) &&
     card.garden_space_id === task.garden_space_id &&
     windowsMeet(card, task) &&
-    isTheSameJob(ground, task, card)
+    isTheSameCardsJob(ground, task, card)
   );
 }
 
