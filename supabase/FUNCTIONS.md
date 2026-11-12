@@ -43,7 +43,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_container_quantity`             | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
 | `set_container_resting`              | [0092_a_paused_space_closes_its_open_tasks.sql](migrations/0092_a_paused_space_closes_its_open_tasks.sql)                     | 2           |
 | `set_container_size`                 | [0068_a_container_nobody_has_measured.sql](migrations/0068_a_container_nobody_has_measured.sql)                               | 3           |
-| `set_container_type`                 | [0096_a_container_can_change_its_type.sql](migrations/0096_a_container_can_change_its_type.sql)                               | 1           |
+| `set_container_type`                 | [0097_a_container_can_change_its_type.sql](migrations/0097_a_container_can_change_its_type.sql)                               | 1           |
 | `set_digest_preference`              | [0016_notifications.sql](migrations/0016_notifications.sql)                                                                   | 1           |
 | `set_ending_awaits_answer`           | [0093_an_ending_can_be_undone.sql](migrations/0093_an_ending_can_be_undone.sql)                                               | 1           |
 | `set_greenhouse_heating`             | [0079_a_greenhouse_says_whether_it_is_heated.sql](migrations/0079_a_greenhouse_says_whether_it_is_heated.sql)                 | 1           |
