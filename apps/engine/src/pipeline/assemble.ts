@@ -11,11 +11,14 @@ import {
   minutesAWeekOf,
   readForecast,
   unitPreferencesOf,
+  withSensorDays,
+  wholeSensorDays,
   type TimeInvestment,
   type UnitPreferences,
 } from '@trellis/domain';
 
 import { readClimateCell } from '../read/climate.js';
+import { readSensorRainDays } from '../read/sensors.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/space.js';
 import {
   countReleasedThisWeek,
@@ -93,6 +96,8 @@ export async function assemblePass(
   const guarded = await readClimateCell(client, latitude, longitude);
   const { forecast, pastDays } = await forecastFor(state, settings, at);
   const day = zonedDayBounds(timezone, at);
+  const today = calendarDayIn(timezone, at);
+  const sensorDays = await readSensorRainDays(client, spaceId, today);
   const ownedSpaceIds = await readOwnedSpaceIds(client, state.profile.id);
 
   return {
@@ -100,7 +105,7 @@ export async function assemblePass(
     context: {
       at,
       // The date where the bed stands is not the date in UTC at five in the morning.
-      today: calendarDayIn(timezone, at),
+      today,
       units: unitsFrom(state),
       space: state.space,
       otherSpaces: await neighbouringSpaces(
@@ -109,7 +114,8 @@ export async function assemblePass(
       ),
       crops: state.crops,
       climate: guarded.cell,
-      forecast: readForecast(forecast),
+      forecast: withSensorDays(readForecast(forecast), sensorDays),
+      sensorRainDays: wholeSensorDays(sensorDays).map((row) => row.date),
       // A live forecast always carries the day it was issued for, so it reaches today.
       forecastReach: 'reaches_today',
       weatherBefore: { days: forecastDays(pastDays), rows: 'as_measured' },

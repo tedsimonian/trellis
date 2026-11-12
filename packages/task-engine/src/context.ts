@@ -45,6 +45,8 @@ export interface GenerationContext {
   readonly forecastReach: ForecastReach;
   /** The weather rows for the days already gone, where the caller has them. */
   readonly weatherBefore?: WeatherBefore;
+  /** The days a sensor measured, already written into the forecast's recent rain. */
+  readonly sensorRainDays?: readonly CalendarDay[];
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];
