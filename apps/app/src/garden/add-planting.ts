@@ -47,14 +47,36 @@ function suitedFor(space: GardenSpace, crop: CropRecord): readonly Container[] {
   );
 }
 
-function hasRoomFor(space: GardenSpace, crop: CropRecord, container: Container): boolean {
-  return capacityFor({ container, crop, sharing: cropsIn(space, container) + 1 }).count > 0;
+type Arrivals = ReadonlyMap<string, readonly CropRecord[]>;
+
+const NOBODY_ARRIVING: Arrivals = new Map();
+
+function arrivedIn(arrivals: Arrivals, container: Container): readonly CropRecord[] {
+  return arrivals.get(container.id) ?? [];
 }
 
-function containerForCrop(space: GardenSpace, crop: CropRecord): Container | null {
-  const roomy = suitedFor(space, crop).filter((container) => hasRoomFor(space, crop, container));
+function hasRoomFor(
+  space: GardenSpace,
+  crop: CropRecord,
+  container: Container,
+  arrived: readonly CropRecord[] = [],
+): boolean {
+  const sharing = cropsIn(space, container) + arrived.length + 1;
+  return [crop, ...arrived].every(
+    (each) => capacityFor({ container, crop: each, sharing }).count > 0,
+  );
+}
+
+function containerForCrop(
+  space: GardenSpace,
+  crop: CropRecord,
+  arrivals: Arrivals = NOBODY_ARRIVING,
+): Container | null {
+  const roomy = suitedFor(space, crop).filter((container) =>
+    hasRoomFor(space, crop, container, arrivedIn(arrivals, container)),
+  );
   const ranked = [...roomy].sort(
-    (a, b) => depthGuessed(crop, a) - depthGuessed(crop, b) || roomOrder(space, a, b),
+    (a, b) => depthGuessed(crop, a) - depthGuessed(crop, b) || roomOrder(space, a, b, arrivals),
   );
   return ranked[0] ?? null;
 }
@@ -71,7 +93,9 @@ export function containersFitting(
   );
   const guessed = (container: Container): number =>
     crops.reduce((total, crop) => total + depthGuessed(crop, container), 0);
-  return [...suited].sort((a, b) => guessed(a) - guessed(b) || roomOrder(space, a, b));
+  return [...suited].sort(
+    (a, b) => guessed(a) - guessed(b) || roomOrder(space, a, b, NOBODY_ARRIVING),
+  );
 }
 
 function depthGuessed(crop: CropRecord, container: Container): number {
@@ -79,8 +103,11 @@ function depthGuessed(crop: CropRecord, container: Container): number {
   return needsDepth && container.depth_cm === undefined ? 1 : 0;
 }
 
-function roomOrder(space: GardenSpace, a: Container, b: Container): number {
-  const standing = plantsIn(space, a) - plantsIn(space, b);
+function roomOrder(space: GardenSpace, a: Container, b: Container, arrivals: Arrivals): number {
+  const standing =
+    plantsIn(space, a) +
+    arrivedIn(arrivals, a).length -
+    (plantsIn(space, b) + arrivedIn(arrivals, b).length);
   if (standing !== 0) return standing;
   return heldBy(b) - heldBy(a);
 }
@@ -212,6 +239,7 @@ interface PlacedPick {
 interface PlacedPicks {
   readonly placed: readonly PlacedPick[];
   readonly unplaced: readonly UnplacedPick[];
+  readonly arrivals: Arrivals;
 }
 
 function unplacedReason(space: GardenSpace, crop: CropRecord): UnplacedReason {
@@ -227,15 +255,19 @@ function placePicks(
   const rows = new Map(everyRowOf(shortlist).map((row) => [row.crop.slug, row]));
   const placed: PlacedPick[] = [];
   const unplaced: UnplacedPick[] = [];
+  const arrivals = new Map<string, CropRecord[]>();
   for (const slug of picks) {
     const row = rows.get(slug);
     if (row === undefined) continue;
-    const container = chosen ?? containerForCrop(space, row.crop);
-    if (container === null)
+    const container = chosen ?? containerForCrop(space, row.crop, arrivals);
+    if (container === null) {
       unplaced.push({ crop: row.crop, reason: unplacedReason(space, row.crop) });
-    else placed.push({ row, container });
+      continue;
+    }
+    placed.push({ row, container });
+    arrivals.set(container.id, [...arrivedIn(arrivals, container), row.crop]);
   }
-  return { placed, unplaced };
+  return { placed, unplaced, arrivals };
 }
 
 export function fullRowsIn(space: GardenSpace, shortlist: Shortlist): readonly string[] {
@@ -273,17 +305,15 @@ export interface CropRoomInput {
 export function roomForPicks(input: CropRoomInput): ReadonlyMap<string, CropRoom> {
   const { space, picks, shortlist } = input;
   const chosen = input.container ?? null;
-  const arriving = new Map<string, readonly string[]>();
-  for (const pick of placePicks(space, picks, shortlist, chosen).placed) {
-    const held = arriving.get(pick.container.id) ?? [];
-    arriving.set(pick.container.id, [...held, pick.row.crop.slug]);
-  }
+  const { placed, arrivals } = placePicks(space, picks, shortlist, chosen);
+  const placedIn = new Map(placed.map((pick) => [pick.row.crop.slug, pick.container]));
 
   const room = new Map<string, CropRoom>();
   for (const row of everyRowOf(shortlist)) {
-    const container = chosen ?? containerForCrop(space, row.crop);
+    const container =
+      placedIn.get(row.crop.slug) ?? chosen ?? containerForCrop(space, row.crop, arrivals);
     if (container === null) continue;
-    const others = (arriving.get(container.id) ?? []).filter((slug) => slug !== row.crop.slug);
+    const others = arrivedIn(arrivals, container).filter((crop) => crop.slug !== row.crop.slug);
     const capacity = capacityFor({
       container,
       crop: row.crop,

@@ -142,3 +142,50 @@ void test('a crop grown anyway in a pot too shallow saves the one plant shown, n
 void test('the number the gardener says is the number saved', () => {
   assert.equal(kaleInShallowPot(new Map([['kale', 5]])).saved, 5);
 });
+
+const BOX = containerSchema.parse({
+  id: 'c1',
+  kind: 'container',
+  type: 'tub',
+  label: 'Planter 1',
+  depth_cm: 30,
+  ...planterSides('medium', 'tub'),
+  quantity: 1,
+});
+
+const SECOND_BOX = { ...BOX, id: 'c2', label: 'Planter 2' };
+
+function rowOf(slug: string): ShortlistRow {
+  const crop = CROP_CATALOGUE[slug];
+  return { crop, reason: '', report: { verdicts: [] }, struggle: null } as unknown as ShortlistRow;
+}
+
+function twoPlanters(picks: readonly string[]) {
+  const space = {
+    id: 's1',
+    name: 'Balcony',
+    exposure: 'full_sun',
+    containers: [BOX, SECOND_BOX],
+    plantings: [],
+  } as unknown as GardenSpace;
+  const shortlist = {
+    offered: picks.map(rowOf),
+    fits: [],
+    struggles: [],
+  } as unknown as Shortlist;
+  return countsFor({ space, picks, shortlist });
+}
+
+void test('picks spread over the planters instead of piling into one', () => {
+  const placed = twoPlanters(['kale', 'lettuce', 'swiss-chard', 'parsley']);
+  assert.ok(placed.length >= 3);
+  const byPlanter = new Set(placed.map((pick) => pick.container.id));
+  assert.equal(byPlanter.size, 2);
+});
+
+void test('no pick is suggested more than the room its planter has', () => {
+  for (const pick of twoPlanters(['kale', 'lettuce', 'swiss-chard', 'parsley', 'bush-bean'])) {
+    assert.ok(pick.room !== null && pick.room.count > 0);
+    assert.ok(pick.suggested <= pick.room.count);
+  }
+});
