@@ -1,0 +1,190 @@
+import { NAME_MAX_CHARS } from '@trellis/domain';
+import { useState } from 'react';
+
+import { logFailure } from '../crash/log';
+
+import { findStations, storeKeys, type EcowittKeys, type Station } from './connect-call';
+import {
+  COULD_NOT_CONNECT,
+  COULD_NOT_FIND_STATION,
+  NO_PLACE_YET,
+  NO_STATIONS,
+  THE_ENGINE_DID_NOT_ANSWER,
+} from './copy';
+import { addSensor, readPlace, removeSensor } from './sensors-account';
+
+export type ConnectStep = 'keys' | 'pick' | 'name';
+
+export interface ConnectFailure {
+  readonly heading: string;
+  readonly sentence: string;
+}
+
+export interface ConnectEcowittHandle {
+  readonly step: ConnectStep;
+  readonly applicationKey: string;
+  readonly apiKey: string;
+  readonly stations: readonly Station[];
+  readonly name: string;
+  readonly working: boolean;
+  readonly failure: ConnectFailure | null;
+  readonly setApplicationKey: (typed: string) => void;
+  readonly setApiKey: (typed: string) => void;
+  readonly setName: (typed: string) => void;
+  readonly find: () => void;
+  readonly choose: (station: Station) => void;
+  readonly connect: () => void;
+  readonly back: () => void;
+}
+
+function reasonFrom(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+function stationClientKey(station: Station): string {
+  return `ecowitt:${station.vendor_ref}`;
+}
+
+function useAttempt(): {
+  readonly working: boolean;
+  readonly failure: ConnectFailure | null;
+  readonly setFailure: (failure: ConnectFailure | null) => void;
+  readonly attempt: (act: () => Promise<void>) => void;
+} {
+  const [working, setWorking] = useState(false);
+  const [failure, setFailure] = useState<ConnectFailure | null>(null);
+  const attempt = (act: () => Promise<void>): void => {
+    if (working) return;
+    setWorking(true);
+    setFailure(null);
+    void act().finally(() => {
+      setWorking(false);
+    });
+  };
+  return { working, failure, setFailure, attempt };
+}
+
+function useFields(): Pick<
+  ConnectEcowittHandle,
+  'applicationKey' | 'apiKey' | 'name' | 'setApplicationKey' | 'setApiKey' | 'setName'
+> {
+  const [applicationKey, setApplicationKey] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [name, setName] = useState('');
+  return { applicationKey, apiKey, name, setApplicationKey, setApiKey, setName };
+}
+
+// A lone station that is not yet connected needs no picking.
+function onlyOpenStation(
+  stations: readonly Station[],
+  alreadyConnected: ReadonlySet<string>,
+): Station | null {
+  const [only] = stations;
+  if (stations.length !== 1 || only === undefined) return null;
+  return alreadyConnected.has(only.vendor_ref) ? null : only;
+}
+
+function stepBefore(step: ConnectStep, stationCount: number): ConnectStep | null {
+  if (step === 'keys') return null;
+  return step === 'name' && stationCount > 1 ? 'pick' : 'keys';
+}
+
+export function useConnectEcowitt(
+  alreadyConnected: ReadonlySet<string>,
+  onConnected: () => void,
+  onLeave: () => void,
+): ConnectEcowittHandle {
+  const [step, setStep] = useState<ConnectStep>('keys');
+  const [stations, setStations] = useState<readonly Station[]>([]);
+  const [chosen, setChosen] = useState<Station | null>(null);
+  const fields = useFields();
+  const { working, failure, setFailure, attempt } = useAttempt();
+  const { name, setName } = fields;
+  const keys = (): EcowittKeys => ({
+    application_key: fields.applicationKey.trim(),
+    api_key: fields.apiKey.trim(),
+  });
+
+  const choose = (station: Station): void => {
+    setChosen(station);
+    setName(station.name.trim().slice(0, NAME_MAX_CHARS));
+    setFailure(null);
+    setStep('name');
+  };
+
+  const find = (): void => {
+    attempt(async () => {
+      const looked = await lookUpStations(keys());
+      if (looked.kind === 'failed') {
+        setFailure(looked.failure);
+        return;
+      }
+      setStations(looked.stations);
+      const only = onlyOpenStation(looked.stations, alreadyConnected);
+      if (only === null) setStep('pick');
+      else choose(only);
+    });
+  };
+
+  const connect = (): void => {
+    const label = name.trim();
+    if (chosen === null || label === '') return;
+    attempt(async () => {
+      const failed = await connectStation(chosen, label, keys());
+      if (failed === null) onConnected();
+      else setFailure(failed);
+    });
+  };
+
+  const back = (): void => {
+    if (working) return;
+    setFailure(null);
+    const before = stepBefore(step, stations.length);
+    if (before === null) onLeave();
+    else setStep(before);
+  };
+
+  return { ...fields, step, stations, working, failure, find, choose, connect, back };
+}
+
+type Looked =
+  | { readonly kind: 'found'; readonly stations: readonly Station[] }
+  | { readonly kind: 'failed'; readonly failure: ConnectFailure };
+
+async function lookUpStations(keys: EcowittKeys): Promise<Looked> {
+  const failed = (sentence: string): Looked => ({
+    kind: 'failed',
+    failure: { heading: COULD_NOT_FIND_STATION, sentence },
+  });
+  try {
+    const found = await findStations(keys);
+    if (found.kind === 'refused') return failed(found.reason);
+    return found.stations.length === 0 ? failed(NO_STATIONS) : found;
+  } catch (thrown: unknown) {
+    logFailure('the stations were not found', reasonFrom(thrown));
+    return failed(THE_ENGINE_DID_NOT_ANSWER);
+  }
+}
+
+// A sensor is added first, so the engine has a row to store the keys against. When the engine refuses the keys the new row goes again, because a sensor with no keys would wait for a first reading for good.
+async function connectStation(
+  station: Station,
+  label: string,
+  keys: EcowittKeys,
+): Promise<ConnectFailure | null> {
+  const failed = (sentence: string): ConnectFailure => ({ heading: COULD_NOT_CONNECT, sentence });
+  try {
+    const place = await readPlace();
+    if (place === null) return failed(NO_PLACE_YET);
+    const sensorId = await addSensor(stationClientKey(station), label, station.vendor_ref, place);
+    const stored = await storeKeys(keys, sensorId);
+    if (stored.kind === 'stored') return null;
+    await removeSensor(sensorId).catch((thrown: unknown) => {
+      logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
+    });
+    return failed(stored.reason);
+  } catch (thrown: unknown) {
+    logFailure('the sensor was not connected', reasonFrom(thrown));
+    return failed(THE_ENGINE_DID_NOT_ANSWER);
+  }
+}

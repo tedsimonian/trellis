@@ -23,6 +23,10 @@ export interface YouStackParamList extends Record<string, object | undefined> {
   City: undefined;
   Time: undefined;
   Notifications: undefined;
+  Sensors: undefined;
+  AddSensor: undefined;
+  ConnectEcowitt: undefined;
+  Sensor: { sensorId: string };
   Account: undefined;
 }
 

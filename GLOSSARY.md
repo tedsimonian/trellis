@@ -140,6 +140,12 @@ running. Never say it alone. `packages/domain/src/identity.ts`,
 `apps/app/src/model/identities.ts`, `apps/app/src/model/job-key.ts`,
 `apps/app/src/device/build-identity.ts`
 
+**Sensor** — A thing in the garden that measures it and sends the engine its
+numbers, such as an Ecowitt rain gauge. On screen it is a **sensor** under
+Sensors in You. In code `device` means the phone, so a sensor is never called a
+device. `supabase/migrations/0095_sensors_and_their_days.sql`,
+`apps/app/src/sensors/`
+
 **Time investment** — What the gardener said they can give, as an amount, a unit
 and a period. Onboarding opens on ten minutes a week and saves it, and the
 gardener adjusts the amount, unit and a day or week period. Settings offers the five
