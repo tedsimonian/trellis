@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { calendarDay, type Planting } from '@trellis/domain';
+import type { Planting } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { addAgainOf, alreadyGrowingFields, keptUnderCover } from './already-growing';
+import { addAgainOf, keptUnderCover } from './already-growing';
 
 const TOMATO = CROP_CATALOGUE['cherry-tomato'];
 
@@ -102,17 +102,6 @@ void test('a plant pulled after it was planted out is added again with no harden
   const again = addAgainOf(TOMATO, sownIndoorsThenPulled('vegetative'));
   const [readded] = keptUnderCover([readdedAsGrowing()], again);
   assert.equal(readded?.raised_under_cover, false);
-});
-
-void test('a small plant added already growing outside is past the stage that waits to be planted out', () => {
-  assert.ok(TOMATO !== undefined);
-  const fields = alreadyGrowingFields({
-    crop: TOMATO,
-    along: 'small',
-    kind: 'plot',
-    today: calendarDay('2027-06-01'),
-  });
-  assert.equal(fields.current_stage_key, 'vegetative');
 });
 
 void test('an indoor seedling pulled before planting out is added again at the stage it was at', () => {

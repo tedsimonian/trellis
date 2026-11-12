@@ -134,7 +134,6 @@ export {
   plantingAfterCompletedTask,
   plantingAfterSowing,
   SOWING_FAMILIES,
-  stagePlantedOutFrom,
   standingOn,
 } from './stage.js';
 export {

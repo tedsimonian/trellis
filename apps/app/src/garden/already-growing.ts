@@ -1,11 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  containerFactsOf,
-  isUnderCover,
-  plantCountFor,
-  stagePlantedOutFrom,
-  standingOn,
-} from '@trellis/task-engine';
+import { containerFactsOf, isUnderCover, plantCountFor, standingOn } from '@trellis/task-engine';
 import {
   type CalendarDay,
   type ClimateCell,
@@ -214,7 +208,7 @@ export function alreadyGrowingFields(input: {
   return {
     source: 'seedling',
     status: 'active',
-    current_stage_key: stagePlantedOutFrom(input.crop, stageReached(input.crop, input.along)),
+    current_stage_key: stageReached(input.crop, input.along),
     stage_entered_on: input.today,
     started_on: input.today,
     raised_under_cover: !isFinalPosition(input.kind),
