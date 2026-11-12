@@ -1,4 +1,4 @@
-# 0101 — Sun hours scale the water an outdoor planting is given
+# 0102 — Sun hours scale the water an outdoor planting is given
 
 This amends `decisions/0044` and `decisions/0090`. Sun hours used to choose only the plant list. A
 tomato in 4–6 hours of sun was given the same water as one in full sun.
