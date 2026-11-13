@@ -4,6 +4,7 @@ import {
   type ForecastDay,
   formatIsoDate,
   frostWasAnswered,
+  type Planting,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
 import { PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
@@ -16,7 +17,7 @@ import {
 import { frostToleranceAtStage } from './stage.js';
 
 // decisions/0106: why a bought plant gets a short run in settled weather.
-export const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
+const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
 
 function isTender({ crop, planting }: ResolvedPlanting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
@@ -52,15 +53,24 @@ function startingDaysOf(
   return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
 }
 
+function finishedRunDays(planting: Planting): number | undefined {
+  const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
+  return kept !== undefined && done >= kept ? kept : undefined;
+}
+
+function runDaysUnderWay(planting: Planting, startingDays: number, recordDays: number): number {
+  const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
+  return done === 0 ? startingDays : Math.max(kept ?? recordDays, startingDays);
+}
+
 // decisions/0106: a run keeps the length it started with, lengthens for a cold night, and never shortens.
 export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanting): number | null {
   const stated = item.crop.sowing.hardening_off_days;
   if (stated === undefined) return null;
+  const finished = finishedRunDays(item.planting);
+  if (finished !== undefined) return finished;
   const recordDays = Math.round(stated.max);
-  const { hardening_off_days_done: done, hardening_run_days: kept } = item.planting;
-  if (kept !== undefined && done >= kept) return kept;
-  const today = startingDaysOf(context, item, recordDays);
-  return done === 0 ? today : Math.max(kept ?? recordDays, today);
+  return runDaysUnderWay(item.planting, startingDaysOf(context, item, recordDays), recordDays);
 }
 
 export function hardeningRunFor(

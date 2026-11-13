@@ -631,6 +631,10 @@ function wateredOwed(
   return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
 }
 
+function runDaysOf(planting: Planting): number | null {
+  return planting.hardening_run_days ?? null;
+}
+
 function hardeningOwed(
   space: GardenSpace,
   planting: Planting,
@@ -640,8 +644,14 @@ function hardeningOwed(
   const on = planting.last_hardened_off_on;
   if (days === 0 || on === undefined) return null;
   if (known.hardened[planting.id] === days) return null;
-  const runDays = planting.hardening_run_days ?? null;
-  return { kind: 'hardened', spaceId: space.id, plantingId: planting.id, days, on, runDays };
+  return {
+    kind: 'hardened',
+    spaceId: space.id,
+    plantingId: planting.id,
+    days,
+    on,
+    runDays: runDaysOf(planting),
+  };
 }
 
 function shadedOwed(

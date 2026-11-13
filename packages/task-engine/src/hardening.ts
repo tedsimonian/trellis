@@ -131,11 +131,15 @@ export function plantingStartingHardeningAgain(planting: Planting, on: CalendarD
   return restarted;
 }
 
+function runAlreadyCovers(planting: Planting, runDays: number): boolean {
+  const stored = planting.hardening_run_days;
+  return stored !== undefined && stored >= runDays;
+}
+
 // decisions/0106: a run keeps the length it started with and only lengthens.
 export function plantingOnARunOf(planting: Planting, runDays: number | null): Planting {
   if (runDays === null || planting.hardening_off_days_done === 0) return planting;
-  const stored = planting.hardening_run_days;
-  if (stored !== undefined && stored >= runDays) return planting;
+  if (runAlreadyCovers(planting, runDays)) return planting;
   return { ...planting, hardening_run_days: runDays };
 }
 
