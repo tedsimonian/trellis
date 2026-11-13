@@ -26,13 +26,6 @@ const sensorDayRowSchema = z.object({
   coverage: z.number(),
 });
 
-// Remove once 0095_sensors_and_their_days is applied to the live database.
-const TABLE_NOT_FOUND_CODES: ReadonlySet<string> = new Set(['PGRST205', '42P01']);
-
-function isTableNotFound(error: { readonly code: string } | null): boolean {
-  return error !== null && TABLE_NOT_FOUND_CODES.has(error.code);
-}
-
 export async function readSensorRainDays(
   client: EngineClient,
   spaceId: string,
@@ -47,18 +40,14 @@ export async function readSensorRainDays(
   const from = formatIsoDate(addDays(parseIsoDate(today), -RECENT_RAIN_DAYS));
   const rows = await readRows(
     'sensor_days',
-    async () => {
-      const response = await client
+    () =>
+      client
         .from('sensor_days')
         .select('local_date,value,coverage,sensors!inner(location_id)')
         .eq('quantity', RAIN_QUANTITY)
         .eq('sensors.location_id', space.location_id)
         .gte('local_date', from)
-        .lt('local_date', today);
-      if (!isTableNotFound(response.error)) return response;
-      console.warn(`sensor_days: ${response.error?.message}; planning without sensor days.`);
-      return { data: [], error: null };
-    },
+        .lt('local_date', today),
     sensorDayRowSchema,
   );
   return bestSensorRainDays(
@@ -93,15 +82,13 @@ export function sensorsDueAt(
 export async function readEcowittSensors(client: EngineClient): Promise<readonly PulledSensor[]> {
   const rows = await readRows(
     'sensors',
-    async () => {
-      const response = await client
+    () =>
+      client
         .from('sensors')
         .select('id,vendor_ref,locations!inner(timezone)')
         .eq('source', 'ecowitt')
         .not('vendor_ref', 'is', null)
-        .order('id');
-      return isTableNotFound(response.error) ? { data: [], error: null } : response;
-    },
+        .order('id'),
     pulledSensorRowSchema,
   );
   return rows.map((row) => ({
