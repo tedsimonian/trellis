@@ -46,6 +46,7 @@ const removed = {
   last_watered_on: null,
   hardening_off_days_done: 0,
   last_hardened_off_on: null,
+  hardening_run_days: null,
   shade_up_until: null,
   empty_handed_pickings: 0,
   still_picking_said_on: null,
