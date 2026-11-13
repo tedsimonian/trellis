@@ -11,6 +11,7 @@ import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   hardeningSchedule,
   type HardeningStep,
+  plantingsHardeningOff,
 } from './hardening.js';
 import { frostToleranceAtStage } from './stage.js';
 
@@ -37,12 +38,17 @@ function everyNightAheadIsSettled(context: GenerationContext, item: ResolvedPlan
   return nights.length > 0 && nights.every((night) => nightIsSettled(item, night));
 }
 
+function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): boolean {
+  const group = [item.planting, ...plantingsHardeningOff(context.space, item.crop)];
+  return group.every((planting) => planting.source === 'seedling');
+}
+
 function startingDaysOf(
   context: GenerationContext,
   item: ResolvedPlanting,
   recordDays: number,
 ): number {
-  const shortRun = item.planting.source === 'seedling' && everyNightAheadIsSettled(context, item);
+  const shortRun = everyOneWasBought(context, item) && everyNightAheadIsSettled(context, item);
   return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
 }
 
@@ -52,6 +58,7 @@ export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanti
   if (stated === undefined) return null;
   const recordDays = Math.round(stated.max);
   const { hardening_off_days_done: done, hardening_run_days: kept } = item.planting;
+  if (kept !== undefined && done >= kept) return kept;
   const today = startingDaysOf(context, item, recordDays);
   return done === 0 ? today : Math.max(kept ?? recordDays, today);
 }

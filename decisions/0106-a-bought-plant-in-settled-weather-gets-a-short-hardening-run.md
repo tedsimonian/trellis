@@ -18,13 +18,15 @@ for 14 days, a fifth of its season.
 - One length is read everywhere a run's length is read: the buy card's date, when hardening off
   opens, the days the cards count, the plant-out hold, the frost cover for a hardened plant waiting
   to go out, and the late-plants check.
-- A seedling the gardener raised from seed keeps the record's run.
+- A seedling the gardener raised from seed keeps the record's run. Plantings of one crop in one
+  space harden off on one card, so the short run needs every one of them bought.
 - The length is stored on the planting, as `hardening_run_days`, when the gardener does the first
   day. Before that it is read from the forecast each day. Each harden-off card carries the length it
   was drawn from, and the answer to it records that length.
 - A stored run keeps its length. A cold night that enters the forecast mid-run lengthens it to the
   record's full run, counting the days done, and the longer length is stored. A run never shortens.
 - A planting with days done and no stored length uses the record's full run.
+- A finished run stays finished. A cold night after the last day does not lengthen it.
 - Starting a run again clears the stored length, so the new run is decided afresh.
 
 ## Why 9

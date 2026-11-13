@@ -187,3 +187,25 @@ await test('a bought plant started with a cold night ahead keeps the full run af
   const card = nextHardeningCard(afterIt, formatIsoDate(addDays(parseIsoDate(firstDay), 1)), mild);
   assert.equal(card?.slot_values['outdoor_hours'], FULL_RAMP_HOURS[1]);
 });
+
+await test('a finished short run stays finished when a cold night enters the forecast', () => {
+  const finished = { hardening_off_days_done: SHORT_RUN_DAYS, hardening_run_days: SHORT_RUN_DAYS };
+  const basil = boughtBasil({ last_hardened_off_on: LAST_DONE_ON, ...finished });
+  assert.equal(nextHardeningCard(basil, NEXT_DAY, coldAhead), undefined);
+});
+
+await test('bought basil sharing a bed with basil raised at home gets the full run', () => {
+  const homeRaised = { ...boughtBasil({}), id: 'home-basil', source: 'seed' as const };
+  const space: GardenSpace = { ...account, plantings: [boughtBasil({}), homeRaised] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: days(mild) }),
+    from: FIRST_DAY,
+  });
+  const card = season.days
+    .flatMap((day) => day.released)
+    .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
+  assert.equal(card?.slot_values['hardening_days'], FULL_RUN_DAYS);
+});

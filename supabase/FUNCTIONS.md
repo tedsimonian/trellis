@@ -11,9 +11,9 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | Function                             | Live body                                                                                                                     | Definitions |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `add_container`                      | [0070_a_container_says_what_it_is.sql](migrations/0070_a_container_says_what_it_is.sql)                                       | 5           |
-| `add_planting`                       | [0075_an_answer_reaches_the_account.sql](migrations/0075_an_answer_reaches_the_account.sql)                                   | 4           |
+| `add_planting`                       | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 5           |
 | `add_sensor`                         | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
-| `add_space`                          | [0077_an_indoor_space_gets_a_grow_light_and_a_window.sql](migrations/0077_an_indoor_space_gets_a_grow_light_and_a_window.sql) | 11          |
+| `add_space`                          | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 12          |
 | `advance_planting_stage`             | [0083_a_plant_can_be_set_back_a_stage.sql](migrations/0083_a_plant_can_be_set_back_a_stage.sql)                               | 2           |
 | `append_only`                        | [0026_what_a_plant_looks_like.sql](migrations/0026_what_a_plant_looks_like.sql)                                               | 3           |
 | `archive_container`                  | [0071_the_last_container_can_go.sql](migrations/0071_the_last_container_can_go.sql)                                           | 2           |
