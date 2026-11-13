@@ -91,19 +91,7 @@ await test('a space with no sensors has no sensor days', async () => {
   assert.deepEqual(days, []);
 });
 
-await test('sensor tables the database does not have yet give no sensor days', async () => {
-  const days = await readSensorRainDays(
-    clientHolding(
-      { garden_spaces: [{ location_id: LOCATION }] },
-      { table: 'sensor_days', code: 'PGRST205' },
-    ),
-    SPACE,
-    TODAY,
-  );
-  assert.deepEqual(days, []);
-});
-
-await test('any other sensor read failure stops the pass', async () => {
+await test('a sensor read failure stops the pass', async () => {
   await assert.rejects(
     readSensorRainDays(
       clientHolding(
@@ -135,17 +123,7 @@ await test('an engine with no sensors has nothing to pull and needs no key', asy
   assert.deepEqual(sensorsDueAt(sensors, new Date('2026-11-12T10:00:00Z'), 3), []);
 });
 
-await test('a database without the sensor tables yet has nothing to pull', async () => {
-  const error = {
-    message: 'Could not find the table',
-    details: null,
-    hint: null,
-    code: 'PGRST205',
-  };
-  assert.deepEqual(await readEcowittSensors(clientAnswering({ data: null, error })), []);
-});
-
-await test('any other read failure still fails', async () => {
+await test('a failed sensors read fails', async () => {
   const error = { message: 'permission denied', details: null, hint: null, code: '42501' };
   await assert.rejects(readEcowittSensors(clientAnswering({ data: null, error })));
 });
