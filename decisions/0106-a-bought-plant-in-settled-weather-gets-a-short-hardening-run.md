@@ -1,4 +1,4 @@
-# 0102 — A bought plant in settled weather gets a short hardening run
+# 0106 — A bought plant in settled weather gets a short hardening run
 
 This amends `decisions/0092`, which dated the buy card from the crop record's full run and set no
 other length. That figure is for seedlings raised indoors. A bought plant has usually spent time
@@ -19,10 +19,13 @@ for 14 days, a fifth of its season.
   opens, the days the cards count, the plant-out hold, the frost cover for a hardened plant waiting
   to go out, and the late-plants check.
 - A seedling the gardener raised from seed keeps the record's run.
-- The length is read again each day, so it can grow with a cold night and shrink once the cold night
-  has passed. A run that turns short partway never gives a gardener a sudden jump: the hours a
-  step gives are capped at the hours the record's full ramp gave on the day just done, plus the
-  largest published step (2 hours). The cap only lowers hours.
+- The length is stored on the planting, as `hardening_run_days`, when the gardener does the first
+  day. Before that it is read from the forecast each day. Each harden-off card carries the length it
+  was drawn from, and the answer to it records that length.
+- A stored run keeps its length. A cold night that enters the forecast mid-run lengthens it to the
+  record's full run, counting the days done, and the longer length is stored. A run never shortens.
+- A planting with days done and no stored length uses the record's full run.
+- Starting a run again clears the stored length, so the new run is decided afresh.
 
 ## Why 9
 
@@ -42,9 +45,8 @@ the shortest run the ramp can draw, and it sits inside every range above.
 - A question at purchase about where the plant spent its time. The forecast and the cold floor
   already say enough.
 - A run shorter than a week for a bought plant, or none at all.
-- A length stored on the planting. The length is worked out from the forecast each day, so a cold
-  night that enters the forecast mid-run gives the plant the full run, counting the days it has
-  done, and a run that was long can turn short only under the hours cap above.
+- A run that shortens partway. Its hours would jump: a plant 6 days into the full ramp has had
+  6 hours, and the short ramp's next step is 12.
 - A short run for plants not bought. A home-raised seedling has had no days outside.
 
 ## Not changed

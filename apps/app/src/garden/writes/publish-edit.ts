@@ -212,6 +212,7 @@ export type SetHardeningProgressCall = (
   plantingId: string,
   days: number,
   on: CalendarDay,
+  runDays: number | null,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetPlantingShadeUpCall = (
@@ -426,7 +427,8 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   jobUndone: (steps, planting, edit) => steps.setJobUndone(planting, edit.templateId),
   watered: (steps, planting, edit) => steps.setWatered(planting, edit.on),
   wateredBack: (steps, planting, edit) => steps.setWateredBack(planting, edit.on),
-  hardened: (steps, planting, edit) => steps.setHardened(planting, edit.days, edit.on),
+  hardened: (steps, planting, edit) =>
+    steps.setHardened(planting, edit.days, edit.on, edit.runDays),
   shaded: (steps, planting, edit) => steps.setShaded(planting, edit.until),
   emptyHanded: (steps, planting, edit) => steps.setEmptyHanded(planting, edit.run),
   stillPicking: (steps, planting, edit) => steps.setStillPicking(planting, edit.on),

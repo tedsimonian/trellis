@@ -163,6 +163,7 @@ export interface PlantingColumns {
   readonly last_watered_on: string | null;
   readonly hardening_off_days_done: number;
   readonly last_hardened_off_on: string | null;
+  readonly hardening_run_days: number | null;
 }
 
 // Noon UTC is inside the same calendar day everywhere between UTC-11 and UTC+12, and midnight is not.
@@ -187,6 +188,7 @@ export function plantingColumns(planting: Planting, record: CropRecord): Plantin
     last_watered_on: planting.last_watered_on ?? null,
     hardening_off_days_done: planting.hardening_off_days_done,
     last_hardened_off_on: planting.last_hardened_off_on ?? null,
+    hardening_run_days: planting.hardening_run_days ?? null,
   };
 }
 

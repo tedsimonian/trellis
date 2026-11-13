@@ -49,7 +49,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_greenhouse_heating`             | [0079_a_greenhouse_says_whether_it_is_heated.sql](migrations/0079_a_greenhouse_says_whether_it_is_heated.sql)                 | 1           |
 | `set_greenhouse_thermometer`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
 | `set_greenhouse_ventilation`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
-| `set_hardening_progress`             | [0031_what_the_gardener_did_on_the_day.sql](migrations/0031_what_the_gardener_did_on_the_day.sql)                             | 1           |
+| `set_hardening_progress`             | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 2           |
 | `set_job_done`                       | [0030_a_job_done_once_stays_done.sql](migrations/0030_a_job_done_once_stays_done.sql)                                         | 1           |
 | `set_notification_preferences`       | [0051_every_notification_is_the_gardeners_to_answer.sql](migrations/0051_every_notification_is_the_gardeners_to_answer.sql)   | 1           |
 | `set_planting_container`             | [0081_a_plant_can_change_space.sql](migrations/0081_a_plant_can_change_space.sql)                                             | 2           |

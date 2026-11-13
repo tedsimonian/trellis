@@ -132,6 +132,7 @@ export type GardenEdit =
       readonly plantingId: string;
       readonly days: number;
       readonly on: CalendarDay;
+      readonly runDays: number | null;
     }
   | {
       readonly kind: 'shaded';
@@ -639,7 +640,8 @@ function hardeningOwed(
   const on = planting.last_hardened_off_on;
   if (days === 0 || on === undefined) return null;
   if (known.hardened[planting.id] === days) return null;
-  return { kind: 'hardened', spaceId: space.id, plantingId: planting.id, days, on };
+  const runDays = planting.hardening_run_days ?? null;
+  return { kind: 'hardened', spaceId: space.id, plantingId: planting.id, days, on, runDays };
 }
 
 function shadedOwed(

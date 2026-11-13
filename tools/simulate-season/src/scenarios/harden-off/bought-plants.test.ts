@@ -5,16 +5,21 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  addDays,
   calendarDay,
+  type CalendarDay,
   forecastDaySchema,
   forecastSchema,
+  formatIsoDate,
   type GardenSpace,
+  parseIsoDate,
+  type Planting,
   plantingSchema,
   readForecast,
   type TaskCandidate,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { replaySeason } from '@trellis/task-engine';
+import { plantingAfterHardeningDay, plantingOnARunOf, replaySeason } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-03-01');
@@ -92,12 +97,17 @@ await test('a plant raised at home keeps the full run in mild weather', () => {
   assert.equal(card.slot_values['hardening_days'], FULL_RUN_DAYS);
 });
 
-const LARGEST_STEP_HOURS = 2;
+await test('the first card says how long the run it starts lasts', () => {
+  const card = firstHardeningCard('seedling', () => WARM_NIGHT_C);
+  assert.equal(card.slot_values['hardening_run_days'], SHORT_RUN_DAYS);
+});
+
 const LAST_DONE_ON = '2027-04-29';
 const NEXT_DAY = calendarDay('2027-04-30');
+const COLD_NIGHT_AHEAD = '2027-05-03';
 
-function nextHoursAfter(daysDone: number): unknown {
-  const basil = plantingSchema.parse({
+function boughtBasil(progress: object): Planting {
+  return plantingSchema.parse({
     id: 'basil',
     container_id: 'back-raised-bed',
     crop_slug: 'basil',
@@ -108,27 +118,72 @@ function nextHoursAfter(daysDone: number): unknown {
     stage_entered_on: '2027-03-01',
     started_on: '2027-03-01',
     raised_under_cover: true,
-    hardening_off_days_done: daysDone,
-    last_hardened_off_on: LAST_DONE_ON,
+    ...progress,
   });
+}
+
+function nextHardeningCard(
+  basil: Planting,
+  from: CalendarDay,
+  lowOn: (date: string) => number,
+): TaskCandidate | undefined {
   const space: GardenSpace = { ...account, plantings: [basil] };
   const season = replaySeason({
     spaces: [space],
     crops,
     climate,
-    forecast: readForecast({ ...recording, days: days(() => WARM_NIGHT_C) }),
-    from: NEXT_DAY,
+    forecast: readForecast({ ...recording, days: days(lowOn) }),
+    from,
   });
-  return season.days.flatMap((day) => day.released).find((card) => card.family === 'harden_off')
-    ?.slot_values['outdoor_hours'];
+  return season.days.flatMap((day) => day.released).find((card) => card.family === 'harden_off');
 }
 
-await test('a run that turns short partway never jumps the hours outside', () => {
-  const fourDaysGiven = 4;
-  assert.equal(nextHoursAfter(fourDaysGiven), fourDaysGiven + LARGEST_STEP_HOURS);
+function nextHoursAfter(progress: object, lowOn: (date: string) => number): unknown {
+  const basil = boughtBasil({ last_hardened_off_on: LAST_DONE_ON, ...progress });
+  return nextHardeningCard(basil, NEXT_DAY, lowOn)?.slot_values['outdoor_hours'];
+}
+
+const mild = () => WARM_NIGHT_C;
+const coldAhead = (date: string) => (date === COLD_NIGHT_AHEAD ? COLD_NIGHT_C : WARM_NIGHT_C);
+
+// Michigan State's ramp starts at 1 hour and adds 2 hours a day on the short run, 1 on the full one.
+const SHORT_RAMP_HOURS = [1, 3, 5, 7, 9, 11, 12];
+const FULL_RAMP_HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const EARLY_DAYS_DONE = 2;
+const LATE_DAYS_DONE = 5;
+
+await test('a run that starts short and stays mild follows the short ramp', () => {
+  for (const done of [EARLY_DAYS_DONE, LATE_DAYS_DONE]) {
+    const progress = { hardening_off_days_done: done, hardening_run_days: SHORT_RUN_DAYS };
+    assert.equal(nextHoursAfter(progress, mild), SHORT_RAMP_HOURS[done]);
+  }
 });
 
-await test('a run early in its days follows the short ramp', () => {
-  const oneDayGiven = 1;
-  assert.equal(nextHoursAfter(oneDayGiven), oneDayGiven + LARGEST_STEP_HOURS);
+await test('a run that starts full keeps the full ramp once the cold night has passed', () => {
+  const progress = { hardening_off_days_done: LATE_DAYS_DONE, hardening_run_days: FULL_RUN_DAYS };
+  assert.equal(nextHoursAfter(progress, mild), FULL_RAMP_HOURS[LATE_DAYS_DONE]);
+});
+
+await test('a run with days done and no stored length follows the full ramp', () => {
+  const progress = { hardening_off_days_done: LATE_DAYS_DONE };
+  assert.equal(nextHoursAfter(progress, mild), FULL_RAMP_HOURS[LATE_DAYS_DONE]);
+});
+
+await test('a short run lengthens when a cold night enters the forecast', () => {
+  const progress = { hardening_off_days_done: EARLY_DAYS_DONE, hardening_run_days: SHORT_RUN_DAYS };
+  assert.equal(nextHoursAfter(progress, coldAhead), FULL_RAMP_HOURS[EARLY_DAYS_DONE]);
+});
+
+await test('a bought plant started with a cold night ahead keeps the full run after it passes', () => {
+  const first = firstHardeningCard('seedling', (date) =>
+    date === COLD_NIGHT_DATE ? COLD_NIGHT_C : WARM_NIGHT_C,
+  );
+  assert.equal(first.slot_values['hardening_run_days'], FULL_RUN_DAYS);
+  const firstDay = calendarDay(first.on);
+  const afterIt = plantingOnARunOf(
+    plantingAfterHardeningDay(boughtBasil({}), firstDay),
+    FULL_RUN_DAYS,
+  );
+  const card = nextHardeningCard(afterIt, formatIsoDate(addDays(parseIsoDate(firstDay), 1)), mild);
+  assert.equal(card?.slot_values['outdoor_hours'], FULL_RAMP_HOURS[1]);
 });

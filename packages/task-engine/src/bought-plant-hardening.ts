@@ -9,13 +9,12 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from './contex
 import { PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
 import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
-  HARDENING_LARGEST_STEP_HOURS,
   hardeningSchedule,
   type HardeningStep,
 } from './hardening.js';
 import { frostToleranceAtStage } from './stage.js';
 
-// decisions/0102: why a bought plant gets a short run in settled weather.
+// decisions/0106: why a bought plant gets a short run in settled weather.
 export const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
 
 function isTender({ crop, planting }: ResolvedPlanting): boolean {
@@ -38,30 +37,23 @@ function everyNightAheadIsSettled(context: GenerationContext, item: ResolvedPlan
   return nights.length > 0 && nights.every((night) => nightIsSettled(item, night));
 }
 
+function startingDaysOf(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  recordDays: number,
+): number {
+  const shortRun = item.planting.source === 'seedling' && everyNightAheadIsSettled(context, item);
+  return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
+}
+
+// decisions/0106: a run keeps the length it started with, lengthens for a cold night, and never shortens.
 export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanting): number | null {
   const stated = item.crop.sowing.hardening_off_days;
   if (stated === undefined) return null;
-  const days = Math.round(stated.max);
-  const shortRun = item.planting.source === 'seedling' && everyNightAheadIsSettled(context, item);
-  return shortRun ? Math.min(days, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : days;
-}
-
-// decisions/0102: a run that turns short partway never gives more than one published step above the hours already given.
-export function withoutAJumpInHours(
-  item: ResolvedPlanting,
-  schedule: readonly HardeningStep[],
-): readonly HardeningStep[] {
-  const done = item.planting.hardening_off_days_done;
-  const stated = item.crop.sowing.hardening_off_days;
-  if (done === 0 || stated === undefined) return schedule;
-  const full = hardeningSchedule(Math.round(stated.max));
-  if (full === null || schedule.length >= full.length) return schedule;
-  const given = full[done - 1]?.hours;
-  if (given === null || given === undefined) return schedule;
-  const ceiling = given + HARDENING_LARGEST_STEP_HOURS;
-  return schedule.map((step, at) =>
-    at === done && step.hours !== null && step.hours > ceiling ? { ...step, hours: ceiling } : step,
-  );
+  const recordDays = Math.round(stated.max);
+  const { hardening_off_days_done: done, hardening_run_days: kept } = item.planting;
+  const today = startingDaysOf(context, item, recordDays);
+  return done === 0 ? today : Math.max(kept ?? recordDays, today);
 }
 
 export function hardeningRunFor(

@@ -18,8 +18,6 @@ export const HARDENING_FIRST_DAY_HOURS = 1;
 /** Michigan State publishes the ramp as 1 to 2 hours more each day, so both rates here are published ones. */
 const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
 
-export const HARDENING_LARGEST_STEP_HOURS = Math.max(...HARDENING_STEP_HOURS);
-
 /** Illinois Extension works the plants up to 10 to 12 hours a day before the nights out. https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings */
 const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
 
@@ -120,13 +118,25 @@ export function plantOutHasSlid(plantOut: Date, today: Date): boolean {
   return differenceInDays(plantOut, today) > HARDENING_DAYS_PAST_PLANT_OUT_BEFORE_ASKING_IF_PLANTED;
 }
 
+export const HARDENING_RUN_DAYS_SLOT = 'hardening_run_days';
+
 export function plantingStartingHardeningAgain(planting: Planting, on: CalendarDay): Planting {
   if (planting.status !== 'active') return planting;
   const dayBefore = formatIsoDate(addDays(parseIsoDate(on), -1));
   if (planting.last_hardened_off_on !== undefined && planting.last_hardened_off_on >= dayBefore) {
     return planting;
   }
-  return { ...planting, hardening_off_days_done: 0, last_hardened_off_on: dayBefore };
+  const restarted = { ...planting, hardening_off_days_done: 0, last_hardened_off_on: dayBefore };
+  delete restarted.hardening_run_days;
+  return restarted;
+}
+
+// decisions/0106: a run keeps the length it started with and only lengthens.
+export function plantingOnARunOf(planting: Planting, runDays: number | null): Planting {
+  if (runDays === null || planting.hardening_off_days_done === 0) return planting;
+  const stored = planting.hardening_run_days;
+  if (stored !== undefined && stored >= runDays) return planting;
+  return { ...planting, hardening_run_days: runDays };
 }
 
 export function plantingHardenedOff(

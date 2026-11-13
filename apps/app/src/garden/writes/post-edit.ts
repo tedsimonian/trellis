@@ -338,12 +338,14 @@ export const postHardeningProgress: SetHardeningProgressCall = async (
   plantingId: string,
   days: number,
   on: CalendarDay,
+  runDays: number | null,
 ) => {
   const { error } = await supabase
     .rpc('set_hardening_progress', {
       p_planting: plantingId,
       p_days: days,
       p_on: on,
+      ...(runDays === null ? {} : { p_run_days: runDays }),
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
