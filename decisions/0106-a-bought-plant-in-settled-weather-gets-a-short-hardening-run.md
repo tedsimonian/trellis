@@ -15,6 +15,8 @@ for 14 days, a fifth of its season.
   (45 F). That is the cold floor of `decisions/0092`. Other crops keep the frost check alone.
 - With no forecast row for the coming days, or no answer on frost, the night is not settled and the
   full run applies.
+- A forecast that stops before the last of those nights gets the full run. A day Open-Meteo left out
+  in the middle does not.
 - One length is read everywhere a run's length is read: the buy card's date, when hardening off
   opens, the days the cards count, the plant-out hold, the frost cover for a hardened plant waiting
   to go out, and the late-plants check.

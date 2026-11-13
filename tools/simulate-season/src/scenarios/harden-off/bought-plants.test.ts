@@ -209,3 +209,23 @@ await test('bought basil sharing a bed with basil raised at home gets the full r
     .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
   assert.equal(card?.slot_values['hardening_days'], FULL_RUN_DAYS);
 });
+
+await test('a bought plant gets the full run when the forecast stops short of a week', () => {
+  const mildFirst = firstHardeningCard('seedling', mild);
+  const lastRow = formatIsoDate(addDays(parseIsoDate(calendarDay(mildFirst.on)), 1));
+  const space: GardenSpace = { ...account, plantings: [boughtBasil({})] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({
+      ...recording,
+      days: days(mild).filter((day) => day.date <= lastRow),
+    }),
+    from: calendarDay(mildFirst.on),
+  });
+  const card = season.days
+    .flatMap((day) => day.released)
+    .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
+  assert.equal(card?.slot_values['hardening_days'], FULL_RUN_DAYS);
+});

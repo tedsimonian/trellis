@@ -33,10 +33,13 @@ function everyNightAheadIsSettled(context: GenerationContext, item: ResolvedPlan
   const today = passDay(context);
   const from = formatIsoDate(today);
   const until = formatIsoDate(addDays(today, FORECAST_HORIZON_DAYS));
+  const lastNight = formatIsoDate(addDays(today, FORECAST_HORIZON_DAYS - 1));
+  const reached = context.forecast.days.lastDateHeld();
+  if (reached === undefined || reached < lastNight) return false;
   const nights = [...context.forecast.days.inDateOrder()].filter(
     (day) => day.date >= from && day.date < until,
   );
-  return nights.length > 0 && nights.every((night) => nightIsSettled(item, night));
+  return nights.every((night) => nightIsSettled(item, night));
 }
 
 function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): boolean {
