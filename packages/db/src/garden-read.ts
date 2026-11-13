@@ -40,7 +40,7 @@ export const STORED_SPACE_COLUMNS = [
   'id,name,exposure,placement,purpose,aspect_degrees,has_window,sun_hours_estimate,shade_level,grow_light,created_at,resting_since,rest_offered_on,still_tending_said_on,rested_while_away_on',
   'locations!inner(id,label,latitude,longitude,timezone,country,admin1,source,climate_cell_key)',
   'containers(id,kind,type,material,label,depth_cm,depth_band,length_cm,length_band,width_cm,width_band,volume_l,growing_medium,already_filled,resting_since,quantity,archived_at)',
-  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,empty_handed_pickings,still_picking_said_on,ended_at,ending_said,ended_on,last_clear_night,ending_awaits_answer,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
+  'plantings(id,container_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,hardening_run_days,shade_up_until,empty_handed_pickings,still_picking_said_on,ended_at,ending_said,ended_on,last_clear_night,ending_awaits_answer,crops!inner(slug),planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on))',
 ].join(',');
 
 export const STORED_GREENHOUSE_COLUMNS =
@@ -86,6 +86,7 @@ export const storedPlantingRowSchema = z.object({
   last_watered_on: z.string().nullable(),
   hardening_off_days_done: z.number().int(),
   last_hardened_off_on: z.string().nullable(),
+  hardening_run_days: z.number().int().nullable(),
   shade_up_until: z.string().nullable(),
   empty_handed_pickings: z.number().int(),
   still_picking_said_on: z.string().nullable(),
@@ -269,6 +270,7 @@ function plantingFrom(row: z.infer<typeof storedPlantingRowSchema>): unknown {
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
+    ...optional('hardening_run_days', row.hardening_run_days),
     ...optional('shade_up_until', row.shade_up_until),
     ...optional('still_picking_said_on', row.still_picking_said_on),
     ...optional('ended_on', row.ended_on),

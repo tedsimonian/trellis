@@ -10,7 +10,8 @@ import { standsInAFinalPosition } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate, readyToMoveIndoorsOn } from '../dates.js';
 import { averageLastFrost, killedByAHardFreeze } from '../frost-anchor.js';
-import { hardeningRunOf, hardensOffHere } from '../hardening.js';
+import { hardensOffHere } from '../hardening.js';
+import { hardeningRunFor } from '../bought-plant-hardening.js';
 import { plantOutFields } from '../planting-out.js';
 import { frostToleranceAtStage, isUnderCover, stageBeforePlantingOut } from '../stage.js';
 import { windowFor } from '../window-band.js';
@@ -128,7 +129,7 @@ function earlyHold(
 ): string | null {
   return (
     notYetGrownHold(crop, planting) ??
-    hardeningRunHold(context, crop, planting) ??
+    hardeningRunHold(context, { crop, planting }) ??
     beforePlantOutHold(context, plantOut)
   );
 }
@@ -144,15 +145,11 @@ function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
   return `the plants are still at ${planting.current_stage_key} and a plant goes into the ground from ${waiting.stage_key}`;
 }
 
-function hardeningRunHold(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): string | null {
+function hardeningRunHold(context: GenerationContext, item: ResolvedPlanting): string | null {
   if (!hardensOffHere(context)) return null;
-  const schedule = hardeningRunOf(crop);
+  const schedule = hardeningRunFor(context, item);
   if (schedule === null) return null;
-  const remaining = schedule.length - planting.hardening_off_days_done;
+  const remaining = schedule.length - item.planting.hardening_off_days_done;
   if (remaining <= 0) return null;
   return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
 }

@@ -343,10 +343,10 @@ function boughtAndCollected(on: CalendarDay): GardenSpace {
 }
 
 void test('a bought plant with no time left to harden off is told so the first day and gets no watering', () => {
-  const space = boughtAndCollected(calendarDay('2027-07-03'));
-  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-03'))), []);
+  const space = boughtAndCollected(calendarDay('2027-07-08'));
+  assert.deepEqual(notices(runOn(space, calendarDay('2027-07-08'))), []);
 
-  const first = runOn(space, calendarDay('2027-07-04'));
+  const first = runOn(space, calendarDay('2027-07-09'));
   assert.deepEqual(templates(first), [TOO_LATE_TEMPLATE_ID]);
 });
 

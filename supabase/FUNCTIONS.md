@@ -11,9 +11,9 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | Function                             | Live body                                                                                                                     | Definitions |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `add_container`                      | [0070_a_container_says_what_it_is.sql](migrations/0070_a_container_says_what_it_is.sql)                                       | 5           |
-| `add_planting`                       | [0075_an_answer_reaches_the_account.sql](migrations/0075_an_answer_reaches_the_account.sql)                                   | 4           |
+| `add_planting`                       | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 5           |
 | `add_sensor`                         | [0095_sensors_and_their_days.sql](migrations/0095_sensors_and_their_days.sql)                                                 | 1           |
-| `add_space`                          | [0077_an_indoor_space_gets_a_grow_light_and_a_window.sql](migrations/0077_an_indoor_space_gets_a_grow_light_and_a_window.sql) | 11          |
+| `add_space`                          | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 12          |
 | `advance_planting_stage`             | [0083_a_plant_can_be_set_back_a_stage.sql](migrations/0083_a_plant_can_be_set_back_a_stage.sql)                               | 2           |
 | `append_only`                        | [0026_what_a_plant_looks_like.sql](migrations/0026_what_a_plant_looks_like.sql)                                               | 3           |
 | `archive_container`                  | [0071_the_last_container_can_go.sql](migrations/0071_the_last_container_can_go.sql)                                           | 2           |
@@ -49,7 +49,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `set_greenhouse_heating`             | [0079_a_greenhouse_says_whether_it_is_heated.sql](migrations/0079_a_greenhouse_says_whether_it_is_heated.sql)                 | 1           |
 | `set_greenhouse_thermometer`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
 | `set_greenhouse_ventilation`         | [0040_what_a_space_lets_you_change.sql](migrations/0040_what_a_space_lets_you_change.sql)                                     | 1           |
-| `set_hardening_progress`             | [0031_what_the_gardener_did_on_the_day.sql](migrations/0031_what_the_gardener_did_on_the_day.sql)                             | 1           |
+| `set_hardening_progress`             | [0099_a_hardening_run_keeps_its_length.sql](migrations/0099_a_hardening_run_keeps_its_length.sql)                             | 2           |
 | `set_job_done`                       | [0030_a_job_done_once_stays_done.sql](migrations/0030_a_job_done_once_stays_done.sql)                                         | 1           |
 | `set_notification_preferences`       | [0051_every_notification_is_the_gardeners_to_answer.sql](migrations/0051_every_notification_is_the_gardeners_to_answer.sql)   | 1           |
 | `set_planting_container`             | [0081_a_plant_can_change_space.sql](migrations/0081_a_plant_can_change_space.sql)                                             | 2           |

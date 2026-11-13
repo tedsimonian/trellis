@@ -91,7 +91,7 @@ function sentForAStake(entry: Resolution): boolean {
 }
 
 await test('a tomato too late to crop is not sent for a stake', async () => {
-  const result = await seasonFrom(calendarDay('2027-07-05'));
+  const result = await seasonFrom(calendarDay('2027-07-10'));
   assert.deepEqual(
     result.resolutions.filter((entry) => sentForAStake(entry)),
     [],

@@ -11,6 +11,7 @@ import {
 } from '@trellis/domain';
 import {
   frostProtectionOf,
+  HARDENING_RUN_DAYS_SLOT,
   hardeningRunLength,
   isFrostCheck,
   isHardeningCheckIn,
@@ -23,6 +24,7 @@ import {
   plantingAfterHarvest,
   plantingHardenedOff,
   plantingIdsWateredBy,
+  plantingOnARunOf,
   plantingStartingHardeningAgain,
   plantingsHardeningOff,
   type HarvestAnswer,
@@ -50,6 +52,7 @@ export interface WorkDone {
   readonly startsAgain: boolean;
   readonly since: CalendarDay;
   readonly daysCounted: number | null;
+  readonly runDays: number | null;
 }
 
 function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): ReadonlyMap<string, Date> {
@@ -69,6 +72,11 @@ function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): Readonly
 function daysCountedBy(candidate: TaskCandidate): number | null {
   const counted = candidate.slot_values['missed_days'];
   return isHardeningCheckIn(candidate.template_id) && typeof counted === 'number' ? counted : null;
+}
+
+function runDaysOf(candidate: TaskCandidate): number | null {
+  const days = candidate.slot_values[HARDENING_RUN_DAYS_SLOT];
+  return typeof days === 'number' ? days : null;
 }
 
 function workBehind(
@@ -93,6 +101,7 @@ function workBehind(
     startsAgain,
     since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
     daysCounted: daysCountedBy(candidate),
+    runDays: runDaysOf(candidate),
   }));
 }
 
@@ -162,10 +171,13 @@ function hardenedPlanting(
 ): Planting {
   if (work.startsAgain) return plantingStartingHardeningAgain(planting, work.on);
   if (work.answer === 'that_was_the_last_of_it') {
-    const hardened = plantingHardenedOff(planting, work.on, runLength);
+    const hardened = plantingOnARunOf(
+      plantingHardenedOff(planting, work.on, runLength),
+      work.runDays,
+    );
     return plantingAfterCompletedTask(crop, hardened, 'transplant', work.on);
   }
-  return plantingAfterHardeningWork(planting, work, runLength);
+  return plantingOnARunOf(plantingAfterHardeningWork(planting, work, runLength), work.runDays);
 }
 
 function answersFor(planting: Planting, work: WorkDone): boolean {
@@ -179,7 +191,7 @@ function spaceWith(space: GardenSpace, plantings: Planting[]): GardenSpace {
 }
 
 function hardenedSpace(space: GardenSpace, crop: CropRecord, work: WorkDone): GardenSpace {
-  const runLength = hardeningRunLength(crop);
+  const runLength = work.runDays ?? hardeningRunLength(crop);
   const group = new Set(plantingsHardeningOff(space, crop).map((one) => one.id));
   const plantings = space.plantings.map((planting) =>
     group.has(planting.id) && answersFor(planting, work)

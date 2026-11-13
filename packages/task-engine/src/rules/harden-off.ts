@@ -6,12 +6,14 @@ import {
 } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { hardeningDaysOf } from '../bought-plant-hardening.js';
 import { namePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
   hardeningChain,
   type HardeningChain,
+  HARDENING_RUN_DAYS_SLOT,
   hardeningRunNeedsCheckingIn,
   hardeningSchedule,
   type HardeningStep,
@@ -106,11 +108,11 @@ function hardeningDatesOf(
   context: GenerationContext,
   item: ResolvedPlanting,
 ): Omit<HardeningInputs, 'chain'> | null {
-  const days = item.crop.sowing.hardening_off_days;
+  const days = hardeningDaysOf(context, item);
   const plantOut = plantOutDate(context, item);
   const opens = hardeningOffOpens(context, item);
-  if (days === undefined || plantOut === null || opens === null) return null;
-  return { days: Math.round(days.max), plantOut, opens };
+  if (days === null || plantOut === null || opens === null) return null;
+  return { days, plantOut, opens };
 }
 
 function hardeningInputsOf(
@@ -505,6 +507,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
       slot_values: {
         ...copy.slots,
         [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
+        [HARDENING_RUN_DAYS_SLOT]: first.facts.schedule.length,
       },
       weather_dependent: asking.weatherDependent,
       window_start: bounds.start,

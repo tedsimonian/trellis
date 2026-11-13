@@ -47,7 +47,7 @@ import {
   theAutumnFrostHasPassed,
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
-import { hardeningRunOf } from './hardening.js';
+import { hardeningDaysOf, hardeningRunFor } from './bought-plant-hardening.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';
@@ -278,7 +278,7 @@ function seedNeedFor(
 }
 
 function hardeningDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
-  const run = hardeningRunOf(item.crop);
+  const run = hardeningRunFor(context, item);
   const done = item.planting.hardening_off_days_done;
   if (run === null || done === 0 || !hardensOffIn(context.space.exposure)) return null;
   return Math.max(0, run.length - done);
@@ -429,9 +429,9 @@ function plantNeedOutdoors(
   plantCount: number,
 ): SupplyNeed | null {
   const opens = hardeningOffOpens(context, item);
-  const days = item.crop.sowing.hardening_off_days;
-  if (opens === null || days === undefined) return null;
-  const run = hardensOffIn(context.space.exposure) ? Math.round(days.max) : null;
+  const days = hardeningDaysOf(context, item);
+  if (opens === null || days === null) return null;
+  const run = hardensOffIn(context.space.exposure) ? days : null;
   return {
     supply: 'plant',
     item,

@@ -1,26 +1,21 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
 import { addDays, parseIsoDate, type Planting, type TooLateToCropReason } from '@trellis/domain';
 import { sowingOverForTheYear } from './closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
 import { plantOutDate } from './dates.js';
 import { plantsStillInTime } from './fallback-plants.js';
-import { hardeningSchedule, projectedPlantingOut } from './hardening.js';
+import { hardeningRunFor } from './bought-plant-hardening.js';
+import { projectedPlantingOut } from './hardening.js';
 import { lastPlantingOutBeforeTheCropEnds, tooLateToCrop } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import { isUnderCover } from './stage.js';
 function plantsOutOn(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  item: ResolvedPlanting,
   springPlantOut: Date,
 ): Date {
-  const days = crop.sowing.hardening_off_days;
-  const schedule =
-    days === undefined || !hardensOffIn(context.space.exposure)
-      ? null
-      : hardeningSchedule(Math.round(days.max));
+  const schedule = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
   const remaining =
-    schedule === null ? 0 : Math.max(0, schedule.length - planting.hardening_off_days_done);
+    schedule === null ? 0 : Math.max(0, schedule.length - item.planting.hardening_off_days_done);
   return projectedPlantingOut(springPlantOut, passDay(context), remaining);
 }
 
@@ -36,7 +31,7 @@ export function latePlantsOf(
   const { crop, planting } = item;
   const springPlantOut = plantOutDate(context, item);
   if (springPlantOut === null || !isUnderCover(crop, planting)) return null;
-  const plantOut = plantsOutOn(context, crop, planting, springPlantOut);
+  const plantOut = plantsOutOn(context, item, springPlantOut);
   const reason = tooLateToCrop(context, crop, plantOut);
   return reason === null ? null : { reason, plantOut };
 }
