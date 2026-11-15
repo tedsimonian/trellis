@@ -22,7 +22,6 @@ export function ListDay({
   stage,
   day,
   units,
-  settledHead,
   header,
   notice,
   ask,
@@ -35,7 +34,6 @@ export function ListDay({
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly day: DayHandle;
   readonly units: UnitPreferences;
-  readonly settledHead: string;
   readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
   readonly ask: React.JSX.Element;
@@ -79,14 +77,7 @@ export function ListDay({
         units={units}
       />
       {ask}
-      <DayEnd
-        filed={filed}
-        onMore={day.showMore}
-        screen={screen}
-        settled={settledHead}
-        stage={stage}
-        today={day.today}
-      />
+      <DayEnd filed={filed} onMore={day.showMore} screen={screen} stage={stage} today={day.today} />
       <View style={{ height: clear.clearance }} />
     </ScrollView>
   );
