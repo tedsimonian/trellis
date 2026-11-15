@@ -39,7 +39,7 @@ export interface HardeningStep {
   readonly phase: HardeningPhase;
 }
 
-export const HARDENING_SHORTEST_RUN_DAYS =
+const HARDENING_SHORTEST_RUN_DAYS =
   HARDENING_OVERNIGHT_DAYS +
   1 +
   Math.ceil(
@@ -198,11 +198,15 @@ export function plantingAfterHardeningDays(
   return plantingAfterCountedHardeningDays(planting, on, days, runLength);
 }
 
+type StatedHardeningDays = NonNullable<CropRecord['sowing']['hardening_off_days']>;
+
+export function statedRunDays(stated: StatedHardeningDays): number {
+  return Math.max(Math.round(stated.max), HARDENING_SHORTEST_RUN_DAYS);
+}
+
 export function hardeningRunLength(crop: CropRecord): number {
   const days = crop.sowing.hardening_off_days;
-  if (days === undefined) return 0;
-  const stated = Math.max(Math.round(days.max), HARDENING_SHORTEST_RUN_DAYS);
-  return hardeningSchedule(stated)?.length ?? 0;
+  return days === undefined ? 0 : (hardeningSchedule(statedRunDays(days))?.length ?? 0);
 }
 
 export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number): Date {
