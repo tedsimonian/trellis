@@ -3,8 +3,6 @@ import type { GardenSpace, UnitPreferences } from '@trellis/domain';
 
 import {
   PLANTER_QUESTION_LINE,
-  SAY_WHAT_YOU_HAVE,
-  SEE_WHAT_YOU_NEED,
   WHAT_YOU_NEED_TO_GET,
   planterQuestionHeading,
   planterQuestionNames,
@@ -12,17 +10,17 @@ import {
 } from './copy';
 import type { Garden } from './garden';
 import {
+  containerRows,
   containerSpecs,
   outstandingCount,
   unansweredCount,
+  type ContainerRow,
   type ContainerSpec,
 } from './containers/container-spec';
 
 export interface SetupCall {
   readonly spaceId: string;
-  readonly heading: string;
   readonly label: string;
-  readonly caption: string;
 }
 
 function unanswered(
@@ -41,9 +39,7 @@ export function setupCallFor(
   if (!unanswered(space, crops, units)) return null;
   return {
     spaceId: space.id,
-    heading: WHAT_YOU_NEED_TO_GET,
-    label: SEE_WHAT_YOU_NEED,
-    caption: SAY_WHAT_YOU_HAVE,
+    label: WHAT_YOU_NEED_TO_GET,
   };
 }
 
@@ -113,7 +109,7 @@ export function planterQuestion(garden: Garden, units: UnitPreferences): Planter
 export interface SetupScreenModel {
   readonly spaceId: string;
   readonly name: string;
-  readonly specs: readonly ContainerSpec[];
+  readonly rows: readonly ContainerRow[];
   readonly outstanding: number;
 }
 
@@ -126,7 +122,7 @@ export function setupScreenModel(
   return {
     spaceId: space.id,
     name: space.name,
-    specs,
+    rows: containerRows(specs),
     outstanding: outstandingCount(specs),
   };
 }

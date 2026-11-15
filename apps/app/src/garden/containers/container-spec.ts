@@ -20,12 +20,7 @@ import {
 
 import { FILL, GROWS_IN, NOTHING_CURATED, SPACING, spacingLine, supportForEachPlant } from './copy';
 import { orList } from '../copy';
-import {
-  aboutDeep,
-  orBigger,
-  planterChosenLabel,
-  PLANTER_SIZE_NAME,
-} from '../setup/onboarding-copy';
+import { aboutDeep, orBigger, planterSizeLabel, PLANTER_SIZE_NAME } from '../setup/onboarding-copy';
 import { andList, sentenceCase } from '../../model/words';
 
 const KINDS_ON_THE_CLOSED_LINE = 2;
@@ -40,7 +35,10 @@ export interface SpecBlock {
 export interface ContainerSpec {
   readonly plantingId: string;
   readonly cropName: string;
-  readonly summary: string;
+  readonly containerId: string;
+  readonly containerLabel: string;
+  readonly size: string | null;
+  readonly need: string | null;
   readonly mark: ReadinessMark;
   readonly blocks: readonly SpecBlock[];
 }
@@ -76,9 +74,7 @@ function sizeLine(crop: CropRecord, units: UnitPreferences): string | null {
   return size === 'large' ? PLANTER_SIZE_NAME[size] : orBigger(PLANTER_SIZE_NAME[size]);
 }
 
-function summaryOf(crop: CropRecord, container: Container, units: UnitPreferences): string {
-  const chosen = planterSizeOf(container);
-  if (chosen !== null) return planterChosenLabel(chosen, units);
+function needOf(crop: CropRecord, units: UnitPreferences): string {
   const kinds = crop.suitability.container_kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
@@ -125,10 +121,14 @@ function specOf(
   units: UnitPreferences,
   mark: ReadinessMark,
 ): ContainerSpec {
+  const chosen = planterSizeOf(container);
   return {
     plantingId: planting.id,
     cropName: crop.common_name,
-    summary: summaryOf(crop, container, units),
+    containerId: container.id,
+    containerLabel: container.label,
+    size: chosen === null ? null : planterSizeLabel(chosen, units),
+    need: chosen === null ? needOf(crop, units) : null,
     mark,
     blocks: [growsInBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };
@@ -156,4 +156,46 @@ export function outstandingCount(specs: readonly ContainerSpec[]): number {
 
 export function unansweredCount(specs: readonly ContainerSpec[]): number {
   return specs.filter((spec) => spec.mark === 'not_said').length;
+}
+
+export interface ContainerRow {
+  readonly containerId: string;
+  readonly label: string;
+  readonly summary: string;
+  readonly mark: ReadinessMark | null;
+  readonly plantingIds: readonly string[];
+  readonly plants: readonly ContainerSpec[];
+}
+
+function sharedMark(specs: readonly ContainerSpec[]): ReadinessMark | null {
+  const marks = new Set(specs.map((spec) => spec.mark));
+  if (marks.size === 1) return specs[0]?.mark ?? 'not_said';
+  return marks.has('not_said') ? 'not_said' : null;
+}
+
+function rowOf(specs: readonly ContainerSpec[]): ContainerRow | null {
+  const first = specs[0];
+  if (first === undefined) return null;
+  const names = [...new Set(specs.map((spec) => spec.cropName.toLowerCase()))];
+  const summary = [first.size, `for ${andList(names)}`].filter((part) => part !== null).join(' · ');
+  return {
+    containerId: first.containerId,
+    label: first.containerLabel,
+    summary,
+    mark: sharedMark(specs),
+    plantingIds: specs.map((spec) => spec.plantingId),
+    plants: specs,
+  };
+}
+
+export function containerRows(specs: readonly ContainerSpec[]): readonly ContainerRow[] {
+  const byContainer = new Map<string, ContainerSpec[]>();
+  for (const spec of specs) {
+    byContainer.set(spec.containerId, [...(byContainer.get(spec.containerId) ?? []), spec]);
+  }
+  return [...byContainer.values()].flatMap((group) => rowOf(group) ?? []);
+}
+
+export function unansweredRowCount(rows: readonly ContainerRow[]): number {
+  return rows.filter((row) => row.mark === 'not_said').length;
 }
