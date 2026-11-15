@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { indexCropsBySlug } from '@trellis/crop-schema';
+import {
+  calendarDay,
+  type ClimateCell,
+  forecastSchema,
+  fromDayOfYear,
+  parseIsoDate,
+  readForecast,
+} from '@trellis/domain';
+import {
+  loadGuardedCell,
+  loadSpaceFiles,
+  loadValidatedCrops,
+  unitPreferencesFrom,
+} from '@trellis/garden-loader';
+import { runDay, sowingOutlookFor } from '@trellis/task-engine';
+import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+const FIRST_DAY = calendarDay('2027-03-01');
+const APRIL_19 = parseIsoDate('2027-04-19');
+const SOIL_WARMS_IN_JULY = 190;
+const SOIL_WARMS_IN_LATE_AUGUST = 240;
+const OUTDOORS = { exposure: 'outdoor' } as const;
+
+const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
+assert.ok(bed);
+const { cell } = await loadGuardedCell(bed, FIRST_DAY);
+const crops = indexCropsBySlug(await loadValidatedCrops());
+const lateCell = { ...cell, soil_temp_10c_day_of_year: SOIL_WARMS_IN_JULY };
+
+await test('sweet corn is not offered when the soil warms after its sowing window closes', () => {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  assert.notEqual(sowingOutlookFor(corn, cell, APRIL_19, OUTDOORS).kind, 'soil_warms_too_late');
+  assert.deepEqual(sowingOutlookFor(corn, lateCell, APRIL_19, OUTDOORS), {
+    kind: 'soil_warms_too_late',
+    warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
+  });
+});
+
+await test('a crop that germinates in cool soil keeps its window when the soil warms late', () => {
+  const lettuce = crops.get('lettuce');
+  assert.ok(lettuce);
+  assert.equal(sowingOutlookFor(lettuce, lateCell, APRIL_19, OUTDOORS).kind, 'available');
+});
+
+const bagCourgette = {
+  ...bed,
+  plantings: bed.plantings.filter((planting) => planting.crop_slug === 'courgette'),
+};
+const recording = readForecast(
+  forecastSchema.parse(
+    JSON.parse(
+      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
+    ),
+  ),
+);
+
+function seedCardsFor(climate: ClimateCell) {
+  const today = calendarDay('2027-04-19');
+  const outcome = runDay({
+    at: APRIL_19,
+    today,
+    units: unitPreferencesFrom(bagCourgette),
+    space: bagCourgette,
+    crops,
+    climate,
+    forecast: { ...recording, days: recording.days.narrowedTo(today, today) },
+    forecastReach: 'stops_short_of_today',
+    minutesAWeek: null,
+    openTasks: [],
+    recentlyReleased: [],
+    answered: new Set(),
+    unanswered: [],
+    toldTooLate: new Set(),
+    releasedThisWeek: 0,
+  });
+  return outcome.tasks.filter((task) => task.template_id.startsWith('acquire.seed'));
+}
+
+await test('no seed card for a courgette sown in the bag when the soil warms after every outdoor window', () => {
+  assert.equal(seedCardsFor(cell).length, 1);
+  assert.deepEqual(
+    seedCardsFor({ ...cell, soil_temp_10c_day_of_year: SOIL_WARMS_IN_LATE_AUGUST }),
+    [],
+  );
+});

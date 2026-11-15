@@ -1,6 +1,9 @@
 import {
+  calendarOf,
   canHoldAFinalPosition,
+  fromDayOfYear,
   lastDayHasPassed,
+  SOIL_TEMPERATURE_GATE_C,
   type ClimateCell,
   type ContainerKind,
   type GrowingPlace,
@@ -8,7 +11,12 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
-import { indoorSowWindow, seasonYearFor, sowWindowsWhereItGrows } from './dates.js';
+import {
+  indoorSowWindow,
+  seasonYearFor,
+  type SeasonQuery,
+  sowWindowsWhereItGrows,
+} from './dates.js';
 import { reachesTheGround } from './planting-out.js';
 import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
 
@@ -25,6 +33,10 @@ export type SowingOutlook =
       readonly kind: 'shut';
       readonly on: Date;
     }
+  | {
+      readonly kind: 'soil_warms_too_late';
+      readonly warms_on: Date;
+    }
   | { readonly kind: 'needs_outdoors' }
   | { readonly kind: 'never_reaches_the_ground' };
 
@@ -37,7 +49,10 @@ export interface SowingSpan {
 export type SowingContainers = readonly { readonly kind: ContainerKind }[];
 
 export type WayBlocked =
-  'no_final_position_here' | 'never_reaches_the_ground' | 'figures_are_missing';
+  | 'no_final_position_here'
+  | 'never_reaches_the_ground'
+  | 'figures_are_missing'
+  | 'soil_warms_too_late';
 
 export interface SowingWay {
   readonly opens: Date;
@@ -80,14 +95,52 @@ function indoorWay(
   };
 }
 
+/** The ten-degree soil day is a conservative proxy: it holds the seed card only where even ten-degree soil comes after the window closes. */
+function usualSoilWarmDay(
+  crop: CropRecord,
+  climate: ClimateCell,
+  place: GrowingPlace,
+  year: number,
+): Date | null {
+  const day = climate.soil_temp_10c_day_of_year;
+  return day === null || !needsWarmSoil(crop, place) ? null : fromDayOfYear(year, day);
+}
+
+function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
+  const minimum = crop.sowing.soil_temp_germination_min_c;
+  return (
+    calendarOf(place) === 'outdoor' && minimum !== undefined && minimum >= SOIL_TEMPERATURE_GATE_C
+  );
+}
+
+function soilWarmsAfter(way: SowingWay, warmDay: Date | null, at: Date): boolean {
+  return (
+    warmDay !== null &&
+    warmDay.getTime() > way.closes.getTime() &&
+    !lastDayHasPassed(way.closes, at)
+  );
+}
+
 function blockedHere(
   crop: CropRecord,
   way: SowingWay,
   place: GrowingPlace,
   containers: SowingContainers,
+  warmDay: Date | null,
+  at: Date,
 ): WayBlocked | null {
-  if (!way.underCover) return canHoldAFinalPosition(containers) ? null : 'no_final_position_here';
-  return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
+  if (way.underCover) return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
+  return blockedOutdoors(way, containers, warmDay, at);
+}
+
+function blockedOutdoors(
+  way: SowingWay,
+  containers: SowingContainers,
+  warmDay: Date | null,
+  at: Date,
+): WayBlocked | null {
+  if (!canHoldAFinalPosition(containers)) return 'no_final_position_here';
+  return way.blocked === null && soilWarmsAfter(way, warmDay, at) ? 'soil_warms_too_late' : null;
 }
 
 export function sowingWaysFor(
@@ -103,8 +156,9 @@ export function sowingWaysFor(
     indoor === null
       ? directWays(crop, climate, year, place)
       : [...directWays(crop, climate, year, place), indoor];
+  const warmDay = usualSoilWarmDay(crop, climate, place, year);
   return stated.map((way) => {
-    const here = blockedHere(crop, way, place, containers);
+    const here = blockedHere(crop, way, place, containers, warmDay, at);
     return here === null ? way : { ...way, blocked: here };
   });
 }
@@ -162,7 +216,20 @@ export function sowingOutlookFor(
 
   const ways = here.filter((way) => way.blocked !== 'never_reaches_the_ground');
   if (ways.length === 0) return { kind: 'never_reaches_the_ground' };
-  return outlookAmong(ways, at);
+  return outlookWithSoil(ways, { crop, climate, place }, at);
+}
+
+function outlookWithSoil(ways: readonly SowingWay[], query: SeasonQuery, at: Date): SowingOutlook {
+  const rest = ways.filter((way) => way.blocked !== 'soil_warms_too_late');
+  const warmDay = usualSoilWarmDay(
+    query.crop,
+    query.climate,
+    query.place,
+    seasonYearFor(query, at),
+  );
+  if (warmDay === null || rest.length === ways.length || rest.some((way) => way.blocked === null))
+    return outlookAmong(rest, at);
+  return { kind: 'soil_warms_too_late', warms_on: warmDay };
 }
 
 function outlookAmong(ways: readonly SowingWay[], at: Date): SowingOutlook {

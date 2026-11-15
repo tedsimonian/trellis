@@ -567,6 +567,10 @@ export function noSowingLeftLine(shutDaysAgo: number): string {
   return `Too late to sow. The last day was ${String(shutDaysAgo)} days ago.`;
 }
 
+export function soilWarmsTooLateLine(warmsOn: string): string {
+  return `Too late to sow. The soil here doesn't warm up until about ${warmsOn}.`;
+}
+
 export function tooShallowForItLine(needs: string, has: string): string {
   return `Not deep enough. It needs ${needs} of soil, and this one has ${has}.`;
 }

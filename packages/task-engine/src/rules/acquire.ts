@@ -32,6 +32,7 @@ import { isUnheated } from '../greenhouse.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
+import { sowingWaysFor } from '../sowing-outlook.js';
 import { fill } from '../synthesise.js';
 import {
   familyOf,
@@ -363,6 +364,36 @@ function heldOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
   return true;
 }
 
+function heldBySoilThatWarmsLate(builder: Builder, need: SupplyNeed): boolean {
+  const { context } = builder;
+  if (
+    need.supply !== 'seed' ||
+    !wantsDirectSowing(context, need.item) ||
+    !soilWarmsAfterEveryBedSowing(context, need.item)
+  )
+    return false;
+  hold(builder, 'acquire', need.item, 'the soil here warms up after the sowing window closes');
+  return true;
+}
+
+function soilWarmsAfterEveryBedSowing(
+  context: GenerationContext,
+  planting: ResolvedPlanting,
+): boolean {
+  const outdoors = sowingWaysFor(
+    planting.crop,
+    context.climate,
+    passDay(context),
+    context.space,
+    context.space.containers,
+  ).filter((way) => !way.underCover);
+  return outdoors.length > 0 && outdoors.every((way) => way.blocked === 'soil_warms_too_late');
+}
+
+function heldForTheBedSowing(builder: Builder, need: SupplyNeed): boolean {
+  return heldOnTheSowing(builder, need) || heldBySoilThatWarmsLate(builder, need);
+}
+
 function acquireIsHeldBack(
   builder: Builder,
   need: SupplyNeed,
@@ -372,7 +403,7 @@ function acquireIsHeldBack(
   return (
     acquireIsHeld(builder, need, dates, label) ||
     heldByColdNights(builder, need) ||
-    heldOnTheSowing(builder, need) ||
+    heldForTheBedSowing(builder, need) ||
     boughtTooLate(builder, need)
   );
 }

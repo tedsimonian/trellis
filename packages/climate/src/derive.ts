@@ -1,6 +1,7 @@
 import {
   dayOfYear,
   parseIsoDate,
+  SOIL_TEMPERATURE_GATE_C,
   TENDER_PLANT_OUT_MIN_NIGHT_C,
   type ClimateCell,
   type FrostDateBand,
@@ -16,9 +17,6 @@ const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
-
-/** Extension services publish warm-soil germination guidance against ten degrees at this depth. */
-export const SOIL_TEMPERATURE_GATE_C = 10;
 
 // Day 182 is the start of July, past the last spring frost and before the first autumn frost everywhere the product runs.
 const MIDSUMMER_DAY_OF_YEAR = 182;
