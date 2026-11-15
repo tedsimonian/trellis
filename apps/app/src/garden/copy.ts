@@ -2,6 +2,7 @@ import {
   NO_BREAK_SPACE,
   type CalendarDay,
   type Exposure,
+  type GreenhouseProfile,
   type PlantingStatus,
   type StageKey,
   type TaskFamily,
@@ -154,10 +155,22 @@ export function gardenMeta(spaces: number, plants: PlantsStanding): string {
 
 export const CAPTION_JOINER = ' · ';
 
-export function spaceMeta(exposure: string, sunHours: number | undefined): string {
+export const HEATED = 'Heated';
+export const NOT_HEATED = 'Not heated';
+
+export function heatedWord(glass: GreenhouseProfile | undefined): string | null {
+  if (glass === undefined) return null;
+  return glass.heating === 'none' ? NOT_HEATED : HEATED;
+}
+
+export function spaceMeta(
+  exposure: string,
+  heated: string | null,
+  sunHours: number | undefined,
+): string {
   const answer = sunHoursAnswerFor(sunHours);
   const sun = answer === 'not_sure' ? null : `${SUN_HOURS_LABEL[answer]} of sun`;
-  const parts = [exposure, sun];
+  const parts = [exposure, heated, sun];
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
@@ -555,6 +568,7 @@ export function coverRowLabel(exposure: Exposure): string {
 
 export const VENTS = 'Vents';
 export const VENTS_CAPTION = 'I tell you when to open them on hot days';
+export const VENTS_OFF_CAPTION = 'Off. Turn it on and I tell you when to open them on hot days';
 
 export const RESTING_AND_REMOVING = 'Pause or delete';
 

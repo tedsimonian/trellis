@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { timeNote, HOW_MUCH_TIME_DO_YOU_HAVE } from '../../garden/setup/onboarding-copy';
 import type { GrowLightAnswer, SunHoursAnswer } from '../../model/onboarding-answers';
-import { GROW_LIGHT_QUESTION, SUN_QUESTION } from '../../garden/questions';
+import { GROW_LIGHT_QUESTION, sunQuestionFor } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { BandAnswers } from '../../garden/containers/size-band-answers';
 import { Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
@@ -74,14 +74,15 @@ export function SunScreen({
   if (flow.state.answers.exposure === 'indoor') {
     return <IndoorLightScreen flow={flow} units={units} />;
   }
+  const question = sunQuestionFor(flow.state.answers.exposure);
   return (
     <>
-      <QuestionHeading body={SUN_QUESTION.body} title={SUN_QUESTION.title} />
+      <QuestionHeading body={question.body} title={question.title} />
       <BandAnswers
         onAnswer={(value) => {
           flow.choose({ sunHours: value as SunHoursAnswer });
         }}
-        question={SUN_QUESTION}
+        question={question}
         standing={flow.state.answers.sunHours ?? ''}
         units={units}
       />

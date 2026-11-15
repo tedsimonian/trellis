@@ -75,7 +75,11 @@ function containersOf(space: GardenSpace): string {
 }
 
 function metaOf(space: GardenSpace, track: number): string {
-  const head = [EXPOSURE_WORDS[space.exposure], containersOf(space)].join(CAPTION_JOINER);
+  const exposure = EXPOSURE_WORDS[space.exposure];
+  const sameAsName = space.name.trim().toLowerCase() === exposure.toLowerCase();
+  const head = [sameAsName ? null : exposure, containersOf(space)]
+    .filter((part) => part !== null)
+    .join(CAPTION_JOINER);
   const tail = plantsStandingLabel(plantsStanding(space.plantings));
   if (tail === null) return head;
   return fits(head, tail, track) ? [head, tail].join(CAPTION_JOINER) : head;

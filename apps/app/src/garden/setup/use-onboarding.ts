@@ -527,7 +527,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     state,
     catalogue: CATALOGUE,
     plans,
-    defaultName: spaceLabelForPlans(plans, takenNames),
+    defaultName: spaceLabelForPlans(plans, takenNames, state.answers.exposure),
     editContainer: (key, edit) => {
       dispatch({ type: 'container', key, edit });
     },

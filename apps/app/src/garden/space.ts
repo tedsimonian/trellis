@@ -49,6 +49,8 @@ import {
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
   CONTAINER_TYPE_NOUN,
+  GREENHOUSE,
+  INDOORS,
   MY_GARDEN,
   BAND_JOINER,
   DEEPER_THAN,
@@ -167,11 +169,19 @@ function freeName(word: string, taken: readonly string[]): string {
   return name;
 }
 
+const PLACE_NAME: Readonly<Record<Exposure, string>> = {
+  outdoor: MY_GARDEN,
+  indoor: INDOORS,
+  greenhouse: GREENHOUSE,
+};
+
 export function spaceLabelForPlans(
   plans: readonly ContainerPlan[],
   taken: readonly string[],
+  exposure: Exposure | null,
 ): string {
-  return plans.length === 0 ? '' : freeName(MY_GARDEN, taken);
+  if (plans.length === 0) return '';
+  return freeName(PLACE_NAME[exposure ?? 'outdoor'], taken);
 }
 
 export function containerCountNoun(kind: ContainerKind | null, count: number): string {
@@ -431,7 +441,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const containers = plans.map((plan, at) =>
     containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
   );
-  const name = spaceName(answers, spaceLabelForPlans(plans, input.takenNames));
+  const name = spaceName(answers, spaceLabelForPlans(plans, input.takenNames, answers.exposure));
   const purpose = purposeOf(answers);
   return gardenSpaceSchema.parse({
     id,
