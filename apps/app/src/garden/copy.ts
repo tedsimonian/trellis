@@ -395,8 +395,6 @@ export const WHAT_YOU_NEED_TO_GET = 'What you need to get';
 
 export const HIDE_THE_REASON = 'Hide why now';
 
-export const SEE_WHAT_YOU_NEED = 'See the list';
-
 export const HIDE_THE_LIST = 'Hide';
 
 export function planterQuestionHeading(count: number): string {
@@ -414,8 +412,6 @@ export function plantersLine(count: number, cropNames: readonly string[]): strin
 }
 
 export const PLANTER_QUESTION_LINE = "If you need planters, I'll add getting them to your tasks.";
-
-export const SAY_WHAT_YOU_HAVE = 'Tell me what you have and what you need.';
 
 export const PLAN_THIS_YEAR = 'Plan this year';
 

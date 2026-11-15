@@ -6,7 +6,7 @@ import { setupScreenModel, type SetupScreenModel } from './space-setup';
 
 export interface SetupHandle {
   readonly setup: SetupScreenModel | null;
-  readonly mark: (plantingId: string, mark: ReadinessMark) => void;
+  readonly mark: (plantingIds: readonly string[], mark: ReadinessMark) => void;
 }
 
 export function useSetup(spaceId: string, units: UnitPreferences): SetupHandle {
@@ -17,8 +17,10 @@ export function useSetup(spaceId: string, units: UnitPreferences): SetupHandle {
 
   return {
     setup: space === null ? null : setupScreenModel(space, garden.crops, units),
-    mark: (plantingId: string, mark: ReadinessMark) => {
-      store.setSupplyMark(spaceId, plantingId, 'container', mark);
+    mark: (plantingIds: readonly string[], mark: ReadinessMark) => {
+      for (const plantingId of plantingIds) {
+        store.setSupplyMark(spaceId, plantingId, 'container', mark);
+      }
     },
   };
 }

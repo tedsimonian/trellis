@@ -5,7 +5,7 @@ import { RESTING_BAND } from '../ui/band-appearance';
 import type { SpaceView } from './garden-screen-model';
 import { Band } from '../ui/band';
 import { OutlineButton } from '../ui/controls';
-import { SetupCard } from './space-setup-card';
+import { SetupLink } from './space-setup-card';
 import { NothingPlanted } from './nothing-planted';
 import { ContainerSections } from './containers/container-sections';
 
@@ -74,7 +74,7 @@ export function SpaceViewBody({
         <Band hue={RESTING_BAND.hue} mark={RESTING_BAND.mark} sentence={space.resting.line} />
       )}
       {space.setup === null || onOpenSetup === null ? null : (
-        <SetupCard onOpenSetup={onOpenSetup} setup={space.setup} />
+        <SetupLink onOpenSetup={onOpenSetup} setup={space.setup} />
       )}
       <RestingControl onStartAgain={onStartAgain} space={space} />
       <PlantsView

@@ -5,15 +5,15 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   HAVE_IT,
-  HIDE_WHAT_IT_NEEDS,
+  HIDE_WHAT_THE_PLANTS_NEED,
   MARK_THEM_OFF,
   NEED_IT,
   NOTHING_OUTSTANDING,
-  SHOW_WHAT_IT_NEEDS,
+  SHOW_WHAT_THE_PLANTS_NEED,
   putOnTheListLabel,
 } from './copy';
 import { WHAT_YOU_NEED_TO_GET } from '../copy';
-import { unansweredCount, type ContainerSpec } from './container-spec';
+import { unansweredRowCount, type ContainerRow, type ContainerSpec } from './container-spec';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton, DisclosureButton, OutlineButton } from '../../ui/controls';
 
@@ -66,6 +66,13 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    plant: {
+      gap: tokens.space['2xs'],
+    },
+    plantName: {
+      ...textStyle('titleSmall'),
+      color: color('text.primary', scheme),
+    },
     list: {
       gap: tokens.space.sm,
     },
@@ -90,11 +97,11 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 function Marks({
-  spec,
+  row,
   onMark,
 }: {
-  readonly spec: ContainerSpec;
-  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
+  readonly row: ContainerRow;
+  readonly onMark: (plantingIds: readonly string[], mark: ReadinessMark) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
 
@@ -104,50 +111,70 @@ function Marks({
         <ChoiceButton
           label={HAVE_IT}
           onPress={() => {
-            onMark(spec.plantingId, 'have_it');
+            onMark(row.plantingIds, 'have_it');
           }}
-          selected={spec.mark === 'have_it'}
-          spokenLabel={`${spec.cropName}: ${HAVE_IT}`}
+          selected={row.mark === 'have_it'}
+          spokenLabel={`${row.label}: ${HAVE_IT}`}
         />
       </View>
       <View style={styles.markChoice}>
         <ChoiceButton
           label={NEED_IT}
           onPress={() => {
-            onMark(spec.plantingId, 'need_it');
+            onMark(row.plantingIds, 'need_it');
           }}
-          selected={spec.mark === 'need_it'}
-          spokenLabel={`${spec.cropName}: ${NEED_IT}`}
+          selected={row.mark === 'need_it'}
+          spokenLabel={`${row.label}: ${NEED_IT}`}
         />
       </View>
     </View>
   );
 }
 
-function SpecCard({
-  spec,
+function PlantNeeds({ spec }: { readonly spec: ContainerSpec }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+
+  return (
+    <View style={styles.plant}>
+      <Text style={styles.plantName}>{spec.cropName}</Text>
+      {spec.need === null ? null : <Text style={styles.blockBody}>{spec.need}</Text>}
+      {spec.blocks.map((block) => (
+        <View key={block.heading}>
+          <Text accessibilityRole="header" style={styles.blockHeading}>
+            {block.heading}
+          </Text>
+          <Text style={styles.blockBody}>{block.body}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ContainerCard({
+  row,
   onMark,
 }: {
-  readonly spec: ContainerSpec;
-  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
+  readonly row: ContainerRow;
+  readonly onMark: (plantingIds: readonly string[], mark: ReadinessMark) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [open, setOpen] = useState(false);
+  const toggleLabel = open ? HIDE_WHAT_THE_PLANTS_NEED : SHOW_WHAT_THE_PLANTS_NEED;
 
   return (
     <View style={styles.card}>
       <View style={styles.head}>
         <View style={styles.headBody}>
-          <Text style={styles.name}>{spec.cropName}</Text>
-          <Text style={styles.summary}>{spec.summary}</Text>
+          <Text style={styles.name}>{row.label}</Text>
+          <Text style={styles.summary}>{row.summary}</Text>
         </View>
       </View>
-      <Marks onMark={onMark} spec={spec} />
+      <Marks onMark={onMark} row={row} />
 
       <DisclosureButton
         expanded={open}
-        label={open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}
-        name={`${spec.cropName}: ${open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}`}
+        label={toggleLabel}
+        name={`${row.label}: ${toggleLabel}`}
         onPress={() => {
           setOpen((current) => !current);
         }}
@@ -155,13 +182,8 @@ function SpecCard({
 
       {open ? (
         <View style={styles.blocks}>
-          {spec.blocks.map((block) => (
-            <View key={block.heading}>
-              <Text accessibilityRole="header" style={styles.blockHeading}>
-                {block.heading}
-              </Text>
-              <Text style={styles.blockBody}>{block.body}</Text>
-            </View>
+          {row.plants.map((spec) => (
+            <PlantNeeds key={spec.plantingId} spec={spec} />
           ))}
         </View>
       ) : null}
@@ -170,33 +192,38 @@ function SpecCard({
 }
 
 export function ContainerSpecList({
-  specs,
+  rows,
   outstanding,
   onMark,
 }: {
-  readonly specs: readonly ContainerSpec[];
+  readonly rows: readonly ContainerRow[];
   readonly outstanding: number;
-  readonly onMark: (plantingId: string, mark: ReadinessMark) => void;
+  readonly onMark: (plantingIds: readonly string[], mark: ReadinessMark) => void;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  if (specs.length === 0) return null;
-  const addLabel = putOnTheListLabel(unansweredCount(specs));
+  if (rows.length === 0) return null;
+  const addLabel = putOnTheListLabel(unansweredRowCount(rows));
 
   return (
     <View style={styles.list}>
       <Text accessibilityRole="header" style={styles.heading}>
         {WHAT_YOU_NEED_TO_GET}
       </Text>
-      {specs.map((spec) => (
-        <SpecCard key={spec.plantingId} onMark={onMark} spec={spec} />
+      {rows.map((row) => (
+        <ContainerCard key={row.containerId} onMark={onMark} row={row} />
       ))}
       <View style={styles.foot}>
         {addLabel === null ? null : (
           <OutlineButton
             label={addLabel}
             onPress={() => {
-              for (const spec of specs) {
-                if (spec.mark === 'not_said') onMark(spec.plantingId, 'need_it');
+              for (const row of rows) {
+                if (row.mark !== 'not_said') continue;
+                const unanswered = row.plants.filter((plant) => plant.mark === 'not_said');
+                onMark(
+                  unanswered.map((plant) => plant.plantingId),
+                  'need_it',
+                );
               }
             }}
           />

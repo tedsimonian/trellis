@@ -23,9 +23,9 @@ export const FILL = 'Soil';
 
 export const SPACING = 'Spacing';
 
-export const SHOW_WHAT_IT_NEEDS = 'What it needs';
+export const SHOW_WHAT_THE_PLANTS_NEED = 'What the plants need';
 
-export const HIDE_WHAT_IT_NEEDS = 'Hide';
+export const HIDE_WHAT_THE_PLANTS_NEED = 'Hide';
 
 export const NOTHING_CURATED = 'Not known for this plant.';
 
