@@ -31,6 +31,11 @@ export function DayEnd({
   );
 }
 
+function showsFoot(stage: Extract<Stage, { readonly kind: 'list' }>): boolean {
+  const onlyQuestionsWait = stage.hasMore && stage.waitingCount === 0;
+  return stage.first === null && !onlyQuestionsWait;
+}
+
 function FinishedStatement({
   screen,
   stage,
@@ -43,7 +48,7 @@ function FinishedStatement({
   readonly today: CalendarDay;
 }): React.JSX.Element | null {
   const styles = useThemed(TASKS_THEMES);
-  if (stage.first !== null || (stage.hasMore && stage.waitingCount === 0)) return null;
+  if (!showsFoot(stage)) return null;
   return (
     <View style={styles.finished}>
       <Statement
