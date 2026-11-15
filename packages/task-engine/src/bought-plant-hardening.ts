@@ -13,6 +13,7 @@ import {
   hardeningSchedule,
   type HardeningStep,
   plantingsHardeningOff,
+  statedRunDays,
 } from './hardening.js';
 import { frostToleranceAtStage } from './stage.js';
 
@@ -72,7 +73,7 @@ export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanti
   if (stated === undefined) return null;
   const finished = finishedRunDays(item.planting);
   if (finished !== undefined) return finished;
-  const recordDays = Math.round(stated.max);
+  const recordDays = statedRunDays(stated);
   return runDaysUnderWay(item.planting, startingDaysOf(context, item, recordDays), recordDays);
 }
 

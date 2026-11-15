@@ -39,6 +39,13 @@ export interface HardeningStep {
   readonly phase: HardeningPhase;
 }
 
+const HARDENING_SHORTEST_RUN_DAYS =
+  HARDENING_OVERNIGHT_DAYS +
+  1 +
+  Math.ceil(
+    (HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS) / Math.max(...HARDENING_STEP_HOURS),
+  );
+
 // The step rates are published, so the ramp picks one rather than computing a rate of its own.
 function rampRateHours(rampDays: number): number | null {
   const climb = HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS;
@@ -191,9 +198,15 @@ export function plantingAfterHardeningDays(
   return plantingAfterCountedHardeningDays(planting, on, days, runLength);
 }
 
+type StatedHardeningDays = NonNullable<CropRecord['sowing']['hardening_off_days']>;
+
+export function statedRunDays(stated: StatedHardeningDays): number {
+  return Math.max(Math.round(stated.max), HARDENING_SHORTEST_RUN_DAYS);
+}
+
 export function hardeningRunLength(crop: CropRecord): number {
   const days = crop.sowing.hardening_off_days;
-  return days === undefined ? 0 : (hardeningSchedule(Math.round(days.max))?.length ?? 0);
+  return days === undefined ? 0 : (hardeningSchedule(statedRunDays(days))?.length ?? 0);
 }
 
 export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number): Date {
