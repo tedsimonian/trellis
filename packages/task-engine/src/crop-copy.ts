@@ -17,7 +17,10 @@ export function namesWithOthers(names: readonly string[], shown: number): string
 
 function namesWithOthersWithin(names: readonly string[], maxChars: number): string | null {
   const mostShown = Math.min(MOST_CROPS_NAMED, names.length - 1);
-  const shownCounts = Array.from({ length: Math.max(mostShown, 0) }, (_, index) => mostShown - index);
+  const shownCounts = Array.from(
+    { length: Math.max(mostShown, 0) },
+    (_, index) => mostShown - index,
+  );
   return (
     shownCounts
       .map((shown) => namesWithOthers(names, shown))
