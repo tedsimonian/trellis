@@ -6,6 +6,7 @@ import { useAppleSignInOffered } from '../account/apple-auth';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
 import {
+  RETURNING_BODY,
   RETURNING_ANY_PROVIDER_LINE,
   RETURNING_PROVIDER_LINE,
   RETURNING_TITLE,
@@ -25,6 +26,11 @@ import { StandingScreen } from './way-out';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    body: {
+      ...textStyle('bodyLarge'),
+      color: color('text.secondary', scheme),
+      marginTop: tokens.space.sm,
+    },
     block: {
       flex: 1,
       paddingHorizontal: tokens.layout.screenGutter,
@@ -142,6 +148,7 @@ export function SignInScreen({
             <Text accessibilityRole="header" style={styles.title}>
               {RETURNING_TITLE}
             </Text>
+            <Text style={styles.body}>{RETURNING_BODY}</Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
             <FootBands notice={notice} returning={returning} />

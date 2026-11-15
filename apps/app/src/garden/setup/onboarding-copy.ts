@@ -49,7 +49,13 @@ export const FINDING_YOUR_FROST_DATES =
 
 export const TOWN_FIELD_LABEL = 'Town or ZIP code';
 
-export const TRY_A_ZIP_CODE = 'Try a ZIP code.';
+const TRY_A_ZIP_CODE = 'Try a ZIP code.';
+
+const TRY_THE_TOWN_NAME = 'Try the town name instead.';
+
+export function tryAnotherSearch(text: string): string {
+  return /\d/.test(text) ? TRY_THE_TOWN_NAME : TRY_A_ZIP_CODE;
+}
 
 export function noTownCalled(town: string): string {
   return `No town called "${town}"`;

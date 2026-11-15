@@ -116,13 +116,19 @@ function SignedOutSetup(): React.JSX.Element {
       />
     );
   }
-  return <FirstSetup notice={notice} />;
+  return <FirstSetup notice={notice} signedOutHere={signedOutHere} />;
 }
 
-function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.Element {
-  const [returning] = useState(hasSignedInBefore);
+function FirstSetup({
+  notice,
+  signedOutHere,
+}: {
+  readonly notice: string | null;
+  readonly signedOutHere: boolean;
+}): React.JSX.Element {
   const [units] = useState(deviceUnitPreferences);
   const [signingIn, setSigningIn] = useState(false);
+  const returning = (): boolean => signedOutHere || hasSignedInBefore();
   if (signingIn) {
     return (
       <SignInScreen
@@ -133,7 +139,7 @@ function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.E
           },
         }}
         onSignIn={signInFromScreen}
-        returning={returning}
+        returning={returning()}
       />
     );
   }

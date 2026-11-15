@@ -13,7 +13,7 @@ import {
   TAP_USE_MY_LOCATION_AGAIN,
   TAP_YOUR_TOWN_AGAIN,
   TRY_AGAIN,
-  TRY_A_ZIP_CODE,
+  tryAnotherSearch,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import type { PlaceFailureCause, WorkingOn } from './place-phase';
@@ -77,13 +77,13 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
     await settle(await placeFromDevice(found), { kind: 'location' }, TAP_USE_MY_LOCATION_AGAIN);
   };
 
-  const takeMatches = async (found: readonly GardenLocation[]): Promise<void> => {
+  const takeMatches = async (town: string, found: readonly GardenLocation[]): Promise<void> => {
     const only = found.length === 1 ? found[0] : undefined;
     if (only !== undefined) {
       await settle(only, { kind: 'search' }, TRY_AGAIN);
       return;
     }
-    if (found.length === 0) steps.failed(TRY_A_ZIP_CODE, 'unmatched');
+    if (found.length === 0) steps.failed(tryAnotherSearch(town), 'unmatched');
     else steps.matched(found, null);
   };
 
@@ -104,7 +104,7 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
     findTown: async (town) => {
       steps.working({ kind: 'search' });
       try {
-        await takeMatches(await searchPlaces(town));
+        await takeMatches(town, await searchPlaces(town));
       } catch {
         steps.failed(COULD_NOT_LOOK, 'other');
       }

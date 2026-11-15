@@ -46,6 +46,15 @@ export function stepOf(kind: FlowKind, route: OnboardingRoute): number {
   return at < 0 ? 1 : at + 1;
 }
 
+export function hasReached(
+  kind: FlowKind,
+  route: OnboardingRoute,
+  target: OnboardingRoute,
+): boolean {
+  const line = lineOf(kind);
+  return line.indexOf(route) >= line.indexOf(target);
+}
+
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
   return STEPS[kind].flatMap((phase) => phase.routes);
 }
