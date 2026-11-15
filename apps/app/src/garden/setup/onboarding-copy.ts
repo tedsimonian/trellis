@@ -750,6 +750,20 @@ export function howWillYouStart(plant: string): string {
   return `How will you start ${plant}?`;
 }
 
+const ONLY_WAY_STATEMENT: Readonly<Record<StartingRoute, (plant: string) => string>> = {
+  where_it_grows: (plant) => `Sow the ${plant} where it will grow`,
+  under_cover: (plant) => `Start the ${plant} in a tray`,
+  bought_plants: (plant) => `Buy young ${plant} plants`,
+};
+
+export function theOnlyWayToStart(route: StartingRoute, plant: string): string {
+  return ONLY_WAY_STATEMENT[route](plant);
+}
+
+export function sowFromLine(on: string, tooColdToday: boolean): string {
+  return tooColdToday ? `Sow from ${on}. It's too cold today.` : `Sow from ${on}.`;
+}
+
 export const CHOSEN_FOR_YOU =
   "I picked a way that works here. Tap a plant to change it, or to say it's already growing.";
 

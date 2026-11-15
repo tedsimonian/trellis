@@ -86,6 +86,13 @@ function createStyles(scheme: ColorScheme) {
     choiceWordsWide: {
       flexGrow: 1,
     },
+    choiceWords: {
+      flexShrink: 1,
+    },
+    choiceCaption: {
+      ...textStyle('bodyMedium'),
+      color: color('text.secondary', scheme),
+    },
     choiceWordsStart: {
       textAlign: 'left',
     },
@@ -318,8 +325,10 @@ export function ChoiceButton({
   working = false,
   disabled = false,
   spokenLabel,
+  caption,
 }: ControlProps & {
   readonly icon?: React.ReactNode;
+  readonly caption?: string;
   readonly selected?: boolean;
   readonly leading?: boolean;
   readonly working?: boolean;
@@ -345,7 +354,7 @@ export function ChoiceButton({
         working && styles.choiceWorking,
       ]}
     >
-      <ChoiceFace drawing={drawing} icon={icon} label={label} leading={leading} />
+      <ChoiceFace caption={caption} drawing={drawing} icon={icon} label={label} leading={leading} />
       {working ? (
         <WorkingMark
           ink={color('action.secondaryLabel', scheme)}
@@ -459,11 +468,13 @@ function choiceLabelStyles(
 }
 
 function ChoiceFace({
+  caption,
   drawing,
   icon,
   label,
   leading,
 }: {
+  readonly caption: string | undefined;
   readonly drawing: ChoiceDrawing;
   readonly icon: React.ReactNode;
   readonly label: string;
@@ -473,10 +484,20 @@ function ChoiceFace({
   const scheme = useScheme();
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
   const { bounded, startAligned } = choiceWordsFit(drawing, leading);
+  const words = (
+    <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, startAligned)} />
+  );
   return (
     <View style={choiceBodyStyles(styles, drawing, bounded)}>
       {drawing.ticked ? tick : icon}
-      <WrapReportingLabel label={label} style={choiceLabelStyles(styles, drawing, startAligned)} />
+      {caption === undefined ? (
+        words
+      ) : (
+        <View style={styles.choiceWords}>
+          {words}
+          <Text style={styles.choiceCaption}>{caption}</Text>
+        </View>
+      )}
       {drawing.wide ? tick : null}
     </View>
   );

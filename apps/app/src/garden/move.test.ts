@@ -79,7 +79,7 @@ void test('a full container is listed, marked as having no room, and cannot be c
     choices.map((choice) => choice.available),
     [true, true, false],
   );
-  assert.ok(choices[2]?.label.endsWith('No room'));
+  assert.ok(choices[2]?.caption?.endsWith('No room'));
 });
 
 void test('a move says nothing suits when every other container is full', () => {
@@ -98,7 +98,11 @@ void test('a container with room for only some of the plants says how many and c
   const room = moveToScreenModel(space, space, moving, KALE, METRIC).choices.find(
     (choice) => choice.containerId === 'c2',
   );
-  assert.ok(room?.label.endsWith(`Room for ${String(WHOLE_POT)}`));
+  assert.ok(
+    room?.caption?.endsWith(
+      `Needs ${String(WHOLE_POT + 2)}, room for ${String(WHOLE_POT)}. Lower how many to move it.`,
+    ),
+  );
   assert.equal(room?.available, false);
 });
 
@@ -116,7 +120,7 @@ void test('an empty pot too shallow for the crop says it does not suit, not that
   const space = spaceWith([moving], [pot('c1'), pot('c2', TOO_SHALLOW_FOR_KALE_CM), pot('c3')]);
   const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
   const shallow = screen.choices.find((choice) => choice.containerId === 'c2');
-  assert.ok(shallow?.label.endsWith("Doesn't suit it"));
+  assert.ok(shallow?.caption?.endsWith("Doesn't suit it"));
   assert.equal(shallow?.available, false);
   assert.equal(screen.reason, null);
 });
@@ -130,7 +134,7 @@ void test('a pot that does not suit the crop cannot be picked even when nothing 
   const screen = moveToScreenModel(space, space, moving, KALE, METRIC);
   const shallow = screen.choices.find((choice) => choice.containerId === 'c2');
   const full = screen.choices.find((choice) => choice.containerId === 'c3');
-  assert.ok(shallow?.label.endsWith("Doesn't suit it"));
+  assert.ok(shallow?.caption?.endsWith("Doesn't suit it"));
   assert.equal(shallow?.available, false);
   assert.equal(full?.available, false);
   assert.equal(screen.reason, 'None of these can take it. Add a container to move it.');

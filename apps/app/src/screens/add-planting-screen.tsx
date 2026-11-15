@@ -23,7 +23,12 @@ import {
   KEEP_PICKING,
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
-import { howShouldIStartIt, NEXT, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
+import {
+  howShouldIStartIt,
+  NEXT,
+  TAP_THE_WAY_YOU_WANT,
+  theOnlyWayToStart,
+} from '../garden/setup/onboarding-copy';
 import type { AddAgain } from '../garden/already-growing';
 import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
@@ -36,6 +41,7 @@ import { FlowFoot } from './onboarding/flow-foot';
 import type { CountAsk } from '../garden/use-counting';
 import { StepFoot } from './onboarding/step-foot';
 import { RoutesBody } from './onboarding/starting-route';
+import type { RouteAsk } from '../garden/setup/starting-route';
 import { CountedBody } from './counted-body';
 
 const styles = StyleSheet.create({
@@ -207,7 +213,7 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
         onChoose={(_slug, route) => {
           flow.chooseRoute(route);
         }}
-        title={howShouldIStartIt(asked.name.toLowerCase())}
+        title={routeTitleOf(asked)}
       />
     );
   }
@@ -217,6 +223,11 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
   return flow.where === null ? null : (
     <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />
   );
+}
+
+function routeTitleOf(asked: RouteAsk): string {
+  const name = asked.name.toLowerCase();
+  return asked.onlyWay === null ? howShouldIStartIt(name) : theOnlyWayToStart(asked.onlyWay, name);
 }
 
 function CountBody({

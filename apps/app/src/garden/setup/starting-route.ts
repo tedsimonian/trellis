@@ -24,6 +24,7 @@ import {
   BOTH_START_ON_THE_SAME_DAY,
   IT_IS_ALREADY_GROWING,
   noSowingLeftAfter,
+  sowFromLine,
   NO_SOWING_LEFT_AT_ALL,
   STARTING_ROUTE_LABEL,
   thatStartsItSooner,
@@ -143,6 +144,7 @@ export interface RouteAsk {
   readonly slug: string;
   readonly name: string;
   readonly why: string | null;
+  readonly onlyWay: StartingRoute | null;
   readonly choices: readonly RouteChoice[];
   readonly standing: StartingChoice;
   readonly alongChoices: readonly AlongChoice[];
@@ -161,20 +163,29 @@ export function routeAsk(
   const crop = catalogue.find((record) => record.slug === answer.slug);
   if (crop === undefined) return null;
   const routes = routesFor(crop, judgement);
+  const startRoutes = routes.offers
+    .filter((offer) => offer.blocked === null || offer.route === answer.route)
+    .map((offer) => offer.route);
+  const standing = answer.along === null ? answer.route : ALREADY_GROWING;
   return {
     slug: answer.slug,
     name: crop.common_name,
     why: whyOf(routes),
+    onlyWay: onlyWayOf(routes),
     choices: [
-      ...routes.offers
-        .filter((offer) => offer.blocked === null || offer.route === answer.route)
-        .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
+      ...startRoutes.map((route) => ({ route, label: STARTING_ROUTE_LABEL[route] })),
       { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
     ],
-    standing: answer.along === null ? answer.route : ALREADY_GROWING,
+    standing,
     alongChoices: alongChoicesFor(crop),
     along: answer.along,
   };
+}
+
+function onlyWayOf(routes: StartingRoutes): StartingRoute | null {
+  const open = routes.offers.filter((offer) => offer.blocked === null);
+  const [only] = open;
+  return open.length === 1 && only !== undefined ? only.route : null;
 }
 
 export function routeAsks(
@@ -187,10 +198,28 @@ export function routeAsks(
 }
 
 function whyOf(routes: StartingRoutes): string | null {
-  const { recommended, because } = routes;
-  const said = recommended === null || because === null ? [] : [becauseOf(because, recommended)];
-  const lines = [...said, ...soilSentence(routes)];
+  const sowFrom = onlyWayOpening(routes);
+  if (sowFrom !== null) return sowFrom;
+  const lines = [...recommendationSaid(routes), ...soilSentence(routes)];
   return lines.length === 0 ? null : lines.join(' ');
+}
+
+function recommendationSaid(routes: StartingRoutes): readonly string[] {
+  const { recommended, because } = routes;
+  return recommended === null || because === null ? [] : [becauseOf(because, recommended)];
+}
+
+function onlyWayOpening(routes: StartingRoutes): string | null {
+  const offer = onlyWayOffer(routes);
+  const opens = offer?.opens ?? null;
+  if (offer === null || opens === null) return null;
+  return sowFromLine(dayAndMonth(windowDateOf(opens)), offer.warmEnoughToday === false);
+}
+
+function onlyWayOffer(routes: StartingRoutes): ReturnType<typeof offerFor> | null {
+  const { recommended, because } = routes;
+  if (because?.kind !== 'it_is_how_this_crop_is_sown' || recommended === null) return null;
+  return offerFor(routes, recommended);
 }
 
 function soilSentence(routes: StartingRoutes): readonly string[] {

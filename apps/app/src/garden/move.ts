@@ -13,7 +13,6 @@ import { containerRowFor } from './containers/container-model';
 import {
   ADD_A_CONTAINER,
   ADD_A_SPACE,
-  CAPTION_JOINER,
   DOES_NOT_SUIT_IT,
   ITS_TASKS_FOLLOW_IT,
   ITS_TASKS_MOVE_WITH_IT,
@@ -21,7 +20,8 @@ import {
   NO_ROOM_THERE,
   NOTHING_HERE_LOOKS_RIGHT,
   NOTHING_THERE_LOOKS_RIGHT,
-  roomForLine,
+  HERE_NOW,
+  needsRoomLine,
   spaceChoiceLabel,
   whereIsItStandingLine,
   whereShouldItGoLine,
@@ -32,6 +32,7 @@ import {
 export interface MoveChoice {
   readonly containerId: string;
   readonly label: string;
+  readonly caption: string | null;
   readonly standing: boolean;
   readonly available: boolean;
 }
@@ -60,6 +61,7 @@ export function moveScreenModel(
     choices: offered(space, planting, suited).map((container) => ({
       containerId: container.id,
       label: container.label,
+      caption: null,
       standing: container.id === planting.container_id,
       available: true,
     })),
@@ -133,10 +135,14 @@ function fitOf(
   return { container, suits, room, takesAll: standing || (suits && holdsAll(room, planting)) };
 }
 
-function roomCaption(fit: Fit): string | null {
-  if (fit.takesAll) return null;
+function reasonCaption(fit: Fit, planting: Planting, standing: boolean): string | null {
+  if (standing) return HERE_NOW;
+  return fit.takesAll ? null : shortfallCaption(fit, planting);
+}
+
+function shortfallCaption(fit: Fit, planting: Planting): string {
   if (!fit.suits) return DOES_NOT_SUIT_IT;
-  return fit.room > NO_ROOM ? roomForLine(fit.room) : NO_ROOM_THERE;
+  return fit.room > NO_ROOM ? needsRoomLine(planting.quantity, fit.room) : NO_ROOM_THERE;
 }
 
 function bestFitFirst(fits: readonly Fit[]): readonly Fit[] {
@@ -200,24 +206,28 @@ export function moveToScreenModel(
     question: WHICH_CONTAINER,
     body: space.exposure === from.exposure ? ITS_TASKS_MOVE_WITH_IT : ITS_TASKS_FOLLOW_IT,
     reason: suited.length === 0 ? NOTHING_THERE_LOOKS_RIGHT : null,
-    choices: bestFitFirst(fits).map((fit) => ({
-      containerId: fit.container.id,
-      label: captionedLabel(space, fit.container, units, roomCaption(fit)),
-      standing: fit.container.id === planting.container_id,
-      available: fit.takesAll,
-    })),
+    choices: bestFitFirst(fits).map((fit) => {
+      const standing = fit.container.id === planting.container_id;
+      return {
+        containerId: fit.container.id,
+        label: fit.container.label,
+        caption: captionOf(space, fit.container, units, reasonCaption(fit, planting, standing)),
+        standing,
+        available: fit.takesAll,
+      };
+    }),
     add: ADD_A_CONTAINER,
     promise: YOU_CAN_MOVE_IT_AGAIN,
   };
 }
 
-function captionedLabel(
+function captionOf(
   space: GardenSpace,
   container: Container,
   units: UnitPreferences,
-  room: string | null,
-): string {
-  const row = containerRowFor(space, container.id, units);
-  const parts = row === null ? [container.label] : [row.label, row.caption];
-  return (room === null ? parts : [...parts, room]).join(CAPTION_JOINER);
+  reason: string | null,
+): string | null {
+  const facts = containerRowFor(space, container.id, units)?.caption ?? null;
+  const lines = [facts, reason].filter((line) => line !== null);
+  return lines.length === 0 ? null : lines.join('\n');
 }

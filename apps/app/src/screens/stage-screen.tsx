@@ -7,7 +7,7 @@ import {
   HOW_FAR_ALONG,
   IT_HAS_REACHED,
   PICK_THE_STAGE,
-  plantStandsIn,
+  plantAndPlace,
 } from '../garden/copy';
 import type { PlantDetail } from '../garden/plant';
 import { textStyle, useThemed } from '../ui/theme';
@@ -42,11 +42,14 @@ export function StageScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <PushedScreen backLabel={BACK_FROM_STAGE} listed onBack={onBack} title={HOW_FAR_ALONG}>
+    <PushedScreen
+      backLabel={BACK_FROM_STAGE}
+      listed
+      onBack={onBack}
+      subtitle={plantAndPlace(plant.cropName, plant.spaceName, plant.container?.label ?? null)}
+      title={HOW_FAR_ALONG}
+    >
       <View style={styles.body}>
-        <Text style={styles.sentence}>
-          {plantStandsIn(plant.spaceName, plant.container?.label ?? null)}
-        </Text>
         <Text style={styles.sentence}>{PICK_THE_STAGE}</Text>
         <PickGroup
           label={IT_HAS_REACHED}

@@ -79,12 +79,12 @@ function stageObservationTemplate<const Id extends StageObservation>(
 }
 
 const STAGE_ASSUMPTION_HEADLINES: Readonly<Record<StageAssumption, string>> = {
-  'observe.assumed.germinated': "I'll take it the {plant_name} is up",
-  'observe.assumed.seedling': "I'll take it the {plant_name} is growing",
-  'observe.assumed.vegetative': "I'll take it the {plant_name} has leaves",
-  'observe.assumed.flowering': "I'll take it the {plant_name} is flowering",
-  'observe.assumed.fruiting': "I'll take it the {plant_name} has fruit",
-  'observe.assumed.harvest': "I'll take it the {plant_name} is ready",
+  'observe.assumed.germinated': "I'll assume the {plant_name} is up",
+  'observe.assumed.seedling': "I'll assume the {plant_name} is growing",
+  'observe.assumed.vegetative': "I'll assume the {plant_name} has leaves",
+  'observe.assumed.flowering': "I'll assume the {plant_name} is flowering",
+  'observe.assumed.fruiting': "I'll assume the {plant_name} has fruit",
+  'observe.assumed.harvest': "I'll assume the {plant_name} is ready",
 };
 
 function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): IdentifiedTemplate<Id> {

@@ -7,6 +7,7 @@ import {
   BACK_FROM_PLANT,
   CLOSE_THIS_MENU,
   COMING_UP,
+  IF_YOU_HAVENT_ANSWERED,
   CONTAINER,
   MORE_OPTIONS,
   NOTHING_ASKING_FOR_THIS_PLANT,
@@ -117,6 +118,7 @@ function ComingUpView({ plant }: { readonly plant: PlantDetail }): React.JSX.Ele
         <PickGroup
           rows={plant.comingUp.map((row) => ({
             label: row.headline,
+            ...(row.assumed ? { caption: IF_YOU_HAVENT_ANSWERED } : {}),
             value: calendarDayAndShortMonth(row.on),
           }))}
         />

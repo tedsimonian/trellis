@@ -187,9 +187,19 @@ export function plantStandsIn(spaceName: string, container: string | null): stri
   return container === null ? spaceName : [spaceName, container].join(CAPTION_JOINER);
 }
 
+export function plantAndPlace(
+  cropName: string,
+  spaceName: string,
+  container: string | null,
+): string {
+  return [sentenceCase(cropName), plantStandsIn(spaceName, container)].join(CAPTION_JOINER);
+}
+
 export const SEE_WHAT_THIS_CONTAINER_IS = 'Container details';
 
 export const COMING_UP = 'Coming up';
+
+export const IF_YOU_HAVENT_ANSWERED = "If you haven't answered";
 
 export const NOTHING_COMING_UP = 'Nothing is planned for this plant yet.';
 
@@ -245,7 +255,7 @@ const STAGE_NAMES: Readonly<Partial<Record<StageKey, StageName>>> = {
   sown: { label: 'Sown', helper: 'Nothing showing yet', reached: 'is sown' },
   germinated: { label: 'Up', helper: 'First shoots', reached: 'is up' },
   seedling: { label: 'Seedling', helper: 'True leaves', reached: 'is a seedling' },
-  vegetative: { label: 'Growing', helper: null, reached: 'is growing' },
+  vegetative: { label: 'Growing', helper: 'Growing well', reached: 'is growing' },
   flowering: { label: 'Flowering', helper: null, reached: 'is flowering' },
   fruiting: { label: 'Fruiting', helper: null, reached: 'is fruiting' },
   harvest: { label: 'Ready', helper: READY_TO_PICK, reached: 'is ready' },
@@ -615,7 +625,6 @@ export function containerAdded(label: string): string {
 }
 
 export const CONTAINER = 'Container';
-export const CANNOT_BE_CHANGED = "Can't be changed";
 export const NAME = 'Name';
 
 export const PLANTS = 'Plants';
@@ -654,9 +663,11 @@ export function movedToLine(placeName: string): string {
   return `Moved to ${placeName}`;
 }
 
-export function roomForLine(room: number): string {
-  return `Room for ${String(room)}`;
+export function needsRoomLine(needs: number, room: number): string {
+  return `Needs ${String(needs)}, room for ${String(room)}. Lower how many to move it.`;
 }
+
+export const HERE_NOW = 'Here now';
 
 export const NO_ROOM_THERE = 'No room';
 
