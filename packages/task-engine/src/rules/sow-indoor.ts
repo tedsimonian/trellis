@@ -1,6 +1,5 @@
 import {
   DAYS_PER_WEEK,
-  addDays,
   SOWING_LOOKAHEAD_DAYS,
   type SlotValue,
   calendarDay,
@@ -10,8 +9,8 @@ import {
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
-import { type IndoorSowWindow } from '../dates.js';
-import { hardeningDaysOf } from '../bought-plant-hardening.js';
+import { type IndoorSowWindow, plantOutDate } from '../dates.js';
+import { hardeningRunFor } from '../bought-plant-hardening.js';
 import { hardensOffIn } from '../planting-out.js';
 import { endOfTheGrowingSeason, isAnAutumnNight } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
@@ -20,6 +19,7 @@ import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, latePlantsOf } from '../too-late-plants.js';
 import { windowWithinBand } from '../window-band.js';
 import { endingWithItsSupply } from './acquire.js';
+import { plantingOutAfterTheForecast } from './hardening-weather.js';
 import { type Builder, type HoldDecision, hold, push } from './builder.js';
 import { sowingOpensNote, sowingRangesFor } from './sowing-opens.js';
 import type { TemplateId } from '../templates.js';
@@ -130,22 +130,10 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
-function plantedOutOn(
-  context: GenerationContext,
-  item: ResolvedPlanting,
-  start: Date,
-  window: { readonly plantOut: Date; readonly leadWeeks: number },
-): Date {
-  const hardeningDays = hardensOffIn(context.space.exposure)
-    ? (hardeningDaysOf(context, item) ?? 0)
-    : 0;
-  const grownAndHardened = addDays(
-    start,
-    Math.round(window.leadWeeks * DAYS_PER_WEEK) + hardeningDays,
-  );
-  return grownAndHardened.getTime() > window.plantOut.getTime()
-    ? grownAndHardened
-    : window.plantOut;
+function plantedOutOn(context: GenerationContext, item: ResolvedPlanting, stated: Date): Date {
+  const plantOut = plantOutDate(context, item) ?? stated;
+  const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
+  return run === null ? plantOut : plantingOutAfterTheForecast(context, item, run, plantOut);
 }
 
 function sowIndoorCopy(
@@ -162,7 +150,7 @@ function sowIndoorCopy(
       precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
-  const out = plantedOutOn(context, item, start, { plantOut, leadWeeks });
+  const out = plantedOutOn(context, item, plantOut);
   return {
     templateId: plantOutTemplate(context, window.opens),
     slots: {
