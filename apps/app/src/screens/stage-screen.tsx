@@ -11,6 +11,7 @@ import {
 } from '../garden/copy';
 import type { PlantDetail } from '../garden/plant';
 import { textStyle, useThemed } from '../ui/theme';
+import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -50,7 +51,9 @@ export function StageScreen({
       title={HOW_FAR_ALONG}
     >
       <View style={styles.body}>
-        <Text style={styles.sentence}>{PICK_THE_STAGE}</Text>
+        <ListedBlock>
+          <Text style={styles.sentence}>{PICK_THE_STAGE}</Text>
+        </ListedBlock>
         <PickGroup
           label={IT_HAS_REACHED}
           rows={plant.stages.map((stage) => ({

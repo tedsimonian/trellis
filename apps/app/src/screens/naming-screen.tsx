@@ -1,12 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { NAME_MAX_CHARS } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT } from '../garden/copy';
 import { nameTyped, type NameRow } from '../garden/naming';
 import { textStyle, useThemed } from '../ui/theme';
 import { PrimaryButton } from '../ui/controls';
+import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 
@@ -54,7 +55,7 @@ export function NamingScreen({
       onBack={onBack}
       title={row.label}
     >
-      <View>
+      <ListedBlock>
         <Text style={styles.ask}>{row.question}</Text>
         <TextField
           cap={NAME_MAX_CHARS}
@@ -67,7 +68,7 @@ export function NamingScreen({
           returnKeyType="done"
           value={typed}
         />
-      </View>
+      </ListedBlock>
     </PushedScreen>
   );
 }

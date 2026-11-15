@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ChangeCountForm } from '../garden/change-count';
 import { BACK_FROM_CHANGE_COUNT, THAT_IS_HOW_MANY_NOW } from '../garden/copy';
 import { PrimaryButton } from '../ui/controls';
+import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { CountedBody } from './counted-body';
 
@@ -28,13 +29,15 @@ export function ChangeCountScreen({
       onBack={onBack}
       title={form.question}
     >
-      <CountedBody
-        fields={form}
-        onBlank={setBlank}
-        onStep={onStep}
-        onType={onType}
-        value={form.total}
-      />
+      <ListedBlock>
+        <CountedBody
+          fields={form}
+          onBlank={setBlank}
+          onStep={onStep}
+          onType={onType}
+          value={form.total}
+        />
+      </ListedBlock>
     </PushedScreen>
   );
 }

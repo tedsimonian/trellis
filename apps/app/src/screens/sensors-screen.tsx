@@ -9,6 +9,7 @@ import {
   SENSORS,
 } from '../sensors/copy';
 import { heardLine, type Sensor } from '../sensors/sensor';
+import { ListedBlock } from '../ui/listed-block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -35,10 +36,16 @@ function Note({
 }): React.JSX.Element | null {
   if (!ready) {
     return loadFailed ? (
-      <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION} />
+      <ListedBlock>
+        <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION} />
+      </ListedBlock>
     ) : null;
   }
-  return empty ? <Purpose>{NO_SENSORS}</Purpose> : null;
+  return empty ? (
+    <ListedBlock>
+      <Purpose>{NO_SENSORS}</Purpose>
+    </ListedBlock>
+  ) : null;
 }
 
 export function SensorsScreen({

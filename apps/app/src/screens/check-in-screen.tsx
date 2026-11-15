@@ -7,6 +7,7 @@ import { BACK_FROM_CHECK_IN, CHECK_IN_DONE, CHECK_IN_TITLE } from '../garden/cop
 import { useCheckInAnswers } from '../garden/use-check-in';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton } from '../ui/controls';
+import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { textStyle, useThemed } from '../ui/theme';
@@ -101,7 +102,9 @@ export function ResumeCheckInScreen({
       onBack={onBack}
       title={title}
     >
-      <CheckInBody checkIn={checkIn} handle={handle} />
+      <ListedBlock>
+        <CheckInBody checkIn={checkIn} handle={handle} />
+      </ListedBlock>
     </PushedScreen>
   );
 }
