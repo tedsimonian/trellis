@@ -4,25 +4,22 @@ import { closeKeptGardenNote, useKeptGardenNote } from '../../account/kept-garde
 import { ADD_A_SPACE } from '../../garden/copy';
 import { KEPT_YOUR_GARDEN } from '../../sign-in/copy';
 import { Band } from '../../ui/band';
-import { NoticeStrip } from '../../garden/notice-strip';
 import { RestAskCard } from '../../garden/rest/rest-ask-card';
 import type { RestAskAnswers } from '../../garden/rest/use-rest-ask';
+import { NoticeStrip } from '../../garden/notice-strip';
 import { SetupCardsView, type SetupCards } from './setup-cards-view';
 
 export function DayNotice({
   screen,
   day,
-  askAnswers,
   cards,
   onAddSpace,
 }: {
   readonly screen: DayScreenModel;
   readonly day: DayHandle;
-  readonly askAnswers: RestAskAnswers;
   readonly cards: SetupCards;
   readonly onAddSpace: () => void;
 }): React.JSX.Element {
-  const ask = screen.ask;
   const keptGarden = useKeptGardenNote();
   return (
     <>
@@ -38,18 +35,29 @@ export function DayNotice({
       {screen.notice === null ? null : (
         <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
       )}
-      {ask === null ? null : (
-        <RestAskCard
-          ask={ask}
-          onNo={() => {
-            askAnswers.no(ask);
-          }}
-          onYes={() => {
-            askAnswers.yes(ask);
-          }}
-        />
-      )}
       <SetupCardsView {...cards} />
     </>
+  );
+}
+
+export function DayAsk({
+  screen,
+  askAnswers,
+}: {
+  readonly screen: DayScreenModel;
+  readonly askAnswers: RestAskAnswers;
+}): React.JSX.Element | null {
+  const ask = screen.ask;
+  if (ask === null) return null;
+  return (
+    <RestAskCard
+      ask={ask}
+      onNo={() => {
+        askAnswers.no(ask);
+      }}
+      onYes={() => {
+        askAnswers.yes(ask);
+      }}
+    />
   );
 }

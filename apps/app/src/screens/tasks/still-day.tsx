@@ -15,6 +15,7 @@ export function StillDay({
   screen,
   header,
   notice,
+  ask,
   today,
   onOpenGarden,
   onResume,
@@ -22,6 +23,7 @@ export function StillDay({
   readonly screen: DayScreenModel;
   readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
+  readonly ask: React.JSX.Element;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
   readonly onResume: (spaceId: string) => void;
@@ -34,6 +36,7 @@ export function StillDay({
         {header}
         <View style={styles.stageBody}>
           {notice}
+          {ask}
           {paused.all ? (
             <Statement
               next={null}
