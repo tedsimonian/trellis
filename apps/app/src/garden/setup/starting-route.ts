@@ -171,7 +171,7 @@ export function routeAsk(
     slug: answer.slug,
     name: crop.common_name,
     why: whyOf(routes),
-    onlyWay: onlyWayOf(startRoutes, standing),
+    onlyWay: onlyWayOf(routes),
     choices: [
       ...startRoutes.map((route) => ({ route, label: STARTING_ROUTE_LABEL[route] })),
       { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
@@ -182,12 +182,10 @@ export function routeAsk(
   };
 }
 
-function onlyWayOf(
-  startRoutes: readonly StartingRoute[],
-  standing: StartingChoice,
-): StartingRoute | null {
-  const [only] = startRoutes;
-  return startRoutes.length === 1 && only === standing ? only : null;
+function onlyWayOf(routes: StartingRoutes): StartingRoute | null {
+  const open = routes.offers.filter((offer) => offer.blocked === null);
+  const [only] = open;
+  return open.length === 1 && only !== undefined ? only.route : null;
 }
 
 export function routeAsks(

@@ -205,7 +205,7 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
     return (
       <RoutesBody
         asked={[asked]}
-        body={asked.onlyWay === null ? TAP_THE_WAY_YOU_WANT : null}
+        body={TAP_THE_WAY_YOU_WANT}
         onAlong={(_slug, along) => {
           flow.chooseAlong(along);
         }}

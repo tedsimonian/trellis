@@ -224,7 +224,7 @@ export function RoutesBody({
   onAlong,
 }: {
   readonly title: string;
-  readonly body: string | null;
+  readonly body: string;
   readonly asked: readonly RouteAsk[];
   readonly onChoose: (slug: string, route: StartingChoice) => void;
   readonly onAlong: (slug: string, along: HowFarAlong) => void;
