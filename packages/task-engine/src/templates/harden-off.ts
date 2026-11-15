@@ -175,7 +175,7 @@ function hardeningTemplates<const Suffix extends string>(
         ...datedSlots(place),
       ],
       measurement_slots: {},
-      headline: 'Harden off the {hardening_names}, day {hardening_day}',
+      headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
@@ -208,7 +208,7 @@ function hardeningTemplates<const Suffix extends string>(
         ...datedSlots(place),
       ],
       measurement_slots: {},
-      headline: 'Harden off the {hardening_names}, day {hardening_day}',
+      headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
