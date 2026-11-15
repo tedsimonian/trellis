@@ -12,13 +12,11 @@ import {
   type Urgency,
   containerBaseName,
   allOfGroup,
-  containerInASentence,
   isNumberedName,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
   hasAPlainName,
-  nameWithoutYour,
   parseIsoDate,
   takesRoom,
 } from '@trellis/domain';
@@ -29,6 +27,7 @@ import {
   passDay,
   type ResolvedPlanting,
 } from '../context.js';
+import { containerInTheGarden } from '../container-places.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
 import type { TemplateId } from '../templates.js';
@@ -89,7 +88,7 @@ function candidateId(
 
 export function containerLabel(context: GenerationContext, containerId: string): string {
   const container = context.space.containers.find((held) => held.id === containerId);
-  return container === undefined ? containerId : containerInASentence(container);
+  return container === undefined ? containerId : containerInTheGarden(context, container);
 }
 
 export function push(
@@ -205,15 +204,16 @@ function planterSlots(
   return {
     plants_per_container: each,
     planters_sown: filled,
-    ...(container.quantity > 1 ? { container_label: partOfPlanters(container, filled) } : {}),
+    ...(container.quantity > 1
+      ? { container_label: partOfPlanters(context, container, filled) }
+      : {}),
   };
 }
 
-function partOfPlanters(container: Container, filled: number): string {
+function partOfPlanters(context: GenerationContext, container: Container, filled: number): string {
   const part = plantersSown(container, filled);
-  if (isNumberedName(container)) return `${part} in ${nameWithoutYour(container)}`;
-  if (hasAPlainName(container)) return part;
-  return `${part} in ${containerInASentence(container)}`;
+  if (hasAPlainName(container) && !isNumberedName(container)) return part;
+  return `${part} in ${containerInTheGarden(context, container)}`;
 }
 
 function plantersSown(container: Container, filled: number): string {

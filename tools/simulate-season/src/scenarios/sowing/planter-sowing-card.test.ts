@@ -117,11 +117,8 @@ void test('a numbered planter group sown in part says how many of its planters',
 });
 
 void test('a planter the gardener named keeps its name', () => {
-  assert.match(sowingCardIn('Balcony pots', 1), /^Sow seeds in one pot in your Balcony pots, /);
-  assert.match(
-    sowingCardIn('Balcony pots', 2),
-    /^Sow seeds in each of 2 pots in your Balcony pots, /,
-  );
+  assert.match(sowingCardIn('Balcony pots', 1), /^Sow seeds in one pot in Balcony pots, /);
+  assert.match(sowingCardIn('Balcony pots', 2), /^Sow seeds in each of 2 pots in Balcony pots, /);
 });
 
 void test('seeds sown across several planters are thinned in each one', () => {

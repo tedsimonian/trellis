@@ -36,9 +36,9 @@ export function containerInASentence(held: Pick<Container, 'kind' | 'type' | 'la
   const label = held.label.trim();
   const plain = label.toLowerCase();
   if (plain === base) return `your ${plain}`;
-  if (isBaseOrNumbered(plain, base)) return `your ${label}`;
+  if (isBaseOrNumbered(plain, base)) return label;
   if (MADE_BEFORE_PLAIN_NAMES.test(plain)) return `your ${base}`;
-  return `your ${label}`;
+  return label;
 }
 
 export function hasAPlainName(held: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
