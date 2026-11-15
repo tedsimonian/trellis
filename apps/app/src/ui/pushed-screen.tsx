@@ -12,9 +12,8 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     body: {
       flexGrow: 1,
-      justifyContent: 'center',
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space.lg,
+      paddingTop: tokens.space.md,
     },
     bodyListed: {
       flexGrow: 1,
