@@ -14,6 +14,7 @@ import {
 import { z } from 'zod';
 
 import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
+import { sentenceCase } from '../model/words';
 
 import {
   HEARD_FROM_YESTERDAY,
@@ -117,7 +118,7 @@ export function rainWeek(
     const millimetres = whole.get(day);
     return {
       day,
-      name: nearDayName(day, today),
+      name: sentenceCase(nearDayName(day, today)),
       amount: millimetres === undefined ? NOT_A_FULL_DAY : show(millimetres),
     };
   });

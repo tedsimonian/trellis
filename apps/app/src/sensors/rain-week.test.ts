@@ -30,6 +30,10 @@ void test('a whole day shows its amount and a partial or missing day says the fo
       ['2027-06-03', NOT_A_FULL_DAY],
     ],
   );
+  assert.deepEqual(
+    week.lines.slice(0, 2).map((line) => line.name),
+    ['Yesterday', 'Tuesday'],
+  );
   assert.equal(week.total, '13 mm');
   assert.equal(week.forecastDays, 6);
 });
