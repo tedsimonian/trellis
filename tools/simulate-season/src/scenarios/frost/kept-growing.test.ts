@@ -16,11 +16,11 @@ import { settledSpace } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-03-01');
-const ANSWERED_FROST_NIGHT = calendarDay('2027-10-24');
-const SAID_STILL_GROWING_ON = calendarDay('2027-10-26');
+const RECORDED_FROST_NIGHT = calendarDay('2027-10-24');
+const SECOND_ANSWERED_FROST_NIGHT = calendarDay('2027-10-25');
+const SAID_STILL_GROWING_ON = calendarDay('2027-10-27');
 const LATER_FROST_NIGHT = calendarDay('2027-10-30');
 const AFTER_THE_LATER_FROST = calendarDay('2027-10-31');
-const LATER_FROST_LOW_C = -2;
 
 async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
   const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
@@ -30,10 +30,12 @@ async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
       await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
     ),
   );
+  const frostNights = new Set<CalendarDay>([SECOND_ANSWERED_FROST_NIGHT]);
+  if (laterFrost) frostNights.add(LATER_FROST_NIGHT);
+  const recordedFrost = recording.days.find((day) => day.date === RECORDED_FROST_NIGHT);
+  assert.ok(recordedFrost);
   const days = recording.days.map((day) =>
-    laterFrost && day.date === LATER_FROST_NIGHT
-      ? { ...day, temperature_min_c: LATER_FROST_LOW_C, frost_band: 'high' as const }
-      : day,
+    frostNights.has(day.date) ? { ...recordedFrost, date: day.date } : day,
   );
   const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
   const crops = indexCropsBySlug(await loadValidatedCrops());
@@ -44,7 +46,6 @@ async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
     stage_entered_on: calendarDay('2027-06-20'),
     started_on: calendarDay('2027-05-25'),
     kept_growing_on: SAID_STILL_GROWING_ON,
-    frost_nights_kept: [ANSWERED_FROST_NIGHT] as CalendarDay[],
   }));
   const settled = settledSpace(
     { ...account, plantings },
@@ -57,7 +58,7 @@ async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
   return tomato;
 }
 
-await test('a plant the gardener said was still growing is not ended again by the frost they answered', async () => {
+await test('a plant the gardener said was still growing is not ended again by the frosts before their answer', async () => {
   const tomato = await tomatoSaidStillGrowing(false);
   assert.equal(tomato.status, 'active');
 });

@@ -147,7 +147,7 @@ function keptThroughUnseenEnding(planting: Planting, ended: Planting): boolean {
     planting.kept_growing_on !== undefined &&
     ended.ending_awaits_answer === true &&
     ended.ended_on !== undefined &&
-    ended.ended_on <= planting.kept_growing_on
+    ended.ended_on < planting.kept_growing_on
   );
 }
 
