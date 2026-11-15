@@ -10,9 +10,10 @@ import {
   NO_SENSORS,
   SENSORS,
   stationOf,
+  TRY_AGAIN,
 } from '../sensors/copy';
 import { heardLine, type Sensor } from '../sensors/sensor';
-import { ChoiceButton } from '../ui/controls';
+import { ChoiceButton, QuietButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
@@ -45,16 +46,20 @@ function Note({
   loadFailed,
   empty,
   underCover,
+  onRetry,
 }: {
   readonly ready: boolean;
   readonly loadFailed: boolean;
   readonly empty: boolean;
   readonly underCover: boolean;
+  readonly onRetry: () => void;
 }): React.JSX.Element | null {
   if (!ready) {
     return loadFailed ? (
       <ListedBlock>
-        <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION} />
+        <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION}>
+          <QuietButton label={TRY_AGAIN} onPress={onRetry} />
+        </FailureCard>
       </ListedBlock>
     ) : null;
   }
@@ -69,6 +74,7 @@ export function SensorsScreen({
   underCover,
   onAdd,
   onOpen,
+  onRetry,
   onBack,
 }: {
   readonly sensors: readonly Sensor[];
@@ -78,6 +84,7 @@ export function SensorsScreen({
   readonly underCover: boolean;
   readonly onAdd: () => void;
   readonly onOpen: (sensor: Sensor) => void;
+  readonly onRetry: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const scheme = useScheme();
@@ -88,16 +95,19 @@ export function SensorsScreen({
         <Note
           empty={sensors.length === 0}
           loadFailed={loadFailed}
+          onRetry={onRetry}
           ready={ready}
           underCover={underCover}
         />
         {rows.length === 0 ? null : <PickGroup rows={rows} />}
-        <ChoiceButton
-          icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
-          label={ADD_A_SENSOR}
-          leading
-          onPress={onAdd}
-        />
+        {loadFailed && !ready ? null : (
+          <ChoiceButton
+            icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+            label={ADD_A_SENSOR}
+            leading
+            onPress={onAdd}
+          />
+        )}
       </SensorPage>
     </PushedScreen>
   );

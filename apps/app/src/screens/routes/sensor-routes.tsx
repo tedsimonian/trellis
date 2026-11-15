@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { standsInTheOutdoorForecast } from '@trellis/domain';
+import { standsInTheOutdoorForecast, type SensorSource } from '@trellis/domain';
 import { useCallback, useMemo } from 'react';
 
 import { useClock } from '../../device/use-clock';
@@ -16,6 +16,9 @@ import { ConnectEcowittScreen } from '../connect-ecowitt-screen';
 import { SensorScreen } from '../sensor-screen';
 import { SensorsScreen } from '../sensors-screen';
 import type { YouStackParamList } from './params';
+
+const OFFERED_SOURCES: readonly SensorSource[] = ['ecowitt'];
+const ONLY_ONE_SOURCE = OFFERED_SOURCES.length === 1;
 
 type YouProps<TName extends keyof YouStackParamList> = NativeStackScreenProps<
   YouStackParamList,
@@ -34,7 +37,7 @@ export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Ele
       loadFailed={loadFailed}
       now={now}
       onAdd={() => {
-        navigation.navigate('AddSensor');
+        navigation.navigate(ONLY_ONE_SOURCE ? 'ConnectEcowitt' : 'AddSensor');
       }}
       onBack={() => {
         navigation.popTo('You');
@@ -42,6 +45,7 @@ export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Ele
       onOpen={(sensor) => {
         navigation.navigate('Sensor', { sensorId: sensor.id });
       }}
+      onRetry={refresh}
       ready={ready}
       sensors={sensors}
       underCover={underCover}
@@ -75,7 +79,7 @@ export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>):
       navigation.popTo('Sensors');
     },
     () => {
-      navigation.popTo('AddSensor');
+      navigation.popTo(ONLY_ONE_SOURCE ? 'Sensors' : 'AddSensor');
     },
   );
   return <ConnectEcowittScreen alreadyConnected={alreadyConnected} flow={flow} />;
