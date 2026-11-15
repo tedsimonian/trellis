@@ -81,6 +81,7 @@ const HARDENING_WAITS_FOR_WEATHER = {
   frost: 'No hardening off tonight. Frost is likely.',
   cold_night: "No hardening off tonight. It's too cold for the plants to stay out.",
   cold_day: "No hardening off today. It's too cold for the plants to go out.",
+  rain: 'No hardening off today. Heavy rain is forecast.',
   frost_unknown: "No hardening off tonight. The forecast doesn't say if it will freeze.",
   warmth_unknown: "No hardening off today. The forecast doesn't say if it will be warm enough.",
 } as const satisfies Record<HardeningWaitsForWeatherReason['cause'], string>;

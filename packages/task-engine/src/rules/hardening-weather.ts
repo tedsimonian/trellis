@@ -33,6 +33,9 @@ import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 // decisions/0097: why a measured past day near the hold line counts as held.
 const MEASURED_DAY_MARGIN_C = 3;
 
+/** The ETCCDI index of heavy precipitation days counts a day with 10 mm or more. */
+const HEAVY_RAIN_DAY_MM = 10;
+
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
 
 function nothingIsForecastForToday(context: GenerationContext, step: HardeningStep): HoldWords {
@@ -86,12 +89,23 @@ function isTooCoolByDay(today: ForecastDay): boolean {
   return today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
 }
 
+function isHeavyRainDay(today: ForecastDay): boolean {
+  return today.precipitation_mm >= HEAVY_RAIN_DAY_MM;
+}
+
 function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
-  if (!isTooCoolByDay(today)) return null;
-  return waitingOnWeather(
-    `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
-    'cold_day',
-  );
+  if (isTooCoolByDay(today)) {
+    return waitingOnWeather(
+      `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+      'cold_day',
+    );
+  }
+  return isHeavyRainDay(today)
+    ? waitingOnWeather(
+        `${stated(context, today.precipitation_mm, 'mm')} of rain is forecast today, and heavy rain batters a soft plant that has not been outside long`,
+        'rain',
+      )
+    : null;
 }
 
 function weatherHoldOn(
@@ -125,7 +139,7 @@ function forecastHoldsTheStep(
   day: ForecastDay | undefined,
 ): boolean {
   if (day === undefined) return false;
-  if (step.phase !== 'overnight') return isTooCoolByDay(day);
+  if (step.phase !== 'overnight') return isTooCoolByDay(day) || isHeavyRainDay(day);
   return isFrostyNight(day) || tooColdToStayOut(item, day);
 }
 

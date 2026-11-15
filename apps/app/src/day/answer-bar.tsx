@@ -69,7 +69,7 @@ export function AnswerBar({
         asksIfFinished={asksIfFinished(task)}
         checkIn={hardeningCheckInOf(task)}
         confirmation={confirmation}
-        offersEveryDay={offersEveryDay(task)}
+        offersEveryDay={offersEveryDay(task, season)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
         watchesFlowers={watchesFlowers(task.template_id)}
