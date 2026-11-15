@@ -413,6 +413,7 @@ export default tseslint.config(
   {
     // Add a file here the moment the product speaks from a new one: AGENTS.md invariant 14, decisions/0070.
     files: [
+      'packages/task-engine/src/container-places.ts',
       'packages/task-engine/src/frost-night.ts',
       'packages/task-engine/src/generate.ts',
       'packages/task-engine/src/rules/*.ts',

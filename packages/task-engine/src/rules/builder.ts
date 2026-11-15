@@ -29,6 +29,7 @@ import {
   passDay,
   type ResolvedPlanting,
 } from '../context.js';
+import { containerInItsSpace, nameRepeatsInTheGarden } from '../container-places.js';
 import { tooLateWords } from '../late-planting.js';
 import { latePlantsOf } from '../too-late-plants.js';
 import type { TemplateId } from '../templates.js';
@@ -89,7 +90,11 @@ function candidateId(
 
 export function containerLabel(context: GenerationContext, containerId: string): string {
   const container = context.space.containers.find((held) => held.id === containerId);
-  return container === undefined ? containerId : containerInASentence(container);
+  if (container === undefined) return containerId;
+  const name = containerInASentence(container);
+  return nameRepeatsInTheGarden(context, container)
+    ? containerInItsSpace(context.space.name, name)
+    : name;
 }
 
 export function push(

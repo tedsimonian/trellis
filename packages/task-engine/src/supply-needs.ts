@@ -22,6 +22,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
+import { containerInItsSpace, nameRepeatsInTheGarden } from './container-places.js';
 import { namePhrase } from './crop-copy.js';
 import { sowingRouteFor } from './closed-sowing.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
@@ -596,8 +597,9 @@ function wordsFor(
   const isPlain = containerInASentence(container) === `your ${containerBaseName(container)}`;
   const label =
     alike.length > 1 && isPlain ? ordinalLabel(filled, alike.indexOf(filled)) : allOf(container);
+  const placed = place !== null && label === containerInASentence(container);
   return {
-    containerLabel: label,
+    containerLabel: placed ? containerInItsSpace(place, label) : label,
     containerName: headlineName,
     containerPlainName: `your ${containerBaseName(container)}${plural(container)}`,
     placeName: place,
@@ -609,7 +611,9 @@ function containerWordsIn(context: GenerationContext, filled: readonly FilledCon
   return new Map(
     filled.map((one) => {
       const alike = filled.filter((other) => other.headlineName === one.headlineName);
-      const place = elsewhere.has(one.headlineName) ? context.space.name : null;
+      const repeats =
+        elsewhere.has(one.headlineName) || nameRepeatsInTheGarden(context, one.container);
+      const place = repeats ? context.space.name : null;
       return [one.container.id, wordsFor(one, alike, place)] as const;
     }),
   );
