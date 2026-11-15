@@ -62,11 +62,14 @@ function allBeforeShoots(due: readonly DueWatering[]): boolean {
 
 const PLANTER_HEADLINE_FRAME_CHARS = 'Water the '.length;
 const PLANTER_HEADLINE_MAX_CHARS = HEADLINE_MAX_CHARS - PLANTER_HEADLINE_FRAME_CHARS;
-const PLANTER_HEADLINE_FALLBACK = 'planters';
+const PLANTER_HEADLINE_FALLBACKS: Readonly<Record<OutdoorOrGreenhouse, string>> = {
+  'water.outdoor': 'planters outside',
+  'water.greenhouse': 'greenhouse planters',
+};
 
-function planterHeadlineNames(crops: readonly string[]): string {
+function planterHeadlineNames(family: OutdoorOrGreenhouse, crops: readonly string[]): string {
   const phrase = `${namePhrase(crops)} planters`;
-  return phrase.length <= PLANTER_HEADLINE_MAX_CHARS ? phrase : PLANTER_HEADLINE_FALLBACK;
+  return phrase.length <= PLANTER_HEADLINE_MAX_CHARS ? phrase : PLANTER_HEADLINE_FALLBACKS[family];
 }
 
 function pushPlanterRound(
@@ -87,7 +90,7 @@ function pushPlanterRound(
     template_id: templateId,
     slot_values: {
       plant_names: namePhrase([...names]),
-      headline_names: planterHeadlineNames([...names]),
+      headline_names: planterHeadlineNames(family, [...names]),
       [PLANTING_IDS_SLOT]: due.map(({ item }) => item.planting.id).join(','),
     },
     weather_dependent: family === 'water.outdoor',
@@ -256,10 +259,14 @@ function onAnOpenCard(context: GenerationContext, planter: DueWatering): boolean
   );
 }
 
-function plantersToAsk(builder: Builder, family: WateringFamily): readonly DueWatering[] {
-  const due = builder.watering.filter(
+function duePlanters(builder: Builder, family: WateringFamily): readonly DueWatering[] {
+  return builder.watering.filter(
     (one) => one.family === family && one.inAPlanter && one.resting !== true,
   );
+}
+
+function plantersToAsk(builder: Builder, family: OutdoorOrGreenhouse): readonly DueWatering[] {
+  const due = duePlanters(builder, family);
   const fresh = due.filter((one) => !onAnOpenCard(builder.context, one));
   const asked = fresh.length === 0 ? due.slice(0, 1) : fresh;
   return withPlantsSharingThePlanter(builder, family, asked);
@@ -309,7 +316,13 @@ function askForIndoor(builder: Builder): void {
   const freshBeds = bedsToAsk(builder, 'water.indoor')
     .filter((bed) => !bed.some((one) => onAnOpenCard(builder.context, one)))
     .flat();
-  const due = [...plantersToAsk(builder, 'water.indoor'), ...freshBeds];
+  const freshPlanters = duePlanters(builder, 'water.indoor').filter(
+    (one) => !onAnOpenCard(builder.context, one),
+  );
+  const due = [
+    ...withPlantsSharingThePlanter(builder, 'water.indoor', freshPlanters),
+    ...freshBeds,
+  ];
   const places = new Set(due.map(({ item }) => cropInContainerKey(item.planting)));
   if (places.size === 0) return;
   if (places.size > 1) {
