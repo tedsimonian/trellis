@@ -81,7 +81,7 @@ function stageOf(listing: Listing): Stage {
     kind: 'list',
     rows,
     first: firstOpen(rows),
-    allDone: rows.every((row) => row.answer === 'done'),
+    allDone: countedRows(rows).every((row) => row.answer === 'done'),
     moreCount: listing.more.length,
     waitingCount: listing.waitingCount,
   };
