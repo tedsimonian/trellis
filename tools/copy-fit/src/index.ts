@@ -34,6 +34,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   hardening_face: CARD_BODY_MAX_CHARS,
   hardening_names: HARDENING_NAMES_MAX_CHARS,
   hardening_days: 3,
+  headline_names: HEADLINE_MAX_CHARS - 'Water the '.length,
   heat_from: 'Wednesday'.length,
   job: 26,
   medium_name: 16,

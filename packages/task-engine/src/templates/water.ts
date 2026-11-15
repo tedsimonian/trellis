@@ -394,9 +394,9 @@ export const WATER_TEMPLATES = [
     id: 'water.outdoor.planters',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
-    required_slots: ['plant_names', 'planting_ids'],
+    required_slots: ['plant_names', 'headline_names', 'planting_ids'],
     measurement_slots: {},
-    headline: 'Water your planters',
+    headline: 'Water the {headline_names}',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
       'Water each planter that holds the {plant_names}.',
@@ -464,9 +464,9 @@ export const WATER_TEMPLATES = [
     id: 'water.greenhouse.planters',
     family: 'water.greenhouse',
     work_group: 'water.greenhouse',
-    required_slots: ['plant_names', 'planting_ids'],
+    required_slots: ['plant_names', 'headline_names', 'planting_ids'],
     measurement_slots: {},
-    headline: 'Water your planters',
+    headline: 'Water the {headline_names}',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
       'Water each planter that holds the {plant_names}.',

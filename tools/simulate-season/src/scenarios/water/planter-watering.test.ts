@@ -234,5 +234,5 @@ await test('seeds sown indoors for two planters are told about the seeds, not ro
   const [card] = watered;
   assert.ok(card);
   assert.equal(plantingIdsWateredBy(card).length, pots.length);
-  assert.equal(card.template_id, 'water.indoor.planters_before_shoots');
+  assert.equal(card.template_id, 'water.indoor.trays_before_shoots');
 });
