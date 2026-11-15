@@ -34,6 +34,7 @@ import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
 import { useSnackbar } from '../ui/snackbar';
 import { useScheme } from '../ui/theme';
+import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { PlantsBody } from './onboarding/catalogue';
 import { ShortlistBody, type NarrowingProps } from './onboarding/crops';
@@ -105,7 +106,9 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
       title={ADD_A_PLANT}
     >
       <UnderScreenTitleContext.Provider value>
-        <Body flow={flow} onBlank={setBlank} props={props} />
+        <ListedBlock>
+          <Body flow={flow} onBlank={setBlank} props={props} />
+        </ListedBlock>
       </UnderScreenTitleContext.Provider>
     </PushedScreen>
   );

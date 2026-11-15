@@ -30,6 +30,7 @@ import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';
 import { MoreIcon } from '../ui/icons';
 import { Band } from '../ui/band';
+import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
 import { PROSE_MEASURE } from '../ui/prose';
@@ -84,7 +85,7 @@ function AskingView({
       {plant.tasks.length === 0 ? (
         <Text style={styles.sentence}>{NOTHING_ASKING_FOR_THIS_PLANT}</Text>
       ) : (
-        <View style={styles.tasks}>
+        <ListedBlock style={styles.tasks}>
           {plant.tasks.map(({ task, batch }) => (
             <TaskCard
               at={at}
@@ -97,7 +98,7 @@ function AskingView({
               units={units}
             />
           ))}
-        </View>
+        </ListedBlock>
       )}
     </View>
   );
@@ -219,7 +220,9 @@ function StandingView({
         <Text style={styles.sentence}>{plant.waiting.sentence}</Text>
       )}
       {plant.tooLateNotice === null ? null : (
-        <Band hue="rest" mark="clock" sentence={plant.tooLateNotice} />
+        <ListedBlock>
+          <Band hue="rest" mark="clock" sentence={plant.tooLateNotice} />
+        </ListedBlock>
       )}
       <ComingUpView plant={plant} />
     </>

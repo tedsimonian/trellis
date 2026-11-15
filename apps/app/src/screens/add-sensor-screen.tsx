@@ -1,4 +1,5 @@
 import { ADD_A_SENSOR, BACK_TO_SENSORS, PICK_WHAT_YOU_HAVE, SOURCE_LABEL } from '../sensors/copy';
+import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -14,7 +15,9 @@ export function AddSensorScreen({
   return (
     <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={ADD_A_SENSOR}>
       <SensorPage>
-        <Purpose>{PICK_WHAT_YOU_HAVE}</Purpose>
+        <ListedBlock>
+          <Purpose>{PICK_WHAT_YOU_HAVE}</Purpose>
+        </ListedBlock>
         <PickGroup rows={[{ label: SOURCE_LABEL.ecowitt, onOpen: onEcowitt }]} />
       </SensorPage>
     </PushedScreen>
