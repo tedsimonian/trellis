@@ -193,8 +193,6 @@ export const NEAR_ENOUGH_IS_FINE = 'A rough guess is fine.';
 
 export const CHANGE_SOMETHING = 'Edit answers';
 
-export const MY_GARDEN = 'My garden';
-
 export const WHAT_WILL_THEY_GROW_IN = 'What will they grow in?';
 
 export const FILLED_IN_FROM_YOUR_PICKS =

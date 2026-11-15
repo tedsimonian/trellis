@@ -79,13 +79,19 @@ function stageObservationTemplate<const Id extends StageObservation>(
 }
 
 const STAGE_ASSUMPTION_HEADLINES: Readonly<Record<StageAssumption, string>> = {
-  'observe.assumed.germinated': "I'll assume the {plant_name} is up",
-  'observe.assumed.seedling': "I'll assume the {plant_name} is growing",
-  'observe.assumed.vegetative': "I'll assume the {plant_name} has leaves",
-  'observe.assumed.flowering': "I'll assume the {plant_name} is flowering",
-  'observe.assumed.fruiting': "I'll assume the {plant_name} has fruit",
-  'observe.assumed.harvest': "I'll assume the {plant_name} is ready",
+  'observe.assumed.germinated': 'I think the {plant_name} is up',
+  'observe.assumed.seedling': 'I think the {plant_name} is growing',
+  'observe.assumed.vegetative': 'I think the {plant_name} has leaves',
+  'observe.assumed.flowering': 'I think the {plant_name} is flowering',
+  'observe.assumed.fruiting': 'I think the {plant_name} has fruit',
+  'observe.assumed.harvest': 'I think the {plant_name} is ready',
 };
+
+const NOT_YET_BODY = "Tap Not yet if it isn't.";
+
+function assumptionBody(id: StageAssumption): string {
+  return id === 'observe.assumed.germinated' ? "Tap Not up yet if it isn't." : NOT_YET_BODY;
+}
 
 function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): IdentifiedTemplate<Id> {
   return {
@@ -95,7 +101,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
     headline: STAGE_ASSUMPTION_HEADLINES[id],
-    card_body: 'Tell me if not.',
+    card_body: assumptionBody(id),
     instructions: [
       "You haven't said how the {plant_name} in {container_label} is doing, so I'm planning as if it got there.",
       "If it isn't, say so here and I'll move it back a stage.",

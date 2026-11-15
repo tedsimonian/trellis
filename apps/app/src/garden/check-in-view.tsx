@@ -15,7 +15,7 @@ import {
   CHECK_IN_CHANGE_LATER,
   CHECK_IN_LEFT_ALONE,
   FURTHER_ALONG,
-  GONE,
+  DIDNT_MAKE_IT,
   HARVESTED,
   HIDE_THE_STAGES,
   I_THINK_THESE_ENDED,
@@ -59,7 +59,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 const ANSWERS: readonly { readonly answer: CheckInAnswer; readonly label: string }[] = [
   { answer: 'growing', label: STILL_GROWING },
   { answer: 'harvested', label: HARVESTED },
-  { answer: 'gone', label: GONE },
+  { answer: 'gone', label: DIDNT_MAKE_IT },
 ];
 
 function presumedEndedAnswers(endedAs: EndedAnswer): typeof ANSWERS {

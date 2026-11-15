@@ -10,7 +10,7 @@ import {
   monthName,
   nearDayName,
 } from '../model/calendar';
-import { andList } from '../model/words';
+import { andList, spaceInSentence } from '../model/words';
 
 const DATE_FROM_DAYS = 7;
 
@@ -135,7 +135,7 @@ const NOTHING_TODAY = 'Nothing today';
 export const REST_SENTENCE = 'Nothing to do today.';
 
 export function tasksPausedLine(names: readonly string[]): string {
-  return `Tasks are paused for ${andList(names)}.`;
+  return `Tasks are paused for ${andList(names.map(spaceInSentence))}.`;
 }
 
 export const RESUME = 'Resume';
@@ -341,11 +341,13 @@ function keptGrowing(crops: readonly string[]): string {
   return `The ${andList(crops)} kept growing.`;
 }
 
-const TELL_ME_WHAT_IS_GROWING = "Tell me what's still growing.";
-
 export function checkInLead(checkIn: AwayCheckIn): string {
   const lost = checkIn.lost === null ? [] : [lostToFrost(checkIn.lost)];
-  return [awayForDays(checkIn.days), ...lost, TELL_ME_WHAT_IS_GROWING].join(' ');
+  return [sinceLastOpened(checkIn.days), ...lost].join(' ');
+}
+
+function sinceLastOpened(days: number): string {
+  return `It's been ${String(days)} ${days === 1 ? 'day' : 'days'} since you last opened Trellis.`;
 }
 
 const YOU_HAVE_BEEN_AWAY = "You've been away";

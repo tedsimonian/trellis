@@ -1,4 +1,5 @@
 import { calendarDayAndShortMonth } from '../../model/calendar';
+import { spaceInSentence } from '../../model/words';
 
 export const TASKS_ON = 'On';
 
@@ -29,7 +30,7 @@ export const YOU_CAN_START_AGAIN =
   "You can resume any time. I'll ask what's still growing before I pick up again.";
 
 export function shallIRestLine(spaceName: string): string {
-  return `Pause ${spaceName}?`;
+  return `Pause ${spaceInSentence(spaceName)}?`;
 }
 
 export function jobsHandedOverLine(jobs: number, since: string): string {

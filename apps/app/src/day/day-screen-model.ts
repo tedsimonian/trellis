@@ -1,4 +1,5 @@
 import type { CalendarDay, ForecastDay, Task, UnitPreferences } from '@trellis/domain';
+import { isStageAssumption } from '@trellis/task-engine';
 
 import {
   noticeFor,
@@ -60,6 +61,10 @@ export interface DayInput {
   readonly listed: ListedDay | null;
 }
 
+export function countedRows(rows: readonly DayRow[]): readonly DayRow[] {
+  return rows.filter((row) => row.answer !== null || !isStageAssumption(row.task.template_id));
+}
+
 function openCount(rows: readonly DayRow[]): number {
   return rows.filter((row) => row.answer === null).length;
 }
@@ -103,14 +108,15 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
     rows: withStageLines(listed.rows, input.season, input.log, input.units),
   };
   const stage = stageOf(listing);
+  const counted = countedRows(listing.rows);
   return {
     date: today,
     at,
     weather: weatherOf(input.season, today),
     stage,
     countLine: dayCountLine(
-      openCount(listing.rows),
-      listing.rows.length,
+      openCount(counted),
+      counted.length,
       stage.kind === 'list' && stage.allDone,
       listing.more.length,
     ),
