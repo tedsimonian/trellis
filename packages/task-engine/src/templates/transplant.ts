@@ -45,8 +45,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: [],
     safety_critical: false,
@@ -66,8 +65,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: [],
     safety_critical: false,
@@ -87,8 +85,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
@@ -108,8 +105,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
@@ -133,8 +129,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
@@ -160,8 +155,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
@@ -188,8 +182,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -212,8 +205,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -237,8 +229,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -261,8 +252,7 @@ export const TRANSPLANT_TEMPLATES = [
       headline: 'Transplanted the {plant_name}',
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label} in the greenhouse, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion:
-      'The plants stand up again within a day or two and start putting out new leaves. A little wilting on the first afternoon is normal and passes once the roots take hold.',
+    success_criterion: 'The plants stand up again within a day or two.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

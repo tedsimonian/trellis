@@ -19,8 +19,7 @@ export const POLLINATE_TEMPLATES = [
       headline: 'Saw the female {plant_name} flowers',
       note: 'The first flowers are male and fall off. A female flower has a small {plant_name} already formed behind the petals.',
     },
-    success_criterion:
-      'A small {plant_name} behind a spent flower keeps swelling instead of yellowing and dropping off. That one was pollinated.',
+    success_criterion: 'A small {plant_name} behind a spent flower keeps swelling.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

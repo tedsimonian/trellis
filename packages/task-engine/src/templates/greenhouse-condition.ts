@@ -33,8 +33,7 @@ export const GREENHOUSE_CONDITION_TEMPLATES = [
       headline: 'Kept the {plant_name} at the right warmth',
       note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
     },
-    success_criterion:
-      'The thermometer sits inside the band by day and by night, and the plant keeps setting fruit rather than flowering and dropping it.',
+    success_criterion: 'The thermometer stays inside the band, day and night.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

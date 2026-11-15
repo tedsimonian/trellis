@@ -39,7 +39,7 @@ export const PINCH_TEMPLATES = [
       note: 'In {container_label}. They come back, so this is a weekly task from here on.',
     },
     success_criterion:
-      'The plant keeps one main stem, and the V where each leaf meets it stays empty. New shoots there next week mean this is working, not failing.',
+      'The plant keeps one main stem, with nothing growing where each leaf meets it.',
     technique: PINCHING_SIDE_SHOOTS,
     model_writable_slots: [],
     safety_critical: false,
@@ -61,8 +61,7 @@ export const PINCH_TEMPLATES = [
       headline: 'Pinched out the {plant_name} tips',
       note: 'In {container_label}.',
     },
-    success_criterion:
-      'New shoots come away from the pair of leaves below the cut within a week or two, so one stem becomes several.',
+    success_criterion: 'New shoots come away below the cut within a week or two.',
     technique: PINCHING_TIPS,
     model_writable_slots: [],
     safety_critical: false,

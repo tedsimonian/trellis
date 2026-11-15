@@ -64,8 +64,7 @@ function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): Identifi
       "If it is, I'll stop planning for it.",
       "If there's more to come, say so. I'll ask again later.",
     ].join('\n'),
-    success_criterion:
-      "The {plant_name} stops asking for water and picking once you say it's done.",
+    success_criterion: 'The {plant_name} is off your list.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

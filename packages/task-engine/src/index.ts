@@ -175,7 +175,9 @@ export {
   workGroupOf,
   type TemplateId,
 } from './templates.js';
-export { HARVEST_ROUND_TEMPLATE } from './templates/harvest.js';
+export { HARVEST_BODY_NAMES_MAX_CHARS, HARVEST_ROUND_TEMPLATE } from './templates/harvest.js';
+export { HARDENING_BODY_NAMES_MAX_CHARS } from './templates/harden-off.js';
+export { PUT_IN_WHEN_PLANTING } from './templates/acquire.js';
 export {
   type MeasurementSlot,
   type TaskTechnique,

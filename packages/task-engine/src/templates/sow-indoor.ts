@@ -6,8 +6,7 @@ const SOW_INDOOR_DIARY: DiaryPair = {
   note: 'About {sow_depth} deep in seed-starting mix, somewhere warm and bright.',
 };
 
-const SOW_INDOOR_SUCCESS =
-  'Green shoots come up evenly across the tray. If nothing comes up, the mix probably dried out on top.';
+const SOW_INDOOR_SUCCESS = 'Green shoots come up evenly across the tray.';
 
 type SowIndoorReason = { readonly clause: string } | 'any_time' | 'none';
 

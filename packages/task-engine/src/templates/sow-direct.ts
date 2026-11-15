@@ -27,8 +27,7 @@ const SOWN_IN_ROWS: SowingShape = {
   measured: { spacing: CENTIMETRES },
   cardBody:
     'Sow the seeds thinly in {container_label}, about {sow_depth} deep. Later, thin the seedlings to {spacing} apart.',
-  successCriterion:
-    'Seedlings come up evenly. Bare patches usually mean the seed went in too deep.',
+  successCriterion: 'Seedlings come up evenly.',
 };
 
 const SOWN_IN_A_PLANTER: SowingShape = {
@@ -36,8 +35,7 @@ const SOWN_IN_A_PLANTER: SowingShape = {
   measured: {},
   cardBody:
     'Sow seeds in {container_label}, about {sow_depth} deep. Later, thin to {plants_per_container} {plants_per_container:seedling|seedlings}{planters_sown:| in each}.',
-  successCriterion:
-    'Seedlings come up in the planter. Bare soil usually means the seed went in too deep.',
+  successCriterion: 'Seedlings come up in the planter.',
 };
 
 const SOW_IN_A_BED: readonly string[] = [

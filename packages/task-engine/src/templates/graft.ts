@@ -20,8 +20,7 @@ export const GRAFT_TEMPLATES = [
       headline: 'Grafted the {plant_name}',
       note: 'Onto the rootstock in {container_label}, and the join bound and sealed.',
     },
-    success_criterion:
-      'The scion stays plump instead of shriveling, and within a few weeks it puts out new growth of its own. That new growth is what tells you the join has taken.',
+    success_criterion: 'The scion stays plump and puts out new growth within a few weeks.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

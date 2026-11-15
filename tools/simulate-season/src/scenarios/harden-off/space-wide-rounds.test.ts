@@ -123,6 +123,51 @@ await test('a shared hardening card too long to name in its headline names its c
   assert.doesNotMatch(task.card_body, /These plants/);
 });
 
+const LAST_NIGHTS = { hardening_off_days_done: 12, last_hardened_off_on: '2027-05-14' };
+
+await test('a shared hardening card names up to four crops in its body, then how many more', () => {
+  const cards = released(
+    [
+      plantingIn('basil', 'back-raised-bed', 'basil', LAST_NIGHTS),
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_NIGHTS),
+      plantingIn('cucumber', 'grow-bags', 'cucumber', LAST_NIGHTS),
+      plantingIn('pepper', 'grow-bags', 'sweet-pepper', LAST_NIGHTS),
+      plantingIn('marigold', 'back-raised-bed', 'marigold', LAST_NIGHTS),
+    ],
+    warmNights,
+  ).filter((card) => card.family === 'harden_off');
+  const overnight = cards.find((card) => card.template_id.startsWith('harden_off.overnight'));
+  assert.ok(overnight);
+  const task = synthesise(
+    overnight,
+    new Date(`${overnight.on}T08:00:00Z`),
+    defaultUnitPreferences('US'),
+    'month_first',
+  );
+  assert.match(task.card_body, /^Leave the ([a-z ]+, ){3}[a-z ]+ and 1 more outside tonight\./);
+});
+
+await test('a hardening card saved before its body had its own names still shows', () => {
+  const overnight = released(
+    [
+      plantingIn('basil', 'back-raised-bed', 'basil', LAST_NIGHTS),
+      plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_NIGHTS),
+    ],
+    warmNights,
+  ).find((card) => card.template_id.startsWith('harden_off.overnight'));
+  assert.ok(overnight);
+  const stored = Object.fromEntries(
+    Object.entries(overnight.slot_values).filter(([name]) => name !== 'hardening_names_body'),
+  );
+  const task = synthesise(
+    { ...overnight, slot_values: stored },
+    new Date(`${overnight.on}T08:00:00Z`),
+    defaultUnitPreferences('US'),
+    'month_first',
+  );
+  assert.match(task.card_body, /^Leave the basil and cherry tomato outside tonight\./);
+});
+
 await test('a shared hardening card for two crops names both once, however long the names', () => {
   const [first] = released(
     [

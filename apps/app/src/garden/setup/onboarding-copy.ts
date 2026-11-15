@@ -301,7 +301,7 @@ export const TIME_BODY = 'I use this to decide how many bigger jobs you get each
 
 export function timeNote(minutesAWeek: number): string {
   const tasks = weeklyReleaseCap(minutesAWeek);
-  return `About ${String(tasks)} bigger ${tasks === 1 ? 'job' : 'jobs'} a week, plus watering and weather warnings`;
+  return `About ${String(tasks)} bigger ${tasks === 1 ? 'job' : 'jobs'} a week, plus watering, hardening off, sowing and weather warnings`;
 }
 
 export const GOOD_TO_GROW_HERE = 'Good to grow here';

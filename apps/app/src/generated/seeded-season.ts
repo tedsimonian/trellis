@@ -4764,6 +4764,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'basil and cherry tomato',
+            plant_names_body: 'basil and cherry tomato',
             planting_ids: 'planting-basil,planting-cherry-tomato',
             ripeness_details:
               'Basil: The plant has six to eight leaves on it.\nCherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.',
@@ -5037,6 +5038,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'basil and cherry tomato',
+            plant_names_body: 'basil and cherry tomato',
             planting_ids: 'planting-basil,planting-cherry-tomato',
             ripeness_details:
               'Basil: The plant has six to eight leaves on it.\nCherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.',
@@ -5308,6 +5310,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'basil and cherry tomato',
+            plant_names_body: 'basil and cherry tomato',
             planting_ids: 'planting-basil,planting-cherry-tomato',
             ripeness_details:
               'Basil: The plant has six to eight leaves on it.\nCherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.',
@@ -5596,6 +5599,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'basil and cherry tomato',
+            plant_names_body: 'basil and cherry tomato',
             planting_ids: 'planting-basil,planting-cherry-tomato',
             ripeness_details:
               'Basil: The plant has six to eight leaves on it.\nCherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.',
@@ -5979,6 +5983,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -6365,6 +6370,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -6690,6 +6696,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -6989,6 +6996,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -7264,6 +7272,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -7617,6 +7626,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',
@@ -7920,6 +7930,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.round',
           slot_values: {
             plant_names: 'cherry tomato and basil',
+            plant_names_body: 'cherry tomato and basil',
             planting_ids: 'planting-cherry-tomato,planting-basil',
             ripeness_details:
               'Cherry tomato: The fruit has colored all over, right up to the shoulders, and is still firm to hold.\nBasil: The plant has six to eight leaves on it.',

@@ -30,8 +30,7 @@ export const SUPPORT_TEMPLATES = [
       headline: 'Put a {support_kind} in for the {plant_name}',
       note: 'In far enough to stand firm, set clear of the stem, with the main stem tied loosely to it.',
     },
-    success_criterion:
-      'The {support_kind} stays put when you pull on the top of it, and the plant stands upright in wind rather than hanging off the tie.',
+    success_criterion: 'The {support_kind} stays put when you pull on the top of it.',
     technique: STAKING,
     model_writable_slots: [],
     safety_critical: false,
@@ -55,7 +54,7 @@ export const SUPPORT_TEMPLATES = [
       headline: 'Caged or tied the {plant_name}',
       note: 'Caged, or tied loosely to a support already in place.',
     },
-    success_criterion: 'The plant stands upright in wind rather than hanging off its support.',
+    success_criterion: 'The plant stands upright in wind.',
     technique: STAKING,
     model_writable_slots: [],
     safety_critical: false,

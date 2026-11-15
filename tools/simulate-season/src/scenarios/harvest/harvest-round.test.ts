@@ -35,6 +35,7 @@ import {
   replaySeason,
   runDay,
   type SeasonInput,
+  synthesise,
   type SeededDay,
   weeklyBudgetRefusal,
   type HeldSince,
@@ -496,4 +497,27 @@ await test('a long harvest round names its first crops in the headline', async (
   const [card] = harvests(await dayOn(space, DAY));
   assert.ok(card);
   assert.match(String(card.slot_values['plant_names']), /^cherry tomato, .+ and \d+ more$/);
+  assert.equal(
+    card.slot_values['plant_names_body'],
+    'cherry tomato, lettuce, kale, swiss chard and 3 more',
+  );
+});
+
+await test('a harvest card saved before its body named the crops still shows', async () => {
+  const space = await bedWith(['cherry-tomato', 'lettuce', 'kale']);
+  const [card] = harvests(await dayOn(space, DAY));
+  assert.ok(card);
+  const stored = Object.fromEntries(
+    Object.entries(card.slot_values).filter(([name]) => name !== 'plant_names_body'),
+  );
+  const task = synthesise(
+    { ...card, slot_values: stored },
+    parseIsoDate(DAY),
+    unitPreferencesFrom(space),
+    'month_first',
+  );
+  assert.equal(
+    task.card_body,
+    "Take what's ready from the cherry tomato, lettuce and kale. Leave the rest to keep growing.",
+  );
 });
