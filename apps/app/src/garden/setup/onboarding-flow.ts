@@ -41,16 +41,12 @@ export interface StepProgress {
   readonly total: number;
 }
 
-function screensAcross(
-  routes: readonly OnboardingRoute[],
-  answers: OnboardingAnswers,
-  kind: FlowKind,
-): number {
-  return routes.reduce((sum, route) => sum + screensDrawn(route, answers, kind), 0);
+function screensAcross(routes: readonly OnboardingRoute[], answers: OnboardingAnswers): number {
+  return routes.reduce((sum, route) => sum + screensDrawn(route, answers), 0);
 }
 
-function screensDrawn(route: OnboardingRoute, answers: OnboardingAnswers, kind: FlowKind): number {
-  if (route === 'Route' && kind === 'first-garden' && answers.picks.length === 0) return 1;
+function screensDrawn(route: OnboardingRoute, answers: OnboardingAnswers): number {
+  if (route === 'Route' && answers.picks.length === 0) return 1;
   return screensInLine(route, answers);
 }
 
@@ -60,12 +56,8 @@ export function stepProgress(
   kind: FlowKind,
 ): StepProgress {
   const line = lineOf(kind);
-  const before = screensAcross(
-    line.slice(0, Math.max(line.indexOf(cursor.route), 0)),
-    answers,
-    kind,
-  );
-  const total = screensAcross(line, answers, kind);
+  const before = screensAcross(line.slice(0, Math.max(line.indexOf(cursor.route), 0)), answers);
+  const total = screensAcross(line, answers);
   const standing =
     screensInLine(cursor.route, answers) === 0 ? before : before + cursor.question + 1;
   const at = Math.min(Math.max(standing, 1), total);

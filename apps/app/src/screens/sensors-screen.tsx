@@ -1,3 +1,5 @@
+import { color, tokens } from '@trellis/design-tokens';
+
 import { FailureCard } from '../message/statements';
 import {
   ADD_A_SENSOR,
@@ -9,9 +11,12 @@ import {
   SENSORS,
 } from '../sensors/copy';
 import { heardLine, type Sensor } from '../sensors/sensor';
+import { ChoiceButton } from '../ui/controls';
+import { PlusIcon } from '../ui/icons';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
+import { useScheme } from '../ui/theme';
 
 import { Purpose, SensorPage } from './sensor-page';
 
@@ -65,12 +70,19 @@ export function SensorsScreen({
   readonly onOpen: (sensor: Sensor) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
+  const scheme = useScheme();
   const rows = sensors.map((sensor) => sensorRow(sensor, now, onOpen));
   return (
     <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={SENSORS}>
       <SensorPage>
         <Note empty={sensors.length === 0} loadFailed={loadFailed} ready={ready} />
-        <PickGroup rows={[...rows, { label: ADD_A_SENSOR, onOpen: onAdd }]} />
+        {rows.length === 0 ? null : <PickGroup rows={rows} />}
+        <ChoiceButton
+          icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+          label={ADD_A_SENSOR}
+          leading
+          onPress={onAdd}
+        />
       </SensorPage>
     </PushedScreen>
   );
