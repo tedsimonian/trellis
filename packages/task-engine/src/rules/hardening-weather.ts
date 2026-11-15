@@ -94,12 +94,14 @@ function isHeavyRainDay(today: ForecastDay): boolean {
 }
 
 function daytimeWeatherHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
-  if (isTooCoolByDay(today)) {
-    return waitingOnWeather(
-      `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
-      'cold_day',
-    );
-  }
+  if (!isTooCoolByDay(today)) return null;
+  return waitingOnWeather(
+    `today only reaches ${stated(context, today.temperature_max_c, 'C')}, and a soft plant does not go outside below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
+    'cold_day',
+  );
+}
+
+function heavyRainHold(context: GenerationContext, today: ForecastDay): HoldWords | null {
   return isHeavyRainDay(today)
     ? waitingOnWeather(
         `${stated(context, today.precipitation_mm, 'mm')} of rain is forecast today, and heavy rain batters a soft plant that has not been outside long`,
@@ -114,9 +116,11 @@ function weatherHoldOn(
   step: HardeningStep,
   day: ForecastDay,
 ): HoldWords | null {
-  return step.phase === 'overnight'
-    ? overnightWeatherHold(context, item, day)
-    : daytimeWeatherHold(context, day);
+  const phaseHold =
+    step.phase === 'overnight'
+      ? overnightWeatherHold(context, item, day)
+      : daytimeWeatherHold(context, day);
+  return phaseHold ?? heavyRainHold(context, day);
 }
 
 export function hardeningWeatherHold(
@@ -139,7 +143,8 @@ function forecastHoldsTheStep(
   day: ForecastDay | undefined,
 ): boolean {
   if (day === undefined) return false;
-  if (step.phase !== 'overnight') return isTooCoolByDay(day) || isHeavyRainDay(day);
+  if (isHeavyRainDay(day)) return true;
+  if (step.phase !== 'overnight') return isTooCoolByDay(day);
   return isFrostyNight(day) || tooColdToStayOut(item, day);
 }
 
