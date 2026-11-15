@@ -184,7 +184,7 @@ function hardeningTemplates<const Suffix extends string>(
         "If you can't get to it today, do this day tomorrow instead. You'll pick up where you left off.",
       ].join('\n'),
       diary: {
-        headline: 'Hardened off the {hardening_names}, day {hardening_day}',
+        headline: 'Hardened off the {hardening_names}, day\u00A0{hardening_day}',
         note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind.${settlingTail(place)}`,
       },
       success_criterion: 'The leaves stay firm and green through the whole session.',
@@ -218,7 +218,7 @@ function hardeningTemplates<const Suffix extends string>(
         "Keep the potting mix just damp. {plant_count:It'll|They'll} dry out faster outside than indoors.",
       ].join('\n'),
       diary: {
-        headline: 'Hardened off the {hardening_names}, day {hardening_day}',
+        headline: 'Hardened off the {hardening_names}, day\u00A0{hardening_day}',
         note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.${settlingTail(place)}`,
       },
       success_criterion:

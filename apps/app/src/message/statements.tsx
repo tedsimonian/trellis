@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { NEXT_LABEL, nextDayName, nextThingLine } from '../day/copy';
 import type { NextThing } from '../day/day';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
-import { RingedCheck } from '../ui/icons';
+import { RingedCheck, RingedPause } from '../ui/icons';
 import { Message, useCloseMessage } from './message';
 import { QuietButton } from '../ui/controls';
 import { CLOSE } from '../ui/copy';
@@ -108,11 +108,13 @@ const RuledHueContext = createContext<RuledHue>('late');
 export function Statement({
   sentence,
   detail = null,
+  paused = false,
   next,
   today,
 }: {
   readonly sentence: string;
   readonly detail?: string | null;
+  readonly paused?: boolean;
   readonly next: NextThing | null;
   readonly today: CalendarDay;
 }): React.JSX.Element {
@@ -120,7 +122,11 @@ export function Statement({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.statement}>
-      <RingedCheck color={color('text.primary', scheme)} />
+      {paused ? (
+        <RingedPause color={color('text.primary', scheme)} />
+      ) : (
+        <RingedCheck color={color('text.primary', scheme)} />
+      )}
       <Text style={styles.sentence}>{sentence}</Text>
       {detail === null ? null : <Text style={styles.detail}>{detail}</Text>}
       {next === null ? null : (

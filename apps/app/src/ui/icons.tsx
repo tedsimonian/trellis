@@ -160,7 +160,13 @@ export function CrossIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
-export function RingedCheck({ color }: { readonly color: string }): React.JSX.Element {
+function RingedGlyph({
+  color,
+  path,
+}: {
+  readonly color: string;
+  readonly path: string;
+}): React.JSX.Element {
   return (
     <Svg height={RINGED_CHECK_SIZE} viewBox={RINGED_CHECK_VIEW_BOX} width={RINGED_CHECK_SIZE}>
       <Circle
@@ -173,7 +179,7 @@ export function RingedCheck({ color }: { readonly color: string }): React.JSX.El
       />
       <G transform={RINGED_CHECK_GLYPH_TRANSFORM}>
         <Path
-          d="M4 12.5l5.2 5.2L20 6.4"
+          d={path}
           fill="none"
           stroke={color}
           strokeLinecap="round"
@@ -183,6 +189,14 @@ export function RingedCheck({ color }: { readonly color: string }): React.JSX.El
       </G>
     </Svg>
   );
+}
+
+export function RingedCheck({ color }: { readonly color: string }): React.JSX.Element {
+  return <RingedGlyph color={color} path="M4 12.5l5.2 5.2L20 6.4" />;
+}
+
+export function RingedPause({ color }: { readonly color: string }): React.JSX.Element {
+  return <RingedGlyph color={color} path="M8.5 5.5v13M15.5 5.5v13" />;
 }
 
 export function LeafIcon({ size, color }: IconProps): React.JSX.Element {

@@ -40,6 +40,7 @@ export function StillDay({
           {paused.all ? (
             <Statement
               next={null}
+              paused
               sentence={tasksPausedLine(paused.spaces.map(({ name }) => name))}
               today={today}
             />
