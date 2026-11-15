@@ -155,8 +155,8 @@ export function gardenMeta(spaces: number, plants: PlantsStanding): string {
 
 export const CAPTION_JOINER = ' · ';
 
-export const HEATED = 'Heated';
-export const NOT_HEATED = 'Not heated';
+const HEATED = 'Heated';
+const NOT_HEATED = 'Not heated';
 
 export function heatedWord(glass: GreenhouseProfile | undefined): string | null {
   if (glass === undefined) return null;
