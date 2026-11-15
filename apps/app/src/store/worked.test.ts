@@ -342,3 +342,13 @@ void test('a cover Done keeps and asks about only the plants the card said to co
   ]);
   assert.deepEqual(space.plantings.slice(1), before.plantings.slice(1));
 });
+
+const SHORTEST_RUN_DAYS = 9;
+
+test('a crop stating a run too short to draw still has a hardening run', () => {
+  const broccoli = {
+    ...basil,
+    sowing: { ...basil.sowing, hardening_off_days: { min: 7, max: 7 } },
+  } as unknown as CropRecord;
+  assert.equal(hardeningRunLength(broccoli), SHORTEST_RUN_DAYS);
+});

@@ -200,7 +200,9 @@ export function plantingAfterHardeningDays(
 
 export function hardeningRunLength(crop: CropRecord): number {
   const days = crop.sowing.hardening_off_days;
-  return days === undefined ? 0 : (hardeningSchedule(Math.round(days.max))?.length ?? 0);
+  if (days === undefined) return 0;
+  const stated = Math.max(Math.round(days.max), HARDENING_SHORTEST_RUN_DAYS);
+  return hardeningSchedule(stated)?.length ?? 0;
 }
 
 export function projectedPlantingOut(plantOut: Date, at: Date, stepsLeft: number): Date {
