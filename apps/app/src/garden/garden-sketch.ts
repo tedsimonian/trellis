@@ -39,18 +39,17 @@ function picksPart(answers: OnboardingAnswers): readonly string[] {
   return answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)];
 }
 
-interface SummaryNames {
-  readonly town: boolean;
-  readonly containers: boolean;
+function townPart(answers: OnboardingAnswers, namesTown: boolean): readonly string[] {
+  return answers.place === null || !namesTown ? [] : [answers.place.location.label];
 }
 
 function summaryOf(
   answers: OnboardingAnswers,
   plans: readonly ContainerPlan[],
-  names: SummaryNames,
+  names: { readonly town: boolean; readonly containers: boolean },
 ): string {
   return gardenSoFar([
-    ...(answers.place === null || !names.town ? [] : [answers.place.location.label]),
+    ...townPart(answers, names.town),
     ...(answers.exposure === null ? [] : [EXPOSURE_LABEL[answers.exposure]]),
     ...(names.containers ? containerParts(plans) : []),
     ...picksPart(answers),
@@ -72,7 +71,7 @@ export function savedFactsOf(
 export function sketchOf(
   answers: OnboardingAnswers,
   allPlans: readonly ContainerPlan[],
-  names: SummaryNames,
+  names: { readonly town: boolean; readonly containers: boolean },
 ): GardenSketch {
   const plans = allPlans.filter((plan) => plan.slugs.length > 0);
   const tiles = plans.map((plan) => ({

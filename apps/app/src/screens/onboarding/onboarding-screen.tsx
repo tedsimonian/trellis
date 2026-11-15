@@ -430,6 +430,43 @@ function Questions({
   );
 }
 
+function SignedOutSaveStep({
+  access,
+  flow,
+  handoff,
+  leave,
+}: {
+  readonly access: Extract<SetupAccess, { kind: 'signed-out' }>;
+  readonly flow: OnboardingHandle;
+  readonly handoff: Handoff;
+  readonly leave: () => void;
+}): React.JSX.Element {
+  const signingIn = handoff.kind === 'signing-in';
+  const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
+    holdSetupForSignIn();
+    const outcome = await access.signIn(provider);
+    if (outcome.kind === 'signed-in') setupMayBeSaved();
+    else if (outcome.kind === 'failed') setupSignInRefused(outcome.message);
+    else releaseSetup();
+    return outcome;
+  };
+  return (
+    <SaveStep
+      flow={flow}
+      foot={
+        <SignInFoot
+          onProblemGone={releaseSetup}
+          onSignIn={signIn}
+          problem={handoff.kind === 'refused' ? handoff.message : null}
+        />
+      }
+      holding={signingIn}
+      onBack={signingIn ? null : leave}
+      returning={access.returning()}
+    />
+  );
+}
+
 function SavingStep({
   access,
   flow,
@@ -441,33 +478,11 @@ function SavingStep({
   readonly handoff: Handoff;
   readonly leave: () => void;
 }): React.JSX.Element {
+  if (access.kind === 'signed-out') {
+    return <SignedOutSaveStep access={access} flow={flow} handoff={handoff} leave={leave} />;
+  }
   const { phase } = flow.state;
   const signingIn = handoff.kind === 'signing-in';
-  if (access.kind === 'signed-out') {
-    const signIn = async (provider: IdTokenProvider): Promise<SignInOutcome> => {
-      holdSetupForSignIn();
-      const outcome = await access.signIn(provider);
-      if (outcome.kind === 'signed-in') setupMayBeSaved();
-      else if (outcome.kind === 'failed') setupSignInRefused(outcome.message);
-      else releaseSetup();
-      return outcome;
-    };
-    return (
-      <SaveStep
-        flow={flow}
-        foot={
-          <SignInFoot
-            onProblemGone={releaseSetup}
-            onSignIn={signIn}
-            problem={handoff.kind === 'refused' ? handoff.message : null}
-          />
-        }
-        holding={signingIn}
-        onBack={signingIn ? null : leave}
-        returning={access.returning()}
-      />
-    );
-  }
   const holding = signingIn || phase.kind === 'working';
   return (
     <SaveStep
