@@ -86,6 +86,7 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
         onGrow={props.onGrow}
         onToggle={props.onToggle}
         picks={props.picks}
+        here={props.here}
         room={props.room}
         rows={narrowedCatalogue(catalogue, { filter, search })}
         search={search}
@@ -145,6 +146,7 @@ function CatalogueRows({
   at,
   place,
   picks,
+  here,
   room,
   search,
   onGrow,
@@ -155,6 +157,7 @@ function CatalogueRows({
   readonly at: Date;
   readonly place: GrowingPlace;
   readonly picks: readonly string[];
+  readonly here?: ReadonlyMap<string, string> | undefined;
   readonly room?: ReadonlyMap<string, string> | undefined;
   readonly search: string;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
@@ -179,6 +182,7 @@ function CatalogueRows({
           key={row.crop.slug}
           onGrow={onGrow}
           onToggle={onToggle}
+          here={here?.get(row.crop.slug) ?? null}
           room={room?.get(row.crop.slug) ?? null}
           row={row}
         />
@@ -203,6 +207,7 @@ function CataloguePick({
   climate,
   at,
   place,
+  here,
   room,
   onGrow,
   onToggle,
@@ -213,6 +218,7 @@ function CataloguePick({
   readonly climate: ClimateCell;
   readonly at: Date;
   readonly place: GrowingPlace;
+  readonly here: string | null;
   readonly room: string | null;
   readonly onGrow: (asked: GrowRequest) => GrowOutcome;
   readonly onToggle: (slug: string) => void;
@@ -222,6 +228,7 @@ function CataloguePick({
   return (
     <CropRow
       chosen={chosen}
+      here={here}
       look={cropLook(row.crop)}
       name={row.crop.common_name}
       onToggle={() => {

@@ -106,6 +106,7 @@ export interface Shortlist {
   readonly offered: readonly ShortlistRow[];
   readonly offeredNothingBecause:
     | 'nothing_curated'
+    | 'all_already_here'
     | 'nothing_left_to_sow'
     | 'not_enough_sun'
     | 'not_enough_light'
@@ -281,6 +282,7 @@ export interface ShortlistInput {
   readonly minutesAWeek: number | null;
   readonly depthOf: (centimetres: number) => string;
   readonly containerName: string;
+  readonly alreadyHere?: ReadonlySet<string>;
 }
 
 function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
@@ -290,6 +292,14 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
         (verdict) => verdict.struggle?.kind === 'no_sowing_to_stand_behind',
       ),
   );
+}
+
+function notYetIn(
+  rows: readonly CatalogueRow[],
+  alreadyHere: ReadonlySet<string> | undefined,
+): readonly CatalogueRow[] {
+  if (alreadyHere === undefined) return rows;
+  return rows.filter((row) => !alreadyHere.has(row.crop.slug));
 }
 
 export function shortlistFor(input: ShortlistInput): Shortlist {
@@ -312,7 +322,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }
 
   const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
-  const offeredRows = offeredFrom(wanted, purpose, size);
+  const offeredRows = offeredFrom(notYetIn(wanted, input.alreadyHere), purpose, size);
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
   const asked = reasons.map((row) => ({
@@ -323,6 +333,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }));
   const { offered, offeredNothingBecause } = offeredOrHerbs(
     asked,
+    wanted,
     fitting,
     struggles,
     purpose,
@@ -355,12 +366,13 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 // Why a windowsill still gets herbs it may struggle with: decisions/0053
 function offeredOrHerbs(
   asked: readonly ShortlistRow[],
+  wanted: readonly CatalogueRow[],
   fitting: readonly CatalogueRow[],
   struggles: readonly ShortlistRow[],
   purpose: SpacePurpose,
   size: number,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
-  const emptyFor = emptyBecause(asked, fitting, struggles, purpose);
+  const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
   if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
   const herbs = struggles
     .filter(
@@ -421,19 +433,32 @@ function everyOneIs(
 
 function emptyBecause(
   offered: readonly ShortlistRow[],
+  wanted: readonly CatalogueRow[],
   fitting: readonly CatalogueRow[],
   struggles: readonly ShortlistRow[],
   purpose: SpacePurpose,
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
+  if (wanted.length > 0) return 'all_already_here';
   if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
-    const tooLate = everyOneIs(
-      struggles.filter((row) => eligibleFor(purpose, row.crop)),
-      (row) => isOutOfYear(row.struggle),
-    );
-    if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
-    return tooLate ? 'too_late_for_food' : 'no_food_fits';
+    return noneOfPurposeBecause(struggles, purpose);
   }
+  return shortOrOutOfYear(struggles);
+}
+
+function noneOfPurposeBecause(
+  struggles: readonly ShortlistRow[],
+  purpose: 'flowers' | 'food',
+): Shortlist['offeredNothingBecause'] {
+  const tooLate = everyOneIs(
+    struggles.filter((row) => eligibleFor(purpose, row.crop)),
+    (row) => isOutOfYear(row.struggle),
+  );
+  if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
+  return tooLate ? 'too_late_for_food' : 'no_food_fits';
+}
+
+function shortOrOutOfYear(struggles: readonly ShortlistRow[]): Shortlist['offeredNothingBecause'] {
   const short = SHORT_OF.find(([, kinds, counted]) =>
     everyOneIs(struggles.filter(counted), isShortOf(kinds)),
   );
