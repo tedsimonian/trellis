@@ -43,7 +43,7 @@ function FinishedStatement({
   readonly today: CalendarDay;
 }): React.JSX.Element | null {
   const styles = useThemed(TASKS_THEMES);
-  if (stage.first !== null) return null;
+  if (stage.first !== null || (stage.hasMore && stage.waitingCount === 0)) return null;
   return (
     <View style={styles.finished}>
       <Statement
