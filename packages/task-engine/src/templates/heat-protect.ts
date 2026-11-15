@@ -86,8 +86,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       headline: 'Protected the {plant_name} from the heat',
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which is what makes it drop its open flowers.',
     },
-    success_criterion:
-      'Open flowers stay on the plant instead of yellowing at the stem and falling, and small fruit forms behind them once the run breaks.',
+    success_criterion: 'Open flowers stay on the plant instead of falling.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -119,8 +118,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       headline: 'Protected the {plant_name} from the heat',
       note: "{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which pushes it toward flowers that can't fruit.",
     },
-    success_criterion:
-      'Fruit starts to swell behind the flowers, rather than the plant carrying plenty of flowers and almost nothing behind them.',
+    success_criterion: 'Fruit starts to swell behind the flowers.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

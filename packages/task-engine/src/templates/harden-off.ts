@@ -17,7 +17,6 @@ interface HardeningPlace<Suffix extends string = string> {
   readonly dated: boolean;
   readonly settles: string;
   readonly goesOut: string;
-  readonly ready: string;
   readonly alreadyOut: string;
 }
 
@@ -32,7 +31,6 @@ const HARDENING_PLACES = [
     dated: true,
     settles: SETTLES_OUTSIDE,
     goesOut: '{plant_count:it goes|they go} outside for good',
-    ready: 'That plant is ready to stay outside.',
     alreadyOut: "{plant_count:it's|they're} already outside for good",
   },
   {
@@ -40,7 +38,6 @@ const HARDENING_PLACES = [
     dated: true,
     settles: SETTLES_IN_THE_GROUND,
     goesOut: '{plant_count:it goes|they go} in the ground',
-    ready: 'That plant is ready for the ground.',
     alreadyOut: "{plant_count:it's|they're} already in the ground",
   },
   {
@@ -48,7 +45,6 @@ const HARDENING_PLACES = [
     dated: false,
     settles: '',
     goesOut: '{plant_count:it goes|they go} outside for good',
-    ready: 'That plant is ready to stay outside.',
     alreadyOut: "{plant_count:it's|they're} already outside for good",
   },
   {
@@ -56,7 +52,6 @@ const HARDENING_PLACES = [
     dated: false,
     settles: '',
     goesOut: '{plant_count:it goes|they go} in the ground',
-    ready: 'That plant is ready for the ground.',
     alreadyOut: "{plant_count:it's|they're} already in the ground",
   },
 ] as const satisfies readonly HardeningPlace[];
@@ -107,8 +102,7 @@ function hardeningCheckInTemplate<const Suffix extends string>(
           ]
         : []),
     ].join('\n'),
-    success_criterion:
-      'Your answer sets where hardening off picks up, so the next card asks for the right amount of time outside.',
+    success_criterion: 'The next card matches your answer.',
     technique: HARDENING_OFF,
     model_writable_slots: [],
     safety_critical: false,
@@ -153,8 +147,7 @@ function hardeningTemplates<const Suffix extends string>(
         headline: 'Started hardening off the {hardening_names}',
         note: `${HARDENING_FIRST_DAY_HOURS} hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before ${place.goesOut}.`,
       },
-      success_criterion:
-        'The plants look just as they did when they went out. Wilted or bleached leaves mean the spot was too bright or windy for a first day.',
+      success_criterion: 'The plants look just as they did when they went out.',
       technique: HARDENING_OFF,
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,
@@ -221,8 +214,7 @@ function hardeningTemplates<const Suffix extends string>(
         headline: 'Hardened off the {hardening_names}, day\u00A0{hardening_day}',
         note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.${settlingTail(place)}`,
       },
-      success_criterion:
-        'The leaves take a full day of sun without bleaching or scorching. Pale patches mean they got too much sun too fast. Give them another shaded day, then try again.',
+      success_criterion: 'The leaves take a full day of sun without bleaching or scorching.',
       technique: HARDENING_OFF,
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,
@@ -255,7 +247,7 @@ function hardeningTemplates<const Suffix extends string>(
         headline: 'Left the {hardening_names} out overnight',
         note: `Day {hardening_day}.${settlingTail(place)}`,
       },
-      success_criterion: `The plants stand out all night and look the same in the morning as they did at dusk. ${place.ready}`,
+      success_criterion: 'The plants look the same in the morning as they did at dusk.',
       technique: HARDENING_OFF,
       model_writable_slots: ['connective_weather_clause'],
       safety_critical: false,

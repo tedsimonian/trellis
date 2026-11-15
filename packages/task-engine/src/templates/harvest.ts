@@ -1,4 +1,4 @@
-import type { CropCategory } from '@trellis/domain';
+import { CARD_BODY_MAX_CHARS, type CropCategory } from '@trellis/domain';
 import { type TaskTemplate, type TaskTechnique } from './task-template.js';
 
 const JUDGING_RIPENESS: TaskTechnique = {
@@ -31,6 +31,13 @@ export const WHOLE_PLANT_HARVEST_TEMPLATES: ReadonlySet<string> = new Set([
 ]);
 
 export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
+
+const ROUND_BODY_BEFORE_NAMES = "Take what's ready from the ";
+
+const ROUND_BODY_AFTER_NAMES = '. Leave the rest to keep growing.';
+
+export const HARVEST_BODY_NAMES_MAX_CHARS =
+  CARD_BODY_MAX_CHARS - ROUND_BODY_BEFORE_NAMES.length - ROUND_BODY_AFTER_NAMES.length;
 
 export const HARVEST_TEMPLATES = [
   {
@@ -117,8 +124,7 @@ export const HARVEST_TEMPLATES = [
       headline: 'Cut the {plant_name}',
       note: 'From {container_label}.',
     },
-    success_criterion:
-      'What you cut matches the cues above rather than a date on the packet, and anything still in bud is left standing.',
+    success_criterion: 'What you cut matches the cues above.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -127,10 +133,10 @@ export const HARVEST_TEMPLATES = [
     id: 'harvest.round',
     family: 'harvest',
     work_group: 'harvest',
-    required_slots: ['plant_names', 'planting_ids', 'ripeness_details'],
+    required_slots: ['plant_names', 'plant_names_body', 'planting_ids', 'ripeness_details'],
     measurement_slots: {},
     headline: 'Harvest the {plant_names}',
-    card_body: "Take what's ready and leave the rest to keep growing.",
+    card_body: `${ROUND_BODY_BEFORE_NAMES}{plant_names_body}${ROUND_BODY_AFTER_NAMES}`,
     instructions: [
       'What to look for:',
       '{ripeness_details}',

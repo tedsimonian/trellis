@@ -26,8 +26,7 @@ export const THIN_TEMPLATES = [
       headline: 'Thinned the {plant_name} seedlings',
       note: '{plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left standing in {container_label}.',
     },
-    success_criterion:
-      "What's left standing has light and room on every side. It thickens up over the next week or two instead of stretching upward.",
+    success_criterion: "What's left standing has light and room on every side.",
     technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,
@@ -47,8 +46,7 @@ export const THIN_TEMPLATES = [
       headline: 'Thinned the {plant_name} seedlings',
       note: 'The ones left standing in the pot or tray have room on every side.',
     },
-    success_criterion:
-      'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upward.',
+    success_criterion: 'The seedlings left standing have light and room on every side.',
     technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,
@@ -69,8 +67,7 @@ export const THIN_TEMPLATES = [
       headline: 'Thinned the {plant_name} seedlings',
       note: 'The ones left standing are about {spacing} apart.',
     },
-    success_criterion:
-      'The seedlings left standing have light and room on every side, and they thicken up over the next week or two instead of stretching upward.',
+    success_criterion: 'The seedlings left standing have light and room on every side.',
     technique: THINNING,
     model_writable_slots: [],
     safety_critical: false,

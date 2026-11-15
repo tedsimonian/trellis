@@ -55,8 +55,7 @@ function ventTemplate<const Suffix extends string, const Id extends string>(
       headline: 'Opened the greenhouse vents',
       note: span.note,
     },
-    success_criterion:
-      'The air inside moves rather than sitting still, and the leaves are flat in the afternoon rather than curled or drooping.',
+    success_criterion: 'The leaves are flat in the afternoon, not curled or drooping.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

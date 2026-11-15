@@ -496,4 +496,8 @@ await test('a long harvest round names its first crops in the headline', async (
   const [card] = harvests(await dayOn(space, DAY));
   assert.ok(card);
   assert.match(String(card.slot_values['plant_names']), /^cherry tomato, .+ and \d+ more$/);
+  assert.equal(
+    card.slot_values['plant_names_body'],
+    'cherry tomato, lettuce, kale, swiss chard, spinach, parsley and basil',
+  );
 });

@@ -49,8 +49,8 @@ const recording = readForecast(
 const { cell: climate } = await loadGuardedCell(alone, A_WEEK_AFTER_PLANTING_OUT);
 const crops = indexCropsBySlug(await loadValidatedCrops());
 
-function templatesReleasedWith(releasedThisWeek: number): readonly string[] {
-  const outcome = runDay({
+function outcomeWith(releasedThisWeek: number) {
+  return runDay({
     at: parseIsoDate(A_WEEK_AFTER_PLANTING_OUT),
     today: A_WEEK_AFTER_PLANTING_OUT,
     units: unitPreferencesFrom(alone),
@@ -67,7 +67,10 @@ function templatesReleasedWith(releasedThisWeek: number): readonly string[] {
     toldTooLate: new Set(),
     releasedThisWeek,
   });
-  return outcome.tasks.map((task) => task.template_id);
+}
+
+function templatesReleasedWith(releasedThisWeek: number): readonly string[] {
+  return outcomeWith(releasedThisWeek).tasks.map((task) => task.template_id);
 }
 
 const isGetAStake = (templateId: string) => templateId.startsWith('acquire.support');
@@ -89,4 +92,10 @@ await test('neither stake card comes once the week is full', () => {
   const released = templatesReleasedWith(WEEKLY_CAP);
   assert.ok(!released.some(isGetAStake));
   assert.ok(!released.some(isPutAStakeIn));
+});
+
+await test('the stake card for a plant already in the ground says to put it in now', () => {
+  const card = outcomeWith(0).tasks.find((task) => isGetAStake(task.template_id));
+  assert.ok(card);
+  assert.match(card.card_body, /Put it in now,/);
 });

@@ -27,8 +27,7 @@ export const FROST_PROTECT_TEMPLATES = [
       headline: 'Covered the {plant_name} against frost',
       note: 'Covered {container_label} before dark, with a low of about {temperature_min} forecast.',
     },
-    success_criterion:
-      "The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or didn't reach the ground.",
+    success_criterion: 'The plants look the same in the morning as they did at dusk.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},
@@ -119,8 +118,7 @@ export const FROST_PROTECT_TEMPLATES = [
       headline: 'Covered the {plant_name} against frost',
       note: 'Covered in the greenhouse before dark, with a low of about {temperature_min} forecast outside.',
     },
-    success_criterion:
-      "The plants look the same in the morning as they did at dusk. Blackened or glassy leaves mean the cover came off too early, or didn't reach the plants.",
+    success_criterion: 'The plants look the same in the morning as they did at dusk.',
     model_writable_slots: [],
     safety_critical: true,
     fallback_clauses: {},

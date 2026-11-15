@@ -106,8 +106,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
       "You haven't said how the {plant_name} in {container_label} is doing, so I'm planning as if it got there.",
       "If it isn't, say so here and I'll move it back a stage.",
     ].join('\n'),
-    success_criterion:
-      'The {plant_name} stays on the stage I planned for it, or goes back to yours.',
+    success_criterion: 'The {plant_name} is on the right stage.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -130,8 +129,7 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
       "If it wasn't, say so and I'll stop asking about it instead of guessing.",
       'Everything after it depends on the answer: when the {plant_name} is next due, and what I write down about this week.',
     ].join('\n'),
-    success_criterion:
-      'The task leaves your list either way. The diary shows it on the day you said, not the day you answered.',
+    success_criterion: 'The task leaves your list.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

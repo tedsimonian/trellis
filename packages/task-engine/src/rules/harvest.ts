@@ -10,11 +10,12 @@ import {
   HOURS_PER_DAY,
 } from '@trellis/domain';
 import { passDay, type GenerationContext, type ResolvedPlanting } from '../context.js';
-import { firstRipenessCue, namePhrase, ripenessDetail } from '../crop-copy.js';
+import { firstRipenessCue, shortNamePhrase, ripenessDetail } from '../crop-copy.js';
 import { harvestTakesTheWholePlant, standingOn, stageFor, stageWanting } from '../stage.js';
 import {
   CUT_WHOLE_HARVEST_TEMPLATE,
   DEFAULT_HARVEST_TEMPLATE,
+  HARVEST_BODY_NAMES_MAX_CHARS,
   HARVEST_ROUND_TEMPLATE,
   HARVEST_TEMPLATE_BY_CATEGORY,
   LIFT_WHOLE_HARVEST_TEMPLATE,
@@ -53,15 +54,9 @@ export function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPl
 
 const HARVEST_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Harvest the '.length;
 
-function harvestNames(crops: readonly CropRecord[]): string {
+function harvestNames(crops: readonly CropRecord[], maxChars: number): string {
   const names = crops.map((crop) => crop.common_name.toLowerCase());
-  const all = namePhrase(names);
-  if (all.length <= HARVEST_NAMES_MAX_CHARS) return all;
-  for (let shown = names.length - 1; shown >= 1; shown -= 1) {
-    const phrase = `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
-    if (phrase.length <= HARVEST_NAMES_MAX_CHARS) return phrase;
-  }
-  return `${String(names.length)} crops`;
+  return shortNamePhrase(names, maxChars) ?? `${String(names.length)} crops`;
 }
 
 function harvestDetails(crops: readonly CropRecord[]): string {
@@ -81,7 +76,8 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
     rule_id: HARVEST_ROUND_TEMPLATE,
     template_id: HARVEST_ROUND_TEMPLATE,
     slot_values: {
-      plant_names: harvestNames(crops),
+      plant_names: harvestNames(crops, HARVEST_NAMES_MAX_CHARS),
+      plant_names_body: harvestNames(crops, HARVEST_BODY_NAMES_MAX_CHARS),
       [PLANTING_IDS_SLOT]: ready.map(({ planting }) => planting.id).join(','),
       ripeness_details: harvestDetails(crops),
     },

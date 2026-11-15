@@ -63,8 +63,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'About {water_depth} over {container_label}, at the base of the plants rather than over the leaves.',
     },
-    success_criterion:
-      'The soil is damp well below the surface rather than only on top, and the plants that wilted in the afternoon are standing up again by evening.',
+    success_criterion: 'The soil is damp well below the surface.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -99,8 +98,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
     },
-    success_criterion:
-      'The soil stays evenly damp between waterings instead of swinging from dry to soaked.',
+    success_criterion: 'The soil stays evenly damp between waterings.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -125,8 +123,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'Until water ran from the bottom of {container_label}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and the planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -151,8 +148,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'Until water ran from the bottom of {container_label}. Steady watering helps prevent {fault_names}.',
     },
-    success_criterion:
-      'The mix stays evenly damp between waterings instead of swinging from dry to soaked.',
+    success_criterion: 'The mix stays evenly damp between waterings.',
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
@@ -177,8 +173,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'Until water ran from the bottom of its pot or tray.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -201,8 +196,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name}',
       note: 'Until water ran from the bottom of the pot or tray.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and the container feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -225,8 +219,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_names}',
       note: 'Until water ran from the bottom of each pot or tray.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each container feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -249,8 +242,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_names}',
       note: 'Until water ran from the bottom of each pot or tray.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each container feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -272,8 +264,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name} in the greenhouse',
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
-    success_criterion:
-      'The soil is damp right through rather than only on top, and the pots feel heavy when you lift a corner.',
+    success_criterion: 'The soil is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -294,8 +285,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered the {plant_name} in the greenhouse',
       note: 'Until water ran from the bottom of {container_label}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and the planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -324,8 +314,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered {plant_names}',
       note: 'About {water_depth} over {container_label}, at the base of the plants.',
     },
-    success_criterion:
-      'The soil is damp well below the surface rather than only on top, and the plants that wilted in the afternoon are standing up again by evening.',
+    success_criterion: 'The soil is damp well below the surface.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -355,8 +344,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered {plant_names}',
       note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
     },
-    success_criterion:
-      'The soil stays evenly damp between waterings instead of swinging from dry to soaked.',
+    success_criterion: 'The soil stays evenly damp between waterings.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -384,8 +372,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered {plant_names}',
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
-    success_criterion:
-      'The soil is damp right through rather than only on top, and the plants stand up by evening.',
+    success_criterion: 'The soil is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -407,8 +394,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered your planters',
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -431,8 +417,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered your planters',
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -454,8 +439,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered your planters',
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -477,8 +461,7 @@ export const WATER_TEMPLATES = [
       headline: 'Watered your planters',
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
-    success_criterion:
-      'The mix is damp right through rather than only on top, and each planter feels heavy when you lift it.',
+    success_criterion: 'The mix is damp right through.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

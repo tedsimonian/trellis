@@ -7,7 +7,7 @@ import {
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { hardeningDaysOf } from '../bought-plant-hardening.js';
-import { namePhrase } from '../crop-copy.js';
+import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
@@ -324,13 +324,7 @@ const SENTENCE_END = '.';
 
 function shortenedNamePhrase(names: readonly string[], maxChars: number): string {
   if (names.length < 2) return namePhrase(names);
-  const withOthers = (shown: number): string =>
-    `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
-  for (let shown = names.length - 1; shown > 1; shown -= 1) {
-    const phrase = withOthers(shown);
-    if (phrase.length <= maxChars) return phrase;
-  }
-  return withOthers(1);
+  return shortNamePhrase(names, maxChars) ?? namesWithOthers(names, 1);
 }
 
 function cropNamesOf(round: readonly HardeningDay[]): readonly string[] {

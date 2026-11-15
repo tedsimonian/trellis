@@ -9,6 +9,22 @@ export function namePhrase(names: readonly string[]): string {
   return `${lowered.slice(0, -1).join(', ')} and ${last}`;
 }
 
+const MOST_CROPS_NAMED = 4;
+
+export function namesWithOthers(names: readonly string[], shown: number): string {
+  return `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
+}
+
+export function shortNamePhrase(names: readonly string[], maxChars: number): string | null {
+  const every = namePhrase(names);
+  if (every.length <= maxChars) return every;
+  for (let shown = Math.min(MOST_CROPS_NAMED, names.length - 1); shown >= 1; shown -= 1) {
+    const phrase = namesWithOthers(names, shown);
+    if (phrase.length <= maxChars) return phrase;
+  }
+  return null;
+}
+
 export function endWithStop(line: string): string {
   return /[.!?]$/.test(line) ? line : `${line}.`;
 }

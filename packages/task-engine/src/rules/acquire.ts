@@ -29,6 +29,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { containerInItsSpace } from '../container-places.js';
 import { withFallbackPlants } from '../fallback-plants.js';
 import { isUnheated } from '../greenhouse.js';
+import { isUnderCover } from '../stage.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
@@ -130,6 +131,17 @@ function plantCopy(need: NeedFor<'plant'>, terms: AcquisitionTerms): Acquisition
 
 const SHARED_SUPPORTS: readonly SupportRequired[] = ['trellis', 'netting', 'wires'];
 
+const PUT_IN_WHEN_PLANTING = 'when you plant';
+
+const PUT_IN_WHEN_PLANTED = 'now';
+
+function putInWhen({ item }: NeedFor<'support'>): string {
+  const { crop, planting } = item;
+  return planting.status === 'active' && !isUnderCover(crop, planting)
+    ? PUT_IN_WHEN_PLANTED
+    : PUT_IN_WHEN_PLANTING;
+}
+
 function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): AcquisitionCopy {
   const { plantName } = terms;
   return {
@@ -141,9 +153,10 @@ function supportCopy(need: NeedFor<'support'>, terms: AcquisitionTerms): Acquisi
       support_kind: need.supportKind,
       plant_count: need.plantCount,
       needed_by: terms.neededBy,
+      put_in_when: putInWhen(need),
     },
     cropFields: ['suitability.support_required', need.citedField],
-    precondition: `the ${plantName} is not in the ground yet, and nobody has said the ${need.supportKind} is already here`,
+    precondition: `the ${plantName} is not staked yet, and nobody has said the ${need.supportKind} is already here`,
   };
 }
 
