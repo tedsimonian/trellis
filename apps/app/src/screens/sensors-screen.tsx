@@ -3,12 +3,13 @@ import { color, tokens } from '@trellis/design-tokens';
 import { FailureCard } from '../message/statements';
 import {
   ADD_A_SENSOR,
+  ALL_UNDER_COVER,
   BACK_TO_SENSORS,
   CHECK_YOUR_CONNECTION,
   COULD_NOT_LOAD_SENSORS,
   NO_SENSORS,
-  RAIN_GAUGE,
   SENSORS,
+  stationOf,
 } from '../sensors/copy';
 import { heardLine, type Sensor } from '../sensors/sensor';
 import { ChoiceButton } from '../ui/controls';
@@ -23,7 +24,7 @@ import { Purpose, SensorPage } from './sensor-page';
 function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void): PickRowProps {
   return {
     label: sensor.label,
-    caption: `${RAIN_GAUGE}\n${heardLine(sensor, now)}`,
+    caption: `${stationOf(sensor.source)}\n${heardLine(sensor, now)}`,
     onOpen: () => {
       onOpen(sensor);
     },
@@ -34,10 +35,12 @@ function Note({
   ready,
   loadFailed,
   empty,
+  underCover,
 }: {
   readonly ready: boolean;
   readonly loadFailed: boolean;
   readonly empty: boolean;
+  readonly underCover: boolean;
 }): React.JSX.Element | null {
   if (!ready) {
     return loadFailed ? (
@@ -49,6 +52,7 @@ function Note({
   return empty ? (
     <ListedBlock>
       <Purpose>{NO_SENSORS}</Purpose>
+      {underCover ? <Purpose>{ALL_UNDER_COVER}</Purpose> : null}
     </ListedBlock>
   ) : null;
 }
@@ -58,6 +62,7 @@ export function SensorsScreen({
   ready,
   loadFailed,
   now,
+  underCover,
   onAdd,
   onOpen,
   onBack,
@@ -66,6 +71,7 @@ export function SensorsScreen({
   readonly ready: boolean;
   readonly loadFailed: boolean;
   readonly now: Date;
+  readonly underCover: boolean;
   readonly onAdd: () => void;
   readonly onOpen: (sensor: Sensor) => void;
   readonly onBack: () => void;
@@ -75,7 +81,12 @@ export function SensorsScreen({
   return (
     <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={SENSORS}>
       <SensorPage>
-        <Note empty={sensors.length === 0} loadFailed={loadFailed} ready={ready} />
+        <Note
+          empty={sensors.length === 0}
+          loadFailed={loadFailed}
+          ready={ready}
+          underCover={underCover}
+        />
         {rows.length === 0 ? null : <PickGroup rows={rows} />}
         <ChoiceButton
           icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}

@@ -1,5 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { standsInTheOutdoorForecast } from '@trellis/domain';
 import { useCallback, useMemo } from 'react';
 
 import { useClock } from '../../device/use-clock';
@@ -8,6 +9,7 @@ import { SENSOR_REMOVED } from '../../sensors/copy';
 import { removeSensor, renameSensor } from '../../sensors/sensors-account';
 import { useConnectEcowitt } from '../../sensors/use-connect-ecowitt';
 import { useSensors } from '../../sensors/use-sensors';
+import { useSeason } from '../../store/season';
 import { useSnackbar } from '../../ui/snackbar';
 import { AddSensorScreen } from '../add-sensor-screen';
 import { ConnectEcowittScreen } from '../connect-ecowitt-screen';
@@ -23,6 +25,9 @@ type YouProps<TName extends keyof YouStackParamList> = NativeStackScreenProps<
 export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Element {
   const { sensors, ready, loadFailed, refresh } = useSensors();
   const now = useClock();
+  const underCover = !useSeason().spaces.some((space) =>
+    standsInTheOutdoorForecast(space.exposure),
+  );
   useFocusEffect(refresh);
   return (
     <SensorsScreen
@@ -39,6 +44,7 @@ export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Ele
       }}
       ready={ready}
       sensors={sensors}
+      underCover={underCover}
     />
   );
 }

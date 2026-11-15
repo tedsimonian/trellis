@@ -7,7 +7,9 @@ export const NONE_YET = 'None yet';
 export const ADD_A_SENSOR = 'Add a sensor';
 
 export const NO_SENSORS =
-  "A rain gauge in your garden tells me what really fell, so I don't ask you to water after a storm.";
+  'A rain gauge tells me how much rain really fell. I use it instead of the forecast for the plants outdoors, so I skip watering after a storm and ask for it when the forecast was wrong.';
+
+export const ALL_UNDER_COVER = "Your plants are under cover, so rain won't change your tasks.";
 
 export const NO_PLACE_YET = 'Set up a space first. A sensor belongs to your garden.';
 
@@ -21,7 +23,7 @@ export const LAST_READING = 'Last reading';
 
 export const USED_FOR = 'Used for';
 
-export const USED_FOR_RAIN = 'Rain over the last week';
+export const USED_FOR_RAIN = 'Watering for plants outdoors';
 
 export const SENSOR_NAME = 'Name';
 
@@ -38,6 +40,10 @@ export const SOURCE_LABEL: Readonly<Record<SensorSource, string>> = {
   ambient_weather: 'Ambient Weather',
   web_push: 'Web push',
 };
+
+export function stationOf(source: SensorSource): string {
+  return `${SOURCE_LABEL[source]} station`;
+}
 
 export const PICK_WHAT_YOU_HAVE = 'Pick what you have.';
 
