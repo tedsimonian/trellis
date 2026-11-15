@@ -31,6 +31,7 @@ void test('a whole day shows its amount and a partial or missing day says the fo
     ],
   );
   assert.equal(week.total, '13 mm');
+  assert.equal(week.forecastDays, 6);
 });
 
 void test('imperial shows inches', () => {
@@ -39,5 +40,6 @@ void test('imperial shows inches', () => {
 
 void test('no whole day gives no total rather than zero', () => {
   assert.equal(rainWeek([], TODAY, METRIC).total, null);
+  assert.equal(rainWeek([], TODAY, METRIC).forecastDays, 7);
   assert.equal(rainWeek([day('2027-06-09', 5, 0.1)], TODAY, METRIC).total, null);
 });

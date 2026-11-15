@@ -19,7 +19,9 @@ export const RAIN_GAUGE = 'Rain gauge';
 
 export const MEASURES = 'Measures';
 
-export const RAIN_THIS_WEEK = 'Rain this week';
+export const RAIN_THIS_WEEK = 'Rain this week, measured days';
+
+export const FORECAST_USED_ON = 'Forecast used on';
 
 export const NOT_A_FULL_DAY = 'Not a full day, so I used the forecast';
 
@@ -102,4 +104,8 @@ export function notHeardFromSince(weekday: string): string {
 
 export function sensorCount(count: number): string {
   return `${String(count)} sensors`;
+}
+
+export function dayCount(count: number): string {
+  return count === 1 ? '1 day' : `${String(count)} days`;
 }

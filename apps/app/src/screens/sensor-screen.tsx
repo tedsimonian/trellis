@@ -7,6 +7,8 @@ import {
   BACK_TO_SENSORS,
   CHECK_YOUR_CONNECTION,
   COULD_NOT_RENAME_SENSOR,
+  dayCount,
+  FORECAST_USED_ON,
   MEASURES,
   RAIN_GAUGE,
   RAIN_THIS_WEEK,
@@ -15,7 +17,7 @@ import {
   SENSOR_NAME,
   WAITING_FOR_THE_FIRST_READING,
 } from '../sensors/copy';
-import { rainWeek, type Sensor } from '../sensors/sensor';
+import { heardLine, rainWeek, type RainWeek, type Sensor } from '../sensors/sensor';
 import { DangerButton, PrimaryButton } from '../ui/controls';
 import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -53,6 +55,16 @@ function useRename(sensor: Sensor, onRename: (label: string) => Promise<void>): 
   return { typed, setTyped, changed, saving, failed, save };
 }
 
+function weekRows(
+  week: RainWeek,
+  heard: string,
+): readonly { readonly label: string; readonly value: string }[] {
+  const total = { label: RAIN_THIS_WEEK, value: week.total ?? heard };
+  return week.forecastDays === 0
+    ? [total]
+    : [total, { label: FORECAST_USED_ON, value: dayCount(week.forecastDays) }];
+}
+
 export function SensorScreen({
   sensor,
   now,
@@ -71,7 +83,7 @@ export function SensorScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const rename = useRename(sensor, onRename);
-  const week = rainWeek(rainDays, deviceDateOf(now), units);
+  const week = sensor.lastHeardAt === null ? null : rainWeek(rainDays, deviceDateOf(now), units);
   return (
     <PushedScreen
       backLabel={BACK_TO_SENSORS}
@@ -100,10 +112,12 @@ export function SensorScreen({
         <PickGroup
           rows={[
             { label: MEASURES, value: RAIN_GAUGE },
-            { label: RAIN_THIS_WEEK, value: week.total ?? WAITING_FOR_THE_FIRST_READING },
+            ...(week === null
+              ? [{ label: RAIN_THIS_WEEK, value: WAITING_FOR_THE_FIRST_READING }]
+              : weekRows(week, heardLine(sensor, now))),
           ]}
         />
-        {week.total === null ? null : (
+        {week === null ? null : (
           <PickGroup rows={week.lines.map((line) => ({ label: line.name, value: line.amount }))} />
         )}
       </SensorPage>

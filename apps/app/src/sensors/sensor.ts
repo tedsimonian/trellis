@@ -100,6 +100,7 @@ export interface RainDayLine {
 
 export interface RainWeek {
   readonly total: string | null;
+  readonly forecastDays: number;
   readonly lines: readonly RainDayLine[];
 }
 
@@ -122,5 +123,5 @@ export function rainWeek(
   });
   const measured = lines.flatMap(({ day }) => whole.get(day) ?? []);
   const total = measured.length === 0 ? null : show(measured.reduce((sum, mm) => sum + mm, 0));
-  return { total, lines };
+  return { total, forecastDays: lines.length - measured.length, lines };
 }
