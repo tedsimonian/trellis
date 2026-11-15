@@ -130,8 +130,9 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
-function plantedOutOn(context: GenerationContext, item: ResolvedPlanting, stated: Date): Date {
-  const plantOut = plantOutDate(context, item) ?? stated;
+function plantedOutOn(context: GenerationContext, item: ResolvedPlanting, ownDate: Date): Date {
+  const planned = plantOutDate(context, item);
+  const plantOut = planned !== null && planned.getTime() > ownDate.getTime() ? planned : ownDate;
   const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
   return run === null ? plantOut : plantingOutAfterTheForecast(context, item, run, plantOut);
 }
