@@ -53,7 +53,22 @@ async function credentials(): Promise<Credentials | string> {
   return token === undefined ? NOT_SIGNED_IN : { engine, token };
 }
 
-async function ask(keys: EcowittKeys, sensorId: string | null): Promise<SensorConnectAnswer> {
+// `AbortSignal.any` is not in every runtime this app ships on.
+function stopsOnTimeoutOrCancel(cancel: AbortSignal | undefined): AbortSignal {
+  const stop = new AbortController();
+  const abort = (): void => {
+    stop.abort();
+  };
+  AbortSignal.timeout(WRITE_TIMEOUT_MS).addEventListener('abort', abort);
+  cancel?.addEventListener('abort', abort);
+  return stop.signal;
+}
+
+async function ask(
+  keys: EcowittKeys,
+  sensorId: string | null,
+  cancel?: AbortSignal,
+): Promise<SensorConnectAnswer> {
   const held = await credentials();
   if (typeof held === 'string') return { kind: 'refused', reason: held };
   const response = await fetch(
@@ -66,14 +81,17 @@ async function ask(keys: EcowittKeys, sensorId: string | null): Promise<SensorCo
         ...keys,
         ...(sensorId === null ? {} : { sensor_id: sensorId }),
       }),
-      signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
+      signal: stopsOnTimeoutOrCancel(cancel),
     },
   );
   return answerIn(await response.text()) ?? { kind: 'refused', reason: THE_ENGINE_DID_NOT_ANSWER };
 }
 
-export async function findStations(keys: EcowittKeys): Promise<FoundStations> {
-  const answer = await ask(keys, null);
+export async function findStations(
+  keys: EcowittKeys,
+  cancel?: AbortSignal,
+): Promise<FoundStations> {
+  const answer = await ask(keys, null, cancel);
   if (answer.kind === 'stations') return { kind: 'found', stations: answer.stations };
   return {
     kind: 'refused',

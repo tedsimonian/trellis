@@ -181,6 +181,7 @@ export function TextField({
   cap = null,
   verbatim = false,
   counted = null,
+  placeholder = null,
   searchPlaceholder = null,
   clearLabel = null,
   focusAndSelect = false,
@@ -195,6 +196,7 @@ export function TextField({
   readonly cap?: number | null;
   readonly verbatim?: boolean;
   readonly counted?: string | null;
+  readonly placeholder?: string | null;
   readonly searchPlaceholder?: string | null;
   readonly clearLabel?: string | null;
   readonly focusAndSelect?: boolean;
@@ -215,7 +217,7 @@ export function TextField({
             maxLength: cap ?? undefined,
             onChangeText: onChange,
             onSubmitEditing: onSubmit,
-            placeholder: searchPlaceholder ?? undefined,
+            placeholder: searchPlaceholder ?? placeholder ?? undefined,
             placeholderTextColor: color('text.muted', scheme),
             returnKeyType,
             selectTextOnFocus: focusAndSelect,

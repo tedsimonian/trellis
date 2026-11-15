@@ -1,5 +1,5 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { logFailure } from '../crash/log';
 
@@ -39,6 +39,16 @@ export interface ConnectEcowittHandle {
 
 function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+function labelFor(station: Station): string {
+  const named = station.name.trim().slice(0, NAME_MAX_CHARS);
+  return named === '' ? station.vendor_ref : named;
+}
+
+// The engine names a station by its MAC address when the gardener never named it.
+function startingName(station: Station): string {
+  return station.name === station.vendor_ref ? '' : station.name.trim().slice(0, NAME_MAX_CHARS);
 }
 
 function stationClientKey(station: Station): string {
@@ -98,6 +108,7 @@ export function useConnectEcowitt(
   const [stations, setStations] = useState<readonly Station[]>([]);
   const [chosen, setChosen] = useState<Station | null>(null);
   const fields = useFields();
+  const findingNow = useRef<AbortController | null>(null);
   const { working, failure, setFailure, attempt } = useAttempt();
   const { name, setName } = fields;
   const keys = (): EcowittKeys => ({
@@ -105,16 +116,33 @@ export function useConnectEcowitt(
     api_key: fields.apiKey.trim(),
   });
 
-  const choose = (station: Station): void => {
+  const nameStation = (station: Station): void => {
     setChosen(station);
-    setName(station.name.trim().slice(0, NAME_MAX_CHARS));
+    setName(startingName(station));
     setFailure(null);
     setStep('name');
   };
 
+  const updateKeysOf = (station: Station): void => {
+    attempt(async () => {
+      const failed = await connectStation(station, labelFor(station), keys(), false);
+      if (failed === null) onConnected();
+      else setFailure(failed);
+    });
+  };
+
+  const choose = (station: Station): void => {
+    if (connectedStations?.has(station.vendor_ref) === true) updateKeysOf(station);
+    else nameStation(station);
+  };
+
   const find = (): void => {
     attempt(async () => {
-      const looked = await lookUpStations(keys());
+      const finding = new AbortController();
+      findingNow.current = finding;
+      const looked = await lookUpStations(keys(), finding.signal);
+      findingNow.current = null;
+      if (looked.kind === 'cancelled') return;
       if (looked.kind === 'failed') {
         setFailure(looked.failure);
         return;
@@ -122,7 +150,7 @@ export function useConnectEcowitt(
       setStations(looked.stations);
       const only = onlyOpenStation(looked.stations, connectedStations ?? new Set());
       if (only === null) setStep('pick');
-      else choose(only);
+      else nameStation(only);
     });
   };
 
@@ -138,7 +166,8 @@ export function useConnectEcowitt(
   };
 
   const back = (): void => {
-    if (working) return;
+    if (findingNow.current !== null) findingNow.current.abort();
+    else if (working) return;
     setFailure(null);
     const before = stepBefore(step, stations.length);
     if (before === null) onLeave();
@@ -150,18 +179,20 @@ export function useConnectEcowitt(
 
 type Looked =
   | { readonly kind: 'found'; readonly stations: readonly Station[] }
-  | { readonly kind: 'failed'; readonly failure: ConnectFailure };
+  | { readonly kind: 'failed'; readonly failure: ConnectFailure }
+  | { readonly kind: 'cancelled' };
 
-async function lookUpStations(keys: EcowittKeys): Promise<Looked> {
+async function lookUpStations(keys: EcowittKeys, cancel: AbortSignal): Promise<Looked> {
   const failed = (sentence: string): Looked => ({
     kind: 'failed',
     failure: { heading: COULD_NOT_FIND_STATION, sentence },
   });
   try {
-    const found = await findStations(keys);
+    const found = await findStations(keys, cancel);
     if (found.kind === 'refused') return failed(found.reason);
     return found.stations.length === 0 ? failed(NO_STATIONS) : found;
   } catch (thrown: unknown) {
+    if (cancel.aborted) return { kind: 'cancelled' };
     logFailure('the stations were not found', reasonFrom(thrown));
     return failed(THE_ENGINE_DID_NOT_ANSWER);
   }

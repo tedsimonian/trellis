@@ -184,11 +184,8 @@ function RowMark({
   if (selected !== undefined) {
     return selected ? <CheckIcon color={color('text.primary', scheme)} size={TICK_SIZE} /> : null;
   }
-  return leads ? (
-    <ChevronIcon
-      color={color(disabled ? 'text.disabled' : 'text.muted', scheme)}
-      size={CHEVRON_SIZE}
-    />
+  return leads && !disabled ? (
+    <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
   ) : null;
 }
 
