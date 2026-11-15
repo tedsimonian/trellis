@@ -300,12 +300,10 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
   return source === 'seed' ? 'sown' : 'seedling';
 }
 
-// Open ground and a raised bed are one kind, so only this answer tells them apart.
-export function filledAnswered(
-  kind: ContainerKind,
-  answer: AlreadyFilledAnswer | null,
-): { readonly already_filled?: boolean } {
-  if (!isPlot(kind) || answer === null) return {};
+export function filledAnswered(answer: AlreadyFilledAnswer | null): {
+  readonly already_filled?: boolean;
+} {
+  if (answer === null) return {};
   return { already_filled: answer === IT_IS_ALREADY_FILLED };
 }
 
@@ -400,7 +398,7 @@ function containerFrom(
     id,
     kind: plan.kind,
     ...(plan.type === null ? {} : { type: plan.type }),
-    ...filledAnswered(plan.kind, plan.alreadyFilled),
+    ...(isPlot(plan.kind) ? filledAnswered(plan.alreadyFilled) : {}),
     label: containerName(plan, derived),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
