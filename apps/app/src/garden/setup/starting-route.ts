@@ -211,8 +211,9 @@ function recommendationSaid(routes: StartingRoutes): readonly string[] {
 
 function onlyWayOpening(routes: StartingRoutes): string | null {
   const offer = onlyWayOffer(routes);
-  if (offer === null || offer.opens === null) return null;
-  return sowFromLine(dayAndMonth(windowDateOf(offer.opens)), offer.warmEnoughToday === false);
+  const opens = offer?.opens ?? null;
+  if (offer === null || opens === null) return null;
+  return sowFromLine(dayAndMonth(windowDateOf(opens)), offer.warmEnoughToday === false);
 }
 
 function onlyWayOffer(routes: StartingRoutes): ReturnType<typeof offerFor> | null {
