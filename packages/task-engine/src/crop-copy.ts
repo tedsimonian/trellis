@@ -15,14 +15,20 @@ export function namesWithOthers(names: readonly string[], shown: number): string
   return `${names.slice(0, shown).join(', ')} and ${String(names.length - shown)} more`;
 }
 
+function namesWithOthersWithin(names: readonly string[], maxChars: number): string | null {
+  const mostShown = Math.min(MOST_CROPS_NAMED, names.length - 1);
+  const shownCounts = Array.from({ length: Math.max(mostShown, 0) }, (_, index) => mostShown - index);
+  return (
+    shownCounts
+      .map((shown) => namesWithOthers(names, shown))
+      .find((phrase) => phrase.length <= maxChars) ?? null
+  );
+}
+
 export function shortNamePhrase(names: readonly string[], maxChars: number): string | null {
   const every = namePhrase(names);
-  if (names.length <= MOST_CROPS_NAMED && every.length <= maxChars) return every;
-  for (let shown = Math.min(MOST_CROPS_NAMED, names.length - 1); shown >= 1; shown -= 1) {
-    const phrase = namesWithOthers(names, shown);
-    if (phrase.length <= maxChars) return phrase;
-  }
-  return null;
+  const everyFits = names.length <= MOST_CROPS_NAMED && every.length <= maxChars;
+  return everyFits ? every : namesWithOthersWithin(names, maxChars);
 }
 
 export function endWithStop(line: string): string {

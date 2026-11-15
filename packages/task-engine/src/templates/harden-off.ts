@@ -78,6 +78,18 @@ function bodyNamesSlots(place: HardeningPlace): readonly string[] {
   return place.dated ? [] : ['hardening_names_body'];
 }
 
+function dayRequiredSlots(place: HardeningPlace): readonly string[] {
+  return [
+    'hardening_names',
+    'hardening_crops',
+    'plant_count',
+    'hardening_day',
+    'outdoor_hours',
+    ...bodyNamesSlots(place),
+    ...datedSlots(place),
+  ];
+}
+
 function hardeningCheckInTemplate<const Suffix extends string>(
   place: HardeningPlace<Suffix>,
   slid: boolean,
@@ -169,15 +181,7 @@ function hardeningTemplates<const Suffix extends string>(
       id: `harden_off.sheltered${place.suffix}`,
       family: 'harden_off',
       work_group: 'harden_off.run',
-      required_slots: [
-        'hardening_names',
-        'hardening_crops',
-        'plant_count',
-        'hardening_day',
-        'outdoor_hours',
-        ...bodyNamesSlots(place),
-        ...datedSlots(place),
-      ],
+      required_slots: dayRequiredSlots(place),
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the ${bodyNamesSlot(place)} in.${settlingTail(place)}`,
@@ -203,15 +207,7 @@ function hardeningTemplates<const Suffix extends string>(
       id: `harden_off.open_sun${place.suffix}`,
       family: 'harden_off',
       work_group: 'harden_off.run',
-      required_slots: [
-        'hardening_names',
-        'hardening_crops',
-        'plant_count',
-        'hardening_day',
-        'outdoor_hours',
-        ...bodyNamesSlots(place),
-        ...datedSlots(place),
-      ],
+      required_slots: dayRequiredSlots(place),
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the ${bodyNamesSlot(place)} in for the night.${settlingTail(place)}`,
