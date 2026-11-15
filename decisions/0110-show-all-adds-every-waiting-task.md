@@ -8,10 +8,11 @@ did not match the first.
 
 - The day's list still opens with at most `DAY_MAX_CARDS` tasks.
 - When that list is answered and more tasks are open today, the button reads "Show all 9" and one
-  tap adds all 9.
+  tap adds all 9. With one waiting, it reads "Show 1 more".
 - The header, the button and the foot read one count of the waiting tasks. A stage question is not
   a task, so it is left out of that count, as it is left out of the listed rows. The button still
-  adds it; when only stage questions wait, the button reads "Show the rest".
+  adds it; when only stage questions wait, the button reads "Show the rest" and the foot says
+  nothing.
 
 ## What it rules out
 
