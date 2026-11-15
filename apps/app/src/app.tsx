@@ -31,6 +31,7 @@ import { usePushRegistration } from './notify/use-push';
 import { RecordProvider } from './store/answer-record';
 import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
 import { SafeArea } from './ui/safe-area';
+import { SensorsProvider } from './sensors/use-sensors';
 import { SnackbarProvider } from './ui/snackbar';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding/onboarding-screen';
@@ -306,7 +307,9 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <GardenStoredCell />
           <GardenCatchUp>
             <SnackbarProvider>
-              <GardenGate />
+              <SensorsProvider>
+                <GardenGate />
+              </SensorsProvider>
             </SnackbarProvider>
           </GardenCatchUp>
         </SeasonProvider>

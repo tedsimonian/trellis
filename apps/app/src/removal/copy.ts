@@ -10,6 +10,7 @@ export const ROW_NAME = {
   pastPlants: 'Past plants and their history',
   entries: 'Diary entries',
   containers: 'Containers',
+  sensors: 'Sensors',
   jobs: 'Upcoming tasks',
   sown: 'Sown',
 } as const;

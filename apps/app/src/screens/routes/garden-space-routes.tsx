@@ -220,6 +220,7 @@ export function SpaceSettingsRoute({
       }}
       groups={spaceSettings(space, garden.spaces.length)}
       onBack={back}
+      subtitle={space.name}
       title={SETTINGS}
     />
   );

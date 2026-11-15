@@ -11,6 +11,7 @@ import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 
+import { useSensors } from '../sensors/use-sensors';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { signInProviderName } from '../you/provider';
@@ -117,6 +118,7 @@ export function useRemoval(
   const { units, session } = useAccount();
   const provider = signInProviderName(session.user.app_metadata.provider);
   const say = useSnackbar();
+  const { sensors } = useSensors();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -129,7 +131,14 @@ export function useRemoval(
     held ??
     (log === null
       ? null
-      : removalAsk({ season: shown, log, today, removal, diaryEntries: entries }));
+      : removalAsk({
+          season: shown,
+          log,
+          today,
+          removal,
+          diaryEntries: entries,
+          sensors: sensors.length,
+        }));
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
