@@ -52,7 +52,7 @@ export function awayRecordFrom(stored: unknown): AwayRecord | null {
   return parsed.success ? parsed.data : null;
 }
 
-const AWAY_FROM_DAYS = 7;
+export const AWAY_FROM_DAYS = 7;
 
 const CHECK_IN_WITHOUT_LOSS_FROM_DAYS = 14;
 

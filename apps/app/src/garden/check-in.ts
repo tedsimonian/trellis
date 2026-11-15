@@ -8,8 +8,10 @@ import {
   type StageKey,
 } from '@trellis/domain';
 
+import { AWAY_FROM_DAYS } from '../day/away';
 import { checkInLead } from '../day/copy';
 import type { AwayCheckIn } from '../model/away';
+import { daysBetween } from '../model/calendar';
 import type { Season } from '../model/season';
 import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
@@ -145,11 +147,22 @@ export function awayCheckInFor(
   return spaces.length === 0 ? null : { lead: checkInLead(away), spaces };
 }
 
+function restedBriefly(space: GardenSpace, today: CalendarDay): boolean {
+  if (space.resting_since === undefined) return false;
+  return (daysBetween(space.resting_since, today) ?? AWAY_FROM_DAYS) < AWAY_FROM_DAYS;
+}
+
+function needsAsking(asked: CheckInSpace, space: GardenSpace, today: CalendarDay): boolean {
+  return asked.presumedEnded.length > 0 || !restedBriefly(space, today);
+}
+
 export function resumeCheckIn(season: Season, spaceId: string, today: CalendarDay): CheckIn | null {
   const space = season.spaces.find((held) => held.id === spaceId);
   if (space === undefined) return null;
   const asked = checkInSpace(season, space, today);
-  return asked === null ? null : { lead: resumeLead(space.name), spaces: [asked] };
+  return asked !== null && needsAsking(asked, space, today)
+    ? { lead: resumeLead(space.name), spaces: [asked] }
+    : null;
 }
 
 export function withCheckInAnswer(
@@ -209,9 +222,14 @@ export function checkInChanges(
   );
   const growing = (where: { readonly plantingId: string }): boolean =>
     picks.get(where.plantingId)?.answer === 'growing';
+  const settled = (where: { readonly plantingId: string }): boolean => {
+    const pick = picks.get(where.plantingId);
+    return pick === undefined || (pick.answer === 'growing' && pick.stage === null);
+  };
   return {
     endings: asked.flatMap((where) => endingOf(where, picks.get(where.plantingId)) ?? []),
     corrections: asked.flatMap((where) => correctionOf(where, picks.get(where.plantingId)) ?? []),
+    settled: asked.filter(settled),
     resumed: presumed.filter(growing),
     confirmed: presumed.filter((where) => !growing(where)),
     spoken: checkIn.spaces.map((space) => space.spaceId),

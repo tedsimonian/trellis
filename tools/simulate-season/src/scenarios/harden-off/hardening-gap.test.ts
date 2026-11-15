@@ -21,7 +21,13 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { replaySeason, runDay, type WeatherBefore } from '@trellis/task-engine';
+import {
+  hardeningRunLength,
+  plantingHardenedOff,
+  replaySeason,
+  runDay,
+  type WeatherBefore,
+} from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
@@ -139,6 +145,21 @@ await test('a slid check-in names a plant-out date that has not passed', () => {
   const planting_out_date = late.slot_values['planting_out_date'];
   assert.equal(typeof planting_out_date, 'string');
   assert.ok(String(planting_out_date) >= late.on);
+});
+
+await test('a plant answered still growing is not asked about a run that began before the answer', () => {
+  const crop = crops.get('cherry-tomato');
+  assert.ok(crop);
+  const asked = plantingIn('tomato', 'grow-bags', 'cherry-tomato', LAST_STEP);
+  const answeredOn = calendarDay('2027-05-20');
+  const answered = plantingHardenedOff(asked, answeredOn, hardeningRunLength(crop));
+  const before = released([asked], warmNights, answeredOn);
+  const after = released([answered], warmNights, answeredOn);
+  assert.ok(before.some((card) => card.template_id.startsWith('harden_off.check_in')));
+  assert.deepEqual(
+    after.filter((card) => card.family === 'harden_off'),
+    [],
+  );
 });
 
 await test('a check-in over too many plants to name in its headline asks about these plants and lists them', () => {
