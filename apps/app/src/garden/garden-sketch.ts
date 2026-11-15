@@ -39,12 +39,10 @@ function picksPart(answers: OnboardingAnswers): readonly string[] {
   return answers.picks.length === 0 ? [] : [plantCountLabel(answers.picks.length)];
 }
 
-export interface SummaryNames {
+interface SummaryNames {
   readonly town: boolean;
   readonly containers: boolean;
 }
-
-const NAMES_EVERYTHING: SummaryNames = { town: true, containers: true };
 
 function summaryOf(
   answers: OnboardingAnswers,
@@ -74,7 +72,7 @@ export function savedFactsOf(
 export function sketchOf(
   answers: OnboardingAnswers,
   allPlans: readonly ContainerPlan[],
-  names: SummaryNames = NAMES_EVERYTHING,
+  names: SummaryNames,
 ): GardenSketch {
   const plans = allPlans.filter((plan) => plan.slugs.length > 0);
   const tiles = plans.map((plan) => ({
