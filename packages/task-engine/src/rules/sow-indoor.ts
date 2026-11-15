@@ -132,12 +132,15 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
-function plantOutFloor(context: GenerationContext, item: ResolvedPlanting, ownDate: Date): Date {
-  const planned = plantOutDate(context, item);
-  return planned !== null && planned.getTime() > ownDate.getTime() ? planned : ownDate;
+function laterOf(date: Date, other: Date | null): Date {
+  return other !== null && other.getTime() > date.getTime() ? other : date;
 }
 
-function readyToGoOutOn(context: GenerationContext, item: ResolvedPlanting, start: Date): Date | null {
+function readyToGoOutOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  start: Date,
+): Date | null {
   const toHardening = daysFromSowingToAStageWanting(item.crop, 'sow.indoor', 'harden_off');
   const run = hardeningDaysOf(context, item);
   return toHardening === null || run === null ? null : addDays(start, toHardening + run);
@@ -149,12 +152,15 @@ function plantedOutOn(
   start: Date,
   ownDate: Date,
 ): Date {
-  const plantOut = plantOutFloor(context, item, ownDate);
+  const plantOut = laterOf(ownDate, plantOutDate(context, item));
   const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
   if (run === null) return plantOut;
-  const ready = readyToGoOutOn(context, item, start);
-  const floor = ready !== null && ready.getTime() > plantOut.getTime() ? ready : plantOut;
-  return plantingOutAfterTheForecast(context, item, run, floor);
+  return plantingOutAfterTheForecast(
+    context,
+    item,
+    run,
+    laterOf(plantOut, readyToGoOutOn(context, item, start)),
+  );
 }
 
 function sowIndoorCopy(
