@@ -10,6 +10,7 @@ import {
   dayCount,
   FORECAST_USED_ON,
   MEASURES,
+  NONE_YET,
   RAIN_GAUGE,
   RAIN_THIS_WEEK,
   REMOVE_SENSOR,
@@ -54,11 +55,8 @@ function useRename(sensor: Sensor, onRename: (label: string) => Promise<void>): 
   return { typed, setTyped, changed, saving, failed, save };
 }
 
-function weekRows(
-  week: RainWeek,
-  heard: string,
-): readonly { readonly label: string; readonly value: string }[] {
-  const total = { label: RAIN_THIS_WEEK, value: week.total ?? heard };
+function weekRows(week: RainWeek): readonly { readonly label: string; readonly value: string }[] {
+  const total = { label: RAIN_THIS_WEEK, value: week.total ?? NONE_YET };
   return week.forecastDays === 0
     ? [total]
     : [total, { label: FORECAST_USED_ON, value: dayCount(week.forecastDays) }];
@@ -76,18 +74,20 @@ function SensorRain({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const measures = { label: MEASURES, value: RAIN_GAUGE };
+  const heard = <Purpose>{heardLine(sensor, now)}</Purpose>;
   if (sensor.newestDay === null) {
     return (
       <>
         <PickGroup rows={[measures]} />
-        <Purpose>{heardLine(sensor, now)}</Purpose>
+        {heard}
       </>
     );
   }
   const week = rainWeek(rainDays, deviceDateOf(now), units);
   return (
     <>
-      <PickGroup rows={[measures, ...weekRows(week, heardLine(sensor, now))]} />
+      <PickGroup rows={[measures, ...weekRows(week)]} />
+      {heard}
       <PickGroup rows={week.lines.map((line) => ({ label: line.name, value: line.amount }))} />
     </>
   );
