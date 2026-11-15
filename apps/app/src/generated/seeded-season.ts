@@ -2504,7 +2504,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             observation:
               'Has the first fruit turned fully red and does it come away with a gentle twist?',
           },
@@ -2529,7 +2529,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2558,7 +2558,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -2611,7 +2611,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'heat.protect.bolt',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             heat_from: 'Thursday',
             heat_starts_on: '2026-08-20',
             run_days: 2,
@@ -2647,7 +2647,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'heat.protect.bolt',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             heat_from: 'Thursday',
             heat_starts_on: '2026-08-20',
             run_days: 2,
@@ -2678,7 +2678,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2707,7 +2707,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 22.5,
             water_per_area: 22.5,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -2739,7 +2739,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'prune.pinch.side_shoots',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
           },
           weather_dependent: false,
           window_start: '2026-08-19T00:00:00.000Z',
@@ -2763,7 +2763,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'prune.pinch.growing_tip',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
           },
           weather_dependent: false,
           window_start: '2026-08-19T00:00:00.000Z',
@@ -2802,7 +2802,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2831,7 +2831,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 23.8,
             water_per_area: 23.8,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -2878,7 +2878,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'sow.direct.open_window',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             sow_depth: 6.4,
             spacing: 10.2,
             soil_temp_min: 4.4,
@@ -2915,7 +2915,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -2944,7 +2944,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 23.3,
             water_per_area: 23.3,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -2984,7 +2984,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3013,7 +3013,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 23.9,
             water_per_area: 23.9,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3053,7 +3053,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3082,7 +3082,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 23.3,
             water_per_area: 23.3,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3118,7 +3118,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3147,7 +3147,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 26.6,
             water_per_area: 26.6,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3183,7 +3183,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -3210,7 +3210,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3239,7 +3239,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3276,7 +3276,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             observation:
               'Has the first fruit turned fully red and does it come away with a gentle twist?',
           },
@@ -3301,7 +3301,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3330,7 +3330,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3366,7 +3366,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3395,7 +3395,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3423,7 +3423,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -3457,7 +3457,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -3485,7 +3485,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             observation:
               'Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?',
           },
@@ -3510,7 +3510,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3539,7 +3539,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3575,7 +3575,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3604,7 +3604,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3640,7 +3640,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3669,7 +3669,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3705,7 +3705,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -3732,7 +3732,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3761,7 +3761,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3797,7 +3797,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3826,7 +3826,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3862,7 +3862,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -3891,7 +3891,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -3927,7 +3927,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -3955,7 +3955,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             observation:
               'Has the first fruit turned fully red and does it come away with a gentle twist?',
           },
@@ -3980,7 +3980,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4009,7 +4009,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4045,7 +4045,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4074,7 +4074,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4102,7 +4102,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -4137,7 +4137,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             observation:
               'Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?',
           },
@@ -4162,7 +4162,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4191,7 +4191,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4227,7 +4227,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -4254,7 +4254,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4283,7 +4283,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4319,7 +4319,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4348,7 +4348,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4414,7 +4414,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'sow.direct.open_window',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             sow_depth: 6.4,
             spacing: 10.2,
             soil_temp_min: 4.4,
@@ -4451,7 +4451,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4480,7 +4480,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4516,7 +4516,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.pick',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue: 'The plant has six to eight leaves on it.',
             ripeness_detail:
               'The plant has six to eight leaves on it.\nCut whole stems rather than single leaves, leaving two to four leaves on each stem below the cut.\nCut before the flowers open. Leaf quality falls away once the plant is flowering.',
@@ -4543,7 +4543,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4572,7 +4572,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4608,7 +4608,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4637,7 +4637,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4674,7 +4674,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             observation:
               'Has the first fruit turned fully red and does it come away with a gentle twist?',
           },
@@ -4699,7 +4699,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4728,7 +4728,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4790,7 +4790,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4819,7 +4819,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4856,7 +4856,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.confirm.harvest',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             observation:
               'Is the shoulder of a root showing at the soil surface, and is it about {{2.5 cm}} across?',
           },
@@ -4881,7 +4881,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -4910,7 +4910,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -4938,7 +4938,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -4972,7 +4972,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5001,7 +5001,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5063,7 +5063,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5092,7 +5092,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5120,7 +5120,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.assumed.harvest',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
           },
           weather_dependent: false,
           window_start: '2026-09-15T00:00:00.000Z',
@@ -5153,7 +5153,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5182,7 +5182,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5218,7 +5218,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5247,7 +5247,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5275,7 +5275,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'observe.assumed.harvest',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
           },
           weather_dependent: false,
           window_start: '2026-09-17T00:00:00.000Z',
@@ -5334,7 +5334,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5363,7 +5363,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5399,7 +5399,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5428,7 +5428,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5494,7 +5494,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'sow.direct.open_window',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             sow_depth: 6.4,
             spacing: 10.2,
             soil_temp_min: 4.4,
@@ -5531,7 +5531,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5560,7 +5560,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5622,7 +5622,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5651,7 +5651,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5707,7 +5707,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5736,7 +5736,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5764,7 +5764,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -5790,7 +5790,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'prune.pinch.growing_tip',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
           },
           weather_dependent: false,
           window_start: '2026-09-22T00:00:00.000Z',
@@ -5866,7 +5866,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -5895,7 +5895,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.bed_mixed',
           slot_values: {
             plant_names: 'the basil and radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
             planting_ids: 'planting-basil,planting-radish-first',
@@ -5951,7 +5951,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.lift',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue:
               'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across.',
             ripeness_detail:
@@ -6005,7 +6005,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6034,7 +6034,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6088,7 +6088,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6117,7 +6117,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6171,7 +6171,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6200,7 +6200,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6254,7 +6254,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.lift',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue:
               'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across.',
             ripeness_detail:
@@ -6282,7 +6282,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6311,7 +6311,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6391,7 +6391,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6420,7 +6420,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6474,7 +6474,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6503,7 +6503,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6557,7 +6557,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6586,7 +6586,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6612,7 +6612,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -6638,7 +6638,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'prune.pinch.growing_tip',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
           },
           weather_dependent: false,
           window_start: '2026-09-30T00:00:00.000Z',
@@ -6716,7 +6716,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6745,7 +6745,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6799,7 +6799,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6828,7 +6828,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -6906,7 +6906,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -6935,7 +6935,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7015,7 +7015,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7044,7 +7044,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7098,7 +7098,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7127,7 +7127,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7181,7 +7181,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7210,7 +7210,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7290,7 +7290,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7319,7 +7319,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7373,7 +7373,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7402,7 +7402,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7428,7 +7428,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'support.tie',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             support_kind: 'stake',
           },
           weather_dependent: false,
@@ -7454,7 +7454,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'prune.pinch.growing_tip',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
           },
           weather_dependent: false,
           window_start: '2026-10-08T00:00:00.000Z',
@@ -7506,7 +7506,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7535,7 +7535,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7589,7 +7589,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.lift',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue:
               'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across.',
             ripeness_detail:
@@ -7643,7 +7643,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7672,7 +7672,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7726,7 +7726,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7755,7 +7755,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7809,7 +7809,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7838,7 +7838,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -7892,7 +7892,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'harvest.lift',
           slot_values: {
             plant_name: 'radish',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             ripeness_cue:
               'The top of the root is pushing up out of the soil and is about {{2.5 cm}} across.',
             ripeness_detail:
@@ -7946,7 +7946,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -7975,7 +7975,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
@@ -8029,7 +8029,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.planter_keep_it_even',
           slot_values: {
             plant_name: 'cherry tomato',
-            container_label: 'your grow bags by the fence',
+            container_label: 'grow bags by the fence',
             fault_names: 'blossom end rot and fruit splitting',
           },
           weather_dependent: true,
@@ -8058,7 +8058,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           template_id: 'water.outdoor.dry_spell',
           slot_values: {
             plant_name: 'basil',
-            container_label: 'your back raised bed',
+            container_label: 'back raised bed',
             water_depth: 32.7,
             water_per_area: 32.7,
           },
