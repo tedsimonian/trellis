@@ -35,6 +35,7 @@ import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plan
 import { acquireRuleId, standsInForSlot } from '../supply.js';
 import { sowingWaysFor } from '../sowing-outlook.js';
 import { fill } from '../synthesise.js';
+import { PUT_IN_WHEN_PLANTING } from '../templates/acquire.js';
 import {
   familyOf,
   lastDayTemplateOf,
@@ -130,8 +131,6 @@ function plantCopy(need: NeedFor<'plant'>, terms: AcquisitionTerms): Acquisition
 }
 
 const SHARED_SUPPORTS: readonly SupportRequired[] = ['trellis', 'netting', 'wires'];
-
-const PUT_IN_WHEN_PLANTING = 'when you plant';
 
 const PUT_IN_WHEN_PLANTED = 'now';
 

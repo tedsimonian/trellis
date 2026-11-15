@@ -17,7 +17,7 @@ export function namesWithOthers(names: readonly string[], shown: number): string
 
 export function shortNamePhrase(names: readonly string[], maxChars: number): string | null {
   const every = namePhrase(names);
-  if (every.length <= maxChars) return every;
+  if (names.length <= MOST_CROPS_NAMED && every.length <= maxChars) return every;
   for (let shown = Math.min(MOST_CROPS_NAMED, names.length - 1); shown >= 1; shown -= 1) {
     const phrase = namesWithOthers(names, shown);
     if (phrase.length <= maxChars) return phrase;

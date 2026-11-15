@@ -1,6 +1,7 @@
 import {
   ACQUISITION_LEAD_DAYS,
   DAYS_PER_WEEK,
+  HEADLINE_MAX_CHARS,
   SOWING_LOOKAHEAD_DAYS,
   addDays,
   calendarOf,
@@ -70,7 +71,7 @@ const ORDINAL_WORDS = [
   'tenth',
 ] as const;
 
-export const HARDENING_NAMES_MAX_CHARS = 24;
+export const HARDENING_NAMES_MAX_CHARS = HEADLINE_MAX_CHARS - 'Start hardening off the '.length;
 
 export const IN_HAND_LEAD_DAYS = SOWING_LOOKAHEAD_DAYS;
 

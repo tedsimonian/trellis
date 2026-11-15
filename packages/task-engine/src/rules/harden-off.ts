@@ -40,7 +40,7 @@ import {
   weatherRowKey,
 } from './builder.js';
 import type { TemplateId } from '../templates.js';
-import type { HardeningSuffix } from '../templates/harden-off.js';
+import { HARDENING_BODY_NAMES_MAX_CHARS, type HardeningSuffix } from '../templates/harden-off.js';
 
 interface HardeningCheckInFacts {
   readonly slid: boolean;
@@ -314,6 +314,7 @@ interface HardeningCopy {
 
 interface HardeningNames {
   readonly hardening_names: string;
+  readonly hardening_names_body: string;
   readonly hardening_crops: string;
   readonly plant_count: number;
 }
@@ -335,11 +336,14 @@ function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   const names = cropNamesOf(round);
   const phrase = namePhrase(names);
   const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
-  if (names.length <= 2 || phrase.length <= HARDENING_NAMES_MAX_CHARS) {
-    return { hardening_names: phrase, hardening_crops: '', plant_count };
+  const hardening_names =
+    names.length <= 2 ? phrase : shortenedNamePhrase(names, HARDENING_NAMES_MAX_CHARS);
+  if (hardening_names === phrase) {
+    return { hardening_names, hardening_names_body: phrase, hardening_crops: '', plant_count };
   }
   return {
-    hardening_names: shortenedNamePhrase(names, HARDENING_NAMES_MAX_CHARS),
+    hardening_names,
+    hardening_names_body: shortenedNamePhrase(names, HARDENING_BODY_NAMES_MAX_CHARS),
     hardening_crops: `These plants: ${phrase}.`,
     plant_count,
   };

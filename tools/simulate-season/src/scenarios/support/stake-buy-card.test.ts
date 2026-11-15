@@ -18,7 +18,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { runDay, synthesise } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const A_WEEK_AFTER_PLANTING_OUT = calendarDay('2027-05-20');
@@ -98,4 +98,19 @@ await test('the stake card for a plant already in the ground says to put it in n
   const card = outcomeWith(0).tasks.find((task) => isGetAStake(task.template_id));
   assert.ok(card);
   assert.match(card.card_body, /Put it in now,/);
+});
+
+await test('a stake card saved before it said when to put the stake in still shows', () => {
+  const card = outcomeWith(0).released.find((candidate) => isGetAStake(candidate.template_id));
+  assert.ok(card);
+  const stored = Object.fromEntries(
+    Object.entries(card.slot_values).filter(([name]) => name !== 'put_in_when'),
+  );
+  const task = synthesise(
+    { ...card, slot_values: stored },
+    parseIsoDate(A_WEEK_AFTER_PLANTING_OUT),
+    unitPreferencesFrom(alone),
+    'month_first',
+  );
+  assert.match(task.card_body, /Put it in when you plant,/);
 });

@@ -6,8 +6,10 @@ import {
 } from '@trellis/domain';
 import {
   CONTAINER_NAME_MAX_CHARS,
+  HARDENING_BODY_NAMES_MAX_CHARS,
   HARDENING_NAMES_MAX_CHARS,
   HARVEST_BODY_NAMES_MAX_CHARS,
+  PUT_IN_WHEN_PLANTING,
   TEMPLATES,
   slotNamesIn,
   widestFill,
@@ -34,6 +36,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   hardening_day: 3,
   hardening_face: CARD_BODY_MAX_CHARS,
   hardening_names: HARDENING_NAMES_MAX_CHARS,
+  hardening_names_body: HARDENING_BODY_NAMES_MAX_CHARS,
   hardening_days: 3,
   headline_names: HEADLINE_MAX_CHARS - 'Water the '.length,
   heat_from: 'Wednesday'.length,
@@ -57,7 +60,7 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   plants_per_container: 3,
   planters_sown: 3,
   planting_out_date: 6,
-  put_in_when: 14,
+  put_in_when: PUT_IN_WHEN_PLANTING.length,
   ripeness_cue: CARD_BODY_MAX_CHARS,
   run_days: 3,
   sow_depth: 8,

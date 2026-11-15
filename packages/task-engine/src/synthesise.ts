@@ -20,6 +20,7 @@ import {
   type MeasurementSlot,
   type TaskTemplate,
 } from './templates.js';
+import { PUT_IN_WHEN_PLANTING } from './templates/acquire.js';
 
 const SLOT_PATTERN = /\{([a-z_]+)(?::([^{}|]*)\|([^{}|]*))?\}/g;
 
@@ -125,7 +126,7 @@ function writeCopy(
   units: UnitPreferences,
   order: DateOrder,
 ): Written {
-  const written = writtenSlots(template, values, units, order);
+  const written = writtenSlots(template, withSlotsAddedSinceStored(values), units, order);
   const clauses = clauseSlots(template, values, written);
   const forFilling = { ...written, ...clauses };
   const diary = diaryPairOf(template);
@@ -140,6 +141,19 @@ function writeCopy(
         : diaryLines(fill(diary.headline, forFilling), fill(diary.note, forFilling))),
     },
     clauses,
+  };
+}
+
+function withSlotsAddedSinceStored(
+  values: Readonly<Record<string, SlotValue>>,
+): Readonly<Record<string, SlotValue>> {
+  const plantNames = values['plant_names'];
+  const hardeningNames = values['hardening_names'];
+  return {
+    put_in_when: PUT_IN_WHEN_PLANTING,
+    ...(plantNames === undefined ? {} : { plant_names_body: plantNames }),
+    ...(hardeningNames === undefined ? {} : { hardening_names_body: hardeningNames }),
+    ...values,
   };
 }
 

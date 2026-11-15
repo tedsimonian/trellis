@@ -2,6 +2,8 @@ import { type IdentifiedTemplate, type TaskTechnique, type TaskTemplate } from '
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
 
+export const HARDENING_BODY_NAMES_MAX_CHARS = 64;
+
 const HARDENING_OFF: TaskTechnique = {
   question: 'What does hardening off mean?',
   hide: 'Hide what hardening off means',
@@ -66,6 +68,14 @@ function settlingLines(place: HardeningPlace): readonly string[] {
 
 function settlingTail(place: HardeningPlace): string {
   return place.dated ? ` ${place.settles}` : '';
+}
+
+function bodyNamesSlot(place: HardeningPlace): string {
+  return place.dated ? '{hardening_names}' : '{hardening_names_body}';
+}
+
+function bodyNamesSlots(place: HardeningPlace): readonly string[] {
+  return place.dated ? [] : ['hardening_names_body'];
 }
 
 function hardeningCheckInTemplate<const Suffix extends string>(
@@ -165,11 +175,12 @@ function hardeningTemplates<const Suffix extends string>(
         'plant_count',
         'hardening_day',
         'outdoor_hours',
+        ...bodyNamesSlots(place),
         ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
-      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the {hardening_names} in.${settlingTail(place)}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the ${bodyNamesSlot(place)} in.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -198,11 +209,12 @@ function hardeningTemplates<const Suffix extends string>(
         'plant_count',
         'hardening_day',
         'outdoor_hours',
+        ...bodyNamesSlots(place),
         ...datedSlots(place),
       ],
       measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
-      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the {hardening_names} in for the night.${settlingTail(place)}`,
+      card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the ${bodyNamesSlot(place)} in for the night.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',
@@ -229,6 +241,7 @@ function hardeningTemplates<const Suffix extends string>(
       work_group: 'harden_off.run',
       required_slots: [
         'hardening_names',
+        'hardening_names_body',
         'hardening_crops',
         'plant_count',
         'hardening_day',
@@ -236,7 +249,7 @@ function hardeningTemplates<const Suffix extends string>(
       ],
       measurement_slots: {},
       headline: 'Leave the {hardening_names} out overnight',
-      card_body: `Leave the {hardening_names} outside tonight.${settlingTail(place)}`,
+      card_body: `Leave the {hardening_names_body} outside tonight.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
         '{connective_weather_clause}',

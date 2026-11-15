@@ -1,5 +1,7 @@
 import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
 
+export const PUT_IN_WHEN_PLANTING = 'when you plant';
+
 const LAST_DAY_BODIES = {
   'acquire.seed.sowing_open':
     'Enough for {plant_count} {plant_count:plant|plants}. Get them by {needed_by}, when this sowing window closes.',
@@ -36,7 +38,7 @@ export const ACQUIRE_TEMPLATES = [
       headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
-    success_criterion: 'Seed in hand.',
+    success_criterion: 'You have the seed.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -58,7 +60,7 @@ export const ACQUIRE_TEMPLATES = [
       headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
-    success_criterion: 'Seed in hand.',
+    success_criterion: 'You have the seed.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
@@ -81,7 +83,7 @@ export const ACQUIRE_TEMPLATES = [
       headline: 'Got {plant_name} seeds',
       note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow any time.',
     },
-    success_criterion: 'Seed in hand.',
+    success_criterion: 'You have the seed.',
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},
