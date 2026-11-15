@@ -10,6 +10,10 @@ night or only a last clear night. The check-in lists it under "I think these end
 gardener can change it to Still growing. A frost ending shows the line "Frost on" and the frost day,
 where a gap in the weather shows "Ended some time after" and the last clear night.
 
+Still growing, from `kept_growing_on`, counts as kept for every night before the day it was said:
+no frost or gap on those nights ends the plant again. A frost or freeze after that day still ends it,
+and is asked about at the next check-in.
+
 The away check-in's opening line now leaves out the plants it asks about, frost endings included.
 
 ## What this rules out
