@@ -203,3 +203,22 @@ await test('the quiet message never says nothing to do while tasks are open', ()
   assert.equal(message.title, '3 tasks today');
   assert.match(message.body ?? '', /, and 2 more\.$/);
 });
+
+await test('a lone bring-in card keeps its frost reason when the whole body is too long', () => {
+  const bringIn: Task = {
+    ...frost,
+    template_id: 'frost.protect.bring_in',
+    headline: 'Bring the basil in',
+    card_body:
+      'Frost is likely tonight, low about 32°F. Bring them in before dark, or cover a heavy planter with frost cloth.',
+    slot_values: {
+      plant_names: 'basil',
+      carried_plant_names: 'basil',
+      planting_ids: 'basil',
+      frost_night: 'tonight',
+      frost_probability_percent: 80,
+      temperature_min: 0,
+    },
+  };
+  assert.equal(digestWith([], [bringIn]).body, 'Frost is likely tonight, low about 32°F.');
+});

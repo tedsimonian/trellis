@@ -107,6 +107,12 @@ function cardBodyThatFits(headline: string, cardBody: string, others: number): s
   );
 }
 
+function loneCardBody(headline: string, cardBody: string): string | null {
+  return cardBody === ''
+    ? null
+    : (bodyIfItFits(headline, cardBody) ?? bodyIfItFits(headline, firstSentence(cardBody)));
+}
+
 function activeDigest(
   named: Task,
   others: number,
@@ -120,9 +126,7 @@ function activeDigest(
     body:
       others > 0
         ? moreTodayBody(words.headline, words.card_body, others, frostLowOf(named, units))
-        : words.card_body === ''
-          ? null
-          : bodyIfItFits(words.headline, words.card_body),
+        : loneCardBody(words.headline, words.card_body),
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
   };
