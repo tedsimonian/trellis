@@ -31,6 +31,15 @@ function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void):
   };
 }
 
+function EmptyNote({ underCover }: { readonly underCover: boolean }): React.JSX.Element {
+  return (
+    <ListedBlock>
+      <Purpose>{NO_SENSORS}</Purpose>
+      {underCover ? <Purpose>{ALL_UNDER_COVER}</Purpose> : null}
+    </ListedBlock>
+  );
+}
+
 function Note({
   ready,
   loadFailed,
@@ -49,12 +58,7 @@ function Note({
       </ListedBlock>
     ) : null;
   }
-  return empty ? (
-    <ListedBlock>
-      <Purpose>{NO_SENSORS}</Purpose>
-      {underCover ? <Purpose>{ALL_UNDER_COVER}</Purpose> : null}
-    </ListedBlock>
-  ) : null;
+  return empty ? <EmptyNote underCover={underCover} /> : null;
 }
 
 export function SensorsScreen({
