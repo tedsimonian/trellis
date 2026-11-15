@@ -5,7 +5,7 @@ import { calendarDay, type Planting } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 import { reversalsBetween, reversalStands } from '../model/reversals';
-import { withPlantingBroughtBack, withPlantingEnded } from './ended';
+import { withEndingResumed, withPlantingBroughtBack, withPlantingEnded } from './ended';
 
 const TODAY = calendarDay('2027-06-20');
 const YESTERDAY = calendarDay('2027-06-19');
@@ -62,4 +62,19 @@ void test('bringing a plant back owes the account a step back even if it ends ag
   );
   assert.equal(plantOf(endedAgain)?.status, 'harvested');
   assert.equal(reversalStands(endedAgain.spaces, reversal), true);
+});
+
+void test('a plant said still growing keeps the night the app ended it on, so only a later night can end it', () => {
+  const frostNight = calendarDay('2027-10-10');
+  const endedByFrost = {
+    ...growing,
+    status: 'failed',
+    ended_on: frostNight,
+    ending_awaits_answer: true,
+  } as Planting;
+  const resumed = plantOf(withEndingResumed(wireOf(endedByFrost), BACK, TODAY));
+  assert.ok(resumed);
+  assert.equal(resumed.status, 'active');
+  assert.equal(resumed.kept_growing_on, TODAY);
+  assert.deepEqual(resumed.frost_nights_kept, [frostNight]);
 });

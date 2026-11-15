@@ -122,6 +122,9 @@ export function withEndingResumed(
     ...withoutFields(planting, ENDING_FIELDS),
     status: 'active',
     kept_growing_on: today,
+    ...(planting.ended_on === undefined
+      ? {}
+      : { frost_nights_kept: [...(planting.frost_nights_kept ?? []), planting.ended_on].sort() }),
   });
   const spaces = wire.spaces.map((space) => answeredSpace(space, resumed, answer));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };

@@ -143,7 +143,12 @@ export function plantingAfterAutumn(
 }
 
 function keptThroughUnseenEnding(planting: Planting, ended: Planting): boolean {
-  return planting.kept_growing_on !== undefined && ended.ending_awaits_answer === true;
+  return (
+    planting.kept_growing_on !== undefined &&
+    ended.ending_awaits_answer === true &&
+    ended.ended_on !== undefined &&
+    ended.ended_on <= planting.kept_growing_on
+  );
 }
 
 function settledPlanting(
