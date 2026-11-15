@@ -198,20 +198,27 @@ export function routeAsks(
 }
 
 function whyOf(routes: StartingRoutes): string | null {
-  const { recommended, because } = routes;
   const sowFrom = onlyWayOpening(routes);
   if (sowFrom !== null) return sowFrom;
-  const said = recommended === null || because === null ? [] : [becauseOf(because, recommended)];
-  const lines = [...said, ...soilSentence(routes)];
+  const lines = [...recommendationSaid(routes), ...soilSentence(routes)];
   return lines.length === 0 ? null : lines.join(' ');
 }
 
+function recommendationSaid(routes: StartingRoutes): readonly string[] {
+  const { recommended, because } = routes;
+  return recommended === null || because === null ? [] : [becauseOf(because, recommended)];
+}
+
 function onlyWayOpening(routes: StartingRoutes): string | null {
+  const offer = onlyWayOffer(routes);
+  if (offer === null || offer.opens === null) return null;
+  return sowFromLine(dayAndMonth(windowDateOf(offer.opens)), offer.warmEnoughToday === false);
+}
+
+function onlyWayOffer(routes: StartingRoutes): ReturnType<typeof offerFor> | null {
   const { recommended, because } = routes;
   if (because?.kind !== 'it_is_how_this_crop_is_sown' || recommended === null) return null;
-  const offer = offerFor(routes, recommended);
-  if (offer.opens === null) return null;
-  return sowFromLine(dayAndMonth(windowDateOf(offer.opens)), offer.warmEnoughToday === false);
+  return offerFor(routes, recommended);
 }
 
 function soilSentence(routes: StartingRoutes): readonly string[] {

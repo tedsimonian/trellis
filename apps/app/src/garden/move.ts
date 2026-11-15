@@ -137,7 +137,10 @@ function fitOf(
 
 function reasonCaption(fit: Fit, planting: Planting, standing: boolean): string | null {
   if (standing) return HERE_NOW;
-  if (fit.takesAll) return null;
+  return fit.takesAll ? null : shortfallCaption(fit, planting);
+}
+
+function shortfallCaption(fit: Fit, planting: Planting): string {
   if (!fit.suits) return DOES_NOT_SUIT_IT;
   return fit.room > NO_ROOM ? needsRoomLine(planting.quantity, fit.room) : NO_ROOM_THERE;
 }

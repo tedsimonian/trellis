@@ -41,6 +41,7 @@ import { FlowFoot } from './onboarding/flow-foot';
 import type { CountAsk } from '../garden/use-counting';
 import { StepFoot } from './onboarding/step-foot';
 import { RoutesBody } from './onboarding/starting-route';
+import type { RouteAsk } from '../garden/setup/starting-route';
 import { CountedBody } from './counted-body';
 
 const styles = StyleSheet.create({
@@ -212,11 +213,7 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
         onChoose={(_slug, route) => {
           flow.chooseRoute(route);
         }}
-        title={
-          asked.onlyWay === null
-            ? howShouldIStartIt(asked.name.toLowerCase())
-            : theOnlyWayToStart(asked.onlyWay, asked.name.toLowerCase())
-        }
+        title={routeTitleOf(asked)}
       />
     );
   }
@@ -226,6 +223,11 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
   return flow.where === null ? null : (
     <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />
   );
+}
+
+function routeTitleOf(asked: RouteAsk): string {
+  const name = asked.name.toLowerCase();
+  return asked.onlyWay === null ? howShouldIStartIt(name) : theOnlyWayToStart(asked.onlyWay, name);
 }
 
 function CountBody({
