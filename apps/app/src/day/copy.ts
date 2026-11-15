@@ -363,7 +363,7 @@ function lostToFrost(lost: AwayLoss): string {
 }
 
 function endedUnseen(crops: readonly string[], lastClearNight: CalendarDay): string {
-  return `The ${andList(crops)} ended while you were away, some time after ${dayAndMonth(lastClearNight)}. That's the last clear night I knew of.`;
+  return `I think the ${andList(crops)} ended while you were away, some time after ${dayAndMonth(lastClearNight)}. That's the last clear night I knew of.`;
 }
 
 export function staleWeatherLine(day: string): string {
