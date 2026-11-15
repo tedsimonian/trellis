@@ -1,4 +1,4 @@
-# 0107 — Show all adds every waiting task
+# 0110 — Show all adds every waiting task
 
 This amends `decisions/0064`, which had the button add up to `DAY_MAX_CARDS` more. The day header
 counts every task in the day, so a button that added only some of them gave a second number that
