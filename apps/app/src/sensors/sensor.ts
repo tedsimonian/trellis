@@ -8,8 +8,8 @@ import {
   heardFrom,
   NONE_YET,
   notHeardFromSince,
-  RAIN_GAUGE,
   sensorCount,
+  stationOf,
   WAITING_FOR_THE_FIRST_READING,
 } from './copy';
 
@@ -69,7 +69,7 @@ function sensorsLine(sensors: readonly Sensor[], now: Date): string {
   const [only] = sensors;
   if (only === undefined) return NONE_YET;
   if (sensors.length > 1) return sensorCount(sensors.length);
-  return `${RAIN_GAUGE} · ${lowerFirst(heardLine(only, now))}`;
+  return `${stationOf(only.source)} · ${lowerFirst(heardLine(only, now))}`;
 }
 
 export function sensorsCaptionOf(
