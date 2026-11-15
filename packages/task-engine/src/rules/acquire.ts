@@ -32,7 +32,7 @@ import { isUnheated } from '../greenhouse.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
-import { sowingOutlookFor } from '../sowing-outlook.js';
+import { sowingWaysFor } from '../sowing-outlook.js';
 import { fill } from '../synthesise.js';
 import {
   familyOf,
@@ -366,15 +366,16 @@ function heldOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
 
 function heldBySoilThatWarmsLate(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
-  if (!seedsADirectSowing(context, need)) return false;
-  const outlook = sowingOutlookFor(
+  if (need.supply !== 'seed' || !wantsDirectSowing(context, need.item)) return false;
+  const outdoors = sowingWaysFor(
     need.item.crop,
     context.climate,
     passDay(context),
     context.space,
     context.space.containers,
-  );
-  if (outlook.kind !== 'soil_warms_too_late') return false;
+  ).filter((way) => !way.underCover);
+  if (outdoors.length === 0) return false;
+  if (!outdoors.every((way) => way.blocked === 'soil_warms_too_late')) return false;
   hold(builder, 'acquire', need.item, 'the soil here warms up after the sowing window closes');
   return true;
 }
