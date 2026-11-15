@@ -336,7 +336,7 @@ function sowingWindowMet(asked: Asked): Answer {
   if (asked.outlook.kind === 'silenced') {
     return { kind: 'no_sowing_to_stand_behind', reason: noSowingToStandBehindLine() };
   }
-  const shut = sowingIsShutFor(asked) ?? soilIsTooColdFor(asked);
+  const shut = closedFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
   const late = tooLateUnlessOverwintering(asked);
   return late === null ? 'met' : orPlantsInstead(asked, late);
@@ -374,6 +374,10 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
   }
   if (asked.crop.sowing.late_sowing_habit !== 'none') return null;
   return { kind: 'no_sowing_left', reason: noSowingLeftLine(shutDaysAgo) };
+}
+
+function closedFor(asked: Asked): Struggle | null {
+  return sowingIsShutFor(asked) ?? soilIsTooColdFor(asked);
 }
 
 function soilIsTooColdFor(asked: Asked): Struggle | null {

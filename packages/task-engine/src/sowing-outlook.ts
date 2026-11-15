@@ -102,10 +102,15 @@ function usualSoilWarmDay(
   place: GrowingPlace,
   year: number,
 ): Date | null {
-  const minimum = crop.sowing.soil_temp_germination_min_c;
   const day = climate.soil_temp_10c_day_of_year;
-  if (calendarOf(place) !== 'outdoor' || minimum === undefined || day === null) return null;
-  return minimum < SOIL_TEMPERATURE_GATE_C ? null : fromDayOfYear(year, day);
+  return day === null || !needsWarmSoil(crop, place) ? null : fromDayOfYear(year, day);
+}
+
+function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
+  const minimum = crop.sowing.soil_temp_germination_min_c;
+  return (
+    calendarOf(place) === 'outdoor' && minimum !== undefined && minimum >= SOIL_TEMPERATURE_GATE_C
+  );
 }
 
 function soilWarmsAfter(way: SowingWay, warmDay: Date | null, at: Date): boolean {
@@ -125,6 +130,15 @@ function blockedHere(
   at: Date,
 ): WayBlocked | null {
   if (way.underCover) return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
+  return blockedOutdoors(way, containers, warmDay, at);
+}
+
+function blockedOutdoors(
+  way: SowingWay,
+  containers: SowingContainers,
+  warmDay: Date | null,
+  at: Date,
+): WayBlocked | null {
   if (!canHoldAFinalPosition(containers)) return 'no_final_position_here';
   return way.blocked === null && soilWarmsAfter(way, warmDay, at) ? 'soil_warms_too_late' : null;
 }

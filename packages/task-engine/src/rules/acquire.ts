@@ -366,18 +366,32 @@ function heldOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
 
 function heldBySoilThatWarmsLate(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
-  if (need.supply !== 'seed' || !wantsDirectSowing(context, need.item)) return false;
+  if (
+    need.supply !== 'seed' ||
+    !wantsDirectSowing(context, need.item) ||
+    !soilWarmsAfterEveryBedSowing(context, need.item)
+  )
+    return false;
+  hold(builder, 'acquire', need.item, 'the soil here warms up after the sowing window closes');
+  return true;
+}
+
+function soilWarmsAfterEveryBedSowing(
+  context: GenerationContext,
+  planting: ResolvedPlanting,
+): boolean {
   const outdoors = sowingWaysFor(
-    need.item.crop,
+    planting.crop,
     context.climate,
     passDay(context),
     context.space,
     context.space.containers,
   ).filter((way) => !way.underCover);
-  if (outdoors.length === 0) return false;
-  if (!outdoors.every((way) => way.blocked === 'soil_warms_too_late')) return false;
-  hold(builder, 'acquire', need.item, 'the soil here warms up after the sowing window closes');
-  return true;
+  return outdoors.length > 0 && outdoors.every((way) => way.blocked === 'soil_warms_too_late');
+}
+
+function heldForTheBedSowing(builder: Builder, need: SupplyNeed): boolean {
+  return heldOnTheSowing(builder, need) || heldBySoilThatWarmsLate(builder, need);
 }
 
 function acquireIsHeldBack(
@@ -389,8 +403,7 @@ function acquireIsHeldBack(
   return (
     acquireIsHeld(builder, need, dates, label) ||
     heldByColdNights(builder, need) ||
-    heldOnTheSowing(builder, need) ||
-    heldBySoilThatWarmsLate(builder, need) ||
+    heldForTheBedSowing(builder, need) ||
     boughtTooLate(builder, need)
   );
 }
