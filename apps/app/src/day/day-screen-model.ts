@@ -97,11 +97,11 @@ function stageOf(listing: Listing, counted: readonly DayRow[]): Stage {
   };
 }
 
-function countLineOf(stage: Stage, counted: readonly DayRow[], more: number): string {
-  const total = counted.length + more;
-  if (stage.kind === 'list' && total === 0) return '';
-  const allDone = stage.kind === 'list' && stage.allDone;
-  return dayCountLine(openCount(counted) + more, total, allDone);
+function countLineOf(stage: Stage, counted: readonly DayRow[]): string {
+  if (stage.kind === 'rest') return dayCountLine(0, 0, false);
+  const total = counted.length + stage.moreCount;
+  if (total === 0) return '';
+  return dayCountLine(openCount(counted) + stage.moreCount, total, stage.allDone);
 }
 
 function emptyStack(date: CalendarDay): DayStack {
@@ -131,7 +131,7 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
     at,
     weather: weatherOf(input.season, today),
     stage,
-    countLine: countLineOf(stage, counted, listing.more.length),
+    countLine: countLineOf(stage, counted),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,
