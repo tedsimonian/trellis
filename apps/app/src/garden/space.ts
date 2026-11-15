@@ -51,14 +51,13 @@ import {
   CONTAINER_TYPE_NOUN,
   GREENHOUSE,
   INDOORS,
-  MY_GARDEN,
   BAND_JOINER,
   DEEPER_THAN,
   UNDER,
   EITHER_KIND,
   ofSoil,
 } from './setup/onboarding-copy';
-import { sentenceCase } from '../model/words';
+import { DEFAULT_SPACE_NAME, sentenceCase } from '../model/words';
 import { struggleFrom } from './shortlist/shortlist-from';
 import { indoorLightAnswered } from './shortlist/light';
 import { alongFor, routeFor } from './setup/starting-route';
@@ -170,7 +169,7 @@ function freeName(word: string, taken: readonly string[]): string {
 }
 
 const PLACE_NAME: Readonly<Record<Exposure, string>> = {
-  outdoor: MY_GARDEN,
+  outdoor: DEFAULT_SPACE_NAME,
   indoor: INDOORS,
   greenhouse: GREENHOUSE,
 };

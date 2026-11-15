@@ -10,7 +10,7 @@ import {
 import type { CapacityBasis } from '@trellis/task-engine';
 
 import { calendarDayAndShortMonth, dayAndMonth } from '../model/calendar';
-import { andList, sentenceCase } from '../model/words';
+import { andList, sentenceCase, spaceInSentence } from '../model/words';
 import { sunHoursAnswerFor } from '../model/onboarding-answers';
 import { READY_TO_PICK, SUN_HOURS_LABEL } from './setup/onboarding-copy';
 import type { PlantAction } from './plant-actions';
@@ -590,7 +590,7 @@ export const STILL_GROWING = 'Still growing';
 
 export const HARVESTED = 'Finished';
 
-export const GONE = 'Gone';
+export const DIDNT_MAKE_IT = "Didn't make it";
 
 export const FURTHER_ALONG = "It's further along";
 
@@ -605,7 +605,7 @@ export function endedAfterLine(lastClearNight: CalendarDay): string {
 }
 
 export function resumeLead(spaceName: string): string {
-  return `Before I resume ${spaceName}, tell me what's still growing.`;
+  return `Before I resume ${spaceInSentence(spaceName)}, tell me what's still growing.`;
 }
 
 export const CHECK_IN_TITLE = "What's still growing";
@@ -621,11 +621,11 @@ export const CHECK_IN_DONE = 'Done';
 export const CHECK_IN_SAVED = "Got it. I'll plan from your answers.";
 
 export function tasksPausedFor(name: string): string {
-  return `Tasks paused for ${name}`;
+  return `Tasks paused for ${spaceInSentence(name)}`;
 }
 
 export function tasksResumedFor(name: string): string {
-  return `Tasks resumed for ${name}`;
+  return `Tasks resumed for ${spaceInSentence(name)}`;
 }
 
 export function spokenForPlant(plantName: string, label: string): string {

@@ -123,6 +123,12 @@ function Explanations({
   );
 }
 
+const GET_TEMPLATE_PREFIX = 'acquire.';
+
+function isGetTask(task: Task): boolean {
+  return task.template_id.startsWith(GET_TEMPLATE_PREFIX);
+}
+
 function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { task } = detail;
@@ -144,8 +150,12 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       <Text style={styles.instruction}>{detail.instruction}</Text>
       <Figures rows={detail.figures} />
       <Explanations technique={detail.technique} whyNow={detail.whyNow} />
-      <Text style={styles.panelTitle}>{KNOW_IT_WORKED}</Text>
-      <Text style={styles.success}>{task.success_criterion}</Text>
+      {isGetTask(task) ? null : (
+        <>
+          <Text style={styles.panelTitle}>{KNOW_IT_WORKED}</Text>
+          <Text style={styles.success}>{task.success_criterion}</Text>
+        </>
+      )}
     </>
   );
 }
