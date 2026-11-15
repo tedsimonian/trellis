@@ -65,9 +65,8 @@ function endedOn(crop: CropRecord, atTheEnd: Planting, end: AutumnEnd): Planting
     ...atTheEnd,
     status: statusAtTheEndOfTheSeason(crop, atTheEnd),
     ended_on: end.night,
-    ...(end.lastClearNight === null
-      ? {}
-      : { last_clear_night: end.lastClearNight, ending_awaits_answer: true as const }),
+    ending_awaits_answer: true as const,
+    ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
   };
 }
 
@@ -144,7 +143,12 @@ export function plantingAfterAutumn(
 }
 
 function keptThroughUnseenEnding(planting: Planting, ended: Planting): boolean {
-  return planting.kept_growing_on !== undefined && ended.ending_awaits_answer === true;
+  return (
+    planting.kept_growing_on !== undefined &&
+    ended.ending_awaits_answer === true &&
+    ended.ended_on !== undefined &&
+    ended.ended_on < planting.kept_growing_on
+  );
 }
 
 function settledPlanting(

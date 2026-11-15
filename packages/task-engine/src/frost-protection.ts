@@ -31,7 +31,10 @@ export function isFrostCheck(templateId: string): boolean {
 }
 
 export function nightsKept(planting: Planting): KeptNights {
-  return new Set(planting.frost_nights_kept);
+  const protectedNights = new Set(planting.frost_nights_kept);
+  const saidStillGrowingOn = planting.kept_growing_on;
+  if (saidStillGrowingOn === undefined) return protectedNights;
+  return { has: (night) => night < saidStillGrowingOn || protectedNights.has(night) };
 }
 
 function withNight(nights: readonly CalendarDay[] | undefined, night: CalendarDay): CalendarDay[] {

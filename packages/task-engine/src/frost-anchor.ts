@@ -290,7 +290,7 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
 
-export type KeptNights = ReadonlySet<CalendarDay>;
+export type KeptNights = Pick<ReadonlySet<CalendarDay>, 'has'>;
 
 const NO_KEPT_NIGHTS: KeptNights = new Set();
 
