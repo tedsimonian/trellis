@@ -2,7 +2,7 @@ import { containerBaseName, containerInASentence, type Container } from '@trelli
 
 import type { GenerationContext } from './context.js';
 
-function hasItsOwnName(container: Container): boolean {
+export function hasItsOwnName(container: Container): boolean {
   return containerInASentence(container) !== `your ${containerBaseName(container)}`;
 }
 

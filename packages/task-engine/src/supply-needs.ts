@@ -22,7 +22,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import { containerInItsSpace, nameRepeatsInTheGarden } from './container-places.js';
+import { containerInItsSpace, hasItsOwnName, nameRepeatsInTheGarden } from './container-places.js';
 import { namePhrase } from './crop-copy.js';
 import { sowingRouteFor } from './closed-sowing.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
@@ -490,11 +490,7 @@ function plural(container: Container): string {
 }
 
 function isNumberedGroup(container: Container): boolean {
-  return (
-    container.quantity > 1 &&
-    hasAPlainName(container) &&
-    containerInASentence(container) !== `your ${containerBaseName(container)}`
-  );
+  return container.quantity > 1 && hasAPlainName(container) && hasItsOwnName(container);
 }
 
 function allOf(container: Container): string {
@@ -503,13 +499,12 @@ function allOf(container: Container): string {
   if (isNumberedGroup(container)) {
     return `${allOfGroup(container.quantity, base)} in ${nameWithoutYour(container)}`;
   }
-  return label === `your ${base}` ? `${label}${plural(container)}` : label;
+  return hasItsOwnName(container) ? label : `${label}${plural(container)}`;
 }
 
 function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[]): string {
   const label = containerInASentence(container);
-  const base = containerBaseName(container);
-  const named = label !== `your ${base}` && !isNumberedGroup(container);
+  const named = hasItsOwnName(container) && !isNumberedGroup(container);
   if (named && label.length <= CONTAINER_NAME_MAX_CHARS) return label;
   return nameByCrops(container, group);
 }
@@ -594,9 +589,10 @@ function wordsFor(
   place: string | null,
 ): ContainerWords {
   const { container, headlineName } = filled;
-  const isPlain = containerInASentence(container) === `your ${containerBaseName(container)}`;
   const label =
-    alike.length > 1 && isPlain ? ordinalLabel(filled, alike.indexOf(filled)) : allOf(container);
+    alike.length > 1 && !hasItsOwnName(container)
+      ? ordinalLabel(filled, alike.indexOf(filled))
+      : allOf(container);
   return {
     containerLabel: place === null ? label : containerInItsSpace(place, label),
     containerName: headlineName,
