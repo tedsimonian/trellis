@@ -107,9 +107,14 @@ export function withHardeningSettled(
   return { ...wire, spaces, days: withoutOpenWork(wire.days, 'harden_off', closed, answered, on) };
 }
 
-function isPlantedOut(crops: Readonly<Record<string, CropRecord>>, planting: Planting): boolean {
+function isPlantedOut(
+  space: GardenSpace,
+  crops: Readonly<Record<string, CropRecord>>,
+  planting: Planting,
+): boolean {
   const crop = crops[planting.crop_slug];
-  return crop !== undefined && planting.status === 'active' && !isUnderCover(crop, planting);
+  if (crop === undefined || space.exposure !== 'outdoor') return false;
+  return planting.status === 'active' && !isUnderCover(crop, planting);
 }
 
 export function withPlantedOutSettled(
@@ -122,7 +127,7 @@ export function withPlantedOutSettled(
   const outside = new Set(
     wire.spaces.flatMap((space) =>
       space.plantings
-        .filter((planting) => picked.has(planting.id) && isPlantedOut(wire.crops, planting))
+        .filter((planting) => picked.has(planting.id) && isPlantedOut(space, wire.crops, planting))
         .map((planting) => planting.id),
     ),
   );
