@@ -12,7 +12,10 @@ export async function readSensors(): Promise<readonly Sensor[]> {
   const { data, error } = await supabase
     .from('sensors')
     .select(SENSOR_COLUMNS)
+    .eq('sensor_days.quantity', 'rain_mm')
     .order('created_at', { ascending: true })
+    .order('local_date', { referencedTable: 'sensor_days', ascending: false })
+    .limit(1, { referencedTable: 'sensor_days' })
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   if (error !== null) throw new Error(error.message);
   return sensorsFrom(data);

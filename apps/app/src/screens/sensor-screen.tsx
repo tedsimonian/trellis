@@ -15,7 +15,6 @@ import {
   REMOVE_SENSOR,
   SAVE_NAME,
   SENSOR_NAME,
-  WAITING_FOR_THE_FIRST_READING,
 } from '../sensors/copy';
 import { heardLine, rainWeek, type RainWeek, type Sensor } from '../sensors/sensor';
 import { DangerButton, PrimaryButton } from '../ui/controls';
@@ -77,12 +76,8 @@ function SensorRain({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const measures = { label: MEASURES, value: RAIN_GAUGE };
-  if (sensor.lastHeardAt === null) {
-    return (
-      <PickGroup
-        rows={[measures, { label: RAIN_THIS_WEEK, value: WAITING_FOR_THE_FIRST_READING }]}
-      />
-    );
+  if (sensor.newestDay === null) {
+    return <PickGroup rows={[measures, { label: RAIN_THIS_WEEK, value: heardLine(sensor, now) }]} />;
   }
   const week = rainWeek(rainDays, deviceDateOf(now), units);
   return (

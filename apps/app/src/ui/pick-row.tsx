@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from './theme';
-import { CheckIcon, ChevronIcon } from './icons';
+import { AlertIcon, CheckIcon, ChevronIcon } from './icons';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
 import { Pressable } from './pressable';
 import { Switch } from './switch';
@@ -33,6 +33,20 @@ function createStyles(scheme: ColorScheme) {
     },
     captionDisabled: {
       color: color('text.disabled', scheme),
+    },
+    captionDue: {
+      color: color('status.due.ink', scheme),
+    },
+    captionLine: {
+      alignItems: 'flex-start',
+      columnGap: tokens.space['2xs'],
+      flexDirection: 'row',
+    },
+    captionMark: {
+      paddingTop: tokens.space['2xs'],
+    },
+    captionText: {
+      flexShrink: 1,
     },
     fact: {
       alignItems: 'baseline',
@@ -129,6 +143,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export interface PickRowFields {
   readonly label: string;
   readonly caption?: string;
+  readonly due?: boolean;
   readonly value?: string;
   readonly hint?: string;
   readonly divided?: boolean;
@@ -240,15 +255,30 @@ function valueStyle(
   return [styles.value, disabled && styles.valueDisabled, underBody && styles.valueUnderBody];
 }
 
+function DueCaption({ caption }: { readonly caption: string }): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.captionLine}>
+      <View style={styles.captionMark}>
+        <AlertIcon color={color('status.due.ink', scheme)} size={tokens.icon.size.sm} />
+      </View>
+      <Text style={[styles.caption, styles.captionDue, styles.captionText]}>{caption}</Text>
+    </View>
+  );
+}
+
 function PairBody({
   label,
   caption,
+  due,
   danger,
   disabled,
   onTop,
 }: {
   readonly label: string;
   readonly caption: string | undefined;
+  readonly due: boolean | undefined;
   readonly danger: boolean | undefined;
   readonly disabled: boolean;
   readonly onTop: (top: number) => void;
@@ -262,7 +292,9 @@ function PairBody({
       style={styles.body}
     >
       <Text style={labelStyle(styles, danger, disabled)}>{label}</Text>
-      {caption === undefined ? null : (
+      {caption === undefined ? null : due === true ? (
+        <DueCaption caption={caption} />
+      ) : (
         <Text style={[styles.caption, disabled && styles.captionDisabled]}>{caption}</Text>
       )}
     </View>
@@ -272,12 +304,14 @@ function PairBody({
 function PickPair({
   label,
   caption,
+  due,
   value,
   danger,
   disabled,
 }: {
   readonly label: string;
   readonly caption: string | undefined;
+  readonly due: boolean | undefined;
   readonly value: string | undefined;
   readonly danger: boolean | undefined;
   readonly disabled: boolean;
@@ -289,6 +323,7 @@ function PickPair({
     <View style={styles.pair}>
       <PairBody
         caption={caption}
+        due={due}
         danger={danger}
         disabled={disabled}
         label={label}
@@ -329,11 +364,12 @@ function rowBox(
 }
 
 function RowContent(props: PickRowProps): React.JSX.Element {
-  const { label, caption, value, onOpen, selected, on, disabled = false, danger } = props;
+  const { label, caption, due, value, onOpen, selected, on, disabled = false, danger } = props;
   return (
     <>
       <PickPair
         caption={caption}
+        due={due}
         danger={danger}
         disabled={disabled}
         label={label}

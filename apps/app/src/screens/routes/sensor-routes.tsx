@@ -8,7 +8,7 @@ import { NO_SENSOR_DAYS } from '../../store/sensor-days';
 import { useSeasonStoreIfAny } from '../../store/season';
 import { useClock } from '../../device/use-clock';
 import { logFailure } from '../../crash/log';
-import { SENSOR_REMOVED } from '../../sensors/copy';
+import { CONNECTED_FIRST_READINGS, SENSOR_REMOVED } from '../../sensors/copy';
 import { removeSensor, renameSensor } from '../../sensors/sensors-account';
 import { useConnectEcowitt } from '../../sensors/use-connect-ecowitt';
 import { useSensors } from '../../sensors/use-sensors';
@@ -72,10 +72,12 @@ export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>):
     () => connectedStations ?? new Set<string>(),
     [connectedStations],
   );
+  const say = useSnackbar();
   const flow = useConnectEcowitt(
     connectedStations,
     () => {
       refresh();
+      say(CONNECTED_FIRST_READINGS);
       navigation.popTo('Sensors');
     },
     () => {
