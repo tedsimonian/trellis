@@ -23,7 +23,12 @@ import {
   KEEP_PICKING,
   PICKS_WILL_NOT_BE_KEPT,
 } from '../garden/copy';
-import { howShouldIStartIt, NEXT, TAP_THE_WAY_YOU_WANT } from '../garden/setup/onboarding-copy';
+import {
+  howShouldIStartIt,
+  NEXT,
+  TAP_THE_WAY_YOU_WANT,
+  theOnlyWayToStart,
+} from '../garden/setup/onboarding-copy';
 import type { AddAgain } from '../garden/already-growing';
 import { cropsHereBy, fullNamesOf, namesOf } from '../garden/add-planting';
 import { useAddPlanting, type AddPlantingHandle, type WhereAsk } from '../garden/use-add-planting';
@@ -200,14 +205,18 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
     return (
       <RoutesBody
         asked={[asked]}
-        body={TAP_THE_WAY_YOU_WANT}
+        body={asked.onlyWay === null ? TAP_THE_WAY_YOU_WANT : null}
         onAlong={(_slug, along) => {
           flow.chooseAlong(along);
         }}
         onChoose={(_slug, route) => {
           flow.chooseRoute(route);
         }}
-        title={howShouldIStartIt(asked.name.toLowerCase())}
+        title={
+          asked.onlyWay === null
+            ? howShouldIStartIt(asked.name.toLowerCase())
+            : theOnlyWayToStart(asked.onlyWay, asked.name.toLowerCase())
+        }
       />
     );
   }

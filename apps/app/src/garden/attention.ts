@@ -1,11 +1,10 @@
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 import { familyOf, templateIdOf } from '@trellis/task-engine';
 
-import { calendarDayAndShortMonth, shortWeekdayName } from '../model/calendar';
+import { calendarDayAndShortMonth } from '../model/calendar';
 import { statusRole, type StatusRole } from '../day/card';
 import { deadlineChip } from '../day/copy';
 import { weatherTag } from '../day/weather';
-import { daysLeft } from '../day/window';
 import { CHIP_VERB_BY_FAMILY, LATE } from './copy';
 
 export interface Need {
@@ -22,11 +21,7 @@ export function needOf(task: Task, at: Date): Need {
   return {
     role,
     word: deadlineChip(
-      {
-        days: daysLeft(task, at),
-        weekday: shortWeekdayName(last),
-        date: calendarDayAndShortMonth(last),
-      },
+      { date: calendarDayAndShortMonth(last) },
       CHIP_VERB_BY_FAMILY[familyOf(templateIdOf(task))],
     ),
   };

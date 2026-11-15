@@ -25,6 +25,7 @@ export function MoveScreen({
       choices={state.choices.map((choice) => ({
         key: choice.containerId,
         label: choice.label,
+        ...(choice.caption === null ? {} : { caption: choice.caption }),
         selected: choice.standing,
         disabled: !choice.available,
       }))}

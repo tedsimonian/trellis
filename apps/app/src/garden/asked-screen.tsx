@@ -11,6 +11,7 @@ import { PushedScreen } from '../ui/pushed-screen';
 export interface AskedChoice<Key extends string> {
   readonly key: Key;
   readonly label: string;
+  readonly caption?: string;
   readonly selected?: boolean;
   readonly disabled?: boolean;
 }
@@ -75,6 +76,7 @@ export function AskedScreen<Key extends string>({
               onPress={() => {
                 onAnswer(choice.key);
               }}
+              {...(choice.caption === undefined ? {} : { caption: choice.caption })}
               {...(choice.selected === undefined ? {} : { selected: choice.selected })}
               {...(choice.disabled === undefined ? {} : { disabled: choice.disabled })}
             />

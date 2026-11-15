@@ -44,6 +44,7 @@ export interface StageChoice {
 export interface ComingUp {
   readonly headline: string;
   readonly on: CalendarDay;
+  readonly assumed: boolean;
 }
 
 interface PlantTask {

@@ -64,7 +64,6 @@ import {
   ADD_A_CONTAINER,
   CAPTION_JOINER,
   CONTAINER,
-  CANNOT_BE_CHANGED,
   CONTAINERS,
   CONTENTS,
   NAME,
@@ -249,6 +248,17 @@ function typeRows(container: Container): readonly ContainerRow[] {
   ];
 }
 
+function kindRows(container: Container): readonly ContainerRow[] {
+  if (container.type !== undefined) return [];
+  return [
+    {
+      kind: 'stated',
+      label: CONTAINER_ROW_LABEL.kind,
+      value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
+    },
+  ];
+}
+
 function whatItIs(container: Container): ContainerGroup {
   return {
     heading: CONTAINER,
@@ -256,19 +266,7 @@ function whatItIs(container: Container): ContainerGroup {
       { kind: 'count', label: QUANTITY, value: String(container.quantity) },
       { kind: 'name', label: NAME, caption: container.label },
       ...typeRows(container),
-    ],
-  };
-}
-
-function whatCannotChange(container: Container): ContainerGroup {
-  return {
-    heading: CANNOT_BE_CHANGED,
-    rows: [
-      {
-        kind: 'stated',
-        label: CONTAINER_ROW_LABEL.kind,
-        value: sentenceCase(CONTAINER_KIND_NAMES[container.kind]),
-      },
+      ...kindRows(container),
     ],
   };
 }
@@ -423,7 +421,6 @@ export function containerScreenModel(
     whatItIs(container),
     howBigItIs(container, units),
     whatIsInThem(space, container, crops),
-    whatCannotChange(container),
     restingAndRemoving(space, container),
   ];
 }

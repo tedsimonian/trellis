@@ -11,6 +11,7 @@ import {
   HOW_FAR_ALONG_SHORT,
   HOW_WILL_YOU_START_EACH_PLANT,
   howWillYouStart,
+  theOnlyWayToStart,
   NO_RECORD_FOR_THAT_CROP_HEADING,
   NO_RECORD_FOR_THAT_CROP_SENTENCE,
 } from '../../garden/setup/onboarding-copy';
@@ -182,7 +183,11 @@ function StartSheet({
     <SheetSurface dismissLabel={CLOSE} onDismiss={onDismiss}>
       <SheetHead
         boundary={ask.why ?? undefined}
-        heading={howWillYouStart(ask.name.toLowerCase())}
+        heading={
+          ask.onlyWay === null
+            ? howWillYouStart(ask.name.toLowerCase())
+            : theOnlyWayToStart(ask.onlyWay, ask.name.toLowerCase())
+        }
       />
       <ScrollView style={styles.sheetBody}>
         <View style={styles.answers}>
@@ -219,7 +224,7 @@ export function RoutesBody({
   onAlong,
 }: {
   readonly title: string;
-  readonly body: string;
+  readonly body: string | null;
   readonly asked: readonly RouteAsk[];
   readonly onChoose: (slug: string, route: StartingChoice) => void;
   readonly onAlong: (slug: string, along: HowFarAlong) => void;

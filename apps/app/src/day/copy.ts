@@ -46,8 +46,11 @@ function byDeadline(deadline: DeadlineDays): string {
   return `By ${dayOrDate(deadline)}`;
 }
 
-export function deadlineChip(deadline: DeadlineDays, verb: string | undefined): string {
-  return verb === undefined ? byDeadline(deadline) : `${verb} by ${dayOrDate(deadline)}`;
+export function deadlineChip(
+  deadline: Pick<DeadlineDays, 'date'>,
+  verb: string | undefined,
+): string {
+  return verb === undefined ? `By ${deadline.date}` : `${verb} by ${deadline.date}`;
 }
 
 function unweatheredKicker(deadline: DeadlineDays): string {

@@ -1,5 +1,5 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
-import { TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
+import { isStageAssumption, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
 
 import { couldNotBeWritten, drawn } from '../../model/drawn';
 import { jobKey } from '../../model/job-key';
@@ -57,7 +57,15 @@ function firstOf<T>(rows: readonly T[], keyOf: (row: T) => string): readonly T[]
 
 function written(upcoming: Upcoming, units: UnitPreferences): readonly ComingUp[] {
   const task = drawn(upcoming.candidate, upcoming.candidate.window_start, units);
-  return couldNotBeWritten(task) ? [] : [{ headline: task.headline, on: upcoming.on }];
+  return couldNotBeWritten(task)
+    ? []
+    : [
+        {
+          headline: task.headline,
+          on: upcoming.on,
+          assumed: isStageAssumption(upcoming.candidate.template_id),
+        },
+      ];
 }
 
 function isTooLateNotice(row: Upcoming): boolean {
