@@ -216,6 +216,8 @@ void test('where no hard freeze comes, plants bought instead of seed are wanted 
   );
 });
 
+const SHORTEST_HARDENING_RUN_DAYS = 9;
+
 const broccoliBought: GardenSpace = {
   ...kalePlannedInSeptember,
   plantings: kalePlannedInSeptember.plantings.map((planting) => ({
@@ -228,6 +230,8 @@ const broccoliBought: GardenSpace = {
     started_on: calendarDay('2026-09-20'),
     last_watered_on: calendarDay('2026-09-20'),
     stage_entered_on: calendarDay('2026-09-20'),
+    hardening_off_days_done: SHORTEST_HARDENING_RUN_DAYS,
+    hardening_run_days: SHORTEST_HARDENING_RUN_DAYS,
   })),
 };
 
