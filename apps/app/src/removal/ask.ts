@@ -225,15 +225,11 @@ function wordingFor(removal: Removal, over: boolean): Wording {
   };
 }
 
-function subjectOf(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
-  removal: Removal,
-  entries: number,
-  sensors: number,
-): Subject | null {
-  if (removal.kind === 'account') return accountSubject(season, log, today, entries, sensors);
+function subjectOf(input: RemovalAskInput): Subject | null {
+  const { season, log, today, removal } = input;
+  if (removal.kind === 'account') {
+    return accountSubject(season, log, today, input.diaryEntries, input.sensors);
+  }
   const space = spaceIn(season, removal.spaceId);
   if (space === null) return null;
   if (removal.kind === 'space') return spaceSubject(season, log, today, space);
@@ -258,14 +254,7 @@ export interface RemovalAskInput {
 
 export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const { removal } = input;
-  const subject = subjectOf(
-    input.season,
-    input.log,
-    input.today,
-    removal,
-    input.diaryEntries,
-    input.sensors,
-  );
+  const subject = subjectOf(input);
   if (subject === null) return null;
   const over = startsOver(input.season, removal);
   const wording = wordingFor(removal, over);

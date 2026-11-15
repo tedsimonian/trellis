@@ -105,6 +105,20 @@ function accountEntries(
   );
 }
 
+function useShownAsk(
+  removal: Removal,
+  season: Season,
+  record: RecordHandle,
+  today: CalendarDay,
+  units: UnitPreferences,
+): RemovalAsk | null {
+  const { sensors } = useSensors();
+  const log = record.shown;
+  if (log === null) return null;
+  const diaryEntries = accountEntries(removal, season, record, today, units);
+  return removalAsk({ season, log, today, removal, diaryEntries, sensors: sensors.length });
+}
+
 export function useRemoval(
   removal: Removal,
   onDone: (end: RemovalEnd) => void,
@@ -118,7 +132,6 @@ export function useRemoval(
   const { units, session } = useAccount();
   const provider = signInProviderName(session.user.app_metadata.provider);
   const say = useSnackbar();
-  const { sensors } = useSensors();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -126,19 +139,8 @@ export function useRemoval(
   const today = deviceDateOf(clock);
   const log = record.shown;
 
-  const entries = accountEntries(removal, shown, record, today, units.preferences);
-  const ask =
-    held ??
-    (log === null
-      ? null
-      : removalAsk({
-          season: shown,
-          log,
-          today,
-          removal,
-          diaryEntries: entries,
-          sensors: sensors.length,
-        }));
+  const shownAsk = useShownAsk(removal, shown, record, today, units.preferences);
+  const ask = held ?? shownAsk;
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
