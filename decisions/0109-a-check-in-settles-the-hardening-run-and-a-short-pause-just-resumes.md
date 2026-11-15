@@ -9,8 +9,8 @@ space paused for a minute asked the same question as one paused for a season.
 A check-in that leaves a plant as Still growing, with no stage picked, closes the plant's hardening
 run as done, when the plant is at the stage that hardens off. It withdraws that plant's open
 hardening cards, the gap question included. The plant is still in its pots, so its indoor watering
-stays. A check-in that picks a stage past planting out withdraws the plant's open indoor watering
-cards. A card that also names a plant still in pots stays. Finished and Gone already withdraw all
+stays. A check-in that picks a stage past planting out, for a plant in an outdoor space, withdraws
+the plant's open indoor watering cards. A plant in an indoor space keeps them. A card that also names a plant still in pots stays. Finished and Gone already withdraw all
 of a plant's open work.
 
 The check-in before a paused space resumes is shown only when the pause lasted seven days or more,
