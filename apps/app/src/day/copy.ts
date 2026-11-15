@@ -123,7 +123,7 @@ export function finishedSentence(waiting: number): string {
 }
 
 export function showMoreLabel(more: number): string {
-  return `Show all ${String(more)}`;
+  return more === 1 ? 'Show 1 more' : `Show all ${String(more)}`;
 }
 
 const EVERYTHING_FOR_TODAY = "That's all for today.";
