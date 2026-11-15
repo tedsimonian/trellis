@@ -86,11 +86,8 @@ export function mayBeLeftUnsaid(question: ContainerAskScreenModel): boolean {
 }
 
 function askedOf(kind: ContainerKind): (question: Question) => readonly Question[] {
-  const fillIsAsked = isPlot(kind);
-  return (question) => {
-    if (question.id === 'containerKind') return [question, typeQuestion(kind)];
-    return question.id === 'alreadyFilled' && !fillIsAsked ? [] : [question];
-  };
+  return (question) =>
+    question.id === 'containerKind' ? [question, typeQuestion(kind)] : [question];
 }
 
 export function addContainerQuestions(
@@ -138,7 +135,7 @@ export function containerFrom(
       space.containers.map((container) => container.label),
     ),
     quantity: count,
-    ...filledAnswered(containerKind, answers.alreadyFilled),
+    ...filledAnswered(answers.alreadyFilled),
     ...depth,
     ...sidesOf(containerKind, answers, depthCm, units),
     ...planterOf(containerKind, answers.containerType, answers.planterSize, depthCm),
