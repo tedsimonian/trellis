@@ -597,9 +597,8 @@ function wordsFor(
   const isPlain = containerInASentence(container) === `your ${containerBaseName(container)}`;
   const label =
     alike.length > 1 && isPlain ? ordinalLabel(filled, alike.indexOf(filled)) : allOf(container);
-  const placed = place !== null && label === containerInASentence(container);
   return {
-    containerLabel: placed ? containerInItsSpace(place, label) : label,
+    containerLabel: place === null ? label : containerInItsSpace(place, label),
     containerName: headlineName,
     containerPlainName: `your ${containerBaseName(container)}${plural(container)}`,
     placeName: place,

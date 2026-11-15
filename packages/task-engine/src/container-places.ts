@@ -20,3 +20,10 @@ export function nameRepeatsInTheGarden(context: GenerationContext, container: Co
 export function containerInItsSpace(spaceName: string, name: string): string {
   return `${name} in ${spaceName}`;
 }
+
+export function containerInTheGarden(context: GenerationContext, container: Container): string {
+  const name = containerInASentence(container);
+  return nameRepeatsInTheGarden(context, container)
+    ? containerInItsSpace(context.space.name, name)
+    : name;
+}

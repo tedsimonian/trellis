@@ -26,6 +26,7 @@ import {
 } from '../supply-needs.js';
 import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { containerInItsSpace } from '../container-places.js';
 import { withFallbackPlants } from '../fallback-plants.js';
 import { isUnheated } from '../greenhouse.js';
 import { tooLateWords } from '../late-planting.js';
@@ -165,7 +166,9 @@ function containerNameIn(need: NeedFor<'growing_medium'>, templateId: TemplateId
   const fits = (name: string): boolean =>
     fill(headlineOf(templateId), { medium_name: supplyLabel(need), container_name: name }).length <=
     HEADLINE_MAX_CHARS;
-  const placed = [`${containerName} in ${placeName}`, `${containerPlainName} in ${placeName}`];
+  const placed = [containerName, containerPlainName].map((name) =>
+    containerInItsSpace(placeName, name),
+  );
   return placed.find(fits) ?? containerName;
 }
 
