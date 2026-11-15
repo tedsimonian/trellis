@@ -7,6 +7,7 @@ import type { Answer } from '../model/job-answer';
 import {
   DAY_MAX_CARDS,
   dayListLength,
+  isStageAssumption,
   sowingServedBy,
   templateIdOf,
   workGroupOf,
@@ -63,8 +64,16 @@ export function listedDayFrom(stored: unknown, today: CalendarDay): ListedDay | 
   return parsed.success && parsed.data.date === today ? parsed.data : null;
 }
 
+const WORK_SEPARATOR = '|';
+
 function workOf(task: Task): string {
-  return [task.garden_space_id, task.planting_id ?? '', workGroupOf(templateIdOf(task))].join('|');
+  return [task.garden_space_id, task.planting_id ?? '', workGroupOf(templateIdOf(task))].join(
+    WORK_SEPARATOR,
+  );
+}
+
+export function isAssumedEntry(entry: ListedTask): boolean {
+  return entry.work !== null && isStageAssumption(entry.work.split(WORK_SEPARATOR).at(-1) ?? '');
 }
 
 function listedOf(task: Task): ListedTask {

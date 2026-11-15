@@ -1,5 +1,5 @@
 import { dayCountLine, settledHead } from '../../day/copy';
-import { countedRows, type DayScreenModel, type Stage } from '../../day/day-screen-model';
+import type { DayScreenModel, Stage } from '../../day/day-screen-model';
 import type { Season } from '../../model/season';
 import { useObserved } from './observed';
 
@@ -12,7 +12,7 @@ type ListStage = Extract<Stage, { readonly kind: 'list' }>;
 
 function countLineOf(screen: DayScreenModel, stage: ListStage, seen: boolean): string {
   if (seen && stage.first === null)
-    return dayCountLine(0, countedRows(stage.rows).length, false, stage.moreCount);
+    return dayCountLine(0, stage.countedTotal, false, stage.moreCount);
   return screen.countLine;
 }
 
@@ -22,7 +22,7 @@ export function useSettled(screen: DayScreenModel, season: Season): Settled {
   if (stage.kind !== 'list') return { head: '', countLine: screen.countLine };
   const seen = stage.rows.some((row) => row.answer === 'done' && observed(row.id));
   return {
-    head: settledHead(countedRows(stage.rows).length, stage.allDone && !seen),
+    head: stage.countedTotal === 0 ? '' : settledHead(stage.countedTotal, stage.allDone && !seen),
     countLine: countLineOf(screen, stage, seen),
   };
 }

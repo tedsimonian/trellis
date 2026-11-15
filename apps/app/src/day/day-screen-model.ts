@@ -14,7 +14,14 @@ import type { Away } from '../model/away';
 import { instantOn } from '../model/calendar';
 import { dayCountLine } from './copy';
 import { buildDay, pausedSpacesIn, type DayStack, type NextThing, type PausedSpaces } from './day';
-import { listDay, type DayRow, type ListedDay, type ListedTask, type Listing } from './listing';
+import {
+  isAssumedEntry,
+  listDay,
+  type DayRow,
+  type ListedDay,
+  type ListedTask,
+  type Listing,
+} from './listing';
 import { weatherTag } from './weather';
 import { withStageLines } from './stage-rows';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
@@ -25,6 +32,7 @@ export type Stage =
       readonly rows: readonly DayRow[];
       readonly first: Task | null;
       readonly allDone: boolean;
+      readonly countedTotal: number;
       readonly moreCount: number;
       readonly waitingCount: number;
     }
@@ -61,8 +69,11 @@ export interface DayInput {
   readonly listed: ListedDay | null;
 }
 
-export function countedRows(rows: readonly DayRow[]): readonly DayRow[] {
-  return rows.filter((row) => row.answer !== null || !isStageAssumption(row.task.template_id));
+function countedRows(listing: Listing): readonly DayRow[] {
+  const assumed = new Set(listing.listed.filter(isAssumedEntry).map((entry) => entry.id));
+  return listing.rows.filter((row) =>
+    row.answer === null ? !isStageAssumption(row.task.template_id) : !assumed.has(row.id),
+  );
 }
 
 function openCount(rows: readonly DayRow[]): number {
@@ -74,17 +85,24 @@ function firstOpen(rows: readonly DayRow[]): Task | null {
   return null;
 }
 
-function stageOf(listing: Listing): Stage {
+function stageOf(listing: Listing, counted: readonly DayRow[]): Stage {
   const { rows } = listing;
   if (rows.length === 0) return { kind: 'rest' };
   return {
     kind: 'list',
     rows,
     first: firstOpen(rows),
-    allDone: countedRows(rows).every((row) => row.answer === 'done'),
+    allDone: counted.every((row) => row.answer === 'done'),
+    countedTotal: counted.length,
     moreCount: listing.more.length,
     waitingCount: listing.waitingCount,
   };
+}
+
+function countLineOf(stage: Stage, counted: readonly DayRow[], more: number): string {
+  if (stage.kind === 'list' && counted.length === 0) return '';
+  const allDone = stage.kind === 'list' && stage.allDone;
+  return dayCountLine(openCount(counted), counted.length, allDone, more);
 }
 
 function emptyStack(date: CalendarDay): DayStack {
@@ -107,19 +125,14 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
     ...listed,
     rows: withStageLines(listed.rows, input.season, input.log, input.units),
   };
-  const stage = stageOf(listing);
-  const counted = countedRows(listing.rows);
+  const counted = countedRows(listing);
+  const stage = stageOf(listing, counted);
   return {
     date: today,
     at,
     weather: weatherOf(input.season, today),
     stage,
-    countLine: dayCountLine(
-      openCount(counted),
-      counted.length,
-      stage.kind === 'list' && stage.allDone,
-      listing.more.length,
-    ),
+    countLine: countLineOf(stage, counted, listing.more.length),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,

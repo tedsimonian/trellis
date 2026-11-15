@@ -621,11 +621,11 @@ export const CHECK_IN_DONE = 'Done';
 export const CHECK_IN_SAVED = "Got it. I'll plan from your answers.";
 
 export function tasksPausedFor(name: string): string {
-  return `Tasks paused for ${name}`;
+  return `Tasks paused for ${spaceInSentence(name)}`;
 }
 
 export function tasksResumedFor(name: string): string {
-  return `Tasks resumed for ${name}`;
+  return `Tasks resumed for ${spaceInSentence(name)}`;
 }
 
 export function spokenForPlant(plantName: string, label: string): string {
