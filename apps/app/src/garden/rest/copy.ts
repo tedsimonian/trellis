@@ -35,7 +35,7 @@ export function shallIRestLine(spaceName: string): string {
 export function jobsHandedOverLine(jobs: number, since: string): string {
   const day = calendarDayAndShortMonth(since);
   if (jobs === 1) return `You haven't answered its task since ${day}.`;
-  return `You haven't answered any of its ${String(jobs)} tasks since ${day}.`;
+  return `You haven't answered its tasks since ${day}.`;
 }
 
 export const ONLY_YOU_KNOW_WHICH =

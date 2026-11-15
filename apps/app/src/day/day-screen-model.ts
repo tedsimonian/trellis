@@ -14,6 +14,7 @@ import { instantOn } from '../model/calendar';
 import { dayCountLine } from './copy';
 import { buildDay, pausedSpacesIn, type DayStack, type NextThing, type PausedSpaces } from './day';
 import { listDay, type DayRow, type ListedDay, type ListedTask, type Listing } from './listing';
+import { weatherTag } from './weather';
 import { withStageLines } from './stage-rows';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
 
@@ -85,6 +86,12 @@ function emptyStack(date: CalendarDay): DayStack {
   return { date, ordered: [], next: null, restReason: null, closedSowings: [], hardeningWaits: [] };
 }
 
+function askOf(rest: RestNotice, tasks: readonly Task[]): RestAsk | null {
+  const ask = restAskFor(rest);
+  const weatherListed = tasks.some((task) => weatherTag(task) !== null);
+  return weatherListed && ask?.kind === 'offer' ? null : ask;
+}
+
 export function dayScreenModel(input: DayInput): DayScreenModel {
   const today = input.today;
   const at = instantOn(today, input.clock);
@@ -121,7 +128,7 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
       replan: input.season.replan,
       away: input.away,
     }),
-    ask: restAskFor(input.rest),
+    ask: askOf(input.rest, stack.ordered),
     listed: listing.listed,
     more: listing.more,
   };
