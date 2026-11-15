@@ -2,7 +2,7 @@ import type { CalendarDay } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 import { withStillTending } from '../model/season';
-import { withHardeningSettled } from './hardening-settled';
+import { withHardeningSettled, withPlantedOutSettled } from './hardening-settled';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import {
   withEndingConfirmed,
@@ -35,7 +35,8 @@ export function withCheckInApplied(
     (held, correction) => withStageCorrected(held, correction, answered),
     ended,
   );
-  const settled = withHardeningSettled(corrected, changes.settled, answered, on);
+  const plantedOut = withPlantedOutSettled(corrected, changes.corrections, answered, on);
+  const settled = withHardeningSettled(plantedOut, changes.settled, answered, on);
   const resumed = changes.resumed.reduce(
     (held, back) => withEndingResumed(held, back, on),
     settled,
