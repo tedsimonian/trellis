@@ -34,7 +34,6 @@ export type Stage =
       readonly allDone: boolean;
       readonly countedTotal: number;
       readonly moreCount: number;
-      readonly waitingCount: number;
     }
   | { readonly kind: 'rest' };
 
@@ -95,7 +94,6 @@ function stageOf(listing: Listing, counted: readonly DayRow[]): Stage {
     allDone: counted.every((row) => row.answer === 'done'),
     countedTotal: counted.length,
     moreCount: listing.more.length,
-    waitingCount: listing.waitingCount,
   };
 }
 

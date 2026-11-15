@@ -5,7 +5,6 @@ import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
 import {
-  DAY_MAX_CARDS,
   dayListLength,
   isStageAssumption,
   sowingServedBy,
@@ -45,7 +44,6 @@ export interface Listing {
   readonly rows: readonly DayRow[];
   readonly listed: readonly ListedTask[];
   readonly more: readonly ListedTask[];
-  readonly waitingCount: number;
 }
 
 const listedDaySchema = z.object({
@@ -181,11 +179,9 @@ export function listDay(
           answers,
         );
   const rows = kept.flatMap((entry) => rowOf(entry, byId, answers) ?? []);
-  const waiting = waitingAfter(ordered, kept, answers);
   return {
     rows,
     listed: kept,
-    more: waiting.slice(0, DAY_MAX_CARDS).map(listedOf),
-    waitingCount: waiting.length,
+    more: waitingAfter(ordered, kept, answers).map(listedOf),
   };
 }

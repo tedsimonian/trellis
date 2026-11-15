@@ -49,7 +49,7 @@ function FinishedStatement({
       <Statement
         detail={filed === null ? null : filedOnLine(filed, today)}
         next={stage.moreCount === 0 ? screen.next : null}
-        sentence={finishedSentence(stage.waitingCount)}
+        sentence={finishedSentence(stage.moreCount)}
         today={today}
       />
     </View>
