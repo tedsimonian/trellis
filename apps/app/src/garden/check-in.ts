@@ -152,13 +152,17 @@ function restedBriefly(space: GardenSpace, today: CalendarDay): boolean {
   return (daysBetween(space.resting_since, today) ?? AWAY_FROM_DAYS) < AWAY_FROM_DAYS;
 }
 
+function needsAsking(asked: CheckInSpace, space: GardenSpace, today: CalendarDay): boolean {
+  return asked.presumedEnded.length > 0 || !restedBriefly(space, today);
+}
+
 export function resumeCheckIn(season: Season, spaceId: string, today: CalendarDay): CheckIn | null {
   const space = season.spaces.find((held) => held.id === spaceId);
   if (space === undefined) return null;
   const asked = checkInSpace(season, space, today);
-  if (asked !== null && restedBriefly(space, today) && asked.presumedEnded.length === 0)
-    return null;
-  return asked === null ? null : { lead: resumeLead(space.name), spaces: [asked] };
+  return asked !== null && needsAsking(asked, space, today)
+    ? { lead: resumeLead(space.name), spaces: [asked] }
+    : null;
 }
 
 export function withCheckInAnswer(

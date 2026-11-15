@@ -60,6 +60,24 @@ function closedSpace(
 
 type WireCard = WireSeededDay['released'][number];
 
+function isOpenCard(
+  card: WireCard,
+  family: TaskFamily,
+  answered: ReadonlySet<string>,
+  today: CalendarDay,
+): boolean {
+  return (
+    card.family === family &&
+    !answered.has(card.id) &&
+    lastUsableDate({ window_end: new Date(card.window_end) }) >= today
+  );
+}
+
+function namesOnly(card: WireCard, closed: ReadonlySet<string>): boolean {
+  const named = plantingIdsWateredBy(card);
+  return named.length > 0 && named.every((id) => closed.has(id));
+}
+
 function isOpenWorkOf(
   card: WireCard,
   family: TaskFamily,
@@ -67,10 +85,7 @@ function isOpenWorkOf(
   answered: ReadonlySet<string>,
   today: CalendarDay,
 ): boolean {
-  if (card.family !== family || answered.has(card.id)) return false;
-  if (lastUsableDate({ window_end: new Date(card.window_end) }) < today) return false;
-  const named = plantingIdsWateredBy(card);
-  return named.length > 0 && named.every((id) => closed.has(id));
+  return isOpenCard(card, family, answered, today) && namesOnly(card, closed);
 }
 
 function withoutOpenWork(
