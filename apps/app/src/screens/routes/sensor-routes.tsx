@@ -34,7 +34,7 @@ export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Ele
       loadFailed={loadFailed}
       now={now}
       onAdd={() => {
-        navigation.navigate('AddSensor');
+        navigation.navigate('ConnectEcowitt');
       }}
       onBack={() => {
         navigation.popTo('You');
@@ -42,6 +42,7 @@ export function SensorsRoute({ navigation }: YouProps<'Sensors'>): React.JSX.Ele
       onOpen={(sensor) => {
         navigation.navigate('Sensor', { sensorId: sensor.id });
       }}
+      onRetry={refresh}
       ready={ready}
       sensors={sensors}
       underCover={underCover}
@@ -75,7 +76,7 @@ export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>):
       navigation.popTo('Sensors');
     },
     () => {
-      navigation.popTo('AddSensor');
+      navigation.popTo('Sensors');
     },
   );
   return <ConnectEcowittScreen alreadyConnected={alreadyConnected} flow={flow} />;

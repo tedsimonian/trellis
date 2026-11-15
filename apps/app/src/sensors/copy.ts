@@ -2,6 +2,8 @@ import type { SensorSource } from '@trellis/domain';
 
 export const SENSORS = 'Sensors';
 
+export const TRY_AGAIN = 'Try again';
+
 export const NONE_YET = 'None yet';
 
 export const ADD_A_SENSOR = 'Add a sensor';
