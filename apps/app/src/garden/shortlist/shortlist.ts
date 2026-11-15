@@ -331,6 +331,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }));
   const { offered, offeredNothingBecause } = offeredOrHerbs(
     asked,
+    wanted,
     fitting,
     struggles,
     purpose,
@@ -363,12 +364,13 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 // Why a windowsill still gets herbs it may struggle with: decisions/0053
 function offeredOrHerbs(
   asked: readonly ShortlistRow[],
+  wanted: readonly CatalogueRow[],
   fitting: readonly CatalogueRow[],
   struggles: readonly ShortlistRow[],
   purpose: SpacePurpose,
   size: number,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
-  const emptyFor = emptyBecause(asked, fitting, struggles, purpose);
+  const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
   if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
   const herbs = struggles
     .filter(
@@ -429,11 +431,13 @@ function everyOneIs(
 
 function emptyBecause(
   offered: readonly ShortlistRow[],
+  wanted: readonly CatalogueRow[],
   fitting: readonly CatalogueRow[],
   struggles: readonly ShortlistRow[],
   purpose: SpacePurpose,
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
+  if (wanted.length > 0) return 'nothing_curated';
   if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
     const tooLate = everyOneIs(
       struggles.filter((row) => eligibleFor(purpose, row.crop)),
