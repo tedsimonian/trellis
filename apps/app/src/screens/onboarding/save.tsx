@@ -8,6 +8,7 @@ import { savedFactsOf } from '../../garden/garden-sketch';
 import type { OnboardingHandle, Phase } from '../../garden/setup/use-onboarding';
 import {
   SAVE_NOTE,
+  SAVE_NOTIFICATIONS_NOTE,
   SAVE_RETURNING_BODY,
   SAVE_YOUR_GARDEN,
   SAVE_YOUR_GARDEN_BODY,
@@ -86,6 +87,7 @@ export function SignInFoot({
     <StepFoot>
       <SignInButton onProblemGone={onProblemGone} onSignIn={onSignIn} problem={problem} />
       <Text style={styles.note}>{SAVE_NOTE}</Text>
+      <Text style={styles.note}>{SAVE_NOTIFICATIONS_NOTE}</Text>
     </StepFoot>
   );
 }

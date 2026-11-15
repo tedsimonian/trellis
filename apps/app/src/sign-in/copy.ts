@@ -31,6 +31,9 @@ export const SAVE_RETURNING_BODY =
 
 export const SAVE_NOTE = 'I only use your account to save your garden.';
 
+export const SAVE_NOTIFICATIONS_NOTE =
+  "Next, I'll ask to send you notifications. I use them for your daily message and for frost warnings.";
+
 export const SAVING_YOUR_GARDEN = 'Saving…';
 
 export const TRY_AGAIN = 'Try again';
