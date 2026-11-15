@@ -33,7 +33,7 @@ export interface SpecBlock {
   readonly body: string;
 }
 
-interface NeedFloor {
+export interface NeedFloor {
   readonly kinds: readonly ContainerKind[];
   readonly depthCm: number | undefined;
   readonly volumeL: number | undefined;
@@ -201,8 +201,8 @@ export interface ContainerRow {
 
 function sharedMark(specs: readonly ContainerSpec[]): ReadinessMark | null {
   const marks = new Set(specs.map((spec) => spec.mark));
-  if (marks.size === 1) return specs[0]?.mark ?? 'not_said';
-  return marks.has('not_said') ? 'not_said' : null;
+  if (marks.has('not_said')) return 'not_said';
+  return marks.size === 1 ? ([...marks][0] ?? null) : null;
 }
 
 function rowOf(specs: readonly ContainerSpec[], units: UnitPreferences): ContainerRow | null {
