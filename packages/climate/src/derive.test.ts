@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { SOIL_TEMPERATURE_GATE_C } from '@trellis/domain';
+
 import {
   AUTUMN_FROST_DERIVATION_THRESHOLD_C,
   AUTUMN_FROST_SAFETY_MARGIN_DAYS,
-  SOIL_TEMPERATURE_GATE_C,
   deriveClimateCell,
   PlaceNotCoveredError,
   percentile,

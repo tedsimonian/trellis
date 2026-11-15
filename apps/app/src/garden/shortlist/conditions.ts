@@ -26,6 +26,7 @@ import {
   type SowingOutlook,
 } from '@trellis/task-engine';
 
+import { dayAndMonth, windowDateOf } from '../../model/calendar';
 import {
   barelyTooShallowLine,
   conditionLabel,
@@ -36,6 +37,7 @@ import {
   notEnoughSunLine,
   notIndoorsLine,
   runsPastSeasonLine,
+  soilWarmsTooLateLine,
   sownOutdoorsOnlyLine,
   tooLateThisYearLine,
   tooShallowForItLine,
@@ -334,7 +336,7 @@ function sowingWindowMet(asked: Asked): Answer {
   if (asked.outlook.kind === 'silenced') {
     return { kind: 'no_sowing_to_stand_behind', reason: noSowingToStandBehindLine() };
   }
-  const shut = sowingIsShutFor(asked);
+  const shut = sowingIsShutFor(asked) ?? soilIsTooColdFor(asked);
   if (shut !== null) return orPlantsInstead(asked, shut);
   const late = tooLateUnlessOverwintering(asked);
   return late === null ? 'met' : orPlantsInstead(asked, late);
@@ -372,6 +374,14 @@ function sowingIsShutFor(asked: Asked): Struggle | null {
   }
   if (asked.crop.sowing.late_sowing_habit !== 'none') return null;
   return { kind: 'no_sowing_left', reason: noSowingLeftLine(shutDaysAgo) };
+}
+
+function soilIsTooColdFor(asked: Asked): Struggle | null {
+  if (asked.outlook.kind !== 'soil_warms_too_late') return null;
+  return {
+    kind: 'no_sowing_left',
+    reason: soilWarmsTooLateLine(dayAndMonth(windowDateOf(asked.outlook.warms_on))),
+  };
 }
 
 function tooLateFor(asked: Asked): Struggle | null {
