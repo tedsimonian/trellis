@@ -95,7 +95,7 @@ function indoorWay(
   };
 }
 
-/** The cell holds the day the soil reaches ten degrees, so a crop that needs more than that is only ruled out when even ten degrees comes too late. */
+/** The ten-degree soil day is a conservative proxy: it holds the seed card only where even ten-degree soil comes after the window closes. */
 function usualSoilWarmDay(
   crop: CropRecord,
   climate: ClimateCell,
@@ -121,7 +121,7 @@ function blockedHere(
 ): WayBlocked | null {
   if (way.underCover) return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
   if (!canHoldAFinalPosition(containers)) return 'no_final_position_here';
-  return soilWarmsAfter(way, warmDay) ? 'soil_warms_too_late' : null;
+  return way.blocked === null && soilWarmsAfter(way, warmDay) ? 'soil_warms_too_late' : null;
 }
 
 export function sowingWaysFor(
@@ -204,7 +204,7 @@ function outlookWithSoil(ways: readonly SowingWay[], query: SeasonQuery, at: Dat
   const cold = ways.filter((way) => way.blocked === 'soil_warms_too_late');
   if (cold.length === 0) return outlookAmong(ways, at);
   const rest = ways.filter((way) => way.blocked !== 'soil_warms_too_late');
-  if (rest.length > 0) return outlookAmong(rest, at);
+  if (rest.some((way) => way.blocked === null)) return outlookAmong(rest, at);
   const warmDay = usualSoilWarmDay(
     query.crop,
     query.climate,
@@ -215,7 +215,7 @@ function outlookWithSoil(ways: readonly SowingWay[], query: SeasonQuery, at: Dat
     return { kind: 'soil_warms_too_late', warms_on: warmDay };
   }
   return outlookAmong(
-    cold.map((way) => ({ ...way, blocked: null })),
+    ways.map((way) => (way.blocked === 'soil_warms_too_late' ? { ...way, blocked: null } : way)),
     at,
   );
 }
