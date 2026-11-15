@@ -33,6 +33,7 @@ function createStyles(scheme: ColorScheme) {
     noun: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
+      paddingTop: tokens.space.xs,
       textAlign: 'center',
     },
     target: {
