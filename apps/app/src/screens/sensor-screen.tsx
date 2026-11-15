@@ -86,14 +86,12 @@ export function SensorScreen({
         {rename.failed ? (
           <FailureCard heading={COULD_NOT_RENAME_SENSOR} sentence={CHECK_YOUR_CONNECTION} />
         ) : null}
-        {rename.changed ? (
-          <PrimaryButton
-            disabled={rename.saving}
-            label={SAVE_NAME}
-            onPress={rename.save}
-            working={rename.saving}
-          />
-        ) : null}
+        <PrimaryButton
+          disabled={!rename.changed || rename.saving}
+          label={SAVE_NAME}
+          onPress={rename.save}
+          working={rename.saving}
+        />
         <PickGroup
           rows={[
             { label: MEASURES, value: RAIN_GAUGE },
