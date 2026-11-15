@@ -10,9 +10,10 @@ nothing asked it.
 
 - Adding a container asks whether it has soil in it of a planter too, with the same words and
   choices as a bed.
-- The answer is stored for a planter as it is for a bed, both after setup and from setup.
+- The answer is stored for a planter only when the planter is added after setup, where it is
+  asked. Setup does not ask a planter, so setup still stores no soil answer for one.
 - It can still be skipped. A skipped answer stores nothing.
 
 ## What it rules out
 
-- Reading a planter as empty because nobody asked it.
+- Reading a planter added after setup as empty because nobody asked it.

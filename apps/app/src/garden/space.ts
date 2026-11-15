@@ -398,7 +398,7 @@ function containerFrom(
     id,
     kind: plan.kind,
     ...(plan.type === null ? {} : { type: plan.type }),
-    ...filledAnswered(plan.alreadyFilled),
+    ...(isPlot(plan.kind) ? filledAnswered(plan.alreadyFilled) : {}),
     label: containerName(plan, derived),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
