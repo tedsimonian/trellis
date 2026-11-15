@@ -218,7 +218,12 @@ export function ContainerSpecList({
             label={addLabel}
             onPress={() => {
               for (const row of rows) {
-                if (row.mark === 'not_said') onMark(row.plantingIds, 'need_it');
+                if (row.mark !== 'not_said') continue;
+                const unanswered = row.plants.filter((plant) => plant.mark === 'not_said');
+                onMark(
+                  unanswered.map((plant) => plant.plantingId),
+                  'need_it',
+                );
               }
             }}
           />

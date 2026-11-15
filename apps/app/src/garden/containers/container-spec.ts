@@ -32,6 +32,11 @@ export interface SpecBlock {
   readonly body: string;
 }
 
+interface NeedFloor {
+  readonly volumeL: number;
+  readonly depthCm: number;
+}
+
 export interface ContainerSpec {
   readonly plantingId: string;
   readonly cropName: string;
@@ -39,6 +44,7 @@ export interface ContainerSpec {
   readonly containerLabel: string;
   readonly size: string | null;
   readonly need: string | null;
+  readonly needFloor: NeedFloor;
   readonly mark: ReadinessMark;
   readonly blocks: readonly SpecBlock[];
 }
@@ -129,6 +135,10 @@ function specOf(
     containerLabel: container.label,
     size: chosen === null ? null : planterSizeLabel(chosen, units),
     need: chosen === null ? needOf(crop, units) : null,
+    needFloor: {
+      volumeL: crop.suitability.container_volume_min_l ?? 0,
+      depthCm: crop.suitability.container_depth_min_cm ?? 0,
+    },
     mark,
     blocks: [growsInBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };
@@ -173,11 +183,20 @@ function sharedMark(specs: readonly ContainerSpec[]): ReadinessMark | null {
   return marks.has('not_said') ? 'not_said' : null;
 }
 
+function biggerNeed(left: ContainerSpec, right: ContainerSpec): ContainerSpec {
+  const byVolume = right.needFloor.volumeL - left.needFloor.volumeL;
+  const byDepth = right.needFloor.depthCm - left.needFloor.depthCm;
+  return byVolume > 0 || (byVolume === 0 && byDepth > 0) ? right : left;
+}
+
 function rowOf(specs: readonly ContainerSpec[]): ContainerRow | null {
   const first = specs[0];
   if (first === undefined) return null;
   const names = [...new Set(specs.map((spec) => spec.cropName.toLowerCase()))];
-  const summary = [first.size, `for ${andList(names)}`].filter((part) => part !== null).join(' · ');
+  const need = specs.reduce(biggerNeed).need;
+  const summary = [first.size ?? need, `for ${andList(names)}`]
+    .filter((part) => part !== null)
+    .join(' · ');
   return {
     containerId: first.containerId,
     label: first.containerLabel,
