@@ -48,6 +48,7 @@ interface Stage {
   readonly body: React.JSX.Element;
   readonly foot: React.ReactNode;
   readonly listed: boolean;
+  readonly footStaysOnKeyboard?: boolean;
 }
 
 type Draw = (
@@ -93,6 +94,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     body: <TimeScreen flow={flow} />,
     foot: <LastFoot flow={flow} />,
     listed: false,
+    footStaysOnKeyboard: true,
   }),
   Sun: (flow, units) => ({
     body: <SunScreen flow={flow} units={units} />,
@@ -124,6 +126,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     body: <NameScreen flow={flow} />,
     foot: <EndFoot flow={flow} />,
     listed: false,
+    footStaysOnKeyboard: true,
   }),
 };
 
@@ -226,11 +229,17 @@ function FlowScreen({
   readonly useAnotherAccount?: EndTheSession | null;
 }): React.JSX.Element {
   const { answers, kind, cursor } = flow.state;
-  const { body, foot, listed } = DRAWN[cursor.route](flow, units, welcomeBack);
+  const {
+    body,
+    foot,
+    listed,
+    footStaysOnKeyboard = false,
+  } = DRAWN[cursor.route](flow, units, welcomeBack);
   useHardwareBack(backOf(flow), focused);
   return (
     <OnboardingFrame
       foot={foot}
+      footStaysOnKeyboard={footStaysOnKeyboard}
       listed={listed}
       onBack={backOf(flow)}
       preview={<GardenPreview flow={flow} slim={!flow.routeEndsTheFlow} />}
