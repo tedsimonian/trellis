@@ -3,6 +3,9 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { standsInTheOutdoorForecast } from '@trellis/domain';
 import { useCallback, useMemo } from 'react';
 
+import { useAccount } from '../../account/account';
+import { NO_SENSOR_DAYS } from '../../store/sensor-days';
+import { useSeasonStoreIfAny } from '../../store/season';
 import { useClock } from '../../device/use-clock';
 import { logFailure } from '../../crash/log';
 import { SENSOR_REMOVED } from '../../sensors/copy';
@@ -85,6 +88,8 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
   const { sensors, refresh, hide, unhide } = useSensors();
   const say = useSnackbar();
   const now = useClock();
+  const { units } = useAccount();
+  const rainDays = useSeasonStoreIfAny()?.heldSensorDays ?? NO_SENSOR_DAYS;
   const sensor = sensors.find((held) => held.id === route.params.sensorId);
   const leave = useCallback(() => {
     navigation.popTo('Sensors');
@@ -94,6 +99,8 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
     <SensorScreen
       now={now}
       onBack={leave}
+      rainDays={rainDays}
+      units={units.preferences}
       onRemove={() => {
         hide(sensor.id);
         say(SENSOR_REMOVED, {

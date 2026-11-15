@@ -19,11 +19,9 @@ export const RAIN_GAUGE = 'Rain gauge';
 
 export const MEASURES = 'Measures';
 
-export const LAST_READING = 'Last reading';
+export const RAIN_THIS_WEEK = 'Rain this week';
 
-export const USED_FOR = 'Used for';
-
-export const USED_FOR_RAIN = 'Watering for plants outdoors';
+export const NOT_A_FULL_DAY = 'Not a full day, so I used the forecast';
 
 export const SENSOR_NAME = 'Name';
 
