@@ -137,15 +137,22 @@ export function hardeningWeatherHold(
   return weatherHoldOn(context, item, step, today);
 }
 
+function temperatureHoldsTheStep(
+  item: ResolvedPlanting,
+  step: HardeningStep,
+  day: ForecastDay,
+): boolean {
+  if (step.phase !== 'overnight') return isTooCoolByDay(day);
+  return isFrostyNight(day) || tooColdToStayOut(item, day);
+}
+
 function forecastHoldsTheStep(
   item: ResolvedPlanting,
   step: HardeningStep,
   day: ForecastDay | undefined,
 ): boolean {
   if (day === undefined) return false;
-  if (isHeavyRainDay(day)) return true;
-  if (step.phase !== 'overnight') return isTooCoolByDay(day);
-  return isFrostyNight(day) || tooColdToStayOut(item, day);
+  return isHeavyRainDay(day) || temperatureHoldsTheStep(item, step, day);
 }
 
 function measuredNearTheHoldLine(
