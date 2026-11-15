@@ -276,6 +276,7 @@ export function OnboardingFrame({
   foot,
   children,
   listed = false,
+  footStaysOnKeyboard = false,
   preview = null,
   onBack = null,
   stepKey,
@@ -286,6 +287,7 @@ export function OnboardingFrame({
   readonly foot: React.ReactNode;
   readonly children: React.ReactNode;
   readonly listed?: boolean;
+  readonly footStaysOnKeyboard?: boolean;
   readonly preview?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -318,7 +320,7 @@ export function OnboardingFrame({
               {children}
             </View>
           </ScrollView>
-          {keyboardShown ? null : (
+          {keyboardShown && !footStaysOnKeyboard ? null : (
             <>
               <ScrollEdge shown={edges.below} />
               <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
