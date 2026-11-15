@@ -31,6 +31,7 @@ import {
   THERMOMETER_CAPTION,
   VENTS,
   VENTS_CAPTION,
+  VENTS_OFF_CAPTION,
 } from './copy';
 import { restingRowValue } from './rest/resting-model';
 import { removalRow } from './removal-row';
@@ -150,7 +151,9 @@ function fittingRow(
   label: string,
   caption: string,
 ): SettingsRow {
-  return { kind: 'fitting', fitting, label, caption, fitted: IS_FITTED[fitting](glass) };
+  const fitted = IS_FITTED[fitting](glass);
+  const shown = fitting === 'vents' && !fitted ? VENTS_OFF_CAPTION : caption;
+  return { kind: 'fitting', fitting, label, caption: shown, fitted };
 }
 
 function greenhouse(space: GardenSpace): SettingsGroup | null {
@@ -204,8 +207,8 @@ export function spaceSettings(space: GardenSpace, spaces: number): readonly Sett
   return [
     named(space),
     environment(space),
-    contents(space),
     ...(fitted === null ? [] : [fitted]),
+    contents(space),
     restingAndRemoving(space, spaces),
   ];
 }

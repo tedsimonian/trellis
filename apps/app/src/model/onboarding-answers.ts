@@ -166,7 +166,7 @@ function answeredGreenhouse(
   return {
     structure: UNASKED_GREENHOUSE_STRUCTURE,
     heating: HEATING_ANSWERED[heated],
-    ventilation: 'manual_vents_only',
+    ventilation: 'none',
     shading: 'none',
     thermometer: THERMOMETER_ANSWERED[thermometer],
   };

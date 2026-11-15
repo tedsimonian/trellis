@@ -15,6 +15,7 @@ import {
   DO_YOU_HAVE_A_GROW_LIGHT,
   GROW_LIGHT_LABEL,
   HOURS_OF_SUN_ON_A_SUNNY_DAY,
+  HOURS_OF_SUN_ON_THE_GLASS,
   HOW_MUCH_SUN,
   HOW_BIG_IS_IT,
   HOW_MANY_CONTAINERS,
@@ -129,6 +130,12 @@ export const SUN_QUESTION: Question = {
   answered: { kind: 'choice', options: SUN_OPTIONS },
 };
 
+const GREENHOUSE_SUN_QUESTION: Question = { ...SUN_QUESTION, body: HOURS_OF_SUN_ON_THE_GLASS };
+
+export function sunQuestionFor(exposure: Exposure | null): Question {
+  return exposure === 'greenhouse' ? GREENHOUSE_SUN_QUESTION : SUN_QUESTION;
+}
+
 export const GROW_LIGHT_QUESTION: Question = {
   id: 'growLight',
   question: 3,
@@ -239,7 +246,7 @@ export function questionsFor(
     containerQuestion(exposure),
     COUNT_QUESTION,
     ...sizeQuestions(containerKind),
-    SUN_QUESTION,
+    sunQuestionFor(exposure),
     FILLED_QUESTION,
     GROWING_QUESTION,
   ];

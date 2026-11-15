@@ -669,6 +669,9 @@ export const BAND_JOINER = 'to';
 export const HOURS_OF_SUN_ON_A_SUNNY_DAY =
   "How many hours of direct sun does it get on a sunny day? Count what's left after walls, fences and trees. A guess is fine.";
 
+export const HOURS_OF_SUN_ON_THE_GLASS =
+  'How many hours of direct sun reach the glass on a sunny day? A guess is fine.';
+
 export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
   under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,
   '4h_to_6h': `${String(SUN_BOUNDARY.few)} to ${String(SUN_BOUNDARY.most)} hours`,
@@ -695,9 +698,9 @@ export const COVERED_LABEL: Readonly<Record<CoveredAnswer, string>> = {
   no: "No, it doesn't",
 };
 
-export const GREENHOUSE_HEATED_QUESTION = 'Is it heated?';
+export const GREENHOUSE_HEATED_QUESTION = 'Does a heater keep frost out?';
 export const GREENHOUSE_HEATED_BODY =
-  "If a heater keeps the frost out, I'll plan it like indoors, any time of year. If not, I'll give it about 2 more weeks at each end of the outdoor season.";
+  'Then I plan it for any time of year. If not, I add about 2 weeks at each end of the outdoor season.';
 
 export const GREENHOUSE_HEATED_LABEL = {
   yes: "Yes, it's heated",
