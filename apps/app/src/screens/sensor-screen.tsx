@@ -65,6 +65,34 @@ function weekRows(
     : [total, { label: FORECAST_USED_ON, value: dayCount(week.forecastDays) }];
 }
 
+function SensorRain({
+  sensor,
+  now,
+  rainDays,
+  units,
+}: {
+  readonly sensor: Sensor;
+  readonly now: Date;
+  readonly rainDays: readonly SensorRainDay[];
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const measures = { label: MEASURES, value: RAIN_GAUGE };
+  if (sensor.lastHeardAt === null) {
+    return (
+      <PickGroup
+        rows={[measures, { label: RAIN_THIS_WEEK, value: WAITING_FOR_THE_FIRST_READING }]}
+      />
+    );
+  }
+  const week = rainWeek(rainDays, deviceDateOf(now), units);
+  return (
+    <>
+      <PickGroup rows={[measures, ...weekRows(week, heardLine(sensor, now))]} />
+      <PickGroup rows={week.lines.map((line) => ({ label: line.name, value: line.amount }))} />
+    </>
+  );
+}
+
 export function SensorScreen({
   sensor,
   now,
@@ -83,7 +111,6 @@ export function SensorScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const rename = useRename(sensor, onRename);
-  const week = sensor.lastHeardAt === null ? null : rainWeek(rainDays, deviceDateOf(now), units);
   return (
     <PushedScreen
       backLabel={BACK_TO_SENSORS}
@@ -109,17 +136,7 @@ export function SensorScreen({
           onPress={rename.save}
           working={rename.saving}
         />
-        <PickGroup
-          rows={[
-            { label: MEASURES, value: RAIN_GAUGE },
-            ...(week === null
-              ? [{ label: RAIN_THIS_WEEK, value: WAITING_FOR_THE_FIRST_READING }]
-              : weekRows(week, heardLine(sensor, now))),
-          ]}
-        />
-        {week === null ? null : (
-          <PickGroup rows={week.lines.map((line) => ({ label: line.name, value: line.amount }))} />
-        )}
+        <SensorRain now={now} rainDays={rainDays} sensor={sensor} units={units} />
       </SensorPage>
     </PushedScreen>
   );
