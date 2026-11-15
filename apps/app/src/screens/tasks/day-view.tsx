@@ -90,7 +90,6 @@ export function DayView({
             onResume={onResume}
             onTakeOut={onTakeOut}
             screen={screen}
-            settledHead={settled.head}
             stage={stage}
             units={units}
           />

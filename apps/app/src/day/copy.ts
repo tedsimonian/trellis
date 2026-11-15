@@ -118,14 +118,12 @@ export function batchRowLabel(label: string, sownOn: string | undefined, ordinal
 
 export const SEASON_CONTROL_LABEL = 'Season';
 
-export function finishedSentence(settled: string, waiting: number): string {
-  return waiting > 0
-    ? `${settled}. ${String(waiting)} more you could do today.`
-    : EVERYTHING_FOR_TODAY;
+export function finishedSentence(waiting: number): string {
+  return waiting > 0 ? `${String(waiting)} more you could do today.` : EVERYTHING_FOR_TODAY;
 }
 
 export function showMoreLabel(more: number): string {
-  return `Show ${String(more)} more`;
+  return `Show all ${String(more)}`;
 }
 
 const EVERYTHING_FOR_TODAY = "That's all for today.";
@@ -175,18 +173,18 @@ function tasksWord(count: number): string {
   return count === 1 ? 'task' : 'tasks';
 }
 
-export function settledHead(total: number, allDone: boolean): string {
+function settledHead(total: number, allDone: boolean): string {
   if (allDone) return total === 1 ? 'Done' : `All ${String(total)} done`;
   return total === 1 ? 'Answered' : `All ${String(total)} answered`;
 }
 
-function allAnsweredLine(total: number, allDone: boolean, more: number): string {
-  return allDone && total === 1 && more === 0 ? ALL_DONE_FOR_TODAY : settledHead(total, allDone);
+function allAnsweredLine(total: number, allDone: boolean): string {
+  return allDone && total === 1 ? ALL_DONE_FOR_TODAY : settledHead(total, allDone);
 }
 
-export function dayCountLine(open: number, total: number, allDone: boolean, more: number): string {
+export function dayCountLine(open: number, total: number, allDone: boolean): string {
   if (total <= 0) return NOTHING_TODAY;
-  if (open <= 0) return allAnsweredLine(total, allDone, more);
+  if (open <= 0) return allAnsweredLine(total, allDone);
   return open >= total
     ? `${String(total)} ${tasksWord(total)} today`
     : `${String(open)} of ${String(total)} left`;

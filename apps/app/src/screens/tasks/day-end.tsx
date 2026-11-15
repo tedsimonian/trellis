@@ -10,14 +10,12 @@ import { TASKS_THEMES } from './styles';
 
 export function DayEnd({
   screen,
-  settled,
   stage,
   filed,
   today,
   onMore,
 }: {
   readonly screen: DayScreenModel;
-  readonly settled: string;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
@@ -25,13 +23,7 @@ export function DayEnd({
 }): React.JSX.Element {
   return (
     <>
-      <FinishedStatement
-        filed={filed}
-        screen={screen}
-        settled={settled}
-        stage={stage}
-        today={today}
-      />
+      <FinishedStatement filed={filed} screen={screen} stage={stage} today={today} />
       {stage.moreCount === 0 ? null : (
         <ChoiceButton label={showMoreLabel(stage.moreCount)} onPress={onMore} />
       )}
@@ -41,13 +33,11 @@ export function DayEnd({
 
 function FinishedStatement({
   screen,
-  settled,
   stage,
   filed,
   today,
 }: {
   readonly screen: DayScreenModel;
-  readonly settled: string;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
   readonly filed: CalendarDay | null;
   readonly today: CalendarDay;
@@ -59,7 +49,7 @@ function FinishedStatement({
       <Statement
         detail={filed === null ? null : filedOnLine(filed, today)}
         next={stage.moreCount === 0 ? screen.next : null}
-        sentence={finishedSentence(settled, stage.waitingCount)}
+        sentence={finishedSentence(stage.waitingCount)}
         today={today}
       />
     </View>

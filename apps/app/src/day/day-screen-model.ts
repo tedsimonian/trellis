@@ -100,9 +100,10 @@ function stageOf(listing: Listing, counted: readonly DayRow[]): Stage {
 }
 
 function countLineOf(stage: Stage, counted: readonly DayRow[], more: number): string {
-  if (stage.kind === 'list' && counted.length === 0) return '';
+  const total = counted.length + more;
+  if (stage.kind === 'list' && total === 0) return '';
   const allDone = stage.kind === 'list' && stage.allDone;
-  return dayCountLine(openCount(counted), counted.length, allDone, more);
+  return dayCountLine(openCount(counted) + more, total, allDone);
 }
 
 function emptyStack(date: CalendarDay): DayStack {
