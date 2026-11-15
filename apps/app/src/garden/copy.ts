@@ -586,7 +586,7 @@ export const TASKS_ROW = 'Tasks';
 
 export const BACK_FROM_CONTAINER_RESTING = 'Back';
 
-export const STILL_GROWING = 'Still growing';
+export const STILL_GROWING = 'Growing';
 
 export const HARVESTED = 'Finished';
 

@@ -115,7 +115,7 @@ function Explanations({
         <Disclosure closed={technique.question} open={technique.hide} text={technique.method} />
       )}
       {whyNow === null ? null : (
-        <View style={styles.reason}>
+        <View style={technique === null ? undefined : styles.reason}>
           <Disclosure closed={WHY_NOW} open={HIDE_THE_REASON} text={whyNow} />
         </View>
       )}
