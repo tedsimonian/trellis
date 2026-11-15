@@ -119,7 +119,6 @@ function SignedOutSetup(): React.JSX.Element {
 }
 
 function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.Element {
-  const [returning] = useState(hasSignedInBefore);
   const [units] = useState(deviceUnitPreferences);
   const [signingIn, setSigningIn] = useState(false);
   if (signingIn) {
@@ -132,7 +131,7 @@ function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.E
           },
         }}
         onSignIn={signInFromScreen}
-        returning={returning}
+        returning={hasSignedInBefore()}
       />
     );
   }
@@ -145,7 +144,7 @@ function FirstSetup({ notice }: { readonly notice: string | null }): React.JSX.E
           setSigningIn(true);
         },
         notice,
-        returning,
+        returning: hasSignedInBefore,
       }}
       units={units}
     />

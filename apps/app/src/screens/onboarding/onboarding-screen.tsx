@@ -277,7 +277,7 @@ export type SetupAccess =
       readonly signIn: SignIn;
       readonly welcomeBack: () => void;
       readonly notice: string | null;
-      readonly returning: boolean;
+      readonly returning: () => boolean;
     }
   | {
       readonly kind: 'signed-in';
@@ -464,7 +464,7 @@ function SavingStep({
         }
         holding={signingIn}
         onBack={signingIn ? null : leave}
-        returning={access.returning}
+        returning={access.returning()}
       />
     );
   }

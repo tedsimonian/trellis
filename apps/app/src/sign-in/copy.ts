@@ -1,5 +1,7 @@
 export const RETURNING_TITLE = 'Welcome back';
 
+export const RETURNING_BODY = 'Sign in to open the garden saved on your account.';
+
 export const RETURNING_PROVIDER_LINE = 'You signed in with Google last time.';
 
 export const RETURNING_ANY_PROVIDER_LINE = 'Sign in the way you did last time.';

@@ -9,6 +9,7 @@ import {
   type GardenSketch,
   type SketchTile,
 } from '../../garden/garden-sketch';
+import { hasReached } from '../../model/steps';
 import { Plants, VESSEL_WIDTH, Vessel, type CountBelow } from '../../garden/containers/pot-drawing';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useContainerWidth, useTextScale } from '../../layout/use-width';
@@ -189,7 +190,11 @@ export function GardenPreview({
   const styles = useThemed(THEMES);
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
-  const sketch = sketchOf(flow.state.answers, flow.plans, flow.state.cursor.route !== 'Shortlist');
+  const { kind, cursor } = flow.state;
+  const sketch = sketchOf(flow.state.answers, flow.plans, {
+    town: cursor.route !== 'Shortlist',
+    containers: hasReached(kind, cursor.route, 'Containers'),
+  });
   return (
     <View
       accessibilityLabel={sketch.summary}

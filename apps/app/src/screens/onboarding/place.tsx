@@ -14,7 +14,6 @@ import {
   LOCATION_PROMISE,
   NORTHERN_HALF_ONLY,
   TOWN_FIELD_LABEL,
-  TRY_A_ZIP_CODE,
   TYPE_YOUR_TOWN_INSTEAD,
   USE_MY_LOCATION,
   WELCOME_PROMISE,
@@ -22,6 +21,7 @@ import {
   WHY_PLACE,
   WRONG_PLACE,
   noTownCalled,
+  tryAnotherSearch,
 } from '../../garden/setup/onboarding-copy';
 import { recordLines } from '../../garden/record-lines';
 import type { PlaceFailureCause, WorkingOn } from '../../garden/setup/place-phase';
@@ -170,7 +170,7 @@ function Unmatched({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.El
   if (unmatched === null || phase.kind === 'failed') return null;
   return (
     <Text accessibilityLiveRegion="polite" style={styles.hint}>
-      {`${noTownCalled(unmatched)}. ${TRY_A_ZIP_CODE}`}
+      {`${noTownCalled(unmatched)}. ${tryAnotherSearch(unmatched)}`}
     </Text>
   );
 }

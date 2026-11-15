@@ -31,6 +31,10 @@ const AS_PERCENT = 100;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    backSlot: {
+      height: tokens.icon.size.md,
+      width: tokens.icon.size.md,
+    },
     body: {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
@@ -204,10 +208,16 @@ function progressValue(steps: StepProgress): {
   return { min: 0, max: steps.total, now: steps.filled, text: steps.count };
 }
 
+function BackSlot({ onBack }: { readonly onBack: (() => void) | null }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  if (onBack === null) return <View style={styles.backSlot} />;
+  return <GlyphControl glyph={BackIcon} label={BACK} onPress={onBack} />;
+}
+
 export function StepBar({
   steps,
   gutter = WIZARD_GUTTER,
-  onBack = null,
+  onBack,
 }: {
   readonly steps: StepProgress;
   readonly gutter?: number;
@@ -217,7 +227,7 @@ export function StepBar({
   if (steps.name === null) {
     return (
       <View style={[styles.steps, styles.stepsLine, { paddingHorizontal: gutter }]}>
-        {onBack === null ? null : <GlyphControl glyph={BackIcon} label={BACK} onPress={onBack} />}
+        {onBack === undefined ? null : <BackSlot onBack={onBack} />}
         <View
           accessibilityRole="progressbar"
           accessibilityValue={progressValue(steps)}
