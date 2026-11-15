@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { RemovalAsk } from '../removal/ask';
@@ -9,6 +9,7 @@ import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
+import { useSnackbarClearance } from '../ui/snackbar';
 import { ChoiceButton, DangerButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { KeyboardClear } from '../ui/keyboard-clear';
@@ -177,20 +178,36 @@ function WhatGoes({ ask }: { readonly ask: RemovalAsk }): React.JSX.Element {
   );
 }
 
+function useFootClearOfHeldUndo(): {
+  readonly page: React.RefObject<View | null>;
+  readonly onPageLayout: () => void;
+  readonly footPadding: number;
+} {
+  const page = useRef<View>(null);
+  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
+  const footPadding = useFootPadding(tokens.space.md) + useSnackbarClearance(edgeInWindow);
+  const onPageLayout = useCallback(() => {
+    page.current?.measureInWindow((_x, y, _width, height) => {
+      setEdgeInWindow(y + height);
+    });
+  }, []);
+  return { page, onPageLayout, footPadding };
+}
+
 export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const headPadding = useHeadPadding();
-  const footPadding = useFootPadding(tokens.space.md);
+  const pageStyle = [styles.page, { paddingTop: useHeadPadding() }];
+  const { page, onPageLayout, footPadding } = useFootClearOfHeldUndo();
   useHardwareBack(removal.keep);
   const { ask } = removal;
 
   if (removal.reading) {
-    return <View style={[styles.page, { paddingTop: headPadding }]} testID={REMOVAL_SCREEN_ID} />;
+    return <View style={pageStyle} testID={REMOVAL_SCREEN_ID} />;
   }
 
   if (ask === null) {
     return (
-      <View style={[styles.page, { paddingTop: headPadding }]} testID={REMOVAL_SCREEN_ID}>
+      <View style={pageStyle} testID={REMOVAL_SCREEN_ID}>
         <ContentBlock style={styles.vanished}>
           <RuledCard heading={ALREADY_GONE} hue="rest">
             <RuledSentence>{NOTHING_TO_TAKE_OUT}</RuledSentence>
@@ -202,7 +219,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
   }
 
   return (
-    <View style={[styles.page, { paddingTop: headPadding }]} testID={REMOVAL_SCREEN_ID}>
+    <View onLayout={onPageLayout} ref={page} style={pageStyle} testID={REMOVAL_SCREEN_ID}>
       <ContentBlock style={styles.block}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.middle}>

@@ -90,11 +90,13 @@ function rowFor(row: SettingsRow, acts: SettingsActs): PickRowProps {
 
 export function SpaceSettingsScreen({
   title,
+  subtitle,
   groups,
   acts,
   onBack,
 }: {
   readonly title: string;
+  readonly subtitle: string;
   readonly groups: readonly SettingsGroup[];
   readonly acts: SettingsActs;
   readonly onBack: () => void;
@@ -108,6 +110,7 @@ export function SpaceSettingsScreen({
           backLabel={BACK_FROM_SETTINGS}
           contentStyle={[styles.list, { paddingBottom: footPadding }]}
           onBack={onBack}
+          subtitle={subtitle}
           title={title}
         >
           {groups.map((group) => (

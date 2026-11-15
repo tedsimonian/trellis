@@ -90,6 +90,7 @@ function accountSubject(
   log: AnswerLog,
   today: CalendarDay,
   entries: number,
+  sensors: number,
 ): Subject {
   const plantings = season.spaces.flatMap((space) => space.plantings);
   const containers = season.spaces.reduce((total, space) => total + containersIn(space), 0);
@@ -102,6 +103,7 @@ function accountSubject(
       ...plantRows(plantings),
       ...countedRow(ROW_NAME.jobs, jobs),
       ...countedRow(ROW_NAME.entries, entries),
+      ...countedRow(ROW_NAME.sensors, sensors),
     ],
   };
 }
@@ -223,14 +225,11 @@ function wordingFor(removal: Removal, over: boolean): Wording {
   };
 }
 
-function subjectOf(
-  season: Season,
-  log: AnswerLog,
-  today: CalendarDay,
-  removal: Removal,
-  entries: number,
-): Subject | null {
-  if (removal.kind === 'account') return accountSubject(season, log, today, entries);
+function subjectOf(input: RemovalAskInput): Subject | null {
+  const { season, log, today, removal } = input;
+  if (removal.kind === 'account') {
+    return accountSubject(season, log, today, input.diaryEntries, input.sensors);
+  }
   const space = spaceIn(season, removal.spaceId);
   if (space === null) return null;
   if (removal.kind === 'space') return spaceSubject(season, log, today, space);
@@ -250,11 +249,12 @@ export interface RemovalAskInput {
   readonly today: CalendarDay;
   readonly removal: Removal;
   readonly diaryEntries: number;
+  readonly sensors: number;
 }
 
 export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const { removal } = input;
-  const subject = subjectOf(input.season, input.log, input.today, removal, input.diaryEntries);
+  const subject = subjectOf(input);
   if (subject === null) return null;
   const over = startsOver(input.season, removal);
   const wording = wordingFor(removal, over);

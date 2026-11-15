@@ -11,6 +11,7 @@ import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
 
+import { useSensors } from '../sensors/use-sensors';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { signInProviderName } from '../you/provider';
@@ -104,6 +105,20 @@ function accountEntries(
   );
 }
 
+function useShownAsk(
+  removal: Removal,
+  season: Season,
+  record: RecordHandle,
+  today: CalendarDay,
+  units: UnitPreferences,
+): RemovalAsk | null {
+  const { sensors } = useSensors();
+  const log = record.shown;
+  if (log === null) return null;
+  const diaryEntries = accountEntries(removal, season, record, today, units);
+  return removalAsk({ season, log, today, removal, diaryEntries, sensors: sensors.length });
+}
+
 export function useRemoval(
   removal: Removal,
   onDone: (end: RemovalEnd) => void,
@@ -124,12 +139,8 @@ export function useRemoval(
   const today = deviceDateOf(clock);
   const log = record.shown;
 
-  const entries = accountEntries(removal, shown, record, today, units.preferences);
-  const ask =
-    held ??
-    (log === null
-      ? null
-      : removalAsk({ season: shown, log, today, removal, diaryEntries: entries }));
+  const shownAsk = useShownAsk(removal, shown, record, today, units.preferences);
+  const ask = held ?? shownAsk;
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
