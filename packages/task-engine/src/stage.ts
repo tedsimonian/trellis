@@ -104,6 +104,39 @@ export function stageASowingEnters(
   return stageEnteredByCompleting(stages, family) ?? stages.find(entersOnASowing);
 }
 
+function stagesFromSowingUntil(
+  crop: CropRecord,
+  family: TaskFamily,
+  action: StageAction,
+): readonly CropStage[] | null {
+  const sown = stageASowingEnters(crop.stages, family);
+  if (sown === undefined) return null;
+  const from = crop.stages.indexOf(sown);
+  const wanting = crop.stages.findIndex(
+    (stage, index) => index >= from && stage.actions.includes(action),
+  );
+  return wanting < 0 ? null : crop.stages.slice(from, wanting);
+}
+
+function shortestDaysThrough(stages: readonly CropStage[]): number | null {
+  let days = 0;
+  for (const stage of stages) {
+    const band = stage.typical_duration_days;
+    if (band === undefined) return null;
+    days += band.min;
+  }
+  return days;
+}
+
+export function daysFromSowingToAStageWanting(
+  crop: CropRecord,
+  family: TaskFamily,
+  action: StageAction,
+): number | null {
+  const stages = stagesFromSowingUntil(crop, family, action);
+  return stages === null ? null : shortestDaysThrough(stages);
+}
+
 export function plantingAfterSowing(
   crop: CropRecord,
   planting: Planting,

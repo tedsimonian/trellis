@@ -1,5 +1,6 @@
 import {
   DAYS_PER_WEEK,
+  addDays,
   SOWING_LOOKAHEAD_DAYS,
   type SlotValue,
   calendarDay,
@@ -9,14 +10,18 @@ import {
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
-import { type IndoorSowWindow } from '../dates.js';
+import { type IndoorSowWindow, plantOutDate } from '../dates.js';
+import { hardeningDaysOf, hardeningRunFor } from '../bought-plant-hardening.js';
+import { hardensOffIn } from '../planting-out.js';
 import { endOfTheGrowingSeason, isAnAutumnNight } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
+import { daysFromSowingToAStageWanting } from '../stage.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, latePlantsOf } from '../too-late-plants.js';
 import { windowWithinBand } from '../window-band.js';
 import { endingWithItsSupply } from './acquire.js';
+import { plantingOutAfterTheForecast } from './hardening-weather.js';
 import { type Builder, type HoldDecision, hold, push } from './builder.js';
 import { sowingOpensNote, sowingRangesFor } from './sowing-opens.js';
 import type { TemplateId } from '../templates.js';
@@ -95,7 +100,7 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
     planting.id,
     windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
   );
-  const copy = sowIndoorCopy(context, window, start);
+  const copy = sowIndoorCopy(context, item, window, start);
 
   push(builder, {
     planting_id: planting.id,
@@ -127,8 +132,40 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
+function laterOf(date: Date, other: Date | null): Date {
+  return other !== null && other.getTime() > date.getTime() ? other : date;
+}
+
+function readyToGoOutOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  start: Date,
+): Date | null {
+  const toHardening = daysFromSowingToAStageWanting(item.crop, 'sow.indoor', 'harden_off');
+  const run = hardeningDaysOf(context, item);
+  return toHardening === null || run === null ? null : addDays(start, toHardening + run);
+}
+
+function plantedOutOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  start: Date,
+  ownDate: Date,
+): Date {
+  const plantOut = laterOf(ownDate, plantOutDate(context, item));
+  const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
+  if (run === null) return plantOut;
+  return plantingOutAfterTheForecast(
+    context,
+    item,
+    run,
+    laterOf(plantOut, readyToGoOutOn(context, item, start)),
+  );
+}
+
 function sowIndoorCopy(
   context: GenerationContext,
+  item: ResolvedPlanting,
   window: IndoorSowWindow,
   start: Date,
 ): SowIndoorCopy {
@@ -140,12 +177,13 @@ function sowIndoorCopy(
       precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
+  const out = plantedOutOn(context, item, start, plantOut);
   return {
     templateId: plantOutTemplate(context, window.opens),
     slots: {
-      weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
+      weeks_to_planting_out: Math.round(differenceInDays(start, out) / DAYS_PER_WEEK),
     },
-    precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
+    precondition: `the plants go out on about ${formatIsoDate(out)}`,
   };
 }
 
