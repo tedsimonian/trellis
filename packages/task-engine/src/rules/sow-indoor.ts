@@ -1,5 +1,6 @@
 import {
   DAYS_PER_WEEK,
+  addDays,
   SOWING_LOOKAHEAD_DAYS,
   type SlotValue,
   calendarDay,
@@ -10,6 +11,8 @@ import {
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
 import { type IndoorSowWindow } from '../dates.js';
+import { hardeningDaysOf } from '../bought-plant-hardening.js';
+import { hardensOffIn } from '../planting-out.js';
 import { endOfTheGrowingSeason, isAnAutumnNight } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
@@ -95,7 +98,7 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
     planting.id,
     windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
   );
-  const copy = sowIndoorCopy(context, window, start);
+  const copy = sowIndoorCopy(context, item, window, start);
 
   push(builder, {
     planting_id: planting.id,
@@ -127,8 +130,16 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
+function plantedOutOn(context: GenerationContext, item: ResolvedPlanting, plantOut: Date): Date {
+  const hardeningDays = hardensOffIn(context.space.exposure)
+    ? hardeningDaysOf(context, item)
+    : null;
+  return hardeningDays === null ? plantOut : addDays(plantOut, hardeningDays);
+}
+
 function sowIndoorCopy(
   context: GenerationContext,
+  item: ResolvedPlanting,
   window: IndoorSowWindow,
   start: Date,
 ): SowIndoorCopy {
@@ -140,12 +151,13 @@ function sowIndoorCopy(
       precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
+  const out = plantedOutOn(context, item, plantOut);
   return {
     templateId: plantOutTemplate(context, window.opens),
     slots: {
-      weeks_to_planting_out: Math.round(differenceInDays(start, plantOut) / DAYS_PER_WEEK),
+      weeks_to_planting_out: Math.round(differenceInDays(start, out) / DAYS_PER_WEEK),
     },
-    precondition: `the plants go out on about ${formatIsoDate(plantOut)}`,
+    precondition: `the plants go out on about ${formatIsoDate(out)}`,
   };
 }
 
