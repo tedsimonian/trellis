@@ -11,6 +11,7 @@ import {
   planterSizeOf,
   readinessMarkFor,
   type Container,
+  type ContainerKind,
   type GardenSpace,
   type PlanterSize,
   type Planting,
@@ -33,8 +34,9 @@ export interface SpecBlock {
 }
 
 interface NeedFloor {
-  readonly volumeL: number;
-  readonly depthCm: number;
+  readonly kinds: readonly ContainerKind[];
+  readonly depthCm: number | undefined;
+  readonly volumeL: number | undefined;
 }
 
 export interface ContainerSpec {
@@ -44,7 +46,7 @@ export interface ContainerSpec {
   readonly containerLabel: string;
   readonly size: string | null;
   readonly need: string | null;
-  readonly needFloor: NeedFloor;
+  readonly floor: NeedFloor;
   readonly mark: ReadinessMark;
   readonly blocks: readonly SpecBlock[];
 }
@@ -71,24 +73,47 @@ function planterSizeHolding(volumeL: number, depthCm: number): PlanterSize {
   return fits ?? PLANTER_SIZES[PLANTER_SIZES.length - 1] ?? 'large';
 }
 
-function sizeLine(crop: CropRecord, units: UnitPreferences): string | null {
-  const volume = crop.suitability.container_volume_min_l;
-  if (volume === undefined) return null;
-  const floor = crop.suitability.container_depth_min_cm;
-  const depth = floor === undefined ? DEPTH_WHEN_NOT_STATED_CM : setupDepthCm(floor, units);
-  const size = planterSizeHolding(volume, depth);
+function sizeLine(floor: NeedFloor, units: UnitPreferences): string | null {
+  if (floor.volumeL === undefined) return null;
+  const depth =
+    floor.depthCm === undefined ? DEPTH_WHEN_NOT_STATED_CM : setupDepthCm(floor.depthCm, units);
+  const size = planterSizeHolding(floor.volumeL, depth);
   return size === 'large' ? PLANTER_SIZE_NAME[size] : orBigger(PLANTER_SIZE_NAME[size]);
 }
 
-function needOf(crop: CropRecord, units: UnitPreferences): string {
-  const kinds = crop.suitability.container_kinds
+function floorOf(crop: CropRecord): NeedFloor {
+  return {
+    kinds: crop.suitability.container_kinds,
+    depthCm: crop.suitability.container_depth_min_cm,
+    volumeL: crop.suitability.container_volume_min_l,
+  };
+}
+
+function deeperOf(left: number | undefined, right: number | undefined): number | undefined {
+  if (left === undefined) return right;
+  if (right === undefined) return left;
+  return Math.max(left, right);
+}
+
+function sharedFloor(left: NeedFloor, right: NeedFloor): NeedFloor {
+  return {
+    kinds: left.kinds.filter((kind) => right.kinds.includes(kind)),
+    depthCm: deeperOf(left.depthCm, right.depthCm),
+    volumeL: deeperOf(left.volumeL, right.volumeL),
+  };
+}
+
+function needOf(floor: NeedFloor, units: UnitPreferences): string {
+  const kinds = floor.kinds
     .slice(0, KINDS_ON_THE_CLOSED_LINE)
     .map((kind) => CONTAINER_KIND_NAMES[kind]);
-  const floors = [
-    depthLine(crop.suitability.container_depth_min_cm, units),
-    sizeLine(crop, units),
-  ].filter((part) => part !== null);
-  return [sentenceCase(orList(kinds)), ...floors].join(' · ');
+  return [
+    kinds.length === 0 ? null : sentenceCase(orList(kinds)),
+    depthLine(floor.depthCm, units),
+    sizeLine(floor, units),
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
 }
 
 function growsInBlock(crop: CropRecord): SpecBlock {
@@ -134,11 +159,8 @@ function specOf(
     containerId: container.id,
     containerLabel: container.label,
     size: chosen === null ? null : planterSizeLabel(chosen, units),
-    need: chosen === null ? needOf(crop, units) : null,
-    needFloor: {
-      volumeL: crop.suitability.container_volume_min_l ?? 0,
-      depthCm: crop.suitability.container_depth_min_cm ?? 0,
-    },
+    need: chosen === null ? needOf(floorOf(crop), units) : null,
+    floor: floorOf(crop),
     mark,
     blocks: [growsInBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };
@@ -183,20 +205,12 @@ function sharedMark(specs: readonly ContainerSpec[]): ReadinessMark | null {
   return marks.has('not_said') ? 'not_said' : null;
 }
 
-function biggerNeed(left: ContainerSpec, right: ContainerSpec): ContainerSpec {
-  const byVolume = right.needFloor.volumeL - left.needFloor.volumeL;
-  const byDepth = right.needFloor.depthCm - left.needFloor.depthCm;
-  return byVolume > 0 || (byVolume === 0 && byDepth > 0) ? right : left;
-}
-
-function rowOf(specs: readonly ContainerSpec[]): ContainerRow | null {
+function rowOf(specs: readonly ContainerSpec[], units: UnitPreferences): ContainerRow | null {
   const first = specs[0];
   if (first === undefined) return null;
   const names = [...new Set(specs.map((spec) => spec.cropName.toLowerCase()))];
-  const need = specs.reduce(biggerNeed).need;
-  const summary = [first.size ?? need, `for ${andList(names)}`]
-    .filter((part) => part !== null)
-    .join(' · ');
+  const size = first.size ?? needOf(specs.map((spec) => spec.floor).reduce(sharedFloor), units);
+  const summary = [size, `for ${andList(names)}`].filter((part) => part.length > 0).join(' · ');
   return {
     containerId: first.containerId,
     label: first.containerLabel,
@@ -207,12 +221,15 @@ function rowOf(specs: readonly ContainerSpec[]): ContainerRow | null {
   };
 }
 
-export function containerRows(specs: readonly ContainerSpec[]): readonly ContainerRow[] {
+export function containerRows(
+  specs: readonly ContainerSpec[],
+  units: UnitPreferences,
+): readonly ContainerRow[] {
   const byContainer = new Map<string, ContainerSpec[]>();
   for (const spec of specs) {
     byContainer.set(spec.containerId, [...(byContainer.get(spec.containerId) ?? []), spec]);
   }
-  return [...byContainer.values()].flatMap((group) => rowOf(group) ?? []);
+  return [...byContainer.values()].flatMap((group) => rowOf(group, units) ?? []);
 }
 
 export function unansweredRowCount(rows: readonly ContainerRow[]): number {

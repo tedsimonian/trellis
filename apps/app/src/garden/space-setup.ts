@@ -122,7 +122,7 @@ export function setupScreenModel(
   return {
     spaceId: space.id,
     name: space.name,
-    rows: containerRows(specs),
+    rows: containerRows(specs, units),
     outstanding: outstandingCount(specs),
   };
 }
