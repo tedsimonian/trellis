@@ -163,21 +163,31 @@ export function routeAsk(
   const crop = catalogue.find((record) => record.slug === answer.slug);
   if (crop === undefined) return null;
   const routes = routesFor(crop, judgement);
+  const startRoutes = routes.offers
+    .filter((offer) => offer.blocked === null || offer.route === answer.route)
+    .map((offer) => offer.route);
+  const standing = answer.along === null ? answer.route : ALREADY_GROWING;
   return {
     slug: answer.slug,
     name: crop.common_name,
     why: whyOf(routes),
-    onlyWay: routes.because?.kind === 'it_is_how_this_crop_is_sown' ? routes.recommended : null,
+    onlyWay: onlyWayOf(startRoutes, standing),
     choices: [
-      ...routes.offers
-        .filter((offer) => offer.blocked === null || offer.route === answer.route)
-        .map((offer) => ({ route: offer.route, label: STARTING_ROUTE_LABEL[offer.route] })),
+      ...startRoutes.map((route) => ({ route, label: STARTING_ROUTE_LABEL[route] })),
       { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
     ],
-    standing: answer.along === null ? answer.route : ALREADY_GROWING,
+    standing,
     alongChoices: alongChoicesFor(crop),
     along: answer.along,
   };
+}
+
+function onlyWayOf(
+  startRoutes: readonly StartingRoute[],
+  standing: StartingChoice,
+): StartingRoute | null {
+  const [only] = startRoutes;
+  return startRoutes.length === 1 && only === standing ? only : null;
 }
 
 export function routeAsks(
