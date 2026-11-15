@@ -130,11 +130,22 @@ interface SowIndoorCopy {
   readonly precondition: string;
 }
 
-function plantedOutOn(context: GenerationContext, item: ResolvedPlanting, plantOut: Date): Date {
+function plantedOutOn(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  start: Date,
+  window: { readonly plantOut: Date; readonly leadWeeks: number },
+): Date {
   const hardeningDays = hardensOffIn(context.space.exposure)
-    ? hardeningDaysOf(context, item)
-    : null;
-  return hardeningDays === null ? plantOut : addDays(plantOut, hardeningDays);
+    ? (hardeningDaysOf(context, item) ?? 0)
+    : 0;
+  const grownAndHardened = addDays(
+    start,
+    Math.round(window.leadWeeks * DAYS_PER_WEEK) + hardeningDays,
+  );
+  return grownAndHardened.getTime() > window.plantOut.getTime()
+    ? grownAndHardened
+    : window.plantOut;
 }
 
 function sowIndoorCopy(
@@ -151,7 +162,7 @@ function sowIndoorCopy(
       precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
-  const out = plantedOutOn(context, item, plantOut);
+  const out = plantedOutOn(context, item, start, { plantOut, leadWeeks });
   return {
     templateId: plantOutTemplate(context, window.opens),
     slots: {
