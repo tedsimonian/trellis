@@ -25,6 +25,7 @@ export interface ConnectEcowittHandle {
   readonly applicationKey: string;
   readonly apiKey: string;
   readonly stations: readonly Station[];
+  readonly chosen: Station | null;
   readonly name: string;
   readonly working: boolean;
   readonly failure: ConnectFailure | null;
@@ -124,6 +125,7 @@ export function useConnectEcowitt(
   };
 
   const updateKeysOf = (station: Station): void => {
+    setChosen(station);
     attempt(async () => {
       const failed = await connectStation(station, labelFor(station), keys(), false);
       if (failed === null) onConnected();
@@ -174,7 +176,7 @@ export function useConnectEcowitt(
     else setStep(before);
   };
 
-  return { ...fields, step, stations, working, failure, find, choose, connect, back };
+  return { ...fields, step, stations, chosen, working, failure, find, choose, connect, back };
 }
 
 type Looked =

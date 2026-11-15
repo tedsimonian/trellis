@@ -86,6 +86,8 @@ export const SENSOR_NAME_EXAMPLE = 'Back garden';
 
 export const STATION_ALREADY_CONNECTED = 'Already connected. Tap to update its keys.';
 
+export const UPDATING_KEYS = 'Updating keys…';
+
 export const CONNECT = 'Connect';
 
 export const CONNECTING = 'Connecting';

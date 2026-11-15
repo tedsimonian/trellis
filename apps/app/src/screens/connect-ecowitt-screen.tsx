@@ -20,6 +20,7 @@ import {
   PICK_YOUR_STATION,
   SENSOR_NAME_EXAMPLE,
   STATION_ALREADY_CONNECTED,
+  UPDATING_KEYS,
 } from '../sensors/copy';
 import type { ConnectEcowittHandle } from '../sensors/use-connect-ecowitt';
 import { PrimaryButton } from '../ui/controls';
@@ -79,12 +80,18 @@ function Stations({
       <PickGroup
         rows={flow.stations.map((station) => {
           const taken = alreadyConnected.has(station.vendor_ref);
+          const updating = flow.working && flow.chosen?.vendor_ref === station.vendor_ref;
           return {
             label: station.name,
+            disabled: flow.working,
             onOpen: () => {
               flow.choose(station);
             },
-            ...(taken ? { caption: STATION_ALREADY_CONNECTED } : {}),
+            ...(updating
+              ? { caption: UPDATING_KEYS }
+              : taken
+                ? { caption: STATION_ALREADY_CONNECTED }
+                : {}),
           };
         })}
       />
