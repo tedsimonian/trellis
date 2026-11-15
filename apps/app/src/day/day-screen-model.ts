@@ -33,7 +33,8 @@ export type Stage =
       readonly first: Task | null;
       readonly allDone: boolean;
       readonly countedTotal: number;
-      readonly moreCount: number;
+      readonly waitingCount: number;
+      readonly hasMore: boolean;
     }
   | { readonly kind: 'rest' };
 
@@ -93,20 +94,16 @@ function stageOf(listing: Listing, counted: readonly DayRow[]): Stage {
     first: firstOpen(rows),
     allDone: counted.every((row) => row.answer === 'done'),
     countedTotal: counted.length,
-    moreCount: listing.more.length,
+    waitingCount: listing.more.filter((entry) => !isAssumedEntry(entry)).length,
+    hasMore: listing.more.length > 0,
   };
 }
 
-function countLineOf(
-  stage: Stage,
-  counted: readonly DayRow[],
-  more: readonly ListedTask[],
-): string {
+function countLineOf(stage: Stage, counted: readonly DayRow[]): string {
   if (stage.kind === 'rest') return dayCountLine(0, 0, false);
-  const waiting = more.filter((entry) => !isAssumedEntry(entry)).length;
-  const total = counted.length + waiting;
+  const total = counted.length + stage.waitingCount;
   if (total === 0) return '';
-  return dayCountLine(openCount(counted) + waiting, total, stage.allDone);
+  return dayCountLine(openCount(counted) + stage.waitingCount, total, stage.allDone);
 }
 
 function emptyStack(date: CalendarDay): DayStack {
@@ -136,7 +133,7 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
     at,
     weather: weatherOf(input.season, today),
     stage,
-    countLine: countLineOf(stage, counted, listing.more),
+    countLine: countLineOf(stage, counted),
     next: stack.next,
     restReason: stage.kind === 'rest' ? stack.restReason : null,
     closedSowings: stack.closedSowings,

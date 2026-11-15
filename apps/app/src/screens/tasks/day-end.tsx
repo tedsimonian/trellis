@@ -24,9 +24,9 @@ export function DayEnd({
   return (
     <>
       <FinishedStatement filed={filed} screen={screen} stage={stage} today={today} />
-      {stage.moreCount === 0 ? null : (
-        <ChoiceButton label={showMoreLabel(stage.moreCount)} onPress={onMore} />
-      )}
+      {stage.hasMore ? (
+        <ChoiceButton label={showMoreLabel(stage.waitingCount)} onPress={onMore} />
+      ) : null}
     </>
   );
 }
@@ -48,8 +48,8 @@ function FinishedStatement({
     <View style={styles.finished}>
       <Statement
         detail={filed === null ? null : filedOnLine(filed, today)}
-        next={stage.moreCount === 0 ? screen.next : null}
-        sentence={finishedSentence(stage.moreCount)}
+        next={stage.hasMore ? null : screen.next}
+        sentence={finishedSentence(stage.waitingCount)}
         today={today}
       />
     </View>

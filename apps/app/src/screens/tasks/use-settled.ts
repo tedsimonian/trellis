@@ -10,7 +10,7 @@ export interface Settled {
 type ListStage = Extract<Stage, { readonly kind: 'list' }>;
 
 function countLineOf(screen: DayScreenModel, stage: ListStage, seen: boolean): string {
-  if (seen && stage.first === null && stage.moreCount === 0)
+  if (seen && stage.first === null && stage.waitingCount === 0)
     return dayCountLine(0, stage.countedTotal, false);
   return screen.countLine;
 }

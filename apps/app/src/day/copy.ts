@@ -122,9 +122,12 @@ export function finishedSentence(waiting: number): string {
   return waiting > 0 ? `${String(waiting)} more you could do today.` : EVERYTHING_FOR_TODAY;
 }
 
-export function showMoreLabel(more: number): string {
-  return more === 1 ? 'Show 1 more' : `Show all ${String(more)}`;
+export function showMoreLabel(waiting: number): string {
+  if (waiting === 0) return SHOW_THE_REST;
+  return waiting === 1 ? 'Show 1 more' : `Show all ${String(waiting)}`;
 }
+
+const SHOW_THE_REST = 'Show the rest';
 
 const EVERYTHING_FOR_TODAY = "That's all for today.";
 
