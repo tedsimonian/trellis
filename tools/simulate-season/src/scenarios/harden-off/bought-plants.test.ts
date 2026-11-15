@@ -52,11 +52,12 @@ function days(lowOn: (date: string) => number) {
 function firstHardeningCard(
   source: 'seed' | 'seedling',
   lowOn: (date: string) => number,
+  cropSlug = 'basil',
 ): TaskCandidate & { readonly on: string } {
   const basil = plantingSchema.parse({
-    id: 'basil',
+    id: cropSlug,
     container_id: 'back-raised-bed',
-    crop_slug: 'basil',
+    crop_slug: cropSlug,
     quantity: 2,
     source,
     status: 'active',
@@ -95,6 +96,11 @@ await test('a bought tender plant gets the full run when a night ahead is under 
 await test('a plant raised at home keeps the full run in mild weather', () => {
   const card = firstHardeningCard('seed', () => WARM_NIGHT_C);
   assert.equal(card.slot_values['hardening_days'], FULL_RUN_DAYS);
+});
+
+await test('a bought plant whose record states a run too short to draw gets the shortest run', () => {
+  const card = firstHardeningCard('seedling', () => WARM_NIGHT_C, 'broccoli');
+  assert.equal(card.slot_values['hardening_days'], SHORT_RUN_DAYS);
 });
 
 await test('the first card says how long the run it starts lasts', () => {

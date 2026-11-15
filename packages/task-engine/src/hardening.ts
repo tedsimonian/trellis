@@ -39,6 +39,13 @@ export interface HardeningStep {
   readonly phase: HardeningPhase;
 }
 
+export const HARDENING_SHORTEST_RUN_DAYS =
+  HARDENING_OVERNIGHT_DAYS +
+  1 +
+  Math.ceil(
+    (HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS) / Math.max(...HARDENING_STEP_HOURS),
+  );
+
 // The step rates are published, so the ramp picks one rather than computing a rate of its own.
 function rampRateHours(rampDays: number): number | null {
   const climb = HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS;

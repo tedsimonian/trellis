@@ -10,6 +10,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from './contex
 import { PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
 import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  HARDENING_SHORTEST_RUN_DAYS,
   hardeningSchedule,
   type HardeningStep,
   plantingsHardeningOff,
@@ -72,7 +73,7 @@ export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanti
   if (stated === undefined) return null;
   const finished = finishedRunDays(item.planting);
   if (finished !== undefined) return finished;
-  const recordDays = Math.round(stated.max);
+  const recordDays = Math.max(Math.round(stated.max), HARDENING_SHORTEST_RUN_DAYS);
   return runDaysUnderWay(item.planting, startingDaysOf(context, item, recordDays), recordDays);
 }
 
