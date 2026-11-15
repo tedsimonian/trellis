@@ -604,6 +604,10 @@ export function endedAfterLine(lastClearNight: CalendarDay): string {
   return `Ended some time after ${dayAndMonth(lastClearNight)}.`;
 }
 
+export function endedOnFrostLine(frostNight: CalendarDay): string {
+  return `Frost on ${dayAndMonth(frostNight)}.`;
+}
+
 export function resumeLead(spaceName: string): string {
   return `Before I resume ${spaceInSentence(spaceName)}, tell me what's still growing.`;
 }

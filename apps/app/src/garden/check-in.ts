@@ -17,7 +17,7 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { endedAfterLine, NONE_MADE_IT, resumeLead } from './copy';
+import { endedAfterLine, endedOnFrostLine, NONE_MADE_IT, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
 import { containerStoodIn } from './naming';
 import { stageChoicesFor, type StageChoice } from './plant';
@@ -79,10 +79,10 @@ function whereLines(space: GardenSpace, planting: Planting): readonly string[] {
 }
 
 function endedUnseenLines(space: GardenSpace, planting: Planting): readonly string[] {
-  const lastClearNight = planting.last_clear_night;
-  return lastClearNight === undefined
-    ? whereLines(space, planting)
-    : [...whereLines(space, planting), endedAfterLine(lastClearNight)];
+  const where = whereLines(space, planting);
+  if (planting.last_clear_night !== undefined)
+    return [...where, endedAfterLine(planting.last_clear_night)];
+  return planting.ended_on === undefined ? where : [...where, endedOnFrostLine(planting.ended_on)];
 }
 
 function presumedEndedRows(
