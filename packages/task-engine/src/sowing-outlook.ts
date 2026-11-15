@@ -108,8 +108,12 @@ function usualSoilWarmDay(
   return minimum < SOIL_TEMPERATURE_GATE_C ? null : fromDayOfYear(year, day);
 }
 
-function soilWarmsAfter(way: SowingWay, warmDay: Date | null): boolean {
-  return warmDay !== null && warmDay.getTime() > way.closes.getTime();
+function soilWarmsAfter(way: SowingWay, warmDay: Date | null, at: Date): boolean {
+  return (
+    warmDay !== null &&
+    warmDay.getTime() > way.closes.getTime() &&
+    !lastDayHasPassed(way.closes, at)
+  );
 }
 
 function blockedHere(
@@ -118,10 +122,11 @@ function blockedHere(
   place: GrowingPlace,
   containers: SowingContainers,
   warmDay: Date | null,
+  at: Date,
 ): WayBlocked | null {
   if (way.underCover) return reachesTheGround(crop, place) ? null : 'never_reaches_the_ground';
   if (!canHoldAFinalPosition(containers)) return 'no_final_position_here';
-  return way.blocked === null && soilWarmsAfter(way, warmDay) ? 'soil_warms_too_late' : null;
+  return way.blocked === null && soilWarmsAfter(way, warmDay, at) ? 'soil_warms_too_late' : null;
 }
 
 export function sowingWaysFor(
@@ -139,7 +144,7 @@ export function sowingWaysFor(
       : [...directWays(crop, climate, year, place), indoor];
   const warmDay = usualSoilWarmDay(crop, climate, place, year);
   return stated.map((way) => {
-    const here = blockedHere(crop, way, place, containers, warmDay);
+    const here = blockedHere(crop, way, place, containers, warmDay, at);
     return here === null ? way : { ...way, blocked: here };
   });
 }
@@ -201,23 +206,16 @@ export function sowingOutlookFor(
 }
 
 function outlookWithSoil(ways: readonly SowingWay[], query: SeasonQuery, at: Date): SowingOutlook {
-  const cold = ways.filter((way) => way.blocked === 'soil_warms_too_late');
-  if (cold.length === 0) return outlookAmong(ways, at);
   const rest = ways.filter((way) => way.blocked !== 'soil_warms_too_late');
-  if (rest.some((way) => way.blocked === null)) return outlookAmong(rest, at);
   const warmDay = usualSoilWarmDay(
     query.crop,
     query.climate,
     query.place,
     seasonYearFor(query, at),
   );
-  if (warmDay !== null && cold.some((way) => !lastDayHasPassed(way.closes, at))) {
-    return { kind: 'soil_warms_too_late', warms_on: warmDay };
-  }
-  return outlookAmong(
-    ways.map((way) => (way.blocked === 'soil_warms_too_late' ? { ...way, blocked: null } : way)),
-    at,
-  );
+  if (warmDay === null || rest.length === ways.length || rest.some((way) => way.blocked === null))
+    return outlookAmong(rest, at);
+  return { kind: 'soil_warms_too_late', warms_on: warmDay };
 }
 
 function outlookAmong(ways: readonly SowingWay[], at: Date): SowingOutlook {
