@@ -12,7 +12,7 @@ import {
   stationOf,
   TRY_AGAIN,
 } from '../sensors/copy';
-import { heardLine, type Sensor } from '../sensors/sensor';
+import { heardLine, isQuiet, type Sensor } from '../sensors/sensor';
 import { ChoiceButton, QuietButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
 import { ListedBlock } from '../ui/listed-block';
@@ -26,6 +26,7 @@ function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void):
   return {
     label: sensor.label,
     caption: `${stationOf(sensor.source)}\n${heardLine(sensor, now)}`,
+    due: isQuiet(sensor, now),
     onOpen: () => {
       onOpen(sensor);
     },

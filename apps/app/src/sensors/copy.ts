@@ -35,7 +35,12 @@ export const REMOVE_SENSOR = 'Remove sensor';
 
 export const SENSOR_REMOVED = 'Sensor removed';
 
-export const WAITING_FOR_THE_FIRST_READING = 'Waiting for the first reading';
+export const FIRST_READINGS_ARRIVE_OVERNIGHT = 'Your first readings arrive overnight.';
+
+export const NO_RAIN_READINGS_YET =
+  'No rain readings yet. Check that your station has a rain gauge and shows online at ecowitt.net.';
+
+export const CONNECTED_FIRST_READINGS = 'Connected. First readings arrive overnight.';
 
 export const SOURCE_LABEL: Readonly<Record<SensorSource, string>> = {
   ecowitt: 'Ecowitt',
@@ -90,18 +95,16 @@ export const NOT_SIGNED_IN = 'Sign in to connect a sensor.';
 
 export const THE_ENGINE_DID_NOT_ANSWER = "I couldn't reach the service. Try again in a minute.";
 
-const MINUTES_PER_HOUR = 60;
-
-export const HEARD_FROM_YESTERDAY = 'Heard from yesterday';
-
-export function heardFrom(minutes: number): string {
-  if (minutes < 1) return 'Heard from just now';
-  if (minutes < MINUTES_PER_HOUR) return `Heard from ${String(minutes)} min ago`;
-  return `Heard from ${String(Math.floor(minutes / MINUTES_PER_HOUR))} hr ago`;
+export function rainUpTo(day: string): string {
+  return `Rain up to ${day}`;
 }
 
-export function notHeardFromSince(weekday: string): string {
-  return `Not heard from since ${weekday}`;
+export function noNewRainSince(day: string): string {
+  return `No new rain since ${day}. Check that your station is online at ecowitt.net.`;
+}
+
+export function checkSensors(due: number, count: number): string {
+  return `Check ${String(due)} of ${String(count)} sensors.`;
 }
 
 export function sensorCount(count: number): string {

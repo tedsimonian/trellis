@@ -1,3 +1,5 @@
+import { SENSOR_DAY_COVERAGE_FLOOR } from '@trellis/domain';
+
 import { supabase } from '../backend/supabase';
 import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { readIdentities } from '../garden/sync/identity-store';
@@ -12,7 +14,11 @@ export async function readSensors(): Promise<readonly Sensor[]> {
   const { data, error } = await supabase
     .from('sensors')
     .select(SENSOR_COLUMNS)
+    .eq('sensor_days.quantity', 'rain_mm')
+    .gte('sensor_days.coverage', SENSOR_DAY_COVERAGE_FLOOR)
     .order('created_at', { ascending: true })
+    .order('local_date', { referencedTable: 'sensor_days', ascending: false })
+    .limit(1, { referencedTable: 'sensor_days' })
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
   if (error !== null) throw new Error(error.message);
   return sensorsFrom(data);

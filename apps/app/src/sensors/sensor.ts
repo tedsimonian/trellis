@@ -1,6 +1,7 @@
 import {
   RECENT_RAIN_DAYS,
   addDays,
+  calendarDaySchema,
   formatIsoDate,
   formatMeasurement,
   parseIsoDate,
@@ -17,38 +18,40 @@ import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
 import { sentenceCase } from '../model/words';
 
 import {
-  HEARD_FROM_YESTERDAY,
-  heardFrom,
+  checkSensors,
+  FIRST_READINGS_ARRIVE_OVERNIGHT,
+  NO_RAIN_READINGS_YET,
   NONE_YET,
   NOT_A_FULL_DAY,
-  notHeardFromSince,
+  noNewRainSince,
+  rainUpTo,
   sensorCount,
-  stationOf,
-  WAITING_FOR_THE_FIRST_READING,
 } from './copy';
 
-const MILLISECONDS_PER_MINUTE = 60_000;
+const MILLISECONDS_PER_HOUR = 3_600_000;
 
-const MINUTES_PER_DAY = 1440;
+const FIRST_READINGS_HOURS = 36;
 
-const ONE_DAY_BEFORE = 1;
+const QUIET_AFTER_DAYS = 2;
 
 export interface Sensor {
   readonly id: string;
   readonly label: string;
   readonly source: SensorSource;
   readonly vendorRef: string | null;
-  readonly lastHeardAt: Date | null;
+  readonly createdAt: Date;
+  readonly newestDay: CalendarDay | null;
 }
 
-export const SENSOR_COLUMNS = 'id,label,source,vendor_ref,last_heard_at';
+export const SENSOR_COLUMNS = 'id,label,source,vendor_ref,created_at,sensor_days(local_date)';
 
 const sensorRowSchema = z.object({
   id: z.string().min(1),
   label: z.string(),
   source: sensorSourceSchema,
   vendor_ref: z.string().nullable(),
-  last_heard_at: z.iso.datetime({ offset: true }).nullable(),
+  created_at: z.iso.datetime({ offset: true }),
+  sensor_days: z.array(z.object({ local_date: calendarDaySchema })),
 });
 
 export function sensorsFrom(data: unknown): readonly Sensor[] {
@@ -58,32 +61,59 @@ export function sensorsFrom(data: unknown): readonly Sensor[] {
     label: row.label,
     source: row.source,
     vendorRef: row.vendor_ref,
-    lastHeardAt: row.last_heard_at === null ? null : new Date(row.last_heard_at),
+    createdAt: new Date(row.created_at),
+    newestDay:
+      row.sensor_days
+        .map((day) => day.local_date)
+        .sort()
+        .at(-1) ?? null,
   }));
 }
 
-export function heardLine(sensor: Sensor, now: Date): string {
-  if (sensor.lastHeardAt === null) return WAITING_FOR_THE_FIRST_READING;
-  const minutes = Math.max(
-    0,
-    Math.floor((now.getTime() - sensor.lastHeardAt.getTime()) / MILLISECONDS_PER_MINUTE),
-  );
-  if (minutes < MINUTES_PER_DAY) return heardFrom(minutes);
-  const heardOn = deviceDateOf(sensor.lastHeardAt);
-  const today = deviceDateOf(now);
-  if (daysBetween(heardOn, today) === ONE_DAY_BEFORE) return HEARD_FROM_YESTERDAY;
-  return notHeardFromSince(nearDayName(heardOn, today));
+interface SensorLine {
+  readonly line: string;
+  readonly quiet: boolean;
 }
 
-function lowerFirst(line: string): string {
-  return `${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+function waitingLine(createdAt: Date, now: Date): SensorLine {
+  const hours = (now.getTime() - createdAt.getTime()) / MILLISECONDS_PER_HOUR;
+  return hours < FIRST_READINGS_HOURS
+    ? { line: FIRST_READINGS_ARRIVE_OVERNIGHT, quiet: false }
+    : { line: NO_RAIN_READINGS_YET, quiet: true };
+}
+
+function readingsLine(newestDay: CalendarDay, now: Date): SensorLine {
+  const today = deviceDateOf(now);
+  const day = nearDayName(newestDay, today);
+  const age = daysBetween(newestDay, today) ?? 0;
+  return age > QUIET_AFTER_DAYS
+    ? { line: noNewRainSince(day), quiet: true }
+    : { line: rainUpTo(day), quiet: false };
+}
+
+function lineOf(sensor: Sensor, now: Date): SensorLine {
+  return sensor.newestDay === null
+    ? waitingLine(sensor.createdAt, now)
+    : readingsLine(sensor.newestDay, now);
+}
+
+export function heardLine(sensor: Sensor, now: Date): string {
+  return lineOf(sensor, now).line;
+}
+
+export function isQuiet(sensor: Sensor, now: Date): boolean {
+  return lineOf(sensor, now).quiet;
+}
+
+function severalCaption(sensors: readonly Sensor[], now: Date): string {
+  const due = sensors.filter((sensor) => isQuiet(sensor, now)).length;
+  return due > 0 ? checkSensors(due, sensors.length) : sensorCount(sensors.length);
 }
 
 function sensorsLine(sensors: readonly Sensor[], now: Date): string {
   const [only] = sensors;
   if (only === undefined) return NONE_YET;
-  if (sensors.length > 1) return sensorCount(sensors.length);
-  return `${stationOf(only.source)} · ${lowerFirst(heardLine(only, now))}`;
+  return sensors.length === 1 ? heardLine(only, now) : severalCaption(sensors, now);
 }
 
 export function sensorsCaptionOf(
