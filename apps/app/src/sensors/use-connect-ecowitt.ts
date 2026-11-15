@@ -100,82 +100,117 @@ function stepBefore(step: ConnectStep, stationCount: number): ConnectStep | null
   return step === 'name' && stationCount > 1 ? 'pick' : 'keys';
 }
 
+function isNewStation(station: Station, connectedStations: ReadonlySet<string> | null): boolean {
+  return connectedStations !== null && !connectedStations.has(station.vendor_ref);
+}
+
+function useConnectSteps(
+  connectedStations: ReadonlySet<string> | null,
+  setName: (typed: string) => void,
+): {
+  readonly step: ConnectStep;
+  readonly stations: readonly Station[];
+  readonly chosen: Station | null;
+  readonly setChosen: (station: Station) => void;
+  readonly nameStation: (station: Station) => void;
+  readonly showStations: (found: readonly Station[]) => void;
+  readonly stepBack: () => boolean;
+} {
+  const [step, setStep] = useState<ConnectStep>('keys');
+  const [stations, setStations] = useState<readonly Station[]>([]);
+  const [chosen, setChosen] = useState<Station | null>(null);
+
+  const nameStation = (station: Station): void => {
+    setChosen(station);
+    setName(startingName(station));
+    setStep('name');
+  };
+
+  const showStations = (found: readonly Station[]): void => {
+    setStations(found);
+    const only = onlyOpenStation(found, connectedStations ?? new Set());
+    if (only === null) setStep('pick');
+    else nameStation(only);
+  };
+
+  const stepBack = (): boolean => {
+    const before = stepBefore(step, stations.length);
+    if (before !== null) setStep(before);
+    return before !== null;
+  };
+
+  return { step, stations, chosen, setChosen, nameStation, showStations, stepBack };
+}
+
+function useCancellableLookUp(): {
+  readonly lookUp: (keys: EcowittKeys) => Promise<Looked>;
+  readonly cancel: () => boolean;
+} {
+  const running = useRef<AbortController | null>(null);
+  const lookUp = async (keys: EcowittKeys): Promise<Looked> => {
+    const finding = new AbortController();
+    running.current = finding;
+    const looked = await lookUpStations(keys, finding.signal);
+    running.current = null;
+    return looked;
+  };
+  const cancel = (): boolean => {
+    running.current?.abort();
+    return running.current !== null;
+  };
+  return { lookUp, cancel };
+}
+
 export function useConnectEcowitt(
   connectedStations: ReadonlySet<string> | null,
   onConnected: () => void,
   onLeave: () => void,
 ): ConnectEcowittHandle {
-  const [step, setStep] = useState<ConnectStep>('keys');
-  const [stations, setStations] = useState<readonly Station[]>([]);
-  const [chosen, setChosen] = useState<Station | null>(null);
   const fields = useFields();
-  const findingNow = useRef<AbortController | null>(null);
+  const steps = useConnectSteps(connectedStations, fields.setName);
+  const finding = useCancellableLookUp();
   const { working, failure, setFailure, attempt } = useAttempt();
-  const { name, setName } = fields;
   const keys = (): EcowittKeys => ({
     application_key: fields.applicationKey.trim(),
     api_key: fields.apiKey.trim(),
   });
 
-  const nameStation = (station: Station): void => {
-    setChosen(station);
-    setName(startingName(station));
-    setFailure(null);
-    setStep('name');
-  };
-
-  const updateKeysOf = (station: Station): void => {
-    setChosen(station);
+  const connectAs = (station: Station, label: string): void => {
     attempt(async () => {
-      const failed = await connectStation(station, labelFor(station), keys(), false);
+      const isNew = isNewStation(station, connectedStations);
+      const failed = await connectStation(station, label, keys(), isNew);
       if (failed === null) onConnected();
       else setFailure(failed);
     });
   };
 
   const choose = (station: Station): void => {
-    if (connectedStations?.has(station.vendor_ref) === true) updateKeysOf(station);
-    else nameStation(station);
+    setFailure(null);
+    steps.setChosen(station);
+    if (connectedStations?.has(station.vendor_ref) === true) connectAs(station, labelFor(station));
+    else steps.nameStation(station);
   };
 
   const find = (): void => {
     attempt(async () => {
-      const finding = new AbortController();
-      findingNow.current = finding;
-      const looked = await lookUpStations(keys(), finding.signal);
-      findingNow.current = null;
-      if (looked.kind === 'cancelled') return;
-      if (looked.kind === 'failed') {
-        setFailure(looked.failure);
-        return;
-      }
-      setStations(looked.stations);
-      const only = onlyOpenStation(looked.stations, connectedStations ?? new Set());
-      if (only === null) setStep('pick');
-      else nameStation(only);
+      const looked = await finding.lookUp(keys());
+      if (looked.kind === 'failed') setFailure(looked.failure);
+      if (looked.kind === 'found') steps.showStations(looked.stations);
     });
   };
 
   const connect = (): void => {
-    const label = name.trim();
-    if (chosen === null || label === '') return;
-    attempt(async () => {
-      const isNew = connectedStations !== null && !connectedStations.has(chosen.vendor_ref);
-      const failed = await connectStation(chosen, label, keys(), isNew);
-      if (failed === null) onConnected();
-      else setFailure(failed);
-    });
+    const label = fields.name.trim();
+    if (steps.chosen !== null && label !== '') connectAs(steps.chosen, label);
   };
 
   const back = (): void => {
-    if (findingNow.current !== null) findingNow.current.abort();
-    else if (working) return;
+    if (!finding.cancel() && working) return;
     setFailure(null);
-    const before = stepBefore(step, stations.length);
-    if (before === null) onLeave();
-    else setStep(before);
+    if (!steps.stepBack()) onLeave();
   };
 
+  const { step, stations, chosen } = steps;
   return { ...fields, step, stations, chosen, working, failure, find, choose, connect, back };
 }
 
@@ -184,19 +219,23 @@ type Looked =
   | { readonly kind: 'failed'; readonly failure: ConnectFailure }
   | { readonly kind: 'cancelled' };
 
+function findFailed(sentence: string): Looked {
+  return { kind: 'failed', failure: { heading: COULD_NOT_FIND_STATION, sentence } };
+}
+
+function notFound(thrown: unknown, cancel: AbortSignal): Looked {
+  if (cancel.aborted) return { kind: 'cancelled' };
+  logFailure('the stations were not found', reasonFrom(thrown));
+  return findFailed(THE_ENGINE_DID_NOT_ANSWER);
+}
+
 async function lookUpStations(keys: EcowittKeys, cancel: AbortSignal): Promise<Looked> {
-  const failed = (sentence: string): Looked => ({
-    kind: 'failed',
-    failure: { heading: COULD_NOT_FIND_STATION, sentence },
-  });
   try {
     const found = await findStations(keys, cancel);
-    if (found.kind === 'refused') return failed(found.reason);
-    return found.stations.length === 0 ? failed(NO_STATIONS) : found;
+    if (found.kind === 'refused') return findFailed(found.reason);
+    return found.stations.length === 0 ? findFailed(NO_STATIONS) : found;
   } catch (thrown: unknown) {
-    if (cancel.aborted) return { kind: 'cancelled' };
-    logFailure('the stations were not found', reasonFrom(thrown));
-    return failed(THE_ENGINE_DID_NOT_ANSWER);
+    return notFound(thrown, cancel);
   }
 }
 

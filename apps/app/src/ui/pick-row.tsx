@@ -173,20 +173,16 @@ function accessibleName({ label, value, caption, on }: PickRowProps): string {
 
 function RowMark({
   selected,
-  leads,
-  disabled,
+  chevron,
 }: {
   readonly selected: boolean | undefined;
-  readonly leads: boolean;
-  readonly disabled: boolean;
+  readonly chevron: boolean;
 }): React.JSX.Element | null {
   const scheme = useScheme();
   if (selected !== undefined) {
     return selected ? <CheckIcon color={color('text.primary', scheme)} size={TICK_SIZE} /> : null;
   }
-  return leads && !disabled ? (
-    <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
-  ) : null;
+  return chevron ? <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} /> : null;
 }
 
 function labelStyle(
@@ -373,7 +369,7 @@ function RowContent(props: PickRowProps): React.JSX.Element {
         value={on === undefined ? value : undefined}
       />
       {on === undefined ? null : <Switch disabled={disabled} on={on} />}
-      <RowMark disabled={disabled} leads={onOpen !== undefined} selected={selected} />
+      <RowMark chevron={onOpen !== undefined && !disabled} selected={selected} />
     </>
   );
 }

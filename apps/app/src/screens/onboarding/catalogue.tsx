@@ -116,7 +116,8 @@ function CatalogueChrome({
         onSubmit={() => {
           Keyboard.dismiss();
         }}
-        searchPlaceholder={SEARCH_PLANTS_PLACEHOLDER}
+        placeholder={SEARCH_PLANTS_PLACEHOLDER}
+        searching
         value={search}
       />
       <ScrollView

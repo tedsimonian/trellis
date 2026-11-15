@@ -67,6 +67,11 @@ function Keys({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Elem
   );
 }
 
+function stationCaption(updating: boolean, taken: boolean): { readonly caption?: string } {
+  if (updating) return { caption: UPDATING_KEYS };
+  return taken ? { caption: STATION_ALREADY_CONNECTED } : {};
+}
+
 function Stations({
   flow,
   alreadyConnected,
@@ -87,11 +92,7 @@ function Stations({
             onOpen: () => {
               flow.choose(station);
             },
-            ...(updating
-              ? { caption: UPDATING_KEYS }
-              : taken
-                ? { caption: STATION_ALREADY_CONNECTED }
-                : {}),
+            ...stationCaption(updating, taken),
           };
         })}
       />
