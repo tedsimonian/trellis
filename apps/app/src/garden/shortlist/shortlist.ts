@@ -294,11 +294,16 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
   );
 }
 
-const NOTHING_HERE: ReadonlySet<string> = new Set();
+function notYetIn(
+  rows: readonly CatalogueRow[],
+  alreadyHere: ReadonlySet<string> | undefined,
+): readonly CatalogueRow[] {
+  if (alreadyHere === undefined) return rows;
+  return rows.filter((row) => !alreadyHere.has(row.crop.slug));
+}
 
 export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, minutesAWeek, depthOf, containerName } = input;
-  const alreadyHere = input.alreadyHere ?? NOTHING_HERE;
   const size =
     minutesAWeek === null
       ? OFFERED_WITHOUT_A_TIME
@@ -317,11 +322,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }
 
   const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
-  const offeredRows = offeredFrom(
-    wanted.filter((row) => !alreadyHere.has(row.crop.slug)),
-    purpose,
-    size,
-  );
+  const offeredRows = offeredFrom(notYetIn(wanted, input.alreadyHere), purpose, size);
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
   const asked = reasons.map((row) => ({
@@ -440,13 +441,24 @@ function emptyBecause(
   if (offered.length > 0) return null;
   if (wanted.length > 0) return 'all_already_here';
   if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
-    const tooLate = everyOneIs(
-      struggles.filter((row) => eligibleFor(purpose, row.crop)),
-      (row) => isOutOfYear(row.struggle),
-    );
-    if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
-    return tooLate ? 'too_late_for_food' : 'no_food_fits';
+    return noneOfPurposeBecause(struggles, purpose);
   }
+  return shortOrOutOfYear(struggles);
+}
+
+function noneOfPurposeBecause(
+  struggles: readonly ShortlistRow[],
+  purpose: 'flowers' | 'food',
+): Shortlist['offeredNothingBecause'] {
+  const tooLate = everyOneIs(
+    struggles.filter((row) => eligibleFor(purpose, row.crop)),
+    (row) => isOutOfYear(row.struggle),
+  );
+  if (purpose === 'flowers') return tooLate ? 'too_late_for_flowers' : 'no_flowers_fit';
+  return tooLate ? 'too_late_for_food' : 'no_food_fits';
+}
+
+function shortOrOutOfYear(struggles: readonly ShortlistRow[]): Shortlist['offeredNothingBecause'] {
   const short = SHORT_OF.find(([, kinds, counted]) =>
     everyOneIs(struggles.filter(counted), isShortOf(kinds)),
   );

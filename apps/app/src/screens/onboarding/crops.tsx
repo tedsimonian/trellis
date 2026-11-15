@@ -466,16 +466,20 @@ function NothingOffered({
 }): React.JSX.Element {
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
   const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
-  const suitsBody =
-    shortlist.offeredNothingBecause === 'all_already_here'
-      ? ALL_ALREADY_HERE_BODY
-      : NOTHING_SUITS_BODY;
   return (
     <QuestionHeading
-      body={outOfYear && frost !== null ? nothingLeftToSowBody(dayAndMonth(frost)) : suitsBody}
+      body={
+        outOfYear && frost !== null
+          ? nothingLeftToSowBody(dayAndMonth(frost))
+          : nothingSuitsBody(shortlist.offeredNothingBecause)
+      }
       title={outOfYear ? NOTHING_LEFT_TO_SOW : NOTHING_SUITS_YET}
     />
   );
+}
+
+function nothingSuitsBody(because: Shortlist['offeredNothingBecause']): string {
+  return because === 'all_already_here' ? ALL_ALREADY_HERE_BODY : NOTHING_SUITS_BODY;
 }
 
 export function PlantingRoom({
