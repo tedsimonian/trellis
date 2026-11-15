@@ -52,7 +52,15 @@ function rampRateHours(rampDays: number): number | null {
   return HARDENING_STEP_HOURS.find((rate) => rate * (rampDays - 1) >= climb) ?? null;
 }
 
-export function hardeningSchedule(days: number): readonly HardeningStep[] | null {
+function daytimePhase(hours: number): HardeningPhase {
+  return hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered';
+}
+
+export function hardeningSchedule(
+  days: number,
+  hoursYesterday: number | null = null,
+  daysDone = 0,
+): readonly HardeningStep[] | null {
   const rampDays = days - HARDENING_OVERNIGHT_DAYS;
   if (rampDays < 1) return null;
   const rate = rampRateHours(rampDays);
@@ -60,16 +68,14 @@ export function hardeningSchedule(days: number): readonly HardeningStep[] | null
 
   const steps: HardeningStep[] = [];
   for (let day = 1; day <= rampDays; day += 1) {
-    const hours = Math.min(
+    const rampHours = Math.min(
       HARDENING_FIRST_DAY_HOURS + rate * (day - 1),
       HARDENING_FULL_DAY_HOURS.max,
     );
+    const hours =
+      day === daysDone + 1 ? Math.max(rampHours, hoursYesterday ?? rampHours) : rampHours;
     // Michigan State's guidance keeps the plants shaded until they can take a full day in the sun.
-    steps.push({
-      day,
-      hours,
-      phase: hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered',
-    });
+    steps.push({ day, hours, phase: daytimePhase(hours) });
   }
   for (let day = rampDays + 1; day <= days; day += 1) {
     steps.push({ day, hours: null, phase: 'overnight' });

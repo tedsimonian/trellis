@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
-import { hardeningDaysOf } from '../bought-plant-hardening.js';
+import { hardeningDaysOf, hardeningHoursYesterday } from '../bought-plant-hardening.js';
 import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
@@ -69,7 +69,12 @@ function hardeningScheduleOrHold(
   item: ResolvedPlanting,
   days: number,
 ): readonly HardeningStep[] | null {
-  const schedule = hardeningSchedule(days);
+  const { planting } = item;
+  const schedule = hardeningSchedule(
+    days,
+    hardeningHoursYesterday(planting),
+    planting.hardening_off_days_done,
+  );
   if (schedule === null) {
     hold(
       builder,

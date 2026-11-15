@@ -15,6 +15,7 @@ import {
   plantingsHardeningOff,
   statedRunDays,
 } from './hardening.js';
+import { plantOutDate } from './dates.js';
 import { frostToleranceAtStage } from './stage.js';
 
 // decisions/0106: why a bought plant gets a short run in settled weather.
@@ -30,13 +31,17 @@ function nightIsSettled(item: ResolvedPlanting, night: ForecastDay): boolean {
   return !isTender(item) || night.temperature_min_c >= HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
 }
 
-function everyNightAheadIsSettled(context: GenerationContext, item: ResolvedPlanting): boolean {
+function everyNightAheadIsSettled(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  startDay: Date,
+): boolean {
   const today = passDay(context);
-  const from = formatIsoDate(today);
+  const from = formatIsoDate(startDay);
   const until = formatIsoDate(addDays(today, FORECAST_HORIZON_DAYS));
   const lastNight = formatIsoDate(addDays(today, FORECAST_HORIZON_DAYS - 1));
   const reached = context.forecast.days.lastDateHeld();
-  if (reached === undefined || reached < lastNight) return false;
+  if (reached === undefined || reached < lastNight || from > lastNight) return false;
   const nights = [...context.forecast.days.inDateOrder()].filter(
     (day) => day.date >= from && day.date < until,
   );
@@ -48,12 +53,23 @@ function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): 
   return group.every((planting) => planting.source === 'seedling');
 }
 
+// decisions/0113: which nights the short run is read from.
+function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): Date {
+  const today = passDay(context);
+  const plantOut = plantOutDate(context, item);
+  if (plantOut === null) return today;
+  const start = addDays(plantOut, -BOUGHT_PLANT_SHORT_HARDENING_DAYS);
+  return start.getTime() > today.getTime() ? start : today;
+}
+
 function startingDaysOf(
   context: GenerationContext,
   item: ResolvedPlanting,
   recordDays: number,
 ): number {
-  const shortRun = everyOneWasBought(context, item) && everyNightAheadIsSettled(context, item);
+  const shortRun =
+    everyOneWasBought(context, item) &&
+    everyNightAheadIsSettled(context, item, shortRunStartsOn(context, item));
   return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
 }
 
@@ -83,4 +99,11 @@ export function hardeningRunFor(
 ): readonly HardeningStep[] | null {
   const days = hardeningDaysOf(context, item);
   return days === null ? null : hardeningSchedule(days);
+}
+
+// decisions/0113: how many hours a lengthened run starts from.
+export function hardeningHoursYesterday(planting: Planting): number | null {
+  const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
+  if (kept === undefined || done === 0) return null;
+  return hardeningSchedule(kept)?.[done - 1]?.hours ?? null;
 }

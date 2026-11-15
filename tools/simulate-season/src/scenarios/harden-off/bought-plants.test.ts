@@ -235,3 +235,56 @@ await test('a bought plant gets the full run when the forecast stops short of a 
     .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
   assert.equal(card?.slot_values['hardening_days'], FULL_RUN_DAYS);
 });
+
+await test('a short run that lengthens never steps the hours down', () => {
+  const doneBeforeTheDrop = 3;
+  const progress = {
+    hardening_off_days_done: doneBeforeTheDrop,
+    hardening_run_days: SHORT_RUN_DAYS,
+  };
+  assert.equal(nextHoursAfter(progress, coldAhead), SHORT_RAMP_HOURS[doneBeforeTheDrop - 1]);
+});
+
+function plannedBasil(): Planting {
+  return plantingSchema.parse({
+    id: 'basil',
+    container_id: 'back-raised-bed',
+    crop_slug: 'basil',
+    quantity: 2,
+    source: 'seedling',
+    status: 'planned',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-03-01',
+    raised_under_cover: true,
+  });
+}
+
+function lastDatedBuyCardOf(
+  lowOn: (date: string) => number,
+): TaskCandidate & { readonly on: string } {
+  const space: GardenSpace = { ...account, plantings: [plannedBasil()] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: days(lowOn) }),
+    from: FIRST_DAY,
+  });
+  const dated = season.days
+    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
+    .filter(
+      (card) => card.template_id.startsWith('acquire.plant') && 'needed_by' in card.slot_values,
+    );
+  const buy = dated.at(-1);
+  assert.ok(buy);
+  return buy;
+}
+
+await test('the buy card reads the nights from the day hardening starts, not from the buy day', () => {
+  const lastBuyDay = String(lastDatedBuyCardOf(mild).slot_values['needed_by']);
+  const startsOn = formatIsoDate(addDays(parseIsoDate(calendarDay(lastBuyDay)), 1));
+  const coldBeforeIt = (date: string) => (date < startsOn ? COLD_NIGHT_C : WARM_NIGHT_C);
+  assert.equal(lastDatedBuyCardOf(coldBeforeIt).slot_values['hardening_days'], SHORT_RUN_DAYS);
+  const coldOnIt = (date: string) => (date === startsOn ? COLD_NIGHT_C : WARM_NIGHT_C);
+  assert.equal(lastDatedBuyCardOf(coldOnIt).slot_values['hardening_days'], FULL_RUN_DAYS);
+});
