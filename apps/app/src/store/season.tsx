@@ -113,6 +113,7 @@ export interface SeasonHandle {
   readonly season: Season | null;
   readonly shown: Season | null;
   readonly reading: boolean;
+  readonly heldSensorDays: readonly SensorRainDay[];
   readonly plant: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
@@ -524,6 +525,7 @@ export function SeasonProvider({
         season,
         shown,
         reading,
+        heldSensorDays,
         plant,
         setSpaceName,
         setContainerLabel,

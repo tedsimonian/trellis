@@ -1,12 +1,26 @@
-import { sensorSourceSchema, type SensorSource } from '@trellis/domain';
+import {
+  RECENT_RAIN_DAYS,
+  addDays,
+  formatIsoDate,
+  formatMeasurement,
+  parseIsoDate,
+  sensorSourceSchema,
+  wholeSensorDays,
+  type CalendarDay,
+  type SensorRainDay,
+  type SensorSource,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { z } from 'zod';
 
 import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
+import { sentenceCase } from '../model/words';
 
 import {
   HEARD_FROM_YESTERDAY,
   heardFrom,
   NONE_YET,
+  NOT_A_FULL_DAY,
   notHeardFromSince,
   sensorCount,
   stationOf,
@@ -77,4 +91,38 @@ export function sensorsCaptionOf(
   now: Date,
 ): string | undefined {
   return handle.ready ? sensorsLine(handle.sensors, now) : undefined;
+}
+
+export interface RainDayLine {
+  readonly day: CalendarDay;
+  readonly name: string;
+  readonly amount: string;
+}
+
+export interface RainWeek {
+  readonly total: string | null;
+  readonly forecastDays: number;
+  readonly lines: readonly RainDayLine[];
+}
+
+export function rainWeek(
+  days: readonly SensorRainDay[],
+  today: CalendarDay,
+  units: UnitPreferences,
+): RainWeek {
+  const whole = new Map(wholeSensorDays(days).map((day) => [day.date, day.precipitation_mm]));
+  const show = (millimetres: number): string =>
+    formatMeasurement({ value: millimetres, unit: 'mm' }, units);
+  const lines = Array.from({ length: RECENT_RAIN_DAYS }, (_, index) => {
+    const day = formatIsoDate(addDays(parseIsoDate(today), -(index + 1)));
+    const millimetres = whole.get(day);
+    return {
+      day,
+      name: sentenceCase(nearDayName(day, today)),
+      amount: millimetres === undefined ? NOT_A_FULL_DAY : show(millimetres),
+    };
+  });
+  const measured = lines.flatMap(({ day }) => whole.get(day) ?? []);
+  const total = measured.length === 0 ? null : show(measured.reduce((sum, mm) => sum + mm, 0));
+  return { total, forecastDays: lines.length - measured.length, lines };
 }
