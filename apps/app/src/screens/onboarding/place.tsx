@@ -264,7 +264,8 @@ export function PlaceSearch({
           labelled={false}
           onChange={flow.setTown}
           onSubmit={flow.findTown}
-          searchPlaceholder={TOWN_FIELD_LABEL}
+          placeholder={TOWN_FIELD_LABEL}
+          searching
           value={town}
         />
         <SlowLookupNote shown={on === 'search' && slow} />

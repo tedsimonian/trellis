@@ -52,12 +52,18 @@ export function stationOf(source: SensorSource): string {
   return `${SOURCE_LABEL[source]} station`;
 }
 
-export const PICK_WHAT_YOU_HAVE = 'Pick what you have.';
+export const ONLY_ECOWITT_FOR_NOW = 'Only Ecowitt works for now.';
+
+export const KEYS_ARE_KEPT = 'I keep the keys to read your rain. Removing the sensor deletes them.';
 
 export const CONNECT_ECOWITT = 'Connect Ecowitt';
 
 export const ECOWITT_KEYS_BODY =
-  'Sign in at ecowitt.net. Open your profile, then API Keys. Copy the application key and the API key from there. I only read your rain.';
+  "Sign in at ecowitt.net on a computer or phone browser. Open your profile, then API Keys. Create an application key and an API key if you don't have them, then paste both here.";
+
+export const OPEN_ECOWITT = 'Open ecowitt.net';
+
+export const ECOWITT_SITE_URL = 'https://www.ecowitt.net';
 
 export const APPLICATION_KEY = 'Application key';
 
@@ -69,11 +75,18 @@ export const FINDING_YOUR_STATION = 'Finding your station';
 
 export const PICK_YOUR_STATION = 'Pick your station';
 
-export const NO_STATIONS = "Those keys don't reach a station. Check them and try again.";
+export const NO_STATIONS =
+  'Ecowitt has no station on that account. Add your station at ecowitt.net first, then try again.';
 
 export const NAME_YOUR_SENSOR = 'Name';
 
-export const STATION_ALREADY_CONNECTED = 'Already connected';
+export const FOUND_YOUR_STATION = 'Found your station. What do you want to call it?';
+
+export const SENSOR_NAME_EXAMPLE = 'Back garden';
+
+export const STATION_ALREADY_CONNECTED = 'Already connected. Tap to update its keys.';
+
+export const UPDATING_KEYS = 'Updating keys…';
 
 export const CONNECT = 'Connect';
 

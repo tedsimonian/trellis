@@ -1,5 +1,7 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
+import { Linking } from 'react-native';
 
+import { ignoreFailure } from '../crash/log';
 import { FailureCard } from '../message/statements';
 import {
   API_KEY,
@@ -9,11 +11,16 @@ import {
   CONNECT_ECOWITT,
   CONNECTING,
   ECOWITT_KEYS_BODY,
+  ECOWITT_SITE_URL,
   FIND_MY_STATION,
   FINDING_YOUR_STATION,
+  FOUND_YOUR_STATION,
   NAME_YOUR_SENSOR,
+  OPEN_ECOWITT,
   PICK_YOUR_STATION,
+  SENSOR_NAME_EXAMPLE,
   STATION_ALREADY_CONNECTED,
+  UPDATING_KEYS,
 } from '../sensors/copy';
 import type { ConnectEcowittHandle } from '../sensors/use-connect-ecowitt';
 import { PrimaryButton } from '../ui/controls';
@@ -24,11 +31,16 @@ import { useHardwareBack } from '../ui/use-hardware-back';
 
 import { Purpose, SensorPage } from './sensor-page';
 
+function openEcowitt(): void {
+  Linking.openURL(ECOWITT_SITE_URL).catch(ignoreFailure);
+}
+
 function Keys({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Element {
   const ready = flow.applicationKey.trim() !== '' && flow.apiKey.trim() !== '';
   return (
     <>
       <Purpose>{ECOWITT_KEYS_BODY}</Purpose>
+      <PickGroup rows={[{ label: OPEN_ECOWITT, onOpen: openEcowitt }]} />
       <TextField
         label={APPLICATION_KEY}
         onChange={flow.setApplicationKey}
@@ -55,6 +67,11 @@ function Keys({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Elem
   );
 }
 
+function stationCaption(updating: boolean, taken: boolean): { readonly caption?: string } {
+  if (updating) return { caption: UPDATING_KEYS };
+  return taken ? { caption: STATION_ALREADY_CONNECTED } : {};
+}
+
 function Stations({
   flow,
   alreadyConnected,
@@ -68,13 +85,14 @@ function Stations({
       <PickGroup
         rows={flow.stations.map((station) => {
           const taken = alreadyConnected.has(station.vendor_ref);
+          const updating = flow.working && flow.chosen?.vendor_ref === station.vendor_ref;
           return {
             label: station.name,
-            disabled: taken,
+            disabled: flow.working,
             onOpen: () => {
               flow.choose(station);
             },
-            ...(taken ? { caption: STATION_ALREADY_CONNECTED } : {}),
+            ...stationCaption(updating, taken),
           };
         })}
       />
@@ -86,12 +104,14 @@ function Name({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Elem
   const ready = flow.name.trim() !== '';
   return (
     <>
+      <Purpose>{FOUND_YOUR_STATION}</Purpose>
       <TextField
         cap={NAME_MAX_CHARS}
         label={NAME_YOUR_SENSOR}
         labelLines={null}
         onChange={flow.setName}
         onSubmit={flow.connect}
+        placeholder={SENSOR_NAME_EXAMPLE}
         returnKeyType="done"
         value={flow.name}
       />

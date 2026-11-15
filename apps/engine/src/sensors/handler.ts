@@ -49,6 +49,8 @@ const STATUS_BY_REFUSAL: Record<ConnectRefusal, number> = {
   the_engine_could_not_store_them: COULD_NOT_STORE,
 };
 
+const KEYS_REFUSED_WHEN_FINDING = "Ecowitt didn't accept those keys. Check both and try again.";
+
 const REASON_BY_REFUSAL: Record<ConnectRefusal, string> = {
   no_session: 'Sign in to connect a sensor.',
   not_set_up: "I can't connect sensors right now. Try again later.",
@@ -120,6 +122,13 @@ async function connectionIn(request: IncomingMessage): Promise<ReadConnection> {
     : { kind: 'read', token, connection };
 }
 
+function reasonFor(because: ConnectRefusal, connection: SensorConnectRequest): string {
+  const finding = connection.sensor_id === undefined;
+  return finding && because === 'keys_refused'
+    ? KEYS_REFUSED_WHEN_FINDING
+    : REASON_BY_REFUSAL[because];
+}
+
 async function sensorConnectRoute(
   request: IncomingMessage,
   response: ServerResponse,
@@ -139,7 +148,7 @@ async function sensorConnectRoute(
     answer(response, OK, outcome.answer);
     return;
   }
-  refuse(response, STATUS_BY_REFUSAL[outcome.because], REASON_BY_REFUSAL[outcome.because]);
+  refuse(response, STATUS_BY_REFUSAL[outcome.because], reasonFor(outcome.because, read.connection));
 }
 
 export default async function handler(

@@ -1,5 +1,5 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { logFailure } from '../crash/log';
 
@@ -25,6 +25,7 @@ export interface ConnectEcowittHandle {
   readonly applicationKey: string;
   readonly apiKey: string;
   readonly stations: readonly Station[];
+  readonly chosen: Station | null;
   readonly name: string;
   readonly working: boolean;
   readonly failure: ConnectFailure | null;
@@ -39,6 +40,16 @@ export interface ConnectEcowittHandle {
 
 function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+function labelFor(station: Station): string {
+  const named = station.name.trim().slice(0, NAME_MAX_CHARS);
+  return named === '' ? station.vendor_ref : named;
+}
+
+// The engine names a station by its MAC address when the gardener never named it.
+function startingName(station: Station): string {
+  return station.name === station.vendor_ref ? '' : station.name.trim().slice(0, NAME_MAX_CHARS);
 }
 
 function stationClientKey(station: Station): string {
@@ -89,81 +100,142 @@ function stepBefore(step: ConnectStep, stationCount: number): ConnectStep | null
   return step === 'name' && stationCount > 1 ? 'pick' : 'keys';
 }
 
+function isNewStation(station: Station, connectedStations: ReadonlySet<string> | null): boolean {
+  return connectedStations !== null && !connectedStations.has(station.vendor_ref);
+}
+
+function useConnectSteps(
+  connectedStations: ReadonlySet<string> | null,
+  setName: (typed: string) => void,
+): {
+  readonly step: ConnectStep;
+  readonly stations: readonly Station[];
+  readonly chosen: Station | null;
+  readonly setChosen: (station: Station) => void;
+  readonly nameStation: (station: Station) => void;
+  readonly showStations: (found: readonly Station[]) => void;
+  readonly stepBack: () => boolean;
+} {
+  const [step, setStep] = useState<ConnectStep>('keys');
+  const [stations, setStations] = useState<readonly Station[]>([]);
+  const [chosen, setChosen] = useState<Station | null>(null);
+
+  const nameStation = (station: Station): void => {
+    setChosen(station);
+    setName(startingName(station));
+    setStep('name');
+  };
+
+  const showStations = (found: readonly Station[]): void => {
+    setStations(found);
+    const only = onlyOpenStation(found, connectedStations ?? new Set());
+    if (only === null) setStep('pick');
+    else nameStation(only);
+  };
+
+  const stepBack = (): boolean => {
+    const before = stepBefore(step, stations.length);
+    if (before !== null) setStep(before);
+    return before !== null;
+  };
+
+  return { step, stations, chosen, setChosen, nameStation, showStations, stepBack };
+}
+
+function useCancellableLookUp(): {
+  readonly lookUp: (keys: EcowittKeys) => Promise<Looked>;
+  readonly cancel: () => boolean;
+} {
+  const running = useRef<AbortController | null>(null);
+  const lookUp = async (keys: EcowittKeys): Promise<Looked> => {
+    const finding = new AbortController();
+    running.current = finding;
+    const looked = await lookUpStations(keys, finding.signal);
+    running.current = null;
+    return looked;
+  };
+  const cancel = (): boolean => {
+    running.current?.abort();
+    return running.current !== null;
+  };
+  return { lookUp, cancel };
+}
+
 export function useConnectEcowitt(
   connectedStations: ReadonlySet<string> | null,
   onConnected: () => void,
   onLeave: () => void,
 ): ConnectEcowittHandle {
-  const [step, setStep] = useState<ConnectStep>('keys');
-  const [stations, setStations] = useState<readonly Station[]>([]);
-  const [chosen, setChosen] = useState<Station | null>(null);
   const fields = useFields();
+  const steps = useConnectSteps(connectedStations, fields.setName);
+  const finding = useCancellableLookUp();
   const { working, failure, setFailure, attempt } = useAttempt();
-  const { name, setName } = fields;
   const keys = (): EcowittKeys => ({
     application_key: fields.applicationKey.trim(),
     api_key: fields.apiKey.trim(),
   });
 
-  const choose = (station: Station): void => {
-    setChosen(station);
-    setName(station.name.trim().slice(0, NAME_MAX_CHARS));
-    setFailure(null);
-    setStep('name');
-  };
-
-  const find = (): void => {
+  const connectAs = (station: Station, label: string): void => {
     attempt(async () => {
-      const looked = await lookUpStations(keys());
-      if (looked.kind === 'failed') {
-        setFailure(looked.failure);
-        return;
-      }
-      setStations(looked.stations);
-      const only = onlyOpenStation(looked.stations, connectedStations ?? new Set());
-      if (only === null) setStep('pick');
-      else choose(only);
-    });
-  };
-
-  const connect = (): void => {
-    const label = name.trim();
-    if (chosen === null || label === '') return;
-    attempt(async () => {
-      const isNew = connectedStations !== null && !connectedStations.has(chosen.vendor_ref);
-      const failed = await connectStation(chosen, label, keys(), isNew);
+      const isNew = isNewStation(station, connectedStations);
+      const failed = await connectStation(station, label, keys(), isNew);
       if (failed === null) onConnected();
       else setFailure(failed);
     });
   };
 
-  const back = (): void => {
-    if (working) return;
+  const choose = (station: Station): void => {
     setFailure(null);
-    const before = stepBefore(step, stations.length);
-    if (before === null) onLeave();
-    else setStep(before);
+    steps.setChosen(station);
+    if (connectedStations?.has(station.vendor_ref) === true) connectAs(station, labelFor(station));
+    else steps.nameStation(station);
   };
 
-  return { ...fields, step, stations, working, failure, find, choose, connect, back };
+  const find = (): void => {
+    attempt(async () => {
+      const looked = await finding.lookUp(keys());
+      if (looked.kind === 'failed') setFailure(looked.failure);
+      if (looked.kind === 'found') steps.showStations(looked.stations);
+    });
+  };
+
+  const connect = (): void => {
+    const label = fields.name.trim();
+    if (steps.chosen !== null && label !== '') connectAs(steps.chosen, label);
+  };
+
+  const back = (): void => {
+    if (!finding.cancel() && working) return;
+    setFailure(null);
+    if (!steps.stepBack()) onLeave();
+  };
+
+  const { step, stations, chosen } = steps;
+  return { ...fields, step, stations, chosen, working, failure, find, choose, connect, back };
 }
 
 type Looked =
   | { readonly kind: 'found'; readonly stations: readonly Station[] }
-  | { readonly kind: 'failed'; readonly failure: ConnectFailure };
+  | { readonly kind: 'failed'; readonly failure: ConnectFailure }
+  | { readonly kind: 'cancelled' };
 
-async function lookUpStations(keys: EcowittKeys): Promise<Looked> {
-  const failed = (sentence: string): Looked => ({
-    kind: 'failed',
-    failure: { heading: COULD_NOT_FIND_STATION, sentence },
-  });
+function findFailed(sentence: string): Looked {
+  return { kind: 'failed', failure: { heading: COULD_NOT_FIND_STATION, sentence } };
+}
+
+function notFound(thrown: unknown, cancel: AbortSignal): Looked {
+  if (cancel.aborted) return { kind: 'cancelled' };
+  logFailure('the stations were not found', reasonFrom(thrown));
+  return findFailed(THE_ENGINE_DID_NOT_ANSWER);
+}
+
+async function lookUpStations(keys: EcowittKeys, cancel: AbortSignal): Promise<Looked> {
   try {
-    const found = await findStations(keys);
-    if (found.kind === 'refused') return failed(found.reason);
-    return found.stations.length === 0 ? failed(NO_STATIONS) : found;
+    const found = await findStations(keys, cancel);
+    if (found.kind === 'refused') return findFailed(found.reason);
+    return found.stations.length === 0 ? findFailed(NO_STATIONS) : found;
   } catch (thrown: unknown) {
-    logFailure('the stations were not found', reasonFrom(thrown));
-    return failed(THE_ENGINE_DID_NOT_ANSWER);
+    return notFound(thrown, cancel);
   }
 }
 

@@ -16,6 +16,14 @@ const CLEAR_FIELD_INSET = tokens.touch.min;
 
 const COUNTER_ALIGN = 'right' as const;
 
+const VERBATIM_INPUT = {
+  autoCapitalize: 'none',
+  autoComplete: 'off',
+  spellCheck: false,
+} as const satisfies TextInputProps;
+
+const WORDS_INPUT = { autoCapitalize: 'words' } as const satisfies TextInputProps;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     counter: {
@@ -181,7 +189,8 @@ export function TextField({
   cap = null,
   verbatim = false,
   counted = null,
-  searchPlaceholder = null,
+  placeholder = null,
+  searching = false,
   clearLabel = null,
   focusAndSelect = false,
 }: {
@@ -195,7 +204,8 @@ export function TextField({
   readonly cap?: number | null;
   readonly verbatim?: boolean;
   readonly counted?: string | null;
-  readonly searchPlaceholder?: string | null;
+  readonly placeholder?: string | null;
+  readonly searching?: boolean;
   readonly clearLabel?: string | null;
   readonly focusAndSelect?: boolean;
 }): React.JSX.Element {
@@ -207,25 +217,23 @@ export function TextField({
       <View style={styles.box}>
         <Entry
           input={{
+            ...(verbatim ? VERBATIM_INPUT : WORDS_INPUT),
             accessibilityLabel: label,
-            autoCapitalize: verbatim ? 'none' : 'words',
-            autoComplete: verbatim ? 'off' : undefined,
             autoCorrect: false,
             autoFocus: focusAndSelect,
             maxLength: cap ?? undefined,
             onChangeText: onChange,
             onSubmitEditing: onSubmit,
-            placeholder: searchPlaceholder ?? undefined,
+            placeholder: placeholder ?? undefined,
             placeholderTextColor: color('text.muted', scheme),
             returnKeyType,
             selectTextOnFocus: focusAndSelect,
-            spellCheck: verbatim ? false : undefined,
             value,
           }}
           clearable={clearLabel !== null}
-          searching={searchPlaceholder !== null}
+          searching={searching}
         />
-        {searchPlaceholder === null ? null : <SearchMark />}
+        {searching ? <SearchMark /> : null}
         {clearLabel === null || value.length === 0 ? null : (
           <ClearButton
             label={clearLabel}
