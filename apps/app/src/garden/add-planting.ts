@@ -172,6 +172,7 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
     minutesAWeek: minutesAWeekOf(input.timeInvestment),
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space, container),
+    alreadyHere: new Set(cropsHereBy(input.space).keys()),
   });
 }
 

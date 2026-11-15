@@ -281,6 +281,7 @@ export interface ShortlistInput {
   readonly minutesAWeek: number | null;
   readonly depthOf: (centimetres: number) => string;
   readonly containerName: string;
+  readonly alreadyHere?: ReadonlySet<string>;
 }
 
 function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
@@ -292,8 +293,11 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
   );
 }
 
+const NOTHING_HERE: ReadonlySet<string> = new Set();
+
 export function shortlistFor(input: ShortlistInput): Shortlist {
   const { catalogue, facts, purpose, minutesAWeek, depthOf, containerName } = input;
+  const alreadyHere = input.alreadyHere ?? NOTHING_HERE;
   const size =
     minutesAWeek === null
       ? OFFERED_WITHOUT_A_TIME
@@ -312,7 +316,11 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   }
 
   const wanted = fitting.filter((row) => eligibleFor(purpose, row.crop)).sort(orderFor(purpose));
-  const offeredRows = offeredFrom(wanted, purpose, size);
+  const offeredRows = offeredFrom(
+    wanted.filter((row) => !alreadyHere.has(row.crop.slug)),
+    purpose,
+    size,
+  );
   const offeredCrops = offeredRows.map((row) => row.crop);
   const reasons = reasonsFor(offeredRows, facts);
   const asked = reasons.map((row) => ({
