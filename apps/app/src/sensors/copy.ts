@@ -103,8 +103,8 @@ export function noNewRainSince(day: string): string {
   return `No new rain since ${day}. Check that your station is online at ecowitt.net.`;
 }
 
-export function quietCount(count: number): string {
-  return `${String(count)} ${count === 1 ? 'is' : 'are'} quiet`;
+export function checkSensors(due: number, count: number): string {
+  return `Check ${String(due)} of ${String(count)} sensors.`;
 }
 
 export function sensorCount(count: number): string {

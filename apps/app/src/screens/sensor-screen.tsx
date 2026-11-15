@@ -22,7 +22,7 @@ import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 
-import { SensorPage } from './sensor-page';
+import { Purpose, SensorPage } from './sensor-page';
 
 interface Rename {
   readonly typed: string;
@@ -77,7 +77,12 @@ function SensorRain({
 }): React.JSX.Element {
   const measures = { label: MEASURES, value: RAIN_GAUGE };
   if (sensor.newestDay === null) {
-    return <PickGroup rows={[measures, { label: RAIN_THIS_WEEK, value: heardLine(sensor, now) }]} />;
+    return (
+      <>
+        <PickGroup rows={[measures]} />
+        <Purpose>{heardLine(sensor, now)}</Purpose>
+      </>
+    );
   }
   const week = rainWeek(rainDays, deviceDateOf(now), units);
   return (

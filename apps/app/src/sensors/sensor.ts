@@ -18,12 +18,12 @@ import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
 import { sentenceCase } from '../model/words';
 
 import {
+  checkSensors,
   FIRST_READINGS_ARRIVE_OVERNIGHT,
   NO_RAIN_READINGS_YET,
   NONE_YET,
   NOT_A_FULL_DAY,
   noNewRainSince,
-  quietCount,
   rainUpTo,
   sensorCount,
 } from './copy';
@@ -105,9 +105,10 @@ export function sensorsCaptionOf(
   if (!handle.ready) return undefined;
   const [only] = handle.sensors;
   if (only === undefined) return NONE_YET;
-  const quiet = handle.sensors.filter((sensor) => isQuiet(sensor, now)).length;
-  if (quiet > 0) return quietCount(quiet);
-  return handle.sensors.length > 1 ? sensorCount(handle.sensors.length) : heardLine(only, now);
+  const count = handle.sensors.length;
+  if (count === 1) return heardLine(only, now);
+  const due = handle.sensors.filter((sensor) => isQuiet(sensor, now)).length;
+  return due > 0 ? checkSensors(due, count) : sensorCount(count);
 }
 
 export interface RainDayLine {
