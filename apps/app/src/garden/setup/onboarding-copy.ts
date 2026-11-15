@@ -394,6 +394,8 @@ export const NOTHING_SUITS_YET = 'No suggestions yet';
 export const NOTHING_SUITS_BODY =
   'Nothing fits this space yet. You can still pick from all plants.';
 
+export const ALL_ALREADY_HERE_BODY = 'Everything that suits this space is already in it.';
+
 export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
 
 export const NO_FLOWERS_FIT = 'No flowers fit this space';

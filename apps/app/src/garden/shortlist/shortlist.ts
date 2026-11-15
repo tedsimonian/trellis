@@ -106,6 +106,7 @@ export interface Shortlist {
   readonly offered: readonly ShortlistRow[];
   readonly offeredNothingBecause:
     | 'nothing_curated'
+    | 'all_already_here'
     | 'nothing_left_to_sow'
     | 'not_enough_sun'
     | 'not_enough_light'
@@ -437,7 +438,7 @@ function emptyBecause(
   purpose: SpacePurpose,
 ): Shortlist['offeredNothingBecause'] {
   if (offered.length > 0) return null;
-  if (wanted.length > 0) return 'nothing_curated';
+  if (wanted.length > 0) return 'all_already_here';
   if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
     const tooLate = everyOneIs(
       struggles.filter((row) => eligibleFor(purpose, row.crop)),

@@ -31,6 +31,7 @@ import {
   ALREADY_NAMED,
   NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
+  ALL_ALREADY_HERE_BODY,
   NOTHING_SUITS_YET,
   NO_FLOWERS_FIT,
   NO_FLOWERS_FIT_BODY,
@@ -465,11 +466,13 @@ function NothingOffered({
 }): React.JSX.Element {
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
   const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
+  const suitsBody =
+    shortlist.offeredNothingBecause === 'all_already_here'
+      ? ALL_ALREADY_HERE_BODY
+      : NOTHING_SUITS_BODY;
   return (
     <QuestionHeading
-      body={
-        outOfYear && frost !== null ? nothingLeftToSowBody(dayAndMonth(frost)) : NOTHING_SUITS_BODY
-      }
+      body={outOfYear && frost !== null ? nothingLeftToSowBody(dayAndMonth(frost)) : suitsBody}
       title={outOfYear ? NOTHING_LEFT_TO_SOW : NOTHING_SUITS_YET}
     />
   );
