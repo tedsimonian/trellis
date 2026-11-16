@@ -376,34 +376,38 @@ function offeredOrNearest(
   size: number,
   alreadyHere: ReadonlySet<string> | undefined,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
-  const nearest = (
-    rows: readonly ShortlistRow[],
-    then: (a: ShortlistRow, b: ShortlistRow) => number,
-  ): readonly ShortlistRow[] =>
-    [...notYetIn(rows, alreadyHere)]
-      .sort((a, b) => unmetCountOf(a.report) - unmetCountOf(b.report) || then(a, b))
-      .slice(0, size);
   const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
+  const near = nearCandidates(emptyFor, struggles, purpose);
+  if (near === null) return { offered: asked, offeredNothingBecause: emptyFor };
+  const nearest = [...notYetIn(near.rows, alreadyHere)]
+    .sort((a, b) => unmetCountOf(a.report) - unmetCountOf(b.report) || near.then(a, b))
+    .slice(0, size);
+  return { offered: nearest, offeredNothingBecause: nearest.length > 0 ? null : emptyFor };
+}
+
+interface NearCandidates {
+  readonly rows: readonly ShortlistRow[];
+  readonly then: (a: ShortlistRow, b: ShortlistRow) => number;
+}
+
+function nearCandidates(
+  emptyFor: Shortlist['offeredNothingBecause'],
+  struggles: readonly ShortlistRow[],
+  purpose: SpacePurpose,
+): NearCandidates | null {
+  const struggling = (kind: StruggleKind): readonly ShortlistRow[] =>
+    struggles.filter((row) => row.struggle?.kind === kind && eligibleFor(purpose, row.crop));
   if (emptyFor === 'not_enough_sun') {
-    const closest = nearest(
-      struggles.filter(
-        (row) => row.struggle?.kind === 'not_enough_sun' && eligibleFor(purpose, row.crop),
-      ),
-      (a, b) => byLeastSun(a, b) || orderFor(purpose)(a, b),
-    );
-    return { offered: closest, offeredNothingBecause: closest.length > 0 ? null : emptyFor };
+    return {
+      rows: struggling('not_enough_sun'),
+      then: (a, b) => byLeastSun(a, b) || orderFor(purpose)(a, b),
+    };
   }
-  if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
-  const herbs = nearest(
-    struggles.filter(
-      (row) =>
-        row.crop.crop_category === 'herb' &&
-        row.struggle?.kind === 'needs_a_grow_light' &&
-        eligibleFor(purpose, row.crop),
-    ),
-    byName,
-  );
-  return { offered: herbs, offeredNothingBecause: herbs.length > 0 ? null : emptyFor };
+  if (emptyFor !== 'not_enough_light') return null;
+  return {
+    rows: struggling('needs_a_grow_light').filter((row) => row.crop.crop_category === 'herb'),
+    then: byName,
+  };
 }
 
 function byLeastSun(a: ShortlistRow, b: ShortlistRow): number {
