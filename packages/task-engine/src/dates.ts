@@ -500,7 +500,7 @@ function latestOwnStart(group: readonly BoughtStart[], own: Date): Date {
   );
 }
 
-/** Bought plants whose runs would start within a week of each other on their longest runs start together, on the latest of their own days, decisions/0095 and decisions/0116. */
+/** Bought plants whose runs would start within a week of each other on their longest runs start together, on the latest of their own days, decisions/0095 and decisions/0119. */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,

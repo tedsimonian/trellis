@@ -1,4 +1,4 @@
-# 0116 — Bought plants are grouped on their longest run
+# 0119 — Bought plants are grouped on their longest run
 
 This amends `decisions/0095`. It grouped bought plants on the day each would start hardening off.
 Since `decisions/0106` that day moves: a bought plant's run is 9 days in settled weather and its
