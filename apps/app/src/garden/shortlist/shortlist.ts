@@ -331,7 +331,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     report: row.report,
     struggle: null,
   }));
-  const { offered, offeredNothingBecause } = offeredOrHerbs(
+  const { offered, offeredNothingBecause } = offeredOrNearest(
     asked,
     wanted,
     fitting,
@@ -363,8 +363,9 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   };
 }
 
-// Why a windowsill still gets herbs it may struggle with: decisions/0053
-function offeredOrHerbs(
+// Why a windowsill still gets herbs it may struggle with, and a shady space the plants that need the
+// least sun: decisions/0053, decisions/0028
+function offeredOrNearest(
   asked: readonly ShortlistRow[],
   wanted: readonly CatalogueRow[],
   fitting: readonly CatalogueRow[],
@@ -373,6 +374,7 @@ function offeredOrHerbs(
   size: number,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
   const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
+  if (emptyFor === 'not_enough_sun') return offeredLeastDemanding(struggles, purpose, size);
   if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
   const herbs = struggles
     .filter(
@@ -384,6 +386,24 @@ function offeredOrHerbs(
     .sort(byName)
     .slice(0, size);
   return { offered: herbs, offeredNothingBecause: herbs.length > 0 ? null : emptyFor };
+}
+
+function offeredLeastDemanding(
+  struggles: readonly ShortlistRow[],
+  purpose: SpacePurpose,
+  size: number,
+): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
+  const byLeastSun = (a: ShortlistRow, b: ShortlistRow): number =>
+    a.crop.suitability.sun_hours_min - b.crop.suitability.sun_hours_min;
+  const order = orderFor(purpose);
+  const closest = struggles
+    .filter((row) => row.struggle?.kind === 'not_enough_sun' && eligibleFor(purpose, row.crop))
+    .sort((a, b) => byLeastSun(a, b) || order(a, b))
+    .slice(0, size);
+  return {
+    offered: closest,
+    offeredNothingBecause: closest.length > 0 ? null : 'not_enough_sun',
+  };
 }
 
 function seasonIsOver(offered: readonly ShortlistRow[], facts: SpaceFacts): boolean {

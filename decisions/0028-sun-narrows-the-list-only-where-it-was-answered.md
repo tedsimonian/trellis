@@ -24,11 +24,12 @@ sun question not yet reached. So the crop keeps its place on the list.
 Nothing may fill that gap with a figure. Six hours would clear almost the whole catalogue, for
 exactly the gardener who said they did not know. This is invariant 10.
 
-## A list sun empties says so
+## A list sun empties offers the nearest
 
-Fewer than four hours fails every curated crop on sunlight. The list then offers
-nothing, and it says the reason is sun rather than that there is nothing to suggest. Every plant
-stays open to pick.
+Fewer than four hours fails every curated crop on sunlight. The list then offers the plants that
+need the least sun, each marked "May struggle", under "These may struggle, but they come closest".
+It is the same pattern as `decisions/0053`. Only if none suits the gardener's goal does it offer
+nothing and say the reason is sun. Every plant stays open to pick.
 
 ## What this does not change
 
