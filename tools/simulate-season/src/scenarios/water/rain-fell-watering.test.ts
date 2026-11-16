@@ -206,12 +206,15 @@ async function replayedRainNote(sensorRainDays: readonly CalendarDay[]) {
   return today?.held.find((note) => note.reason.kind === 'rain_fell')?.reason;
 }
 
+async function replayedMeasuredBy(sensorRainDays: readonly CalendarDay[]) {
+  const reason = await replayedRainNote(sensorRainDays);
+  return reason?.kind === 'rain_fell' ? reason.measured_by : undefined;
+}
+
 await test('the replay the phone runs says the gauge decided a hold on gauge rain', async () => {
   const gaugeWeek = Array.from({ length: WHOLE_WEEK_OF_GAUGE_DAYS }, (_, index) =>
     daysBefore(index + 1),
   );
-  const gauge = await replayedRainNote(gaugeWeek);
-  assert.equal(gauge?.kind === 'rain_fell' && gauge.measured_by, 'gauge');
-  const grid = await replayedRainNote([]);
-  assert.equal(grid?.kind === 'rain_fell' && grid.measured_by, 'forecast');
+  assert.equal(await replayedMeasuredBy(gaugeWeek), 'gauge');
+  assert.equal(await replayedMeasuredBy([]), 'forecast');
 });

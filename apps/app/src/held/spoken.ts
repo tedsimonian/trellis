@@ -77,15 +77,26 @@ const RAIN_FELL_YESTERDAY = "yesterday's rain";
 
 const RAIN_TODAY = "today's rain";
 
+function rainAhead(forecastDays: number): string {
+  return forecastDays === RAIN_HORIZON_IS_TODAY
+    ? RAIN_TODAY
+    : `rain in the next ${String(forecastDays)} days`;
+}
+
 function gaugeRainLine(reason: RainFellReason): string {
   const since =
     reason.days === RAIN_HORIZON_IS_TODAY ? 'yesterday' : `in the last ${String(reason.days)} days`;
   if (reason.forecast_days === 0) return `your gauge measured enough rain ${since}`;
-  const ahead =
-    reason.forecast_days === RAIN_HORIZON_IS_TODAY
-      ? RAIN_TODAY
-      : `rain in the next ${String(reason.forecast_days)} days`;
-  return `your gauge measured rain ${since} and ${ahead} will be enough water`;
+  return `your gauge measured rain ${since} and ${rainAhead(reason.forecast_days)} will be enough water`;
+}
+
+function forecastRainLine(reason: RainFellReason): string {
+  const fell =
+    reason.days === RAIN_HORIZON_IS_TODAY
+      ? RAIN_FELL_YESTERDAY
+      : `rain in the last ${String(reason.days)} days`;
+  if (reason.forecast_days === 0) return `${fell} was enough water`;
+  return `${fell} and ${rainAhead(reason.forecast_days)} will be enough water`;
 }
 
 const HARDENING_WAITS_FOR_WEATHER = {
@@ -109,19 +120,8 @@ export const HELD_SENTENCE = {
       ? RAIN_COVERS_WATERING_TODAY
       : `rain in the next ${String(reason.forecast_days)} days will be enough water`,
 
-  rain_fell: (reason: RainFellReason): string => {
-    if (reason.measured_by === 'gauge') return gaugeRainLine(reason);
-    const fell =
-      reason.days === RAIN_HORIZON_IS_TODAY
-        ? RAIN_FELL_YESTERDAY
-        : `rain in the last ${String(reason.days)} days`;
-    if (reason.forecast_days === 0) return `${fell} was enough water`;
-    const ahead =
-      reason.forecast_days === RAIN_HORIZON_IS_TODAY
-        ? RAIN_TODAY
-        : `rain in the next ${String(reason.forecast_days)} days`;
-    return `${fell} and ${ahead} will be enough water`;
-  },
+  rain_fell: (reason: RainFellReason): string =>
+    reason.measured_by === 'gauge' ? gaugeRainLine(reason) : forecastRainLine(reason),
 
   sowing_waits_for_warmth: (): string => 'Waiting for the soil to warm up before sowing.',
 
