@@ -25,6 +25,7 @@ export function ListDay({
   header,
   notice,
   ask,
+  setup,
   onOpenTask,
   onTakeOut,
   onResume,
@@ -37,6 +38,7 @@ export function ListDay({
   readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
   readonly ask: React.JSX.Element;
+  readonly setup: React.JSX.Element;
   readonly onOpenTask: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
   readonly onResume: (spaceId: string) => void;
@@ -76,6 +78,7 @@ export function ListDay({
         today={day.today}
         units={units}
       />
+      {setup}
       {ask}
       <DayEnd filed={filed} onMore={day.showMore} screen={screen} stage={stage} today={day.today} />
       <View style={{ height: clear.clearance }} />

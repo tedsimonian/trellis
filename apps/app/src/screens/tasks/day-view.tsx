@@ -15,7 +15,7 @@ import type { SeasonSheet } from '../../season/sheet';
 import { ContentBlock } from '../../ui/block';
 import { useTabBottomInset } from '../../ui/screen-edges';
 import { useThemed } from '../../ui/theme';
-import { DayAsk, DayNotice } from './day-notice';
+import { DayAsk, DayNotice, DaySetup } from './day-notice';
 import { SeasonSlot } from './season-slot';
 import type { SetupCards } from './setup-cards-view';
 import { ListDay } from './list-day';
@@ -59,7 +59,8 @@ export function DayView({
   const [seasonOpen, setSeasonOpen] = useState(false);
   const stage = screen.stage;
   const settled = useSettled(screen, day.season);
-  const notice = <DayNotice {...{ cards, day, onAddSpace, screen }} />;
+  const notice = <DayNotice {...{ day, onAddSpace, screen }} />;
+  const setup = <DaySetup cards={cards} />;
   const ask = <DayAsk askAnswers={askAnswers} screen={screen} />;
   const header = (
     <View style={styles.header}>
@@ -75,16 +76,15 @@ export function DayView({
       <DayCount label={settled.countLine} />
     </View>
   );
+  const slots = { ask, header, notice, setup };
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         {stage.kind === 'list' ? (
           <ListDay
+            {...slots}
             day={day}
-            ask={ask}
-            header={header}
-            notice={notice}
             onMovePlant={onMovePlant}
             onOpenTask={onOpenTask}
             onResume={onResume}
@@ -95,9 +95,7 @@ export function DayView({
           />
         ) : (
           <StillDay
-            ask={ask}
-            header={header}
-            notice={notice}
+            {...slots}
             onOpenGarden={onOpenGarden}
             onResume={onResume}
             screen={screen}

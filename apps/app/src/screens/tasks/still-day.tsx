@@ -16,6 +16,7 @@ export function StillDay({
   header,
   notice,
   ask,
+  setup,
   today,
   onOpenGarden,
   onResume,
@@ -24,6 +25,7 @@ export function StillDay({
   readonly header: React.JSX.Element;
   readonly notice: React.JSX.Element;
   readonly ask: React.JSX.Element;
+  readonly setup: React.JSX.Element;
   readonly today: CalendarDay;
   readonly onOpenGarden: () => void;
   readonly onResume: (spaceId: string) => void;
@@ -54,6 +56,7 @@ export function StillDay({
           )}
           {paused.all ? null : <PausedNote paused={paused} />}
           <ClosedSowings lines={[...screen.closedSowings, ...screen.hardeningWaits]} />
+          {setup}
         </View>
       </ScrollView>
       <View style={styles.footer}>
