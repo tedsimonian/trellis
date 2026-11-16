@@ -5,6 +5,7 @@ import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
 import {
+  boughtTogetherKey,
   dayListLength,
   isStageAssumption,
   sowingServedBy,
@@ -120,6 +121,35 @@ function withWeather(
   return [...kept.slice(0, at), ...arrived, ...kept.slice(at)];
 }
 
+function openBuysJoining(
+  key: string | null,
+  arriving: readonly Task[],
+  placed: Set<string>,
+): readonly ListedTask[] {
+  if (key === null) return [];
+  const joining = arriving.filter(
+    (task) => boughtTogetherKey(task) === key && !placed.has(task.id),
+  );
+  for (const task of joining) placed.add(task.id);
+  return joining.map(listedOf);
+}
+
+function withSplitBuys(
+  kept: readonly ListedTask[],
+  ordered: readonly Task[],
+  answers: Answers,
+): readonly ListedTask[] {
+  const byId = new Map(ordered.map((task) => [task.id, task]));
+  const held = new Set(kept.map((entry) => entry.id));
+  const arriving = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  const placed = new Set<string>();
+  return kept.flatMap((entry) => {
+    const answered = answers[entry.id] === undefined ? undefined : byId.get(entry.id);
+    if (answered === undefined) return [entry];
+    return [entry, ...openBuysJoining(boughtTogetherKey(answered), arriving, placed)];
+  });
+}
+
 function withSupplies(
   kept: readonly ListedTask[],
   ordered: readonly Task[],
@@ -147,14 +177,19 @@ function waitingAfter(
   return atMostOneUnwritable(allowed);
 }
 
+function headlineOf(entry: ListedTask, task: Task | undefined): string {
+  return task?.headline ?? entry.headline;
+}
+
 function rowOf(
   entry: ListedTask,
   byId: ReadonlyMap<string, Task>,
   answers: Answers,
 ): DayRow | null {
   const answer = answers[entry.id];
-  if (answer !== undefined) return { answer, id: entry.id, headline: entry.headline, stage: null };
   const task = byId.get(entry.id);
+  if (answer !== undefined)
+    return { answer, id: entry.id, headline: headlineOf(entry, task), stage: null };
   return task === undefined ? null : { answer: null, task };
 }
 
@@ -174,7 +209,11 @@ export function listDay(
     stored.length === 0
       ? fresh
       : withSupplies(
-          withWeather(carriedOver(stored, ordered, answers), ordered, answers),
+          withSplitBuys(
+            withWeather(carriedOver(stored, ordered, answers), ordered, answers),
+            ordered,
+            answers,
+          ),
           ordered,
           answers,
         );

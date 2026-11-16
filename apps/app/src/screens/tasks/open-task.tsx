@@ -1,4 +1,5 @@
 import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import { bundledTaskIds } from '@trellis/task-engine';
 import { View, type LayoutChangeEvent } from 'react-native';
 
 import { AnswerBar } from '../../day/answer-bar';
@@ -48,9 +49,13 @@ export function OpenTask({
       <TaskCard
         at={at}
         batch={batchLine(task, season)}
-        onPress={() => {
-          onOpenTask(task.id);
-        }}
+        {...(bundledTaskIds(task).length > 1
+          ? {}
+          : {
+              onPress: () => {
+                onOpenTask(task.id);
+              },
+            })}
         surface="day"
         task={task}
         units={units}

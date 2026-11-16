@@ -7,6 +7,7 @@ import {
   type SlotValue,
   SUPPLY_KIND_VALUES,
   type SupplyKind,
+  type Task,
   type TaskCandidate,
   type TaskFamily,
   countsTowardTheWeeklyBudget,
@@ -146,6 +147,47 @@ export function plantingsCoveredBy(
       (standing === null
         ? supplyGroupKey(one, supply) === key && beginningWants(one, supply)
         : standing.includes(one.id)),
+  );
+}
+
+const BUNDLED_TASKS_SLOT = 'bundled_task_ids';
+
+const BUNDLED_PLANTINGS_SLOT = 'bundled_planting_ids';
+
+const BUNDLE_SEPARATOR = ',';
+
+export function boughtTogetherKey(card: Pick<Task, 'template_id' | 'slot_values'>): string | null {
+  const supply = supplyOfCard(card);
+  if (supply === 'seed') return supply;
+  const medium = card.slot_values['medium_name'];
+  return supply === 'growing_medium' && typeof medium === 'string' ? `${supply}.${medium}` : null;
+}
+
+export function bundleSlots(
+  members: readonly Pick<Task, 'id' | 'planting_id'>[],
+): Record<string, SlotValue> {
+  return {
+    [BUNDLED_TASKS_SLOT]: members.map((member) => member.id).join(BUNDLE_SEPARATOR),
+    [BUNDLED_PLANTINGS_SLOT]: members
+      .flatMap((member) => (member.planting_id === null ? [] : [member.planting_id]))
+      .join(BUNDLE_SEPARATOR),
+  };
+}
+
+function bundledIn(card: Pick<Task, 'slot_values'>, slot: string): readonly string[] | null {
+  const named = card.slot_values[slot];
+  return typeof named === 'string' ? named.split(BUNDLE_SEPARATOR) : null;
+}
+
+export function bundledTaskIds(card: Pick<Task, 'id' | 'slot_values'>): readonly string[] {
+  return bundledIn(card, BUNDLED_TASKS_SLOT) ?? [card.id];
+}
+
+export function bundledPlantingIds(
+  card: Pick<Task, 'planting_id' | 'slot_values'>,
+): readonly string[] {
+  return (
+    bundledIn(card, BUNDLED_PLANTINGS_SLOT) ?? (card.planting_id === null ? [] : [card.planting_id])
   );
 }
 

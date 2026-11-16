@@ -158,6 +158,9 @@ export { type JobGround } from './subject.js';
 export {
   acquireRuleId,
   acquiringStarts,
+  boughtTogetherKey,
+  bundleSlots,
+  bundledTaskIds,
   countsTowardTheWeek,
   plantingAfterAcquiring,
   plantingsCoveredBy,

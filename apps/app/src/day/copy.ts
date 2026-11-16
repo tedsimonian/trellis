@@ -1,4 +1,9 @@
-import { type CalendarDay, type TaskFamily } from '@trellis/domain';
+import {
+  type CalendarDay,
+  GROWING_MEDIUM_NAMES,
+  HEADLINE_MAX_CHARS,
+  type TaskFamily,
+} from '@trellis/domain';
 import { completionWordsFor, type TemplateId } from '@trellis/task-engine';
 
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
@@ -493,4 +498,35 @@ export function nextStep(headline: string, from: string): string {
     ? `${headline.charAt(0).toLowerCase()}${headline.slice(1)}`
     : headline;
   return `Next: ${step} from ${from}.`;
+}
+
+const ORDER_SEEDS_EARLY = 'Order early if they come by mail.';
+
+export interface BuyCardWords {
+  readonly headline: string;
+  readonly body: string;
+}
+
+export function seedsCardWords(names: readonly string[]): BuyCardWords {
+  const listed = `Get seeds: ${names.join(', ')}`;
+  if (listed.length <= HEADLINE_MAX_CHARS) return { headline: listed, body: ORDER_SEEDS_EARLY };
+  return {
+    headline: `Get seeds for ${String(names.length)} plants`,
+    body: `${capitalised(names.join(', '))}. ${ORDER_SEEDS_EARLY}`,
+  };
+}
+
+function containerWordFor(medium: string): string {
+  return medium === GROWING_MEDIUM_NAMES.soilless_potting_mix ? 'planters' : 'beds';
+}
+
+export function mediumCardWords(
+  medium: string,
+  count: number,
+  amount: string | null,
+): BuyCardWords {
+  return {
+    headline: `Get ${medium} for ${String(count)} ${containerWordFor(medium)}`,
+    body: amount === null ? '' : `About ${amount} in all.`,
+  };
 }

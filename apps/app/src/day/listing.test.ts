@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Task } from '@trellis/domain';
+import { calendarDay, type Task } from '@trellis/domain';
 import { orderForDay } from '@trellis/task-engine';
 
 import { listDay } from './listing';
@@ -32,4 +32,25 @@ void test('a frost card is listed even with four routine weather tasks', () => {
   const listing = listDay(orderForDay([...water, frost], NOON), null, {});
   assert.ok(listing.listed.some((entry) => entry.id === 'frost'));
   assert.equal(listing.listed[0]?.id, 'frost');
+});
+
+function seedBuy(id: string): Task {
+  return { ...taskOf(id, 'acquire.seed.sowing_open', IN_TWO_DAYS), weather_dependent: false };
+}
+
+void test('the seeds left after one is bought apart keep their place on a full day', () => {
+  const routine = ['w1', 'w2', 'w3'].map((id) => taskOf(id, 'water.outdoor.dry_spell', TOMORROW));
+  const stored = [seedBuy('carrot'), ...routine].map((task) => ({
+    id: task.id,
+    headline: task.headline,
+    work: null,
+  }));
+  const ordered = [seedBuy('carrot'), seedBuy('lettuce'), ...routine];
+  const listing = listDay(
+    ordered,
+    { date: calendarDay('2028-04-20'), tasks: stored },
+    { carrot: 'done' },
+  );
+  assert.ok(listing.listed.some((entry) => entry.id === 'lettuce'));
+  assert.ok(!listing.more.some((entry) => entry.id === 'lettuce'));
 });
