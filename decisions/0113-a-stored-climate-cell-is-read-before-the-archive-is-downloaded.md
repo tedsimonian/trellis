@@ -16,6 +16,26 @@ so a caller can look a place up and cannot list the table. `climate_cells` itsel
 The store only holds cells that were never guarded, and the phone still runs the cell through
 `guardFrostDates` when it plans, so `decisions/0105` and the guard are unchanged.
 
+## Checking it
+
+Run these with the publishable key, which is the key a phone holds before sign-in.
+`SUPABASE_URL` defaults to a local Supabase; set it to the hosted URL only on purpose. `CELL_KEY`
+is the `cell_key` of a row already stored.
+
+```
+URL=${SUPABASE_URL:-http://127.0.0.1:54321}
+KEY=$SUPABASE_PUBLISHABLE_KEY
+
+curl -s "$URL/rest/v1/rpc/read_climate_cell" \
+  -H "apikey: $KEY" -H "Content-Type: application/json" \
+  -d "{\"p_cell_key\": \"$CELL_KEY\"}"
+
+curl -s "$URL/rest/v1/climate_cells?select=cell_key&limit=1" -H "apikey: $KEY"
+```
+
+The first returns the one row. The second must return no row: `[]` under row level security, or a
+permission error where the grant is gone.
+
 ## What this rules out
 
 Reading `climate_cells` as a table before sign-in, and storing a guarded cell to make the read
