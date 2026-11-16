@@ -117,17 +117,20 @@ function anchorsOf(
   return anchors;
 }
 
+function anchorOf(task: Task, answered: string, anchors: ReadonlyMap<string, string>): string {
+  return anchors.get(task.id) ?? anchors.get(answered) ?? '';
+}
+
 function sittingKeyOf(
   task: Task,
   answers: Answers,
   anchors: ReadonlyMap<string, string>,
 ): string | null {
-  if (couldNotBeWritten(task)) return null;
-  const together = boughtTogetherKey(task);
+  const together = couldNotBeWritten(task) ? null : boughtTogetherKey(task);
   if (together === null) return null;
   const answered = answeredKeyOf(task, answers);
   if (answered === null) return `${together}|${OPEN}`;
-  return `${answered}|${anchors.get(task.id) ?? anchors.get(answered) ?? ''}`;
+  return `${answered}|${anchorOf(task, answered, anchors)}`;
 }
 
 function sittingsOf(

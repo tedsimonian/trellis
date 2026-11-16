@@ -177,6 +177,10 @@ function waitingAfter(
   return atMostOneUnwritable(allowed);
 }
 
+function headlineOf(entry: ListedTask, task: Task | undefined): string {
+  return task?.headline ?? entry.headline;
+}
+
 function rowOf(
   entry: ListedTask,
   byId: ReadonlyMap<string, Task>,
@@ -184,9 +188,8 @@ function rowOf(
 ): DayRow | null {
   const answer = answers[entry.id];
   const task = byId.get(entry.id);
-  if (answer !== undefined) {
-    return { answer, id: entry.id, headline: task?.headline ?? entry.headline, stage: null };
-  }
+  if (answer !== undefined)
+    return { answer, id: entry.id, headline: headlineOf(entry, task), stage: null };
   return task === undefined ? null : { answer: null, task };
 }
 
