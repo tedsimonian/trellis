@@ -197,4 +197,11 @@ await test('bought crops planting out two days apart share one run while their r
   assert.ok(basilCard);
   const onIt = plantingIdsWateredBy(basilCard);
   assert.ok(onIt.includes('pepper') && onIt.includes('tomato'));
+  const ownDays = [
+    firstHardeningDay([haveBought('basil', 'basil')], 'basil'),
+    firstHardeningDay([haveBought('pepper', 'sweet-pepper')], 'pepper'),
+    firstHardeningDay([haveBought('tomato', 'cherry-tomato')], 'tomato'),
+  ];
+  assert.ok(ownDays.every((day) => day !== undefined));
+  assert.equal(basilCard.on, [...ownDays].sort().at(-1));
 });
