@@ -71,9 +71,14 @@ function startingDaysOf(
   return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
 }
 
-function finishedRunDays(planting: Planting): number | undefined {
+function reachedTheNights(done: number, kept: number): boolean {
+  return done >= kept || hardeningSchedule(kept)?.[done - 1]?.phase === 'overnight';
+}
+
+// decisions/0113: a run that has reached its nights out keeps its length.
+function settledRunDays(planting: Planting): number | undefined {
   const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
-  return kept !== undefined && done >= kept ? kept : undefined;
+  return kept !== undefined && reachedTheNights(done, kept) ? kept : undefined;
 }
 
 function runDaysUnderWay(planting: Planting, startingDays: number, recordDays: number): number {
@@ -85,8 +90,8 @@ function runDaysUnderWay(planting: Planting, startingDays: number, recordDays: n
 export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanting): number | null {
   const stated = item.crop.sowing.hardening_off_days;
   if (stated === undefined) return null;
-  const finished = finishedRunDays(item.planting);
-  if (finished !== undefined) return finished;
+  const settled = settledRunDays(item.planting);
+  if (settled !== undefined) return settled;
   const recordDays = statedRunDays(stated);
   return runDaysUnderWay(item.planting, startingDaysOf(context, item, recordDays), recordDays);
 }

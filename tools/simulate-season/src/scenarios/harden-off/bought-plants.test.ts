@@ -251,6 +251,19 @@ await test('a short run that lengthens never steps the hours down', () => {
   assert.equal(nextHoursAfter(progress, coldAhead), SHORT_RAMP_HOURS[doneBeforeTheDrop - 1]);
 });
 
+await test('a short run that has had its first night out keeps its nights when a cold night comes', () => {
+  const firstNightOut = SHORT_RAMP_HOURS.length + 1;
+  const basil = boughtBasil({
+    last_hardened_off_on: LAST_DONE_ON,
+    hardening_off_days_done: firstNightOut,
+    hardening_run_days: SHORT_RUN_DAYS,
+    hardening_hours_shown: SHORT_RAMP_HOURS.at(-1),
+  });
+  const card = nextHardeningCard(basil, NEXT_DAY, coldAhead);
+  assert.equal(card?.rule_id, 'harden_off.overnight');
+  assert.equal(card.slot_values['outdoor_hours'], undefined);
+});
+
 const COLD_NIGHT_LATER = '2027-05-09';
 const coldLater = (date: string) => (date === COLD_NIGHT_LATER ? COLD_NIGHT_C : WARM_NIGHT_C);
 const DAYS_FOLLOWED = 6;

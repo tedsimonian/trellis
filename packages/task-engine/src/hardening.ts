@@ -88,7 +88,7 @@ function stepHoldingTheHoursShown(
   return { ...step, hours, phase: daytimePhase(hours) };
 }
 
-// decisions/0111: the hours a run asks for never step down.
+// decisions/0113: the hours a run asks for never step down.
 export function hardeningScheduleHoldingTheHoursShown(
   days: number,
   hoursShown: number | null,
@@ -187,7 +187,7 @@ export interface HardeningRunShown {
 }
 
 // decisions/0106: a run keeps the length it started with and only lengthens.
-// decisions/0111: the hours a run asks for never step down.
+// decisions/0113: the hours a run asks for never step down.
 export function plantingOnARunOf(planting: Planting, shown: HardeningRunShown): Planting {
   if (planting.hardening_off_days_done === 0) return planting;
   const lengthened = plantingRaising(planting, 'hardening_run_days', shown.runDays);
