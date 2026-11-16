@@ -632,6 +632,13 @@ function wateredOwed(
   return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
 }
 
+function runShownBy(planting: Planting): { runDays: number | null; hoursShown: number | null } {
+  return {
+    runDays: planting.hardening_run_days ?? null,
+    hoursShown: planting.hardening_hours_shown ?? null,
+  };
+}
+
 function hardeningOwed(
   space: GardenSpace,
   planting: Planting,
@@ -647,8 +654,7 @@ function hardeningOwed(
     plantingId: planting.id,
     days,
     on,
-    runDays: planting.hardening_run_days ?? null,
-    hoursShown: planting.hardening_hours_shown ?? null,
+    ...runShownBy(planting),
   };
 }
 

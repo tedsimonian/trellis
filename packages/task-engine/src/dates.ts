@@ -28,7 +28,6 @@ import {
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
-import { hardeningDaysOf } from './bought-plant-hardening.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
 
@@ -424,13 +423,6 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
   return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const days = hardeningDaysOf(context, item);
-  const plantOut = plantOutDate(context, item);
-  if (days === null || plantOut === null) return null;
-  return addDays(plantOut, -days);
-}
-
 function isBoughtAndNotYetHardening(planting: Planting): boolean {
   return (
     planting.source === 'seedling' &&
@@ -447,7 +439,7 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
   );
 }
 
-type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
+export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
 
 function boughtHardeningOpensInTheSpace(
   context: GenerationContext,
@@ -485,7 +477,8 @@ function sharedStartOf(own: Date, opens: readonly Date[]): Date {
   return group?.at(-1) ?? own;
 }
 
-function sharedHardeningStart(
+/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
+export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,
   startOf: OwnStart,
@@ -493,11 +486,6 @@ function sharedHardeningStart(
   const own = startOf(context, item);
   if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
   return sharedStartOf(own, boughtHardeningOpensInTheSpace(context, startOf));
-}
-
-/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
-export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  return sharedHardeningStart(context, item, ownHardeningOffOpens);
 }
 
 export function hardeningOffOpensOnARunOf(

@@ -8,7 +8,8 @@ import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { hardeningDaysOf } from '../bought-plant-hardening.js';
 import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
-import { hardeningOffOpens, plantOutDate } from '../dates.js';
+import { plantOutDate } from '../dates.js';
+import { hardeningOffOpens } from '../hardening-opens.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
   hardeningChain,
@@ -16,7 +17,7 @@ import {
   HARDENING_HOURS_SHOWN_SLOT,
   HARDENING_RUN_DAYS_SLOT,
   hardeningRunNeedsCheckingIn,
-  hardeningSchedule,
+  hardeningScheduleHoldingTheHoursShown,
   type HardeningStep,
   hardensOffHere,
   plantingsHardeningOff,
@@ -71,7 +72,7 @@ function hardeningScheduleOrHold(
   days: number,
 ): readonly HardeningStep[] | null {
   const { planting } = item;
-  const schedule = hardeningSchedule(
+  const schedule = hardeningScheduleHoldingTheHoursShown(
     days,
     planting.hardening_hours_shown ?? null,
     planting.hardening_off_days_done,

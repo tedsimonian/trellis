@@ -57,19 +57,7 @@ function daytimePhase(hours: number): HardeningPhase {
   return hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered';
 }
 
-function hoursOn(day: number, rate: number, today: number, hoursShown: number | null): number {
-  const rampHours = Math.min(
-    HARDENING_FIRST_DAY_HOURS + rate * (day - 1),
-    HARDENING_FULL_DAY_HOURS.max,
-  );
-  return day === today ? Math.max(rampHours, hoursShown ?? 0) : rampHours;
-}
-
-export function hardeningSchedule(
-  days: number,
-  hoursShown: number | null = null,
-  daysDone = 0,
-): readonly HardeningStep[] | null {
+export function hardeningSchedule(days: number): readonly HardeningStep[] | null {
   const rampDays = days - HARDENING_OVERNIGHT_DAYS;
   if (rampDays < 1) return null;
   const rate = rampRateHours(rampDays);
@@ -77,7 +65,10 @@ export function hardeningSchedule(
 
   const steps: HardeningStep[] = [];
   for (let day = 1; day <= rampDays; day += 1) {
-    const hours = hoursOn(day, rate, daysDone + 1, hoursShown);
+    const hours = Math.min(
+      HARDENING_FIRST_DAY_HOURS + rate * (day - 1),
+      HARDENING_FULL_DAY_HOURS.max,
+    );
     // Michigan State's guidance keeps the plants shaded until they can take a full day in the sun.
     steps.push({ day, hours, phase: daytimePhase(hours) });
   }
@@ -85,6 +76,27 @@ export function hardeningSchedule(
     steps.push({ day, hours: null, phase: 'overnight' });
   }
   return steps;
+}
+
+function stepHoldingTheHoursShown(
+  step: HardeningStep,
+  today: number,
+  hoursShown: number | null,
+): HardeningStep {
+  if (step.day !== today || step.hours === null) return step;
+  const hours = Math.max(step.hours, hoursShown ?? 0);
+  return { ...step, hours, phase: daytimePhase(hours) };
+}
+
+// decisions/0111: the hours a run asks for never step down.
+export function hardeningScheduleHoldingTheHoursShown(
+  days: number,
+  hoursShown: number | null,
+  daysDone: number,
+): readonly HardeningStep[] | null {
+  const schedule = hardeningSchedule(days);
+  if (schedule === null) return null;
+  return schedule.map((step) => stepHoldingTheHoursShown(step, daysDone + 1, hoursShown));
 }
 
 export interface HardeningChain {
@@ -156,6 +168,19 @@ function raisedTo(stored: number | undefined, offered: number | null): number | 
   return stored === undefined ? offered : Math.max(stored, offered);
 }
 
+type RunShownColumn = 'hardening_run_days' | 'hardening_hours_shown';
+
+function plantingRaising(
+  planting: Planting,
+  column: RunShownColumn,
+  offered: number | null,
+): Planting {
+  const raised = raisedTo(planting[column], offered);
+  return raised === undefined || raised === planting[column]
+    ? planting
+    : { ...planting, [column]: raised };
+}
+
 export interface HardeningRunShown {
   readonly runDays: number | null;
   readonly hoursShown: number | null;
@@ -165,16 +190,8 @@ export interface HardeningRunShown {
 // decisions/0111: the hours a run asks for never step down.
 export function plantingOnARunOf(planting: Planting, shown: HardeningRunShown): Planting {
   if (planting.hardening_off_days_done === 0) return planting;
-  const runDays = raisedTo(planting.hardening_run_days, shown.runDays);
-  const hoursShown = raisedTo(planting.hardening_hours_shown, shown.hoursShown);
-  if (runDays === planting.hardening_run_days && hoursShown === planting.hardening_hours_shown) {
-    return planting;
-  }
-  return {
-    ...planting,
-    ...(runDays === undefined ? {} : { hardening_run_days: runDays }),
-    ...(hoursShown === undefined ? {} : { hardening_hours_shown: hoursShown }),
-  };
+  const lengthened = plantingRaising(planting, 'hardening_run_days', shown.runDays);
+  return plantingRaising(lengthened, 'hardening_hours_shown', shown.hoursShown);
 }
 
 export function hardeningRunShownOn(slots: Readonly<Record<string, SlotValue>>): HardeningRunShown {

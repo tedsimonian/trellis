@@ -35,7 +35,6 @@ import {
 } from './context.js';
 import {
   allYearIn,
-  hardeningOffOpens,
   indoorSowWindow,
   lastSowWindowOfTheYear,
   nextSowWindow,
@@ -50,6 +49,7 @@ import {
 } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { hardeningDaysOf, hardeningRunFor } from './bought-plant-hardening.js';
+import { hardeningOffOpens } from './hardening-opens.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';

@@ -188,14 +188,20 @@ function sowingColumns(planting: Planting, record: CropRecord) {
   };
 }
 
+function hardeningRunColumns(planting: Planting) {
+  return {
+    hardening_run_days: planting.hardening_run_days ?? null,
+    hardening_hours_shown: planting.hardening_hours_shown ?? null,
+  };
+}
+
 function progressColumns(planting: Planting) {
   return {
     status: planting.status,
     last_watered_on: planting.last_watered_on ?? null,
     hardening_off_days_done: planting.hardening_off_days_done,
     last_hardened_off_on: planting.last_hardened_off_on ?? null,
-    hardening_run_days: planting.hardening_run_days ?? null,
-    hardening_hours_shown: planting.hardening_hours_shown ?? null,
+    ...hardeningRunColumns(planting),
   };
 }
 
