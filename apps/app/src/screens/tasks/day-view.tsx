@@ -76,17 +76,15 @@ export function DayView({
       <DayCount label={settled.countLine} />
     </View>
   );
+  const slots = { ask, header, notice, setup };
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
       <ContentBlock style={styles.block}>
         {stage.kind === 'list' ? (
           <ListDay
+            {...slots}
             day={day}
-            ask={ask}
-            header={header}
-            notice={notice}
-            setup={setup}
             onMovePlant={onMovePlant}
             onOpenTask={onOpenTask}
             onResume={onResume}
@@ -97,10 +95,7 @@ export function DayView({
           />
         ) : (
           <StillDay
-            ask={ask}
-            header={header}
-            notice={notice}
-            setup={setup}
+            {...slots}
             onOpenGarden={onOpenGarden}
             onResume={onResume}
             screen={screen}
