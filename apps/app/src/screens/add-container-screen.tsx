@@ -7,6 +7,7 @@ import {
   mayBeLeftUnsaid,
   type AddContainerAnswers,
   type ContainerAskScreenModel,
+  type SizeSaid,
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
@@ -24,6 +25,7 @@ import { useHardwareBack } from '../ui/use-hardware-back';
 import type { StepProgress } from '../garden/setup/onboarding-flow';
 import { sentenceCase } from '../model/words';
 import { BandAnswers } from '../garden/containers/size-band-answers';
+import { SizeRows } from '../garden/containers/size-rows';
 import { AnswerStack } from '../ui/answer-choices';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { CountConfirm } from '../garden/containers/container-count-answer';
@@ -75,6 +77,7 @@ export function AddContainerScreen({
   room,
   units,
   onAnswer,
+  onSize,
   onBack,
   onSkip,
 }: {
@@ -84,6 +87,7 @@ export function AddContainerScreen({
   readonly room: FlowRoom;
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
+  readonly onSize: (said: SizeSaid) => void;
   readonly onBack: () => void;
   readonly onSkip: () => void;
 }): React.JSX.Element {
@@ -93,6 +97,7 @@ export function AddContainerScreen({
       <Answers
         answers={answers}
         onAnswer={onAnswer}
+        onSize={onSize}
         question={question}
         room={room.containers}
         units={units}
@@ -110,13 +115,20 @@ function Answers({
   room,
   units,
   onAnswer,
+  onSize,
 }: {
   readonly answers: AddContainerAnswers;
   readonly question: ContainerAskScreenModel;
   readonly room: number | null;
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
+  readonly onSize: (said: SizeSaid) => void;
 }): React.JSX.Element {
+  if (question.answered.kind === 'size') {
+    return (
+      <SizeRows answers={answers} onDone={onSize} rows={question.answered.rows} units={units} />
+    );
+  }
   if (question.answered.kind === 'count') {
     return (
       <CountConfirm
@@ -133,10 +145,14 @@ function Answers({
     <BandAnswers
       onAnswer={onAnswer}
       question={question}
-      standing={String(answers[question.id] ?? '')}
+      standing={standingOf(answers, question)}
       units={units}
     />
   );
+}
+
+function standingOf(answers: AddContainerAnswers, question: ContainerAskScreenModel): string {
+  return question.id === 'size' ? '' : String(answers[question.id] ?? '');
 }
 
 export function AddContainerGrowingScreen({

@@ -51,6 +51,7 @@ export type QuestionId =
   | 'widthBandId'
   | 'planterSize'
   | 'depthBandId'
+  | 'size'
   | 'alreadyFilled'
   | 'alreadyGrowing'
   | 'sunHours'
@@ -68,6 +69,7 @@ export type Answered =
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
   | { readonly kind: 'band'; readonly dimension: Dimension }
   | { readonly kind: 'planter' }
+  | { readonly kind: 'size'; readonly rows: readonly Question[] }
   | { readonly kind: 'count' };
 
 export interface Question {

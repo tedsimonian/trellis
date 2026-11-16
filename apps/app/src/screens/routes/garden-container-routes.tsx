@@ -14,12 +14,14 @@ import {
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
 import { useClock } from '../../device/use-clock';
+import type { FlowRoom } from '../../entitlement/caps';
 import { ADDING_A_CONTAINER_IS_PAID } from '../../entitlement/copy';
 import {
   addContainerQuestions,
   containerFrom,
   everythingIsAsked,
   NOTHING_SAID,
+  withSizeSaid,
   type AddContainerAnswers,
   type ContainerAskScreenModel,
 } from '../../garden/add-container';
@@ -362,15 +364,36 @@ function GrowingContainerRoute({
   );
 }
 
+function onwardFrom(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  space: GardenSpace,
+  at: number,
+  add: (answers: AddContainerAnswers) => void,
+): (answered: AddContainerAnswers) => void {
+  return (answered) => {
+    if (everythingIsAsked(space, answered, at)) {
+      add(answered);
+      return;
+    }
+    navigation.push('AddContainer', { spaceId: space.id, at: at + 1, said: answered });
+  };
+}
+
+function questionsIn(
+  space: GardenSpace | undefined,
+  said: AddContainerAnswers,
+): readonly ContainerAskScreenModel[] {
+  return space === undefined ? [] : addContainerQuestions(space, said);
+}
+
 export function AddContainerRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
-  const { units } = useAccount();
   const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
   const space = useHeldSpace(spaceId);
   const { held, room, add } = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
-  const questions = space === undefined ? [] : addContainerQuestions(space, said);
+  const questions = questionsIn(space, said);
   const question = questions[at];
   const back = (): void => {
     navigation.goBack();
@@ -397,10 +420,50 @@ export function AddContainerRoute({
       />
     );
   }
+  return (
+    <ContainerStepRoute
+      add={add}
+      at={at}
+      naming={naming}
+      navigation={navigation}
+      onBack={back}
+      question={question}
+      questions={questions}
+      room={room}
+      said={said}
+      space={space}
+    />
+  );
+}
+
+function ContainerStepRoute({
+  navigation,
+  space,
+  at,
+  said,
+  naming,
+  question,
+  questions,
+  room,
+  add,
+  onBack,
+}: {
+  readonly navigation: NativeStackNavigationProp<GardenStackParamList>;
+  readonly space: GardenSpace;
+  readonly at: number;
+  readonly said: AddContainerAnswers;
+  readonly naming: boolean;
+  readonly question: ContainerAskScreenModel;
+  readonly questions: readonly ContainerAskScreenModel[];
+  readonly room: FlowRoom;
+  readonly add: (answers: AddContainerAnswers) => void;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const { units } = useAccount();
   if (naming) {
     return (
       <GrowingContainerRoute
-        onBack={back}
+        onBack={onBack}
         onFinish={(named) => {
           add({ ...said, growing: named });
         }}
@@ -411,13 +474,7 @@ export function AddContainerRoute({
       />
     );
   }
-  const onward = (answered: AddContainerAnswers): void => {
-    if (everythingIsAsked(space, answered, at)) {
-      add(answered);
-      return;
-    }
-    navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
-  };
+  const onward = onwardFrom(navigation, space, at, add);
   return (
     <AddContainerScreen
       answers={said}
@@ -427,12 +484,15 @@ export function AddContainerRoute({
         const stored = valueForContainer(question, value);
         const answered = { ...said, [question.id]: stored };
         if (opensTheGrowingList(question.id, String(stored))) {
-          navigation.push('AddContainer', { spaceId, at, said: answered, naming: true });
+          navigation.push('AddContainer', { spaceId: space.id, at, said: answered, naming: true });
           return;
         }
         onward(answered);
       }}
-      onBack={back}
+      onBack={onBack}
+      onSize={(sizeSaid) => {
+        onward(withSizeSaid(said, sizeSaid));
+      }}
       onSkip={() => {
         onward(said);
       }}

@@ -5,6 +5,7 @@ import {
   type ContainerKind,
   type ContainerType,
   type GardenSpace,
+  PLANTER_SIZES,
   planterSides,
   type PlanterSize,
   type UnitPreferences,
@@ -20,7 +21,11 @@ import {
   type AlreadyGrowingAnswer,
   type GrowingAnswer,
 } from '../model/onboarding-answers';
-import { HOW_BIG_IS_EACH_ONE } from './setup/onboarding-copy';
+import {
+  HOW_BIG_IS_EACH_ONE,
+  HOW_BIG_IS_IT,
+  SKIP_ANY_YOU_DONT_KNOW,
+} from './setup/onboarding-copy';
 import { questionsFor, typeQuestion, type Question } from './questions';
 import { defaultContainerName, filledAnswered } from './space';
 
@@ -56,13 +61,22 @@ const ABOUT_THE_CONTAINER = [
   'containerKind',
   'containerType',
   'count',
-  'planterSize',
-  'lengthBandId',
-  'widthBandId',
-  'depthBandId',
+  'size',
   'alreadyFilled',
   'alreadyGrowing',
 ] as const;
+
+const SIZE_ANSWERS = ['planterSize', 'lengthBandId', 'widthBandId', 'depthBandId'] as const;
+
+export type SizeAnswerId = (typeof SIZE_ANSWERS)[number];
+
+export type SizeSaid = Readonly<Record<SizeAnswerId, string | null>>;
+
+export function isSizeRow(
+  question: Question,
+): question is Question & { readonly id: SizeAnswerId } {
+  return SIZE_ANSWERS.some((id) => id === question.id);
+}
 
 export type ContainerAnswerId = (typeof ABOUT_THE_CONTAINER)[number];
 
@@ -73,13 +87,7 @@ function aboutTheContainer(question: Question): question is ContainerAskScreenMo
 }
 
 // What setup lets a gardener leave unsaid, and no more: decisions/0036.
-const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = [
-  'containerType',
-  'lengthBandId',
-  'widthBandId',
-  'depthBandId',
-  'alreadyFilled',
-];
+const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = ['containerType', 'alreadyFilled'];
 
 export function mayBeLeftUnsaid(question: ContainerAskScreenModel): boolean {
   return MAY_BE_LEFT_UNSAID.includes(question.id);
@@ -98,7 +106,43 @@ export function addContainerQuestions(
   const asked = questionsFor(space.exposure, kind);
   return (kind === null ? asked : asked.flatMap(askedOf(kind)))
     .map(sizedForMany(answers.count))
+    .flatMap(oneSizeScreen)
     .filter(aboutTheContainer);
+}
+
+function oneSizeScreen(question: Question, at: number, all: readonly Question[]): Question[] {
+  if (!isSizeRow(question)) return [question];
+  if (all.findIndex(isSizeRow) !== at) return [];
+  const rows = all.filter(isSizeRow);
+  return [
+    {
+      id: 'size',
+      question: question.question,
+      title: sizeTitleOf(rows),
+      body: SKIP_ANY_YOU_DONT_KNOW,
+      answered: { kind: 'size', rows },
+    },
+  ];
+}
+
+function sizeTitleOf(rows: readonly Question[]): string {
+  return rows.find((row) => row.id === 'planterSize')?.title ?? HOW_BIG_IS_IT;
+}
+
+export function sizeSaidOf(answers: AddContainerAnswers): SizeSaid {
+  const { planterSize, lengthBandId, widthBandId, depthBandId } = answers;
+  return { planterSize, lengthBandId, widthBandId, depthBandId };
+}
+
+export function withSizeSaid(answers: AddContainerAnswers, said: SizeSaid): AddContainerAnswers {
+  const { planterSize, lengthBandId, widthBandId, depthBandId } = said;
+  return {
+    ...answers,
+    planterSize: PLANTER_SIZES.find((size) => size === planterSize) ?? null,
+    lengthBandId,
+    widthBandId,
+    depthBandId,
+  };
 }
 
 function sizedForMany(count: number | null): (question: Question) => Question {
