@@ -26,6 +26,7 @@ function plannedFrom(cell: ClimateCell): string {
     cell.growing_season_days,
     cell.soil_temp_10c_day_of_year,
     cell.warm_nights_day_of_year,
+    cell.warm_soil_day_of_year,
   ]);
 }
 

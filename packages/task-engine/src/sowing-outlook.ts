@@ -4,6 +4,7 @@ import {
   fromDayOfYear,
   lastDayHasPassed,
   SOIL_TEMPERATURE_GATE_C,
+  WARM_SOIL_TEMPERATURE_C,
   type ClimateCell,
   type ContainerKind,
   type GrowingPlace,
@@ -95,15 +96,23 @@ function indoorWay(
   };
 }
 
-/** The ten-degree soil day is a conservative proxy: it holds the seed card only where even ten-degree soil comes after the window closes. */
+/** A crop that wants soil at the warm line waits for the warm soil day, and falls back to the ten-degree day where that day is not stored. Either holds the seed card only where the soil it names comes after the window closes: decisions/0115. */
 function usualSoilWarmDay(
   crop: CropRecord,
   climate: ClimateCell,
   place: GrowingPlace,
   year: number,
 ): Date | null {
-  const day = climate.soil_temp_10c_day_of_year;
+  const day = soilDayFor(crop, climate);
   return day === null || !needsWarmSoil(crop, place) ? null : fromDayOfYear(year, day);
+}
+
+function soilDayFor(crop: CropRecord, climate: ClimateCell): number | null {
+  const minimum = crop.sowing.soil_temp_germination_min_c;
+  const wantsWarmLine = minimum !== undefined && minimum >= WARM_SOIL_TEMPERATURE_C;
+  return wantsWarmLine
+    ? (climate.warm_soil_day_of_year ?? climate.soil_temp_10c_day_of_year)
+    : climate.soil_temp_10c_day_of_year;
 }
 
 function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {

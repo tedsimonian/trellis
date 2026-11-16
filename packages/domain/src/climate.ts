@@ -26,6 +26,8 @@ export const climateCellSchema = z.strictObject({
   soil_temp_10c_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable(),
   /** The median day after the last night under `TENDER_PLANT_OUT_MIN_NIGHT_C` before midsummer. Null where that median is midsummer. */
   warm_nights_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),
+  /** The median day soil reaches `WARM_SOIL_TEMPERATURE_C`. Null where the soil never does. */
+  warm_soil_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),
   source_note: z.string().min(1),
   computed_at: z.string().min(1),
 });

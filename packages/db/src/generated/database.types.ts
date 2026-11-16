@@ -158,6 +158,7 @@ export type Database = {
           soil_temp_10c_doy: number | null;
           source_note: string;
           warm_nights_doy: number | null;
+          warm_soil_doy: number | null;
           zone_source: Database['public']['Enums']['zone_source'];
         };
         Insert: {
@@ -178,6 +179,7 @@ export type Database = {
           soil_temp_10c_doy?: number | null;
           source_note: string;
           warm_nights_doy?: number | null;
+          warm_soil_doy?: number | null;
           zone_source: Database['public']['Enums']['zone_source'];
         };
         Update: {
@@ -198,6 +200,7 @@ export type Database = {
           soil_temp_10c_doy?: number | null;
           source_note?: string;
           warm_nights_doy?: number | null;
+          warm_soil_doy?: number | null;
           zone_source?: Database['public']['Enums']['zone_source'];
         };
         Relationships: [];
@@ -2166,6 +2169,7 @@ export type Database = {
           soil_temp_10c_doy: number | null;
           source_note: string;
           warm_nights_doy: number | null;
+          warm_soil_doy: number | null;
           zone_source: Database['public']['Enums']['zone_source'];
         }[];
         SetofOptions: {

@@ -31,7 +31,12 @@ const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
 assert.ok(bed);
 const { cell } = await loadGuardedCell(bed, FIRST_DAY);
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const lateCell = { ...cell, soil_temp_10c_day_of_year: SOIL_WARMS_IN_JULY };
+const lateCell = {
+  ...cell,
+  soil_temp_10c_day_of_year: SOIL_WARMS_IN_JULY,
+  warm_soil_day_of_year: null,
+};
+const warmSoilComesLateCell = { ...cell, warm_soil_day_of_year: SOIL_WARMS_IN_JULY };
 
 await test('sweet corn is not offered when the soil warms after its sowing window closes', () => {
   const corn = crops.get('sweetcorn');
@@ -43,10 +48,23 @@ await test('sweet corn is not offered when the soil warms after its sowing windo
   });
 });
 
+await test('sweet corn waits for the warm soil day when the ten-degree day is early', () => {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  assert.deepEqual(sowingOutlookFor(corn, warmSoilComesLateCell, APRIL_19, OUTDOORS), {
+    kind: 'soil_warms_too_late',
+    warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
+  });
+});
+
 await test('a crop that germinates in cool soil keeps its window when the soil warms late', () => {
   const lettuce = crops.get('lettuce');
   assert.ok(lettuce);
   assert.equal(sowingOutlookFor(lettuce, lateCell, APRIL_19, OUTDOORS).kind, 'available');
+  assert.equal(
+    sowingOutlookFor(lettuce, warmSoilComesLateCell, APRIL_19, OUTDOORS).kind,
+    'available',
+  );
 });
 
 const bagCourgette = {
@@ -85,8 +103,5 @@ function seedCardsFor(climate: ClimateCell) {
 
 await test('no seed card for a courgette sown in the bag when the soil warms after every outdoor window', () => {
   assert.equal(seedCardsFor(cell).length, 1);
-  assert.deepEqual(
-    seedCardsFor({ ...cell, soil_temp_10c_day_of_year: SOIL_WARMS_IN_LATE_AUGUST }),
-    [],
-  );
+  assert.deepEqual(seedCardsFor({ ...cell, warm_soil_day_of_year: SOIL_WARMS_IN_LATE_AUGUST }), []);
 });

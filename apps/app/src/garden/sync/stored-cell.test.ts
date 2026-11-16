@@ -8,6 +8,7 @@ import type { ReadAnswer } from './restore';
 import { storedCellAnswer } from './stored-cell';
 
 const MEASURED_WARM_NIGHTS_DAY = 155;
+const MEASURED_WARM_SOIL_DAY = 134;
 
 const measured: ClimateCell = {
   cell_key: '44.98,-93.26',
@@ -22,6 +23,7 @@ const measured: ClimateCell = {
   growing_season_days: 166,
   soil_temp_10c_day_of_year: 101,
   warm_nights_day_of_year: MEASURED_WARM_NIGHTS_DAY,
+  warm_soil_day_of_year: MEASURED_WARM_SOIL_DAY,
   source_note: 'measured on the phone',
   computed_at: '2026-11-01T00:00:00.000Z',
 };
@@ -35,6 +37,13 @@ void test('a garden written into a stored cell with no warm nights day is replan
   const outcome = storedCellAnswer(measured, answer([stored]));
   assert.ok(outcome.kind === 'held');
   assert.equal(outcome.adopt?.climate.warm_nights_day_of_year, null);
+});
+
+void test('a garden written into a stored cell with no warm soil day is replanned without one', () => {
+  const stored = { ...climateCellColumns(measured), warm_soil_doy: null };
+  const outcome = storedCellAnswer(measured, answer([stored]));
+  assert.ok(outcome.kind === 'held');
+  assert.equal(outcome.adopt?.climate.warm_soil_day_of_year, null);
 });
 
 void test('a stored cell the phone already plans against needs no replan', () => {

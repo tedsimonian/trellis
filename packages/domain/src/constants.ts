@@ -36,6 +36,9 @@ export const TENDER_PLANT_OUT_MIN_NIGHT_C = 10;
 /** Extension services publish warm-soil germination guidance against ten degrees at this depth. */
 export const SOIL_TEMPERATURE_GATE_C = 10;
 
+/** The germination minimum most warm-soil crops state, 60 F: decisions/0115. */
+export const WARM_SOIL_TEMPERATURE_C = 15.6;
+
 export const FROST_BAND_THRESHOLDS: Readonly<
   Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, UnitInterval>>>
 > = {

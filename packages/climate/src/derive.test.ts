@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { SOIL_TEMPERATURE_GATE_C } from '@trellis/domain';
+import { SOIL_TEMPERATURE_GATE_C, WARM_SOIL_TEMPERATURE_C } from '@trellis/domain';
 
 import {
   AUTUMN_FROST_DERIVATION_THRESHOLD_C,
@@ -18,6 +18,7 @@ const YEARS = 10;
 const FIRST_SPRING_FROST_DAY = 101;
 const FIRST_AUTUMN_FROST_DAY = 271;
 const FIRST_SOIL_GATE_DAY = 131;
+const FIRST_WARM_SOIL_DAY = 151;
 const SPRING_FROST_MINIMUM_C = -10;
 const WARM_MINIMUM_C = 12;
 const MIDSUMMER_PROBE_DAY = 200;
@@ -115,6 +116,25 @@ void test('the soil day is the median day the soil reaches the gate', () => {
 void test('an archive with no soil readings leaves the soil day absent, not zero', () => {
   const days = stepwiseArchive().map((day) => ({ ...day, soilTemperatureC: null }));
   assert.equal(deriveClimateCell(inputOver(days)).soil_temp_10c_day_of_year, null);
+});
+
+function withWarmSoil(days: readonly ArchiveDay[]): ArchiveDay[] {
+  const warmDays = Array.from({ length: YEARS }, (_, offset) => ({
+    date: dateOf(FIRST_YEAR + offset, FIRST_WARM_SOIL_DAY + offset),
+    temperatureMinC: WARM_MINIMUM_C,
+    soilTemperatureC: WARM_SOIL_TEMPERATURE_C,
+  }));
+  return [...days, ...warmDays].sort((left, right) => left.date.localeCompare(right.date));
+}
+
+void test('the warm soil day is the median day the soil reaches the warm line, later than the gate day', () => {
+  const cell = deriveClimateCell(inputOver(withWarmSoil(stepwiseArchive())));
+  assert.equal(cell.warm_soil_day_of_year, FIRST_WARM_SOIL_DAY + 4);
+  assert.equal(cell.soil_temp_10c_day_of_year, FIRST_SOIL_GATE_DAY + 4);
+});
+
+void test('soil that never reaches the warm line leaves the warm soil day absent, not the gate day', () => {
+  assert.equal(deriveClimateCell(inputOver(stepwiseArchive())).warm_soil_day_of_year, null);
 });
 
 void test('the warm nights day is the median day after the last night under the tender line', () => {
