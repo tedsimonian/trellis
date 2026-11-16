@@ -3,7 +3,7 @@ import type { CalendarDay, GardenSpace, Planting, StageKey, TaskCandidate } from
 import {
   plantingAfterLookSaidNotYet,
   plantingAfterObservation,
-  stageObservedBy,
+  stageLookedAtBy,
 } from '@trellis/task-engine';
 
 import { candidatesById, type Season } from '../model/season';
@@ -25,7 +25,7 @@ function observationBehind(
 ): Observation | null {
   if (candidate === undefined) return null;
   const { garden_space_id: spaceId, planting_id: plantingId } = candidate;
-  const stageKey = stageObservedBy(candidate.template_id);
+  const stageKey = stageLookedAtBy(candidate.template_id);
   if (plantingId === null || stageKey === null) return null;
   return { spaceId, plantingId, stageKey, on, saw };
 }

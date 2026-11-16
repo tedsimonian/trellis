@@ -28,6 +28,8 @@ export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
 
 export const ASSUMPTION_NOTICE_DAYS = 7;
 
+export const LOOKS_BEFORE_EXIT = 2;
+
 export interface AssumedStage {
   readonly stageKey: StageKey;
   readonly on: CalendarDay;
@@ -198,6 +200,38 @@ function timedEntryOf(
   const condition = entryConditionOf(stage, underCover);
   if (!underCover && entersOnPlantingOut(condition)) return enteredOn;
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
+}
+
+function firstDayPastTheLongestStay(
+  crop: CropRecord,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): CalendarDay | null {
+  const longest = stageFor(crop, standing.stageKey)?.typical_duration_days?.max;
+  return longest === undefined ? null : dayAfter(standing.enteredOn, longest);
+}
+
+export function notYetsPastTheLongestStay(
+  crop: CropRecord,
+  planting: Planting,
+  lookStage: StageKey,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): number {
+  const said = planting.look_said_not_yet;
+  const from = firstDayPastTheLongestStay(crop, standing);
+  if (said?.stage_key !== lookStage || from === null || said.on < from) return 0;
+  return said.past_longest_stay ?? 0;
+}
+
+export function notYetsPastTheLongestStayAfter(
+  crop: CropRecord,
+  planting: Planting,
+  lookStage: StageKey,
+  on: CalendarDay,
+): number {
+  const standing = standingOn(crop, planting, on);
+  const before = notYetsPastTheLongestStay(crop, planting, lookStage, standing);
+  const from = firstDayPastTheLongestStay(crop, standing);
+  return from !== null && on >= from ? before + 1 : before;
 }
 
 function laterDay(left: CalendarDay, right: CalendarDay): CalendarDay {

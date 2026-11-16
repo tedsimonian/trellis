@@ -63,5 +63,6 @@ export function plantingAfterResowing(
     stage_entered_on: said,
   };
   delete unsown.started_on;
+  delete unsown.look_said_not_yet;
   return unsown;
 }

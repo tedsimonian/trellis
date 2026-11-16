@@ -1,8 +1,13 @@
 import type { TaskCandidate } from '@trellis/domain';
-import { isFrostCheck, isHardeningCheckIn, isStageObservation } from '@trellis/task-engine';
+import {
+  isFrostCheck,
+  isHardeningCheckIn,
+  isStageExit,
+  isStageObservation,
+} from '@trellis/task-engine';
 import { useMemo } from 'react';
 
-import { ANSWERED_LABELS, OBSERVED_LABELS, YES_NO_LABELS } from '../../day/copy';
+import { ANSWERED_LABELS, EXIT_LABELS, OBSERVED_LABELS, YES_NO_LABELS } from '../../day/copy';
 import { watchesFlowers } from '../../day/flower-watch';
 import { alreadyPlantedAnswerOf } from '../../day/hardening-check-in';
 import { standingAnswers, type AnswerLog } from '../../model/answer-log';
@@ -53,6 +58,7 @@ function templateLabels(
   plantedAlready: boolean,
 ): Readonly<Record<Answer, string>> | null {
   if (isHardeningCheckIn(templateId)) return hardeningLabels(templateId, plantedAlready);
+  if (isStageExit(templateId)) return EXIT_LABELS;
   return isFrostCheck(templateId) ? YES_NO_LABELS : null;
 }
 

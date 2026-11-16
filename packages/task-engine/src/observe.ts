@@ -3,6 +3,7 @@ import {
   differenceInDays,
   parseIsoDate,
   type Planting,
+  positiveInt,
   type StageKey,
   type TaskCandidate,
 } from '@trellis/domain';
@@ -10,7 +11,12 @@ import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
-import { standingOn } from './stage.js';
+import {
+  LOOKS_BEFORE_EXIT,
+  notYetsPastTheLongestStay,
+  notYetsPastTheLongestStayAfter,
+  standingOn,
+} from './stage.js';
 import { TEMPLATES_BY_ID, type TemplateId } from './templates.js';
 
 export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
@@ -31,8 +37,19 @@ export const ASSUMPTION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, Tem
   harvest: 'observe.assumed.harvest',
 };
 
-function templateForStage(stageKey: StageKey): TemplateId | undefined {
-  return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
+export const EXIT_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
+  germinated: 'observe.exit.germinated',
+  seedling: 'observe.exit.seedling',
+  vegetative: 'observe.exit.vegetative',
+  flowering: 'observe.exit.flowering',
+  fruiting: 'observe.exit.fruiting',
+  harvest: 'observe.exit.harvest',
+};
+
+function templateForStage(stageKey: StageKey, notYets: number): TemplateId | undefined {
+  return notYets >= LOOKS_BEFORE_EXIT
+    ? EXIT_TEMPLATE_BY_STAGE[stageKey]
+    : OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
 }
 
 export const HARVEST_OBSERVATION_TEMPLATE = 'observe.confirm.harvest' satisfies TemplateId;
@@ -44,9 +61,25 @@ export function stageObservedBy(templateId: string): StageKey | null {
   return null;
 }
 
-export const STAGE_LOOK_TEMPLATE_IDS: readonly TemplateId[] = Object.values(
-  OBSERVATION_TEMPLATE_BY_STAGE,
-);
+export function stageExitedBy(templateId: string): StageKey | null {
+  for (const [stageKey, id] of Object.entries(EXIT_TEMPLATE_BY_STAGE)) {
+    if (id === templateId) return stageKey as StageKey;
+  }
+  return null;
+}
+
+export function isStageExit(templateId: string): boolean {
+  return stageExitedBy(templateId) !== null;
+}
+
+export function stageLookedAtBy(templateId: string): StageKey | null {
+  return stageObservedBy(templateId) ?? stageExitedBy(templateId);
+}
+
+export const STAGE_LOOK_TEMPLATE_IDS: readonly TemplateId[] = [
+  ...Object.values(OBSERVATION_TEMPLATE_BY_STAGE),
+  ...Object.values(EXIT_TEMPLATE_BY_STAGE),
+];
 
 export function isStageObservation(templateId: string): boolean {
   return stageObservedBy(templateId) !== null;
@@ -64,7 +97,7 @@ export function isStageAssumption(templateId: string): boolean {
 }
 
 export function isAStageQuestion(templateId: string): boolean {
-  return isStageObservation(templateId) || isStageAssumption(templateId);
+  return isStageObservation(templateId) || isStageExit(templateId) || isStageAssumption(templateId);
 }
 
 export interface ObservationRequest {
@@ -110,6 +143,8 @@ function tooSoonReason(crop: CropRecord, stageKey: StageKey, daysToGo: number): 
 
 const ALREADY_ASKED = 'a question about this plant is already open';
 
+const ASKED_ENOUGH = 'the gardener has said not yet to the look and to the way out of it';
+
 const THIN_FIRST = 'the seedlings are to be thinned before anyone asks how they have grown';
 
 const ONE_A_MORNING = 'one question about a plant is enough for one morning';
@@ -142,7 +177,7 @@ function waitingOnALook(item: ResolvedPlanting, on: CalendarDay): Waiting | null
 
 function alreadyAsked(context: GenerationContext, plantingId: string): boolean {
   return context.openTasks.some(
-    (task) => task.planting_id === plantingId && isStageObservation(task.template_id),
+    (task) => task.planting_id === plantingId && stageLookedAtBy(task.template_id) !== null,
   );
 }
 
@@ -174,7 +209,12 @@ function requestFor(
   waiting: Waiting,
 ): ObservationRequest | ObservationHold {
   const { planting, crop } = item;
-  const templateId = templateForStage(waiting.stageKey);
+  const notYets = notYetsPastTheLongestStay(crop, planting, waiting.stageKey, {
+    stageKey: waiting.standingOnStage,
+    enteredOn: waiting.enteredOn,
+  });
+  if (notYets > LOOKS_BEFORE_EXIT) return { planting, reason: ASKED_ENOUGH };
+  const templateId = templateForStage(waiting.stageKey, notYets);
   if (templateId === undefined) {
     return { planting, reason: noTemplateReason(waiting.stageKey) };
   }
@@ -283,5 +323,13 @@ export function plantingAfterLookSaidNotYet(
 ): Planting {
   if (!isWaitingToSee(crop, planting, stageKey, on)) return planting;
   if (wasSaidNotYetSince(planting, stageKey, on)) return planting;
-  return { ...planting, look_said_not_yet: { stage_key: stageKey, on } };
+  const pastLongest = notYetsPastTheLongestStayAfter(crop, planting, stageKey, on);
+  return {
+    ...planting,
+    look_said_not_yet: {
+      stage_key: stageKey,
+      on,
+      ...(pastLongest > 0 ? { past_longest_stay: positiveInt(pastLongest) } : {}),
+    },
+  };
 }

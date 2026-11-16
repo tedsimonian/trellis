@@ -3,8 +3,10 @@ import {
   type TaskTemplate,
   type DiaryPair,
   type StageAssumption,
+  type StageExit,
   type StageObservation,
   STAGE_ASSUMPTIONS,
+  STAGE_EXITS,
   STAGE_OBSERVATIONS,
 } from './task-template.js';
 
@@ -113,6 +115,56 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
   };
 }
 
+const STAGE_EXIT_HEADLINES: Readonly<Record<StageExit, string>> = {
+  'observe.exit.germinated': 'No {plant_name} shoots yet?',
+  'observe.exit.seedling': 'No {plant_name} seedlings yet?',
+  'observe.exit.vegetative': 'No new {plant_name} leaves yet?',
+  'observe.exit.flowering': 'No {plant_name} flowers yet?',
+  'observe.exit.fruiting': 'No {plant_name} fruit yet?',
+  'observe.exit.harvest': 'Still no {plant_name} to pick?',
+};
+
+const STAGE_EXIT_SUCCESS = 'The {plant_name} is sown again, taken off your list, or left to grow.';
+
+function exitBody(id: StageExit): string {
+  return id === 'observe.exit.germinated'
+    ? 'Sow again, or take it as failed.'
+    : 'Take it as failed, or keep waiting.';
+}
+
+function exitInstructions(id: StageExit): string {
+  const asked = "I've asked twice and the {plant_name} in {container_label} isn't there yet.";
+  const keep = "Or keep waiting, and I won't ask again.";
+  if (id === 'observe.exit.germinated') {
+    return [
+      asked,
+      'If sowing is still open, you can sow again.',
+      "If you think it's gone, take it as failed and I'll stop its tasks.",
+      keep,
+    ].join('\n');
+  }
+  return [asked, "If you think it's gone, take it as failed and I'll stop its tasks.", keep].join(
+    '\n',
+  );
+}
+
+function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTemplate<Id> {
+  return {
+    id,
+    family: 'observe.confirm',
+    work_group: id,
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: STAGE_EXIT_HEADLINES[id],
+    card_body: exitBody(id),
+    instructions: exitInstructions(id),
+    success_criterion: STAGE_EXIT_SUCCESS,
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
 export const OBSERVE_CONFIRM_TEMPLATES = [
   {
     id: 'observe.confirm.missed_job',
@@ -155,4 +207,5 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...STAGE_ASSUMPTIONS.map(stageAssumptionTemplate),
+  ...STAGE_EXITS.map(stageExitTemplate),
 ] as const satisfies readonly TaskTemplate[];

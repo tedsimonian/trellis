@@ -8,14 +8,14 @@ import {
 import { useState } from 'react';
 
 import type { AnswerDraft, Completion, CompletionSource } from '../model/answer-log';
-import type { Confirmation, ConfirmationDegree } from './confirmation';
+import type { Confirmation, ConfirmationDegree, StageExitAnswer } from './confirmation';
 import { useRecord } from '../store/answer-record';
 import type { StageCorrection } from '../store/corrected';
 import type { Ending } from '../store/ended';
 import { cardsOf, type Season } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
 import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID, ASSUMPTION_LABELS, countedDays, FROST_CHECK } from './copy';
+import { ANSWER_SAID, ASSUMPTION_LABELS, countedDays, EXIT_ANSWERS, FROST_CHECK } from './copy';
 import { watchesFlowers } from './flower-watch';
 import {
   asksWhen,
@@ -124,7 +124,7 @@ function settlingEveryBuy(
 
 type Recorded = readonly [
   readonly [AnswerDraft, ...AnswerDraft[]],
-  (() => void)?,
+  ((() => void) | undefined)?,
   boolean?,
   string?,
 ];
@@ -134,7 +134,7 @@ interface ChangesPlantings {
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
 }
 
-function frostEndingOf(question: Task, today: CalendarDay): Ending | null {
+function diedEndingOf(question: Task, today: CalendarDay): Ending | null {
   const plantingId = question.planting_id;
   return plantingId === null
     ? null
@@ -206,7 +206,7 @@ function observationAnswer(
   if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
     return [[observationDraft(question, degree, today)]];
   }
-  const ending = frostEndingOf(question, today);
+  const ending = diedEndingOf(question, today);
   const endIt = (): void => {
     if (ending !== null) season.end(ending, today);
   };
@@ -215,6 +215,33 @@ function observationAnswer(
     endIt,
     false,
     FROST_CHECK.gone,
+  ];
+}
+
+function exitAnswer(
+  question: Task,
+  exit: StageExitAnswer,
+  today: CalendarDay,
+  season: ChangesPlantings,
+): Recorded {
+  if (exit === 'sow-again') return [[sowAgainDraft(question, true, today)]];
+  if (exit === 'keep-waiting') {
+    return [
+      [{ answer: 'not-yet', taskId: question.id, answeredOn: today }],
+      undefined,
+      false,
+      EXIT_ANSWERS.keepWaitingSaid,
+    ];
+  }
+  const ending = diedEndingOf(question, today);
+  const endIt = (): void => {
+    if (ending !== null) season.end(ending, today);
+  };
+  return [
+    [{ answer: 'declined', taskId: question.id, answeredOn: today }],
+    endIt,
+    false,
+    EXIT_ANSWERS.failedSaid,
   ];
 }
 
@@ -351,6 +378,13 @@ export function useAnswering(
   };
 
   const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
+    if (degree.exit !== undefined) {
+      record(...exitAnswer(question.question, degree.exit, today, season));
+      setAsking(false);
+      setPicking(false);
+      report(null);
+      return;
+    }
     if (asksToSowAgain(question, degree)) {
       setAskingToSowAgain(true);
       return;
