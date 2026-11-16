@@ -506,7 +506,11 @@ function sharedStartOf(own: Date, opens: readonly Date[]): Date {
   return group?.at(-1) ?? own;
 }
 
-/** Bought plants whose runs would start within a week of each other start together, and join a run already under way, decisions/0095. */
+function latestOf(own: Date, opens: readonly Date[]): Date {
+  return opens.reduce((latest, day) => (day.getTime() > latest.getTime() ? day : latest), own);
+}
+
+/** Bought plants whose runs would start within a week of each other start together, never before their own day, decisions/0095. */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -517,12 +521,12 @@ export function sharedHardeningStart(
   const opens = boughtHardeningOpensInTheSpace(context, startOf);
   if (!aBoughtRunIsUnderWayInTheSpace(context)) return sharedStartOf(own, opens);
   const today = passDay(context);
-  const dueSoon = (day: Date): boolean =>
+  const dueThisWeek = (day: Date): boolean =>
     differenceInDays(today, day) <= HARDENING_SHARED_START_DAYS;
-  if (dueSoon(own)) return own.getTime() < today.getTime() ? own : today;
+  if (dueThisWeek(own)) return latestOf(own, opens.filter(dueThisWeek));
   return sharedStartOf(
     own,
-    opens.filter((day) => !dueSoon(day)),
+    opens.filter((day) => !dueThisWeek(day)),
   );
 }
 

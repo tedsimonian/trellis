@@ -187,24 +187,28 @@ await test('a run already under way does not move a newly bought crop start', ()
   assert.equal(firstHardeningDay([underWay, haveBought('basil', 'basil')], 'basil'), basilAlone);
 });
 
-await test('a bought crop due within a week of a run under way joins it instead of starting on its own day', () => {
+await test('bought crops due this week while a run is under way start together on the later own day, never earlier', () => {
   const basilAlone = firstHardeningDay([haveBought('basil', 'basil')], 'basil');
-  assert.ok(basilAlone);
-  const daysBefore = (days: number) =>
-    calendarDay(addDays(parseIsoDate(basilAlone), -days).toISOString().slice(0, 10));
-  const underWay = boughtPlanting('tomato', 'cherry-tomato', {
+  const tomatoAlone = firstHardeningDay([haveBought('tomato', 'cherry-tomato')], 'tomato');
+  assert.ok(basilAlone && tomatoAlone);
+  const dayBeforeBasil = calendarDay(
+    addDays(parseIsoDate(basilAlone), -1).toISOString().slice(0, 10),
+  );
+  const underWay = boughtPlanting('squash', 'squash', {
     status: 'active',
     started_on: BOUGHT_ON,
     raised_under_cover: true,
     hardening_off_days_done: 1,
-    last_hardened_off_on: daysBefore(8),
+    last_hardened_off_on: dayBeforeBasil,
   });
-  const cardOf = (plantings: readonly Planting[]) =>
-    cardsOf(released(plantings, daysBefore(10)), 'harden_off').find((card) =>
-      plantingIdsWateredBy(card).includes('basil'),
-    );
-  const alone = cardOf([haveBought('basil', 'basil')]);
-  const joined = cardOf([underWay, haveBought('basil', 'basil')]);
-  assert.ok(alone && joined);
-  assert.ok(joined.on < alone.on);
+  const basilCard = cardsOf(
+    released(
+      [underWay, haveBought('basil', 'basil'), haveBought('tomato', 'cherry-tomato')],
+      dayBeforeBasil,
+    ),
+    'harden_off',
+  ).find((card) => plantingIdsWateredBy(card).includes('basil'));
+  assert.ok(basilCard);
+  assert.equal(basilCard.on, tomatoAlone);
+  assert.deepEqual([...plantingIdsWateredBy(basilCard)].sort(), ['basil', 'tomato']);
 });
