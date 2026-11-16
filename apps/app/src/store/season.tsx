@@ -508,7 +508,7 @@ export function SeasonProvider({
   };
 
   const moveBeds = (moved: MovedBeds): void => {
-    forgetSensorDays();
+    forgetSensorDays(moved.today);
     update((current) => withBedsMoved(current, moved, answered.current, NO_SENSOR_DAYS));
   };
 

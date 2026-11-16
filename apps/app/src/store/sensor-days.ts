@@ -21,7 +21,29 @@ const sensorRainDaySchema = z.object({
   coverage: z.number().min(0).max(1),
 });
 
-const storedSensorDaysSchema = z.array(sensorRainDaySchema);
+const storedSensorDaysSchema = z.object({
+  movedOn: calendarDaySchema.nullable(),
+  days: z.array(sensorRainDaySchema),
+});
+
+export interface HeldSensorDays {
+  readonly movedOn: CalendarDay | null;
+  readonly days: readonly SensorRainDay[];
+}
+
+export const NO_HELD_SENSOR_DAYS: HeldSensorDays = { movedOn: null, days: NO_SENSOR_DAYS };
+
+export function sensorDaysMovedOn(today: CalendarDay): HeldSensorDays {
+  return { movedOn: today, days: NO_SENSOR_DAYS };
+}
+
+export function sensorDaysAfterMove(
+  held: HeldSensorDays,
+  read: readonly SensorRainDay[],
+): readonly SensorRainDay[] {
+  const { movedOn } = held;
+  return movedOn === null ? read : read.filter((day) => day.date > movedOn);
+}
 
 const storedRowsSchema = z.array(
   z.object({
@@ -47,19 +69,16 @@ export function rainDaysFrom(rows: unknown): readonly SensorRainDay[] | null {
   );
 }
 
-export function sensorDaysFrom(stored: string | null): readonly SensorRainDay[] {
-  if (stored === null) return NO_SENSOR_DAYS;
+export function sensorDaysFrom(stored: string | null): HeldSensorDays {
+  if (stored === null) return NO_HELD_SENSOR_DAYS;
   try {
     return storedSensorDaysSchema.parse(JSON.parse(stored));
   } catch {
-    return NO_SENSOR_DAYS;
+    return NO_HELD_SENSOR_DAYS;
   }
 }
 
-export function newerSensorDays(
-  _read: readonly SensorRainDay[],
-  held: readonly SensorRainDay[],
-): readonly SensorRainDay[] {
+export function newerSensorDays(_read: HeldSensorDays, held: HeldSensorDays): HeldSensorDays {
   return held;
 }
 
