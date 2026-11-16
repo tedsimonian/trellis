@@ -21,7 +21,7 @@ import {
   shortYear,
   yearOf,
 } from '../model/calendar';
-import { drawn } from '../model/drawn';
+import { couldNotBeWritten, drawn } from '../model/drawn';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/shortlist/chosen-anyway';
@@ -121,6 +121,7 @@ function coveredLines(
   task: Task,
   units: UnitPreferences,
 ): { readonly headline: string; readonly note: string } | null {
+  if (couldNotBeWritten(task)) return diaryLines(task);
   const covered = coveredDiary(task.template_id, task.slot_values, units, DEVICE_DATE_ORDER);
   return covered ?? diaryLines(task);
 }

@@ -59,8 +59,8 @@ export const FROST_PROTECT_TEMPLATES = [
       note: 'Brought the {carried_plant_names} in before dark, with a low of about {temperature_min} forecast.',
     },
     diary_when_covered: {
-      headline: 'Covered the {plant_names} against frost',
-      note: 'Covered the {plant_names} before dark, with a low of about {temperature_min} forecast.',
+      headline: 'Covered the {carried_plant_names} against frost',
+      note: 'Covered the {carried_plant_names} before dark, with a low of about {temperature_min} forecast.',
     },
     success_criterion: 'The plants look the same in the morning as they did at dusk.',
     model_writable_slots: [],
