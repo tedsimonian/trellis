@@ -191,6 +191,10 @@ export function firstUnmet(report: ConditionReport): Struggle | null {
   return report.verdicts.find(isUnmet)?.struggle ?? null;
 }
 
+export function unmetCountOf(report: ConditionReport): number {
+  return report.verdicts.filter(isUnmet).length;
+}
+
 export interface Problem {
   readonly label: string;
   readonly reason: string;

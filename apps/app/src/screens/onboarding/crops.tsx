@@ -45,7 +45,6 @@ import {
   HERBS_FOR_A_WINDOW,
   HERBS_FOR_A_WINDOW_BODY,
   CLOSEST_FOR_SHADE,
-  CLOSEST_FOR_SHADE_BODY,
   MAY_STRUGGLE_WITHOUT_A_LIGHT,
   NOT_ENOUGH_LIGHT_FOR_ANY,
   NOT_ENOUGH_LIGHT_FOR_ANY_BODY,
@@ -371,7 +370,7 @@ function Narrowing({
   }
   if (everyOfferedStruggles(shortlist)) {
     if (offered.every((row) => row.struggle?.kind === 'not_enough_sun')) {
-      return <QuestionHeading body={CLOSEST_FOR_SHADE_BODY} title={CLOSEST_FOR_SHADE} />;
+      return <QuestionHeading body={CLOSEST_FOR_SHADE} title={NOT_ENOUGH_SUN_FOR_ANY} />;
     }
     const allHerbs = rows.every((row) => row.crop.crop_category === 'herb');
     return (

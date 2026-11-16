@@ -27,6 +27,7 @@ import {
   type SpaceFacts,
   type Struggle,
   type StruggleKind,
+  unmetCountOf,
 } from './conditions';
 import type { CropStatus, GrowingCondition } from './verdicts';
 import {
@@ -294,10 +295,10 @@ function speakableIn(rows: readonly CatalogueRow[]): readonly CatalogueRow[] {
   );
 }
 
-function notYetIn(
-  rows: readonly CatalogueRow[],
+function notYetIn<Row extends CatalogueRow>(
+  rows: readonly Row[],
   alreadyHere: ReadonlySet<string> | undefined,
-): readonly CatalogueRow[] {
+): readonly Row[] {
   if (alreadyHere === undefined) return rows;
   return rows.filter((row) => !alreadyHere.has(row.crop.slug));
 }
@@ -338,6 +339,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     struggles,
     purpose,
     size,
+    input.alreadyHere,
   );
 
   const onTheShortlist = new Map(reasons.map((row) => [row.crop.slug, row.reason]));
@@ -372,38 +374,40 @@ function offeredOrNearest(
   struggles: readonly ShortlistRow[],
   purpose: SpacePurpose,
   size: number,
+  alreadyHere: ReadonlySet<string> | undefined,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
+  const nearest = (
+    rows: readonly ShortlistRow[],
+    then: (a: ShortlistRow, b: ShortlistRow) => number,
+  ): readonly ShortlistRow[] =>
+    [...notYetIn(rows, alreadyHere)]
+      .sort((a, b) => unmetCountOf(a.report) - unmetCountOf(b.report) || then(a, b))
+      .slice(0, size);
   const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
-  if (emptyFor === 'not_enough_sun') return offeredLeastDemanding(struggles, purpose, size);
+  if (emptyFor === 'not_enough_sun') {
+    const closest = nearest(
+      struggles.filter(
+        (row) => row.struggle?.kind === 'not_enough_sun' && eligibleFor(purpose, row.crop),
+      ),
+      (a, b) => byLeastSun(a, b) || orderFor(purpose)(a, b),
+    );
+    return { offered: closest, offeredNothingBecause: closest.length > 0 ? null : emptyFor };
+  }
   if (emptyFor !== 'not_enough_light') return { offered: asked, offeredNothingBecause: emptyFor };
-  const herbs = struggles
-    .filter(
+  const herbs = nearest(
+    struggles.filter(
       (row) =>
         row.crop.crop_category === 'herb' &&
         row.struggle?.kind === 'needs_a_grow_light' &&
         eligibleFor(purpose, row.crop),
-    )
-    .sort(byName)
-    .slice(0, size);
+    ),
+    byName,
+  );
   return { offered: herbs, offeredNothingBecause: herbs.length > 0 ? null : emptyFor };
 }
 
-function offeredLeastDemanding(
-  struggles: readonly ShortlistRow[],
-  purpose: SpacePurpose,
-  size: number,
-): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
-  const byLeastSun = (a: ShortlistRow, b: ShortlistRow): number =>
-    a.crop.suitability.sun_hours_min - b.crop.suitability.sun_hours_min;
-  const order = orderFor(purpose);
-  const closest = struggles
-    .filter((row) => row.struggle?.kind === 'not_enough_sun' && eligibleFor(purpose, row.crop))
-    .sort((a, b) => byLeastSun(a, b) || order(a, b))
-    .slice(0, size);
-  return {
-    offered: closest,
-    offeredNothingBecause: closest.length > 0 ? null : 'not_enough_sun',
-  };
+function byLeastSun(a: ShortlistRow, b: ShortlistRow): number {
+  return a.crop.suitability.sun_hours_min - b.crop.suitability.sun_hours_min;
 }
 
 function seasonIsOver(offered: readonly ShortlistRow[], facts: SpaceFacts): boolean {

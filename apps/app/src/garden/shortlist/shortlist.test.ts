@@ -19,6 +19,7 @@ import {
   NO_ANSWERS,
   type OnboardingAnswers,
   type PurposeAnswer,
+  sunHoursFrom,
 } from '../../model/onboarding-answers';
 import { shortlistFrom } from './shortlist-from';
 import { conditionGroups, plantsInsteadIn, type ConditionReport } from './conditions';
@@ -216,6 +217,29 @@ void test('a shady space is offered the plants that need the least sun, never as
     assert.equal(row.report.status, 'will_struggle');
   }
   assert.equal(shortlist.fits.length, 0);
+});
+
+void test('a shady space is not offered again a plant already growing there', () => {
+  const shadyFor = (alreadyHere: ReadonlySet<string> = new Set()): Shortlist =>
+    shortlistFor({
+      catalogue: Object.values(CROP_CATALOGUE),
+      facts: {
+        exposure: 'outdoor',
+        containers: [],
+        sunHours: sunHoursFrom('under_4h'),
+        light: undefined,
+        climate: MINNEAPOLIS_CLIMATE,
+        today: new Date(`${TODAY}T12:00:00Z`),
+      },
+      purpose: 'food',
+      minutesAWeek: null,
+      depthOf: String,
+      containerName: 'pot',
+      alreadyHere,
+    });
+  const growing = new Set(shadyFor().offered.map((row) => row.crop.slug));
+  assert.ok(growing.size > 0);
+  for (const row of shadyFor(growing).offered) assert.ok(!growing.has(row.crop.slug));
 });
 
 void test('a windowsill with a grow light is offered plants that fit', () => {

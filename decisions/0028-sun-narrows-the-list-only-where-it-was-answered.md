@@ -26,9 +26,11 @@ exactly the gardener who said they did not know. This is invariant 10.
 
 ## A list sun empties offers the nearest
 
-Fewer than four hours fails every curated crop on sunlight. The list then offers the plants that
-need the least sun, each marked "May struggle", under "These may struggle, but they come closest".
-It is the same pattern as `decisions/0053`. Only if none suits the gardener's goal does it offer
+Fewer than four hours fails every curated crop on sunlight. Under "Not much sun here" the list then
+offers the plants that need the least sun, each marked "May struggle", with "These may struggle, but
+they come closest". A plant whose only problem is sun comes before one that also misses its sowing
+time, and a plant already in the space is not offered again. It is the same pattern as
+`decisions/0053`. Only if none suits the gardener's goal does it offer
 nothing and say the reason is sun. Every plant stays open to pick.
 
 ## What this does not change
