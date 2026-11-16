@@ -34,7 +34,7 @@ import {
   plantingAfterCompletedTask,
   plantingAfterSowing,
   plantingAfterHarvest,
-  HARDENING_RUN_DAYS_SLOT,
+  hardeningRunShownOn,
   plantingAfterHardeningDay,
   plantingOnARunOf,
   plantingAfterObservation,
@@ -308,12 +308,11 @@ function hardenedOver(
       return crop === undefined ? [] : plantingsHardeningOff(space, crop).map((one) => one.id);
     }),
   );
-  const runDays = entry.task.slot_values[HARDENING_RUN_DAYS_SLOT];
-  const kept = typeof runDays === 'number' ? runDays : null;
+  const shown = hardeningRunShownOn(entry.task.slot_values);
   return {
     ...space,
     plantings: space.plantings.map((one) =>
-      group.has(one.id) ? plantingOnARunOf(plantingAfterHardeningDay(one, date), kept) : one,
+      group.has(one.id) ? plantingOnARunOf(plantingAfterHardeningDay(one, date), shown) : one,
     ),
   };
 }

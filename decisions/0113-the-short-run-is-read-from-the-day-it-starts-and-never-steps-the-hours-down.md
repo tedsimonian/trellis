@@ -9,11 +9,13 @@ never sees and left out the last one. A frosty night in only the first window ga
 
 - A bought plant that has not started hardening off has its nights read from the day the short run
   starts, or from today when that day has come, to the end of the forecast. The short run starts
-  `BOUGHT_PLANT_SHORT_HARDENING_DAYS` before the plant-out day.
+  `BOUGHT_PLANT_SHORT_HARDENING_DAYS` before the plant-out day, or on the later start it shares with
+  the other bought plants in the space, as `decisions/0095` says.
 - When that start is beyond the forecast, no night of the run is known, so the full run applies.
-- A run that lengthens keeps today's hours at least as high as the hours the card showed yesterday.
-  The longer ramp climbs more slowly, so without this the hours step down on the day it lengthens.
-  The hours shown yesterday are read from the run the plant was on, stored with the last answer.
+- No day of a run asks for fewer hours outside than the most a card in that run has asked for.
+  The longer ramp climbs more slowly, so a run that lengthens holds its hours until the ramp
+  catches up. The hours asked for are stored on the planting with each answer, beside the run
+  length, and cleared when the run starts again.
 
 ## What it rules out
 

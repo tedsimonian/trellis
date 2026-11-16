@@ -75,8 +75,9 @@ export { generateCandidates } from './generate.js';
 export { planningOpensOn } from './planning.js';
 export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
 export {
-  HARDENING_RUN_DAYS_SLOT,
+  type HardeningRunShown,
   hardeningRunLength,
+  hardeningRunShownOn,
   plantingAfterHardeningDay,
   plantingAfterCountedHardeningDays,
   plantingAfterHardeningDays,

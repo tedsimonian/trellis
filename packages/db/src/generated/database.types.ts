@@ -1257,6 +1257,7 @@ export type Database = {
           ending_awaits_answer: boolean;
           ending_said: boolean;
           garden_space_id: string;
+          hardening_hours_shown: number | null;
           hardening_off_days_done: number;
           hardening_run_days: number | null;
           id: string;
@@ -1288,6 +1289,7 @@ export type Database = {
           ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id: string;
+          hardening_hours_shown?: number | null;
           hardening_off_days_done?: number;
           hardening_run_days?: number | null;
           id?: string;
@@ -1319,6 +1321,7 @@ export type Database = {
           ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id?: string;
+          hardening_hours_shown?: number | null;
           hardening_off_days_done?: number;
           hardening_run_days?: number | null;
           id?: string;
@@ -2266,7 +2269,13 @@ export type Database = {
         Returns: undefined;
       };
       set_hardening_progress: {
-        Args: { p_days: number; p_on: string; p_planting: string; p_run_days?: number };
+        Args: {
+          p_days: number;
+          p_hours_shown?: number;
+          p_on: string;
+          p_planting: string;
+          p_run_days?: number;
+        };
         Returns: undefined;
       };
       set_job_done: {

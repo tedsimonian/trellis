@@ -15,7 +15,7 @@ import {
   plantingsHardeningOff,
   statedRunDays,
 } from './hardening.js';
-import { plantOutDate } from './dates.js';
+import { hardeningOffOpensOnARunOf } from './dates.js';
 import { frostToleranceAtStage } from './stage.js';
 
 // decisions/0106: why a bought plant gets a short run in settled weather.
@@ -56,10 +56,8 @@ function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): 
 // decisions/0113: which nights the short run is read from.
 function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): Date {
   const today = passDay(context);
-  const plantOut = plantOutDate(context, item);
-  if (plantOut === null) return today;
-  const start = addDays(plantOut, -BOUGHT_PLANT_SHORT_HARDENING_DAYS);
-  return start.getTime() > today.getTime() ? start : today;
+  const start = hardeningOffOpensOnARunOf(context, item, BOUGHT_PLANT_SHORT_HARDENING_DAYS);
+  return start !== null && start.getTime() > today.getTime() ? start : today;
 }
 
 function startingDaysOf(
@@ -99,11 +97,4 @@ export function hardeningRunFor(
 ): readonly HardeningStep[] | null {
   const days = hardeningDaysOf(context, item);
   return days === null ? null : hardeningSchedule(days);
-}
-
-// decisions/0113: how many hours a lengthened run starts from.
-export function hardeningHoursYesterday(planting: Planting): number | null {
-  const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
-  if (kept === undefined || done === 0) return null;
-  return hardeningSchedule(kept)?.[done - 1]?.hours ?? null;
 }

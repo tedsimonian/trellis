@@ -6,13 +6,14 @@ import {
 } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
-import { hardeningDaysOf, hardeningHoursYesterday } from '../bought-plant-hardening.js';
+import { hardeningDaysOf } from '../bought-plant-hardening.js';
 import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
 import { hardeningOffOpens, plantOutDate } from '../dates.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
   hardeningChain,
   type HardeningChain,
+  HARDENING_HOURS_SHOWN_SLOT,
   HARDENING_RUN_DAYS_SLOT,
   hardeningRunNeedsCheckingIn,
   hardeningSchedule,
@@ -72,7 +73,7 @@ function hardeningScheduleOrHold(
   const { planting } = item;
   const schedule = hardeningSchedule(
     days,
-    hardeningHoursYesterday(planting),
+    planting.hardening_hours_shown ?? null,
     planting.hardening_off_days_done,
   );
   if (schedule === null) {
@@ -491,6 +492,12 @@ function hardeningCardSettings(
   };
 }
 
+function hoursShownSlot({ facts, step }: HardeningDay): Readonly<Record<string, number>> {
+  return facts.checkIn === null && step.hours !== null
+    ? { [HARDENING_HOURS_SHOWN_SLOT]: step.hours }
+    : {};
+}
+
 function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
   const [first] = round;
@@ -511,6 +518,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
         ...copy.slots,
         [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
         [HARDENING_RUN_DAYS_SLOT]: first.facts.schedule.length,
+        ...hoursShownSlot(first),
       },
       weather_dependent: asking.weatherDependent,
       window_start: bounds.start,
