@@ -64,9 +64,8 @@ function cardFor(first: Task, buys: readonly Task[], units: UnitPreferences): Ta
   };
 }
 
-function joinedWhenListed(listedToday: ListedDay | null): ReadonlySet<string> | null {
-  if (listedToday === null || listedToday.tasks.length === 0) return null;
-  return new Set(listedToday.tasks.flatMap((entry) => [entry.id, ...entry.joined]));
+function listedIdsOf(listedToday: ListedDay | null): ReadonlySet<string> {
+  return new Set(listedToday === null ? [] : listedToday.tasks.map((entry) => entry.id));
 }
 
 function sittingKeyOf(task: Task, answers: Answers): string | null {
@@ -84,24 +83,11 @@ function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (reado
   return [...sittings.values()];
 }
 
-function listedOfSitting(
-  buys: readonly Task[],
-  answers: Answers,
-  listed: ReadonlySet<string> | null,
-): readonly Task[] {
-  if (listed === null) return buys;
-  const wasListed = (buy: Task): boolean => listed.has(buy.id) || answers[buy.id] !== undefined;
-  return buys.some(wasListed) ? buys.filter(wasListed) : buys;
-}
-
 function cardsAmong(
   ordered: readonly Task[],
   answers: Answers,
-  listed: ReadonlySet<string> | null,
 ): ReadonlyMap<Task, readonly Task[]> {
-  const several = sittingsOf(ordered, answers)
-    .map((buys) => listedOfSitting(buys, answers, listed))
-    .filter((buys) => buys.length >= MIN_BUYS_IN_A_CARD);
+  const several = sittingsOf(ordered, answers).filter((buys) => buys.length >= MIN_BUYS_IN_A_CARD);
   return new Map(several.flatMap((buys) => (buys[0] === undefined ? [] : [[buys[0], buys]])));
 }
 
@@ -111,11 +97,14 @@ export function withBuysBundled(
   units: UnitPreferences,
   listedToday: ListedDay | null,
 ): readonly Task[] {
-  const cards = cardsAmong(ordered, answers, joinedWhenListed(listedToday));
+  const cards = cardsAmong(ordered, answers);
+  const listed = listedIdsOf(listedToday);
   const folded = new Set([...cards.values()].flat());
   return ordered.flatMap((task) => {
     const buys = cards.get(task);
-    if (buys !== undefined) return [cardFor(task, buys, units)];
+    if (buys !== undefined) {
+      return [cardFor(buys.find((buy) => listed.has(buy.id)) ?? task, buys, units)];
+    }
     return folded.has(task) ? [] : [task];
   });
 }

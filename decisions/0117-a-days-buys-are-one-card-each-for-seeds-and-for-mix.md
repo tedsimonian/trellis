@@ -11,6 +11,8 @@ potting-mix buys as eight cards, before any sowing.
   with the litres added up in the gardener's unit.
 - The card takes the earliest close of its buys. It sits where the first of them sat, so it is
   still above every sowing it serves.
+- A buy released after the day was listed joins the open card. The card keeps the id the day
+  listed it under, so it stays on the list.
 - One answer on the card is written for every buy inside it, so each still settles its own
   planting. Buys answered the same way join into one answered row.
 - Only the day screen joins them. The tasks, the garden and the diary still hold one task per buy.
@@ -18,7 +20,6 @@ potting-mix buys as eight cards, before any sowing.
 
 ## What it rules out
 
-- A card that hides a buy: a buy answered apart from the rest, or released later, stays a card of
-  its own.
+- A card that hides a buy: a buy answered apart from the rest stays a card of its own.
 - A new template, task or answer kind for the joined card. `withBuysBundled` in
   `apps/app/src/day/buys.ts` draws it from the tasks it holds.
