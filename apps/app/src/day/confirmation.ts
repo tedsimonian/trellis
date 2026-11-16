@@ -125,6 +125,17 @@ function jobDegreesOf(subject: TaskCandidate | undefined): readonly Confirmation
   return subject?.template_id === BRING_IN_TEMPLATE ? BRING_IN_DEGREES : DEGREES;
 }
 
+function plantConfirmation(task: Task, season: Season, today: CalendarDay): Confirmation {
+  const offersSowAgain = offersToSowAgain(task, season, today);
+  return {
+    asks: 'plant',
+    question: task,
+    subject: task,
+    degrees: plantDegreesOf(task, offersSowAgain),
+    offersSowAgain,
+  };
+}
+
 export function confirmationOf(
   task: Task,
   season: Season,
@@ -133,16 +144,7 @@ export function confirmationOf(
 ): Confirmation | null {
   const asks = questionAbout(task);
   if (asks === null) return null;
-  if (asks === 'plant') {
-    const offersSowAgain = offersToSowAgain(task, season, today);
-    return {
-      asks,
-      question: task,
-      subject: task,
-      degrees: plantDegreesOf(task, offersSowAgain),
-      offersSowAgain,
-    };
-  }
+  if (asks === 'plant') return plantConfirmation(task, season, today);
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
   return {

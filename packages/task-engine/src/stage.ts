@@ -210,6 +210,10 @@ function firstDayPastTheLongestStay(
   return longest === undefined ? null : dayAfter(standing.enteredOn, longest);
 }
 
+function isOnOrAfter(day: CalendarDay, from: CalendarDay | null): boolean {
+  return from !== null && day >= from;
+}
+
 export function notYetsPastTheLongestStay(
   crop: CropRecord,
   planting: Planting,
@@ -218,8 +222,7 @@ export function notYetsPastTheLongestStay(
 ): number {
   const said = planting.look_said_not_yet;
   const from = firstDayPastTheLongestStay(crop, standing);
-  if (said?.stage_key !== lookStage || from === null || said.on < from) return 0;
-  return said.past_longest_stay ?? 0;
+  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
 }
 
 export function notYetsPastTheLongestStayAfter(
@@ -231,7 +234,7 @@ export function notYetsPastTheLongestStayAfter(
   const standing = standingOn(crop, planting, on);
   const before = notYetsPastTheLongestStay(crop, planting, lookStage, standing);
   const from = firstDayPastTheLongestStay(crop, standing);
-  return from !== null && on >= from ? before + 1 : before;
+  return isOnOrAfter(on, from) ? before + 1 : before;
 }
 
 function laterDay(left: CalendarDay, right: CalendarDay): CalendarDay {

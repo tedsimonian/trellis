@@ -276,7 +276,7 @@ export type JobDone = z.infer<typeof jobDoneSchema>;
 export const stageLookSaidNotYetSchema = z.strictObject({
   stage_key: stageKeySchema,
   on: calendarDaySchema,
-  past_longest_stay: positiveIntSchema.optional(),
+  past_longest_stay: z.number().int().nonnegative().default(0),
 });
 export type StageLookSaidNotYet = z.infer<typeof stageLookSaidNotYetSchema>;
 

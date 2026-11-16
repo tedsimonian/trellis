@@ -194,28 +194,17 @@ function sowAgainAnswer(
   return [[sowAgainDraft(question, sowAgain, today)]];
 }
 
-function observationAnswer(
+function diedAnswer(
   question: Task,
-  degree: ConfirmationDegree,
   today: CalendarDay,
   season: ChangesPlantings,
-  plan: Season,
+  saying: string,
 ): Recorded {
-  if (isStageAssumption(question.template_id))
-    return assumptionAnswer(question, today, season, plan);
-  if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
-    return [[observationDraft(question, degree, today)]];
-  }
   const ending = diedEndingOf(question, today);
   const endIt = (): void => {
     if (ending !== null) season.end(ending, today);
   };
-  return [
-    [{ answer: 'declined', taskId: question.id, answeredOn: today }],
-    endIt,
-    false,
-    FROST_CHECK.gone,
-  ];
+  return [[{ answer: 'declined', taskId: question.id, answeredOn: today }], endIt, false, saying];
 }
 
 function exitAnswer(
@@ -233,20 +222,38 @@ function exitAnswer(
       EXIT_ANSWERS.keepWaitingSaid,
     ];
   }
-  const ending = diedEndingOf(question, today);
-  const endIt = (): void => {
-    if (ending !== null) season.end(ending, today);
-  };
-  return [
-    [{ answer: 'declined', taskId: question.id, answeredOn: today }],
-    endIt,
-    false,
-    EXIT_ANSWERS.failedSaid,
-  ];
+  return diedAnswer(question, today, season, EXIT_ANSWERS.failedSaid);
+}
+
+function observationAnswer(
+  question: Task,
+  degree: ConfirmationDegree,
+  today: CalendarDay,
+  season: ChangesPlantings,
+  plan: Season,
+): Recorded {
+  if (isStageAssumption(question.template_id))
+    return assumptionAnswer(question, today, season, plan);
+  if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
+    return [[observationDraft(question, degree, today)]];
+  }
+  return diedAnswer(question, today, season, FROST_CHECK.gone);
+}
+
+function degreeAnswer(
+  question: Task,
+  degree: ConfirmationDegree,
+  today: CalendarDay,
+  season: ChangesPlantings,
+  plan: Season,
+): Recorded {
+  return degree.exit === undefined
+    ? observationAnswer(question, degree, today, season, plan)
+    : exitAnswer(question, degree.exit, today, season);
 }
 
 function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolean {
-  return degree.settles === 'not-yet' && asked.offersSowAgain;
+  return degree.settles === 'not-yet' && degree.exit === undefined && asked.offersSowAgain;
 }
 
 function sowAgainDraft(question: Task, sowAgain: boolean, today: CalendarDay): AnswerDraft {
@@ -378,18 +385,11 @@ export function useAnswering(
   };
 
   const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
-    if (degree.exit !== undefined) {
-      record(...exitAnswer(question.question, degree.exit, today, season));
-      setAsking(false);
-      setPicking(false);
-      report(null);
-      return;
-    }
     if (asksToSowAgain(question, degree)) {
       setAskingToSowAgain(true);
       return;
     }
-    record(...observationAnswer(question.question, degree, today, season, plan));
+    record(...degreeAnswer(question.question, degree, today, season, plan));
     setAsking(false);
     setPicking(false);
     report(null);

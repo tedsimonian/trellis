@@ -3,7 +3,6 @@ import {
   differenceInDays,
   parseIsoDate,
   type Planting,
-  positiveInt,
   type StageKey,
   type TaskCandidate,
 } from '@trellis/domain';
@@ -37,7 +36,7 @@ export const ASSUMPTION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, Tem
   harvest: 'observe.assumed.harvest',
 };
 
-export const EXIT_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
+const EXIT_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
   germinated: 'observe.exit.germinated',
   seedling: 'observe.exit.seedling',
   vegetative: 'observe.exit.vegetative',
@@ -203,21 +202,32 @@ function thinIsPending(
   return released.length > 0 || dueThisPass.some((candidate) => isThinFor(planting.id, candidate));
 }
 
+function templateToAsk(
+  crop: CropRecord,
+  planting: Planting,
+  waiting: Waiting,
+): TemplateId | ObservationHold {
+  const notYets = notYetsPastTheLongestStay(crop, planting, waiting.stageKey, {
+    stageKey: waiting.standingOnStage,
+    enteredOn: waiting.enteredOn,
+  });
+  if (notYets > LOOKS_BEFORE_EXIT) return { planting, reason: ASKED_ENOUGH };
+  return (
+    templateForStage(waiting.stageKey, notYets) ?? {
+      planting,
+      reason: noTemplateReason(waiting.stageKey),
+    }
+  );
+}
+
 function requestFor(
   context: GenerationContext,
   item: ResolvedPlanting,
   waiting: Waiting,
 ): ObservationRequest | ObservationHold {
   const { planting, crop } = item;
-  const notYets = notYetsPastTheLongestStay(crop, planting, waiting.stageKey, {
-    stageKey: waiting.standingOnStage,
-    enteredOn: waiting.enteredOn,
-  });
-  if (notYets > LOOKS_BEFORE_EXIT) return { planting, reason: ASKED_ENOUGH };
-  const templateId = templateForStage(waiting.stageKey, notYets);
-  if (templateId === undefined) {
-    return { planting, reason: noTemplateReason(waiting.stageKey) };
-  }
+  const templateId = templateToAsk(crop, planting, waiting);
+  if (typeof templateId !== 'string') return templateId;
   const standing = stageOnTheSpine(crop, waiting.standingOnStage);
   const before = daysBeforeAsking(standing);
   if (before === null) return { planting, reason: NO_BAND };
@@ -326,10 +336,6 @@ export function plantingAfterLookSaidNotYet(
   const pastLongest = notYetsPastTheLongestStayAfter(crop, planting, stageKey, on);
   return {
     ...planting,
-    look_said_not_yet: {
-      stage_key: stageKey,
-      on,
-      ...(pastLongest > 0 ? { past_longest_stay: positiveInt(pastLongest) } : {}),
-    },
+    look_said_not_yet: { stage_key: stageKey, on, past_longest_stay: pastLongest },
   };
 }
