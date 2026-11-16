@@ -120,6 +120,14 @@ export function plantNamesValue(names: readonly string[]): string {
   return [first, ...rest.map((name) => name.toLowerCase())].join(', ');
 }
 
+export function tooShallowForLabel(name: string): string {
+  return `Too shallow for ${name.toLowerCase()}`;
+}
+
+export function needsSoilDepthLine(needs: string): string {
+  return `Needs ${needs} of soil`;
+}
+
 export const NOTHING_IN_THEM_YET = 'nothing in them yet';
 
 export const NOTHING_IN_THEM_NOW = 'nothing in them now';
