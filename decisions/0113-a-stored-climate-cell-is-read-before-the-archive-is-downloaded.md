@@ -13,6 +13,11 @@ The function is granted to `anon` and `authenticated`. It returns the one row wh
 so a caller can look a place up and cannot list the table. `climate_cells` itself stays closed to
 `anon`.
 
+The read never returns a gardener's position. A stored row holds the exact point of the first
+gardener who planned there, which can be a phone's GPS fix, in `latitude`, `longitude` and
+`source_note`. The function returns `latitude` and `longitude` taken from the key, which is the
+point rounded to the cell, and a `source_note` naming only the key. Planning reads neither.
+
 The store only holds cells that were never guarded, and the phone still runs the cell through
 `guardFrostDates` when it plans, so `decisions/0105` and the guard are unchanged.
 
@@ -33,8 +38,9 @@ curl -s "$URL/rest/v1/rpc/read_climate_cell" \
 curl -s "$URL/rest/v1/climate_cells?select=cell_key&limit=1" -H "apikey: $KEY"
 ```
 
-The first returns the one row. The second must return no row: `[]` under row level security, or a
-permission error where the grant is gone.
+The first returns the one row, with `latitude` and `longitude` equal to the two halves of
+`CELL_KEY` and a `source_note` holding no other coordinates. The second must return no row: `[]`
+under row level security, or a permission error where the grant is gone.
 
 ## What this rules out
 
