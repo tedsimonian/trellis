@@ -458,6 +458,7 @@ const ASK_BY_ANSWER: Readonly<Record<Answered['kind'], AskOf>> = {
   planter: planterAsk,
   choice: choiceAsk,
   band: sizeAsk,
+  size: () => null,
 };
 
 function typeAsk(container: Container): ContainerAsk | null {

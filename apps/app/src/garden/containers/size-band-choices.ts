@@ -43,7 +43,9 @@ export function bandChoicesFor(
   units: UnitPreferences,
 ): readonly ChoiceOption[] {
   if (question.answered.kind === 'choice') return question.answered.options;
-  if (question.answered.kind === 'count') return NOTHING_TO_LIST;
+  if (question.answered.kind === 'count' || question.answered.kind === 'size') {
+    return NOTHING_TO_LIST;
+  }
   if (question.answered.kind === 'planter') return planterSizeOptions(units);
   return bandOptionsFor(question.answered.dimension, units);
 }

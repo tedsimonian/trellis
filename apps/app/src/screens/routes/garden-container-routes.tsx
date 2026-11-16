@@ -20,6 +20,7 @@ import {
   containerFrom,
   everythingIsAsked,
   NOTHING_SAID,
+  withSizeSaid,
   type AddContainerAnswers,
   type ContainerAskScreenModel,
 } from '../../garden/add-container';
@@ -362,6 +363,21 @@ function GrowingContainerRoute({
   );
 }
 
+function onwardFrom(
+  navigation: NativeStackNavigationProp<GardenStackParamList>,
+  space: GardenSpace,
+  at: number,
+  add: (answers: AddContainerAnswers) => void,
+): (answered: AddContainerAnswers) => void {
+  return (answered) => {
+    if (everythingIsAsked(space, answered, at)) {
+      add(answered);
+      return;
+    }
+    navigation.push('AddContainer', { spaceId: space.id, at: at + 1, said: answered });
+  };
+}
+
 export function AddContainerRoute({
   navigation,
   route,
@@ -411,13 +427,7 @@ export function AddContainerRoute({
       />
     );
   }
-  const onward = (answered: AddContainerAnswers): void => {
-    if (everythingIsAsked(space, answered, at)) {
-      add(answered);
-      return;
-    }
-    navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
-  };
+  const onward = onwardFrom(navigation, space, at, add);
   return (
     <AddContainerScreen
       answers={said}
@@ -433,6 +443,9 @@ export function AddContainerRoute({
         onward(answered);
       }}
       onBack={back}
+      onSize={(sizeSaid) => {
+        onward(withSizeSaid(said, sizeSaid));
+      }}
       onSkip={() => {
         onward(said);
       }}

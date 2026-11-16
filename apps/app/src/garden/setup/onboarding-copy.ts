@@ -190,6 +190,8 @@ export const ALREADY_NAMED = 'Added';
 export const IT_IS_NOT_IN_HERE = 'Not here';
 
 export const NEAR_ENOUGH_IS_FINE = 'A rough guess is fine.';
+export const SKIP_ANY_YOU_DONT_KNOW = "A rough guess is fine. Skip any you don't know.";
+export const ACROSS_THE_TOP_ROW = 'Across the top';
 
 export const CHANGE_SOMETHING = 'Edit answers';
 
