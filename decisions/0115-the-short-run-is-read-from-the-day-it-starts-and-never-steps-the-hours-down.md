@@ -1,4 +1,4 @@
-# 0113 — The short run is read from the day it starts and never steps the hours down
+# 0115 — The short run is read from the day it starts and never steps the hours down
 
 This amends `decisions/0106`. It read the next `FORECAST_HORIZON_DAYS` nights from the day the card
 was drawn. The buy card is drawn the day before hardening starts, so it read one night the run

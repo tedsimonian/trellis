@@ -1,5 +1,5 @@
 -- The hours outside the hardening-off run in progress last asked for, so a run that lengthens never asks for fewer.
--- decisions/0113
+-- decisions/0115
 
 ALTER TABLE plantings
   ADD COLUMN hardening_hours_shown smallint

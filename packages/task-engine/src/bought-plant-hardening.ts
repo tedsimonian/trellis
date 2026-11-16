@@ -53,7 +53,7 @@ function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): 
   return group.every((planting) => planting.source === 'seedling');
 }
 
-// decisions/0113: which nights the short run is read from.
+// decisions/0115: which nights the short run is read from.
 function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): Date {
   const today = passDay(context);
   const start = hardeningOffOpensOnARunOf(context, item, BOUGHT_PLANT_SHORT_HARDENING_DAYS);
@@ -75,7 +75,7 @@ function reachedTheNights(done: number, kept: number): boolean {
   return done >= kept || hardeningSchedule(kept)?.[done - 1]?.phase === 'overnight';
 }
 
-// decisions/0113: a run that has reached its nights out keeps its length.
+// decisions/0115: a run that has reached its nights out keeps its length.
 function settledRunDays(planting: Planting): number | undefined {
   const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
   return kept !== undefined && reachedTheNights(done, kept) ? kept : undefined;
