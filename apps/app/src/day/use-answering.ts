@@ -35,6 +35,7 @@ export interface Answering {
   readonly done: () => void;
   readonly finish: () => void;
   readonly everyDay: () => void;
+  readonly covered: () => void;
   readonly keptGoing: () => void;
   readonly startAgain: () => void;
   readonly alreadyPlanted: () => void;
@@ -252,6 +253,7 @@ export function useAnswering(
   const [picking, setPicking] = useState(false);
   const [lastOfIt, setLastOfIt] = useState(false);
   const [everyDay, setEveryDay] = useState(false);
+  const [covered, setCovered] = useState(false);
 
   const asked = confirmation ?? null;
   const subject = subjectOf(task, asked);
@@ -278,6 +280,7 @@ export function useAnswering(
     setPicking(false);
     setLastOfIt(false);
     setEveryDay(false);
+    setCovered(false);
   };
 
   const file = (answer: CompletionDay): void => {
@@ -291,6 +294,7 @@ export function useAnswering(
       source: SOURCE_OF[answer.kind],
       ...(lastOfIt ? { lastOfIt: true } : {}),
       ...(everyDay ? { everyDay: true } : {}),
+      ...(covered ? { covered: true } : {}),
     };
     record([draft, ...confirmed()]);
     settle();
@@ -407,6 +411,27 @@ export function useAnswering(
       setEveryDay(true);
       setAsking(true);
     },
+    covered: () => {
+      if (subject === null) return;
+      if (!asksWhen(subject, answeringAt)) {
+        record([
+          {
+            answer: 'done',
+            taskId: subject.id,
+            effectiveOn: today,
+            answeredOn: today,
+            source: 'just-now',
+            covered: true,
+          },
+          ...confirmed(),
+        ]);
+        settle();
+        report(null);
+        return;
+      }
+      setCovered(true);
+      setAsking(true);
+    },
     keptGoing: () => {
       if (subject === null) return;
       const effectiveOn = filedOn({ kind: 'yesterday' }, today);
@@ -459,6 +484,7 @@ export function useAnswering(
       setAsking(false);
       setLastOfIt(false);
       setEveryDay(false);
+      setCovered(false);
       report(null);
     },
     answerWhen: file,

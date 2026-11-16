@@ -15,6 +15,7 @@ const completionSchema = z.strictObject({
   source: completionSourceSchema,
   lastOfIt: z.boolean().optional(),
   everyDay: z.boolean().optional(),
+  covered: z.boolean().optional(),
 });
 export type Completion = z.infer<typeof completionSchema>;
 

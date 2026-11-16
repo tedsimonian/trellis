@@ -65,6 +65,7 @@ export {
 } from './frost-anchor.js';
 export { frostNightPhrase } from './frost-night.js';
 export {
+  BRING_IN_TEMPLATE,
   frostProtectionOf,
   isFrostCheck,
   plantingAfterFrostCheck,
@@ -163,7 +164,14 @@ export {
   releasedAgainstTheWeek,
   supplyAcquiredBy,
 } from './supply.js';
-export { renderedSlots, retell, slotNamesIn, synthesise, widestFill } from './synthesise.js';
+export {
+  coveredDiary,
+  renderedSlots,
+  retell,
+  slotNamesIn,
+  synthesise,
+  widestFill,
+} from './synthesise.js';
 export {
   diaryPairOf,
   familyOf,

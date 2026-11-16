@@ -51,6 +51,7 @@ export interface WorkDone {
   readonly answer: HarvestAnswer;
   readonly everyDay: boolean;
   readonly startsAgain: boolean;
+  readonly saidCovered: boolean;
   readonly since: CalendarDay;
   readonly daysCounted: number | null;
   readonly shown: HardeningRunShown;
@@ -95,6 +96,7 @@ function workBehind(
     answer,
     everyDay,
     startsAgain,
+    saidCovered: false,
     since: formatIsoDate(firstHardening.get(plantingId) ?? candidate.window_start),
     daysCounted: daysCountedBy(candidate),
     shown: hardeningRunShownOn(candidate.slot_values),
@@ -119,7 +121,8 @@ function workBehindDone(
 ): readonly WorkDone[] {
   const answer: HarvestAnswer = record.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
   const { effectiveOn, everyDay } = record;
-  return workBehind(candidate, firstHardening, effectiveOn, answer, everyDay === true, false);
+  const done = workBehind(candidate, firstHardening, effectiveOn, answer, everyDay === true, false);
+  return record.covered === true ? done.map((work) => ({ ...work, saidCovered: true })) : done;
 }
 
 function workBehindAnswer(
@@ -204,7 +207,7 @@ function movedPlanting(planting: Planting, crop: CropRecord, work: WorkDone): Pl
 }
 
 function protectedSpace(space: GardenSpace, climate: ClimateCell, work: WorkDone): GardenSpace {
-  const protection = frostProtectionOf(work.templateId);
+  const protection = frostProtectionOf(work.templateId, work.saidCovered);
   if (protection === null) return space;
   const plantings = space.plantings.map((planting) =>
     planting.id === work.plantingId

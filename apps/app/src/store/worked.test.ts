@@ -343,6 +343,36 @@ void test('a cover Done keeps and asks about only the plants the card said to co
   assert.deepEqual(space.plantings.slice(1), before.plantings.slice(1));
 });
 
+const bringInCard = (): WireCandidate => ({
+  ...coverCard('lettuce'),
+  id: `s1:lettuce:frost.protect.bring_in:${AUTUMN_NIGHT}`,
+  template_id: 'frost.protect.bring_in',
+});
+
+function lettuceAfter(record: AnswerRecord, card: WireCandidate): readonly unknown[] {
+  const worked = withWorkDone(mixedBed, workDoneFrom(seasonWith([card]), [record], {}));
+  const [lettuce] = worked.spaces[0]?.plantings ?? [];
+  assert.ok(lettuce);
+  return protectionNightsOf(lettuce);
+}
+
+void test('a bring-in Done is trusted and asks nothing', () => {
+  const card = bringInCard();
+  assert.deepEqual(lettuceAfter(done(card, AUTUMN_NIGHT, false), card), [
+    [AUTUMN_NIGHT],
+    undefined,
+  ]);
+});
+
+void test('a bring-in card answered Covered keeps the night and asks about it', () => {
+  const card = bringInCard();
+  const covered: AnswerRecord = {
+    ...done(card, AUTUMN_NIGHT, false),
+    covered: true,
+  } as AnswerRecord;
+  assert.deepEqual(lettuceAfter(covered, card), [[AUTUMN_NIGHT], [AUTUMN_NIGHT]]);
+});
+
 const SHORTEST_RUN_DAYS = 9;
 
 void test('a crop stating a run too short to draw still has a hardening run', () => {

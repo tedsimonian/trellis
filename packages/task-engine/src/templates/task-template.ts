@@ -55,6 +55,7 @@ export interface TaskTemplate {
   readonly card_body: string;
   readonly instructions: string;
   readonly diary?: DiaryPair;
+  readonly diary_when_covered?: DiaryPair;
   readonly success_criterion: string;
   readonly technique?: TaskTechnique;
   readonly model_writable_slots: readonly string[];
