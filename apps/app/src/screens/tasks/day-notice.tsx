@@ -12,12 +12,10 @@ import { SetupCardsView, type SetupCards } from './setup-cards-view';
 export function DayNotice({
   screen,
   day,
-  cards,
   onAddSpace,
 }: {
   readonly screen: DayScreenModel;
   readonly day: DayHandle;
-  readonly cards: SetupCards;
   readonly onAddSpace: () => void;
 }): React.JSX.Element {
   const keptGarden = useKeptGardenNote();
@@ -35,9 +33,12 @@ export function DayNotice({
       {screen.notice === null ? null : (
         <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
       )}
-      <SetupCardsView {...cards} />
     </>
   );
+}
+
+export function DaySetup({ cards }: { readonly cards: SetupCards }): React.JSX.Element {
+  return <SetupCardsView {...cards} />;
 }
 
 export function DayAsk({
