@@ -112,11 +112,18 @@ function usualSoilWarmth(
   year: number,
 ): SoilWarmth | null {
   if (!needsWarmSoil(crop, place)) return null;
-  const wantsWarmLine = germinationMinimum(crop) >= WARM_SOIL_TEMPERATURE_C;
-  if (wantsWarmLine && climate.warm_soil_never === true) return SOIL_NEVER_WARMS;
-  const day = wantsWarmLine
-    ? (climate.warm_soil_day_of_year ?? climate.soil_temp_10c_day_of_year)
-    : climate.soil_temp_10c_day_of_year;
+  if (germinationMinimum(crop) < WARM_SOIL_TEMPERATURE_C) {
+    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year);
+  }
+  return warmLineSoilWarmth(climate, year);
+}
+
+function warmLineSoilWarmth(climate: ClimateCell, year: number): SoilWarmth | null {
+  if (climate.warm_soil_never === true) return SOIL_NEVER_WARMS;
+  return soilWarmthOn(climate.warm_soil_day_of_year ?? climate.soil_temp_10c_day_of_year, year);
+}
+
+function soilWarmthOn(day: number | null, year: number): SoilWarmth | null {
   return day === null ? null : { warms_on: fromDayOfYear(year, day) };
 }
 
