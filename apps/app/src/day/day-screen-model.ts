@@ -123,7 +123,10 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
   const answers = answersOn(input.log, today);
   const stack = buildDay(input.season, today, at, input.units, input.log) ?? emptyStack(today);
   const listed = listDay(
-    withBuysBundled(stack.ordered, answers, input.units, input.listed),
+    withBuysBundled(stack.ordered, answers, input.listed, {
+      units: input.units,
+      spaces: input.season.spaces,
+    }),
     input.listed,
     answers,
   );

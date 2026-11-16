@@ -1,6 +1,7 @@
 import {
   diaryLines,
   formatAmountToBuy,
+  type GardenSpace,
   type SlotValue,
   type Task,
   type UnitPreferences,
@@ -31,7 +32,32 @@ function litresIn(buys: readonly Task[]): number | null {
   return total;
 }
 
-function wordsFor(first: Task, buys: readonly Task[], units: UnitPreferences): BuyCardWords {
+function plantersIn(buys: readonly Task[], spaces: readonly GardenSpace[]): number {
+  const quantityOf = new Map(
+    spaces.flatMap((space) =>
+      space.plantings.map((planting) => [
+        planting.id,
+        space.containers.find((container) => container.id === planting.container_id)?.quantity,
+      ]),
+    ),
+  );
+  return buys.reduce(
+    (sum, buy) =>
+      sum + ((buy.planting_id === null ? undefined : quantityOf.get(buy.planting_id)) ?? 1),
+    0,
+  );
+}
+
+interface CardContext {
+  readonly units: UnitPreferences;
+  readonly spaces: readonly GardenSpace[];
+}
+
+function wordsFor(
+  first: Task,
+  buys: readonly Task[],
+  { units, spaces }: CardContext,
+): BuyCardWords {
   const medium = stringSlot(first, 'medium_name');
   if (medium === '') {
     const names = new Set(buys.map((buy) => stringSlot(buy, 'plant_name')));
@@ -39,7 +65,7 @@ function wordsFor(first: Task, buys: readonly Task[], units: UnitPreferences): B
   }
   const litres = litresIn(buys);
   const amount = litres === null ? null : formatAmountToBuy({ value: litres, unit: 'l' }, units);
-  return mediumCardWords(medium, buys.length, amount);
+  return mediumCardWords(medium, plantersIn(buys, spaces), amount);
 }
 
 function slotsOf(first: Task, buys: readonly Task[]): Readonly<Record<string, SlotValue>> {
@@ -50,8 +76,8 @@ function earliest(dates: readonly Date[]): Date {
   return new Date(Math.min(...dates.map((date) => date.getTime())));
 }
 
-function cardFor(first: Task, buys: readonly Task[], units: UnitPreferences): Task {
-  const words = wordsFor(first, buys, units);
+function cardFor(first: Task, buys: readonly Task[], context: CardContext): Task {
+  const words = wordsFor(first, buys, context);
   return {
     ...first,
     ...diaryLines(null, null),
@@ -94,8 +120,8 @@ function cardsAmong(
 export function withBuysBundled(
   ordered: readonly Task[],
   answers: Answers,
-  units: UnitPreferences,
   listedToday: ListedDay | null,
+  context: CardContext,
 ): readonly Task[] {
   const cards = cardsAmong(ordered, answers);
   const listed = listedIdsOf(listedToday);
@@ -103,7 +129,7 @@ export function withBuysBundled(
   return ordered.flatMap((task) => {
     const buys = cards.get(task);
     if (buys !== undefined) {
-      return [cardFor(buys.find((buy) => listed.has(buy.id)) ?? task, buys, units)];
+      return [cardFor(buys.find((buy) => listed.has(buy.id)) ?? task, buys, context)];
     }
     return folded.has(task) ? [] : [task];
   });

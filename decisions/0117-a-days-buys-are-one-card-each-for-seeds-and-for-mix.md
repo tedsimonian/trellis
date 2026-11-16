@@ -14,7 +14,9 @@ potting-mix buys as eight cards, before any sowing.
 - A buy released after the day was listed joins the open card. The card keeps the id the day
   listed it under, so it stays on the list.
 - One answer on the card is written for every buy inside it, so each still settles its own
-  planting. Buys answered the same way join into one answered row.
+  planting. Buys answered the same way join into one answered row. When one buy is answered apart,
+  the card of the rest sits just after it, so it keeps its place on the day list.
+- The mix card counts planters, not records: a record of three pots counts three.
 - Only the day screen joins them. The tasks, the garden and the diary still hold one task per buy.
 - Bought plants and supports stay one card each.
 
