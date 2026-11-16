@@ -150,7 +150,9 @@ function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
 
 function soilWarmsAfter(way: SowingWay, warmth: SoilWarmth | null, at: Date): boolean {
   if (warmth === null || lastDayHasPassed(way.closes, at)) return false;
-  return warmth.warms_on === null || warmsTooLateIn(way, warmth.warms_on, warmth.sowing_days_needed);
+  return (
+    warmth.warms_on === null || warmsTooLateIn(way, warmth.warms_on, warmth.sowing_days_needed)
+  );
 }
 
 function warmsTooLateIn(way: SowingWay, warmsOn: Date, sowingDaysNeeded: number): boolean {
