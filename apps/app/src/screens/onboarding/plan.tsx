@@ -9,7 +9,7 @@ import { GROW_LIGHT_QUESTION, sunQuestionFor } from '../../garden/questions';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { BandAnswers } from '../../garden/containers/size-band-answers';
 import { Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
-import { DAY_OR_WEEK, ExactAmount } from '../../you/time-investment-control';
+import { DAY_OR_WEEK, TimeInvestmentControl } from '../../you/time-investment-control';
 
 const styles = StyleSheet.create({
   control: {
@@ -27,14 +27,12 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
     <>
       <QuestionHeading title={HOW_MUCH_TIME_DO_YOU_HAVE} />
       <View style={styles.control}>
-        <ExactAmount
+        <TimeInvestmentControl
           investment={timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED}
           onChange={(next) => {
             answer({ timeInvestment: next });
           }}
-          inRows
           periods={DAY_OR_WEEK}
-          showFigure={false}
         />
       </View>
       <Note>{timeNote(minutesAWeekOf(timeInvestment ?? TIME_INVESTMENT_UNTIL_ASKED))}</Note>
