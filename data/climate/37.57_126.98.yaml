@@ -1,6 +1,6 @@
 # GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
 # Every number here is counted from a reanalysis archive. See source_note.
-# content-sha256: bd6a1dc05ce1f96a92343e008642906f43b567a8895f9039d9ede95ea645194a
+# content-sha256: 3f291c1e627c9d9869e4d43bf3f85b2c8c682126a264b153d391c4d87d5fb66d
 cell_key: 37.57,126.98
 latitude: 37.57
 longitude: 126.98
@@ -19,6 +19,8 @@ first_autumn_frost:
 growing_season_days: 210
 soil_temp_10c_day_of_year: 91
 warm_nights_day_of_year: 140
+warm_soil_day_of_year: 120
+warm_soil_never: false
 source_note: Derived from Open-Meteo era5_land daily minimum air temperature and
   6 cm soil temperature at 37.57,126.98 for 1995-01-01 to 2024-12-31, timezone
   Asia/Seoul.

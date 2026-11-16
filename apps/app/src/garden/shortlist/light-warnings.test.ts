@@ -18,6 +18,8 @@ const CLIMATE = {
   growing_season_days: 176,
   soil_temp_10c_day_of_year: 101,
   warm_nights_day_of_year: null,
+  warm_soil_day_of_year: null,
+  warm_soil_never: null,
   source_note: '',
   computed_at: '2026-08-07T00:00:00.000Z',
 } as ClimateCell;

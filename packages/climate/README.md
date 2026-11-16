@@ -10,7 +10,7 @@ an official zone map disagree. The app, the engine and the tools all read it.
 `pnpm climate:derive` asks Open-Meteo's archive for daily minimum air and soil
 temperature over a window it works out from `--today`, counts a p10/p50/p90 band
 for the last spring and first autumn frost, finds the usual day its nights turn
-warm, derives a hardiness zone from the yearly minima, and writes one YAML file into `data/climate/`. There is no `--help`.
+warm and the usual day its soil warms for warm-soil crops, or marks that it never does, derives a hardiness zone from the yearly minima, and writes one YAML file into `data/climate/`. There is no `--help`.
 Open-Meteo's free plan is non-commercial use only.
 
 | Flag                       |                                                                       |

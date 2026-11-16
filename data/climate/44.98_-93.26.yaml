@@ -1,6 +1,6 @@
 # GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
 # Every number here is counted from a reanalysis archive. See source_note.
-# content-sha256: b163d36662b0dc8182ad687c18a33bddaa2fff9a5d79661312383f5169c71e45
+# content-sha256: f6b78cc17a0bca1d699e9c8c89bfd434020d2a020141cfb7a37529a84b16caa5
 cell_key: 44.98,-93.26
 latitude: 44.98
 longitude: -93.26
@@ -19,6 +19,8 @@ first_autumn_frost:
 growing_season_days: 176
 soil_temp_10c_day_of_year: 101
 warm_nights_day_of_year: 155
+warm_soil_day_of_year: 126
+warm_soil_never: false
 source_note: Derived from Open-Meteo era5_land daily minimum air temperature and
   6 cm soil temperature at 44.98,-93.26 for 1995-01-01 to 2024-12-31, timezone
   America/Chicago.

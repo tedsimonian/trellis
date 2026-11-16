@@ -36,6 +36,7 @@
     "simulate:season": "tsx tools/simulate-season/src/cli.ts",
     "db:types": "tsx tools/db-types/src/cli.ts",
     "climate:derive": "tsx packages/climate/src/cli.ts",
+    "climate:backfill": "tsx tools/climate-backfill/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts"
   },
   "devDependencies": {

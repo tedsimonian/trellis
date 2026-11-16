@@ -3,6 +3,7 @@ import {
   parseIsoDate,
   SOIL_TEMPERATURE_GATE_C,
   TENDER_PLANT_OUT_MIN_NIGHT_C,
+  WARM_SOIL_TEMPERATURE_C,
   type ClimateCell,
   type FrostDateBand,
 } from '@trellis/domain';
@@ -87,12 +88,20 @@ function firstAutumnFrostDay(year: readonly ArchiveDay[]): number | null {
   return null;
 }
 
-function soilGateDay(year: readonly ArchiveDay[]): number | null {
+function firstDaySoilReaches(year: readonly ArchiveDay[], minimumC: number): number | null {
   for (const day of year) {
     if (day.soilTemperatureC === null) continue;
-    if (day.soilTemperatureC >= SOIL_TEMPERATURE_GATE_C) return dayOfYear(parseIsoDate(day.date));
+    if (day.soilTemperatureC >= minimumC) return dayOfYear(parseIsoDate(day.date));
   }
   return null;
+}
+
+function soilGateDay(year: readonly ArchiveDay[]): number | null {
+  return firstDaySoilReaches(year, SOIL_TEMPERATURE_GATE_C);
+}
+
+function warmSoilDay(year: readonly ArchiveDay[]): number | null {
+  return firstDaySoilReaches(year, WARM_SOIL_TEMPERATURE_C);
 }
 
 // The day after the last night under the tender line before midsummer, so no night after it holds a plant back. A year still cold at midsummer counts as midsummer.
@@ -110,6 +119,20 @@ function warmNightsDay(year: readonly ArchiveDay[]): number {
 function medianWarmNightsDay(years: readonly (readonly ArchiveDay[])[]): number | null {
   const median = medianOrNull(years.map(warmNightsDay));
   return median === MIDSUMMER_DAY_OF_YEAR ? null : median;
+}
+
+function hasSoilReadings(year: readonly ArchiveDay[]): boolean {
+  return year.some((day) => day.soilTemperatureC !== null);
+}
+
+function warmSoilOf(
+  years: readonly (readonly ArchiveDay[])[],
+): Pick<ClimateCell, 'warm_soil_day_of_year' | 'warm_soil_never'> {
+  const measured = years.filter(hasSoilReadings);
+  if (measured.length === 0) return { warm_soil_day_of_year: null, warm_soil_never: null };
+  const reached = presentDays(measured, warmSoilDay);
+  const never = measured.length - reached.length > reached.length;
+  return { warm_soil_day_of_year: never ? null : medianOrNull(reached), warm_soil_never: never };
 }
 
 function yearsInOrder(byYear: ReadonlyMap<number, ArchiveDay[]>): ArchiveDay[][] {
@@ -192,6 +215,7 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     growing_season_days: firstAutumnFrost.p50_day_of_year - lastSpringFrost.p50_day_of_year,
     soil_temp_10c_day_of_year: medianOrNull(soilDays),
     warm_nights_day_of_year: medianWarmNightsDay(yearly),
+    ...warmSoilOf(yearly),
     source_note: input.sourceNote,
     computed_at: input.computedAt,
   };

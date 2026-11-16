@@ -336,6 +336,27 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
 
+  tools/climate-backfill:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.112.2
+        version: 2.112.2(@opentelemetry/api@1.9.1)
+      '@trellis/climate':
+        specifier: workspace:*
+        version: link:../../packages/climate
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@trellis/crop-publish':
+        specifier: workspace:*
+        version: link:../crop-publish
+      '@trellis/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+
   tools/codegen:
     dependencies:
       '@trellis/artefacts':
