@@ -12,7 +12,9 @@ read the forecast before an outdoor plant-out.
   does not reach count as silence, not as cold.
 - **Unheated greenhouse.** Unchanged. It keeps the 10 C rule over seven nights from
   `decisions/0051`.
-- **Half-hardy crops.** No forecast hold.
+- **Half-hardy crops.** No forecast hold. A half-hardy plant gets a frost card only when the
+  forecast low reaches its killing low of -2 C (28 F), the figure from `decisions/0054`. A lighter
+  frost leaves it alone.
 - **Bring in, not cover.** On a frost night, a plant that can be carried gets a "bring in" card
   instead of the cover card. That is a plant in a pot outdoors, and a hardened plant still waiting
   to go out. A hardened plant waiting to go out used to get no frost card at all.

@@ -27,6 +27,7 @@ import {
   FROST_URGENCY_BY_BAND,
   isAnAutumnNight,
   isFrostyNight,
+  killingLowC,
 } from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
@@ -336,7 +337,10 @@ function coverCards(
   day: ForecastDay,
 ): { readonly cards: readonly FrostCard[]; readonly carried: readonly ResolvedPlanting[] } {
   const needing = covered.filter(
-    (item) => needsFrostCover(context, item) && frostReaches(context, item, day),
+    (item) =>
+      needsFrostCover(context, item) &&
+      frostReaches(context, item, day) &&
+      !shrugsOffTheLow(item, day),
   );
   const staying = needing.filter((item) => !isCarriedIn(context, item));
   return {
@@ -347,6 +351,13 @@ function coverCards(
     }),
     carried: needing.filter((item) => isCarriedIn(context, item)),
   };
+}
+
+function shrugsOffTheLow({ crop, planting }: ResolvedPlanting, day: ForecastDay): boolean {
+  return (
+    frostToleranceAtStage(crop, planting) === 'half_hardy' &&
+    day.temperature_min_c > killingLowC('half_hardy')
+  );
 }
 
 function plantingIdsOf(plants: readonly ResolvedPlanting[]): string {

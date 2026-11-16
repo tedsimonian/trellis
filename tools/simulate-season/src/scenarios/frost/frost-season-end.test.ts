@@ -71,15 +71,15 @@ await test('a tender plant is picked until the recorded frost and asked for ever
   assert.ok(last !== undefined && last <= RECORDED_FROST_NIGHT && last >= '2027-10-22');
 });
 
-function withLettuceBesideTheTomato([bed, ...rest]: Spaces): Spaces {
-  const lettuced = {
+function withBasilBesideTheTomato([bed, ...rest]: Spaces): Spaces {
+  const basiled = {
     ...bed,
     plantings: [
       ...bed.plantings,
       plantingSchema.parse({
-        id: 'planting-lettuce',
+        id: 'planting-basil',
         container_id: 'tomato-bed',
-        crop_slug: 'lettuce',
+        crop_slug: 'basil',
         quantity: 6,
         source: 'seed',
         status: 'active',
@@ -89,21 +89,21 @@ function withLettuceBesideTheTomato([bed, ...rest]: Spaces): Spaces {
       }),
     ],
   };
-  return [lettuced, ...rest];
+  return [basiled, ...rest];
 }
 
 await test('a bed with something else to cover still gets its cover card on the last-picking night', async () => {
-  const season = await tomatoSeason(withLettuceBesideTheTomato);
+  const season = await tomatoSeason(withBasilBesideTheTomato);
   const onTheFrost = season.resolutions.filter(
     (entry) =>
       entry.family === 'frost.protect' && lastUsableDate(entry.task) === RECORDED_FROST_NIGHT,
   );
-  const lettuceCover = onTheFrost.filter(
+  const basilCover = onTheFrost.filter(
     (entry) =>
       entry.task.template_id === 'frost.protect.cover' &&
-      entry.task.planting_id === 'planting-lettuce',
+      entry.task.planting_id === 'planting-basil',
   );
-  assert.ok(lettuceCover.length > 0);
+  assert.ok(basilCover.length > 0);
   assert.ok(onTheFrost.some((entry) => entry.task.template_id === 'frost.protect.last_picking'));
 });
 
