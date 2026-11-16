@@ -15,14 +15,19 @@ import { FailureCard } from '../message/statements';
 import { Card } from '../garden/setup/onboarding-frame';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
+import { PickGroup } from '../ui/pick-row';
 import type { AccountCity } from '../you/city';
 import {
   BACK_TO_YOU,
+  COMING_WITH_ME,
   COULD_NOT_MOVE_SPACES,
   FROST_DATES_MOVED,
   keepPlace,
+  LEAVING_BEHIND,
   MOVE,
   MOVE_BODY,
+  MOVE_SENSORS_BODY,
+  MOVE_SENSORS_HEADING,
   MOVE_YOUR_GARDEN,
   moveGardenQuestion,
   MOVING_YOUR_SPACES,
@@ -112,6 +117,24 @@ function MoveQuestion({
         )}
         rule="growth"
       />
+      {flow.sensors.length === 0 ? null : (
+        <Card body={MOVE_SENSORS_BODY} heading={MOVE_SENSORS_HEADING} rule="growth">
+          <PickGroup
+            rows={flow.sensors.map((sensor) => {
+              const on = flow.coming.has(sensor.id);
+              return {
+                label: sensor.label,
+                caption: on ? COMING_WITH_ME : LEAVING_BEHIND,
+                on,
+                disabled: phase.kind === 'working',
+                onPress: () => {
+                  flow.toggleSensor(sensor.id);
+                },
+              };
+            })}
+          />
+        </Card>
+      )}
       {phase.kind === 'failed' ? (
         <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />
       ) : null}

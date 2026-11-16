@@ -18,6 +18,7 @@ type Update = (fold: (current: WireSeededSeason) => WireSeededSeason | null) => 
 export interface SensorDaysHeld {
   readonly heldSensorDays: readonly SensorRainDay[];
   readonly sensorDays: RefObject<readonly SensorRainDay[]>;
+  readonly forgetSensorDays: () => void;
   readonly receiveSensorDays: (
     days: readonly SensorRainDay[],
     today: CalendarDay,
@@ -50,5 +51,10 @@ export function useSensorDays(
     update((current) => withSensorDaysPlanned(current, today, awaySince, answered.current, days));
   };
 
-  return { heldSensorDays, sensorDays, receiveSensorDays };
+  const forgetSensorDays = (): void => {
+    sensorDays.current = NO_SENSOR_DAYS;
+    changeSensorDays(() => NO_SENSOR_DAYS);
+  };
+
+  return { heldSensorDays, sensorDays, forgetSensorDays, receiveSensorDays };
 }

@@ -7,9 +7,9 @@ import { useAccount } from '../../account/account';
 import { NO_SENSOR_DAYS } from '../../store/sensor-days';
 import { useSeasonStoreIfAny } from '../../store/season';
 import { useClock } from '../../device/use-clock';
-import { logFailure } from '../../crash/log';
 import { CONNECTED_FIRST_READINGS, SENSOR_REMOVED } from '../../sensors/copy';
-import { removeSensor, renameSensor } from '../../sensors/sensors-account';
+import { removeSensors } from '../../sensors/remove-sensors';
+import { renameSensor } from '../../sensors/sensors-account';
 import { useConnectEcowitt } from '../../sensors/use-connect-ecowitt';
 import { useSensors } from '../../sensors/use-sensors';
 import { useSeason } from '../../store/season';
@@ -108,15 +108,7 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
         hide(sensor.id);
         say(SENSOR_REMOVED, {
           write: () => {
-            removeSensor(sensor.id)
-              .catch((thrown: unknown) => {
-                logFailure(
-                  'the sensor was not removed',
-                  thrown instanceof Error ? thrown.message : '',
-                );
-                unhide(sensor.id);
-              })
-              .finally(refresh);
+            removeSensors([sensor.id], unhide, refresh);
           },
           undo: () => {
             unhide(sensor.id);

@@ -1,5 +1,5 @@
 import { guardFrostDates } from '@trellis/climate/pure';
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { MovedBeds } from '../store/season-folds';
 
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
@@ -8,6 +8,8 @@ import { SEARCH_FROM, usePlaceSuggestions } from '../garden/setup/use-place-sugg
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';
+import type { Sensor } from '../sensors/sensor';
+import { useSensors } from '../sensors/use-sensors';
 
 import type { AccountCity } from './city';
 import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityStep } from './change-city';
@@ -19,14 +21,19 @@ export interface ChangeCityHandle extends PlaceSearchHandle {
   readonly back: () => void;
   readonly keep: () => void;
   readonly moveBeds: () => void;
+  readonly sensors: readonly Sensor[];
+  readonly coming: ReadonlySet<string>;
+  readonly toggleSensor: (sensorId: string) => void;
 }
 
 export function useChangeCity(
-  moveBeds: (moved: MovedBeds) => void,
+  moveBeds: (moved: MovedBeds, left: readonly Sensor[]) => void,
   onLeave: () => void,
 ): ChangeCityHandle {
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
   const clock = useClock();
+  const { sensors } = useSensors();
+  const [coming, setComing] = useState<ReadonlySet<string>>(new Set());
   const move = useRef<object | null>(null);
   useEffect(
     () => () => {
@@ -67,6 +74,15 @@ export function useChangeCity(
       unmatched: state.unmatched,
     },
     step: state.step,
+    sensors,
+    coming,
+    toggleSensor: (sensorId) => {
+      setComing((held) => {
+        const next = new Set(held);
+        if (!next.delete(sensorId)) next.add(sensorId);
+        return next;
+      });
+    },
     found: state.found,
     useMyLocation: () => {
       cancelSuggestion();
@@ -108,13 +124,16 @@ export function useChangeCity(
         (forecast) => {
           if (move.current !== attempt) return;
           move.current = null;
-          moveBeds({
-            location: place.location,
-            climate: place.climate,
-            climateWarning: place.climateWarning,
-            forecast,
-            today: deviceDateOf(clock),
-          });
+          moveBeds(
+            {
+              location: place.location,
+              climate: place.climate,
+              climateWarning: place.climateWarning,
+              forecast,
+              today: deviceDateOf(clock),
+            },
+            sensors.filter((sensor) => !coming.has(sensor.id)),
+          );
           onLeave();
         },
         () => {

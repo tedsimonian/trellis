@@ -153,6 +153,20 @@ export const MOVE_BODY =
 
 export const MOVE = 'Move';
 
+export const MOVE_SENSORS_HEADING = 'Your sensors';
+
+export const MOVE_SENSORS_BODY =
+  "A sensor keeps feeding the place it was set up for. Turn on each one that's moving with you. I remove the rest.";
+
+export const COMING_WITH_ME = 'Coming with me';
+
+export const LEAVING_BEHIND = "Leaving behind. I'll remove it.";
+
+export function movedAndSensorsRemoved(label: string, removed: number): string {
+  const sensors = removed === 1 ? 'Sensor' : `${String(removed)} sensors`;
+  return `${movedTo(label)} ${sensors} removed.`;
+}
+
 export const MOVING_YOUR_SPACES = 'Moving your spaces';
 
 export const COULD_NOT_MOVE_SPACES = "Couldn't move your spaces";
