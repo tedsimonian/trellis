@@ -7,8 +7,8 @@ about every four days until the season ended: 55 times for lettuce shoots.
 
 A "Not yet" to a stage look counts once it is said on or after the day the plant has stood on its
 stage for the stage's longest length. `Planting.look_said_not_yet` carries that count as
-`past_longest_stay`. It is derived the way the day is, on the phone and on the account, and is not
-stored. A count belongs to the stage the look was about and to the stay it was said in, so a plant
+`past_longest_stay`. It is derived from the answers, on the phone and on the account. The phone
+keeps it in its stored season, and a stored look with no count reads as none. A count belongs to the stage the look was about and to the stay it was said in, so a plant
 set back a stage starts again.
 
 At two counted answers the engine raises one question in place of the look, a card for the same

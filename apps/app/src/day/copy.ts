@@ -438,6 +438,7 @@ export const EXIT_ANSWERS = {
 export const EXIT_LABELS: Readonly<Record<Answer, string>> = {
   ...OBSERVED_LABELS,
   declined: EXIT_ANSWERS.failed,
+  'not-yet': EXIT_ANSWERS.sowAgain,
 };
 
 export const SOW_AGAIN = {

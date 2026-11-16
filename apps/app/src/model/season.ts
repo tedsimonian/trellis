@@ -26,6 +26,7 @@ import {
   redrawn,
   type ShadeLevel,
   type SpacePurpose,
+  type StageLookSaidNotYet,
   type SupplyKind,
   type TaskCandidate,
   type TimeInvestment,
@@ -680,10 +681,19 @@ function liftedSpace(space: GardenSpace): GardenSpace {
   return {
     ...space,
     containers: space.containers.map(redrawn),
-    plantings: space.plantings.map((planting) => ({
-      ...planting,
-      jobs_done: storedJobs(planting),
-    })),
+    plantings: space.plantings.map(liftedPlanting),
+  };
+}
+
+function liftedPlanting(planting: Planting): Planting {
+  const lifted = { ...planting, jobs_done: storedJobs(planting) };
+  const said = planting.look_said_not_yet as
+    | (Omit<StageLookSaidNotYet, 'past_longest_stay'> & { readonly past_longest_stay?: number })
+    | undefined;
+  if (said === undefined) return lifted;
+  return {
+    ...lifted,
+    look_said_not_yet: { ...said, past_longest_stay: said.past_longest_stay ?? 0 },
   };
 }
 
