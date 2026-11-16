@@ -1,5 +1,6 @@
-import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, TaskCandidate, UnitPreferences } from '@trellis/domain';
 import {
+  BRING_IN_TEMPLATE,
   familyOf,
   isFrostCheck,
   isAStageQuestion,
@@ -12,7 +13,14 @@ import {
 
 import type { Answer } from '../model/job-answer';
 
-import { ASSUMPTION_LABELS, CONFIRMATION_LABELS, FROST_CHECK, OBSERVATION_LABELS } from './copy';
+import {
+  ASSUMPTION_LABELS,
+  BROUGHT_IN,
+  CONFIRMATION_LABELS,
+  COVERED,
+  FROST_CHECK,
+  OBSERVATION_LABELS,
+} from './copy';
 import { drawn } from '../model/drawn';
 import { plantSubjectOf } from './moving';
 import { candidatesById, type Season } from '../model/season';
@@ -20,6 +28,7 @@ import { candidatesById, type Season } from '../model/season';
 export interface ConfirmationDegree {
   readonly label: string;
   readonly settles: Extract<Answer, 'done' | 'declined' | 'not-yet'>;
+  readonly covered?: true;
 }
 
 const FROST_CHECK_DEGREES: readonly ConfirmationDegree[] = [
@@ -29,6 +38,12 @@ const FROST_CHECK_DEGREES: readonly ConfirmationDegree[] = [
 
 const DEGREES: readonly ConfirmationDegree[] = [
   { label: CONFIRMATION_LABELS.did, settles: 'done' },
+  { label: CONFIRMATION_LABELS.didNot, settles: 'declined' },
+];
+
+const BRING_IN_DEGREES: readonly ConfirmationDegree[] = [
+  { label: BROUGHT_IN, settles: 'done' },
+  { label: COVERED, settles: 'done', covered: true },
   { label: CONFIRMATION_LABELS.didNot, settles: 'declined' },
 ];
 
@@ -85,6 +100,10 @@ function plantDegreesOf(task: Task): readonly ConfirmationDegree[] {
   return isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES;
 }
 
+function jobDegreesOf(subject: TaskCandidate | undefined): readonly ConfirmationDegree[] {
+  return subject?.template_id === BRING_IN_TEMPLATE ? BRING_IN_DEGREES : DEGREES;
+}
+
 export function confirmationOf(
   task: Task,
   season: Season,
@@ -108,7 +127,7 @@ export function confirmationOf(
     asks,
     question: task,
     subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
-    degrees: DEGREES,
+    degrees: jobDegreesOf(candidate),
     offersSowAgain: false,
   };
 }

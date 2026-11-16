@@ -9,10 +9,11 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { latestSeasonEnd, seasonEndedOn } from '@trellis/task-engine';
+import { coveredDiary, latestSeasonEnd, seasonEndedOn } from '@trellis/task-engine';
 
 import {
   crossesAYear,
+  DEVICE_DATE_ORDER,
   monthKey,
   monthKeyAfter,
   monthName,
@@ -20,7 +21,7 @@ import {
   shortYear,
   yearOf,
 } from '../model/calendar';
-import { drawn } from '../model/drawn';
+import { couldNotBeWritten, drawn } from '../model/drawn';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/shortlist/chosen-anyway';
@@ -116,6 +117,23 @@ function diaryLines(task: Task): { readonly headline: string; readonly note: str
   return { headline: task.diary_headline, note: task.diary_note };
 }
 
+function coveredLines(
+  task: Task,
+  units: UnitPreferences,
+): { readonly headline: string; readonly note: string } | null {
+  if (couldNotBeWritten(task)) return diaryLines(task);
+  const covered = coveredDiary(task.template_id, task.slot_values, units, DEVICE_DATE_ORDER);
+  return covered ?? diaryLines(task);
+}
+
+function answeredLines(
+  completion: Completion,
+  task: Task,
+  units: UnitPreferences,
+): { readonly headline: string; readonly note: string } | null {
+  return completion.covered === true ? coveredLines(task, units) : diaryLines(task);
+}
+
 interface Answered {
   readonly candidates: ReadonlyMap<string, TaskCandidate>;
   readonly season: Season;
@@ -130,7 +148,7 @@ function entryFor(
   const candidate = candidates.get(completion.taskId);
   if (candidate === undefined) return null;
   const task = drawn(candidate, candidate.window_start, units);
-  const lines = diaryLines(task);
+  const lines = answeredLines(completion, task, units);
   if (lines === null) return null;
   const moment = momentOf(completion, candidate, season);
   return {

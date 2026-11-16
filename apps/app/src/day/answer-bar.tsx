@@ -2,6 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Task } from '@trellis/domain';
+import { BRING_IN_TEMPLATE } from '@trellis/task-engine';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { offersEveryDay } from './every-day';
@@ -13,6 +14,8 @@ import { moveOfferedBy } from './moving';
 import type { Season } from '../model/season';
 import type { Removal } from '../model/what-goes';
 import {
+  BROUGHT_IN,
+  COVERED,
   DONE,
   EVERY_DAY,
   FINISHED_ANSWERS,
@@ -69,6 +72,7 @@ export function AnswerBar({
         asksIfFinished={asksIfFinished(task)}
         checkIn={hardeningCheckInOf(task)}
         confirmation={confirmation}
+        offersCover={task.template_id === BRING_IN_TEMPLATE}
         offersEveryDay={offersEveryDay(task, season)}
         offersLastOfIt={offersTheLastOfIt(task, season)}
         offersMove={moveOfferedBy(task, season) !== null}
@@ -92,6 +96,7 @@ interface AnswersProps {
   readonly confirmation: Confirmation | null;
   readonly checkIn: HardeningCheckIn | null;
   readonly asksIfFinished: boolean;
+  readonly offersCover: boolean;
   readonly offersEveryDay: boolean;
   readonly offersLastOfIt: boolean;
   readonly offersMove: boolean;
@@ -139,7 +144,7 @@ function PlainAnswers({
   offersMove,
   watchesFlowers,
   onMove,
-  onDone,
+  ...done
 }: Omit<
   AnswersProps,
   'confirmation' | 'checkIn' | 'asksIfFinished' | 'onFinished'
@@ -147,18 +152,36 @@ function PlainAnswers({
   if (watchesFlowers) {
     return (
       <>
-        <PrimaryButton label={OBSERVATION_LABELS.seen} onPress={onDone} />
+        <PrimaryButton label={OBSERVATION_LABELS.seen} onPress={done.onDone} />
         <QuietButton label={OBSERVATION_LABELS.notYet} onPress={answering.defer} />
       </>
     );
   }
   return (
     <>
-      <PrimaryButton label={DONE} onPress={onDone} />
+      <DoneAnswers onCovered={answering.covered} {...done} />
       {everyDay ? <OutlineButton label={EVERY_DAY} onPress={answering.everyDay} /> : null}
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={answering.defer} />
+    </>
+  );
+}
+
+function DoneAnswers({
+  offersCover,
+  onCovered,
+  onDone,
+}: {
+  readonly offersCover: boolean;
+  readonly onCovered: () => void;
+  readonly onDone: () => void;
+}): React.JSX.Element {
+  if (!offersCover) return <PrimaryButton label={DONE} onPress={onDone} />;
+  return (
+    <>
+      <PrimaryButton label={BROUGHT_IN} onPress={onDone} />
+      <OutlineButton label={COVERED} onPress={onCovered} />
     </>
   );
 }

@@ -14,15 +14,18 @@ export const FROST_CHECK_TEMPLATE = 'observe.confirm.frost_check' satisfies Temp
 
 export const FROST_CHECK_DAYS = 3;
 
+export const BRING_IN_TEMPLATE = 'frost.protect.bring_in' satisfies TemplateId;
+
 export type FrostProtection = 'brought_in' | 'covered';
 
 const PROTECTION_BY_TEMPLATE: Readonly<Record<string, FrostProtection>> = {
-  'frost.protect.bring_in': 'brought_in',
+  [BRING_IN_TEMPLATE]: 'brought_in',
   'frost.protect.cover': 'covered',
   'frost.protect.cover_greenhouse': 'covered',
 };
 
-export function frostProtectionOf(templateId: string): FrostProtection | null {
+export function frostProtectionOf(templateId: string, saidCovered = false): FrostProtection | null {
+  if (saidCovered && templateId === BRING_IN_TEMPLATE) return 'covered';
   return PROTECTION_BY_TEMPLATE[templateId] ?? null;
 }
 

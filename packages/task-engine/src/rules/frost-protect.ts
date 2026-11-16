@@ -30,6 +30,7 @@ import {
   killingLowC,
 } from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
+import { BRING_IN_TEMPLATE } from '../frost-protection.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
 import { hardensOffHere } from '../hardening.js';
 import { hardeningRunFor } from '../bought-plant-hardening.js';
@@ -53,7 +54,6 @@ import { type TemplateId, TEMPLATES_BY_ID } from '../templates.js';
 
 const NOTHING_SAID_ABOUT_THAT_NIGHT = "the forecast didn't say if that night would be frosty";
 const LAST_PICKING_TEMPLATE = 'frost.protect.last_picking';
-const BRING_IN_TEMPLATE = 'frost.protect.bring_in';
 const BRING_IN_NAMES_MAX_CHARS =
   HEADLINE_MAX_CHARS - headlineWithout(BRING_IN_TEMPLATE, 'plant_names').length;
 const BRING_IN_NAMES_FALLBACK = 'tender plants';

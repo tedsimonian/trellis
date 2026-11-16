@@ -17,6 +17,7 @@ import {
 import {
   TEMPLATES_BY_ID,
   diaryPairOf,
+  type DiaryPair,
   type MeasurementSlot,
   type TaskTemplate,
 } from './templates.js';
@@ -155,6 +156,19 @@ function withSlotsAddedSinceStored(
     ...(hardeningNames === undefined ? {} : { hardening_names_body: hardeningNames }),
     ...values,
   };
+}
+
+export function coveredDiary(
+  templateId: string,
+  values: Readonly<Record<string, SlotValue>>,
+  units: UnitPreferences,
+  order: DateOrder,
+): DiaryPair | null {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  const pair = template?.diary_when_covered;
+  if (template === undefined || pair === undefined) return null;
+  const written = writtenSlots(template, values, units, order);
+  return { headline: fill(pair.headline, written), note: fill(pair.note, written) };
 }
 
 export function renderedSlots(

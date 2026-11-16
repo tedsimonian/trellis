@@ -234,6 +234,10 @@ export const GO_TO_GARDEN = 'Go to Garden';
 
 export const DONE = 'Done';
 
+export const BROUGHT_IN = 'Brought in';
+
+export const COVERED = 'Covered';
+
 export const LAST_OF_IT = 'That was the last pick';
 
 export const EVERY_DAY = 'I did this every day';
