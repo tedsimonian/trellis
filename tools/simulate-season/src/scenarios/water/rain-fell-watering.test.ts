@@ -24,7 +24,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { replaySeason, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const TODAY = calendarDay('2027-07-06');
@@ -63,6 +63,7 @@ async function outdoorWaterOn(
     fell: HEAVY_RAIN_MM,
     today: null,
   },
+  gaugeDays = 0,
 ) {
   const space: GardenSpace = { ...fixture, plantings: [planting], shade_level: shade };
   const { cell: climate } = await loadGuardedCell(space, TODAY);
@@ -95,6 +96,7 @@ async function outdoorWaterOn(
           : [{ date: daysBefore(rainDaysBack), precipitation_mm: rain.fell }],
     },
     forecastReach: 'reaches_today',
+    sensorRainDays: Array.from({ length: gaugeDays }, (_, index) => daysBefore(index + 1)),
     minutesAWeek: null,
     openTasks: [],
     recentlyReleased: [],
@@ -152,4 +154,67 @@ await test('measured rain wins over an old prediction for the same day', () => {
   assert.deepEqual(recentRainAsOf(reading, TODAY), [
     { date: yesterday, precipitation_mm: HEAVY_RAIN_MM },
   ]);
+});
+
+const WHOLE_WEEK_OF_GAUGE_DAYS = 7;
+
+await test('a hold on rain a whole gauge measured says the gauge decided', async () => {
+  const { held } = await outdoorWaterOn(1, 'none', undefined, WHOLE_WEEK_OF_GAUGE_DAYS);
+  assert.equal(held.length, 1);
+  assert.equal(held[0]?.note?.kind === 'rain_fell' && held[0].note.measured_by, 'gauge');
+});
+
+await test('a hold on rain with a gauge day missing says the forecast decided', async () => {
+  const { held } = await outdoorWaterOn(1, 'none', undefined, 1);
+  assert.equal(held[0]?.note?.kind === 'rain_fell' && held[0].note.measured_by, 'forecast');
+});
+
+await test('a hold with no gauge says the forecast decided', async () => {
+  const { held } = await outdoorWaterOn(1);
+  assert.equal(held[0]?.note?.kind === 'rain_fell' && held[0].note.measured_by, 'forecast');
+});
+
+await test('a watering card the gauge brought back says so', async () => {
+  const gauge = await outdoorWaterOn(null, 'none', undefined, WHOLE_WEEK_OF_GAUGE_DAYS);
+  assert.match(
+    String(gauge.cards[0]?.slot_values['connective_weather_clause']),
+    /^Your gauge didn't measure enough rain in the last \d days/,
+  );
+  const grid = await outdoorWaterOn(null);
+  assert.equal(grid.cards[0]?.slot_values['connective_weather_clause'], undefined);
+});
+
+async function replayedRainNote(sensorRainDays: readonly CalendarDay[]) {
+  const space: GardenSpace = { ...fixture, plantings: [planting] };
+  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const reading = readForecast(recording);
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: {
+      ...reading,
+      recent_rain: Array.from({ length: WHOLE_WEEK_OF_GAUGE_DAYS }, (_, index) => ({
+        date: daysBefore(index + 1),
+        precipitation_mm: HEAVY_RAIN_MM,
+      })),
+    },
+    sensorRainDays,
+    from: TODAY,
+  });
+  const today = season.days.find((day) => day.date === TODAY);
+  return today?.held.find((note) => note.reason.kind === 'rain_fell')?.reason;
+}
+
+async function replayedMeasuredBy(sensorRainDays: readonly CalendarDay[]) {
+  const reason = await replayedRainNote(sensorRainDays);
+  return reason?.kind === 'rain_fell' ? reason.measured_by : undefined;
+}
+
+await test('the replay the phone runs says the gauge decided a hold on gauge rain', async () => {
+  const gaugeWeek = Array.from({ length: WHOLE_WEEK_OF_GAUGE_DAYS }, (_, index) =>
+    daysBefore(index + 1),
+  );
+  assert.equal(await replayedMeasuredBy(gaugeWeek), 'gauge');
+  assert.equal(await replayedMeasuredBy([]), 'forecast');
 });

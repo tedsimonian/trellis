@@ -5,6 +5,7 @@ import {
   type ForecastSpan,
   type HeldReason,
   type MeasurementUnit,
+  type RainMeasuredBy,
   type Planting,
   type SlotValue,
   type TaskCandidate,
@@ -148,6 +149,7 @@ export interface WaterFacts {
 export interface RainFell {
   readonly mm: number;
   readonly days: number;
+  readonly measuredBy: RainMeasuredBy;
 }
 
 export interface HoldDecision {

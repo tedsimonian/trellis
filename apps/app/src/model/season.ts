@@ -20,6 +20,8 @@ import {
   planterSides,
   planterSizeOf,
   type PositiveInt,
+  type RainFellReason,
+  type RainMeasuredBy,
   type ReadinessMark,
   redrawn,
   type ShadeLevel,
@@ -652,6 +654,19 @@ function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
 }
 
 function liftedHeld(note: HeldNote): HeldNote {
+  return note.reason.kind === 'rain_fell'
+    ? liftedRainFell(note, note.reason)
+    : liftedSowingOpens(note);
+}
+
+function liftedRainFell(note: HeldNote, reason: RainFellReason): HeldNote {
+  const { measured_by: stored, ...rest } = reason as Omit<RainFellReason, 'measured_by'> & {
+    readonly measured_by?: RainMeasuredBy;
+  };
+  return { ...note, reason: { ...rest, measured_by: stored ?? 'forecast' } };
+}
+
+function liftedSowingOpens(note: HeldNote): HeldNote {
   const reason = note.reason as HeldNote['reason'] & { readonly last_sowing_on?: CalendarDay };
   if (reason.kind !== 'sowing_opens' || reason.last_sowing_on === undefined) return note;
   const { last_sowing_on, ...rest } = reason;

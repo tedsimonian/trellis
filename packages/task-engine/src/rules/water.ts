@@ -42,6 +42,8 @@ const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 
+const RAIN_SINCE_YESTERDAY_DAYS = 1;
+
 const OUTDOOR_WATERING_TEMPLATES = {
   bed: { even: 'water.outdoor.keep_it_even', dry: 'water.outdoor.dry_spell' },
   planter: { even: 'water.outdoor.planter_keep_it_even', dry: 'water.outdoor.planter_dry_spell' },
@@ -74,8 +76,16 @@ function wateringHorizon(context: GenerationContext, cadence: number): ForecastS
 
 function rainFellOverCadence(context: GenerationContext, cadence: number): RainFell {
   const days = Math.min(cadence, RECENT_RAIN_DAYS);
-  if (!rainReaches(context)) return { mm: 0, days };
-  return { mm: rainBefore(context.forecast, context.today, days), days };
+  if (!rainReaches(context)) return { mm: 0, days, measuredBy: 'forecast' };
+  return {
+    mm: rainBefore(context.forecast, context.today, days),
+    days,
+    measuredBy: gaugeMeasuredAll(context, days) ? 'gauge' : 'forecast',
+  };
+}
+
+function gaugeMeasuredAll(context: GenerationContext, days: number): boolean {
+  return sensorRainDaysWithin(context, days).length === days;
 }
 
 function sunScale(context: GenerationContext): number {
@@ -199,7 +209,12 @@ function rainFellHold(context: GenerationContext, facts: WaterFacts): HoldDecisi
   return {
     reason: `${fell}${ahead}, which covers the ${need} this crop needs`,
     said: `${fell}${ahead}, which covers the ${need} these plants need`,
-    note: { kind: 'rain_fell', days: facts.rainFell.days, forecast_days: forecastDays },
+    note: {
+      kind: 'rain_fell',
+      measured_by: facts.rainFell.measuredBy,
+      days: facts.rainFell.days,
+      forecast_days: forecastDays,
+    },
   };
 }
 
@@ -253,12 +268,25 @@ export function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void
   giveWater(builder, item, 'water.outdoor', facts);
 }
 
-export function sensorRainObservations(context: GenerationContext, rainFell: RainFell): string[] {
+function sensorRainDaysWithin(context: GenerationContext, days: number): readonly string[] {
   if (!rainReaches(context)) return [];
-  const from = formatIsoDate(addDays(parseIsoDate(context.today), -rainFell.days));
-  return (context.sensorRainDays ?? [])
-    .filter((date) => date >= from && date < context.today)
-    .map((date) => `sensor:rain_mm:${date}`);
+  const from = formatIsoDate(addDays(parseIsoDate(context.today), -days));
+  return (context.sensorRainDays ?? []).filter((date) => date >= from && date < context.today);
+}
+
+export function sensorRainObservations(context: GenerationContext, rainFell: RainFell): string[] {
+  return sensorRainDaysWithin(context, rainFell.days).map((date) => `sensor:rain_mm:${date}`);
+}
+
+function gaugeClause(rainFell: RainFell): Readonly<Record<string, string>> {
+  if (rainFell.measuredBy !== 'gauge') return {};
+  const since =
+    rainFell.days === RAIN_SINCE_YESTERDAY_DAYS
+      ? 'yesterday'
+      : `in the last ${String(rainFell.days)} days`;
+  return {
+    connective_weather_clause: `Your gauge didn't measure enough rain ${since}, and there isn't enough in the forecast.`,
+  };
 }
 
 function wateringPrecondition(context: GenerationContext, facts: WaterFacts): string {
@@ -294,6 +322,7 @@ export function pushWaterOutdoor(
             water_per_area: Number(needOverCadence.toFixed(1)),
           }),
       ...(copy.faultNames === null ? {} : { fault_names: copy.faultNames }),
+      ...gaugeClause(facts.rainFell),
     },
     weather_dependent: true,
     window_start: bounds.start,
