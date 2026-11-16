@@ -9,6 +9,7 @@ never asked how it came through.
 - A bring-in card answers with "Brought in" or "Covered".
 - Brought in is trusted, as in `decisions/0099`: the plant was indoors, and nothing is asked.
 - Covered is treated as a cover card's Done: the night is kept and the morning question follows.
+- A missed bring-in card's question offers the same two answers, with "I didn't".
 - The diary says "Covered" for a Covered answer, and "Brought in" for the other.
 - A cover card keeps its single Done.
 

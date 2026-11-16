@@ -350,6 +350,7 @@ export function useAnswering(
   const answerAboutTheJobDegree = (degree: ConfirmationDegree): void => {
     if (subject === null) return;
     if (degree.settles === 'done') {
+      setCovered(degree.covered === true);
       setAsking(true);
       return;
     }
