@@ -24,7 +24,7 @@ import {
   loadValidatedCrops,
   unitPreferencesFrom,
 } from '@trellis/garden-loader';
-import { runDay } from '@trellis/task-engine';
+import { replaySeason, runDay } from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const TODAY = calendarDay('2027-07-06');
@@ -182,4 +182,36 @@ await test('a watering card the gauge brought back says so', async () => {
   );
   const grid = await outdoorWaterOn(null);
   assert.equal(grid.cards[0]?.slot_values['connective_weather_clause'], undefined);
+});
+
+async function replayedRainNote(sensorRainDays: readonly CalendarDay[]) {
+  const space: GardenSpace = { ...fixture, plantings: [planting] };
+  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const reading = readForecast(recording);
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: {
+      ...reading,
+      recent_rain: Array.from({ length: WHOLE_WEEK_OF_GAUGE_DAYS }, (_, index) => ({
+        date: daysBefore(index + 1),
+        precipitation_mm: HEAVY_RAIN_MM,
+      })),
+    },
+    sensorRainDays,
+    from: TODAY,
+  });
+  const today = season.days.find((day) => day.date === TODAY);
+  return today?.held.find((note) => note.reason.kind === 'rain_fell')?.reason;
+}
+
+await test('the replay the phone runs says the gauge decided a hold on gauge rain', async () => {
+  const gaugeWeek = Array.from({ length: WHOLE_WEEK_OF_GAUGE_DAYS }, (_, index) =>
+    daysBefore(index + 1),
+  );
+  const gauge = await replayedRainNote(gaugeWeek);
+  assert.equal(gauge?.kind === 'rain_fell' && gauge.measured_by, 'gauge');
+  const grid = await replayedRainNote([]);
+  assert.equal(grid?.kind === 'rain_fell' && grid.measured_by, 'forecast');
 });

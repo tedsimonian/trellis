@@ -42,6 +42,8 @@ const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
 
+const RAIN_SINCE_YESTERDAY_DAYS = 1;
+
 const OUTDOOR_WATERING_TEMPLATES = {
   bed: { even: 'water.outdoor.keep_it_even', dry: 'water.outdoor.dry_spell' },
   planter: { even: 'water.outdoor.planter_keep_it_even', dry: 'water.outdoor.planter_dry_spell' },
@@ -278,7 +280,10 @@ export function sensorRainObservations(context: GenerationContext, rainFell: Rai
 
 function gaugeClause(rainFell: RainFell): Readonly<Record<string, string>> {
   if (rainFell.measuredBy !== 'gauge') return {};
-  const since = rainFell.days === 1 ? 'yesterday' : `in the last ${String(rainFell.days)} days`;
+  const since =
+    rainFell.days === RAIN_SINCE_YESTERDAY_DAYS
+      ? 'yesterday'
+      : `in the last ${String(rainFell.days)} days`;
   return {
     connective_weather_clause: `Your gauge didn't measure enough rain ${since}, and there isn't enough in the forecast.`,
   };

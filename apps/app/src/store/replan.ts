@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { type CalendarDay, readForecast, withSensorDays } from '@trellis/domain';
+import { type CalendarDay, readForecast, wholeSensorDays, withSensorDays } from '@trellis/domain';
 import type {
   Forecast,
   ForecastDay,
@@ -208,6 +208,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     crops: input.crops,
     climate: wire.climate,
     forecast: withSensorDays(readForecast(forecast), input.sensorDays),
+    sensorRainDays: wholeSensorDays(input.sensorDays).map((row) => row.date),
     from: today,
     awaySince: input.awaySince ?? null,
     timeInvestment: wire.timeInvestment,

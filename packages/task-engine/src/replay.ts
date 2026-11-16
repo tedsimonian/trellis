@@ -75,6 +75,7 @@ export interface SeasonInput {
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
+  readonly sensorRainDays?: readonly CalendarDay[];
   /** Stated, not read off the first forecast row: Open-Meteo drops a day it answered short for. */
   readonly from: CalendarDay;
   readonly awaySince?: CalendarDay | null;
@@ -306,6 +307,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       climate: input.climate,
       forecast: weather.forecast,
       forecastReach: weather.reach,
+      sensorRainDays: input.sensorRainDays ?? [],
       weatherBefore: { days: weather.before, rows: 'as_issued' },
       minutesAWeek: replay.minutesAWeek,
       openTasks: openIn(ledger, space.id, at, withdrawn),
