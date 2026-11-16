@@ -5,13 +5,11 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
-  addDays,
   calendarDay,
   forecastDaySchema,
   forecastSchema,
   type GardenSpace,
   type Planting,
-  parseIsoDate,
   plantingSchema,
   readForecast,
   type TaskCandidate,
@@ -66,7 +64,6 @@ function haveBought(id: string, slug: string): Planting {
 
 function released(
   plantings: readonly Planting[],
-  from = FIRST_DAY,
 ): readonly (TaskCandidate & { readonly on: string })[] {
   const space: GardenSpace = { ...account, plantings: [...plantings] };
   const season = replaySeason({
@@ -74,7 +71,7 @@ function released(
     crops,
     climate,
     forecast: readForecast({ ...recording, days: warmDays }),
-    from,
+    from: FIRST_DAY,
   });
   return season.days.flatMap((day) =>
     day.released.map((candidate) => ({ ...candidate, on: day.date })),
@@ -187,28 +184,17 @@ await test('a run already under way does not move a newly bought crop start', ()
   assert.equal(firstHardeningDay([underWay, haveBought('basil', 'basil')], 'basil'), basilAlone);
 });
 
-await test('bought crops due this week while a run is under way start together on the later own day, never earlier', () => {
-  const basilAlone = firstHardeningDay([haveBought('basil', 'basil')], 'basil');
-  const tomatoAlone = firstHardeningDay([haveBought('tomato', 'cherry-tomato')], 'tomato');
-  assert.ok(basilAlone && tomatoAlone);
-  const dayBeforeBasil = calendarDay(
-    addDays(parseIsoDate(basilAlone), -1).toISOString().slice(0, 10),
+await test('bought crops planting out two days apart share one run while their run lengths change', () => {
+  const basilCard = firstHardeningCard(
+    [
+      haveBought('calendula', 'calendula'),
+      haveBought('basil', 'basil'),
+      haveBought('pepper', 'sweet-pepper'),
+      haveBought('tomato', 'cherry-tomato'),
+    ],
+    'basil',
   );
-  const underWay = boughtPlanting('squash', 'squash', {
-    status: 'active',
-    started_on: BOUGHT_ON,
-    raised_under_cover: true,
-    hardening_off_days_done: 1,
-    last_hardened_off_on: dayBeforeBasil,
-  });
-  const basilCard = cardsOf(
-    released(
-      [underWay, haveBought('basil', 'basil'), haveBought('tomato', 'cherry-tomato')],
-      dayBeforeBasil,
-    ),
-    'harden_off',
-  ).find((card) => plantingIdsWateredBy(card).includes('basil'));
   assert.ok(basilCard);
-  assert.equal(basilCard.on, tomatoAlone);
-  assert.deepEqual([...plantingIdsWateredBy(basilCard)].sort(), ['basil', 'tomato']);
+  const onIt = plantingIdsWateredBy(basilCard);
+  assert.ok(onIt.includes('pepper') && onIt.includes('tomato'));
 });

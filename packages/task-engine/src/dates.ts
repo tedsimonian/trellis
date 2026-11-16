@@ -27,6 +27,7 @@ import {
   frostThatEndsTheCrop,
   usedLateFrostAnchor,
 } from './frost-anchor.js';
+import { statedRunDays } from './hardening.js';
 import { overwintersIn } from './overwintering.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
@@ -441,81 +442,65 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
 
 export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
 
-function wasHardenedOffThisWeek(context: GenerationContext, planting: Planting): boolean {
-  const last = planting.last_hardened_off_on;
-  return (
-    last !== undefined &&
-    differenceInDays(parseIsoDate(last), passDay(context)) <= HARDENING_SHARED_START_DAYS
-  );
+interface BoughtStart {
+  readonly plantingId: string;
+  readonly onTheLongestRun: Date;
+  readonly own: Date;
 }
 
-function isBoughtAndHardeningOff(
-  context: GenerationContext,
-  { crop, planting }: ResolvedPlanting,
-): boolean {
-  return (
-    wasHardenedOffThisWeek(context, planting) &&
-    planting.source === 'seedling' &&
-    planting.status === 'active' &&
-    planting.hardening_off_days_done > 0 &&
-    wasRaisedUnderCover(crop, planting) &&
-    hasAStageStillWanting(crop, planting, 'harden_off')
-  );
+function startOnTheLongestRun(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const stated = item.crop.sowing.hardening_off_days;
+  const plantOut = plantOutDate(context, item);
+  return stated === undefined || plantOut === null
+    ? null
+    : addDays(plantOut, -statedRunDays(stated));
 }
 
-function aBoughtRunIsUnderWayInTheSpace(context: GenerationContext): boolean {
-  return (
-    hardensOffIn(context.space.exposure) &&
-    resolvePlantings(context).some((item) => isBoughtAndHardeningOff(context, item))
-  );
-}
-
-function boughtHardeningOpensInTheSpace(
+function boughtStartsInTheSpace(
   context: GenerationContext,
   startOf: OwnStart,
-): readonly Date[] {
+): readonly BoughtStart[] {
   if (!hardensOffIn(context.space.exposure)) return [];
   return resolvePlantings(context)
     .filter(isBoughtAndStillToPlantOut)
-    .flatMap((item) => startOf(context, item) ?? []);
+    .flatMap((item) => {
+      const onTheLongestRun = startOnTheLongestRun(context, item);
+      const own = startOf(context, item);
+      return onTheLongestRun === null || own === null
+        ? []
+        : [{ plantingId: item.planting.id, onTheLongestRun, own }];
+    });
 }
 
-function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[] {
-  const groups: Date[][] = [];
-  for (const day of sorted) {
+function startsWithinAWeek(sorted: readonly BoughtStart[]): readonly (readonly BoughtStart[])[] {
+  const groups: BoughtStart[][] = [];
+  for (const start of sorted) {
     const group = groups.at(-1);
-    if (group !== undefined && startsWithinAWeekOf(group, day)) {
-      group.push(day);
+    if (group !== undefined && startsWithinAWeekOf(group, start)) {
+      group.push(start);
     } else {
-      groups.push([day]);
+      groups.push([start]);
     }
   }
   return groups;
 }
 
-function startsWithinAWeekOf(group: readonly Date[], day: Date): boolean {
+function startsWithinAWeekOf(group: readonly BoughtStart[], start: BoughtStart): boolean {
   const first = group[0];
-  return first !== undefined && differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS;
-}
-
-function sharedStartOf(own: Date, opens: readonly Date[]): Date {
-  const sorted = [...opens, own].sort((a, b) => a.getTime() - b.getTime());
-  const group = startsWithinAWeek(sorted).find((days) =>
-    days.some((day) => day.getTime() === own.getTime()),
+  return (
+    first !== undefined &&
+    differenceInDays(first.onTheLongestRun, start.onTheLongestRun) <= HARDENING_SHARED_START_DAYS
   );
-  return group?.at(-1) ?? own;
 }
 
-function latestWithinAWeekOf(own: Date, opens: readonly Date[]): Date {
-  const lastShared = addDays(own, HARDENING_SHARED_START_DAYS);
-  return opens.reduce(
-    (latest, day) =>
-      day.getTime() > latest.getTime() && day.getTime() <= lastShared.getTime() ? day : latest,
+function latestOwnStart(group: readonly BoughtStart[], own: Date): Date {
+  return group.reduce(
+    (latest, start) => (start.own.getTime() > latest.getTime() ? start.own : latest),
     own,
   );
 }
 
-/** Bought plants whose runs would start within a week of each other start together, never before their own day, decisions/0095. */
+/** Bought plants whose runs would start within a week of each other on their longest runs start together, on the latest of their own days, decisions/0095 and decisions/0116. */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -523,16 +508,13 @@ export function sharedHardeningStart(
 ): Date | null {
   const own = startOf(context, item);
   if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
-  const opens = boughtHardeningOpensInTheSpace(context, startOf);
-  if (!aBoughtRunIsUnderWayInTheSpace(context)) return sharedStartOf(own, opens);
-  const today = passDay(context);
-  const dueThisWeek = (day: Date): boolean =>
-    differenceInDays(today, day) <= HARDENING_SHARED_START_DAYS;
-  if (dueThisWeek(own)) return latestWithinAWeekOf(own, opens.filter(dueThisWeek));
-  return sharedStartOf(
-    own,
-    opens.filter((day) => !dueThisWeek(day)),
+  const sorted = [...boughtStartsInTheSpace(context, startOf)].sort(
+    (a, b) => a.onTheLongestRun.getTime() - b.onTheLongestRun.getTime(),
   );
+  const group = startsWithinAWeek(sorted).find((starts) =>
+    starts.some((start) => start.plantingId === item.planting.id),
+  );
+  return group === undefined ? own : latestOwnStart(group, own);
 }
 
 export function hardeningOffOpensOnARunOf(
