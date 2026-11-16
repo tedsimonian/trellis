@@ -183,3 +183,25 @@ await test('a run already under way does not move a newly bought crop start', ()
   });
   assert.equal(firstHardeningDay([underWay, haveBought('basil', 'basil')], 'basil'), basilAlone);
 });
+
+await test('bought crops planting out two days apart share one run while their run lengths change', () => {
+  const basilCard = firstHardeningCard(
+    [
+      haveBought('calendula', 'calendula'),
+      haveBought('basil', 'basil'),
+      haveBought('pepper', 'sweet-pepper'),
+      haveBought('tomato', 'cherry-tomato'),
+    ],
+    'basil',
+  );
+  assert.ok(basilCard);
+  const onIt = plantingIdsWateredBy(basilCard);
+  assert.ok(onIt.includes('pepper') && onIt.includes('tomato'));
+  const ownDays = [
+    firstHardeningDay([haveBought('basil', 'basil')], 'basil'),
+    firstHardeningDay([haveBought('pepper', 'sweet-pepper')], 'pepper'),
+    firstHardeningDay([haveBought('tomato', 'cherry-tomato')], 'tomato'),
+  ];
+  assert.ok(ownDays.every((day) => day !== undefined));
+  assert.equal(basilCard.on, [...ownDays].sort().at(-1));
+});

@@ -27,6 +27,7 @@ import {
   frostThatEndsTheCrop,
   usedLateFrostAnchor,
 } from './frost-anchor.js';
+import { statedRunDays } from './hardening.js';
 import { overwintersIn } from './overwintering.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
@@ -441,43 +442,65 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
 
 export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
 
-function boughtHardeningOpensInTheSpace(
+interface BoughtStart {
+  readonly plantingId: string;
+  readonly onTheLongestRun: Date;
+  readonly own: Date;
+}
+
+function startOnTheLongestRun(context: GenerationContext, item: ResolvedPlanting): Date | null {
+  const stated = item.crop.sowing.hardening_off_days;
+  const plantOut = plantOutDate(context, item);
+  return stated === undefined || plantOut === null
+    ? null
+    : addDays(plantOut, -statedRunDays(stated));
+}
+
+function boughtStartsInTheSpace(
   context: GenerationContext,
   startOf: OwnStart,
-): readonly Date[] {
+): readonly BoughtStart[] {
   if (!hardensOffIn(context.space.exposure)) return [];
   return resolvePlantings(context)
     .filter(isBoughtAndStillToPlantOut)
-    .flatMap((item) => startOf(context, item) ?? []);
+    .flatMap((item) => {
+      const onTheLongestRun = startOnTheLongestRun(context, item);
+      const own = startOf(context, item);
+      return onTheLongestRun === null || own === null
+        ? []
+        : [{ plantingId: item.planting.id, onTheLongestRun, own }];
+    });
 }
 
-function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[] {
-  const groups: Date[][] = [];
-  for (const day of sorted) {
+function startsWithinAWeek(sorted: readonly BoughtStart[]): readonly (readonly BoughtStart[])[] {
+  const groups: BoughtStart[][] = [];
+  for (const start of sorted) {
     const group = groups.at(-1);
-    if (group !== undefined && startsWithinAWeekOf(group, day)) {
-      group.push(day);
+    if (group !== undefined && startsWithinAWeekOf(group, start)) {
+      group.push(start);
     } else {
-      groups.push([day]);
+      groups.push([start]);
     }
   }
   return groups;
 }
 
-function startsWithinAWeekOf(group: readonly Date[], day: Date): boolean {
+function startsWithinAWeekOf(group: readonly BoughtStart[], start: BoughtStart): boolean {
   const first = group[0];
-  return first !== undefined && differenceInDays(first, day) <= HARDENING_SHARED_START_DAYS;
-}
-
-function sharedStartOf(own: Date, opens: readonly Date[]): Date {
-  const sorted = [...opens, own].sort((a, b) => a.getTime() - b.getTime());
-  const group = startsWithinAWeek(sorted).find((days) =>
-    days.some((day) => day.getTime() === own.getTime()),
+  return (
+    first !== undefined &&
+    differenceInDays(first.onTheLongestRun, start.onTheLongestRun) <= HARDENING_SHARED_START_DAYS
   );
-  return group?.at(-1) ?? own;
 }
 
-/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
+function latestOwnStart(group: readonly BoughtStart[], own: Date): Date {
+  return group.reduce(
+    (latest, start) => (start.own.getTime() > latest.getTime() ? start.own : latest),
+    own,
+  );
+}
+
+/** Bought plants whose runs would start within a week of each other on their longest runs start together, on the latest of their own days, decisions/0095 and decisions/0119. */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -485,7 +508,13 @@ export function sharedHardeningStart(
 ): Date | null {
   const own = startOf(context, item);
   if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
-  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context, startOf));
+  const sorted = [...boughtStartsInTheSpace(context, startOf)].sort(
+    (a, b) => a.onTheLongestRun.getTime() - b.onTheLongestRun.getTime(),
+  );
+  const group = startsWithinAWeek(sorted).find((starts) =>
+    starts.some((start) => start.plantingId === item.planting.id),
+  );
+  return group === undefined ? own : latestOwnStart(group, own);
 }
 
 export function hardeningOffOpensOnARunOf(
