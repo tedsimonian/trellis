@@ -29,6 +29,6 @@ follow from it.
 
 ## What this rules out
 
-A cap on how often a look is asked that counts answers before the stage's longest length. A stored
-count. Ending a plant without the gardener saying so. A "Keep waiting" answer. Taking a plant as up
+A cap on how often a look is asked that counts answers before the stage's longest length. A count
+stored on the account. Ending a plant without the gardener saying so. A "Keep waiting" answer. Taking a plant as up
 after the gardener has twice said it is not.
