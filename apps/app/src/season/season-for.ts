@@ -15,6 +15,8 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
 import { drawn } from '../model/drawn';
 
+import { readStoredCell } from './read-stored-cell';
+
 const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
 
 const FORECAST_ATTEMPT_CEILING_MS = 5_000;
@@ -30,6 +32,8 @@ export interface PlaceRequest {
 
 export async function climateFor(place: PlaceRequest, now: Date): Promise<ClimateCell> {
   refuseSouthernLatitude(place.latitude);
+  const stored = await readStoredCell(climateCellKey(place.latitude, place.longitude));
+  if (stored !== null) return stored;
   const window = climateNormalWindow(now);
   const request = {
     host: ARCHIVE_HOST,
