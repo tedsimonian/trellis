@@ -39,8 +39,11 @@ export interface RainCoversWateringReason {
   readonly forecast_days: number;
 }
 
+export type RainMeasuredBy = 'gauge' | 'forecast';
+
 export interface RainFellReason {
   readonly kind: 'rain_fell';
+  readonly measured_by: RainMeasuredBy;
   readonly days: number;
   readonly forecast_days: number;
 }

@@ -77,6 +77,17 @@ const RAIN_FELL_YESTERDAY = "yesterday's rain";
 
 const RAIN_TODAY = "today's rain";
 
+function gaugeRainLine(reason: RainFellReason): string {
+  const since =
+    reason.days === RAIN_HORIZON_IS_TODAY ? 'yesterday' : `in the last ${String(reason.days)} days`;
+  if (reason.forecast_days === 0) return `your gauge measured enough rain ${since}`;
+  const ahead =
+    reason.forecast_days === RAIN_HORIZON_IS_TODAY
+      ? RAIN_TODAY
+      : `rain in the next ${String(reason.forecast_days)} days`;
+  return `your gauge measured rain ${since} and ${ahead} will be enough water`;
+}
+
 const HARDENING_WAITS_FOR_WEATHER = {
   frost: 'No hardening off tonight. Frost is likely.',
   cold_night: "No hardening off tonight. It's too cold for the plants to stay out.",
@@ -99,6 +110,7 @@ export const HELD_SENTENCE = {
       : `rain in the next ${String(reason.forecast_days)} days will be enough water`,
 
   rain_fell: (reason: RainFellReason): string => {
+    if (reason.measured_by === 'gauge') return gaugeRainLine(reason);
     const fell =
       reason.days === RAIN_HORIZON_IS_TODAY
         ? RAIN_FELL_YESTERDAY
