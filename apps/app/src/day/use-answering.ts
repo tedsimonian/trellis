@@ -2,7 +2,7 @@ import type { CalendarDay, StageKey, Task } from '@trellis/domain';
 import { isFrostCheck, isStageAssumption, stageAssumedBy } from '@trellis/task-engine';
 import { useState } from 'react';
 
-import type { AnswerDraft, CompletionSource } from '../model/answer-log';
+import type { AnswerDraft, Completion, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree } from './confirmation';
 import { useRecord } from '../store/answer-record';
 import type { StageCorrection } from '../store/corrected';
@@ -21,6 +21,10 @@ import {
 } from './completion';
 import { plantSubjectOf } from './moving';
 import { isOnLastDay } from './window';
+
+type DoneMark = Pick<Completion, 'lastOfIt' | 'everyDay' | 'covered'>;
+
+const UNMARKED: DoneMark = {};
 
 const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
   'just-now': 'just-now',
@@ -251,9 +255,7 @@ export function useAnswering(
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [lastOfIt, setLastOfIt] = useState(false);
-  const [everyDay, setEveryDay] = useState(false);
-  const [covered, setCovered] = useState(false);
+  const [mark, setMark] = useState<DoneMark>(UNMARKED);
 
   const asked = confirmation ?? null;
   const subject = subjectOf(task, asked);
@@ -278,9 +280,7 @@ export function useAnswering(
   const settle = (): void => {
     setAsking(false);
     setPicking(false);
-    setLastOfIt(false);
-    setEveryDay(false);
-    setCovered(false);
+    setMark(UNMARKED);
   };
 
   const file = (answer: CompletionDay): void => {
@@ -292,9 +292,7 @@ export function useAnswering(
       effectiveOn,
       answeredOn: today,
       source: SOURCE_OF[answer.kind],
-      ...(lastOfIt ? { lastOfIt: true } : {}),
-      ...(everyDay ? { everyDay: true } : {}),
-      ...(covered ? { covered: true } : {}),
+      ...mark,
     };
     record([draft, ...confirmed()]);
     settle();
@@ -350,11 +348,35 @@ export function useAnswering(
   const answerAboutTheJobDegree = (degree: ConfirmationDegree): void => {
     if (subject === null) return;
     if (degree.settles === 'done') {
-      setCovered(degree.covered === true);
+      setMark(degree.covered === true ? { covered: true } : UNMARKED);
       setAsking(true);
       return;
     }
     record([{ answer: 'declined', taskId: subject.id, answeredOn: today }, ...confirmed()]);
+    settle();
+    report(null);
+  };
+
+  const doneWith = (marked: DoneMark): void => {
+    if (subject === null) return;
+    if (asksWhen(subject, answeringAt)) {
+      setMark(marked);
+      setAsking(true);
+      return;
+    }
+    record([
+      {
+        answer: 'done',
+        taskId: subject.id,
+        effectiveOn: today,
+        answeredOn: today,
+        source: 'just-now',
+        // A React state update is not visible to the render that scheduled it:
+        // https://react.dev/reference/react/useState
+        ...marked,
+      },
+      ...confirmed(),
+    ]);
     settle();
     report(null);
   };
@@ -369,69 +391,13 @@ export function useAnswering(
       else file({ kind: 'just-now' });
     },
     finish: () => {
-      if (subject === null) return;
-      if (!asksWhen(subject, answeringAt)) {
-        record([
-          {
-            answer: 'done',
-            taskId: subject.id,
-            effectiveOn: today,
-            answeredOn: today,
-            source: 'just-now',
-            // A React state update is not visible to the render that scheduled it:
-            // https://react.dev/reference/react/useState
-            lastOfIt: true,
-          },
-          ...confirmed(),
-        ]);
-        settle();
-        report(null);
-        return;
-      }
-      setLastOfIt(true);
-      setAsking(true);
+      doneWith({ lastOfIt: true });
     },
     everyDay: () => {
-      if (subject === null) return;
-      if (!asksWhen(subject, answeringAt)) {
-        record([
-          {
-            answer: 'done',
-            taskId: subject.id,
-            effectiveOn: today,
-            answeredOn: today,
-            source: 'just-now',
-            everyDay: true,
-          },
-          ...confirmed(),
-        ]);
-        settle();
-        report(null);
-        return;
-      }
-      setEveryDay(true);
-      setAsking(true);
+      doneWith({ everyDay: true });
     },
     covered: () => {
-      if (subject === null) return;
-      if (!asksWhen(subject, answeringAt)) {
-        record([
-          {
-            answer: 'done',
-            taskId: subject.id,
-            effectiveOn: today,
-            answeredOn: today,
-            source: 'just-now',
-            covered: true,
-          },
-          ...confirmed(),
-        ]);
-        settle();
-        report(null);
-        return;
-      }
-      setCovered(true);
-      setAsking(true);
+      doneWith({ covered: true });
     },
     keptGoing: () => {
       if (subject === null) return;
@@ -483,9 +449,7 @@ export function useAnswering(
       if (task === null) return;
       record([{ answer: 'not-today', taskId: task.id, answeredOn: today }]);
       setAsking(false);
-      setLastOfIt(false);
-      setEveryDay(false);
-      setCovered(false);
+      setMark(UNMARKED);
       report(null);
     },
     answerWhen: file,

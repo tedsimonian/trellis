@@ -126,6 +126,14 @@ function coveredLines(
   return covered ?? diaryLines(task);
 }
 
+function answeredLines(
+  completion: Completion,
+  task: Task,
+  units: UnitPreferences,
+): { readonly headline: string; readonly note: string } | null {
+  return completion.covered === true ? coveredLines(task, units) : diaryLines(task);
+}
+
 interface Answered {
   readonly candidates: ReadonlyMap<string, TaskCandidate>;
   readonly season: Season;
@@ -140,7 +148,7 @@ function entryFor(
   const candidate = candidates.get(completion.taskId);
   if (candidate === undefined) return null;
   const task = drawn(candidate, candidate.window_start, units);
-  const lines = completion.covered === true ? coveredLines(task, units) : diaryLines(task);
+  const lines = answeredLines(completion, task, units);
   if (lines === null) return null;
   const moment = momentOf(completion, candidate, season);
   return {

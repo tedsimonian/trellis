@@ -139,13 +139,12 @@ function TaskAnswers({
 
 function PlainAnswers({
   answering,
-  offersCover,
   offersEveryDay: everyDay,
   offersLastOfIt,
   offersMove,
   watchesFlowers,
   onMove,
-  onDone,
+  ...done
 }: Omit<
   AnswersProps,
   'confirmation' | 'checkIn' | 'asksIfFinished' | 'onFinished'
@@ -153,19 +152,36 @@ function PlainAnswers({
   if (watchesFlowers) {
     return (
       <>
-        <PrimaryButton label={OBSERVATION_LABELS.seen} onPress={onDone} />
+        <PrimaryButton label={OBSERVATION_LABELS.seen} onPress={done.onDone} />
         <QuietButton label={OBSERVATION_LABELS.notYet} onPress={answering.defer} />
       </>
     );
   }
   return (
     <>
-      <PrimaryButton label={offersCover ? BROUGHT_IN : DONE} onPress={onDone} />
-      {offersCover ? <OutlineButton label={COVERED} onPress={answering.covered} /> : null}
+      <DoneAnswers onCovered={answering.covered} {...done} />
       {everyDay ? <OutlineButton label={EVERY_DAY} onPress={answering.everyDay} /> : null}
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={answering.finish} /> : null}
       {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={answering.defer} />
+    </>
+  );
+}
+
+function DoneAnswers({
+  offersCover,
+  onCovered,
+  onDone,
+}: {
+  readonly offersCover: boolean;
+  readonly onCovered: () => void;
+  readonly onDone: () => void;
+}): React.JSX.Element {
+  if (!offersCover) return <PrimaryButton label={DONE} onPress={onDone} />;
+  return (
+    <>
+      <PrimaryButton label={BROUGHT_IN} onPress={onDone} />
+      <OutlineButton label={COVERED} onPress={onCovered} />
     </>
   );
 }

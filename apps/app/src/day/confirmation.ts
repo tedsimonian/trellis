@@ -1,4 +1,4 @@
-import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import type { CalendarDay, Task, TaskCandidate, UnitPreferences } from '@trellis/domain';
 import {
   BRING_IN_TEMPLATE,
   familyOf,
@@ -100,6 +100,10 @@ function plantDegreesOf(task: Task): readonly ConfirmationDegree[] {
   return isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES;
 }
 
+function jobDegreesOf(subject: TaskCandidate | undefined): readonly ConfirmationDegree[] {
+  return subject?.template_id === BRING_IN_TEMPLATE ? BRING_IN_DEGREES : DEGREES;
+}
+
 export function confirmationOf(
   task: Task,
   season: Season,
@@ -123,7 +127,7 @@ export function confirmationOf(
     asks,
     question: task,
     subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
-    degrees: candidate?.template_id === BRING_IN_TEMPLATE ? BRING_IN_DEGREES : DEGREES,
+    degrees: jobDegreesOf(candidate),
     offersSowAgain: false,
   };
 }
