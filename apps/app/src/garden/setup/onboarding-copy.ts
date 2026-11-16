@@ -422,6 +422,8 @@ export const CHANGE_YOUR_ANSWER = 'Go back to change your answer.';
 
 export const NOT_ENOUGH_SUN_FOR_ANY = 'Not much sun here';
 
+export const CLOSEST_FOR_SHADE = 'These may struggle, but they come closest.';
+
 export const NOT_ENOUGH_SUN_FOR_ANY_BODY =
   'Every plant I know needs more sun than this space gets. You can still pick any plant.';
 
