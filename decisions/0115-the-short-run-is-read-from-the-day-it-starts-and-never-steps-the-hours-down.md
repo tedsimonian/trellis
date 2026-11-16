@@ -28,5 +28,6 @@ never sees and left out the last one. A frosty night in only the first window ga
 
 ## Not changed
 
-A run still lengthens until its first night out and never shortens, as `decisions/0106` says. The buy card does not know the
-night after the forecast ends, so a cold night there can still lengthen a run once it has started.
+A run still never shortens, as `decisions/0106` says. The buy card does not know the night after
+the forecast ends, so a cold night there can still lengthen a run once it has started, until its
+first night out.
