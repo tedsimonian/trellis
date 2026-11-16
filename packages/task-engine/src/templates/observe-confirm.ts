@@ -127,7 +127,14 @@ const STAGE_EXIT_HEADLINES: Readonly<Record<StageExit, string>> = {
 
 const OFFERS_TO_SOW_AGAIN: StageExit = 'observe.exit.germinated';
 
-const ASKED_TWICE = "I've asked twice and the {plant_name} in {container_label} isn't there yet.";
+const GERMINATION_EXITS: readonly StageExit[] = [
+  OFFERS_TO_SOW_AGAIN,
+  'observe.exit.germinated.sowing_closed',
+];
+
+const NOT_UP_YET = "The {plant_name} in {container_label} isn't up yet.";
+
+const NOT_THERE_YET = "The {plant_name} in {container_label} isn't there yet.";
 
 const TAKE_AS_FAILED = "If you think it's gone, take it as failed and I'll stop its tasks.";
 
@@ -141,8 +148,9 @@ function exitBody(id: StageExit): string {
 }
 
 function exitInstructions(id: StageExit): string {
+  const where = GERMINATION_EXITS.includes(id) ? NOT_UP_YET : NOT_THERE_YET;
   const sowAgain = id === OFFERS_TO_SOW_AGAIN ? ['You can sow again.'] : [];
-  return [ASKED_TWICE, ...sowAgain, TAKE_AS_FAILED, LEAVE_IT].join('\n');
+  return [where, ...sowAgain, TAKE_AS_FAILED, LEAVE_IT].join('\n');
 }
 
 function exitSuccess(id: StageExit): string {
