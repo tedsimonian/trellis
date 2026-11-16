@@ -506,8 +506,13 @@ function sharedStartOf(own: Date, opens: readonly Date[]): Date {
   return group?.at(-1) ?? own;
 }
 
-function latestOf(own: Date, opens: readonly Date[]): Date {
-  return opens.reduce((latest, day) => (day.getTime() > latest.getTime() ? day : latest), own);
+function latestWithinAWeekOf(own: Date, opens: readonly Date[]): Date {
+  const lastShared = addDays(own, HARDENING_SHARED_START_DAYS);
+  return opens.reduce(
+    (latest, day) =>
+      day.getTime() > latest.getTime() && day.getTime() <= lastShared.getTime() ? day : latest,
+    own,
+  );
 }
 
 /** Bought plants whose runs would start within a week of each other start together, never before their own day, decisions/0095. */
@@ -523,7 +528,7 @@ export function sharedHardeningStart(
   const today = passDay(context);
   const dueThisWeek = (day: Date): boolean =>
     differenceInDays(today, day) <= HARDENING_SHARED_START_DAYS;
-  if (dueThisWeek(own)) return latestOf(own, opens.filter(dueThisWeek));
+  if (dueThisWeek(own)) return latestWithinAWeekOf(own, opens.filter(dueThisWeek));
   return sharedStartOf(
     own,
     opens.filter((day) => !dueThisWeek(day)),
