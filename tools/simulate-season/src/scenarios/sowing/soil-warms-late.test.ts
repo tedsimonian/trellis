@@ -7,6 +7,8 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   type ClimateCell,
+  DAYS_PER_WEEK,
+  dayOfYear,
   forecastSchema,
   fromDayOfYear,
   parseIsoDate,
@@ -57,6 +59,35 @@ await test('sweet corn waits for the warm soil day when the ten-degree day is ea
     kind: 'soil_warms_too_late',
     warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
   });
+});
+
+function cornOutdoorsClose(): Date {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  const outlook = sowingOutlookFor(corn, cell, APRIL_19, OUTDOORS);
+  assert.ok(outlook.kind === 'available' && outlook.outdoors !== null);
+  return outlook.outdoors.closes;
+}
+
+await test('sweet corn is held when the warm soil day leaves under a week of its window', () => {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  const dayBeforeTheClose = dayOfYear(cornOutdoorsClose()) - 1;
+  assert.deepEqual(
+    sowingOutlookFor(corn, { ...cell, warm_soil_day_of_year: dayBeforeTheClose }, APRIL_19, OUTDOORS),
+    { kind: 'soil_warms_too_late', warms_on: fromDayOfYear(2027, dayBeforeTheClose) },
+  );
+});
+
+await test('sweet corn is offered when the warm soil day leaves a full week of its window', () => {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  const aWeekBeforeTheEnd = dayOfYear(cornOutdoorsClose()) - (DAYS_PER_WEEK - 1);
+  assert.equal(
+    sowingOutlookFor(corn, { ...cell, warm_soil_day_of_year: aWeekBeforeTheEnd }, APRIL_19, OUTDOORS)
+      .kind,
+    'available',
+  );
 });
 
 await test('sweet corn is not offered where the soil never reaches the warm line', () => {

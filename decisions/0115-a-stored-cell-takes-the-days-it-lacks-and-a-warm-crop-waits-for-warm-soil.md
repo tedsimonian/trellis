@@ -18,7 +18,10 @@ for a soil that stays under its germination minimum.
   false where the day is stored, and null where nobody has worked it out yet. The day is null
   unless the marker is false. A null day alone cannot tell "never" from "not yet".
 - **The seed check.** A crop whose germination minimum is 15.6 C or more is held when the warm soil
-  day comes after its sowing window closes, and held outright where the soil never warms that far.
+  day leaves less than a week of its sowing window, counting the window's last usable day, and held
+  outright where the soil never warms that far. The day is a median, so soil that warms two days
+  before the close is still cold at the close in about half of years: Fairbanks sweet corn, warm
+  soil Jun 5 in a window closing Jun 6, is held.
   A cooler crop, or a cell whose marker is null, is checked against the ten-degree soil day as
   before.
 - **The backfill.** `pnpm climate:backfill` derives both days for every stored cell that lacks the

@@ -1,6 +1,9 @@
 import {
+  addDays,
   calendarOf,
   canHoldAFinalPosition,
+  DAYS_PER_WEEK,
+  endOfLastDay,
   fromDayOfYear,
   lastDayHasPassed,
   SOIL_TEMPERATURE_GATE_C,
@@ -100,9 +103,14 @@ function indoorWay(
 /** When the soil a crop waits for is usually warm enough. `warms_on` is null where it never is. */
 interface SoilWarmth {
   readonly warms_on: Date | null;
+  readonly sowing_days_needed: number;
 }
 
-const SOIL_NEVER_WARMS: SoilWarmth = { warms_on: null };
+const ONE_SOWING_DAY = 1;
+
+const WARM_SOIL_SOWING_DAYS = DAYS_PER_WEEK;
+
+const SOIL_NEVER_WARMS: SoilWarmth = { warms_on: null, sowing_days_needed: WARM_SOIL_SOWING_DAYS };
 
 /** A crop that wants soil at the warm line waits for the warm soil day, is held where that soil never warms, and falls back to the ten-degree day only where nobody has worked the warm soil out: decisions/0115. */
 function usualSoilWarmth(
@@ -113,18 +121,23 @@ function usualSoilWarmth(
 ): SoilWarmth | null {
   if (!needsWarmSoil(crop, place)) return null;
   if (germinationMinimum(crop) < WARM_SOIL_TEMPERATURE_C) {
-    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year);
+    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year, ONE_SOWING_DAY);
   }
   return warmLineSoilWarmth(climate, year);
 }
 
 function warmLineSoilWarmth(climate: ClimateCell, year: number): SoilWarmth | null {
   if (climate.warm_soil_never === true) return SOIL_NEVER_WARMS;
-  return soilWarmthOn(climate.warm_soil_day_of_year ?? climate.soil_temp_10c_day_of_year, year);
+  if (climate.warm_soil_day_of_year === null) {
+    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year, ONE_SOWING_DAY);
+  }
+  return soilWarmthOn(climate.warm_soil_day_of_year, year, WARM_SOIL_SOWING_DAYS);
 }
 
-function soilWarmthOn(day: number | null, year: number): SoilWarmth | null {
-  return day === null ? null : { warms_on: fromDayOfYear(year, day) };
+function soilWarmthOn(day: number | null, year: number, daysNeeded: number): SoilWarmth | null {
+  return day === null
+    ? null
+    : { warms_on: fromDayOfYear(year, day), sowing_days_needed: daysNeeded };
 }
 
 function germinationMinimum(crop: CropRecord): number {
@@ -137,7 +150,9 @@ function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
 
 function soilWarmsAfter(way: SowingWay, warmth: SoilWarmth | null, at: Date): boolean {
   if (warmth === null || lastDayHasPassed(way.closes, at)) return false;
-  return warmth.warms_on === null || warmth.warms_on.getTime() > way.closes.getTime();
+  if (warmth.warms_on === null) return true;
+  const sownBy = addDays(warmth.warms_on, warmth.sowing_days_needed);
+  return sownBy.getTime() > endOfLastDay(way.closes).getTime();
 }
 
 function blockedHere(
