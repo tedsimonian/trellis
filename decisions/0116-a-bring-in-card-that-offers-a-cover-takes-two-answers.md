@@ -1,4 +1,4 @@
-# 0115 — A bring-in card that offers a cover takes two answers
+# 0116 — A bring-in card that offers a cover takes two answers
 
 This amends `decisions/0099`. The bring-in card also says a heavy planter can be covered with frost
 cloth. A gardener who covered it and tapped Done was trusted as if the plant had been indoors, and
