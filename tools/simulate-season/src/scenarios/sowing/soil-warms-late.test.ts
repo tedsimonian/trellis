@@ -74,7 +74,12 @@ await test('sweet corn is held when the warm soil day leaves under a week of its
   assert.ok(corn);
   const dayBeforeTheClose = dayOfYear(cornOutdoorsClose()) - 1;
   assert.deepEqual(
-    sowingOutlookFor(corn, { ...cell, warm_soil_day_of_year: dayBeforeTheClose }, APRIL_19, OUTDOORS),
+    sowingOutlookFor(
+      corn,
+      { ...cell, warm_soil_day_of_year: dayBeforeTheClose },
+      APRIL_19,
+      OUTDOORS,
+    ),
     { kind: 'soil_warms_too_late', warms_on: fromDayOfYear(2027, dayBeforeTheClose) },
   );
 });
@@ -84,8 +89,12 @@ await test('sweet corn is offered when the warm soil day leaves a full week of i
   assert.ok(corn);
   const aWeekBeforeTheEnd = dayOfYear(cornOutdoorsClose()) - (DAYS_PER_WEEK - 1);
   assert.equal(
-    sowingOutlookFor(corn, { ...cell, warm_soil_day_of_year: aWeekBeforeTheEnd }, APRIL_19, OUTDOORS)
-      .kind,
+    sowingOutlookFor(
+      corn,
+      { ...cell, warm_soil_day_of_year: aWeekBeforeTheEnd },
+      APRIL_19,
+      OUTDOORS,
+    ).kind,
     'available',
   );
 });
