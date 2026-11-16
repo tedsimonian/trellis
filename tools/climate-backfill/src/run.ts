@@ -121,28 +121,26 @@ async function backfillCell(
   console.log(`  ${cell.cell_key.padEnd(16)}${describe(fills)}`);
 }
 
-export async function run(argv: readonly string[]): Promise<number> {
-  const { values } = parseArgs({
-    args: [...argv.slice(2)],
-    options: { 'expect-project-ref': { type: 'string' }, 'dry-run': { type: 'boolean' } },
-  });
-  const dryRun = values['dry-run'] ?? false;
-  const target = resolvePublishTarget(values['expect-project-ref']);
+async function openClient(expectedProjectRef: string | undefined): Promise<Client> {
+  const target = resolvePublishTarget(expectedProjectRef);
   await refuseAProjectThatIsGone(
     target.projectRef,
     `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
   );
   console.log(`Supabase project ${target.projectRef}\n  ${target.url}`);
-
-  const client = createClient<Database>(target.url, target.secretKey, {
+  return createClient<Database>(target.url, target.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const wanting = (await readStoredCells(client)).filter(lacksADay);
-  console.log(`\n${String(wanting.length)} stored climate cell(s) lack a day.`);
+}
 
+async function backfillEach(
+  client: Client,
+  cells: readonly StoredCell[],
+  dryRun: boolean,
+): Promise<readonly string[]> {
   const env = loadEnv();
   const failed: string[] = [];
-  for (const cell of wanting) {
+  for (const cell of cells) {
     try {
       await backfillCell(client, cell, env, dryRun);
     } catch (cause) {
@@ -151,7 +149,20 @@ export async function run(argv: readonly string[]): Promise<number> {
     }
     await pause(PAUSE_BETWEEN_CELLS_MS);
   }
+  return failed;
+}
 
+export async function run(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: [...argv.slice(2)],
+    options: { 'expect-project-ref': { type: 'string' }, 'dry-run': { type: 'boolean' } },
+  });
+  const dryRun = values['dry-run'] ?? false;
+  const client = await openClient(values['expect-project-ref']);
+  const wanting = (await readStoredCells(client)).filter(lacksADay);
+  console.log(`\n${String(wanting.length)} stored climate cell(s) lack a day.`);
+
+  const failed = await backfillEach(client, wanting, dryRun);
   if (failed.length > 0) {
     console.error(`\n${String(failed.length)} cell(s) failed. Run it again: a filled day is kept.`);
     return FAILURE;
