@@ -153,8 +153,10 @@ function rowOf(
   answers: Answers,
 ): DayRow | null {
   const answer = answers[entry.id];
-  if (answer !== undefined) return { answer, id: entry.id, headline: entry.headline, stage: null };
   const task = byId.get(entry.id);
+  if (answer !== undefined) {
+    return { answer, id: entry.id, headline: task?.headline ?? entry.headline, stage: null };
+  }
   return task === undefined ? null : { answer: null, task };
 }
 
