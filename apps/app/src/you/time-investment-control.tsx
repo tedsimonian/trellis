@@ -7,7 +7,6 @@ import {
   HIDE_EXACT_TIME,
   LESS_TIME,
   MORE_TIME,
-  PERIOD_LABEL,
   PERIOD_UNDER_DIAL_LABEL,
   SET_EXACT_TIME,
 } from './copy';
@@ -34,34 +33,20 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 export const DAY_OR_WEEK: readonly TimePeriod[] = ['day', 'week'];
 
-function Choices({
-  inRows,
-  children,
-}: {
-  readonly inRows: boolean;
-  readonly children: readonly React.ReactNode[];
-}): React.JSX.Element {
-  return inRows ? <ChoiceRow>{children}</ChoiceRow> : <AnswerStack flush>{children}</AnswerStack>;
-}
-
-export function ExactAmount({
+function ExactAmount({
   investment,
   onChange,
   periods,
-  inRows = false,
-  showFigure = true,
 }: {
   readonly investment: TimeInvestment;
   readonly onChange: (value: TimeInvestment) => void;
-  readonly periods?: readonly TimePeriod[];
-  readonly inRows?: boolean;
-  readonly showFigure?: boolean;
+  readonly periods: readonly TimePeriod[];
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const view = timeInvestmentView(investment, inRows ? PERIOD_UNDER_DIAL_LABEL : PERIOD_LABEL);
+  const view = timeInvestmentView(investment, PERIOD_UNDER_DIAL_LABEL);
   return (
     <View style={styles.control}>
-      {showFigure ? <Text style={styles.figure}>{view.figure}</Text> : null}
+      <Text style={styles.figure}>{view.figure}</Text>
       <CountedField
         fewerDisabled={view.dial.fewerDisabled}
         fewerLabel={LESS_TIME}
@@ -76,36 +61,32 @@ export function ExactAmount({
         }}
         value={view.dial.value}
       />
-      <Choices inRows={inRows}>
+      <ChoiceRow>
         {view.units.map((unit) => (
           <ChoiceButton
             key={unit.value}
             label={unit.label}
-            leading={!inRows}
             onPress={() => {
               onChange(withUnit(investment, unit.value));
             }}
             selected={unit.selected}
           />
         ))}
-      </Choices>
-      <Choices inRows={inRows}>
+      </ChoiceRow>
+      <ChoiceRow>
         {view.periods
-          .filter(
-            (period) => periods === undefined || periods.includes(period.value) || period.selected,
-          )
+          .filter((period) => periods.includes(period.value) || period.selected)
           .map((period) => (
             <ChoiceButton
               key={period.value}
               label={period.label}
-              leading={!inRows}
               onPress={() => {
                 onChange({ ...investment, period: period.value });
               }}
               selected={period.selected}
             />
           ))}
-      </Choices>
+      </ChoiceRow>
     </View>
   );
 }
@@ -147,7 +128,7 @@ export function TimeInvestmentControl({
       />
       {showingExact ? (
         <View ref={exactAnchor}>
-          <ExactAmount inRows investment={investment} onChange={onChange} periods={periods} />
+          <ExactAmount investment={investment} onChange={onChange} periods={periods} />
         </View>
       ) : null}
     </View>

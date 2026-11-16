@@ -147,10 +147,9 @@ device. `supabase/migrations/0095_sensors_and_their_days.sql`,
 `apps/app/src/sensors/`
 
 **Time investment** — What the gardener said they can give, as an amount, a unit
-and a period. Onboarding opens on ten minutes a week and saves it, and the
-gardener adjusts the amount, unit and a day or week period. Settings offers the five
-`weekly_time_budget` bands as plain choices, with the exact amount behind a
-link, and the app also reads one back off a phone that stored one. `packages/domain/src/time-investment.ts`
+and a period. Onboarding opens on ten minutes a week and saves it. Onboarding and
+Settings both offer the five `weekly_time_budget` bands as plain choices, with the
+exact amount, unit and a day or week period behind a link, and the app also reads one back off a phone that stored one. `packages/domain/src/time-investment.ts`
 
 **Plan** — Three unrelated things. A subscription tier, the schedule of jobs,
 and the container setting up recommends for one group of picks.
