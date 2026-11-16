@@ -26,6 +26,9 @@ import {
 } from '@trellis/domain';
 import type { Measurement, UnitPreferences } from '@trellis/domain';
 
+import { depthSuffices } from '@trellis/task-engine';
+
+import { lengthIn } from './length-in';
 import { planterSizeOptions } from './size-band-choices';
 import type { AlreadyFilledAnswer } from '../../model/onboarding-answers';
 import { questionsFor, typeQuestion, type Answered, type Question } from '../questions';
@@ -48,6 +51,7 @@ import {
   NOTHING_IN_THEM_NOW,
   NOTHING_IN_THEM_YET,
   NOTHING_NOW,
+  needsSoilDepthLine,
   NOTHING_YET,
   PAUSING_AND_REMOVING_CONTAINERS,
   plantsGoTooLine,
@@ -55,6 +59,7 @@ import {
   QUANTITY,
   SIZE,
   takeThisOut,
+  tooShallowForLabel,
   TAKE_THESE_OUT,
   THAT_IS_HOW_MANY,
   VOLUME,
@@ -357,10 +362,38 @@ function plantNamesIn(
   return [...new Set(names)];
 }
 
+function tooShallowRows(
+  space: GardenSpace,
+  container: Container,
+  crops: ReadonlyMap<string, CropRecord>,
+  units: UnitPreferences,
+): readonly ContainerRow[] {
+  const hasCm = container.depth_cm;
+  if (hasCm === undefined) return [];
+  const slugs = new Set(
+    plantingsIn(space, container)
+      .filter(takesRoom)
+      .map((one) => one.crop_slug),
+  );
+  return [...slugs].flatMap((slug) => {
+    const crop = crops.get(slug);
+    const needsCm = crop?.suitability.container_depth_min_cm;
+    if (crop === undefined || needsCm === undefined || depthSuffices(needsCm, hasCm)) return [];
+    return [
+      {
+        kind: 'stated' as const,
+        label: tooShallowForLabel(crop.common_name),
+        value: needsSoilDepthLine(lengthIn(needsCm, units)),
+      },
+    ];
+  });
+}
+
 function whatIsInThem(
   space: GardenSpace,
   container: Container,
   crops: ReadonlyMap<string, CropRecord>,
+  units: UnitPreferences,
 ): ContainerGroup {
   return {
     heading: CONTENTS,
@@ -376,6 +409,7 @@ function whatIsInThem(
         label: PLANTS,
         value: plantNamesValue(plantNamesIn(space, container, crops)),
       },
+      ...tooShallowRows(space, container, crops, units),
     ],
   };
 }
@@ -420,7 +454,7 @@ export function containerScreenModel(
   return [
     whatItIs(container),
     howBigItIs(container, units),
-    whatIsInThem(space, container, crops),
+    whatIsInThem(space, container, crops, units),
     restingAndRemoving(space, container),
   ];
 }
