@@ -164,6 +164,7 @@ export interface PlantingColumns {
   readonly hardening_off_days_done: number;
   readonly last_hardened_off_on: string | null;
   readonly hardening_run_days: number | null;
+  readonly hardening_hours_shown: number | null;
 }
 
 // Noon UTC is inside the same calendar day everywhere between UTC-11 and UTC+12, and midnight is not.
@@ -187,13 +188,20 @@ function sowingColumns(planting: Planting, record: CropRecord) {
   };
 }
 
+function hardeningRunColumns(planting: Planting) {
+  return {
+    hardening_run_days: planting.hardening_run_days ?? null,
+    hardening_hours_shown: planting.hardening_hours_shown ?? null,
+  };
+}
+
 function progressColumns(planting: Planting) {
   return {
     status: planting.status,
     last_watered_on: planting.last_watered_on ?? null,
     hardening_off_days_done: planting.hardening_off_days_done,
     last_hardened_off_on: planting.last_hardened_off_on ?? null,
-    hardening_run_days: planting.hardening_run_days ?? null,
+    ...hardeningRunColumns(planting),
   };
 }
 

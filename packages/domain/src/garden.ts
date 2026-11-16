@@ -295,6 +295,7 @@ export const plantingSchema = z.strictObject({
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   last_hardened_off_on: calendarDaySchema.optional(),
   hardening_run_days: z.number().int().positive().optional(),
+  hardening_hours_shown: z.number().int().positive().optional(),
   last_watered_on: calendarDaySchema.optional(),
   shade_up_until: calendarDaySchema.optional(),
   empty_handed_pickings: z.number().int().nonnegative().default(0),

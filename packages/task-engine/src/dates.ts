@@ -28,7 +28,6 @@ import {
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { overwintersIn } from './overwintering.js';
-import { hardeningDaysOf } from './bought-plant-hardening.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
 
@@ -424,13 +423,6 @@ export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date
   return addDays(parseIsoDate(planting.started_on), Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-function ownHardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const days = hardeningDaysOf(context, item);
-  const plantOut = plantOutDate(context, item);
-  if (days === null || plantOut === null) return null;
-  return addDays(plantOut, -days);
-}
-
 function isBoughtAndNotYetHardening(planting: Planting): boolean {
   return (
     planting.source === 'seedling' &&
@@ -447,11 +439,16 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
   );
 }
 
-function boughtHardeningOpensInTheSpace(context: GenerationContext): readonly Date[] {
+export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
+
+function boughtHardeningOpensInTheSpace(
+  context: GenerationContext,
+  startOf: OwnStart,
+): readonly Date[] {
   if (!hardensOffIn(context.space.exposure)) return [];
   return resolvePlantings(context)
     .filter(isBoughtAndStillToPlantOut)
-    .flatMap((item) => ownHardeningOffOpens(context, item) ?? []);
+    .flatMap((item) => startOf(context, item) ?? []);
 }
 
 function startsWithinAWeek(sorted: readonly Date[]): readonly (readonly Date[])[] {
@@ -481,8 +478,23 @@ function sharedStartOf(own: Date, opens: readonly Date[]): Date {
 }
 
 /** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
-export function hardeningOffOpens(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const own = ownHardeningOffOpens(context, item);
+export function sharedHardeningStart(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  startOf: OwnStart,
+): Date | null {
+  const own = startOf(context, item);
   if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
-  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context));
+  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context, startOf));
+}
+
+export function hardeningOffOpensOnARunOf(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  days: number,
+): Date | null {
+  return sharedHardeningStart(context, item, (within, one) => {
+    const plantOut = plantOutDate(within, one);
+    return plantOut === null ? null : addDays(plantOut, -days);
+  });
 }

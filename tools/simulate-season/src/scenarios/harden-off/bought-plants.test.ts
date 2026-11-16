@@ -19,7 +19,12 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
-import { plantingAfterHardeningDay, plantingOnARunOf, replaySeason } from '@trellis/task-engine';
+import {
+  hardeningRunShownOn,
+  plantingAfterHardeningDay,
+  plantingOnARunOf,
+  replaySeason,
+} from '@trellis/task-engine';
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const FIRST_DAY = calendarDay('2027-03-01');
@@ -188,7 +193,7 @@ await test('a bought plant started with a cold night ahead keeps the full run af
   const firstDay = calendarDay(first.on);
   const afterIt = plantingOnARunOf(
     plantingAfterHardeningDay(boughtBasil({}), firstDay),
-    FULL_RUN_DAYS,
+    hardeningRunShownOn(first.slot_values),
   );
   const card = nextHardeningCard(afterIt, formatIsoDate(addDays(parseIsoDate(firstDay), 1)), mild);
   assert.equal(card?.slot_values['outdoor_hours'], FULL_RAMP_HOURS[1]);
@@ -234,4 +239,118 @@ await test('a bought plant gets the full run when the forecast stops short of a 
     .flatMap((day) => day.released)
     .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
   assert.equal(card?.slot_values['hardening_days'], FULL_RUN_DAYS);
+});
+
+await test('a short run that lengthens never steps the hours down', () => {
+  const doneBeforeTheDrop = 3;
+  const progress = {
+    hardening_off_days_done: doneBeforeTheDrop,
+    hardening_run_days: SHORT_RUN_DAYS,
+    hardening_hours_shown: SHORT_RAMP_HOURS[doneBeforeTheDrop - 1],
+  };
+  assert.equal(nextHoursAfter(progress, coldAhead), SHORT_RAMP_HOURS[doneBeforeTheDrop - 1]);
+});
+
+await test('a short run that has had its first night out keeps its nights when a cold night comes', () => {
+  const firstNightOut = SHORT_RAMP_HOURS.length + 1;
+  const basil = boughtBasil({
+    last_hardened_off_on: LAST_DONE_ON,
+    hardening_off_days_done: firstNightOut,
+    hardening_run_days: SHORT_RUN_DAYS,
+    hardening_hours_shown: SHORT_RAMP_HOURS.at(-1),
+  });
+  const card = nextHardeningCard(basil, NEXT_DAY, coldAhead);
+  assert.equal(card?.rule_id, 'harden_off.overnight');
+  assert.equal(card.slot_values['outdoor_hours'], undefined);
+});
+
+const COLD_NIGHT_LATER = '2027-05-09';
+const coldLater = (date: string) => (date === COLD_NIGHT_LATER ? COLD_NIGHT_C : WARM_NIGHT_C);
+const DAYS_FOLLOWED = 6;
+
+function hardeningCardOn(
+  basil: Planting,
+  on: CalendarDay,
+  lowOn: (date: string) => number,
+): TaskCandidate | undefined {
+  const space: GardenSpace = { ...account, plantings: [basil] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: days(lowOn) }),
+    from: on,
+  });
+  return season.days
+    .find((day) => day.date === on)
+    ?.released.find((card) => card.family === 'harden_off');
+}
+
+await test('a short run lengthened by a cold night never asks for fewer hours on a later day', () => {
+  let basil = boughtBasil({
+    last_hardened_off_on: LAST_DONE_ON,
+    hardening_off_days_done: EARLY_DAYS_DONE,
+    hardening_run_days: SHORT_RUN_DAYS,
+    hardening_hours_shown: SHORT_RAMP_HOURS[EARLY_DAYS_DONE - 1],
+  });
+  const asked: unknown[] = [];
+  let on = NEXT_DAY;
+  for (let followed = 0; followed < DAYS_FOLLOWED; followed += 1) {
+    const card = hardeningCardOn(basil, on, coldLater);
+    assert.ok(card);
+    asked.push(card.slot_values['outdoor_hours']);
+    basil = plantingOnARunOf(
+      plantingAfterHardeningDay(basil, on),
+      hardeningRunShownOn(card.slot_values),
+    );
+    on = formatIsoDate(addDays(parseIsoDate(on), 1));
+  }
+  assert.equal(basil.hardening_run_days, FULL_RUN_DAYS);
+  asked.slice(1).forEach((hours, at) => {
+    assert.ok(Number(hours) >= Number(asked[at]), `day ${String(at + 2)} asked ${String(asked)}`);
+  });
+});
+
+function plannedBasil(): Planting {
+  return plantingSchema.parse({
+    id: 'basil',
+    container_id: 'back-raised-bed',
+    crop_slug: 'basil',
+    quantity: 2,
+    source: 'seedling',
+    status: 'planned',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-03-01',
+    raised_under_cover: true,
+  });
+}
+
+function lastDatedBuyCardOf(
+  lowOn: (date: string) => number,
+): TaskCandidate & { readonly on: string } {
+  const space: GardenSpace = { ...account, plantings: [plannedBasil()] };
+  const season = replaySeason({
+    spaces: [space],
+    crops,
+    climate,
+    forecast: readForecast({ ...recording, days: days(lowOn) }),
+    from: FIRST_DAY,
+  });
+  const dated = season.days
+    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
+    .filter(
+      (card) => card.template_id.startsWith('acquire.plant') && 'needed_by' in card.slot_values,
+    );
+  const buy = dated.at(-1);
+  assert.ok(buy);
+  return buy;
+}
+
+await test('the buy card reads the nights from the day hardening starts, not from the buy day', () => {
+  const lastBuyDay = String(lastDatedBuyCardOf(mild).slot_values['needed_by']);
+  const startsOn = formatIsoDate(addDays(parseIsoDate(calendarDay(lastBuyDay)), 1));
+  const coldBeforeIt = (date: string) => (date < startsOn ? COLD_NIGHT_C : WARM_NIGHT_C);
+  assert.equal(lastDatedBuyCardOf(coldBeforeIt).slot_values['hardening_days'], SHORT_RUN_DAYS);
+  const coldOnIt = (date: string) => (date === startsOn ? COLD_NIGHT_C : WARM_NIGHT_C);
+  assert.equal(lastDatedBuyCardOf(coldOnIt).slot_values['hardening_days'], FULL_RUN_DAYS);
 });

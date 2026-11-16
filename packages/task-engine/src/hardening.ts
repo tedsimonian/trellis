@@ -7,6 +7,7 @@ import {
   type GardenSpace,
   parseIsoDate,
   type Planting,
+  type SlotValue,
 } from '@trellis/domain';
 import type { GenerationContext } from './context.js';
 import { hardensOffIn } from './planting-out.js';
@@ -52,6 +53,10 @@ function rampRateHours(rampDays: number): number | null {
   return HARDENING_STEP_HOURS.find((rate) => rate * (rampDays - 1) >= climb) ?? null;
 }
 
+function daytimePhase(hours: number): HardeningPhase {
+  return hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered';
+}
+
 export function hardeningSchedule(days: number): readonly HardeningStep[] | null {
   const rampDays = days - HARDENING_OVERNIGHT_DAYS;
   if (rampDays < 1) return null;
@@ -65,16 +70,33 @@ export function hardeningSchedule(days: number): readonly HardeningStep[] | null
       HARDENING_FULL_DAY_HOURS.max,
     );
     // Michigan State's guidance keeps the plants shaded until they can take a full day in the sun.
-    steps.push({
-      day,
-      hours,
-      phase: hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered',
-    });
+    steps.push({ day, hours, phase: daytimePhase(hours) });
   }
   for (let day = rampDays + 1; day <= days; day += 1) {
     steps.push({ day, hours: null, phase: 'overnight' });
   }
   return steps;
+}
+
+function stepHoldingTheHoursShown(
+  step: HardeningStep,
+  today: number,
+  hoursShown: number | null,
+): HardeningStep {
+  if (step.day !== today || step.hours === null) return step;
+  const hours = Math.max(step.hours, hoursShown ?? 0);
+  return { ...step, hours, phase: daytimePhase(hours) };
+}
+
+// decisions/0115: the hours a run asks for never step down.
+export function hardeningScheduleHoldingTheHoursShown(
+  days: number,
+  hoursShown: number | null,
+  daysDone: number,
+): readonly HardeningStep[] | null {
+  const schedule = hardeningSchedule(days);
+  if (schedule === null) return null;
+  return schedule.map((step) => stepHoldingTheHoursShown(step, daysDone + 1, hoursShown));
 }
 
 export interface HardeningChain {
@@ -127,6 +149,8 @@ export function plantOutHasSlid(plantOut: Date, today: Date): boolean {
 
 export const HARDENING_RUN_DAYS_SLOT = 'hardening_run_days';
 
+export const HARDENING_HOURS_SHOWN_SLOT = 'hardening_hours_shown';
+
 export function plantingStartingHardeningAgain(planting: Planting, on: CalendarDay): Planting {
   if (planting.status !== 'active') return planting;
   const dayBefore = formatIsoDate(addDays(parseIsoDate(on), -1));
@@ -135,19 +159,48 @@ export function plantingStartingHardeningAgain(planting: Planting, on: CalendarD
   }
   const restarted = { ...planting, hardening_off_days_done: 0, last_hardened_off_on: dayBefore };
   delete restarted.hardening_run_days;
+  delete restarted.hardening_hours_shown;
   return restarted;
 }
 
-function runAlreadyCovers(planting: Planting, runDays: number): boolean {
-  const stored = planting.hardening_run_days;
-  return stored !== undefined && stored >= runDays;
+function raisedTo(stored: number | undefined, offered: number | null): number | undefined {
+  if (offered === null) return stored;
+  return stored === undefined ? offered : Math.max(stored, offered);
+}
+
+type RunShownColumn = 'hardening_run_days' | 'hardening_hours_shown';
+
+function plantingRaising(
+  planting: Planting,
+  column: RunShownColumn,
+  offered: number | null,
+): Planting {
+  const raised = raisedTo(planting[column], offered);
+  return raised === undefined || raised === planting[column]
+    ? planting
+    : { ...planting, [column]: raised };
+}
+
+export interface HardeningRunShown {
+  readonly runDays: number | null;
+  readonly hoursShown: number | null;
 }
 
 // decisions/0106: a run keeps the length it started with and only lengthens.
-export function plantingOnARunOf(planting: Planting, runDays: number | null): Planting {
-  if (runDays === null || planting.hardening_off_days_done === 0) return planting;
-  if (runAlreadyCovers(planting, runDays)) return planting;
-  return { ...planting, hardening_run_days: runDays };
+// decisions/0115: the hours a run asks for never step down.
+export function plantingOnARunOf(planting: Planting, shown: HardeningRunShown): Planting {
+  if (planting.hardening_off_days_done === 0) return planting;
+  const lengthened = plantingRaising(planting, 'hardening_run_days', shown.runDays);
+  return plantingRaising(lengthened, 'hardening_hours_shown', shown.hoursShown);
+}
+
+export function hardeningRunShownOn(slots: Readonly<Record<string, SlotValue>>): HardeningRunShown {
+  const runDays = slots[HARDENING_RUN_DAYS_SLOT];
+  const hoursShown = slots[HARDENING_HOURS_SHOWN_SLOT];
+  return {
+    runDays: typeof runDays === 'number' ? runDays : null,
+    hoursShown: typeof hoursShown === 'number' ? hoursShown : null,
+  };
 }
 
 export function plantingHardenedOff(

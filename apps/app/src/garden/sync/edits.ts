@@ -133,6 +133,7 @@ export type GardenEdit =
       readonly days: number;
       readonly on: CalendarDay;
       readonly runDays: number | null;
+      readonly hoursShown: number | null;
     }
   | {
       readonly kind: 'shaded';
@@ -631,8 +632,11 @@ function wateredOwed(
   return { kind: 'watered', spaceId: space.id, plantingId: planting.id, on };
 }
 
-function runDaysOf(planting: Planting): number | null {
-  return planting.hardening_run_days ?? null;
+function runShownBy(planting: Planting): { runDays: number | null; hoursShown: number | null } {
+  return {
+    runDays: planting.hardening_run_days ?? null,
+    hoursShown: planting.hardening_hours_shown ?? null,
+  };
 }
 
 function hardeningOwed(
@@ -650,7 +654,7 @@ function hardeningOwed(
     plantingId: planting.id,
     days,
     on,
-    runDays: runDaysOf(planting),
+    ...runShownBy(planting),
   };
 }
 
