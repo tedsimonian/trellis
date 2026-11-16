@@ -90,20 +90,54 @@ function cardFor(first: Task, buys: readonly Task[], context: CardContext): Task
   };
 }
 
-function listedIdsOf(listedToday: ListedDay | null): ReadonlySet<string> {
-  return new Set(listedToday === null ? [] : listedToday.tasks.map((entry) => entry.id));
+function listedIdsOf(listedToday: ListedDay | null): readonly string[] {
+  return listedToday === null ? [] : listedToday.tasks.map((entry) => entry.id);
 }
 
-function sittingKeyOf(task: Task, answers: Answers): string | null {
+function answeredKeyOf(task: Task, answers: Answers): string | null {
+  const answer = answers[task.id];
+  const together = boughtTogetherKey(task);
+  return answer === undefined || together === null ? null : `${together}|${answer}`;
+}
+
+function anchorsOf(
+  ordered: readonly Task[],
+  answers: Answers,
+  listedIds: readonly string[],
+): ReadonlyMap<string, string> {
+  const byId = new Map(ordered.map((task) => [task.id, task]));
+  const anchors = new Map<string, string>();
+  for (const id of listedIds) {
+    const task = byId.get(id);
+    const answered = task === undefined ? null : answeredKeyOf(task, answers);
+    if (answered === null) continue;
+    anchors.set(id, id);
+    anchors.set(answered, id);
+  }
+  return anchors;
+}
+
+function sittingKeyOf(
+  task: Task,
+  answers: Answers,
+  anchors: ReadonlyMap<string, string>,
+): string | null {
   if (couldNotBeWritten(task)) return null;
   const together = boughtTogetherKey(task);
-  return together === null ? null : `${together}|${answers[task.id] ?? OPEN}`;
+  if (together === null) return null;
+  const answered = answeredKeyOf(task, answers);
+  if (answered === null) return `${together}|${OPEN}`;
+  return `${answered}|${anchors.get(task.id) ?? anchors.get(answered) ?? ''}`;
 }
 
-function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (readonly Task[])[] {
+function sittingsOf(
+  ordered: readonly Task[],
+  answers: Answers,
+  anchors: ReadonlyMap<string, string>,
+): readonly (readonly Task[])[] {
   const sittings = new Map<string, Task[]>();
   for (const task of ordered) {
-    const key = sittingKeyOf(task, answers);
+    const key = sittingKeyOf(task, answers, anchors);
     if (key !== null) sittings.set(key, [...(sittings.get(key) ?? []), task]);
   }
   return [...sittings.values()];
@@ -112,8 +146,11 @@ function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (reado
 function cardsAmong(
   ordered: readonly Task[],
   answers: Answers,
+  anchors: ReadonlyMap<string, string>,
 ): ReadonlyMap<Task, readonly Task[]> {
-  const several = sittingsOf(ordered, answers).filter((buys) => buys.length >= MIN_BUYS_IN_A_CARD);
+  const several = sittingsOf(ordered, answers, anchors).filter(
+    (buys) => buys.length >= MIN_BUYS_IN_A_CARD,
+  );
   return new Map(several.flatMap((buys) => (buys[0] === undefined ? [] : [[buys[0], buys]])));
 }
 
@@ -123,8 +160,9 @@ export function withBuysBundled(
   listedToday: ListedDay | null,
   context: CardContext,
 ): readonly Task[] {
-  const cards = cardsAmong(ordered, answers);
-  const listed = listedIdsOf(listedToday);
+  const listedIds = listedIdsOf(listedToday);
+  const cards = cardsAmong(ordered, answers, anchorsOf(ordered, answers, listedIds));
+  const listed = new Set(listedIds);
   const folded = new Set([...cards.values()].flat());
   return ordered.flatMap((task) => {
     const buys = cards.get(task);
