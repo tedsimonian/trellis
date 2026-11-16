@@ -5,11 +5,13 @@ import { test } from 'node:test';
 
 import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
+  addDays,
   calendarDay,
   forecastDaySchema,
   forecastSchema,
   type GardenSpace,
   type Planting,
+  parseIsoDate,
   plantingSchema,
   readForecast,
   type TaskCandidate,
@@ -64,6 +66,7 @@ function haveBought(id: string, slug: string): Planting {
 
 function released(
   plantings: readonly Planting[],
+  from = FIRST_DAY,
 ): readonly (TaskCandidate & { readonly on: string })[] {
   const space: GardenSpace = { ...account, plantings: [...plantings] };
   const season = replaySeason({
@@ -71,7 +74,7 @@ function released(
     crops,
     climate,
     forecast: readForecast({ ...recording, days: warmDays }),
-    from: FIRST_DAY,
+    from,
   });
   return season.days.flatMap((day) =>
     day.released.map((candidate) => ({ ...candidate, on: day.date })),
@@ -182,4 +185,26 @@ await test('a run already under way does not move a newly bought crop start', ()
     last_hardened_off_on: BOUGHT_ON,
   });
   assert.equal(firstHardeningDay([underWay, haveBought('basil', 'basil')], 'basil'), basilAlone);
+});
+
+await test('a bought crop due within a week of a run under way joins it instead of starting on its own day', () => {
+  const basilAlone = firstHardeningDay([haveBought('basil', 'basil')], 'basil');
+  assert.ok(basilAlone);
+  const daysBefore = (days: number) =>
+    calendarDay(addDays(parseIsoDate(basilAlone), -days).toISOString().slice(0, 10));
+  const underWay = boughtPlanting('tomato', 'cherry-tomato', {
+    status: 'active',
+    started_on: BOUGHT_ON,
+    raised_under_cover: true,
+    hardening_off_days_done: 1,
+    last_hardened_off_on: daysBefore(8),
+  });
+  const cardOf = (plantings: readonly Planting[]) =>
+    cardsOf(released(plantings, daysBefore(10)), 'harden_off').find((card) =>
+      plantingIdsWateredBy(card).includes('basil'),
+    );
+  const alone = cardOf([haveBought('basil', 'basil')]);
+  const joined = cardOf([underWay, haveBought('basil', 'basil')]);
+  assert.ok(alone && joined);
+  assert.ok(joined.on < alone.on);
 });

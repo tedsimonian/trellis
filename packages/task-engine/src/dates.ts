@@ -441,6 +441,35 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
 
 export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
 
+function wasHardenedOffThisWeek(context: GenerationContext, planting: Planting): boolean {
+  const last = planting.last_hardened_off_on;
+  return (
+    last !== undefined &&
+    differenceInDays(parseIsoDate(last), passDay(context)) <= HARDENING_SHARED_START_DAYS
+  );
+}
+
+function isBoughtAndHardeningOff(
+  context: GenerationContext,
+  { crop, planting }: ResolvedPlanting,
+): boolean {
+  return (
+    wasHardenedOffThisWeek(context, planting) &&
+    planting.source === 'seedling' &&
+    planting.status === 'active' &&
+    planting.hardening_off_days_done > 0 &&
+    wasRaisedUnderCover(crop, planting) &&
+    hasAStageStillWanting(crop, planting, 'harden_off')
+  );
+}
+
+function aBoughtRunIsUnderWayInTheSpace(context: GenerationContext): boolean {
+  return (
+    hardensOffIn(context.space.exposure) &&
+    resolvePlantings(context).some((item) => isBoughtAndHardeningOff(context, item))
+  );
+}
+
 function boughtHardeningOpensInTheSpace(
   context: GenerationContext,
   startOf: OwnStart,
@@ -477,7 +506,7 @@ function sharedStartOf(own: Date, opens: readonly Date[]): Date {
   return group?.at(-1) ?? own;
 }
 
-/** Bought plants whose runs would start within a week of each other start together, decisions/0095. */
+/** Bought plants whose runs would start within a week of each other start together, and join a run already under way, decisions/0095. */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -485,7 +514,16 @@ export function sharedHardeningStart(
 ): Date | null {
   const own = startOf(context, item);
   if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
-  return sharedStartOf(own, boughtHardeningOpensInTheSpace(context, startOf));
+  const opens = boughtHardeningOpensInTheSpace(context, startOf);
+  if (!aBoughtRunIsUnderWayInTheSpace(context)) return sharedStartOf(own, opens);
+  const today = passDay(context);
+  const dueSoon = (day: Date): boolean =>
+    differenceInDays(today, day) <= HARDENING_SHARED_START_DAYS;
+  if (dueSoon(own)) return own.getTime() < today.getTime() ? own : today;
+  return sharedStartOf(
+    own,
+    opens.filter((day) => !dueSoon(day)),
+  );
 }
 
 export function hardeningOffOpensOnARunOf(
