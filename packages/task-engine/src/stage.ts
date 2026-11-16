@@ -214,15 +214,23 @@ function isOnOrAfter(day: CalendarDay, from: CalendarDay | null): boolean {
   return from !== null && day >= from;
 }
 
+function countedNotYets(
+  crop: CropRecord,
+  said: StageLookSaidNotYet | undefined,
+  lookStage: StageKey,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): number {
+  const from = firstDayPastTheLongestStay(crop, standing);
+  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
+}
+
 export function notYetsPastTheLongestStay(
   crop: CropRecord,
   planting: Planting,
   lookStage: StageKey,
   standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
 ): number {
-  const said = planting.look_said_not_yet;
-  const from = firstDayPastTheLongestStay(crop, standing);
-  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
+  return countedNotYets(crop, planting.look_said_not_yet, lookStage, standing);
 }
 
 export function notYetsPastTheLongestStayAfter(
@@ -292,6 +300,7 @@ function entryOn(
 ): { readonly on: CalendarDay; readonly assumed: boolean } | null {
   const timed = timedEntryOf(next, sitting.enteredOn, underCover);
   if (timed !== null) return { on: timed, assumed: false };
+  if (countedNotYets(crop, look, next.stage_key, sitting) >= LOOKS_BEFORE_EXIT) return null;
   const assumed = assumedEntryOf(
     stageFor(crop, sitting.stageKey),
     next,

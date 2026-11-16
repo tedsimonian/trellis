@@ -432,9 +432,7 @@ export const FROST_CHECK = {
 export const EXIT_ANSWERS = {
   sowAgain: 'Sow again',
   failed: 'It failed',
-  keepWaiting: 'Keep waiting',
   failedSaid: "I'll take it off your list",
-  keepWaitingSaid: "OK, I won't ask again",
 } as const;
 
 export const EXIT_LABELS: Readonly<Record<Answer, string>> = {

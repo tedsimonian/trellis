@@ -34,7 +34,7 @@ import { BRING_IN_TEMPLATE } from '../frost-protection.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
 import { hardensOffHere } from '../hardening.js';
 import { hardeningRunFor } from '../bought-plant-hardening.js';
-import { stageObservedBy } from '../observe.js';
+import { stageLookedAtBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
@@ -111,7 +111,7 @@ function saidNotUpYet(context: GenerationContext, planting: Planting, night: str
   return context.openTasks.some(
     (task) =>
       task.planting_id === planting.id &&
-      stageObservedBy(task.template_id) === 'germinated' &&
+      stageLookedAtBy(task.template_id) === 'germinated' &&
       context.notYet?.has(task.id) === true &&
       parseIsoDate(night) < task.window_end,
   );

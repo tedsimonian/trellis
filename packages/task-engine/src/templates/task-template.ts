@@ -90,6 +90,7 @@ export type StageAssumption = (typeof STAGE_ASSUMPTIONS)[number];
 
 export const STAGE_EXITS = [
   'observe.exit.germinated',
+  'observe.exit.germinated.sowing_closed',
   'observe.exit.seedling',
   'observe.exit.vegetative',
   'observe.exit.flowering',

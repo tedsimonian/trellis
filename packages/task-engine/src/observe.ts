@@ -1,6 +1,8 @@
 import {
+  addDays,
   type CalendarDay,
   differenceInDays,
+  formatIsoDate,
   parseIsoDate,
   type Planting,
   type StageKey,
@@ -8,8 +10,14 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
-import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import {
+  passDay,
+  RECENT_RELEASE_DAYS,
+  type GenerationContext,
+  type ResolvedPlanting,
+} from './context.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
+import { sowAgainOffered } from './resow.js';
 import {
   LOOKS_BEFORE_EXIT,
   notYetsPastTheLongestStay,
@@ -45,11 +53,7 @@ const EXIT_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = 
   harvest: 'observe.exit.harvest',
 };
 
-function templateForStage(stageKey: StageKey, notYets: number): TemplateId | undefined {
-  return notYets >= LOOKS_BEFORE_EXIT
-    ? EXIT_TEMPLATE_BY_STAGE[stageKey]
-    : OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
-}
+const SOWING_CLOSED_EXIT = 'observe.exit.germinated.sowing_closed' satisfies TemplateId;
 
 export const HARVEST_OBSERVATION_TEMPLATE = 'observe.confirm.harvest' satisfies TemplateId;
 
@@ -61,6 +65,7 @@ export function stageObservedBy(templateId: string): StageKey | null {
 }
 
 export function stageExitedBy(templateId: string): StageKey | null {
+  if (templateId === SOWING_CLOSED_EXIT) return 'germinated';
   for (const [stageKey, id] of Object.entries(EXIT_TEMPLATE_BY_STAGE)) {
     if (id === templateId) return stageKey as StageKey;
   }
@@ -78,6 +83,7 @@ export function stageLookedAtBy(templateId: string): StageKey | null {
 export const STAGE_LOOK_TEMPLATE_IDS: readonly TemplateId[] = [
   ...Object.values(OBSERVATION_TEMPLATE_BY_STAGE),
   ...Object.values(EXIT_TEMPLATE_BY_STAGE),
+  SOWING_CLOSED_EXIT,
 ];
 
 export function isStageObservation(templateId: string): boolean {
@@ -142,7 +148,7 @@ function tooSoonReason(crop: CropRecord, stageKey: StageKey, daysToGo: number): 
 
 const ALREADY_ASKED = 'a question about this plant is already open';
 
-const ASKED_ENOUGH = 'the gardener has said not yet to the look and to the way out of it';
+const ASKED_ENOUGH = 'the gardener has said not yet twice and has been offered a way out';
 
 const THIN_FIRST = 'the seedlings are to be thinned before anyone asks how they have grown';
 
@@ -202,22 +208,56 @@ function thinIsPending(
   return released.length > 0 || dueThisPass.some((candidate) => isThinFor(planting.id, candidate));
 }
 
+function sowingIsOpen(context: GenerationContext, item: ResolvedPlanting): boolean {
+  return sowAgainOffered({
+    crop: item.crop,
+    planting: item.planting,
+    climate: context.climate,
+    place: context.space,
+    containers: context.space.containers,
+    on: context.today,
+  });
+}
+
+function exitTemplateFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  stageKey: StageKey,
+): TemplateId | undefined {
+  if (stageKey === 'germinated' && !sowingIsOpen(context, item)) return SOWING_CLOSED_EXIT;
+  return EXIT_TEMPLATE_BY_STAGE[stageKey];
+}
+
+function wayOutIsSpent(context: GenerationContext, planting: Planting): boolean {
+  const said = planting.look_said_not_yet;
+  if (said === undefined) return false;
+  const lastChance = formatIsoDate(addDays(parseIsoDate(said.on), RECENT_RELEASE_DAYS));
+  return (
+    context.today >= lastChance ||
+    context.recentlyReleased.some(
+      (task) => task.planting_id === planting.id && isStageExit(task.template_id),
+    )
+  );
+}
+
 function templateToAsk(
-  crop: CropRecord,
-  planting: Planting,
+  context: GenerationContext,
+  item: ResolvedPlanting,
   waiting: Waiting,
 ): TemplateId | ObservationHold {
+  const { crop, planting } = item;
   const notYets = notYetsPastTheLongestStay(crop, planting, waiting.stageKey, {
     stageKey: waiting.standingOnStage,
     enteredOn: waiting.enteredOn,
   });
-  if (notYets > LOOKS_BEFORE_EXIT) return { planting, reason: ASKED_ENOUGH };
-  return (
-    templateForStage(waiting.stageKey, notYets) ?? {
-      planting,
-      reason: noTemplateReason(waiting.stageKey),
-    }
-  );
+  const exits = notYets >= LOOKS_BEFORE_EXIT;
+  if (exits && (notYets > LOOKS_BEFORE_EXIT || wayOutIsSpent(context, planting))) {
+    return { planting, reason: ASKED_ENOUGH };
+  }
+  const templateId = exits
+    ? exitTemplateFor(context, item, waiting.stageKey)
+    : OBSERVATION_TEMPLATE_BY_STAGE[waiting.stageKey];
+  return templateId ?? { planting, reason: noTemplateReason(waiting.stageKey) };
 }
 
 function requestFor(
@@ -226,7 +266,7 @@ function requestFor(
   waiting: Waiting,
 ): ObservationRequest | ObservationHold {
   const { planting, crop } = item;
-  const templateId = templateToAsk(crop, planting, waiting);
+  const templateId = templateToAsk(context, item, waiting);
   if (typeof templateId !== 'string') return templateId;
   const standing = stageOnTheSpine(crop, waiting.standingOnStage);
   const before = daysBeforeAsking(standing);

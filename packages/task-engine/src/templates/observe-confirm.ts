@@ -117,6 +117,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
 
 const STAGE_EXIT_HEADLINES: Readonly<Record<StageExit, string>> = {
   'observe.exit.germinated': 'No {plant_name} shoots yet?',
+  'observe.exit.germinated.sowing_closed': 'No {plant_name} shoots yet?',
   'observe.exit.seedling': 'No {plant_name} seedlings yet?',
   'observe.exit.vegetative': 'No new {plant_name} leaves yet?',
   'observe.exit.flowering': 'No {plant_name} flowers yet?',
@@ -124,28 +125,30 @@ const STAGE_EXIT_HEADLINES: Readonly<Record<StageExit, string>> = {
   'observe.exit.harvest': 'Still no {plant_name} to pick?',
 };
 
-const STAGE_EXIT_SUCCESS = 'The {plant_name} is sown again, taken off your list, or left to grow.';
+const OFFERS_TO_SOW_AGAIN: StageExit = 'observe.exit.germinated';
+
+const ASKED_TWICE = "I've asked twice and the {plant_name} in {container_label} isn't there yet.";
+
+const TAKE_AS_FAILED = "If you think it's gone, take it as failed and I'll stop its tasks.";
+
+const LEAVE_IT = "Leave it and I won't ask again.";
 
 function exitBody(id: StageExit): string {
-  return id === 'observe.exit.germinated'
-    ? 'Sow again, or take it as failed.'
-    : 'Take it as failed, or keep waiting.';
+  if (id === OFFERS_TO_SOW_AGAIN) return 'Nothing up yet? Sow again, or take it as failed.';
+  return id === 'observe.exit.germinated.sowing_closed'
+    ? 'Nothing up yet? Take it as failed.'
+    : 'Take it as failed.';
 }
 
 function exitInstructions(id: StageExit): string {
-  const asked = "I've asked twice and the {plant_name} in {container_label} isn't there yet.";
-  const keep = "Or keep waiting, and I won't ask again.";
-  if (id === 'observe.exit.germinated') {
-    return [
-      asked,
-      'If sowing is still open, you can sow again.',
-      "If you think it's gone, take it as failed and I'll stop its tasks.",
-      keep,
-    ].join('\n');
-  }
-  return [asked, "If you think it's gone, take it as failed and I'll stop its tasks.", keep].join(
-    '\n',
-  );
+  const sowAgain = id === OFFERS_TO_SOW_AGAIN ? ['You can sow again.'] : [];
+  return [ASKED_TWICE, ...sowAgain, TAKE_AS_FAILED, LEAVE_IT].join('\n');
+}
+
+function exitSuccess(id: StageExit): string {
+  return id === OFFERS_TO_SOW_AGAIN
+    ? 'The {plant_name} is sown again, taken off your list, or left to grow.'
+    : 'The {plant_name} is taken off your list, or left to grow.';
 }
 
 function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTemplate<Id> {
@@ -158,7 +161,7 @@ function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTempla
     headline: STAGE_EXIT_HEADLINES[id],
     card_body: exitBody(id),
     instructions: exitInstructions(id),
-    success_criterion: STAGE_EXIT_SUCCESS,
+    success_criterion: exitSuccess(id),
     model_writable_slots: [],
     safety_critical: false,
     fallback_clauses: {},

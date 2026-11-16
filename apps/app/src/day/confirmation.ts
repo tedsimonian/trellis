@@ -34,7 +34,7 @@ export interface ConfirmationDegree {
   readonly exit?: StageExitAnswer;
 }
 
-export type StageExitAnswer = 'sow-again' | 'failed' | 'keep-waiting';
+export type StageExitAnswer = 'sow-again' | 'failed';
 
 const SOW_AGAIN_DEGREE: ConfirmationDegree = {
   label: EXIT_ANSWERS.sowAgain,
@@ -44,7 +44,6 @@ const SOW_AGAIN_DEGREE: ConfirmationDegree = {
 
 const EXIT_DEGREES: readonly ConfirmationDegree[] = [
   { label: EXIT_ANSWERS.failed, settles: 'declined', exit: 'failed' },
-  { label: EXIT_ANSWERS.keepWaiting, settles: 'not-yet', exit: 'keep-waiting' },
 ];
 
 function exitDegreesOf(offersSowAgain: boolean): readonly ConfirmationDegree[] {

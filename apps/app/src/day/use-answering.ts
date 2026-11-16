@@ -124,7 +124,7 @@ function settlingEveryBuy(
 
 type Recorded = readonly [
   readonly [AnswerDraft, ...AnswerDraft[]],
-  ((() => void) | undefined)?,
+  (() => void)?,
   boolean?,
   string?,
 ];
@@ -214,14 +214,6 @@ function exitAnswer(
   season: ChangesPlantings,
 ): Recorded {
   if (exit === 'sow-again') return [[sowAgainDraft(question, true, today)]];
-  if (exit === 'keep-waiting') {
-    return [
-      [{ answer: 'not-yet', taskId: question.id, answeredOn: today }],
-      undefined,
-      false,
-      EXIT_ANSWERS.keepWaitingSaid,
-    ];
-  }
   return diedAnswer(question, today, season, EXIT_ANSWERS.failedSaid);
 }
 

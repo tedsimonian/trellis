@@ -12,18 +12,23 @@ stored. A count belongs to the stage the look was about and to the stay it was s
 set back a stage starts again.
 
 At two counted answers the engine raises one question in place of the look, a card for the same
-stage with the id `observe.exit.<stage>`. For a germination look the card reads "Sow again, or take
-it as failed". The gardener answers one of three:
+stage with the id `observe.exit.<stage>`. For a germination look the card reads "Nothing up yet?
+Sow again, or take it as failed." When `sowAgainOffered` is false it is
+`observe.exit.germinated.sowing_closed` and reads "Nothing up yet? Take it as failed." Every other
+stage reads "Take it as failed." The gardener answers one of two:
 
 - Sow again, offered only when `sowAgainOffered` is true. It plans a new sowing, as it does on the
   look, and `plantingAfterResowing` clears the count.
 - It failed. The plant ends as `died`, the way a frost check ends one.
-- Keep waiting. It is a "Not yet" like the others, so the count reaches three.
 
-At three the engine raises neither card. The way out is raised again only while it stands
-unanswered.
+There is no third answer. Leaving the card unanswered is the stop. The engine raises the way out
+once: not while one released in the last `RECENT_RELEASE_DAYS` is open or lapsed, and not at all
+once that many days have passed since the second counted answer. After two counted answers the
+engine never assumes the plant reached the stage, so no "I think it's up" card and no tasks that
+follow from it.
 
 ## What this rules out
 
 A cap on how often a look is asked that counts answers before the stage's longest length. A stored
-count. Ending a plant without the gardener saying so.
+count. Ending a plant without the gardener saying so. A "Keep waiting" answer. Taking a plant as up
+after the gardener has twice said it is not.
