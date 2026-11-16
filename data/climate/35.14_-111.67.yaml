@@ -1,6 +1,6 @@
 # GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
 # Every number here is counted from a reanalysis archive. See source_note.
-# content-sha256: e7ff1ba1e4e98e5673b1fcf0ddedc5de6a4074b6d5fe8edfa9c09a754244be10
+# content-sha256: 8420c069fba66f65100e05b0874e8376a3207dac8f4f396b50218fccdbac7990
 cell_key: 35.14,-111.67
 latitude: 35.14
 longitude: -111.67
@@ -20,6 +20,7 @@ growing_season_days: 169
 soil_temp_10c_day_of_year: 99
 warm_nights_day_of_year: 164
 warm_soil_day_of_year: 133
+warm_soil_never: false
 source_note: Derived from Open-Meteo era5_land daily minimum air temperature and
   6 cm soil temperature at 35.14,-111.67 for 1995-01-01 to 2024-12-31, timezone
   America/Phoenix.

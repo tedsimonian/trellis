@@ -50,6 +50,7 @@ export interface ClimateCellColumns {
   readonly soil_temp_10c_doy: number | null;
   readonly warm_nights_doy: number | null;
   readonly warm_soil_doy: number | null;
+  readonly warm_soil_never: boolean | null;
   readonly source_note: string;
   readonly computed_at: string;
 }
@@ -73,6 +74,7 @@ export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
     soil_temp_10c_doy: cell.soil_temp_10c_day_of_year,
     warm_nights_doy: cell.warm_nights_day_of_year,
     warm_soil_doy: cell.warm_soil_day_of_year,
+    warm_soil_never: cell.warm_soil_never,
     source_note: cell.source_note,
     computed_at: cell.computed_at,
   };

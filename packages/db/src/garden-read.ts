@@ -49,7 +49,7 @@ export const STORED_GREENHOUSE_COLUMNS =
 export const STORED_GREENHOUSE_READING_COLUMNS = 'reading_kind,value,observed_at,source';
 
 export const STORED_CELL_COLUMNS =
-  'cell_key,latitude,longitude,hardiness_zone,zone_source,derived_hardiness_zone,mean_annual_extreme_min_c,last_frost_doy_p10,last_frost_doy_p50,last_frost_doy_p90,first_frost_doy_p10,first_frost_doy_p50,first_frost_doy_p90,growing_season_days,soil_temp_10c_doy,warm_nights_doy,warm_soil_doy,source_note,computed_at';
+  'cell_key,latitude,longitude,hardiness_zone,zone_source,derived_hardiness_zone,mean_annual_extreme_min_c,last_frost_doy_p10,last_frost_doy_p50,last_frost_doy_p90,first_frost_doy_p10,first_frost_doy_p50,first_frost_doy_p90,growing_season_days,soil_temp_10c_doy,warm_nights_doy,warm_soil_doy,warm_soil_never,source_note,computed_at';
 
 export const storedContainerRowSchema = z.object({
   id: z.string().min(1),
@@ -178,6 +178,7 @@ export const storedCellRowSchema = z.object({
   soil_temp_10c_doy: z.number().int().nullable(),
   warm_nights_doy: z.number().int().nullable(),
   warm_soil_doy: z.number().int().nullable(),
+  warm_soil_never: z.boolean().nullable(),
   source_note: z.string().min(1),
   computed_at: z.string().min(1),
 });
@@ -382,6 +383,7 @@ export function climateCellFrom(row: StoredCellRow): ClimateCell {
     soil_temp_10c_day_of_year: row.soil_temp_10c_doy,
     warm_nights_day_of_year: row.warm_nights_doy,
     warm_soil_day_of_year: row.warm_soil_doy,
+    warm_soil_never: row.warm_soil_never,
     source_note: row.source_note,
     computed_at: row.computed_at,
     ...optional('derived_hardiness_zone', row.derived_hardiness_zone),

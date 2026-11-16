@@ -1,6 +1,6 @@
 # GENERATED FILE. Regenerate with: pnpm climate:derive -- --latitude <lat> --longitude <lon>
 # Every number here is counted from a reanalysis archive. See source_note.
-# content-sha256: 4ccdbb9dfcb74c654ffaa29deb7a00021075bdc9ed27fe300f989763dab48ab2
+# content-sha256: b12bfd38ae23af27a67e36687e7e3f49eec4a18e08bf6f8bd1025ba6cd2e9e32
 cell_key: 37.39,-5.98
 latitude: 37.39
 longitude: -5.98
@@ -20,6 +20,7 @@ growing_season_days: 325
 soil_temp_10c_day_of_year: 1
 warm_nights_day_of_year: 123
 warm_soil_day_of_year: 64
+warm_soil_never: false
 source_note: Derived from Open-Meteo era5_land daily minimum air temperature and
   6 cm soil temperature at 37.39,-5.98 for 1995-01-01 to 2024-12-31, timezone
   Europe/Madrid.

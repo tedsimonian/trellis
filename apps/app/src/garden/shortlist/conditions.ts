@@ -37,6 +37,7 @@ import {
   notEnoughSunLine,
   notIndoorsLine,
   runsPastSeasonLine,
+  SOIL_NEVER_WARMS_LINE,
   soilWarmsTooLateLine,
   sownOutdoorsOnlyLine,
   tooLateThisYearLine,
@@ -386,9 +387,13 @@ function closedFor(asked: Asked): Struggle | null {
 
 function soilIsTooColdFor(asked: Asked): Struggle | null {
   if (asked.outlook.kind !== 'soil_warms_too_late') return null;
+  const warmsOn = asked.outlook.warms_on;
   return {
     kind: 'no_sowing_left',
-    reason: soilWarmsTooLateLine(dayAndMonth(windowDateOf(asked.outlook.warms_on))),
+    reason:
+      warmsOn === null
+        ? SOIL_NEVER_WARMS_LINE
+        : soilWarmsTooLateLine(dayAndMonth(windowDateOf(warmsOn))),
   };
 }
 

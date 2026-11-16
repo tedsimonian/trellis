@@ -121,6 +121,20 @@ function medianWarmNightsDay(years: readonly (readonly ArchiveDay[])[]): number 
   return median === MIDSUMMER_DAY_OF_YEAR ? null : median;
 }
 
+function hasSoilReadings(year: readonly ArchiveDay[]): boolean {
+  return year.some((day) => day.soilTemperatureC !== null);
+}
+
+function warmSoilOf(
+  years: readonly (readonly ArchiveDay[])[],
+): Pick<ClimateCell, 'warm_soil_day_of_year' | 'warm_soil_never'> {
+  const measured = years.filter(hasSoilReadings);
+  if (measured.length === 0) return { warm_soil_day_of_year: null, warm_soil_never: null };
+  const reached = presentDays(measured, warmSoilDay);
+  const never = measured.length - reached.length > reached.length;
+  return { warm_soil_day_of_year: never ? null : medianOrNull(reached), warm_soil_never: never };
+}
+
 function yearsInOrder(byYear: ReadonlyMap<number, ArchiveDay[]>): ArchiveDay[][] {
   return [...byYear.entries()]
     .sort(([left], [right]) => left - right)
@@ -177,7 +191,6 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
   const springDays = presentDays(yearly, lastSpringFrostDay);
   const autumnDays = presentDays(yearly, firstAutumnFrostDay);
   const soilDays = presentDays(yearly, soilGateDay);
-  const warmSoilDays = presentDays(yearly, warmSoilDay);
   const yearlyMinima = yearly
     .map((rows) => Math.min(...rows.map((row) => row.temperatureMinC)))
     .filter(Number.isFinite);
@@ -202,7 +215,7 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
     growing_season_days: firstAutumnFrost.p50_day_of_year - lastSpringFrost.p50_day_of_year,
     soil_temp_10c_day_of_year: medianOrNull(soilDays),
     warm_nights_day_of_year: medianWarmNightsDay(yearly),
-    warm_soil_day_of_year: medianOrNull(warmSoilDays),
+    ...warmSoilOf(yearly),
     source_note: input.sourceNote,
     computed_at: input.computedAt,
   };

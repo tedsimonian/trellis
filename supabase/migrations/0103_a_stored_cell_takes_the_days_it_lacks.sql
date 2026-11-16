@@ -2,15 +2,18 @@
 -- decisions/0115
 
 ALTER TABLE climate_cells
-  ADD COLUMN warm_soil_doy smallint;
+  ADD COLUMN warm_soil_doy smallint,
+  ADD COLUMN warm_soil_never boolean;
 
 ALTER TABLE climate_cells
-  ADD CONSTRAINT warm_soil_doy_in_year CHECK (warm_soil_doy BETWEEN 1 AND 366);
+  ADD CONSTRAINT warm_soil_doy_in_year CHECK (warm_soil_doy BETWEEN 1 AND 366),
+  ADD CONSTRAINT warm_soil_day_only_where_it_warms
+    CHECK (coalesce(warm_soil_never = (warm_soil_doy IS NULL), warm_soil_doy IS NULL));
 
-UPDATE climate_cells SET warm_soil_doy = 133 WHERE cell_key = '35.14,-111.67';
-UPDATE climate_cells SET warm_soil_doy = 64 WHERE cell_key = '37.39,-5.98';
-UPDATE climate_cells SET warm_soil_doy = 120 WHERE cell_key = '37.57,126.98';
-UPDATE climate_cells SET warm_soil_doy = 126 WHERE cell_key = '44.98,-93.26';
+UPDATE climate_cells SET warm_soil_doy = 133, warm_soil_never = false WHERE cell_key = '35.14,-111.67';
+UPDATE climate_cells SET warm_soil_doy = 64, warm_soil_never = false WHERE cell_key = '37.39,-5.98';
+UPDATE climate_cells SET warm_soil_doy = 120, warm_soil_never = false WHERE cell_key = '37.57,126.98';
+UPDATE climate_cells SET warm_soil_doy = 126, warm_soil_never = false WHERE cell_key = '44.98,-93.26';
 
 CREATE OR REPLACE FUNCTION read_climate_cell(p_cell_key text)
 RETURNS SETOF climate_cells
@@ -38,7 +41,8 @@ AS $$
     'Stored climate cell ' || cell_key || ', read before sign-in.',
     computed_at,
     warm_nights_doy,
-    warm_soil_doy
+    warm_soil_doy,
+    warm_soil_never
   FROM climate_cells
   WHERE cell_key = p_cell_key;
 $$;
@@ -104,14 +108,14 @@ BEGIN
     derived_hardiness_zone, mean_annual_extreme_min_c,
     last_frost_doy_p10, last_frost_doy_p50, last_frost_doy_p90,
     first_frost_doy_p10, first_frost_doy_p50, first_frost_doy_p90,
-    growing_season_days, soil_temp_10c_doy, warm_nights_doy, warm_soil_doy, source_note, computed_at
+    growing_season_days, soil_temp_10c_doy, warm_nights_doy, warm_soil_doy, warm_soil_never, source_note, computed_at
   )
   SELECT
     c.cell_key, c.latitude, c.longitude, c.hardiness_zone, c.zone_source,
     c.derived_hardiness_zone, c.mean_annual_extreme_min_c,
     c.last_frost_doy_p10, c.last_frost_doy_p50, c.last_frost_doy_p90,
     c.first_frost_doy_p10, c.first_frost_doy_p50, c.first_frost_doy_p90,
-    c.growing_season_days, c.soil_temp_10c_doy, c.warm_nights_doy, c.warm_soil_doy, c.source_note,
+    c.growing_season_days, c.soil_temp_10c_doy, c.warm_nights_doy, c.warm_soil_doy, c.warm_soil_never, c.source_note,
     c.computed_at
   FROM jsonb_to_record(p_garden -> 'climate_cell') AS c(
     cell_key                  text,
@@ -131,12 +135,16 @@ BEGIN
     soil_temp_10c_doy         smallint,
     warm_nights_doy           smallint,
     warm_soil_doy             smallint,
+    warm_soil_never           boolean,
     source_note               text,
     computed_at               timestamptz
   )
   ON CONFLICT (cell_key) DO UPDATE
     SET warm_nights_doy = COALESCE(climate_cells.warm_nights_doy, EXCLUDED.warm_nights_doy),
-        warm_soil_doy   = COALESCE(climate_cells.warm_soil_doy, EXCLUDED.warm_soil_doy);
+        warm_soil_doy   = CASE WHEN climate_cells.warm_soil_never IS NULL
+                               THEN EXCLUDED.warm_soil_doy
+                               ELSE climate_cells.warm_soil_doy END,
+        warm_soil_never = COALESCE(climate_cells.warm_soil_never, EXCLUDED.warm_soil_never);
 
   -- The cell key comes from the cell just written, so a key carried twice cannot disagree.
   INSERT INTO locations (
@@ -203,14 +211,14 @@ BEGIN
     derived_hardiness_zone, mean_annual_extreme_min_c,
     last_frost_doy_p10, last_frost_doy_p50, last_frost_doy_p90,
     first_frost_doy_p10, first_frost_doy_p50, first_frost_doy_p90,
-    growing_season_days, soil_temp_10c_doy, warm_nights_doy, warm_soil_doy, source_note, computed_at
+    growing_season_days, soil_temp_10c_doy, warm_nights_doy, warm_soil_doy, warm_soil_never, source_note, computed_at
   )
   SELECT
     c.cell_key, c.latitude, c.longitude, c.hardiness_zone, c.zone_source,
     c.derived_hardiness_zone, c.mean_annual_extreme_min_c,
     c.last_frost_doy_p10, c.last_frost_doy_p50, c.last_frost_doy_p90,
     c.first_frost_doy_p10, c.first_frost_doy_p50, c.first_frost_doy_p90,
-    c.growing_season_days, c.soil_temp_10c_doy, c.warm_nights_doy, c.warm_soil_doy, c.source_note,
+    c.growing_season_days, c.soil_temp_10c_doy, c.warm_nights_doy, c.warm_soil_doy, c.warm_soil_never, c.source_note,
     c.computed_at
   FROM jsonb_to_record(p_climate_cell) AS c(
     cell_key                  text,
@@ -230,12 +238,16 @@ BEGIN
     soil_temp_10c_doy         smallint,
     warm_nights_doy           smallint,
     warm_soil_doy             smallint,
+    warm_soil_never           boolean,
     source_note               text,
     computed_at               timestamptz
   )
   ON CONFLICT (cell_key) DO UPDATE
     SET warm_nights_doy = COALESCE(climate_cells.warm_nights_doy, EXCLUDED.warm_nights_doy),
-        warm_soil_doy   = COALESCE(climate_cells.warm_soil_doy, EXCLUDED.warm_soil_doy);
+        warm_soil_doy   = CASE WHEN climate_cells.warm_soil_never IS NULL
+                               THEN EXCLUDED.warm_soil_doy
+                               ELSE climate_cells.warm_soil_doy END,
+        warm_soil_never = COALESCE(climate_cells.warm_soil_never, EXCLUDED.warm_soil_never);
 
   UPDATE locations l
      SET label = p.label,

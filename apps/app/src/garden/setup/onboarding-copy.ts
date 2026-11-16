@@ -575,6 +575,8 @@ export function soilWarmsTooLateLine(warmsOn: string): string {
   return `Too late to sow. The soil here doesn't warm up until about ${warmsOn}.`;
 }
 
+export const SOIL_NEVER_WARMS_LINE = "Can't sow it here. The soil never gets warm enough.";
+
 export function tooShallowForItLine(needs: string, has: string): string {
   return `Not deep enough. It needs ${needs} of soil, and this one has ${has}.`;
 }

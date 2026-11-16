@@ -35,8 +35,10 @@ const lateCell = {
   ...cell,
   soil_temp_10c_day_of_year: SOIL_WARMS_IN_JULY,
   warm_soil_day_of_year: null,
+  warm_soil_never: null,
 };
 const warmSoilComesLateCell = { ...cell, warm_soil_day_of_year: SOIL_WARMS_IN_JULY };
+const warmSoilNeverCell = { ...cell, warm_soil_day_of_year: null, warm_soil_never: true };
 
 await test('sweet corn is not offered when the soil warms after its sowing window closes', () => {
   const corn = crops.get('sweetcorn');
@@ -57,6 +59,15 @@ await test('sweet corn waits for the warm soil day when the ten-degree day is ea
   });
 });
 
+await test('sweet corn is not offered where the soil never reaches the warm line', () => {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  assert.deepEqual(sowingOutlookFor(corn, warmSoilNeverCell, APRIL_19, OUTDOORS), {
+    kind: 'soil_warms_too_late',
+    warms_on: null,
+  });
+});
+
 await test('a crop that germinates in cool soil keeps its window when the soil warms late', () => {
   const lettuce = crops.get('lettuce');
   assert.ok(lettuce);
@@ -65,6 +76,7 @@ await test('a crop that germinates in cool soil keeps its window when the soil w
     sowingOutlookFor(lettuce, warmSoilComesLateCell, APRIL_19, OUTDOORS).kind,
     'available',
   );
+  assert.equal(sowingOutlookFor(lettuce, warmSoilNeverCell, APRIL_19, OUTDOORS).kind, 'available');
 });
 
 const bagCourgette = {
@@ -104,4 +116,17 @@ function seedCardsFor(climate: ClimateCell) {
 await test('no seed card for a courgette sown in the bag when the soil warms after every outdoor window', () => {
   assert.equal(seedCardsFor(cell).length, 1);
   assert.deepEqual(seedCardsFor({ ...cell, warm_soil_day_of_year: SOIL_WARMS_IN_LATE_AUGUST }), []);
+});
+
+await test('no seed card for a courgette where the soil never reaches the warm line', () => {
+  assert.deepEqual(seedCardsFor(warmSoilNeverCell), []);
+});
+
+await test('a cell whose warm soil nobody has worked out is checked against the ten-degree day', () => {
+  const unknown = { ...cell, warm_soil_day_of_year: null, warm_soil_never: null };
+  assert.equal(seedCardsFor(unknown).length, 1);
+  assert.deepEqual(
+    seedCardsFor({ ...unknown, soil_temp_10c_day_of_year: SOIL_WARMS_IN_LATE_AUGUST }),
+    [],
+  );
 });

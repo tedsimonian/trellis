@@ -42,6 +42,7 @@ const storedCellSchema = z.object({
   computed_at: z.string().min(1),
   warm_nights_doy: z.number().int().nullable(),
   warm_soil_doy: z.number().int().nullable(),
+  warm_soil_never: z.boolean().nullable(),
 });
 type StoredCell = z.infer<typeof storedCellSchema>;
 
@@ -51,7 +52,9 @@ async function readStoredCells(client: Client): Promise<StoredCell[]> {
     const { data } = await send('climate_cells', () =>
       client
         .from('climate_cells')
-        .select('cell_key,latitude,longitude,computed_at,warm_nights_doy,warm_soil_doy')
+        .select(
+          'cell_key,latitude,longitude,computed_at,warm_nights_doy,warm_soil_doy,warm_soil_never',
+        )
         .order('cell_key')
         .range(first, first + PAGE_SIZE - 1),
     );
@@ -82,17 +85,23 @@ async function derivedDays(cell: StoredCell, env: TrellisEnv): Promise<CellDays>
   return {
     warm_nights_doy: derived.warm_nights_day_of_year,
     warm_soil_doy: derived.warm_soil_day_of_year,
+    warm_soil_never: derived.warm_soil_never,
   };
 }
 
 // The filter on a null field is what keeps a day another write stored in the meantime.
-async function fill(client: Client, cellKey: string, { column, day }: DayToFill): Promise<void> {
+async function fill(client: Client, cellKey: string, one: DayToFill): Promise<void> {
+  const cell = client.from('climate_cells');
   await send('climate_cells', () =>
-    client
-      .from('climate_cells')
-      .update(column === 'warm_nights_doy' ? { warm_nights_doy: day } : { warm_soil_doy: day })
-      .eq('cell_key', cellKey)
-      .is(column, null),
+    one.kind === 'warm_nights'
+      ? cell
+          .update({ warm_nights_doy: one.day })
+          .eq('cell_key', cellKey)
+          .is('warm_nights_doy', null)
+      : cell
+          .update({ warm_soil_doy: one.day, warm_soil_never: one.never })
+          .eq('cell_key', cellKey)
+          .is('warm_soil_never', null),
   );
 }
 
@@ -102,10 +111,13 @@ async function pause(milliseconds: number): Promise<void> {
   });
 }
 
+function describeOne(one: DayToFill): string {
+  if (one.kind === 'warm_nights') return `warm_nights_doy = ${String(one.day)}`;
+  return one.never ? 'warm_soil_never' : `warm_soil_doy = ${String(one.day)}`;
+}
+
 function describe(fills: readonly DayToFill[]): string {
-  return fills.length === 0
-    ? 'nothing to fill'
-    : fills.map(({ column, day }) => `${column} = ${String(day)}`).join(', ');
+  return fills.length === 0 ? 'nothing to fill' : fills.map(describeOne).join(', ');
 }
 
 async function backfillCell(

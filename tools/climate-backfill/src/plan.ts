@@ -1,24 +1,24 @@
 export interface CellDays {
   readonly warm_nights_doy: number | null;
   readonly warm_soil_doy: number | null;
+  readonly warm_soil_never: boolean | null;
 }
 
-export type DayColumn = keyof CellDays;
-
-export interface DayToFill {
-  readonly column: DayColumn;
-  readonly day: number;
-}
-
-const DAY_COLUMNS: readonly DayColumn[] = ['warm_nights_doy', 'warm_soil_doy'];
+export type DayToFill =
+  | { readonly kind: 'warm_nights'; readonly day: number }
+  | { readonly kind: 'warm_soil'; readonly day: number | null; readonly never: boolean };
 
 export function daysToFill(stored: CellDays, derived: CellDays): readonly DayToFill[] {
-  return DAY_COLUMNS.flatMap((column) => {
-    const day = derived[column];
-    return stored[column] === null && day !== null ? [{ column, day }] : [];
-  });
+  const fills: DayToFill[] = [];
+  if (stored.warm_nights_doy === null && derived.warm_nights_doy !== null) {
+    fills.push({ kind: 'warm_nights', day: derived.warm_nights_doy });
+  }
+  if (stored.warm_soil_never === null && derived.warm_soil_never !== null) {
+    fills.push({ kind: 'warm_soil', day: derived.warm_soil_doy, never: derived.warm_soil_never });
+  }
+  return fills;
 }
 
 export function lacksADay(stored: CellDays): boolean {
-  return DAY_COLUMNS.some((column) => stored[column] === null);
+  return stored.warm_nights_doy === null || stored.warm_soil_never === null;
 }

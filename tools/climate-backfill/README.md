@@ -6,12 +6,13 @@ there until this runs.
 
 ## What it does
 
-`pnpm climate:backfill` reads every stored cell, and for each one with a null day it downloads the
-thirty-year archive over the window its `computed_at` names, derives the two days, and writes a day
-only into a field that is still null. A stored day is never replaced. The archive is asked to name the
-timezone from the coordinates, because a stored cell does not keep one. A cell whose derived day is
-null, because its nights or soil never reach the line, is left null, so a second run writes nothing it
-did not write the first time.
+`pnpm climate:backfill` reads every stored cell that lacks the warm nights day or the
+`warm_soil_never` marker. For each one it downloads the thirty-year archive over the window its
+`computed_at` names, derives both, and writes only a field that is still null. The warm soil day and
+its marker are written together, so a cell whose soil never warms enough is marked never and keeps a
+null day. A stored day or marker is never replaced. The archive is asked to name the timezone from the
+coordinates, because a stored cell does not keep one. A cell whose warm nights day derives null is
+left null, so a second run writes nothing it did not write the first time.
 
 ```
 --expect-project-ref <ref>   refuse unless .env names that project
@@ -23,7 +24,7 @@ repository `.env` and then the environment, which wins. There is no `--help`.
 
 ## Contributing
 
-The derivation is `packages/climate/src/derive.ts`, and this command only reads its two day fields.
+The derivation is `packages/climate/src/derive.ts`, and this command reads only its warm nights and warm soil fields.
 Which fields are filled is `tools/climate-backfill/src/plan.ts`. It is not a `pnpm gate` step, because
 it needs the secret key. Run it once after the migration that adds a day field reaches the project,
 and again whenever a failed cell is reported.

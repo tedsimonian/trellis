@@ -24,6 +24,7 @@ const measured: ClimateCell = {
   soil_temp_10c_day_of_year: 101,
   warm_nights_day_of_year: MEASURED_WARM_NIGHTS_DAY,
   warm_soil_day_of_year: MEASURED_WARM_SOIL_DAY,
+  warm_soil_never: false,
   source_note: 'measured on the phone',
   computed_at: '2026-11-01T00:00:00.000Z',
 };
@@ -40,7 +41,11 @@ void test('a garden written into a stored cell with no warm nights day is replan
 });
 
 void test('a garden written into a stored cell with no warm soil day is replanned without one', () => {
-  const stored = { ...climateCellColumns(measured), warm_soil_doy: null };
+  const stored = {
+    ...climateCellColumns(measured),
+    warm_soil_doy: null,
+    warm_soil_never: null,
+  };
   const outcome = storedCellAnswer(measured, answer([stored]));
   assert.ok(outcome.kind === 'held');
   assert.equal(outcome.adopt?.climate.warm_soil_day_of_year, null);

@@ -2325,6 +2325,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
     soil_temp_10c_day_of_year: 101,
     warm_nights_day_of_year: 155,
     warm_soil_day_of_year: 126,
+    warm_soil_never: false,
     source_note:
       'Derived from Open-Meteo era5_land daily minimum air temperature and 6 cm soil temperature at 44.98,-93.26 for 1995-01-01 to 2024-12-31, timezone America/Chicago.',
     computed_at: '2026-08-07T00:00:00.000Z',
