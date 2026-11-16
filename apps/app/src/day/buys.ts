@@ -10,6 +10,7 @@ import { boughtTogetherKey, bundleSlots } from '@trellis/task-engine';
 import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import { mediumCardWords, seedsCardWords, type BuyCardWords } from './copy';
+import type { ListedDay } from './listing';
 
 const MIN_BUYS_IN_A_CARD = 2;
 
@@ -63,16 +64,34 @@ function cardFor(first: Task, buys: readonly Task[], units: UnitPreferences): Ta
   };
 }
 
-function sittingKeyOf(task: Task, answers: Answers): string | null {
-  if (couldNotBeWritten(task)) return null;
+function joinedWhenListed(listedToday: ListedDay | null): ReadonlySet<string> | null {
+  if (listedToday === null || listedToday.tasks.length === 0) return null;
+  return new Set(listedToday.tasks.flatMap((entry) => [entry.id, ...entry.joined]));
+}
+
+function mayJoin(task: Task, answers: Answers, listed: ReadonlySet<string> | null): boolean {
+  if (couldNotBeWritten(task)) return false;
+  return listed === null || listed.has(task.id) || answers[task.id] !== undefined;
+}
+
+function sittingKeyOf(
+  task: Task,
+  answers: Answers,
+  listed: ReadonlySet<string> | null,
+): string | null {
+  if (!mayJoin(task, answers, listed)) return null;
   const together = boughtTogetherKey(task);
   return together === null ? null : `${together}|${answers[task.id] ?? OPEN}`;
 }
 
-function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (readonly Task[])[] {
+function sittingsOf(
+  ordered: readonly Task[],
+  answers: Answers,
+  listed: ReadonlySet<string> | null,
+): readonly (readonly Task[])[] {
   const sittings = new Map<string, Task[]>();
   for (const task of ordered) {
-    const key = sittingKeyOf(task, answers);
+    const key = sittingKeyOf(task, answers, listed);
     if (key !== null) sittings.set(key, [...(sittings.get(key) ?? []), task]);
   }
   return [...sittings.values()];
@@ -81,8 +100,11 @@ function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (reado
 function cardsAmong(
   ordered: readonly Task[],
   answers: Answers,
+  listed: ReadonlySet<string> | null,
 ): ReadonlyMap<Task, readonly Task[]> {
-  const several = sittingsOf(ordered, answers).filter((buys) => buys.length >= MIN_BUYS_IN_A_CARD);
+  const several = sittingsOf(ordered, answers, listed).filter(
+    (buys) => buys.length >= MIN_BUYS_IN_A_CARD,
+  );
   return new Map(several.flatMap((buys) => (buys[0] === undefined ? [] : [[buys[0], buys]])));
 }
 
@@ -90,8 +112,9 @@ export function withBuysBundled(
   ordered: readonly Task[],
   answers: Answers,
   units: UnitPreferences,
+  listedToday: ListedDay | null,
 ): readonly Task[] {
-  const cards = cardsAmong(ordered, answers);
+  const cards = cardsAmong(ordered, answers, joinedWhenListed(listedToday));
   const folded = new Set([...cards.values()].flat());
   return ordered.flatMap((task) => {
     const buys = cards.get(task);

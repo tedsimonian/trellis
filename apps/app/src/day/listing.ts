@@ -5,6 +5,7 @@ import type { Answers } from '../model/answer-log';
 import { couldNotBeWritten } from '../model/drawn';
 import type { Answer } from '../model/job-answer';
 import {
+  bundledTaskIds,
   dayListLength,
   isStageAssumption,
   sowingServedBy,
@@ -19,6 +20,7 @@ export interface ListedTask {
   readonly id: string;
   readonly headline: string;
   readonly work: string | null;
+  readonly joined: readonly string[];
 }
 
 export interface ListedDay {
@@ -53,6 +55,7 @@ const listedDaySchema = z.object({
       id: z.string().min(1),
       headline: z.string(),
       work: z.string().nullable().default(null),
+      joined: z.array(z.string()).default([]),
     }),
   ),
 });
@@ -75,7 +78,7 @@ export function isAssumedEntry(entry: ListedTask): boolean {
 }
 
 function listedOf(task: Task): ListedTask {
-  return { id: task.id, headline: task.headline, work: workOf(task) };
+  return { id: task.id, headline: task.headline, work: workOf(task), joined: bundledTaskIds(task) };
 }
 
 function carriedOver(
