@@ -69,32 +69,29 @@ function joinedWhenListed(listedToday: ListedDay | null): ReadonlySet<string> | 
   return new Set(listedToday.tasks.flatMap((entry) => [entry.id, ...entry.joined]));
 }
 
-function mayJoin(task: Task, answers: Answers, listed: ReadonlySet<string> | null): boolean {
-  if (couldNotBeWritten(task)) return false;
-  return listed === null || listed.has(task.id) || answers[task.id] !== undefined;
-}
-
-function sittingKeyOf(
-  task: Task,
-  answers: Answers,
-  listed: ReadonlySet<string> | null,
-): string | null {
-  if (!mayJoin(task, answers, listed)) return null;
+function sittingKeyOf(task: Task, answers: Answers): string | null {
+  if (couldNotBeWritten(task)) return null;
   const together = boughtTogetherKey(task);
   return together === null ? null : `${together}|${answers[task.id] ?? OPEN}`;
 }
 
-function sittingsOf(
-  ordered: readonly Task[],
-  answers: Answers,
-  listed: ReadonlySet<string> | null,
-): readonly (readonly Task[])[] {
+function sittingsOf(ordered: readonly Task[], answers: Answers): readonly (readonly Task[])[] {
   const sittings = new Map<string, Task[]>();
   for (const task of ordered) {
-    const key = sittingKeyOf(task, answers, listed);
+    const key = sittingKeyOf(task, answers);
     if (key !== null) sittings.set(key, [...(sittings.get(key) ?? []), task]);
   }
   return [...sittings.values()];
+}
+
+function listedOfSitting(
+  buys: readonly Task[],
+  answers: Answers,
+  listed: ReadonlySet<string> | null,
+): readonly Task[] {
+  if (listed === null) return buys;
+  const wasListed = (buy: Task): boolean => listed.has(buy.id) || answers[buy.id] !== undefined;
+  return buys.some(wasListed) ? buys.filter(wasListed) : buys;
 }
 
 function cardsAmong(
@@ -102,9 +99,9 @@ function cardsAmong(
   answers: Answers,
   listed: ReadonlySet<string> | null,
 ): ReadonlyMap<Task, readonly Task[]> {
-  const several = sittingsOf(ordered, answers, listed).filter(
-    (buys) => buys.length >= MIN_BUYS_IN_A_CARD,
-  );
+  const several = sittingsOf(ordered, answers)
+    .map((buys) => listedOfSitting(buys, answers, listed))
+    .filter((buys) => buys.length >= MIN_BUYS_IN_A_CARD);
   return new Map(several.flatMap((buys) => (buys[0] === undefined ? [] : [[buys[0], buys]])));
 }
 
