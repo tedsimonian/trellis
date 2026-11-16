@@ -144,10 +144,14 @@ export function confirmationOf(
   const asks = questionAbout(task);
   if (asks === null) return null;
   if (asks === 'plant') return plantConfirmation(task, season, today);
+  return jobConfirmation(task, season, units);
+}
+
+function jobConfirmation(task: Task, season: Season, units: UnitPreferences): Confirmation {
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
   return {
-    asks,
+    asks: 'job',
     question: task,
     subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
     degrees: jobDegreesOf(candidate),

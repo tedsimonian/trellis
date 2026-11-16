@@ -240,6 +240,19 @@ function wayOutIsSpent(context: GenerationContext, planting: Planting): boolean 
   );
 }
 
+function lookOrExitFor(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  stageKey: StageKey,
+  notYets: number,
+): TemplateId | ObservationHold | undefined {
+  if (notYets < LOOKS_BEFORE_EXIT) return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
+  if (notYets > LOOKS_BEFORE_EXIT || wayOutIsSpent(context, item.planting)) {
+    return { planting: item.planting, reason: ASKED_ENOUGH };
+  }
+  return exitTemplateFor(context, item, stageKey);
+}
+
 function templateToAsk(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -250,14 +263,20 @@ function templateToAsk(
     stageKey: waiting.standingOnStage,
     enteredOn: waiting.enteredOn,
   });
-  const exits = notYets >= LOOKS_BEFORE_EXIT;
-  if (exits && (notYets > LOOKS_BEFORE_EXIT || wayOutIsSpent(context, planting))) {
-    return { planting, reason: ASKED_ENOUGH };
-  }
-  const templateId = exits
-    ? exitTemplateFor(context, item, waiting.stageKey)
-    : OBSERVATION_TEMPLATE_BY_STAGE[waiting.stageKey];
+  const templateId = lookOrExitFor(context, item, waiting.stageKey, notYets);
   return templateId ?? { planting, reason: noTemplateReason(waiting.stageKey) };
+}
+
+function holdBeforeAsking(
+  context: GenerationContext,
+  item: ResolvedPlanting,
+  stageKey: StageKey,
+  daysToGo: number,
+): ObservationHold | null {
+  const { planting, crop } = item;
+  if (daysToGo > 0) return { planting, reason: tooSoonReason(crop, stageKey, daysToGo) };
+  if (alreadyAsked(context, planting.id)) return { planting, reason: ALREADY_ASKED };
+  return null;
 }
 
 function requestFor(
@@ -273,10 +292,8 @@ function requestFor(
   if (before === null) return { planting, reason: NO_BAND };
 
   const waitingDays = differenceInDays(parseIsoDate(waiting.enteredOn), passDay(context));
-  if (waitingDays < before) {
-    return { planting, reason: tooSoonReason(crop, waiting.stageKey, before - waitingDays) };
-  }
-  if (alreadyAsked(context, planting.id)) return { planting, reason: ALREADY_ASKED };
+  const hold = holdBeforeAsking(context, item, waiting.stageKey, before - waitingDays);
+  if (hold !== null) return hold;
 
   return {
     planting,
