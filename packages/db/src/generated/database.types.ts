@@ -2143,6 +2143,35 @@ export type Database = {
         Returns: string;
       };
       purge_profile: { Args: { p_profile: string }; Returns: undefined };
+      read_climate_cell: {
+        Args: { p_cell_key: string };
+        Returns: {
+          cell_key: string;
+          computed_at: string;
+          derived_hardiness_zone: string | null;
+          first_frost_doy_p10: number;
+          first_frost_doy_p50: number;
+          first_frost_doy_p90: number;
+          growing_season_days: number;
+          hardiness_zone: string;
+          last_frost_doy_p10: number;
+          last_frost_doy_p50: number;
+          last_frost_doy_p90: number;
+          latitude: number;
+          longitude: number;
+          mean_annual_extreme_min_c: number;
+          soil_temp_10c_doy: number | null;
+          source_note: string;
+          warm_nights_doy: number | null;
+          zone_source: Database['public']['Enums']['zone_source'];
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'climate_cells';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       record_answer: { Args: { p_answer: Json }; Returns: boolean };
       record_notification: {
         Args: {

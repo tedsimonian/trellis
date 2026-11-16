@@ -28,6 +28,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `garden_spaces_name_is_a_name`       | [0061_a_name_a_caption_can_hold.sql](migrations/0061_a_name_a_caption_can_hold.sql)                                           | 1           |
 | `promote_candidate`                  | [0089_a_card_can_be_its_headline_alone.sql](migrations/0089_a_card_can_be_its_headline_alone.sql)                             | 3           |
 | `purge_profile`                      | [0037_before_something_is_gone.sql](migrations/0037_before_something_is_gone.sql)                                             | 2           |
+| `read_climate_cell`                  | [0100_read_a_stored_climate_cell_before_sign_in.sql](migrations/0100_read_a_stored_climate_cell_before_sign_in.sql)           | 1           |
 | `record_answer`                      | [0088_a_done_can_say_every_day.sql](migrations/0088_a_done_can_say_every_day.sql)                                             | 2           |
 | `record_notification`                | [0016_notifications.sql](migrations/0016_notifications.sql)                                                                   | 1           |
 | `record_rest_offer`                  | [0039_a_bed_can_rest.sql](migrations/0039_a_bed_can_rest.sql)                                                                 | 1           |
