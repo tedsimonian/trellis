@@ -28,6 +28,8 @@ export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
 
 export const ASSUMPTION_NOTICE_DAYS = 7;
 
+export const LOOKS_BEFORE_EXIT = 2;
+
 export interface AssumedStage {
   readonly stageKey: StageKey;
   readonly on: CalendarDay;
@@ -200,6 +202,49 @@ function timedEntryOf(
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
 }
 
+function firstDayPastTheLongestStay(
+  crop: CropRecord,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): CalendarDay | null {
+  const longest = stageFor(crop, standing.stageKey)?.typical_duration_days?.max;
+  return longest === undefined ? null : dayAfter(standing.enteredOn, longest);
+}
+
+function isOnOrAfter(day: CalendarDay, from: CalendarDay | null): boolean {
+  return from !== null && day >= from;
+}
+
+function countedNotYets(
+  crop: CropRecord,
+  said: StageLookSaidNotYet | undefined,
+  lookStage: StageKey,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): number {
+  const from = firstDayPastTheLongestStay(crop, standing);
+  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
+}
+
+export function notYetsPastTheLongestStay(
+  crop: CropRecord,
+  planting: Planting,
+  lookStage: StageKey,
+  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
+): number {
+  return countedNotYets(crop, planting.look_said_not_yet, lookStage, standing);
+}
+
+export function notYetsPastTheLongestStayAfter(
+  crop: CropRecord,
+  planting: Planting,
+  lookStage: StageKey,
+  on: CalendarDay,
+): number {
+  const standing = standingOn(crop, planting, on);
+  const before = notYetsPastTheLongestStay(crop, planting, lookStage, standing);
+  const from = firstDayPastTheLongestStay(crop, standing);
+  return isOnOrAfter(on, from) ? before + 1 : before;
+}
+
 function laterDay(left: CalendarDay, right: CalendarDay): CalendarDay {
   return left > right ? left : right;
 }
@@ -255,6 +300,7 @@ function entryOn(
 ): { readonly on: CalendarDay; readonly assumed: boolean } | null {
   const timed = timedEntryOf(next, sitting.enteredOn, underCover);
   if (timed !== null) return { on: timed, assumed: false };
+  if (countedNotYets(crop, look, next.stage_key, sitting) >= LOOKS_BEFORE_EXIT) return null;
   const assumed = assumedEntryOf(
     stageFor(crop, sitting.stageKey),
     next,

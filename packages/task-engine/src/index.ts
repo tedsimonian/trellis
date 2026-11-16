@@ -102,11 +102,14 @@ export {
   HARVEST_OBSERVATION_TEMPLATE,
   isAStageQuestion,
   isStageAssumption,
+  isStageExit,
   isStageObservation,
   plantingAfterLookSaidNotYet,
   plantingAfterObservation,
   STAGE_LOOK_TEMPLATE_IDS,
   stageAssumedBy,
+  stageExitedBy,
+  stageLookedAtBy,
   stageObservedBy,
 } from './observe.js';
 export { plantingAfterOneTimeJob } from './one-time-jobs.js';

@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, Planting } from '@trellis/domain';
 import {
   plantingAfterLookSaidNotYet,
+  stageLookedAtBy,
   stageObservedBy,
   type PhoneAnswer,
 } from '@trellis/task-engine';
@@ -17,7 +18,7 @@ function standingAnswers(answers: readonly PhoneAnswer[]): readonly PhoneAnswer[
 }
 
 function isSeenLater(said: PhoneAnswer, standing: readonly PhoneAnswer[]): boolean {
-  const stageKey = stageObservedBy(said.card.template_id);
+  const stageKey = stageLookedAtBy(said.card.template_id);
   return standing.some(
     (other) =>
       other.answer === 'done' &&
@@ -40,7 +41,7 @@ function plantingAfterLooks(
     (answer) => answer.card.planting_id === planting.id && isStillNotYet(answer, standing),
   );
   return notYets.reduce((carried, answer) => {
-    const stageKey = stageObservedBy(answer.card.template_id);
+    const stageKey = stageLookedAtBy(answer.card.template_id);
     if (stageKey === null) return carried;
     return plantingAfterLookSaidNotYet(crop, carried, stageKey, answer.answered_on);
   }, planting);

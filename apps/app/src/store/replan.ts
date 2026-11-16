@@ -7,7 +7,7 @@ import type {
   SensorRainDay,
   TaskCandidate,
 } from '@trellis/domain';
-import { replaySeason, stageObservedBy } from '@trellis/task-engine';
+import { replaySeason, stageLookedAtBy } from '@trellis/task-engine';
 
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
@@ -187,7 +187,7 @@ function notUpYetOnThisPhone(
     .filter(
       (candidate) =>
         answered.has(candidate.id) &&
-        stageObservedBy(candidate.template_id) === 'germinated' &&
+        stageLookedAtBy(candidate.template_id) === 'germinated' &&
         candidate.planting_id !== null &&
         sown.has(candidate.planting_id),
     )

@@ -5,9 +5,10 @@ import {
   isFrostCheck,
   isAStageQuestion,
   isStageAssumption,
+  isStageExit,
   sowAgainOffered,
   stageAssumedBy,
-  stageObservedBy,
+  stageLookedAtBy,
   templateIdOf,
 } from '@trellis/task-engine';
 
@@ -18,6 +19,7 @@ import {
   BROUGHT_IN,
   CONFIRMATION_LABELS,
   COVERED,
+  EXIT_ANSWERS,
   FROST_CHECK,
   OBSERVATION_LABELS,
 } from './copy';
@@ -29,6 +31,23 @@ export interface ConfirmationDegree {
   readonly label: string;
   readonly settles: Extract<Answer, 'done' | 'declined' | 'not-yet'>;
   readonly covered?: true;
+  readonly exit?: StageExitAnswer;
+}
+
+export type StageExitAnswer = 'sow-again' | 'failed';
+
+const SOW_AGAIN_DEGREE: ConfirmationDegree = {
+  label: EXIT_ANSWERS.sowAgain,
+  settles: 'not-yet',
+  exit: 'sow-again',
+};
+
+const EXIT_DEGREES: readonly ConfirmationDegree[] = [
+  { label: EXIT_ANSWERS.failed, settles: 'declined', exit: 'failed' },
+];
+
+function exitDegreesOf(offersSowAgain: boolean): readonly ConfirmationDegree[] {
+  return offersSowAgain ? [SOW_AGAIN_DEGREE, ...EXIT_DEGREES] : EXIT_DEGREES;
 }
 
 const FROST_CHECK_DEGREES: readonly ConfirmationDegree[] = [
@@ -81,7 +100,7 @@ export function isConfirmation(task: Task): boolean {
 }
 
 function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boolean {
-  const about = stageObservedBy(task.template_id) ?? stageAssumedBy(task.template_id);
+  const about = stageLookedAtBy(task.template_id) ?? stageAssumedBy(task.template_id);
   if (about !== 'germinated') return false;
   const subject = plantSubjectOf(task, season);
   if (subject === null) return false;
@@ -95,13 +114,25 @@ function offersToSowAgain(task: Task, season: Season, today: CalendarDay): boole
   });
 }
 
-function plantDegreesOf(task: Task): readonly ConfirmationDegree[] {
+function plantDegreesOf(task: Task, offersSowAgain: boolean): readonly ConfirmationDegree[] {
+  if (isStageExit(task.template_id)) return exitDegreesOf(offersSowAgain);
   if (isStageAssumption(task.template_id)) return assumptionDegreesOf(task.template_id);
   return isFrostCheck(task.template_id) ? FROST_CHECK_DEGREES : OBSERVATION_DEGREES;
 }
 
 function jobDegreesOf(subject: TaskCandidate | undefined): readonly ConfirmationDegree[] {
   return subject?.template_id === BRING_IN_TEMPLATE ? BRING_IN_DEGREES : DEGREES;
+}
+
+function plantConfirmation(task: Task, season: Season, today: CalendarDay): Confirmation {
+  const offersSowAgain = offersToSowAgain(task, season, today);
+  return {
+    asks: 'plant',
+    question: task,
+    subject: task,
+    degrees: plantDegreesOf(task, offersSowAgain),
+    offersSowAgain,
+  };
 }
 
 export function confirmationOf(
@@ -112,19 +143,15 @@ export function confirmationOf(
 ): Confirmation | null {
   const asks = questionAbout(task);
   if (asks === null) return null;
-  if (asks === 'plant') {
-    return {
-      asks,
-      question: task,
-      subject: task,
-      degrees: plantDegreesOf(task),
-      offersSowAgain: offersToSowAgain(task, season, today),
-    };
-  }
+  if (asks === 'plant') return plantConfirmation(task, season, today);
+  return jobConfirmation(task, season, units);
+}
+
+function jobConfirmation(task: Task, season: Season, units: UnitPreferences): Confirmation {
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
   return {
-    asks,
+    asks: 'job',
     question: task,
     subject: candidate === undefined ? null : drawn(candidate, candidate.window_start, units),
     degrees: jobDegreesOf(candidate),

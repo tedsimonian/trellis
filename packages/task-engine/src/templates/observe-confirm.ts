@@ -3,8 +3,10 @@ import {
   type TaskTemplate,
   type DiaryPair,
   type StageAssumption,
+  type StageExit,
   type StageObservation,
   STAGE_ASSUMPTIONS,
+  STAGE_EXITS,
   STAGE_OBSERVATIONS,
 } from './task-template.js';
 
@@ -113,6 +115,67 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
   };
 }
 
+const STAGE_EXIT_HEADLINES: Readonly<Record<StageExit, string>> = {
+  'observe.exit.germinated': 'No {plant_name} shoots yet?',
+  'observe.exit.germinated.sowing_closed': 'No {plant_name} shoots yet?',
+  'observe.exit.seedling': 'No {plant_name} seedlings yet?',
+  'observe.exit.vegetative': 'No new {plant_name} leaves yet?',
+  'observe.exit.flowering': 'No {plant_name} flowers yet?',
+  'observe.exit.fruiting': 'No {plant_name} fruit yet?',
+  'observe.exit.harvest': 'Still no {plant_name} to pick?',
+};
+
+const OFFERS_TO_SOW_AGAIN: StageExit = 'observe.exit.germinated';
+
+const GERMINATION_EXITS: readonly StageExit[] = [
+  OFFERS_TO_SOW_AGAIN,
+  'observe.exit.germinated.sowing_closed',
+];
+
+const NOT_UP_YET = "The {plant_name} in {container_label} isn't up yet.";
+
+const NOT_THERE_YET = "The {plant_name} in {container_label} isn't there yet.";
+
+const TAKE_AS_FAILED = "If you think it's gone, take it as failed and I'll stop its tasks.";
+
+const LEAVE_IT = "Leave it and I won't ask again.";
+
+function exitBody(id: StageExit): string {
+  if (id === OFFERS_TO_SOW_AGAIN) return 'Nothing up yet? Sow again, or take it as failed.';
+  return id === 'observe.exit.germinated.sowing_closed'
+    ? 'Nothing up yet? Take it as failed.'
+    : 'Take it as failed.';
+}
+
+function exitInstructions(id: StageExit): string {
+  const where = GERMINATION_EXITS.includes(id) ? NOT_UP_YET : NOT_THERE_YET;
+  const sowAgain = id === OFFERS_TO_SOW_AGAIN ? ['You can sow again.'] : [];
+  return [where, ...sowAgain, TAKE_AS_FAILED, LEAVE_IT].join('\n');
+}
+
+function exitSuccess(id: StageExit): string {
+  return id === OFFERS_TO_SOW_AGAIN
+    ? 'The {plant_name} is sown again, taken off your list, or left to grow.'
+    : 'The {plant_name} is taken off your list, or left to grow.';
+}
+
+function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTemplate<Id> {
+  return {
+    id,
+    family: 'observe.confirm',
+    work_group: id,
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: STAGE_EXIT_HEADLINES[id],
+    card_body: exitBody(id),
+    instructions: exitInstructions(id),
+    success_criterion: exitSuccess(id),
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
 export const OBSERVE_CONFIRM_TEMPLATES = [
   {
     id: 'observe.confirm.missed_job',
@@ -155,4 +218,5 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...STAGE_ASSUMPTIONS.map(stageAssumptionTemplate),
+  ...STAGE_EXITS.map(stageExitTemplate),
 ] as const satisfies readonly TaskTemplate[];

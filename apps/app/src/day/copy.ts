@@ -429,6 +429,18 @@ export const FROST_CHECK = {
   gone: "I'll take it off your list",
 } as const;
 
+export const EXIT_ANSWERS = {
+  sowAgain: 'Sow again',
+  failed: 'It failed',
+  failedSaid: "I'll take it off your list",
+} as const;
+
+export const EXIT_LABELS: Readonly<Record<Answer, string>> = {
+  ...OBSERVED_LABELS,
+  declined: EXIT_ANSWERS.failed,
+  'not-yet': EXIT_ANSWERS.sowAgain,
+};
+
 export const SOW_AGAIN = {
   question: 'Sow again?',
   yes: 'Yes, sow again',
