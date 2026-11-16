@@ -27,6 +27,7 @@ const FIRST_DAY = calendarDay('2027-03-01');
 const APRIL_19 = parseIsoDate('2027-04-19');
 const SOIL_WARMS_IN_JULY = 190;
 const SOIL_WARMS_IN_LATE_AUGUST = 240;
+const FIRST_DAY_OF_THE_YEAR = 1;
 const OUTDOORS = { exposure: 'outdoor' } as const;
 
 const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
@@ -97,6 +98,34 @@ await test('sweet corn is offered when the warm soil day leaves a full week of i
     ).kind,
     'available',
   );
+});
+
+function shortWindowCorn() {
+  const corn = crops.get('sweetcorn');
+  assert.ok(corn);
+  return {
+    ...corn,
+    sowing: {
+      ...corn.sowing,
+      sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 },
+      late_sowing_habit: 'none' as const,
+    },
+  };
+}
+
+await test('a window shorter than a week is offered when the soil is warm before it opens', () => {
+  const corn = shortWindowCorn();
+  const warmAllYear = { ...cell, warm_soil_day_of_year: FIRST_DAY_OF_THE_YEAR };
+  const outlook = sowingOutlookFor(corn, warmAllYear, APRIL_19, OUTDOORS);
+  assert.ok(outlook.kind === 'available' && outlook.outdoors !== null);
+  const opens = dayOfYear(outlook.outdoors.opens);
+  assert.ok(dayOfYear(outlook.outdoors.closes) - opens < DAYS_PER_WEEK);
+  for (const warmDay of [opens - 1, opens]) {
+    const warm = { ...cell, warm_soil_day_of_year: warmDay };
+    assert.equal(sowingOutlookFor(corn, warm, APRIL_19, OUTDOORS).kind, 'available');
+  }
+  const warmsInside = { ...cell, warm_soil_day_of_year: opens + 1 };
+  assert.equal(sowingOutlookFor(corn, warmsInside, APRIL_19, OUTDOORS).kind, 'soil_warms_too_late');
 });
 
 await test('sweet corn is not offered where the soil never reaches the warm line', () => {
