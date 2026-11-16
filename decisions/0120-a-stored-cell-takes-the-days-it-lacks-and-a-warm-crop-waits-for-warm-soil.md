@@ -1,4 +1,4 @@
-# 0115 — A stored cell takes the days it lacks, and a warm-soil crop waits for warm soil
+# 0120 — A stored cell takes the days it lacks, and a warm-soil crop waits for warm soil
 
 This amends `decisions/0105` and `decisions/0113`.
 

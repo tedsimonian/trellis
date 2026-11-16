@@ -1,5 +1,5 @@
 -- The usual day soil reaches the warm line, and a stored cell takes the days it lacks.
--- decisions/0115
+-- decisions/0120
 
 ALTER TABLE climate_cells
   ADD COLUMN warm_soil_doy smallint,

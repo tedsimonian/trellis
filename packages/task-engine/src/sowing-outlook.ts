@@ -112,7 +112,7 @@ const WARM_SOIL_SOWING_DAYS = DAYS_PER_WEEK;
 
 const SOIL_NEVER_WARMS: SoilWarmth = { warms_on: null, sowing_days_needed: WARM_SOIL_SOWING_DAYS };
 
-/** A crop that wants soil at the warm line waits for the warm soil day, is held where that soil never warms, and falls back to the ten-degree day only where nobody has worked the warm soil out: decisions/0115. */
+/** A crop that wants soil at the warm line waits for the warm soil day, is held where that soil never warms, and falls back to the ten-degree day only where nobody has worked the warm soil out: decisions/0120. */
 function usualSoilWarmth(
   crop: CropRecord,
   climate: ClimateCell,
