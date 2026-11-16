@@ -145,10 +145,14 @@ function Answers({
     <BandAnswers
       onAnswer={onAnswer}
       question={question}
-      standing={question.id === 'size' ? '' : String(answers[question.id] ?? '')}
+      standing={standingOf(answers, question)}
       units={units}
     />
   );
+}
+
+function standingOf(answers: AddContainerAnswers, question: ContainerAskScreenModel): string {
+  return question.id === 'size' ? '' : String(answers[question.id] ?? '');
 }
 
 export function AddContainerGrowingScreen({

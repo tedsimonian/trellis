@@ -15,7 +15,7 @@ import {
   UNDER,
   WIDER_THAN,
 } from '../setup/onboarding-copy';
-import type { ChoiceOption, Dimension, Question } from '../questions';
+import type { Answered, ChoiceOption, Dimension, Question } from '../questions';
 
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
 
@@ -38,14 +38,18 @@ export function planterSizeOptions(
   return PLANTER_SIZES.map((size) => ({ value: size, label: planterSizeLabel(size, units) }));
 }
 
+function listsNothing(
+  answered: Answered,
+): answered is Extract<Answered, { readonly kind: 'count' | 'size' }> {
+  return answered.kind === 'count' || answered.kind === 'size';
+}
+
 export function bandChoicesFor(
   question: Question,
   units: UnitPreferences,
 ): readonly ChoiceOption[] {
   if (question.answered.kind === 'choice') return question.answered.options;
-  if (question.answered.kind === 'count' || question.answered.kind === 'size') {
-    return NOTHING_TO_LIST;
-  }
+  if (listsNothing(question.answered)) return NOTHING_TO_LIST;
   if (question.answered.kind === 'planter') return planterSizeOptions(units);
   return bandOptionsFor(question.answered.dimension, units);
 }

@@ -72,9 +72,9 @@ export type SizeAnswerId = (typeof SIZE_ANSWERS)[number];
 
 export type SizeSaid = Readonly<Record<SizeAnswerId, string | null>>;
 
-type SizeRowModel = Question & { readonly id: SizeAnswerId };
-
-export function isSizeRow(question: Question): question is SizeRowModel {
+export function isSizeRow(
+  question: Question,
+): question is Question & { readonly id: SizeAnswerId } {
   return SIZE_ANSWERS.some((id) => id === question.id);
 }
 
@@ -114,16 +114,19 @@ function oneSizeScreen(question: Question, at: number, all: readonly Question[])
   if (!isSizeRow(question)) return [question];
   if (all.findIndex(isSizeRow) !== at) return [];
   const rows = all.filter(isSizeRow);
-  const planter = rows.find((row) => row.id === 'planterSize');
   return [
     {
       id: 'size',
       question: question.question,
-      title: planter?.title ?? HOW_BIG_IS_IT,
+      title: sizeTitleOf(rows),
       body: SKIP_ANY_YOU_DONT_KNOW,
       answered: { kind: 'size', rows },
     },
   ];
+}
+
+function sizeTitleOf(rows: readonly Question[]): string {
+  return rows.find((row) => row.id === 'planterSize')?.title ?? HOW_BIG_IS_IT;
 }
 
 export function sizeSaidOf(answers: AddContainerAnswers): SizeSaid {
