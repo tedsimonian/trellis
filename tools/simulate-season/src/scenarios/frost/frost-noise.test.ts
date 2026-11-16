@@ -164,12 +164,13 @@ await test('seed sown long enough ago to be up gets a frost card', () => {
   assert.ok(frostCards(bed, sownBeans('2027-05-01'), -3) > 0);
 });
 
-await test('a half-hardy plant up and growing gets a frost card on a light frost', () => {
+await test('a half-hardy plant gets a frost card only when the low reaches its killing low', () => {
   const lettuce = plantingOf(bed, 'lettuce', {
     container_id: BED_ID,
     current_stage_key: 'seedling',
   });
-  assert.ok(frostCards(bed, lettuce, -1) > 0);
+  assert.equal(frostCards(bed, lettuce, -0.1), 0);
+  assert.ok(frostCards(bed, lettuce, -2) > 0);
 });
 
 await test('a tender plant gets a frost card on a light frost', () => {
