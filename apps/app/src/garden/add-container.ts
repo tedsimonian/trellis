@@ -87,7 +87,7 @@ function aboutTheContainer(question: Question): question is ContainerAskScreenMo
 }
 
 // What setup lets a gardener leave unsaid, and no more: decisions/0036.
-const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = ['containerType', 'size', 'alreadyFilled'];
+const MAY_BE_LEFT_UNSAID: readonly ContainerAnswerId[] = ['containerType', 'alreadyFilled'];
 
 export function mayBeLeftUnsaid(question: ContainerAskScreenModel): boolean {
   return MAY_BE_LEFT_UNSAID.includes(question.id);
