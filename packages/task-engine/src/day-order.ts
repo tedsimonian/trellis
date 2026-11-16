@@ -7,6 +7,7 @@ import {
   taskWindowState,
 } from '@trellis/domain';
 
+import { bundledPlantingIds } from './supply.js';
 import { familyOf, templateIdOf, workGroupOf } from './templates.js';
 
 export const DAY_MAX_CARDS = 4;
@@ -77,8 +78,8 @@ function isSowing(task: Task): boolean {
 
 function servesSowing(supply: Task, job: Task): boolean {
   return (
-    supply.planting_id !== null &&
-    supply.planting_id === job.planting_id &&
+    job.planting_id !== null &&
+    bundledPlantingIds(supply).includes(job.planting_id) &&
     isSupplyForSowing(supply) &&
     isSowing(job)
   );

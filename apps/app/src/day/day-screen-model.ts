@@ -22,6 +22,7 @@ import {
   type ListedTask,
   type Listing,
 } from './listing';
+import { withBuysBundled } from './buys';
 import { weatherTag } from './weather';
 import { withStageLines } from './stage-rows';
 import { lastForecastDateBy, weatherOf, type Season } from '../model/season';
@@ -121,7 +122,11 @@ export function dayScreenModel(input: DayInput): DayScreenModel {
   const at = instantOn(today, input.clock);
   const answers = answersOn(input.log, today);
   const stack = buildDay(input.season, today, at, input.units, input.log) ?? emptyStack(today);
-  const listed = listDay(stack.ordered, input.listed, answers);
+  const listed = listDay(
+    withBuysBundled(stack.ordered, answers, input.units),
+    input.listed,
+    answers,
+  );
   const listing = {
     ...listed,
     rows: withStageLines(listed.rows, input.season, input.log, input.units),

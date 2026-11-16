@@ -1,5 +1,10 @@
 import type { CalendarDay, StageKey, Task } from '@trellis/domain';
-import { isFrostCheck, isStageAssumption, stageAssumedBy } from '@trellis/task-engine';
+import {
+  bundledTaskIds,
+  isFrostCheck,
+  isStageAssumption,
+  stageAssumedBy,
+} from '@trellis/task-engine';
 import { useState } from 'react';
 
 import type { AnswerDraft, Completion, CompletionSource } from '../model/answer-log';
@@ -104,6 +109,17 @@ function observationDraft(
     };
   }
   return { answer: 'not-yet', taskId: question.id, answeredOn: today };
+}
+
+function settlingEveryBuy(
+  drafts: readonly AnswerDraft[],
+  task: Task | null,
+): readonly AnswerDraft[] {
+  if (task === null) return drafts;
+  const buys = bundledTaskIds(task);
+  return drafts.flatMap((draft) =>
+    draft.taskId === task.id ? buys.map((taskId) => ({ ...draft, taskId })) : [draft],
+  );
 }
 
 type Recorded = readonly [
@@ -236,8 +252,8 @@ export function useAnswering(
     saying?: string,
   ): void => {
     const [first] = drafts;
-    const held = store.hold(drafts);
-    const kept = drafts
+    const held = store.hold(settlingEveryBuy(drafts, task));
+    const kept = settlingEveryBuy(drafts, task)
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
     const lastDay = task !== null && isOnLastDay(task, today);
