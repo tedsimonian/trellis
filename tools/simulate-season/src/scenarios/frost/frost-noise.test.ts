@@ -109,6 +109,7 @@ function sproutingQuestionIn(season: ReplayedSeason): string {
 }
 
 const BED_ID = 'back-raised-bed';
+const PLANTER_ID = 'grow-bags';
 const BENCH_ID = 'greenhouse-bench';
 
 function benchSeedling(): Planting {
@@ -171,6 +172,21 @@ await test('a half-hardy plant gets a frost card only when the low reaches its k
   });
   assert.equal(frostCards(bed, lettuce, -0.1), 0);
   assert.ok(frostCards(bed, lettuce, -2) > 0);
+});
+
+function bringInCards(space: GardenSpace, planting: Planting, lowC: number): number {
+  return seasonOf(space, planting, lowC)
+    .days.flatMap((day) => day.released)
+    .filter((card) => card.template_id === 'frost.protect.bring_in').length;
+}
+
+await test('a half-hardy plant in a planter is asked in only when the low reaches its killing low', () => {
+  const lettuce = plantingOf(bed, 'lettuce', {
+    container_id: PLANTER_ID,
+    current_stage_key: 'seedling',
+  });
+  assert.equal(frostCards(bed, lettuce, -0.1), 0);
+  assert.ok(bringInCards(bed, lettuce, -2) > 0);
 });
 
 await test('a tender plant gets a frost card on a light frost', () => {
