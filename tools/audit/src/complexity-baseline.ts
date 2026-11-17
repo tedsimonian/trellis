@@ -26,7 +26,7 @@ export interface OverlongFunction {
 }
 
 const BASELINE_MIN_CYCLOMATIC = 5;
-export const NEW_FUNCTION_MAX_LINES = 80;
+export const NEW_FUNCTION_MAX_LINES = 40;
 const STYLE_FACTORY_NAME = 'createStyles';
 
 const keyOf = (fn: FunctionComplexity) => `${fn.path}::${fn.name}`;

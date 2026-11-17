@@ -327,6 +327,24 @@ const COMMENT_BANS = {
   },
 };
 
+const POSITIONAL_BOOLEAN =
+  ':function[params.length>1] > Identifier[typeAnnotation.typeAnnotation.type="TSBooleanKeyword"]';
+
+const SHAPE = {
+  rules: {
+    'no-positional-boolean': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: { flag: 'Pass a named field or a union instead of a positional boolean.' },
+      },
+      create(context) {
+        return { [POSITIONAL_BOOLEAN]: (node) => context.report({ node, messageId: 'flag' }) };
+      },
+    },
+  },
+};
+
 const SOURCE_TREES = ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'];
 
 const ONLY_PARAM_AND_RETURNS = 'JsdocBlock:has(JsdocTag[tag!=/^(?:param|returns)$/])';
@@ -356,7 +374,7 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
-    plugins: { 'import-x': importX, comments: COMMENT_BANS },
+    plugins: { 'import-x': importX, comments: COMMENT_BANS, shape: SHAPE },
     rules: {
       'import-x/extensions': [
         'error',
@@ -567,6 +585,8 @@ export default tseslint.config(
       'comments/no-attributed-comment': 'error',
       'comments/only-function-jsdoc': 'error',
       'no-warning-comments': ['error', { terms: WARNING_TERMS, location: 'anywhere' }],
+      'max-params': ['error', { max: 3 }],
+      'shape/no-positional-boolean': 'error',
     },
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' } },

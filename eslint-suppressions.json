@@ -44,6 +44,21 @@
       "count": 3
     }
   },
+  "apps/app/scripts/frost-card-check/answering.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/scripts/frost-card-check/rebuilds.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "apps/app/scripts/frost-card-check/search.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "apps/app/scripts/generated-native-projects.ts": {
     "comments/only-function-jsdoc": {
       "count": 4
@@ -52,6 +67,9 @@
   "apps/app/scripts/push-eas-env.ts": {
     "comments/only-function-jsdoc": {
       "count": 6
+    },
+    "max-params": {
+      "count": 2
     }
   },
   "apps/app/src/account/budget.ts": {
@@ -82,6 +100,9 @@
   "apps/app/src/account/sign-out.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/app/src/account/unit-preferences-account.ts": {
@@ -122,6 +143,9 @@
   "apps/app/src/analytics/payload.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/app/src/analytics/posthog.ts": {
@@ -182,6 +206,38 @@
   "apps/app/src/crash/fatal.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/away.ts": {
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/day/buys.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/confirmation.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/copy.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 5
     }
   },
   "apps/app/src/day/date-header.tsx": {
@@ -194,14 +250,66 @@
       "count": 1
     }
   },
+  "apps/app/src/day/day-rank.test.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/day.ts": {
+    "max-params": {
+      "count": 7
+    }
+  },
+  "apps/app/src/day/detail.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "apps/app/src/day/frost-text.tsx": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/stage-line.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/day/stage-rows.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "apps/app/src/day/task-card.tsx": {
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
   "apps/app/src/day/use-answering.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 9
+    },
+    "shape/no-positional-boolean": {
+      "count": 5
+    }
+  },
+  "apps/app/src/day/use-plan-moved.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/use-rest-offered.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/day/weather.ts": {
@@ -221,6 +329,9 @@
   },
   "apps/app/src/device/ambient-reading.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -259,8 +370,54 @@
       "count": 2
     }
   },
+  "apps/app/src/device/use-stored-on-phone.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/diary/book.ts": {
+    "max-params": {
+      "count": 8
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/garden/add-container.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/add-more.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/add-planting.ts": {
+    "max-params": {
+      "count": 5
+    }
+  },
+  "apps/app/src/garden/change-count.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/containers/container-model.ts": {
+    "max-params": {
+      "count": 5
+    }
+  },
+  "apps/app/src/garden/containers/container-spec.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/containers/copy.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -269,8 +426,57 @@
       "count": 1
     }
   },
+  "apps/app/src/garden/ending.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/garden-index.ts": {
+    "max-params": {
+      "count": 2
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/garden-screen-model.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/garden-sketch.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/garden-strip.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/group.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/move.ts": {
+    "max-params": {
+      "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/garden/naming.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/plant.ts": {
+    "max-params": {
+      "count": 4
+    },
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -289,9 +495,20 @@
       "count": 4
     }
   },
+  "apps/app/src/garden/setup/onboarding-copy.ts": {
+    "max-params": {
+      "count": 2
+    },
+    "shape/no-positional-boolean": {
+      "count": 3
+    }
+  },
   "apps/app/src/garden/setup/onboarding-flow.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "max-params": {
+      "count": 2
     }
   },
   "apps/app/src/garden/setup/onboarding-frame.tsx": {
@@ -309,6 +526,11 @@
       "count": 1
     }
   },
+  "apps/app/src/garden/shortlist/chosen-anyway.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/garden/shortlist/conditions.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
@@ -322,16 +544,63 @@
   "apps/app/src/garden/shortlist/shortlist-from.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 3
+    }
+  },
+  "apps/app/src/garden/shortlist/shortlist.test.ts": {
+    "max-params": {
+      "count": 1
     }
   },
   "apps/app/src/garden/shortlist/shortlist.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 7
+    }
+  },
+  "apps/app/src/garden/space-settings.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/space.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/strip.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/sync/account-naming.ts": {
+    "max-params": {
+      "count": 5
+    }
+  },
+  "apps/app/src/garden/sync/catch-up-plantings.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/sync/catch-up.ts": {
+    "max-params": {
+      "count": 4
     }
   },
   "apps/app/src/garden/sync/link-space.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 4
     }
   },
   "apps/app/src/garden/sync/read-garden.ts": {
@@ -342,6 +611,9 @@
   "apps/app/src/garden/sync/restore.ts": {
     "comments/only-function-jsdoc": {
       "count": 10
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "apps/app/src/garden/sync/stored-cell.ts": {
@@ -349,19 +621,69 @@
       "count": 1
     }
   },
+  "apps/app/src/garden/sync/use-edits.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/sync/use-restore.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/timeline/coming-up.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/timeline/plant-timeline.ts": {
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
   "apps/app/src/garden/timeline/season-span.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 5
+    }
+  },
+  "apps/app/src/garden/timeline/sowing-closed.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/timeline/sowing-opens.ts": {
+    "max-params": {
       "count": 1
     }
   },
   "apps/app/src/garden/use-add-planting.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/where.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/garden/writes/post-edit.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 2
+    },
+    "shape/no-positional-boolean": {
+      "count": 4
     }
   },
   "apps/app/src/garden/writes/post-garden.ts": {
@@ -374,8 +696,26 @@
       "count": 2
     }
   },
+  "apps/app/src/garden/writes/publish-container.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "apps/app/src/garden/writes/publish-edit.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 5
+    }
+  },
+  "apps/app/src/garden/writes/publish-planting.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/writes/write-container.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -404,6 +744,11 @@
       "count": 1
     }
   },
+  "apps/app/src/model/answered-cards.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/model/calendar.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
@@ -419,9 +764,20 @@
       "count": 2
     }
   },
+  "apps/app/src/model/plant-count.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/model/season.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 16
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/model/wire-season.ts": {
@@ -432,6 +788,9 @@
   "apps/app/src/notify/asking.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "apps/app/src/notify/copy.ts": {
@@ -479,6 +838,24 @@
       "count": 2
     }
   },
+  "apps/app/src/record/send.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/record/use-new-answers.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/removal/ask.ts": {
+    "max-params": {
+      "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 4
+    }
+  },
   "apps/app/src/removal/identity-call.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
@@ -494,9 +871,25 @@
       "count": 1
     }
   },
+  "apps/app/src/removal/use-removal.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
   "apps/app/src/removal/write.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/add-planting-screen.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "apps/app/src/screens/attribution-copy.ts": {
@@ -504,9 +897,61 @@
       "count": 1
     }
   },
+  "apps/app/src/screens/connect-ecowitt-screen.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/garden-screen.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/notification-settings-screen.tsx": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 3
+    }
+  },
+  "apps/app/src/screens/onboarding/crops.tsx": {
+    "max-params": {
+      "count": 2
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/onboarding/onboarding-screen.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 3
+    }
+  },
   "apps/app/src/screens/removal-screen.tsx": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/back-to-space.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/garden-container-routes.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/garden-plant-routes.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/screens/routes/garden-space-routes.tsx": {
@@ -532,6 +977,9 @@
   "apps/app/src/screens/routes/tab-bar.tsx": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/screens/routes/tasks-stack.tsx": {
@@ -546,6 +994,29 @@
   },
   "apps/app/src/screens/sign-in-screen.tsx": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/task-detail-screen.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/tasks/observed.ts": {
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/tasks/use-settled.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/you-screen.tsx": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -564,19 +1035,46 @@
       "count": 2
     }
   },
+  "apps/app/src/season/sheet.ts": {
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
+    }
+  },
+  "apps/app/src/season/use-answers-into-season.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/sensors/connect-call.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
     }
   },
+  "apps/app/src/sensors/remove-sensors.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/sensors/sensors-account.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/app/src/sensors/use-connect-ecowitt.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "apps/app/src/store/answer-record.tsx": {
@@ -584,9 +1082,80 @@
       "count": 2
     }
   },
+  "apps/app/src/store/checked-in.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/corrected.test.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/corrected.ts": {
+    "max-params": {
+      "count": 4
+    }
+  },
+  "apps/app/src/store/hardening-settled.ts": {
+    "max-params": {
+      "count": 6
+    }
+  },
+  "apps/app/src/store/observed.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/picking.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/potting-mix-filled.test.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/replan.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/season-folds.ts": {
+    "max-params": {
+      "count": 23
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/season.tsx": {
+    "max-params": {
+      "count": 12
+    }
+  },
+  "apps/app/src/store/taken-back.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "apps/app/src/store/use-stored-season.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    }
+  },
+  "apps/app/src/store/worked.test.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/store/worked.ts": {
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "apps/app/src/ui/app-mark.tsx": {
@@ -607,6 +1176,9 @@
   "apps/app/src/ui/controls.tsx": {
     "comments/only-function-jsdoc": {
       "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 3
     }
   },
   "apps/app/src/ui/counted-field.tsx": {
@@ -639,6 +1211,16 @@
       "count": 4
     }
   },
+  "apps/app/src/ui/motion.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "apps/app/src/ui/pick-row.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 5
+    }
+  },
   "apps/app/src/ui/pick-sheet.tsx": {
     "comments/only-function-jsdoc": {
       "count": 3
@@ -664,6 +1246,11 @@
       "count": 2
     }
   },
+  "apps/app/src/ui/snackbar.tsx": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/ui/system-bars.tsx": {
     "comments/only-function-jsdoc": {
       "count": 3
@@ -684,8 +1271,18 @@
       "count": 2
     }
   },
+  "apps/app/src/ui/use-clear-of-snackbar.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/ui/use-reduced-motion.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/you/copy.ts": {
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -697,11 +1294,19 @@
   "apps/app/src/you/reach.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/you/time-investment-account.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    }
+  },
+  "apps/app/src/you/use-change-city.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/engine/api/identity.js": {
@@ -737,11 +1342,19 @@
   "apps/engine/src/functions/daily-digest.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/engine/src/functions/daily-pass.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    }
+  },
+  "apps/engine/src/functions/pull-sensor-days.ts": {
+    "max-params": {
+      "count": 3
     }
   },
   "apps/engine/src/functions/push-receipts.ts": {
@@ -769,6 +1382,16 @@
       "count": 1
     }
   },
+  "apps/engine/src/notify/deliver.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/notify/digest.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
   "apps/engine/src/notify/push.ts": {
     "comments/only-function-jsdoc": {
       "count": 4
@@ -782,10 +1405,18 @@
   "apps/engine/src/pipeline/assemble.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/engine/src/pipeline/expiry-sweep.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/pipeline/judge.test.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -794,9 +1425,22 @@
       "count": 1
     }
   },
+  "apps/engine/src/pipeline/looks.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/pipeline/pass.ts": {
+    "max-params": {
+      "count": 4
+    }
+  },
   "apps/engine/src/pipeline/revalidate.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/engine/src/read/answers.ts": {
@@ -812,6 +1456,9 @@
   "apps/engine/src/read/tasks.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 2
     }
   },
   "apps/engine/src/rows.ts": {
@@ -822,6 +1469,11 @@
   "apps/engine/src/schedules.ts": {
     "comments/only-function-jsdoc": {
       "count": 11
+    }
+  },
+  "apps/engine/src/sensors/connect.ts": {
+    "max-params": {
+      "count": 2
     }
   },
   "apps/engine/src/sensors/ecowitt-stations.ts": {
@@ -862,11 +1514,19 @@
   "apps/engine/src/sensors/steps.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "apps/engine/src/timezone.ts": {
     "comments/only-function-jsdoc": {
       "count": 4
+    }
+  },
+  "apps/engine/src/write/promote.ts": {
+    "max-params": {
+      "count": 1
     }
   },
   "apps/engine/src/write/status.ts": {
@@ -934,8 +1594,23 @@
       "count": 5
     }
   },
+  "packages/crop-schema/src/lint/bounds.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "packages/crop-schema/src/lint/prose.ts": {
+    "max-params": {
+      "count": 5
+    }
+  },
   "packages/crop-schema/src/lint/record-rules/names-and-looks.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/crop-schema/src/lint/record-rules/stages.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -951,6 +1626,11 @@
   },
   "packages/db/src/database.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/db/src/garden-read.ts": {
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -982,6 +1662,14 @@
   "packages/domain/src/container-size.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/domain/src/entitlements.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "packages/domain/src/forecast-reading.ts": {
@@ -992,6 +1680,9 @@
   "packages/domain/src/garden.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "packages/domain/src/identity.ts": {
@@ -1039,6 +1730,11 @@
       "count": 2
     }
   },
+  "packages/task-engine/src/batch.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/bought-plant-hardening.ts": {
     "comments/only-function-jsdoc": {
       "count": 4
@@ -1059,18 +1755,42 @@
       "count": 3
     }
   },
+  "packages/task-engine/src/day-order.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/end.ts": {
+    "max-params": {
+      "count": 6
+    }
+  },
+  "packages/task-engine/src/fallback-plants.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/finished.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "packages/task-engine/src/frost-anchor.ts": {
     "comments/only-function-jsdoc": {
       "count": 12
+    },
+    "max-params": {
+      "count": 9
     }
   },
   "packages/task-engine/src/frost-protection.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
       "count": 1
     }
   },
@@ -1079,9 +1799,17 @@
       "count": 2
     }
   },
+  "packages/task-engine/src/hardening-check-in.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/hardening.ts": {
     "comments/only-function-jsdoc": {
       "count": 11
+    },
+    "max-params": {
+      "count": 2
     }
   },
   "packages/task-engine/src/heat-run.ts": {
@@ -1089,8 +1817,26 @@
       "count": 1
     }
   },
+  "packages/task-engine/src/held.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/insisted-sow-window.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/observe.ts": {
+    "max-params": {
+      "count": 5
+    }
+  },
   "packages/task-engine/src/phone-answer.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
       "count": 1
     }
   },
@@ -1102,16 +1848,56 @@
   "packages/task-engine/src/replay.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/rules/acquire.ts": {
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/rules/builder.ts": {
+    "max-params": {
+      "count": 2
     }
   },
   "packages/task-engine/src/rules/cold-night.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/rules/frost-protect.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/rules/greenhouse-vent.ts": {
+    "max-params": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/rules/harden-off.ts": {
+    "max-params": {
+      "count": 4
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "packages/task-engine/src/rules/hardening-weather.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 6
     }
   },
   "packages/task-engine/src/rules/harvest.ts": {
@@ -1132,25 +1918,84 @@
   "packages/task-engine/src/rules/sow-direct.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/rules/sow-indoor.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/rules/transplant.ts": {
+    "max-params": {
+      "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 4
+    }
+  },
+  "packages/task-engine/src/rules/water-rounds.ts": {
+    "max-params": {
+      "count": 1
     }
   },
   "packages/task-engine/src/rules/water.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 6
+    },
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
   "packages/task-engine/src/sowing-outlook.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
+    },
+    "max-params": {
+      "count": 7
+    }
+  },
+  "packages/task-engine/src/stage.ts": {
+    "max-params": {
+      "count": 8
+    },
+    "shape/no-positional-boolean": {
+      "count": 5
+    }
+  },
+  "packages/task-engine/src/starting-routes.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "packages/task-engine/src/supply-needs.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 4
     }
   },
   "packages/task-engine/src/supply.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/synthesise.ts": {
+    "max-params": {
+      "count": 7
+    }
+  },
+  "packages/task-engine/src/templates/harden-off.ts": {
+    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -1164,9 +2009,19 @@
       "count": 1
     }
   },
+  "packages/task-engine/src/templates/sow-direct.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/templates/support.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
+    }
+  },
+  "packages/task-engine/src/validate.ts": {
+    "max-params": {
+      "count": 3
     }
   },
   "packages/task-engine/src/watering.ts": {
@@ -1176,6 +2031,21 @@
   },
   "packages/task-engine/src/weather-clauses.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/weather-supersession.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/window-band.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/withdrawal.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -1199,6 +2069,11 @@
       "count": 2
     }
   },
+  "packages/weather/src/run.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "prettier.config.mjs": {
     "comments/only-function-jsdoc": {
       "count": 3
@@ -1214,6 +2089,11 @@
       "count": 1
     }
   },
+  "tools/audit/src/moved-lines.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "tools/audit/src/run.ts": {
     "comments/only-function-jsdoc": {
       "count": 3
@@ -1222,6 +2102,12 @@
   "tools/climate-backfill/src/run.ts": {
     "comments/only-function-jsdoc": {
       "count": 4
+    },
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 2
     }
   },
   "tools/codegen/src/catch-up.ts": {
@@ -1239,9 +2125,17 @@
       "count": 1
     }
   },
+  "tools/crop-publish/src/rebuild.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "tools/crop-publish/src/supabase.ts": {
     "comments/only-function-jsdoc": {
       "count": 6
+    },
+    "max-params": {
+      "count": 3
     }
   },
   "tools/cycles/src/index.ts": {
@@ -1254,23 +2148,63 @@
       "count": 1
     }
   },
+  "tools/dead-exports/src/run.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
   "tools/dead-pointers/src/run.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 3
     }
   },
   "tools/dev-garden/src/apply.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "tools/season-seed/src/generate.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
+    },
+    "max-params": {
+      "count": 1
     }
   },
   "tools/simulate-season/src/behaviour.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/cards/card-copy.test.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/frost/frost-noise.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/frost/frost-plant-out.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/greenhouse/greenhouse.test.ts": {
+    "max-params": {
       "count": 1
     }
   },
@@ -1279,8 +2213,87 @@
       "count": 1
     }
   },
+  "tools/simulate-season/src/scenarios/harden-off/hardening-gap.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/harden-off/space-wide-rounds.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/harvest/still-worth-picking.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/sowing/closed-window.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/sowing/late-indoor-window.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/sowing/planter-size.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/succession/succession-new-year.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/support/cucumber-in-its-tray.test.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/thin/thin-after-first-leaves.test.ts": {
+    "max-params": {
+      "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/water/bed-watering.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/water/evapotranspiration-watering.test.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "tools/simulate-season/src/scenarios/water/rain-fell-watering.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/water/watering-budget.test.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "tools/simulate-season/src/simulate.ts": {
     "comments/only-function-jsdoc": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 12
+    }
+  },
+  "tools/sql-functions/src/functions.ts": {
+    "shape/no-positional-boolean": {
       "count": 1
     }
   }
