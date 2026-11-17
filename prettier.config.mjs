@@ -3,8 +3,6 @@
  *
  * `.mjs` rather than `.ts` because Prettier resolves a TypeScript config only
  * when a loader is present, and the format gate has to run with no extra setup.
- *
- * @type {import('prettier').Config}
  */
 const config = {
   semi: true,

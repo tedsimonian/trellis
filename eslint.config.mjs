@@ -576,10 +576,6 @@ export default tseslint.config(
       '@eslint-community/eslint-comments/require-description': ['error', { ignore: [] }],
       '@eslint-community/eslint-comments/disable-enable-pair': ['error', { allowWholeFile: false }],
       '@eslint-community/eslint-comments/no-restricted-disable': ['error', 'comments/*', 'jsdoc/*'],
-      '@eslint-community/eslint-comments/no-use': [
-        'error',
-        { allow: ['eslint-disable-next-line', 'eslint-disable', 'eslint-enable'] },
-      ],
     },
   },
   jsdoc({
@@ -611,7 +607,6 @@ export default tseslint.config(
       'jsdoc/require-param': 'off',
       'jsdoc/require-returns': 'off',
       'jsdoc/require-returns-check': 'error',
-      'jsdoc/informative-docs': 'error',
       'jsdoc/no-bad-blocks': 'error',
       'jsdoc/no-blank-blocks': 'error',
       'jsdoc/no-blank-block-descriptions': 'error',

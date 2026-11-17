@@ -1202,12 +1202,6 @@
   "prettier.config.mjs": {
     "comments/only-function-jsdoc": {
       "count": 3
-    },
-    "jsdoc/check-tag-names": {
-      "count": 1
-    },
-    "jsdoc/no-restricted-syntax": {
-      "count": 1
     }
   },
   "tools/artefacts/src/artefact.ts": {
