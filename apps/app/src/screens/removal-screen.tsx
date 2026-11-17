@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { RemovalAsk } from '../removal/ask';
 import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
@@ -16,6 +16,7 @@ import { KeyboardClear } from '../ui/keyboard-clear';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
 import { FailureCard, RuledCard, RuledSentence } from '../message/statements';
 import { TextField } from '../ui/text-field';
+import { useBackPress } from '../ui/use-hardware-back';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -68,18 +69,6 @@ const REMOVAL_SCREEN_ID = 'removal-screen';
 const TYPING_STEP_ID = 'removal-typing-step';
 
 const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
-
-function useHardwareBack(keep: () => void): void {
-  useEffect(() => {
-    const watch = BackHandler.addEventListener('hardwareBackPress', () => {
-      keep();
-      return true;
-    });
-    return () => {
-      watch.remove();
-    };
-  }, [keep]);
-}
 
 function Choices({
   ask,
@@ -195,7 +184,7 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
   const styles = useThemed(THEMES);
   const pageStyle = [styles.page, { paddingTop: useHeadPadding() }];
   const { page, onPageLayout, footPadding } = useFootClearOfUndo();
-  useHardwareBack(removal.keep);
+  useBackPress(removal.keep);
   const { ask } = removal;
 
   if (removal.reading) {

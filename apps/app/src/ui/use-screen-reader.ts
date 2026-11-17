@@ -1,20 +1,11 @@
-import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { useAccessibilitySetting } from './use-accessibility-setting';
+
+function readScreenReader(): Promise<boolean> {
+  return AccessibilityInfo.isScreenReaderEnabled();
+}
+
 export function useScreenReader(): boolean {
-  const [reading, setReading] = useState(false);
-
-  useEffect(() => {
-    let subscribed = true;
-    void AccessibilityInfo.isScreenReaderEnabled().then((enabled) => {
-      if (subscribed) setReading(enabled);
-    });
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setReading);
-    return () => {
-      subscribed = false;
-      subscription.remove();
-    };
-  }, []);
-
-  return reading;
+  return useAccessibilitySetting(readScreenReader, 'screenReaderChanged');
 }

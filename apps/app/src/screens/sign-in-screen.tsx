@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAppleSignInOffered } from '../account/apple-auth';
 import type { IdTokenProvider, SignInOutcome } from '../account/id-token-sign-in';
@@ -21,6 +21,7 @@ import { AppMark } from '../ui/app-mark';
 import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
 import { Callout } from '../ui/callout';
+import { useBackPress } from '../ui/use-hardware-back';
 import { SignInButton } from './sign-in-button';
 import { StandingScreen } from './way-out';
 
@@ -126,16 +127,7 @@ export function SignInScreen({
   const footPadding = useFootPadding(tokens.space.md);
 
   const onBack = exit.kind === 'back' ? exit.onBack : null;
-  useEffect(() => {
-    if (onBack === null) return undefined;
-    const watch = BackHandler.addEventListener('hardwareBackPress', () => {
-      onBack();
-      return true;
-    });
-    return () => {
-      watch.remove();
-    };
-  }, [onBack]);
+  useBackPress(onBack);
 
   return (
     <StandingScreen surface="signing-in">

@@ -10,7 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { CANCEL, FAILED_HEADING } from '../day/copy';
 import { turnOnNotifications } from '../notify/turn-on';
 import { useNotificationPermission } from '../notify/use-permission';
-import { notificationsAreOn } from '../notify/permission-watch';
+import { notificationsAreOn } from '../notify/asking';
 import { useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
 import { Callout } from '../ui/callout';

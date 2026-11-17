@@ -2,17 +2,23 @@ import { useSyncExternalStore } from 'react';
 
 import { schedule, watchForeground } from './device-signals';
 import { env } from './env';
+import { createForegroundProbe } from './foreground-probe';
 import type { Reachability } from '../model/notice';
 import { probeHost } from './probe-host';
-import { createReachabilityWatch, type ReachabilitySource } from './reachability';
 
-const deviceSource: ReachabilitySource = {
-  probe: () => probeHost(env.EXPO_PUBLIC_SUPABASE_URL),
+const RETRY_WHILE_UNREACHABLE_MS = 30_000;
+
+const appReachability = createForegroundProbe<Reachability>({
+  initial: 'unknown',
+  ask: () => probeHost(env.EXPO_PUBLIC_SUPABASE_URL),
+  whenAskFails: 'unreachable',
   watchForeground,
-  schedule,
-};
-
-const appReachability = createReachabilityWatch(deviceSource);
+  retry: {
+    whenAnswer: (reachability) => reachability === 'unreachable',
+    afterMs: RETRY_WHILE_UNREACHABLE_MS,
+    schedule,
+  },
+});
 
 export function useReachability(): Reachability {
   return useSyncExternalStore(appReachability.subscribe, appReachability.read);

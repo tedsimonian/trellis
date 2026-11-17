@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createValueStore, useStoreValue } from '../../device/value-store';
 
 export type Handoff =
   | { readonly kind: 'none' }
@@ -15,53 +15,33 @@ const READY: Handoff = { kind: 'ready' };
 
 const SAVING: Handoff = { kind: 'saving' };
 
-let current: Handoff = NONE;
-
-const listeners = new Set<() => void>();
-
-function move(next: Handoff): void {
-  if (current === next) return;
-  current = next;
-  listeners.forEach((listen) => {
-    listen();
-  });
-}
+const handoff = createValueStore<Handoff>(NONE);
 
 export function holdSetupForSignIn(): void {
-  move(SIGNING_IN);
+  handoff.set(SIGNING_IN);
 }
 
 export function setupMayBeSaved(): void {
-  if (current.kind === 'signing-in') move(READY);
+  if (handoff.read().kind === 'signing-in') handoff.set(READY);
 }
 
 export function setupSignInRefused(message: string): void {
-  move({ kind: 'refused', message });
+  handoff.set({ kind: 'refused', message });
 }
 
 export function startSavingSetup(): void {
-  move(SAVING);
+  handoff.set(SAVING);
 }
 
 export function releaseSetup(): void {
-  move(NONE);
+  handoff.set(NONE);
 }
 
 export function setupWaitsForSignIn(): boolean {
-  return current.kind === 'signing-in' || current.kind === 'ready';
-}
-
-function subscribe(listen: () => void): () => void {
-  listeners.add(listen);
-  return () => {
-    listeners.delete(listen);
-  };
-}
-
-function read(): Handoff {
-  return current;
+  const { kind } = handoff.read();
+  return kind === 'signing-in' || kind === 'ready';
 }
 
 export function useSetupHandoff(): Handoff {
-  return useSyncExternalStore(subscribe, read);
+  return useStoreValue(handoff);
 }
