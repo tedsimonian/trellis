@@ -112,7 +112,8 @@ export function createAnalytics(
     cancelSend = null;
     if (configuration === null || sending || held.length === 0) return;
     sending = true;
-    void source.installation()
+    void source
+      .installation()
       .then(async (installation) => {
         if (installation === null) {
           held = [];
