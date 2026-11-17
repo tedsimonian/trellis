@@ -26,10 +26,11 @@ function privacy(operator: Operator): string {
     ),
     heading('What I keep'),
     bullets([
-      'Your Google account email, so you can sign back in.',
+      'Your Google or Apple account email, so you can sign back in.',
       'Your location: the town you pick, or the spot your phone gives me when you tap “Use my location”.',
       'Your garden: spaces, containers, plants, your answers to tasks, your diary, how much time you have, and your measurement and notification choices.',
       'A push address for your phone, if you turn on notifications.',
+      'If you connect an Ecowitt station: your Ecowitt keys, encrypted, and the daily rain your gauge measured.',
     ]),
     paragraph(
       'I use this to plan your tasks and send them to you. I don’t sell it and I don’t show ads.',
@@ -42,16 +43,17 @@ function privacy(operator: Operator): string {
     ),
     heading('Who else sees it'),
     bullets([
-      'Google signs you in.',
+      'Google or Apple signs you in.',
       'Supabase stores your account and garden.',
       'Vercel and Inngest run the scheduler that plans your tasks.',
       'Expo delivers notifications.',
       'Open-Meteo gets the places you search for and your garden’s coordinates, to find a time zone and the weather. It gets nothing else.',
+      'Ecowitt gets your keys when I ask for your gauge’s rain, if you connect a station.',
       'PostHog collects the usage counts above.',
     ]),
     heading('Deleting your data'),
     paragraph(
-      `Delete your account in You → Account → Delete my account, or ask on the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}. ` +
+      `Delete your account in You → Account → Delete account, or ask on the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}. ` +
         'Your garden and sign-in are deleted for good.',
     ),
     paragraph(
@@ -81,12 +83,12 @@ function deleteAccount(operator: Operator): string {
     heading('In the app'),
     steps([
       'Open Trellis and tap You.',
-      'Tap your email, then Delete my account.',
-      'Read the list and type the phrase it asks for.',
+      'Tap Account, then Delete account.',
+      'Type the phrase it asks for and tap Delete my account.',
     ]),
     paragraph(
       'This deletes your spaces, containers, plants, tasks and diary, and your Trellis sign-in. ' +
-        'Your Google account isn’t affected. You can’t undo it.',
+        'Your Google or Apple account isn’t affected. You can’t undo it.',
     ),
     heading('Without the app'),
     paragraph(

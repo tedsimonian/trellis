@@ -24,6 +24,7 @@ export interface AnalyticsSource {
 export interface Analytics {
   readonly record: (event: AnalyticsEvent, at: Date) => void;
   readonly refreshFlags: () => void;
+  readonly forget: () => void;
   readonly isOn: (flag: FeatureFlag) => boolean;
   readonly armOf: (experiment: string) => string | null;
   readonly subscribe: (onChange: () => void) => Unwatch;
@@ -166,6 +167,10 @@ export function createAnalytics(
       else armSend();
     },
     refreshFlags,
+    forget(): void {
+      held = [];
+      stop();
+    },
     isOn: (flag: FeatureFlag) => flagIsOn(flags, flag),
     armOf: (experiment: string) => arms?.[experiment] ?? null,
     subscribe: followers.subscribe,

@@ -45,12 +45,13 @@ const deviceSource: AnalyticsSource = {
 const appAnalytics: Analytics = createAnalytics(deviceSource);
 
 export function recordAnalytics(event: AnalyticsEvent): void {
-  appAnalytics.record(event, now());
+  if (sharing) appAnalytics.record(event, now());
 }
 
 export function setUsageSharing(on: boolean): void {
   sharing = on;
   if (on) appAnalytics.refreshFlags();
+  else appAnalytics.forget();
 }
 
 export function useAnalyticsFlags(): void {
