@@ -29,7 +29,7 @@ import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { objectNoun } from './space';
-import { restingBand, type RestingBand } from './rest/resting-model';
+import { restingCallout, type RestingCallout } from './rest/resting-model';
 import { setupCallFor, type SetupCall } from './space-setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './garden-index';
 import { spaceRung, type SpaceRung } from './space-rung';
@@ -63,7 +63,7 @@ export interface SpaceView {
   readonly sections: readonly ContainerSection[];
   readonly empty: boolean;
   readonly nameRow: NameRow;
-  readonly resting: RestingBand | null;
+  readonly resting: RestingCallout | null;
   readonly setup: SetupCall | null;
 }
 
@@ -192,7 +192,7 @@ function spaceView(
     sections: containerSections(space, plantRows(space, garden, tasks, context)),
     empty: tally.planted === 0 && tally.planned === 0,
     nameRow: spaceNameRow(space),
-    resting: restingBand(space),
+    resting: restingCallout(space),
     setup: setupCallFor(space, garden.crops, context.units),
   };
 }

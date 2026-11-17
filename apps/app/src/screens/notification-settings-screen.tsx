@@ -13,7 +13,7 @@ import { useNotificationPermission } from '../notify/use-permission';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
@@ -115,11 +115,11 @@ function viewRows(
   return rows;
 }
 
-function PermissionBand(): React.JSX.Element {
+function PermissionCallout(): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <View style={styles.permission}>
-      <Band hue="due" mark="alert" sentence={NOTIFICATIONS_OFF_FOR_TRELLIS} />
+      <Callout hue="due" mark="alert" sentence={NOTIFICATIONS_OFF_FOR_TRELLIS} />
       <OutlineButton
         label={TURN_ON}
         onPress={() => {
@@ -161,7 +161,7 @@ export function NotificationSettingsScreen({
           {notifications.saveFailed ? (
             <FailureCard heading={FAILED_HEADING} sentence={COULD_NOT_SAVE_NOTIFICATIONS} />
           ) : null}
-          {notificationsOn ? null : <PermissionBand />}
+          {notificationsOn ? null : <PermissionCallout />}
           {notifications.ready ? (
             <PickGroup rows={viewRows(notifications.preferences, notificationsOn, acts)} />
           ) : null}

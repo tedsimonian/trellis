@@ -5,7 +5,7 @@ import type { AddMoreNote } from '../garden/add-more';
 import { ONE_FEWER, ONE_MORE, PLANTS_COUNTED, plantStandsIn } from '../garden/copy';
 import { GROUP_STEP, stepIsSpent } from '../garden/group';
 import { textStyle, useThemed } from '../ui/theme';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { CountedField } from '../ui/counted-field';
 import { PROSE_MEASURE } from '../ui/prose';
 
@@ -64,7 +64,7 @@ export function CountedBody({
         value={value}
       />
       {fields.note === null ? null : (
-        <Band hue={fields.note.hue} mark={fields.note.mark} sentence={fields.note.sentence} />
+        <Callout hue={fields.note.hue} mark={fields.note.mark} sentence={fields.note.sentence} />
       )}
     </View>
   );

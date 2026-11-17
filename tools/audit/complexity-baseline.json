@@ -1119,7 +1119,7 @@
     "cognitive": 6,
     "lines": 9
   },
-  "apps/app/src/ui/band.tsx::Band": {
+  "apps/app/src/ui/callout.tsx::Callout": {
     "cyclomatic": 3,
     "cognitive": 5,
     "lines": 43

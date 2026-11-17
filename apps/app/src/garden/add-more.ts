@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { takesRoom, type Container, type GardenSpace, type Planting } from '@trellis/domain';
 import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
-import type { BandAppearance } from '../ui/band-appearance';
+import type { CalloutAppearance } from '../ui/callout-appearance';
 import {
   moreThanFitsLine,
   noCountForTheDepthLine,
@@ -12,7 +12,7 @@ import {
 } from './copy';
 import type { Garden } from './garden';
 
-export interface AddMoreNote extends BandAppearance {
+export interface AddMoreNote extends CalloutAppearance {
   readonly sentence: string;
 }
 

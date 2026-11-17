@@ -1,9 +1,9 @@
 import { tokens } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { RESTING_BAND } from '../ui/band-appearance';
+import { RESTING_CALLOUT } from '../ui/callout-appearance';
 import type { SpaceView } from './garden-screen-model';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { OutlineButton } from '../ui/controls';
 import { SetupLink } from './space-setup-card';
 import { NothingPlanted } from './nothing-planted';
@@ -71,7 +71,11 @@ export function SpaceViewBody({
   return (
     <View style={styles.body}>
       {space.resting === null ? null : (
-        <Band hue={RESTING_BAND.hue} mark={RESTING_BAND.mark} sentence={space.resting.line} />
+        <Callout
+          hue={RESTING_CALLOUT.hue}
+          mark={RESTING_CALLOUT.mark}
+          sentence={space.resting.line}
+        />
       )}
       {space.setup === null || onOpenSetup === null ? null : (
         <SetupLink onOpenSetup={onOpenSetup} setup={space.setup} />

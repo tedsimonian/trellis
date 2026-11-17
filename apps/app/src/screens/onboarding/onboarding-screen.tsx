@@ -23,7 +23,7 @@ import {
   type Handoff,
 } from '../../garden/setup/setup-handoff';
 import type { OnboardingRoute } from '../../model/steps';
-import { Band } from '../../ui/band';
+import { Callout } from '../../ui/callout';
 import { QuietButton } from '../../ui/controls';
 import { PLANT_NOTHING_YET, stepCount } from '../../garden/setup/onboarding-copy';
 import type { SetupDraft } from '../../garden/setup/setup-draft';
@@ -207,7 +207,7 @@ function PlaceNotice({
   if (notice === null || !onUnansweredPlace(flow)) return null;
   return (
     <>
-      <Band hue="rest" mark="leaf" sentence={notice} />
+      <Callout hue="rest" mark="leaf" sentence={notice} />
       {useAnotherAccount === null ? null : <UseAnotherAccount onSignOut={useAnotherAccount} />}
     </>
   );

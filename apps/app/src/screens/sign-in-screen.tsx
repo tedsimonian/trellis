@@ -20,7 +20,7 @@ import { BACK } from '../ui/copy';
 import { AppMark } from '../ui/app-mark';
 import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { SignInButton } from './sign-in-button';
 import { StandingScreen } from './way-out';
 
@@ -76,7 +76,7 @@ export interface SignInScreenProps {
   readonly notice?: string | null;
 }
 
-function FootBands({
+function FootCallouts({
   notice,
   returning,
 }: {
@@ -86,9 +86,9 @@ function FootBands({
   const offersApple = useAppleSignInOffered();
   return (
     <>
-      {notice === null ? null : <Band hue="rest" mark="leaf" sentence={notice} />}
+      {notice === null ? null : <Callout hue="rest" mark="leaf" sentence={notice} />}
       {returning ? (
-        <Band
+        <Callout
           hue="rest"
           mark="leaf"
           sentence={offersApple ? RETURNING_ANY_PROVIDER_LINE : RETURNING_PROVIDER_LINE}
@@ -150,7 +150,7 @@ export function SignInScreen({
             <Text style={styles.body}>{RETURNING_BODY}</Text>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            <FootBands notice={notice} returning={returning} />
+            <FootCallouts notice={notice} returning={returning} />
             <SignInButton
               onProblemGone={() => {
                 setProblem(null);
