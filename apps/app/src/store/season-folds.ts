@@ -20,26 +20,7 @@ import { withoutRemoved } from './gone';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import { withPlantingBroughtBack, withPlantingEnded, type BringBack, type Ending } from './ended';
 import { withCheckInApplied, withCheckInSpoken, type CheckInChanges } from './checked-in';
-import {
-  broughtBackSeason,
-  correctedSeason,
-  endedSeason,
-  relocatedSeason,
-  reforecastSeason,
-  removedSeason,
-  repickedSeason,
-  replannedSeason,
-  resettledSeason,
-  resownSeason,
-  restagedSeason,
-  restockedSeason,
-  reshadedSeason,
-  rewateredSeason,
-  reworkedSeason,
-  sownAgainSeason,
-  takenBackSeason,
-  type ReplanInput,
-} from './replan';
+import { quietlyRebuilt, relocatedSeason, replannedSeason, type ReplanInput } from './replan';
 import { withAnswerTakenBack, type AnswerBefore, type AnswersBefore } from './taken-back';
 import { withStockings, type Stocking } from './stocked';
 import { forecastStillReaches, withSowings, type Sown } from './sown';
@@ -131,7 +112,7 @@ export function withSown(
 ): WireSeededSeason {
   const planted = withSowings(current, sown);
   if (planted === current || !forecastStillReaches(planted, today)) return planted;
-  return resownSeason({
+  return quietlyRebuilt({
     wire: planted,
     spaces: planted.spaces,
     crops: new Map(Object.entries(planted.crops)),
@@ -151,7 +132,7 @@ export function withStocked(
 ): WireSeededSeason {
   const stocked = withStockings(current, stockings);
   if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
-  return restockedSeason({
+  return quietlyRebuilt({
     wire: stocked,
     spaces: stocked.spaces,
     crops: new Map(Object.entries(stocked.crops)),
@@ -171,7 +152,7 @@ export function withObserved(
 ): WireSeededSeason {
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return restagedSeason({
+  return quietlyRebuilt({
     wire: moved,
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),
@@ -191,7 +172,7 @@ export function withResown(
 ): WireSeededSeason {
   const moved = withResowings(current, resowings);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return sownAgainSeason({
+  return quietlyRebuilt({
     wire: moved,
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),
@@ -211,7 +192,7 @@ export function withWorked(
 ): WireSeededSeason {
   const moved = withWorkDone(current, done);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return reworkedSeason({
+  return quietlyRebuilt({
     wire: moved,
     spaces: moved.spaces,
     crops: new Map(Object.entries(moved.crops)),
@@ -231,7 +212,7 @@ export function withSettled(
 ): WireSeededSeason {
   const settled = withOneTimeJobs(current, jobs);
   if (settled === current || !forecastStillReaches(settled, today)) return settled;
-  return resettledSeason({
+  return quietlyRebuilt({
     wire: settled,
     spaces: settled.spaces,
     crops: new Map(Object.entries(settled.crops)),
@@ -251,7 +232,7 @@ export function withPicked(
 ): WireSeededSeason {
   const picked = withPickingAnswers(current, answers);
   if (picked === current || !forecastStillReaches(picked, today)) return picked;
-  return repickedSeason({
+  return quietlyRebuilt({
     wire: picked,
     spaces: picked.spaces,
     crops: new Map(Object.entries(picked.crops)),
@@ -271,7 +252,7 @@ export function withWatered(
 ): WireSeededSeason {
   const watered = withWaterings(current, waterings);
   if (watered === current || !forecastStillReaches(watered, today)) return watered;
-  return rewateredSeason({
+  return quietlyRebuilt({
     wire: watered,
     spaces: watered.spaces,
     crops: new Map(Object.entries(watered.crops)),
@@ -291,7 +272,7 @@ export function withShaded(
 ): WireSeededSeason {
   const shaded = withShadings(current, shadings);
   if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
-  return reshadedSeason({
+  return quietlyRebuilt({
     wire: shaded,
     spaces: shaded.spaces,
     crops: new Map(Object.entries(shaded.crops)),
@@ -326,7 +307,7 @@ export function withForecast(
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  return reforecastSeason({
+  return quietlyRebuilt({
     wire: current,
     spaces: current.spaces,
     crops: new Map(Object.entries(current.crops)),
@@ -345,7 +326,7 @@ export function withSensorDaysPlanned(
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  return reforecastSeason({
+  return quietlyRebuilt({
     wire: current,
     spaces: current.spaces,
     crops: new Map(Object.entries(current.crops)),
@@ -367,7 +348,7 @@ export function withRemoved(
   const left = withoutRemoved(current, removal);
   if (left.spaces.length === 0) return null;
   if (left === current || !forecastStillReaches(left, today)) return left;
-  return removedSeason({
+  return quietlyRebuilt({
     wire: left,
     spaces: left.spaces,
     crops: new Map(Object.entries(left.crops)),
@@ -408,7 +389,7 @@ export function withEnded(
 ): WireSeededSeason {
   const ended = withPlantingEnded(current, ending, answered);
   if (ended === current || !forecastStillReaches(ended, today)) return ended;
-  return endedSeason({
+  return quietlyRebuilt({
     wire: ended,
     spaces: ended.spaces,
     crops: new Map(Object.entries(ended.crops)),
@@ -430,7 +411,7 @@ export function withBroughtBack(
     current,
     withPlantingBroughtBack(current, back, today),
     today,
-    broughtBackSeason,
+    quietlyRebuilt,
     answered,
     sensorDays,
   );
@@ -445,7 +426,7 @@ export function withCorrected(
 ): WireSeededSeason {
   const corrected = withStageCorrected(current, correction, answered);
   if (corrected === current || !forecastStillReaches(corrected, today)) return corrected;
-  return correctedSeason({
+  return quietlyRebuilt({
     wire: corrected,
     spaces: corrected.spaces,
     crops: new Map(Object.entries(corrected.crops)),
@@ -465,7 +446,7 @@ export function withTakenBack(
 ): WireSeededSeason {
   const restored = withAnswerTakenBack(current, before);
   if (!forecastStillReaches(restored, today)) return restored;
-  return takenBackSeason({
+  return quietlyRebuilt({
     wire: restored,
     spaces: restored.spaces,
     crops: new Map(Object.entries(restored.crops)),
@@ -521,7 +502,7 @@ function replannedAfterCheckIn(
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
   if (checked === current || !forecastStillReaches(checked, today)) return checked;
-  return correctedSeason({
+  return quietlyRebuilt({
     wire: checked,
     spaces: checked.spaces,
     crops: new Map(Object.entries(checked.crops)),

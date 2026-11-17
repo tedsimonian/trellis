@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay, positiveInt, type TimeInvestment } from '@trellis/domain';
 
 import { SEEDED_SEASON } from '../generated/seeded-season';
-import { retimedSeason } from './replan';
+import { quietlyRebuilt } from './replan';
 import { accountTimeToAdopt, withInvestment } from './retimed';
 
 const TODAY = calendarDay('2026-08-18');
@@ -13,7 +13,7 @@ const THREE_HOURS: TimeInvestment = { amount: positiveInt(3), unit: 'hour', peri
 
 function plannedAt(investment: TimeInvestment): typeof SEEDED_SEASON {
   const wire = withInvestment(SEEDED_SEASON, investment);
-  return retimedSeason({
+  return quietlyRebuilt({
     wire,
     spaces: wire.spaces,
     crops: new Map(Object.entries(wire.crops)),
@@ -41,7 +41,7 @@ void test('a different time investment plans the days afresh', () => {
 
 void test('going back to the first time investment gives the first plan again', () => {
   const less = plannedAt(TEN_MINUTES);
-  const back = retimedSeason({
+  const back = quietlyRebuilt({
     wire: withInvestment(plannedAt(THREE_HOURS), TEN_MINUTES),
     spaces: less.spaces,
     crops: new Map(Object.entries(less.crops)),
@@ -60,7 +60,7 @@ void test('at launch the season takes the time an account with a garden holds', 
     readTime: () => Promise.resolve(THREE_HOURS),
   });
   assert.deepEqual(adopted, THREE_HOURS);
-  const retimed = retimedSeason({
+  const retimed = quietlyRebuilt({
     wire: withInvestment(phone, THREE_HOURS),
     spaces: phone.spaces,
     crops: new Map(Object.entries(phone.crops)),

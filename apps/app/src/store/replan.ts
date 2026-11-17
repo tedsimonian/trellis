@@ -258,19 +258,11 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
   };
 }
 
-function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
+export function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
   const rebuilt = rebuiltSeason(input);
   return rebuilt === null
     ? withoutRebuilding(input)
     : { ...rebuilt.wire, replan: input.wire.replan };
-}
-
-export function retimedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function reclimatedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
 }
 
 export function relocatedSeason(input: ReplanInput): WireSeededSeason {
@@ -280,76 +272,4 @@ export function relocatedSeason(input: ReplanInput): WireSeededSeason {
     ...rebuilt.wire,
     replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: { noun: 'city', count: 1 } },
   };
-}
-
-export function resownSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function sownAgainSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function restockedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function reforecastSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function restagedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function reworkedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function resettledSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function rewateredSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function reshadedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function repickedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function endedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function broughtBackSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function correctedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function removedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function restedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function refittedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function recontainedSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
-}
-
-export function takenBackSeason(input: ReplanInput): WireSeededSeason {
-  return quietlyRebuilt(input);
 }

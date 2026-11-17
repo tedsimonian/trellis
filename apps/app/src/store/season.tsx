@@ -51,13 +51,7 @@ import type { Removal } from '../model/what-goes';
 import type { StageCorrection } from './corrected';
 import { withPlantingBroughtBack, type BringBack, type Ending } from './ended';
 import type { CheckInChanges } from './checked-in';
-import {
-  reclimatedSeason,
-  recontainedSeason,
-  refittedSeason,
-  restedSeason,
-  retimedSeason,
-} from './replan';
+import { quietlyRebuilt } from './replan';
 import {
   answerBefore,
   answersBeforeFrom,
@@ -363,7 +357,7 @@ export function SeasonProvider({
   };
 
   const rest = (spaceId: string, since: CalendarDay | null, today: CalendarDay): void => {
-    updateAndReplan(today, restedSeason, (current) => withSpaceResting(current, spaceId, since));
+    updateAndReplan(today, quietlyRebuilt, (current) => withSpaceResting(current, spaceId, since));
   };
 
   const restContainer = (
@@ -372,7 +366,7 @@ export function SeasonProvider({
     since: CalendarDay | null,
     today: CalendarDay,
   ): void => {
-    updateAndReplan(today, restedSeason, (current) =>
+    updateAndReplan(today, quietlyRebuilt, (current) =>
       withWireContainerResting(current, spaceId, containerId, since),
     );
   };
@@ -383,7 +377,7 @@ export function SeasonProvider({
       const rested = withWireRestedWhileAway(current, spaceIds, today);
       return rested === current
         ? current
-        : rebuiltAround(current, rested, today, restedSeason, answered.current, rain.current);
+        : rebuiltAround(current, rested, today, quietlyRebuilt, answered.current, rain.current);
     });
   };
 
@@ -404,7 +398,7 @@ export function SeasonProvider({
   };
 
   const setFitting = (spaceId: string, fitted: GardenFitting, today: CalendarDay): void => {
-    updateAndReplan(today, refittedSeason, (current) => withFitting(current, spaceId, fitted));
+    updateAndReplan(today, quietlyRebuilt, (current) => withFitting(current, spaceId, fitted));
   };
 
   const recontain = <T,>(
@@ -414,7 +408,7 @@ export function SeasonProvider({
     value: T,
     today: CalendarDay,
   ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
+    updateAndReplan(today, quietlyRebuilt, (current) =>
       change(current, spaceId, containerId, value),
     );
   };
@@ -433,7 +427,7 @@ export function SeasonProvider({
   };
 
   const addContainer = (added: AddedContainer): void => {
-    updateAndReplan(added.today, recontainedSeason, (current) =>
+    updateAndReplan(added.today, quietlyRebuilt, (current) =>
       withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
     );
   };
@@ -444,7 +438,7 @@ export function SeasonProvider({
     destination: { readonly spaceId: string; readonly containerId: string },
     today: CalendarDay,
   ): void => {
-    updateAndReplan(today, recontainedSeason, (current) =>
+    updateAndReplan(today, quietlyRebuilt, (current) =>
       withPlantingMovedToSpace(
         current,
         spaceId,
@@ -516,11 +510,11 @@ export function SeasonProvider({
     adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
     today: CalendarDay,
   ): void => {
-    updateAndReplan(today, reclimatedSeason, (current) => ({ ...current, ...adopted }));
+    updateAndReplan(today, quietlyRebuilt, (current) => ({ ...current, ...adopted }));
   };
 
   const setTimeInvestment = (investment: TimeInvestment, today: CalendarDay): void => {
-    updateAndReplan(today, retimedSeason, (current) => withInvestment(current, investment));
+    updateAndReplan(today, quietlyRebuilt, (current) => withInvestment(current, investment));
   };
 
   const season = wire === null ? null : seasonFromWire(wire);
