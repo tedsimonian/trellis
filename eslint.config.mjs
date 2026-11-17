@@ -327,6 +327,48 @@ const COMMENT_BANS = {
   },
 };
 
+const POSITIONAL_PARAM = ':function[params.length>1] > :matches(Identifier, AssignmentPattern)';
+
+/**
+ * Lists the members of a union type annotation, or the annotation alone when it is no union.
+ */
+const unionMembersOf = (type) => (type?.type === 'TSUnionType' ? type.types : [type]);
+
+/**
+ * Tells whether a type annotation is `boolean` or a union holding `boolean`.
+ */
+const isBooleanType = (type) =>
+  unionMembersOf(type).some((member) => member?.type === 'TSBooleanKeyword');
+
+/**
+ * Tells whether a parameter is annotated boolean or defaults to a boolean literal.
+ */
+const isBooleanParam = (param) =>
+  param.type === 'AssignmentPattern'
+    ? typeof param.right.value === 'boolean' || isBooleanParam(param.left)
+    : isBooleanType(param.typeAnnotation?.typeAnnotation);
+
+const SHAPE = {
+  rules: {
+    'no-positional-boolean': {
+      meta: {
+        type: 'suggestion',
+        schema: [],
+        messages: { flag: 'Pass a named field or a union instead of a positional boolean.' },
+      },
+      create(context) {
+        return {
+          [POSITIONAL_PARAM]: (node) => {
+            if (isBooleanParam(node)) {
+              context.report({ node, messageId: 'flag' });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 const SOURCE_TREES = ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'];
 
 const ONLY_PARAM_AND_RETURNS = 'JsdocBlock:has(JsdocTag[tag!=/^(?:param|returns)$/])';
@@ -356,7 +398,7 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
-    plugins: { 'import-x': importX, comments: COMMENT_BANS },
+    plugins: { 'import-x': importX, comments: COMMENT_BANS, shape: SHAPE },
     rules: {
       'import-x/extensions': [
         'error',
@@ -567,6 +609,8 @@ export default tseslint.config(
       'comments/no-attributed-comment': 'error',
       'comments/only-function-jsdoc': 'error',
       'no-warning-comments': ['error', { terms: WARNING_TERMS, location: 'anywhere' }],
+      'max-params': ['error', { max: 3 }],
+      'shape/no-positional-boolean': 'error',
     },
   },
   { linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' } },
