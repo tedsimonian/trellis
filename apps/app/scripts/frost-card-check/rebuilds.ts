@@ -41,7 +41,7 @@ export function refreshed(
 function canonicalOf(wire: WireSeededSeason, today: CalendarDay): WireSeededSeason {
   return {
     ...wire,
-    days: wire.days.filter((day) => day.date < today),
+    days: wire.days.filter((day) => day.date <= today),
     forecast: { ...wire.forecast, days: wire.forecast.days.filter((row) => row.date < today) },
   };
 }

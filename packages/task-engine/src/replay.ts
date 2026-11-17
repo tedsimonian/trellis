@@ -11,6 +11,7 @@ import {
   type GardenSpace,
   type HeldNote,
   type JudgedCandidate,
+  lastUsableDate,
   minutesAWeekOf,
   parseIsoDate,
   recentRainAsOf,
@@ -138,6 +139,8 @@ interface ForecastOnADay {
   readonly reach: ForecastReach;
   readonly before: ForecastDays;
 }
+
+const NO_IDS_TAKEN: ReadonlySet<string> = new Set();
 
 const FIRST_DAY_KEPT = calendarDay('0001-01-01');
 
@@ -289,11 +292,15 @@ function replayOf(input: SeasonInput): Replay {
   };
 }
 
+function carriedOn(replay: Replay, date: CalendarDay): readonly SeededDay[] {
+  return (replay.input.carried ?? []).filter((day) => day.date === date);
+}
+
 function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const { input, ledger, withdrawn } = replay;
   const at = parseIsoDate(date);
   const weather = forecastFrom(input.forecast, date);
-  const released: TaskCandidate[] = [];
+  const released: TaskCandidate[] = carriedOn(replay, date).flatMap((day) => day.released);
   const held: HeldNote[] = [];
   const refused: HeldEvent[] = [];
   for (const space of input.spaces) {
@@ -319,6 +326,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
       heldSince: replay.held,
+      takenIds: new Set(ledger.map((task) => task.id)),
     });
     const events = heldEventsOf(outcome.judged);
     replay.held = heldAfter(replay.held, events, date);
@@ -358,6 +366,7 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
 
 export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
+  readonly takenIds?: ReadonlySet<string>;
 }
 
 export interface DayOutcome {
@@ -375,6 +384,18 @@ function unsettledIn(input: DayInput): readonly Task[] {
   );
 }
 
+/** A card built for another night than the one holding its id takes the night on its id. */
+function keptApartFromTakenIds(
+  candidates: readonly TaskCandidate[],
+  takenIds: ReadonlySet<string>,
+): readonly TaskCandidate[] {
+  return candidates.map((candidate) =>
+    takenIds.has(candidate.id)
+      ? { ...candidate, id: `${candidate.id}:${lastUsableDate(candidate)}` }
+      : candidate,
+  );
+}
+
 export function runDay(input: DayInput): DayOutcome {
   const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
   const unsettled = unsettledIn(input);
@@ -388,7 +409,12 @@ export function runDay(input: DayInput): DayOutcome {
     releasedToday: 0,
     openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
   };
-  const { validated, judged } = validateCandidates(context, candidates, proposed);
+  const { validated: proposedToRelease, judged } = validateCandidates(
+    context,
+    candidates,
+    proposed,
+  );
+  const validated = keptApartFromTakenIds(proposedToRelease, input.takenIds ?? NO_IDS_TAKEN);
   return {
     released: validated,
     tasks: validated.map((candidate) =>
@@ -396,7 +422,7 @@ export function runDay(input: DayInput): DayOutcome {
     ),
     held,
     judged,
-    superseded: supersessionsHonoured(input.space, proposed, validated),
+    superseded: supersessionsHonoured(input.space, proposed, proposedToRelease),
     withdrawn,
   };
 }
