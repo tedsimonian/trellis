@@ -3,19 +3,12 @@ scope: crop
 value_type: string
 postgres_type: region_scope
 ordered: false
-summary: What a regional override is keyed on. Every override list is empty at launch and the shape exists so adding one later touches no record.
 values:
   - value: country
-    rationale: An ISO country code. The coarsest scope and the one a national authority's advice maps onto.
     reserved: Declared and unused. Every override list is empty at launch.
   - value: admin1
-    rationale: A state or province. Where a national figure is wrong for one region.
     reserved: Declared and unused. Every override list is empty at launch.
   - value: hardiness_zone
-    rationale: A USDA or NRCan zone. Where the difference tracks winter cold rather than administrative boundaries.
     reserved: Declared and unused. Every override list is empty at launch.
   - value: climate_cell
-    rationale: >-
-      A single derived climate cell. The finest scope, reserved for a genuinely
-      local correction such as a coastal strip that behaves unlike its zone.
     reserved: Declared and unused. Every override list is empty at launch.

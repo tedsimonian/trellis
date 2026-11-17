@@ -3,26 +3,12 @@ scope: database
 value_type: string
 postgres_type: space_placement
 ordered: false
-summary: >-
-  Where the space physically sits. The vision names these directly: balcony,
-  backyard, front yard, greenhouse or indoors, and indoors means a windowsill, a
-  room or a rooftop.
 values:
   - value: balcony
-    rationale: Outdoor, container-only, often single-aspect and windy.
   - value: backyard
-    rationale: Outdoor ground or beds behind the dwelling.
   - value: front_yard
-    rationale: >-
-      Outdoor ground or beds in front. Kept separate from `backyard` because
-      aspect and the willingness to put a grow bag there differ.
   - value: rooftop
-    rationale: Outdoor, container-only, exposed to wind on every side.
   - value: patio
-    rationale: Outdoor hard standing. Containers, usually against a wall that holds heat.
   - value: windowsill
-    rationale: Indoor, light from one direction, shallow containers only.
   - value: room
-    rationale: Indoor, away from a window, which implies a grow light.
   - value: greenhouse_interior
-    rationale: Inside a greenhouse structure. Only valid where `exposure` is `greenhouse`.

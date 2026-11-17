@@ -7,20 +7,16 @@ import { z } from 'zod';
 
 const MIN_EXPLANATION_CHARS = 20;
 
-const ENUM_VALUE_SHAPE = {
-  value: z.union([z.string().min(1), z.number().int()]),
-  rationale: z.string().min(MIN_EXPLANATION_CHARS),
-};
+const ENUM_VALUE = z.union([z.string().min(1), z.number().int()]);
 
 export const enumValueSchema = z.strictObject({
-  ...ENUM_VALUE_SHAPE,
-  considered_instead: z.string().min(1).optional(),
-  why_not: z.string().min(MIN_EXPLANATION_CHARS).optional(),
+  value: ENUM_VALUE,
   reserved: z.string().min(MIN_EXPLANATION_CHARS).optional(),
 });
 
 export const enumProposalSchema = z.strictObject({
-  ...ENUM_VALUE_SHAPE,
+  value: ENUM_VALUE,
+  rationale: z.string().min(MIN_EXPLANATION_CHARS),
   considered_instead: z.string().min(1),
   why_not: z.string().min(MIN_EXPLANATION_CHARS),
   sources: z.array(sourceSchema).min(1),
@@ -37,7 +33,6 @@ export const enumSourceSchema = z.strictObject({
     .regex(/^[a-z][a-z0-9_]*$/)
     .nullable(),
   ordered: z.boolean(),
-  summary: z.string().min(MIN_EXPLANATION_CHARS),
   values: z.array(enumValueSchema).min(2),
   proposals: z.array(enumProposalSchema).default([]),
 });

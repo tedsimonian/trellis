@@ -3,12 +3,6 @@ scope: database
 value_type: string
 postgres_type: weather_observation_source
 ordered: false
-summary: >-
-  Where an observation came from. The user's answer overrides the grid for their
-  own space, which is how the product closes the micro-climate gap without
-  turning the user into a data-entry clerk.
 values:
   - value: grid
-    rationale: The gridded forecast or archive value for the cell.
   - value: user_confirmed
-    rationale: The user answered a confirmation question. Authoritative for that space, because the user's input is the source of truth.

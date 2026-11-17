@@ -3,13 +3,8 @@ scope: database
 value_type: string
 postgres_type: greenhouse_shading
 ordered: true
-summary: What reduces incoming solar gain, which raises the outdoor temperature at which an excursion becomes likely.
 values:
   - value: none
-    rationale: Unshaded, so the full solar gain reaches the plants.
   - value: shade_paint
-    rationale: Seasonal wash on the glazing. In place for months, not adjustable day to day.
   - value: shade_cloth
-    rationale: Mesh that can be put up and taken down, so it is adjustable within a season.
   - value: automatic
-    rationale: Blinds or screens that respond on their own.

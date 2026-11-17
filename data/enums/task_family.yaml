@@ -3,105 +3,35 @@ scope: engine
 value_type: string
 postgres_type: null
 ordered: false
-summary: >-
-  The kinds of task the deterministic generator can emit. A closed vocabulary
-  because adding a family must break the compile at every site that has to
-  handle it: the window table, the urgency ladder and the template catalogue all
-  switch exhaustively on this value.
 values:
   - value: sow.indoor
-    rationale: Start seed under cover ahead of the last frost. Weather-independent.
   - value: sow.direct
-    rationale: Sow into the final position outdoors. The window comes from climatology and the forecast only revalidates it.
   - value: sow.succession
-    rationale: >-
-      Sow the next batch of a crop already growing, so the harvest arrives a few
-      at a time. Apart from `sow.direct` because it is anchored on the day the
-      gardener last sowed rather than on the season, and because it sits a rung
-      lower on the urgency ladder.
   - value: pot_on
-    rationale: Move a seedling into a larger container while still under cover.
   - value: harden_off
-    rationale: Acclimatise an indoor-raised plant over several days before it goes out.
   - value: transplant
-    rationale: Move a hardened plant into its final position.
   - value: graft
-    rationale: >-
-      Join a scion to a rootstock, after which the one plant lives where the
-      rootstock is. It is a family of its own rather than a line in `transplant`
-      because the two answer different questions about the same act: planting
-      out moves a plant the gardener already has into the ground it will grow
-      in, and this joins two plants into one and leaves it where the roots
-      already are. It is the third family whose own act moves a plant between
-      containers, beside potting on and planting out, and
-      `MOVES_THE_PLANT_BY_FAMILY` is where all three are stated.
     reserved: >-
       Declared for the post-v1 tree-fruit pass, beside `grafted` in
       `propagation_method`. The template is written and the generator does not
       emit it: no curated record publishes a rootstock, and dating a graft would
       be the product inventing a figure no source states.
   - value: water.outdoor
-    rationale: Water an outdoor planting. Rain auto-satisfies it rather than cancelling it.
   - value: water.indoor
-    rationale: Water an indoor planting. No rain, no forecast, so the cadence comes entirely from the record.
   - value: water.greenhouse
-    rationale: >-
-      Water under cover. Kept apart from `water.outdoor` because rain never
-      lands on the plants and from `water.indoor` because interior temperature
-      still drives demand.
   - value: frost.protect
-    rationale: Cover, move or otherwise protect against a forecast frost. One of the two families that can reach urgency 5.
   - value: heat.protect
-    rationale: >-
-      Shade, water or harvest ahead of a forecast run of hot days. The other end
-      of the same temperature range as `frost.protect`, and the other family
-      that can reach urgency 5. Kept apart from it because the trigger is a run
-      of days rather than one night, and because the crop record answers a
-      different question for each: what frost does to this plant, and what heat
-      does to it.
   - value: thin
-    rationale: Remove surplus seedlings. A beginner will not know to do this and the crop fails quietly without it.
   - value: support
-    rationale: Stake, cane or tie in.
   - value: prune.pinch
-    rationale: Remove side shoots or a growing tip.
   - value: pollinate
-    rationale: >-
-      Say what has to reach the flowers before any fruit forms, on the crops
-      that carry their two sexes in separate flowers. It is a family of its own
-      rather than a line in the harvest family because it fires at flowering,
-      weeks before there is anything to pick, and because it must never fire on
-      a crop whose flowers are perfect.
   - value: light.adjust
-    rationale: Move a plant or change a grow light, driven by daylength arithmetic rather than by a timer.
   - value: greenhouse.condition
-    rationale: >-
-      State the temperature, moisture and light band this plant needs in this
-      space. Every number is a slot filled from the curated record and there is
-      no free-text slot at all.
   - value: greenhouse.vent
-    rationale: >-
-      Open or close the greenhouse because the outdoor forecast implies an
-      interior excursion. States the outdoor number and never an interior one.
     reserved: Declared for slice 6b. The generator does not emit it yet.
   - value: greenhouse.read
-    rationale: Ask the user for the one number the app cannot derive, and say why it is asking.
     reserved: Declared for slice 6b. The generator does not emit it yet.
   - value: harvest
-    rationale: Pick or lift the crop. Repeats where the harvest method is a repeating one.
   - value: acquire
-    rationale: >-
-      Get hold of what a coming job needs, before it is needed. The one family
-      dated backwards from another job rather than forwards from a stage, and
-      the only one that names an item and a quantity rather than an action.
-      Never a price, a shop or a link.
   - value: observe.confirm
-    rationale: Ask a question whose answer the engine cannot obtain any other way. Germination, rainfall, whether a task was done.
   - value: end_of_life
-    rationale: >-
-      The planting is finished, and the gardener is the one who says so. The
-      question this family writes is asked about a crop nothing else in the
-      product can end: one picking ends the plants a picking takes and the first
-      autumn frost ends a tender one, and a hardy crop nobody picked falls
-      through both. Answering it stops the plan for that plant and offers to take
-      it out of the garden as well, which are two different questions.

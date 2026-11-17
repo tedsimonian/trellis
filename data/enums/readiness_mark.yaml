@@ -3,24 +3,7 @@ scope: shared
 value_type: string
 postgres_type: readiness_mark
 ordered: false
-summary: >-
-  What the gardener has said about already owning one kind of supply. The
-  have-or-need mark the design system puts on the container spec card, in the
-  vocabulary the engine reads: a specification nobody has confirmed is a
-  document, and the mark is what turns it into a job. Three states, because
-  unknown is not the same as fine. Stored a row at a time in
-  `planting_supply_marks`, keyed on the plant and the supply together.
 values:
   - value: have_it
-    rationale: >-
-      The gardener says they already own it. Nothing further is scheduled about
-      that supply, so no acquisition task is ever raised for it.
   - value: need_it
-    rationale: >-
-      The gardener says they do not own it. It counts as outstanding and an
-      acquisition task is raised for it against the date it is needed.
   - value: not_said
-    rationale: >-
-      The product has not been told. The default for every new planting, and it
-      counts as outstanding rather than as fine, because assuming otherwise
-      would be the agent inventing user context.

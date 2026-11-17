@@ -3,13 +3,8 @@ scope: database
 value_type: string
 postgres_type: crop_correction_status
 ordered: false
-summary: Where a reported data problem has got to. Triage is by blast radius, not by report count.
 values:
   - value: reported
-    rationale: Someone tapped the report control. Nobody has looked yet.
   - value: triaged
-    rationale: A blast radius has been assigned and it is queued.
   - value: fixed
-    rationale: The record was corrected and its version bumped. The task was never edited.
   - value: declined
-    rationale: The record was checked and is right. Recorded so the same report does not reopen forever.

@@ -66,18 +66,13 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
       `    postgresType: ${source.postgres_type === null ? 'null' : `'${source.postgres_type}'`},`,
     );
     parts.push(`    ordered: ${String(source.ordered)},`);
-    parts.push(`    summary: ${JSON.stringify(source.summary.replace(/\s+/g, ' ').trim())},`);
     parts.push('    values: [');
     for (const entry of source.values) {
       const reserved =
         entry.reserved === undefined
           ? 'null'
           : JSON.stringify(entry.reserved.replace(/\s+/g, ' ').trim());
-      parts.push(
-        `      { value: ${literal(source, entry.value)}, rationale: ${JSON.stringify(
-          entry.rationale.replace(/\s+/g, ' ').trim(),
-        )}, reserved: ${reserved} },`,
-      );
+      parts.push(`      { value: ${literal(source, entry.value)}, reserved: ${reserved} },`);
     }
     parts.push('    ],');
     parts.push('  },');

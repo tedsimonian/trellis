@@ -3,19 +3,9 @@ scope: database
 value_type: string
 postgres_type: container_material
 ordered: false
-summary: >-
-  What a container is made of, asked once the gardener has said they have a
-  container rather than a plot. Null is a real answer and means nobody has said,
-  which is not a default: the question offers a way to skip it and a skipped
-  answer is recorded as skipped.
 values:
   - value: terracotta
-    rationale: Fired clay, left unglazed, so the wall itself passes water and air.
   - value: plastic
-    rationale: A moulded wall that passes nothing, from a thin repurposed tub to a rigid pot.
   - value: wood
-    rationale: Sawn boards, which is what a raised bed and a built planter usually have for sides.
   - value: fabric
-    rationale: A woven or felted bag, open on every side and collapsible when it is empty.
   - value: metal
-    rationale: Sheet steel or a galvanised trough, passing nothing and quick to take the sun.

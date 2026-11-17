@@ -3,48 +3,12 @@ scope: shared
 value_type: string
 postgres_type: container_length_band
 ordered: false
-summary: >-
-  How long or how wide a gardener said a bed is, as the banded answers both
-  questions offer. One vocabulary rather than two, because the two questions are
-  asked from the same table: a bed narrower than a metre and a bed shorter than
-  a metre are the same answer about a different side. It is the answer itself,
-  and the centimetre figure on the container is derived from it, so a correction
-  to the derivation re-derives every row rather than guessing which band produced
-  a stored number. Each unit system has its own four, declared shortest first,
-  because the boundaries are whole feet rather than the metric ones converted;
-  the two runs are not comparable with each other, which is why the whole
-  vocabulary is unordered. The figure each band means lives with the boundaries,
-  in LENGTH_BANDS in @trellis/domain.
 values:
   - value: under-1m
-    rationale: >-
-      Nothing to one metre, metric. Closed at the bottom because no bed is
-      shorter than nothing, so it is planned at its middle like any closed band.
   - value: 1m-2m
-    rationale: >-
-      One to two metres, metric. The commonest raised bed on either side, and a
-      boundary a gardener can stand beside and judge without measuring.
   - value: 2m-4m
-    rationale: >-
-      Two to four metres, metric. The band a long bed or a short row of open
-      ground lands in, and the last one closed at both ends.
   - value: over-4m
-    rationale: >-
-      Longer than four metres, metric. Open at the top and therefore planned at
-      its floor, which is the least the gardener can have meant.
   - value: under-3ft
-    rationale: >-
-      Nothing to three feet, imperial. Whole feet rather than the metric
-      boundary converted, because three feet three inches is not an answer.
   - value: 3ft-6ft
-    rationale: >-
-      Three to six feet, imperial. The nearest whole feet to the one and two
-      metre boundaries, and both are lengths a gardener has a picture of.
   - value: 6ft-12ft
-    rationale: >-
-      Six to twelve feet, imperial. The nearest whole feet to the four metre
-      boundary, and the last band closed at both ends on this side.
   - value: over-12ft
-    rationale: >-
-      Longer than twelve feet, imperial. Open at the top and therefore planned
-      at its floor, which is the least the gardener can have meant.

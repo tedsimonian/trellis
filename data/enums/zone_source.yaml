@@ -3,17 +3,7 @@ scope: database
 value_type: string
 postgres_type: zone_source
 ordered: true
-summary: >-
-  Where a hardiness zone came from. Ordered by authority. An official map beats
-  a derived value wherever one exists, because a reanalysis grid cannot see an
-  urban heat island and runs about half a zone cold.
 values:
   - value: usda_phzm
-    rationale: The USDA Plant Hardiness Zone Map, 2023 revision. US only. Public domain.
   - value: nrcan
-    rationale: Natural Resources Canada plant hardiness zones. Canada only. Open Government Licence.
   - value: derived
-    rationale: >-
-      Computed from the mean annual extreme minimum temperature in a reanalysis
-      archive. The fallback where no official map exists, and acceptable for a
-      suitability warning rather than as a headline number.

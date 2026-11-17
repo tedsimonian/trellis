@@ -3,14 +3,6 @@ scope: database
 value_type: string
 postgres_type: unit_system
 ordered: false
-summary: >-
-  Which system a length, an area or a volume is shown in. Storage is always
-  metric; this decides presentation only, which is why no curated record ever
-  carries an imperial number. Temperature is a separate setting, temperature_unit,
-  because the two are chosen independently: a Canadian gardener routinely reads
-  feet and Celsius together.
 values:
   - value: metric
-    rationale: Millimetres, centimetres, metres and litres. The storage unit.
   - value: imperial
-    rationale: Inches, feet and US gallons. What most of the launch market expects to read.

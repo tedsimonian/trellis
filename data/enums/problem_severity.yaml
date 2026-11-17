@@ -3,11 +3,7 @@ scope: crop
 value_type: string
 postgres_type: problem_severity
 ordered: true
-summary: How much a problem costs if it is left alone, which is how the correction queue triages.
 values:
   - value: low
-    rationale: Cosmetic or a small yield loss. The plant survives and produces.
   - value: moderate
-    rationale: Significant yield loss, or the plant survives in poor shape.
   - value: high
-    rationale: The planting is lost, or the crop is unsafe or inedible.

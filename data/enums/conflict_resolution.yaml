@@ -3,24 +3,9 @@ scope: crop
 value_type: string
 postgres_type: conflict_resolution
 ordered: false
-summary: >-
-  How a disagreement between sources was settled. Recorded rather than erased,
-  so the next curation pass does not re-litigate it and so a user asking why
-  gets a real answer.
 values:
   - value: higher_tier_won
-    rationale: A tier 1 value beat a lower-tier one. The first rule in priority order.
   - value: widened_range
-    rationale: >-
-      Two sources within a tier disagreed and the record now covers both. Never
-      averaged: nobody said the midpoint, and stating it would be generating
-      plant data.
   - value: regional_override
-    rationale: >-
-      The disagreement tracked geography and is therefore not a conflict. Keyed
-      on a `region_scope`.
     reserved: Declared and unused. Every override list is empty at launch, and the first regional split is expected when the crop set reaches Canada.
   - value: unresolved
-    rationale: >-
-      Genuinely unsettled. Lowers the field group's confidence, which is what
-      makes recording it safe rather than merely honest.

@@ -3,19 +3,8 @@ scope: crop
 value_type: string
 postgres_type: indoor_viable
 ordered: false
-summary: >-
-  Whether the crop can be grown indoors, and on what terms. This enumeration
-  also closes a real YAML footgun: unquoted `no` parses as boolean false, and a
-  downstream truth test then reads it correctly by accident. Typed as a closed
-  string vocabulary, the parse fails loudly instead.
 values:
   - value: 'no'
-    rationale: Will not produce anything worth having indoors. Quoted in YAML, and rejected as a boolean by the schema.
   - value: 'yes'
-    rationale: Produces indoors on a bright windowsill with no added light.
     reserved: Declared for chives and microgreens in crop tier 1, which produce on a windowsill with no added light.
   - value: yes_with_grow_light
-    rationale: >-
-      Produces indoors only with supplementary light. Distinct from `yes`
-      because the engine must generate a `light.adjust` path for it and must
-      warn at space creation when the space has no grow light.

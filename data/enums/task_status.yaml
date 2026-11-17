@@ -3,24 +3,13 @@ scope: database
 value_type: string
 postgres_type: task_status
 ordered: false
-summary: The only mutable field on a task. Five values, of which the MVP writes four.
 values:
   - value: pending
-    rationale: >-
-      Written but not yet visible to the user. Kept in the enumeration because
-      removing a Postgres enum value is not supported and requires rebuilding
-      the type.
     reserved: >-
       Reserved and unused. Promotion inserts directly as
       `released`, and a task whose window has not opened derives `scheduled` in
       the view, so nothing needs a `pending` row.
   - value: released
-    rationale: Live and visible. The only status a task is inserted with.
   - value: completed
-    rationale: The user did the work. Terminal.
   - value: cancelled
-    rationale: The task should not be done, because conditions changed or the record was corrected. Terminal.
   - value: expired
-    rationale: >-
-      The window closed without an answer. Terminal, and distinct from
-      `cancelled` because one is a decision and the other is a silence.

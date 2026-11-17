@@ -3,19 +3,9 @@ scope: crop
 value_type: string
 postgres_type: daylength_sensitivity
 ordered: false
-summary: >-
-  Whether the crop's development is triggered by photoperiod, which is the one
-  case where a frost-anchored calendar is not enough and a latitude rule is
-  needed as well.
 values:
   - value: day_neutral
-    rationale: Photoperiod does not gate development. Everything in v1.
   - value: long_day
-    rationale: Bulbs or flowers as days lengthen past a threshold. Bulb onion, spinach bolting.
   - value: short_day
-    rationale: Bulbs or flowers as days shorten. Southern bulb onion types, and celosia.
   - value: intermediate
-    rationale: >-
-      Needs a middle band rather than a long or short day. Kept separate because
-      an intermediate onion planted on a long-day rule fails silently.
     reserved: Declared for crop tier 3.
