@@ -15,7 +15,7 @@ export const FLOW_KINDS = ['first-garden', 'another-space'] as const;
 
 export type FlowKind = (typeof FLOW_KINDS)[number];
 
-export interface StepPhase {
+interface StepPhase {
   readonly routes: readonly OnboardingRoute[];
 }
 

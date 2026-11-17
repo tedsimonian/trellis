@@ -32,7 +32,7 @@ function noun(kind: ContainerKind | null, type: ContainerType | null, count: num
   return kind === null ? containerCountNoun(null, count) : objectNoun(kind, type, count);
 }
 
-export function CountAnswer({
+function CountAnswer({
   kind,
   type = null,
   count,

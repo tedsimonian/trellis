@@ -447,7 +447,7 @@ export function nothingLeftToSowBody(frost: string): string {
 
 export const FITS_YOUR_SEASON = 'Good fit';
 export const WILL_STRUGGLE_HERE = 'May struggle';
-export const BUY_A_YOUNG_PLANT = 'Buy a young plant';
+const BUY_A_YOUNG_PLANT = 'Buy a young plant';
 
 export function groupHeading(label: string, count: number): string {
   return `${label} · ${String(count)}`;
@@ -466,7 +466,7 @@ export const FILTER_LABEL: Readonly<Record<CatalogueFilter, string>> = {
   cannot_grow_here: "Won't grow here",
 };
 
-export const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
+const STATUS_LABEL: Readonly<Record<CropStatus, string>> = {
   fits_here: '',
   will_struggle: 'May struggle',
   cannot_grow_here: "Won't grow here",
@@ -485,7 +485,7 @@ export function verdictLine(
   return problem === null || label === '' ? label : `${label} · ${problem}`;
 }
 
-export const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
+const CONDITION_LABEL: Readonly<Record<Exclude<GrowingCondition, 'space_type'>, string>> = {
   season_length: 'Time before frost',
   starting_route: 'How you start it',
   container_kind: 'Planter or bed',

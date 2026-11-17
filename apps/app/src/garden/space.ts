@@ -226,7 +226,7 @@ function raisedUnderCoverFor(
   return direct === under ? undefined : under;
 }
 
-export function raisedUnderCoverField(
+function raisedUnderCoverField(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
   route: StartingRoute | null = null,
@@ -253,7 +253,7 @@ function sourceWhenSowingMayBeShut(
   return sowingRouteIsShut(struggle) && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
 }
 
-export function sourceForPick(
+function sourceForPick(
   crop: CropRecord | undefined,
   struggle: Struggle | null,
   exposure: Exposure,

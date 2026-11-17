@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useThemed } from './theme';
 import { ContentBlock } from './block';
 import { KeyboardClear } from './keyboard-clear';
-import { PUSHED_LISTED_BODY_INSET } from './pushed-listed-body-inset';
+import { SETTINGS_LIST_INSET } from './settings-list-inset';
 import { useFootPadding } from './screen-edges';
 import { TitledScroll } from './titled-scroll';
 
@@ -17,7 +17,7 @@ function createStyles(scheme: ColorScheme) {
     },
     bodyListed: {
       flexGrow: 1,
-      paddingHorizontal: PUSHED_LISTED_BODY_INSET,
+      paddingHorizontal: SETTINGS_LIST_INSET,
       paddingTop: tokens.space.md,
     },
     foot: {

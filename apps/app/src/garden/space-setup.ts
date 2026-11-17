@@ -61,7 +61,7 @@ function containerMarks(
   );
 }
 
-export function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
+function unansweredMarks(garden: Garden, units: UnitPreferences): readonly UnansweredMark[] {
   return containerMarks(garden, units, (spec) => spec.mark === 'not_said');
 }
 
