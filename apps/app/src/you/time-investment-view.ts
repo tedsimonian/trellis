@@ -1,6 +1,6 @@
 import {
   AMOUNT_BOUNDS_BY_UNIT,
-  TIME_INVESTMENT_BY_WEEKLY_BAND,
+  TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE,
   TIME_PERIOD_VALUES,
   TIME_UNIT_VALUES,
   WEEKLY_TIME_BUDGET_VALUES,
@@ -57,8 +57,8 @@ export function timeInvestmentView(
   const choices = WEEKLY_TIME_BUDGET_VALUES.map((band) => ({
     value: band,
     label: TIME_CHOICE_LABEL[band],
-    investment: TIME_INVESTMENT_BY_WEEKLY_BAND[band],
-    selected: sameInvestment(TIME_INVESTMENT_BY_WEEKLY_BAND[band], investment),
+    investment: TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[band],
+    selected: sameInvestment(TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[band], investment),
   }));
   return {
     figure: investmentPhrase(investment),

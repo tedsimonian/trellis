@@ -2,7 +2,7 @@ import { differenceInDays, parseIsoDate, DAYS_PER_WEEK } from '@trellis/domain';
 import type { CropStage } from '@trellis/crop-schema/pure';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { isUnderCover, stageWanting } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, growsInAPlanter, push, spacingSlots } from './builder.js';
 import type { TemplateId } from '../templates.js';
 

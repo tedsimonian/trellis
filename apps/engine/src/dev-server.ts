@@ -2,10 +2,10 @@ import http from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import process from 'node:process';
 
-import { IDENTITY_ROUTE, SENSOR_CONNECT_ROUTE } from '@trellis/domain';
+import { SIGN_IN_IDENTITY_ROUTE, SENSOR_CONNECT_ROUTE } from '@trellis/domain';
 
 import handler from './handler.js';
-import identity from './identity/handler.js';
+import signInIdentity from './sign-in-identity/handler.js';
 import sensorConnect from './sensors/handler.js';
 
 const DEFAULT_PORT = 3010;
@@ -16,7 +16,7 @@ type Route = readonly [string, (request: IncomingMessage, response: ServerRespon
 
 const ROUTES: readonly Route[] = [
   [HANDLER_PATH, handler],
-  [IDENTITY_ROUTE, identity],
+  [SIGN_IN_IDENTITY_ROUTE, signInIdentity],
   [SENSOR_CONNECT_ROUTE, sensorConnect],
 ];
 
@@ -36,11 +36,11 @@ http
     response
       .writeHead(404)
       .end(
-        `The engine serves ${HANDLER_PATH}, ${IDENTITY_ROUTE} and ${SENSOR_CONNECT_ROUTE}, and nothing else.\n`,
+        `The engine serves ${HANDLER_PATH}, ${SIGN_IN_IDENTITY_ROUTE} and ${SENSOR_CONNECT_ROUTE}, and nothing else.\n`,
       );
   })
   .listen(port, () => {
     console.log(
-      `The engine is serving ${HANDLER_PATH}, ${IDENTITY_ROUTE} and ${SENSOR_CONNECT_ROUTE} on port ${port}.`,
+      `The engine is serving ${HANDLER_PATH}, ${SIGN_IN_IDENTITY_ROUTE} and ${SENSOR_CONNECT_ROUTE} on port ${port}.`,
     );
   });

@@ -1,9 +1,9 @@
 import {
   clampToUnitInterval,
-  FROST_BAND_THRESHOLDS,
+  FROST_LIKELIHOOD_THRESHOLDS,
   FROST_THRESHOLD_C,
   positiveInt,
-  type FrostBand,
+  type FrostLikelihood,
   type FrostProbabilityResolution,
   type PositiveInt,
   type UnitInterval,
@@ -18,7 +18,7 @@ export const MULTI_MODEL_MEMBERS: readonly string[] = [
 
 export interface FrostProbability {
   readonly probability: UnitInterval;
-  readonly band: FrostBand;
+  readonly band: FrostLikelihood;
   readonly resolution: FrostProbabilityResolution;
   readonly memberCount: PositiveInt;
 }
@@ -26,8 +26,8 @@ export interface FrostProbability {
 export function frostBandFor(
   probability: number,
   resolution: FrostProbabilityResolution,
-): FrostBand {
-  const thresholds = FROST_BAND_THRESHOLDS[resolution];
+): FrostLikelihood {
+  const thresholds = FROST_LIKELIHOOD_THRESHOLDS[resolution];
   if (probability >= thresholds.high) return 'high';
   if (probability >= thresholds.elevated) return 'elevated';
   if (probability >= thresholds.watch) return 'watch';

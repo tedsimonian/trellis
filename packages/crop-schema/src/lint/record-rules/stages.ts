@@ -27,11 +27,11 @@ function stageIndex(stage: StageKey): number {
   return STAGE_KEY_VALUES.indexOf(stage);
 }
 
-function checkHeatStages(record: CropRecord, push: Push): void {
-  const { heat } = record;
+function checkHeatStages(crop: CropRecord, push: Push): void {
+  const { heat } = crop;
   if (heat === null) return;
 
-  const spine = new Set(record.stages.map((stage) => stage.stage_key));
+  const spine = new Set(crop.stages.map((stage) => stage.stage_key));
   for (const stage of heat.stages_at_risk) {
     if (spine.has(stage)) continue;
     push(
@@ -42,10 +42,10 @@ function checkHeatStages(record: CropRecord, push: Push): void {
   }
 }
 
-function checkStageSpine(record: CropRecord, push: Push): void {
+function checkStageSpine(crop: CropRecord, push: Push): void {
   const seen = new Set<StageKey>();
   let previousIndex = -1;
-  for (const stage of record.stages) {
+  for (const stage of crop.stages) {
     if (seen.has(stage.stage_key)) {
       push('stage-spine', `stages.${stage.stage_key}`, 'The stage appears twice.');
     }
@@ -62,26 +62,26 @@ function checkStageSpine(record: CropRecord, push: Push): void {
   }
 }
 
-function checkStageFrostTolerance(record: CropRecord, push: Push): void {
-  const cropTolerance = frostToleranceIndex(record.suitability.frost_tolerance);
-  for (const stage of record.stages) {
+function checkStageFrostTolerance(crop: CropRecord, push: Push): void {
+  const cropTolerance = frostToleranceIndex(crop.suitability.frost_tolerance);
+  for (const stage of crop.stages) {
     if (frostToleranceIndex(stage.frost_tolerance_at_stage) < cropTolerance) {
       push(
         'stage-frost-tolerance',
         `stages.${stage.stage_key}.frost_tolerance_at_stage`,
-        `A stage cannot be hardier than the crop, which is ${record.suitability.frost_tolerance}.`,
+        `A stage cannot be hardier than the crop, which is ${crop.suitability.frost_tolerance}.`,
       );
     }
   }
 }
 
-function checkStageDurationSum(record: CropRecord, push: Push): void {
-  const anchor = DAYS_TO_MATURITY_ANCHOR[record.sowing.days_to_maturity_basis];
+function checkStageDurationSum(crop: CropRecord, push: Push): void {
+  const anchor = DAYS_TO_MATURITY_ANCHOR[crop.sowing.days_to_maturity_basis];
   if (anchor === null) return;
 
   const from = stageIndex(anchor);
   const to = stageIndex(DAYS_TO_MATURITY_TERMINAL_STAGE);
-  const counted = record.stages.filter((stage) => {
+  const counted = crop.stages.filter((stage) => {
     const index = stageIndex(stage.stage_key);
     return index >= from && index < to && stage.typical_duration_days !== undefined;
   });
@@ -95,7 +95,7 @@ function checkStageDurationSum(record: CropRecord, push: Push): void {
     (total, stage) => total + (stage.typical_duration_days?.max ?? 0),
     0,
   );
-  const { days_to_maturity: maturity } = record.sowing;
+  const { days_to_maturity: maturity } = crop.sowing;
   if (sumMin > maturity.max || sumMax < maturity.min) {
     push(
       'stage-duration-sum',
@@ -111,9 +111,9 @@ function lacksDurationBeforeLook(stage: CropStage, next: CropStage): boolean {
   );
 }
 
-function checkDurationBeforeObservation(record: CropRecord, push: Push): void {
-  record.stages.forEach((stage, index) => {
-    const next = record.stages[index + 1];
+function checkDurationBeforeObservation(crop: CropRecord, push: Push): void {
+  crop.stages.forEach((stage, index) => {
+    const next = crop.stages[index + 1];
     if (next === undefined || !lacksDurationBeforeLook(stage, next)) return;
     push(
       'stage-duration-before-observation',
@@ -123,10 +123,10 @@ function checkDurationBeforeObservation(record: CropRecord, push: Push): void {
   });
 }
 
-function checkSupportPath(record: CropRecord, push: Push): void {
-  const support = record.suitability.support_required;
+function checkSupportPath(crop: CropRecord, push: Push): void {
+  const support = crop.suitability.support_required;
   if (support === 'none') return;
-  if (record.stages.some((stage) => stage.actions.includes('support'))) return;
+  if (crop.stages.some((stage) => stage.actions.includes('support'))) return;
   push(
     'support-path',
     'stages',
@@ -134,13 +134,13 @@ function checkSupportPath(record: CropRecord, push: Push): void {
   );
 }
 
-function checkGreenhouse(record: CropRecord, push: Push): void {
-  if (record.greenhouse.targets.length === 0) return;
+function checkGreenhouse(crop: CropRecord, push: Push): void {
+  if (crop.greenhouse.targets.length === 0) return;
 
-  const targeted = new Set(record.greenhouse.targets.map((target) => target.stage_key));
-  const declared = new Set(record.stages.map((stage) => stage.stage_key));
+  const targeted = new Set(crop.greenhouse.targets.map((target) => target.stage_key));
+  const declared = new Set(crop.stages.map((stage) => stage.stage_key));
 
-  for (const stage of record.stages) {
+  for (const stage of crop.stages) {
     if (STAGES_WITHOUT_GREENHOUSE_TARGETS.includes(stage.stage_key)) continue;
     if (!targeted.has(stage.stage_key)) {
       push(
@@ -150,7 +150,7 @@ function checkGreenhouse(record: CropRecord, push: Push): void {
       );
     }
   }
-  for (const target of record.greenhouse.targets) {
+  for (const target of crop.greenhouse.targets) {
     if (!declared.has(target.stage_key)) {
       push(
         'greenhouse-coverage',
@@ -166,7 +166,7 @@ function checkGreenhouse(record: CropRecord, push: Push): void {
       );
     }
   }
-  if (record.greenhouse.sources.length < 1) {
+  if (crop.greenhouse.sources.length < 1) {
     push(
       'greenhouse-citations',
       'greenhouse.sources',
@@ -203,8 +203,8 @@ function checkStagePrompts(stage: CropRecord['stages'][number], push: Push): voi
   }
 }
 
-function checkObservationPrompts(record: CropRecord, push: Push): void {
-  for (const stage of record.stages) checkStagePrompts(stage, push);
+function checkObservationPrompts(crop: CropRecord, push: Push): void {
+  for (const stage of crop.stages) checkStagePrompts(stage, push);
 }
 
 export {

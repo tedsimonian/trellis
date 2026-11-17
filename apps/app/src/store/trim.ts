@@ -1,6 +1,6 @@
 import {
-  type Calendar,
-  calendarOf,
+  type FrostRegime,
+  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   HOURS_PER_DAY,
@@ -46,10 +46,10 @@ function inTheGardenSince(planting: Planting): CalendarDay {
   return planting.started_on ?? planting.stage_entered_on;
 }
 
-function spanOf(planting: Planting, climate: ClimateCell, calendar: Calendar): Span {
+function spanOf(planting: Planting, climate: ClimateCell, frostRegime: FrostRegime): Span {
   const since = inTheGardenSince(planting);
   if (CARRIES_ON_BY_STATUS[planting.status]) return { since, until: null };
-  const ends = seasonEndedOn(climate, calendar, planting);
+  const ends = seasonEndedOn(climate, frostRegime, planting);
   return { since, until: ends > since ? ends : since };
 }
 
@@ -77,7 +77,7 @@ function runsOf(spans: readonly Span[]): readonly Span[] {
 
 function seasonOpenedOn(wire: WireSeededSeason, today: CalendarDay): string {
   const spans = wire.spaces.flatMap((space) =>
-    space.plantings.map((planting) => spanOf(planting, wire.climate, calendarOf(space))),
+    space.plantings.map((planting) => spanOf(planting, wire.climate, frostRegimeOf(space))),
   );
   return runsOf(spans).at(-1)?.since ?? today;
 }

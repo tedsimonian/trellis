@@ -13,7 +13,7 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   type Planting,
   readForecast,
@@ -32,7 +32,7 @@ const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 
 interface Remembered {
   readonly edits?: Partial<Planting>;

@@ -13,7 +13,7 @@ import { askIfFinished, type FinishedTriggers } from '../finished.js';
 import { firstHeatRun } from '../heat-run.js';
 import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
 import { planningOpensOn } from '../planning.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, push } from './builder.js';
 import { standsInTheForecast } from './heat-protect.js';
 

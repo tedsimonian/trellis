@@ -1,16 +1,16 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  type Calendar,
-  calendarOf,
+  type FrostRegime,
+  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   type ForecastDay,
   type ForecastDays,
   type FrostAnsweredDay,
   formatIsoDate,
-  type FrostBand,
-  type FrostDateBand,
+  type FrostLikelihood,
+  type FrostDateSpread,
   type FrostTolerance,
   fromDayOfYear,
   FROST_THRESHOLD_C,
@@ -50,20 +50,20 @@ export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
 
 /**
- * Gives how far a calendar moves the frost dates at each end of the season. Unheated glass moves
+ * Gives how far a frost regime moves the frost dates at each end of the season. Unheated glass moves
  * the spring band earlier and the autumn band later; the stored cell itself is never changed.
  */
-function extensionDays(calendar: Calendar): number {
-  return calendar === 'unheated_greenhouse' ? UNHEATED_GREENHOUSE_EXTENSION_DAYS : 0;
+function extensionDays(frostRegime: FrostRegime): number {
+  return frostRegime === 'unheated_greenhouse' ? UNHEATED_GREENHOUSE_EXTENSION_DAYS : 0;
 }
 
 function shifted(day: number, days: number): number {
   return Math.min(MAX_DAY_OF_YEAR, Math.max(1, day + days));
 }
 
-function springBand(climate: ClimateCell, calendar: Calendar): FrostDateBand {
+function springFrostSpread(climate: ClimateCell, frostRegime: FrostRegime): FrostDateSpread {
   const band = climate.last_spring_frost;
-  const days = -extensionDays(calendar);
+  const days = -extensionDays(frostRegime);
   return {
     p10_day_of_year: shifted(band.p10_day_of_year, days),
     p50_day_of_year: shifted(band.p50_day_of_year, days),
@@ -71,9 +71,9 @@ function springBand(climate: ClimateCell, calendar: Calendar): FrostDateBand {
   };
 }
 
-function autumnBand(climate: ClimateCell, calendar: Calendar): FrostDateBand {
+function autumnFrostSpread(climate: ClimateCell, frostRegime: FrostRegime): FrostDateSpread {
   const band = climate.first_autumn_frost;
-  const days = extensionDays(calendar);
+  const days = extensionDays(frostRegime);
   return {
     p10_day_of_year: shifted(band.p10_day_of_year, days),
     p50_day_of_year: shifted(band.p50_day_of_year, days),
@@ -81,21 +81,25 @@ function autumnBand(climate: ClimateCell, calendar: Calendar): FrostDateBand {
   };
 }
 
-export function averageLastFrost(climate: ClimateCell, calendar: Calendar, year: number): Date {
-  return fromDayOfYear(year, springBand(climate, calendar).p50_day_of_year);
+export function averageLastFrost(
+  climate: ClimateCell,
+  frostRegime: FrostRegime,
+  year: number,
+): Date {
+  return fromDayOfYear(year, springFrostSpread(climate, frostRegime).p50_day_of_year);
 }
 
-export function growingSeasonDays(climate: ClimateCell, calendar: Calendar): number {
-  return climate.growing_season_days + 2 * extensionDays(calendar);
+export function growingSeasonDays(climate: ClimateCell, frostRegime: FrostRegime): number {
+  return climate.growing_season_days + 2 * extensionDays(frostRegime);
 }
 
 function weeksAfterTheAverage(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   weeksFromLastFrost: number,
 ): Date {
-  const offset = new Date(averageLastFrost(climate, calendar, year).getTime());
+  const offset = new Date(averageLastFrost(climate, frostRegime, year).getTime());
   offset.setUTCDate(offset.getUTCDate() + Math.round(weeksFromLastFrost * DAYS_PER_WEEK));
   return offset;
 }
@@ -107,14 +111,14 @@ function weeksAfterTheAverage(
  */
 export function dateFromLastFrost(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   weeksFromLastFrost: number,
   tolerance: FrostTolerance,
 ): Date {
-  const offset = weeksAfterTheAverage(climate, calendar, year, weeksFromLastFrost);
+  const offset = weeksAfterTheAverage(climate, frostRegime, year, weeksFromLastFrost);
   if (!TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)) return offset;
-  const late = fromDayOfYear(year, springBand(climate, calendar).p90_day_of_year);
+  const late = fromDayOfYear(year, springFrostSpread(climate, frostRegime).p90_day_of_year);
   return offset.getTime() >= late.getTime() ? offset : late;
 }
 
@@ -127,13 +131,13 @@ export function dateFromLastFrost(
  */
 function dateNightsAreWarm(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   tolerance: FrostTolerance,
 ): Date | null {
   const day = climate.warm_nights_day_of_year;
   const holdsTenderPlants =
-    calendar === 'unheated_greenhouse' && TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance);
+    frostRegime === 'unheated_greenhouse' && TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance);
   return holdsTenderPlants && day !== null ? fromDayOfYear(year, day) : null;
 }
 
@@ -143,22 +147,22 @@ function dateNightsAreWarm(
  */
 export function dateTenderPlantsGoIntoGlass(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   frostDate: Date,
   tolerance: FrostTolerance,
 ): Date {
-  const warm = dateNightsAreWarm(climate, calendar, year, tolerance);
+  const warm = dateNightsAreWarm(climate, frostRegime, year, tolerance);
   return warm !== null && warm.getTime() > frostDate.getTime() ? warm : frostDate;
 }
 
 export function dateOfFirstAutumnFrost(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   tolerance: FrostTolerance,
 ): Date {
-  const band = autumnBand(climate, calendar);
+  const band = autumnFrostSpread(climate, frostRegime);
   const dayOfYear = TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)
     ? band.p10_day_of_year
     : band.p50_day_of_year;
@@ -173,33 +177,33 @@ export function dateOfFirstAutumnFrost(
  */
 export function frostThatEndsTheCrop(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   tolerance: FrostTolerance,
 ): Date | null {
   if (!killedByAHardFreeze(tolerance))
-    return dateOfFirstAutumnFrost(climate, calendar, year, tolerance);
+    return dateOfFirstAutumnFrost(climate, frostRegime, year, tolerance);
   if (!aHardFreezeReaches(climate, tolerance)) return null;
-  return hardFreezeDate(climate, calendar, year);
+  return hardFreezeDate(climate, frostRegime, year);
 }
 
 /**
  * Dates the hard freeze that ends a frost-hardy annual when no weather shows its freeze: a fixed
  * lag after the average first frost.
  */
-function hardFreezeDate(climate: ClimateCell, calendar: Calendar, year: number): Date {
+function hardFreezeDate(climate: ClimateCell, frostRegime: FrostRegime, year: number): Date {
   return addDays(
-    endOfTheGrowingSeason(climate, calendar, year),
+    endOfTheGrowingSeason(climate, frostRegime, year),
     DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE,
   );
 }
 
 export function endOfTheGrowingSeason(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
 ): Date {
-  return fromDayOfYear(year, autumnBand(climate, calendar).p50_day_of_year);
+  return fromDayOfYear(year, autumnFrostSpread(climate, frostRegime).p50_day_of_year);
 }
 
 export function latestSeasonEnd(
@@ -208,14 +212,14 @@ export function latestSeasonEnd(
   year: number,
 ): Date {
   const ends = [endOfTheGrowingSeason(climate, 'outdoor', year)];
-  for (const place of places) ends.push(endOfTheGrowingSeason(climate, calendarOf(place), year));
+  for (const place of places) ends.push(endOfTheGrowingSeason(climate, frostRegimeOf(place), year));
   return new Date(Math.max(...ends.map((end) => end.getTime())));
 }
 
-export const PROTECTIVE_FROST_BANDS: readonly FrostBand[] = ['elevated', 'high'];
+export const PROTECTIVE_FROST_LIKELIHOODS: readonly FrostLikelihood[] = ['elevated', 'high'];
 
 export function isFrostyNight(day: ForecastDay): day is FrostAnsweredDay {
-  return frostWasAnswered(day) && PROTECTIVE_FROST_BANDS.includes(day.frost_band);
+  return frostWasAnswered(day) && PROTECTIVE_FROST_LIKELIHOODS.includes(day.frost_band);
 }
 
 /**
@@ -264,17 +268,17 @@ function endsTheSeason(day: ForecastDay, wait: Wait): boolean {
   return frostWasAnswered(day) && wait.kills(day);
 }
 
-function lastNightHeard(held: ForecastDay | undefined, wait: Wait): CalendarDay | null {
+function lastNightHeard(forecastDay: ForecastDay | undefined, wait: Wait): CalendarDay | null {
   if (wait.awaySince === null) return null;
-  return held === undefined ? wait.awaySince : laterOf(held.date, wait.awaySince);
+  return forecastDay === undefined ? wait.awaySince : laterOf(forecastDay.date, wait.awaySince);
 }
 
 function unheardPastTheAverage(
-  held: ForecastDay | undefined,
+  forecastDay: ForecastDay | undefined,
   next: ForecastDay,
   wait: Wait,
 ): boolean {
-  const heard = lastNightHeard(held, wait);
+  const heard = lastNightHeard(forecastDay, wait);
   return (
     heard !== null &&
     next.date > wait.average &&
@@ -283,15 +287,19 @@ function unheardPastTheAverage(
   );
 }
 
-function endsTheWait(held: readonly ForecastDay[], wait: Wait): number {
-  return held.findIndex(
-    (day, at) => endsTheSeason(day, wait) || unheardPastTheAverage(held[at - 1], day, wait),
+function endsTheWait(forecastDays: readonly ForecastDay[], wait: Wait): number {
+  return forecastDays.findIndex(
+    (day, at) => endsTheSeason(day, wait) || unheardPastTheAverage(forecastDays[at - 1], day, wait),
   );
 }
 
-function lastClearBefore(held: readonly ForecastDay[], at: number, wait: Wait): CalendarDay | null {
-  const clear = held
-    .slice(0, at === -1 ? held.length : at)
+function lastClearBefore(
+  forecastDays: readonly ForecastDay[],
+  at: number,
+  wait: Wait,
+): CalendarDay | null {
+  const clear = forecastDays
+    .slice(0, at === -1 ? forecastDays.length : at)
     .filter(frostWasAnswered)
     .at(-1);
   return clear?.date ?? wait.awaySince;
@@ -303,7 +311,7 @@ interface Ending {
 }
 
 function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnEnd {
-  const held = [...season.weather.inDateOrder()].filter(
+  const forecastDays = [...season.weather.inDateOrder()].filter(
     (day) => day.date >= autumnOpensOn(season.climate, year),
   );
   const wait: Wait = {
@@ -312,11 +320,11 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
     awaySince: season.awaySince,
     kills: ending.kills,
   };
-  const at = endsTheWait(held, wait);
-  const stop = held[at];
+  const at = endsTheWait(forecastDays, wait);
+  const stop = forecastDays[at];
   if (stop !== undefined && endsTheSeason(stop, wait))
     return { night: stop.date, lastClearNight: null };
-  const lastClearNight = lastClearBefore(held, at, wait);
+  const lastClearNight = lastClearBefore(forecastDays, at, wait);
   if (lastClearNight === null) return { night: ending.average, lastClearNight: null };
   return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
 }
@@ -335,12 +343,12 @@ const NO_KEPT_NIGHTS: KeptNights = new Set();
  */
 export function firstAutumnFrostNight(
   season: SeasonWeather,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   kept: KeptNights = NO_KEPT_NIGHTS,
 ): AutumnEnd {
   return autumnEnd(season, year, {
-    average: formatIsoDate(endOfTheGrowingSeason(season.climate, calendar, year)),
+    average: formatIsoDate(endOfTheGrowingSeason(season.climate, frostRegime, year)),
     kills: (day) =>
       !kept.has(day.date) &&
       (day.frost_band === 'high' ||
@@ -365,7 +373,7 @@ export function aHardFreezeReaches(
  */
 export function firstKillingFreezeNight(
   season: SeasonWeather,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   tolerance: FreezeKilledTolerance,
   kept: KeptNights = NO_KEPT_NIGHTS,
@@ -373,22 +381,23 @@ export function firstKillingFreezeNight(
   if (!aHardFreezeReaches(season.climate, tolerance)) return null;
   const killingLow = KILLING_LOW_C[tolerance];
   return autumnEnd(season, year, {
-    average: formatIsoDate(hardFreezeDate(season.climate, calendar, year)),
+    average: formatIsoDate(hardFreezeDate(season.climate, frostRegime, year)),
     kills: (day) => !kept.has(day.date) && day.temperature_min_c <= killingLow,
   });
 }
 
 export function usedLateFrostAnchor(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   year: number,
   weeksFromLastFrost: number,
   tolerance: FrostTolerance,
 ): boolean {
   if (!TOLERANCES_NEEDING_SAFETY_MARGIN.includes(tolerance)) return false;
-  const offset = weeksAfterTheAverage(climate, calendar, year, weeksFromLastFrost);
+  const offset = weeksAfterTheAverage(climate, frostRegime, year, weeksFromLastFrost);
   return (
-    offset.getTime() < fromDayOfYear(year, springBand(climate, calendar).p90_day_of_year).getTime()
+    offset.getTime() <
+    fromDayOfYear(year, springFrostSpread(climate, frostRegime).p90_day_of_year).getTime()
   );
 }
 
@@ -440,11 +449,13 @@ export function hardFreezeToleranceOf(
   return annualFacingTheAutumn(space, crop, planting) ? tolerance : null;
 }
 
-export const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
+export const FROST_URGENCY_BY_LIKELIHOOD: Readonly<Record<'elevated' | 'high', Urgency>> = {
   high: 5,
   elevated: 4,
 };
 
-export function frostUrgencyForBand(band: FrostBand): Urgency | null {
-  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
+export function frostUrgencyForLikelihood(likelihood: FrostLikelihood): Urgency | null {
+  return likelihood === 'high' || likelihood === 'elevated'
+    ? FROST_URGENCY_BY_LIKELIHOOD[likelihood]
+    : null;
 }

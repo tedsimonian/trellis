@@ -10,11 +10,11 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   readForecast,
   type Task,
-  weeklyReleaseCap,
+  weeklyJobAllowance,
   withSupplyMark,
 } from '@trellis/domain';
 import {
@@ -30,9 +30,9 @@ const FIRST_DAY = calendarDay('2027-03-01');
 
 const DAYS_WALKED = 90;
 
-const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 assert.ok(TEN_MINUTES !== null);
-const A_FULL_WEEK = weeklyReleaseCap(TEN_MINUTES);
+const A_FULL_WEEK = weeklyJobAllowance(TEN_MINUTES);
 
 const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 const [greenhouse] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);

@@ -21,10 +21,12 @@ export function pastDaysBefore(timeZone: string, at: Date): readonly PastDay[] {
 
 export function daysStillWanted(
   days: readonly PastDay[],
-  held: readonly { readonly local_date: CalendarDay; readonly coverage: number }[],
+  storedDays: readonly { readonly local_date: CalendarDay; readonly coverage: number }[],
 ): readonly PastDay[] {
   const whole = new Set(
-    held.filter((row) => row.coverage >= SENSOR_DAY_COVERAGE_FLOOR).map((row) => row.local_date),
+    storedDays
+      .filter((row) => row.coverage >= SENSOR_DAY_COVERAGE_FLOOR)
+      .map((row) => row.local_date),
   );
   return days.filter((day) => !whole.has(day.date));
 }

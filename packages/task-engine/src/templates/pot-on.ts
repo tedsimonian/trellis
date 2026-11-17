@@ -20,7 +20,7 @@ export const POT_ON_TEMPLATES = [
       note: 'Into {plant_count:a bigger pot|bigger pots}, as deep as before.',
     },
     success_criterion: 'The {plant_name} keeps growing without a setback.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },

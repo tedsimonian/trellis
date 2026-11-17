@@ -284,13 +284,13 @@ function plantingFrom(row: z.infer<typeof storedPlantingRowSchema>): unknown {
       'ended_said_on',
       row.ending_said && row.ended_at !== null ? dayOf(row.ended_at) : null,
     ),
-    supply_marks: row.planting_supply_marks.map((held) => ({
-      supply: held.supply,
-      mark: held.mark,
+    supply_marks: row.planting_supply_marks.map((mark) => ({
+      supply: mark.supply,
+      mark: mark.mark,
     })),
-    jobs_done: row.planting_jobs_done.map((held) => ({
-      template_id: held.template_id,
-      on: held.done_on,
+    jobs_done: row.planting_jobs_done.map((job) => ({
+      template_id: job.template_id,
+      on: job.done_on,
     })),
   };
 }

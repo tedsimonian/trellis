@@ -2,7 +2,7 @@ import { type CropRecord } from '@trellis/crop-schema/pure';
 import { DAYS_PER_WEEK } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { stageWanting } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, push } from './builder.js';
 
 function hasSeparateFlowers(crop: CropRecord): boolean {

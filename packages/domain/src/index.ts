@@ -10,7 +10,7 @@ export * from './container-name.js';
 export * from './container-size.js';
 export * from './garden.js';
 export * from './held.js';
-export * from './identity.js';
+export * from './sign-in-identity.js';
 export * from './site.js';
 export * from './notifications.js';
 export * from './sensor-connect.js';

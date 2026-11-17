@@ -1,11 +1,11 @@
 import {
   ENUM_DEFINITIONS,
-  TASK_VOLUME_CAPS,
+  PASS_SAFETY_LIMITS,
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
   countsTowardTheWeeklyBudget,
   isWatering,
-  weeklyReleaseCap,
+  weeklyJobAllowance,
   type JudgedCandidate,
   type SlotValue,
   type Task,
@@ -185,7 +185,7 @@ function rejectForConfidence(candidate: TaskCandidate, crop: CropRecord): string
 
 function rejectForSafety(candidate: TaskCandidate, template: TaskTemplate): string | null {
   if (!template.safety_critical) return null;
-  if (template.model_writable_slots.length > 0) {
+  if (template.clause_slots.length > 0) {
     return `template ${template.id} is safety critical and must have no model-writable slot`;
   }
   if (Object.keys(candidate.slot_values).some((slot) => slot === 'connective_weather_clause')) {
@@ -328,7 +328,7 @@ function weeklyBudgetReason(
 ): string | null {
   if (context.minutesAWeek === null) return null;
   if (!countsAgainstTheWeek(candidate, unwithholdable)) return null;
-  const cap = weeklyReleaseCap(context.minutesAWeek);
+  const cap = weeklyJobAllowance(context.minutesAWeek);
   const acceptedAgainstTheBudget = accepted.filter((one) =>
     countsAgainstTheWeek(one, unwithholdable),
   ).length;
@@ -376,18 +376,18 @@ function rejectForPassCaps(
   accepted: readonly TaskCandidate[],
 ): string | null {
   const acceptedNotWatering = accepted.filter((one) => !isOutsideThePassCaps(one)).length;
-  if (acceptedNotWatering >= TASK_VOLUME_CAPS.maxCandidatesPerPass) {
-    return `the pass cap of ${String(TASK_VOLUME_CAPS.maxCandidatesPerPass)} candidates is already met`;
+  if (acceptedNotWatering >= PASS_SAFETY_LIMITS.maxCandidatesPerPass) {
+    return `the pass cap of ${String(PASS_SAFETY_LIMITS.maxCandidatesPerPass)} candidates is already met`;
   }
-  if (context.releasedToday + acceptedNotWatering >= TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay) {
-    return `this space has already had ${String(TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay)} tasks released today`;
+  if (context.releasedToday + acceptedNotWatering >= PASS_SAFETY_LIMITS.maxReleasedPerSpacePerDay) {
+    return `this space has already had ${String(PASS_SAFETY_LIMITS.maxReleasedPerSpacePerDay)} tasks released today`;
   }
   const unansweredOpen = context.openTasks.filter(
     (task) => !context.answered.has(task.id) && !isAQuestionAboutThePlant(task.template_id),
   ).length;
   const acceptedOpen = accepted.filter((one) => !isAQuestionAboutThePlant(one.template_id)).length;
-  if (unansweredOpen + acceptedOpen >= TASK_VOLUME_CAPS.maxOpenPerSpace) {
-    return `this space already has ${String(TASK_VOLUME_CAPS.maxOpenPerSpace)} open tasks`;
+  if (unansweredOpen + acceptedOpen >= PASS_SAFETY_LIMITS.maxOpenPerSpace) {
+    return `this space already has ${String(PASS_SAFETY_LIMITS.maxOpenPerSpace)} open tasks`;
   }
   return null;
 }

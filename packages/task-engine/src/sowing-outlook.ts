@@ -1,6 +1,6 @@
 import {
   addDays,
-  calendarOf,
+  frostRegimeOf,
   canHoldAFinalPosition,
   DAYS_PER_WEEK,
   endOfLastDay,
@@ -157,7 +157,7 @@ function germinationMinimum(crop: CropRecord): number {
  * above the ten degrees extension services publish warm-soil guidance against.
  */
 function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
-  return calendarOf(place) === 'outdoor' && germinationMinimum(crop) >= SOIL_TEMPERATURE_GATE_C;
+  return frostRegimeOf(place) === 'outdoor' && germinationMinimum(crop) >= SOIL_TEMPERATURE_GATE_C;
 }
 
 function soilWarmsAfter(way: SowingWay, warmth: SoilWarmth | null, at: Date): boolean {

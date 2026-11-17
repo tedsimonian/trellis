@@ -14,7 +14,7 @@ export interface RemovalCallAnswer {
 
 export type PurgeAccountCall = () => PromiseLike<RemovalCallAnswer>;
 
-export type DeleteIdentityCall = () => PromiseLike<RemovalCallAnswer>;
+export type DeleteSignInIdentityCall = () => PromiseLike<RemovalCallAnswer>;
 
 export type ArchiveSpaceCall = (space: string) => PromiseLike<RemovalCallAnswer>;
 
@@ -29,7 +29,7 @@ export type LeaveNoteCall = (sentence: string) => void;
 
 export interface RemovalSteps extends SpaceIdentitySteps {
   readonly purgeAccount: PurgeAccountCall;
-  readonly deleteIdentity: DeleteIdentityCall;
+  readonly deleteSignInIdentity: DeleteSignInIdentityCall;
   readonly archiveSpace: ArchiveSpaceCall;
   readonly archiveContainer: ArchiveContainerCall;
   readonly removePlanting: RemovePlantingCall;
@@ -100,7 +100,7 @@ async function deleteAccount(steps: RemovalSteps, provider: string): Promise<Rem
   const purged = await answered(steps.purgeAccount);
   if (purged.kind === 'failed') return purged;
 
-  const identity = await answered(steps.deleteIdentity);
+  const identity = await answered(steps.deleteSignInIdentity);
   if (identity.kind === 'failed') steps.leaveNote(signInStayed(provider));
 
   const handset = await handOverTheDeparture(steps, identity.kind === 'failed');

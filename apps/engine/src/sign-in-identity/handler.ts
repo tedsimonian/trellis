@@ -1,13 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { IDENTITY_METHOD, type IdentityAnswer } from '@trellis/domain';
+import { SIGN_IN_IDENTITY_METHOD, type SignInIdentityAnswer } from '@trellis/domain';
 
 import { engineDependencies } from '../dependencies.js';
 
-import { removeIdentity, type IdentityRefusal, type IdentityRemoval } from './remove.js';
-import { identitySteps, reasonFor } from './steps.js';
+import {
+  removeSignInIdentity,
+  type SignInIdentityRefusal,
+  type SignInIdentityRemoval,
+} from './remove.js';
+import { signInIdentitySteps, reasonFor } from './steps.js';
 
-const steps = identitySteps(engineDependencies().client);
+const steps = signInIdentitySteps(engineDependencies().client);
 
 const DELETED = 200;
 
@@ -21,7 +25,7 @@ const THE_PLATFORM_KEPT_IT = 502;
 
 const THE_PRODUCT_COULD_NOT_BE_ASKED = 503;
 
-const STATUS_BY_REFUSAL: Record<IdentityRefusal, number> = {
+const STATUS_BY_REFUSAL: Record<SignInIdentityRefusal, number> = {
   no_session: NO_SESSION,
   the_account_is_still_here: THE_ACCOUNT_IS_STILL_HERE,
   the_product_could_not_be_asked: THE_PRODUCT_COULD_NOT_BE_ASKED,
@@ -30,7 +34,7 @@ const STATUS_BY_REFUSAL: Record<IdentityRefusal, number> = {
 
 const NO_TOKEN = 'That request carried no session.';
 
-const NOT_A_DELETION = `This route answers ${IDENTITY_METHOD} and nothing else.`;
+const NOT_A_DELETION = `This route answers ${SIGN_IN_IDENTITY_METHOD} and nothing else.`;
 
 const BEARER = /^Bearer (.+)$/i;
 
@@ -38,14 +42,14 @@ function tokenIn(header: string | undefined): string | null {
   return BEARER.exec(header ?? '')?.[1] ?? null;
 }
 
-function answer(response: ServerResponse, status: number, body: IdentityAnswer): void {
+function answer(response: ServerResponse, status: number, body: SignInIdentityAnswer): void {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(body));
 }
 
-async function removeOrRefuse(token: string): Promise<IdentityRemoval> {
+async function removeOrRefuse(token: string): Promise<SignInIdentityRemoval> {
   try {
-    return await removeIdentity(steps, token);
+    return await removeSignInIdentity(steps, token);
   } catch (thrown: unknown) {
     return {
       kind: 'refused',
@@ -55,9 +59,12 @@ async function removeOrRefuse(token: string): Promise<IdentityRemoval> {
   }
 }
 
-async function identityRoute(request: IncomingMessage, response: ServerResponse): Promise<void> {
-  if (request.method !== IDENTITY_METHOD) {
-    response.setHeader('allow', IDENTITY_METHOD);
+async function signInIdentityRoute(
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  if (request.method !== SIGN_IN_IDENTITY_METHOD) {
+    response.setHeader('allow', SIGN_IN_IDENTITY_METHOD);
     answer(response, WRONG_METHOD, { deleted: false, reason: NOT_A_DELETION });
     return;
   }
@@ -81,5 +88,5 @@ export default async function handler(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  await identityRoute(request, response);
+  await signInIdentityRoute(request, response);
 }

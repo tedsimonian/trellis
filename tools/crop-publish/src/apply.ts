@@ -1,4 +1,4 @@
-import type { PublishStep } from './plan.js';
+import type { PublishStep } from './publish-steps.js';
 import { insertRevision, replaceChildRows, upsertCrop, type PublishClient } from './supabase.js';
 
 /**

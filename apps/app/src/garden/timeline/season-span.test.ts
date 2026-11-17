@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { loadClimateCells } from '@trellis/climate';
 import {
   addDays,
-  calendarOf,
+  frostRegimeOf,
   DAYS_PER_WEEK,
   differenceInDays,
   type GrowingPlace,
@@ -32,7 +32,7 @@ void test('the spring month is the earliest start among the crops, indoor starts
   const indoorLead = pepper.sowing.sow_indoor_weeks_before_transplant;
   const plantOut = pepper.sowing.transplant_weeks_relative_to_last_frost;
   assert.ok(indoorLead !== undefined && plantOut !== undefined);
-  const lastFrost = averageLastFrost(climate, calendarOf(OUTDOOR), 2028);
+  const lastFrost = averageLastFrost(climate, frostRegimeOf(OUTDOOR), 2028);
   const latestIndoorSowing = addDays(lastFrost, (plantOut.max - indoorLead.min) * DAYS_PER_WEEK);
   const opens = shortlistOpensOn(CATALOGUE, climate, at, OUTDOOR);
   assert.ok(opens instanceof Date);
@@ -56,7 +56,7 @@ void test('a crop that goes in before the last frost is not clamped to it', asyn
   const pea = cropNamed('pea');
   const sowOutdoors = pea.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(sowOutdoors !== undefined && sowOutdoors.min < 0);
-  const lastFrost = averageLastFrost(climate, calendarOf(OUTDOOR), 2027);
+  const lastFrost = averageLastFrost(climate, frostRegimeOf(OUTDOOR), 2027);
   const firstSowing = addDays(lastFrost, sowOutdoors.min * DAYS_PER_WEEK);
   const axis = seasonAxisOf([pea, cropNamed('kale')], climate, at, OUTDOOR);
   assert.ok(axis !== null && axis.start.getTime() < firstSowing.getTime());
@@ -72,7 +72,7 @@ void test('a crop raised indoors is picked until its harvest window closes after
   const pepper = cropNamed('sweet-pepper');
   const plantOut = pepper.sowing.transplant_weeks_relative_to_last_frost;
   assert.ok(plantOut !== undefined && pepper.sowing.days_to_maturity_basis === 'transplant');
-  const lastFrost = averageLastFrost(climate, calendarOf(OUTDOOR), 2028);
+  const lastFrost = averageLastFrost(climate, frostRegimeOf(OUTDOOR), 2028);
   const earliestLastPick = addDays(
     lastFrost,
     plantOut.min * DAYS_PER_WEEK +

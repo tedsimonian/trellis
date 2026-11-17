@@ -126,7 +126,7 @@ function hardeningCheckInTemplate<const Suffix extends string>(
     ].join('\n'),
     success_criterion: 'The next card matches your answer.',
     technique: HARDENING_OFF,
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };
@@ -171,7 +171,7 @@ function hardeningTemplates<const Suffix extends string>(
       },
       success_criterion: 'The plants look just as they did when they went out.',
       technique: HARDENING_OFF,
-      model_writable_slots: ['connective_weather_clause'],
+      clause_slots: ['connective_weather_clause'],
       safety_critical: false,
       fallback_clauses: {
         connective_weather_clause: 'Do this before planting out.',
@@ -197,7 +197,7 @@ function hardeningTemplates<const Suffix extends string>(
       },
       success_criterion: 'The leaves stay firm and green through the whole session.',
       technique: HARDENING_OFF,
-      model_writable_slots: ['connective_weather_clause'],
+      clause_slots: ['connective_weather_clause'],
       safety_critical: false,
       fallback_clauses: {
         connective_weather_clause: 'Day {hardening_day}, and a little longer than yesterday.',
@@ -224,7 +224,7 @@ function hardeningTemplates<const Suffix extends string>(
       },
       success_criterion: 'The leaves take a full day of sun without bleaching or scorching.',
       technique: HARDENING_OFF,
-      model_writable_slots: ['connective_weather_clause'],
+      clause_slots: ['connective_weather_clause'],
       safety_critical: false,
       fallback_clauses: {
         connective_weather_clause:
@@ -258,7 +258,7 @@ function hardeningTemplates<const Suffix extends string>(
       },
       success_criterion: 'The plants look the same in the morning as they did at dusk.',
       technique: HARDENING_OFF,
-      model_writable_slots: ['connective_weather_clause'],
+      clause_slots: ['connective_weather_clause'],
       safety_critical: false,
       fallback_clauses: {
         connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',

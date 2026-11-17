@@ -18,7 +18,7 @@ import {
   ventingIsManual,
 } from '../greenhouse.js';
 import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
-import { windowWithinBand } from '../window-band.js';
+import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import { type Builder, hold, push, stated, todaysForecast, weatherRowKey } from './builder.js';
 
 interface VentDecision {
@@ -140,7 +140,7 @@ function pushVentSpell(
       (one) => one.temperature_max_c,
     ),
   );
-  const bounds = windowWithinBand(
+  const bounds = windowWithinFamilyLimits(
     'greenhouse.vent',
     passDay(context),
     spell.length,

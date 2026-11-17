@@ -1,6 +1,6 @@
 import type {
   CalendarDay,
-  ContainerType,
+  ContainerForm,
   PositiveInt,
   ReadinessMark,
   SensorRainDay,
@@ -188,7 +188,7 @@ export interface SeasonHandle {
   readonly setContainerType: (
     spaceId: string,
     containerId: string,
-    type: ContainerType,
+    type: ContainerForm,
     today: CalendarDay,
   ) => void;
   readonly addContainer: (added: AddedContainer) => void;

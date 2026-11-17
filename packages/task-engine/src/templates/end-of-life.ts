@@ -65,7 +65,7 @@ function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): Identifi
       "If there's more to come, say so. I'll ask again later.",
     ].join('\n'),
     success_criterion: 'The {plant_name} is off your list.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };
@@ -82,7 +82,7 @@ function tooLateTemplate(): IdentifiedTemplate<typeof TOO_LATE_TEMPLATE_ID> {
     card_body: "There's no time left to grow it this year.",
     instructions: "Nothing to do. I'll stop planning the {plant_name}.",
     success_criterion: 'The {plant_name} stays off your list.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };

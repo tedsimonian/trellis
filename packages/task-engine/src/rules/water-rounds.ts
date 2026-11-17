@@ -4,7 +4,7 @@ import { consistencyFaultsAtStage, namePhrase } from '../crop-copy.js';
 import { containerKey, cropInContainerKey } from '../subject.js';
 import { familyOf, templateIdOf, type TemplateId } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import {
   type Builder,
   containerLabel,

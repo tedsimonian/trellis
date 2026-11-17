@@ -1,10 +1,9 @@
 import {
   type ContainerDepthBand,
   type ContainerLengthBand,
-  type ContainerType,
   type UnitSystem,
 } from './generated/enums.js';
-import { bedVolumeLitres, isPlot, type Container } from './garden.js';
+import { bedVolumeLitres, isPlot, type Container, type ContainerForm } from './garden.js';
 import {
   formatMeasurement,
   MM_PER_CM,
@@ -285,14 +284,14 @@ function sideOfSquareAsBigAsCircle(acrossCm: number): number {
   return Math.round(((acrossCm * Math.sqrt(Math.PI)) / 2) * SIDE_TENTHS) / SIDE_TENTHS;
 }
 
-function sideCm(size: PlanterSize, type: ContainerType | null | undefined): number {
+function sideCm(size: PlanterSize, type: ContainerForm | null | undefined): number {
   const across = PLANTER_ACROSS_CM[size];
   return type === 'tray' ? across : sideOfSquareAsBigAsCircle(across);
 }
 
 export function planterSides(
   size: PlanterSize,
-  type: ContainerType | null | undefined,
+  type: ContainerForm | null | undefined,
 ): {
   readonly length_cm: number;
   readonly width_cm: number;

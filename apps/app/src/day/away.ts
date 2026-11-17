@@ -1,6 +1,6 @@
 import {
   calendarDaySchema,
-  calendarOf,
+  frostRegimeOf,
   type CalendarDay,
   facesTheOutdoorNight,
   type GardenSpace,
@@ -161,7 +161,7 @@ interface LostPlant {
 }
 
 function lostOn(season: Season, failed: FailedPlanting, absence: Absence): CalendarDay | null {
-  const on = seasonEndedOn(season.climate, calendarOf(failed.space), failed.planting);
+  const on = seasonEndedOn(season.climate, frostRegimeOf(failed.space), failed.planting);
   return on > absence.from && on <= absence.on ? on : null;
 }
 

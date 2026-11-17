@@ -7,7 +7,7 @@ import {
   type Planting,
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
-import { PROTECTIVE_FROST_BANDS } from './frost-anchor.js';
+import { PROTECTIVE_FROST_LIKELIHOODS } from './frost-anchor.js';
 import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   hardeningSchedule,
@@ -26,7 +26,8 @@ function isTender({ crop, planting }: ResolvedPlanting): boolean {
 }
 
 function nightIsSettled(item: ResolvedPlanting, night: ForecastDay): boolean {
-  if (!frostWasAnswered(night) || PROTECTIVE_FROST_BANDS.includes(night.frost_band)) return false;
+  if (!frostWasAnswered(night) || PROTECTIVE_FROST_LIKELIHOODS.includes(night.frost_band))
+    return false;
   return !isTender(item) || night.temperature_min_c >= HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
 }
 

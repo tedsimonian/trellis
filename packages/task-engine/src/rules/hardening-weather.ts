@@ -17,7 +17,7 @@ import {
   type ResolvedPlanting,
   type WeatherBefore,
 } from '../context.js';
-import { isFrostyNight, PROTECTIVE_FROST_BANDS } from '../frost-anchor.js';
+import { isFrostyNight, PROTECTIVE_FROST_LIKELIHOODS } from '../frost-anchor.js';
 import { HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, type HardeningStep } from '../hardening.js';
 import { type HoldWords, stated, todaysForecast } from './builder.js';
 
@@ -69,7 +69,7 @@ function overnightWeatherHold(
       NOTHING_SAID_ABOUT_TONIGHT,
     );
   }
-  if (PROTECTIVE_FROST_BANDS.includes(today.frost_band)) {
+  if (PROTECTIVE_FROST_LIKELIHOODS.includes(today.frost_band)) {
     return waitingOnWeather(
       `frost is ${String(Math.round(percentOf(today.frost_probability)))} percent likely tonight, and a night out is the one thing that would undo the whole run`,
       'frost',
@@ -240,7 +240,7 @@ function stepGoesAheadOn(
   from: Date,
 ): Date {
   let day = from;
-  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
+  for (let dayOffset = 0; dayOffset < FORECAST_HORIZON_DAYS; dayOffset += 1) {
     if (!forecastHoldsTheStep(item, step, context.forecast.days.on(formatIsoDate(day)))) break;
     day = addDays(day, 1);
   }
@@ -253,7 +253,7 @@ function firstPlantOutDayClearOfFrost(
   from: Date,
 ): Date {
   let out = from;
-  for (let held = 0; held < FORECAST_HORIZON_DAYS; held += 1) {
+  for (let dayOffset = 0; dayOffset < FORECAST_HORIZON_DAYS; dayOffset += 1) {
     if (!frostHoldsPlantOutOn(context, item.crop, item.planting, out)) break;
     out = addDays(out, 1);
   }

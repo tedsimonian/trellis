@@ -118,7 +118,7 @@ costs a gardener something and nothing goes red.
 1. Never store a climate cell that has been through `guardFrostDates`. The guard
    runs on every read, so a stored guarded cell is guarded twice and a Flagstaff
    gardener's frost dates move 68 days instead of 34.
-   `packages/climate/src/frost-confidence.ts`
+   `packages/climate/src/frost-date-guard.ts`
 2. `Task.window_end` is exclusive. The last day a gardener may act is what
    `lastUsableDate` returns; format `window_end` on a card and the frost cover
    goes up the morning after the frost. `packages/domain/src/task.ts`

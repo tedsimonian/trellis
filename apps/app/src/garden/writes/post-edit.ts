@@ -3,7 +3,7 @@ import { asJson } from '@trellis/db/postgrest';
 import type {
   CalendarDay,
   ClimateCell,
-  ContainerType,
+  ContainerForm,
   GreenhouseHeating,
   GreenhouseThermometer,
   GreenhouseVentilation,
@@ -105,7 +105,7 @@ export const postContainerLabel: SetContainerLabelCall = async (
 
 export const postContainerType: SetContainerTypeCall = async (
   containerId: string,
-  type: ContainerType,
+  type: ContainerForm,
 ) => {
   const { error } = await supabase
     .rpc('set_container_type', { p_container: containerId, p_type: type })

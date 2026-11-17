@@ -99,7 +99,9 @@ function sows(outcome: ReturnType<typeof runOn>, family: string): boolean {
 }
 
 function heldFor(outcome: ReturnType<typeof runOn>, family: string): string[] {
-  return outcome.held.filter((held) => held.family === family).map((held) => held.reason);
+  return outcome.held
+    .filter((candidate) => candidate.family === family)
+    .map((candidate) => candidate.reason);
 }
 
 void test('a direct sowing is held while the forecast soil is above what the seed germinates in', () => {

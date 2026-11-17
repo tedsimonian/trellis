@@ -14,7 +14,7 @@ import {
   parseIsoDate,
   readForecast,
   type Container,
-  TASK_VOLUME_CAPS,
+  PASS_SAFETY_LIMITS,
   type GardenSpace,
   type Planting,
 } from '@trellis/domain';
@@ -138,7 +138,7 @@ await test('every planter due is watered on one card, so the space cap still hol
     assert.equal(plantingIdsWateredBy(entry.task).length, trays.length);
   }
   assert.ok([...perDay.values()].every((count) => count === 1));
-  assert.ok(trays.length > TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay);
+  assert.ok(trays.length > PASS_SAFETY_LIMITS.maxReleasedPerSpacePerDay);
 });
 
 await test('beside a bed, every planter is watered more often than the bed', () => {

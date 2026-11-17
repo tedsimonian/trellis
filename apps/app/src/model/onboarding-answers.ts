@@ -3,7 +3,7 @@ import {
   middleOf,
   type ClimateCell,
   type ContainerKind,
-  type ContainerType,
+  type ContainerForm,
   type Exposure,
   type GreenhouseProfile,
   type GrowLight,
@@ -73,7 +73,7 @@ export interface ContainerPlan {
   readonly key: string;
   readonly slugs: readonly string[];
   readonly kind: ContainerKind;
-  readonly type: ContainerType | null;
+  readonly type: ContainerForm | null;
   readonly planterSize: PlanterSize | null;
   readonly depthBandId: string | null;
   readonly lengthBandId: string | null;

@@ -8,7 +8,7 @@ import {
   isUnheated,
 } from '../greenhouse.js';
 import { stageFor } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, hold, push } from './builder.js';
 import type { TemplateId } from '../templates.js';
 

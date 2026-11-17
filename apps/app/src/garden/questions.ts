@@ -1,5 +1,5 @@
 import {
-  CONTAINER_TYPES_BY_KIND,
+  CONTAINER_FORMS_BY_KIND,
   isPlot,
   type ContainerKind,
   type Exposure,
@@ -183,7 +183,7 @@ export function typeQuestion(kind: ContainerKind): Question {
     body: null,
     answered: {
       kind: 'choice',
-      options: CONTAINER_TYPES_BY_KIND[kind].map((value) => ({
+      options: CONTAINER_FORMS_BY_KIND[kind].map((value) => ({
         value,
         label: CONTAINER_TYPE_LABEL[value],
       })),

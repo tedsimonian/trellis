@@ -14,14 +14,14 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   type Planting,
   readForecast,
   type Task,
   type TaskFamily,
   type WeeklyTimeBudget,
-  weeklyReleaseCap,
+  weeklyJobAllowance,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -41,7 +41,7 @@ const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 
 async function releasedFamilies(
   timeBudget: WeeklyTimeBudget | null,
@@ -193,7 +193,7 @@ await test('seed cards released one day leave the next days of the week for othe
     from: first,
     to: last,
   });
-  const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
+  const cap = weeklyJobAllowance(TEN_MINUTES ?? 0);
   const onDayOne = resolutions.filter((entry) => entry.releasedOn === first);
   assert.ok(onDayOne.filter((entry) => entry.family === 'acquire').length >= cap);
   assert.equal(releasedAgainstTheWeek(onDayOne.map((entry) => entry.task)), 0);
@@ -208,7 +208,7 @@ async function broccoliAlone(): Promise<GardenSpace> {
 
 await test('a seed card for a sowing still weeks away waits for the weekly budget', async () => {
   const space = await broccoliAlone();
-  const cap = weeklyReleaseCap(TEN_MINUTES ?? 0);
+  const cap = weeklyJobAllowance(TEN_MINUTES ?? 0);
   const early = await dayOn(space, calendarDay('2027-03-10'), [], cap);
   assert.deepEqual(early.released, []);
   assert.ok(

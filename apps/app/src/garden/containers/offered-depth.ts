@@ -1,6 +1,6 @@
 import {
   formatMeasurement,
-  type ContainerType,
+  type ContainerForm,
   type LengthMeasurement,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -12,7 +12,7 @@ interface SourcedDepth {
   readonly to: LengthMeasurement;
 }
 
-const SOURCED_DEPTH: Readonly<Partial<Record<ContainerType, SourcedDepth>>> = {
+const SOURCED_DEPTH: Readonly<Partial<Record<ContainerForm, SourcedDepth>>> = {
   tray: { from: { value: 2, unit: 'in' }, to: { value: 3, unit: 'in' } },
 };
 
@@ -20,7 +20,7 @@ const SOURCED_DEPTH: Readonly<Partial<Record<ContainerType, SourcedDepth>>> = {
  * Words the usual depth of a container type for the gardener to confirm, or returns null for a type
  * no published source gives a depth for.
  */
-export function depthOfferFor(type: ContainerType | null, units: UnitPreferences): string | null {
+export function depthOfferFor(type: ContainerForm | null, units: UnitPreferences): string | null {
   const sourced = type === null ? undefined : SOURCED_DEPTH[type];
   if (type === null || sourced === undefined) return null;
   return usuallyThisDeep(

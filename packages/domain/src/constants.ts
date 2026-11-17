@@ -1,11 +1,7 @@
 import { clockHour, unitInterval, type ClockHour, type UnitInterval } from './brands.js';
 import { HOURS_PER_DAY } from './clock.js';
-import type {
-  FrostBand,
-  FrostProbabilityResolution,
-  TaskFamily,
-  Urgency,
-} from './generated/enums.js';
+import type { FrostProbabilityResolution, TaskFamily, Urgency } from './generated/enums.js';
+import type { FrostLikelihood } from './weather.js';
 
 export const FORECAST_HORIZON_DAYS = 7;
 
@@ -37,8 +33,11 @@ const THREE_MODELS_IN_FOUR = unitInterval(0.75);
 
 const CERTAINTY = unitInterval(1);
 
-export const FROST_BAND_THRESHOLDS: Readonly<
-  Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, UnitInterval>>>
+export const FROST_LIKELIHOOD_THRESHOLDS: Readonly<
+  Record<
+    FrostProbabilityResolution,
+    Readonly<Record<Exclude<FrostLikelihood, 'none'>, UnitInterval>>
+  >
 > = {
   ensemble: {
     watch: unitInterval(0.1),
@@ -57,15 +56,17 @@ export const FROST_BAND_THRESHOLDS: Readonly<
   },
 };
 
-export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none'>, number>> = {
+export const FROST_LIKELIHOOD_LOOKAHEAD_DAYS: Readonly<
+  Record<Exclude<FrostLikelihood, 'none'>, number>
+> = {
   high: 2,
   elevated: 3,
   watch: FORECAST_HORIZON_DAYS,
 };
 
 const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
-  FROST_BAND_LOOKAHEAD_DAYS.elevated,
-  FROST_BAND_LOOKAHEAD_DAYS.high,
+  FROST_LIKELIHOOD_LOOKAHEAD_DAYS.elevated,
+  FROST_LIKELIHOOD_LOOKAHEAD_DAYS.high,
 );
 
 const GARDEN_DAY_TO_UTC_DAY_SLACK_DAYS = 2;
@@ -115,7 +116,7 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   end_of_life: { minHours: 7 * HOURS_PER_DAY, maxHours: 14 * HOURS_PER_DAY },
 };
 
-export const TASK_VOLUME_CAPS = {
+export const PASS_SAFETY_LIMITS = {
   maxReleasedPerSpacePerDay: 3,
   maxOpenPerSpace: 8,
   maxCandidatesPerPass: 4,

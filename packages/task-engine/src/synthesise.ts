@@ -211,12 +211,9 @@ function clauseSlots(
   written: Readonly<Record<string, string>>,
 ): Record<string, string> {
   const clauses: Record<string, string> = {};
-  const slots = new Set([
-    ...template.model_writable_slots,
-    ...Object.keys(template.fallback_clauses),
-  ]);
+  const slots = new Set([...template.clause_slots, ...Object.keys(template.fallback_clauses)]);
   for (const slot of slots) {
-    const supplied = template.model_writable_slots.includes(slot) ? values[slot] : undefined;
+    const supplied = template.clause_slots.includes(slot) ? values[slot] : undefined;
     const source = typeof supplied === 'string' ? supplied : template.fallback_clauses[slot];
     if (source === undefined) {
       throw new Error(

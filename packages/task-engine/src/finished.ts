@@ -59,7 +59,7 @@ export interface FinishedTriggers {
   readonly heatRunOverOn: CalendarDay | null;
 }
 
-export interface FinishedContext {
+export interface FinishedAsOf {
   readonly on: CalendarDay;
   readonly planningOpenedOn: CalendarDay;
   readonly heatRunOverOn: CalendarDay | null;
@@ -102,7 +102,7 @@ type PickingRangeTriggers = Pick<FinishedTriggers, 'pickingRanOutOn' | 'pickingD
 function pickingRangeTriggers(
   crop: CropRecord,
   planting: Planting,
-  { on, planningOpenedOn }: FinishedContext,
+  { on, planningOpenedOn }: FinishedAsOf,
 ): PickingRangeTriggers {
   const ranOut = pickingPeriodEndsOn(crop, planting);
   if (ranOut > on || notYetStands(crop, planting, on, planningOpenedOn)) {
@@ -148,13 +148,13 @@ function anyFires(triggers: FinishedTriggers): boolean {
 export function askIfFinished(
   crop: CropRecord,
   planting: Planting,
-  context: FinishedContext,
+  asOf: FinishedAsOf,
 ): FinishedTriggers | null {
   if (!standingToAsk(crop, planting)) return null;
   const triggers: FinishedTriggers = {
     emptyHanded: emptyHandedRunToAsk(planting),
-    ...pickingRangeTriggers(crop, planting, context),
-    heatRunOverOn: heatRunOverUnanswered(crop, planting, context.heatRunOverOn),
+    ...pickingRangeTriggers(crop, planting, asOf),
+    heatRunOverOn: heatRunOverUnanswered(crop, planting, asOf.heatRunOverOn),
   };
   return anyFires(triggers) ? triggers : null;
 }

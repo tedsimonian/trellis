@@ -99,13 +99,13 @@ async function winterSeason(slugs: readonly string[]): Promise<SeasonResult> {
   );
   const [account] = spaces;
   assert.ok(account);
-  const held = await recording();
+  const recorded = await recording();
   const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
   return simulateSeason({
     spaces,
     crops: indexCropsBySlug(await loadValidatedCrops()),
     climate,
-    recording: { ...held, days: [...winterAfter(held.days)] },
+    recording: { ...recorded, days: [...winterAfter(recorded.days)] },
     units: unitPreferencesFrom(account),
     timeBudget: null,
     behaviour: 'diligent',
@@ -116,7 +116,7 @@ async function winterSeason(slugs: readonly string[]): Promise<SeasonResult> {
 function plantingOf(season: SeasonResult, slug: string) {
   const planting = season.spaces
     .flatMap((space) => space.plantings)
-    .find((held) => held.crop_slug === slug);
+    .find((entry) => entry.crop_slug === slug);
   assert.ok(planting);
   return planting;
 }
@@ -159,10 +159,10 @@ await test('a place whose coldest night never reaches the killing low ends nothi
   const [account] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   assert.ok(account);
   const { cell } = await loadGuardedCell(account, FIRST_DAY);
-  const held = await recording();
+  const recorded = await recording();
   const season = {
     climate: cell,
-    weather: forecastDays(winterAfter(held.days)),
+    weather: forecastDays(winterAfter(recorded.days)),
     forecastFrom: calendarDay('2027-11-15'),
     awaySince: null,
   };

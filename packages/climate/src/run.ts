@@ -5,7 +5,7 @@ import { loadEnv, requiredFlag } from '@trellis/config';
 import { archiveSourceNote, climateNormalWindow, fetchArchive } from './archive.js';
 import type { ClimateCell } from '@trellis/domain';
 import { deriveClimateCell } from './derive.js';
-import { frostDatesAreUntrustworthy } from './frost-confidence.js';
+import { frostDatesAreUntrustworthy } from './frost-date-guard.js';
 import { PLACE_OPTIONS, placeFromFlags } from './place.js';
 import { writeClimateCell } from './store.js';
 

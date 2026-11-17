@@ -1,7 +1,7 @@
 import { DAYS_PER_WEEK, type PinchStyle } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { stageWanting } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import type { TemplateId } from '../templates.js';
 import { type Builder, containerLabel, push } from './builder.js';
 

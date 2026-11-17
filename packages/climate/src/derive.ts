@@ -5,7 +5,7 @@ import {
   TENDER_PLANT_OUT_MIN_NIGHT_C,
   WARM_SOIL_TEMPERATURE_C,
   type ClimateCell,
-  type FrostDateBand,
+  type FrostDateSpread,
 } from '@trellis/domain';
 
 import { climateCellKey } from './cell.js';
@@ -32,7 +32,7 @@ export interface ArchiveDay {
   readonly soilTemperatureC: number | null;
 }
 
-const BAND_PERCENTILES = { p10: 0.1, p50: 0.5, p90: 0.9 } as const;
+const SPREAD_PERCENTILES = { p10: 0.1, p50: 0.5, p90: 0.9 } as const;
 
 export function percentile(sortedAscending: readonly number[], fraction: number): number {
   if (sortedAscending.length === 0) throw new Error('A percentile needs at least one observation.');
@@ -43,12 +43,12 @@ export function percentile(sortedAscending: readonly number[], fraction: number)
   return value;
 }
 
-function toBand(daysOfYear: readonly number[]): FrostDateBand {
+function toSpread(daysOfYear: readonly number[]): FrostDateSpread {
   const sorted = [...daysOfYear].sort((left, right) => left - right);
   return {
-    p10_day_of_year: percentile(sorted, BAND_PERCENTILES.p10),
-    p50_day_of_year: percentile(sorted, BAND_PERCENTILES.p50),
-    p90_day_of_year: percentile(sorted, BAND_PERCENTILES.p90),
+    p10_day_of_year: percentile(sorted, SPREAD_PERCENTILES.p10),
+    p50_day_of_year: percentile(sorted, SPREAD_PERCENTILES.p50),
+    p90_day_of_year: percentile(sorted, SPREAD_PERCENTILES.p90),
   };
 }
 
@@ -152,7 +152,7 @@ function medianOrNull(daysOfYear: readonly number[]): number | null {
   if (daysOfYear.length === 0) return null;
   return percentile(
     [...daysOfYear].sort((left, right) => left - right),
-    BAND_PERCENTILES.p50,
+    SPREAD_PERCENTILES.p50,
   );
 }
 
@@ -200,8 +200,8 @@ export function deriveClimateCell(input: DeriveInput): ClimateCell {
   const meanAnnualExtremeMinC =
     yearlyMinima.reduce((total, value) => total + value, 0) / yearlyMinima.length;
   const derivedZone = deriveHardinessZone(meanAnnualExtremeMinC);
-  const lastSpringFrost = toBand(springDays);
-  const firstAutumnFrost = toBand(autumnDays);
+  const lastSpringFrost = toSpread(springDays);
+  const firstAutumnFrost = toSpread(autumnDays);
 
   return {
     cell_key: climateCellKey(input.latitude, input.longitude),

@@ -1,24 +1,24 @@
 import {
-  capState,
+  ceilingState,
   gardenScale,
-  type CapState,
-  type GardenCap,
+  type CeilingState,
+  type GardenCeiling,
   type GardenSpace,
   type PlanAllowances,
 } from '@trellis/domain';
 
 export interface GardenCaps {
-  readonly spaces: CapState;
-  readonly containers: CapState;
-  readonly plantings: CapState;
+  readonly spaces: CeilingState;
+  readonly containers: CeilingState;
+  readonly plantings: CeilingState;
 }
 
 export function gardenCaps(spaces: readonly GardenSpace[], allowances: PlanAllowances): GardenCaps {
   const scale = gardenScale(spaces);
   return {
-    spaces: capState(scale, allowances, 'spaces'),
-    containers: capState(scale, allowances, 'containers'),
-    plantings: capState(scale, allowances, 'plantings'),
+    spaces: ceilingState(scale, allowances, 'spaces'),
+    containers: ceilingState(scale, allowances, 'containers'),
+    plantings: ceilingState(scale, allowances, 'plantings'),
   };
 }
 
@@ -36,11 +36,11 @@ export function roomForAnotherSpace(caps: GardenCaps): FlowRoom {
 }
 
 export interface HeldBy {
-  readonly cap: GardenCap;
+  readonly cap: GardenCeiling;
   readonly ceiling: number;
 }
 
-function heldAt(cap: GardenCap, state: CapState): HeldBy | null {
+function heldAt(cap: GardenCeiling, state: CeilingState): HeldBy | null {
   return state.reached && state.ceiling !== null ? { cap, ceiling: state.ceiling } : null;
 }
 

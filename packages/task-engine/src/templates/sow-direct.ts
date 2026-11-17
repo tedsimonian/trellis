@@ -165,7 +165,7 @@ function sowDirectTemplate<const Id extends string>(
     },
     success_criterion: place.sowing.successCriterion,
     technique: THINNING,
-    model_writable_slots: clause.writable,
+    clause_slots: clause.writable,
     safety_critical: false,
     fallback_clauses: clause.fallback,
   };

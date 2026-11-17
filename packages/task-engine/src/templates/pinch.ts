@@ -41,7 +41,7 @@ export const PINCH_TEMPLATES = [
     success_criterion:
       'The plant keeps one main stem, with nothing growing where each leaf meets it.',
     technique: PINCHING_SIDE_SHOOTS,
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },
@@ -63,7 +63,7 @@ export const PINCH_TEMPLATES = [
     },
     success_criterion: 'New shoots come away below the cut within a week or two.',
     technique: PINCHING_TIPS,
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },

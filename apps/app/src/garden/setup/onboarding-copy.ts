@@ -1,13 +1,13 @@
 import {
   formatMeasurement,
   planterAcrossCm,
-  type ContainerType,
+  type ContainerForm,
   DAYS_PER_WEEK,
   type Exposure,
   type PlanterSize,
   type TimeUnit,
   type UnitPreferences,
-  weeklyReleaseCap,
+  weeklyJobAllowance,
 } from '@trellis/domain';
 
 import type { StartingRoute } from '@trellis/task-engine';
@@ -302,7 +302,7 @@ export const HOW_MUCH_TIME_DO_YOU_HAVE = 'How much time do you have?';
 export const TIME_BODY = 'I use this to decide how many bigger jobs you get each week.';
 
 export function timeNote(minutesAWeek: number): string {
-  const tasks = weeklyReleaseCap(minutesAWeek);
+  const tasks = weeklyJobAllowance(minutesAWeek);
   return `About ${String(tasks)} bigger ${tasks === 1 ? 'job' : 'jobs'} a week, plus watering, hardening off, sowing and weather warnings`;
 }
 
@@ -634,7 +634,7 @@ export const CONTAINER_CHOICE_LABEL = {
   plot: 'Beds, in the ground or raised',
 } as const;
 
-export const CONTAINER_TYPE_LABEL: Readonly<Record<ContainerType, string>> = {
+export const CONTAINER_TYPE_LABEL: Readonly<Record<ContainerForm, string>> = {
   pot: 'A pot',
   tub: 'A tub',
   tray: 'A tray',
@@ -644,7 +644,7 @@ export const CONTAINER_TYPE_LABEL: Readonly<Record<ContainerType, string>> = {
 };
 
 export const CONTAINER_TYPE_NOUN: Readonly<
-  Record<ContainerType, { readonly one: string; readonly many: string }>
+  Record<ContainerForm, { readonly one: string; readonly many: string }>
 > = {
   pot: { one: 'pot', many: 'pots' },
   tub: { one: 'tub', many: 'tubs' },

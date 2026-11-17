@@ -22,7 +22,7 @@ import {
   standingOn,
 } from '../stage.js';
 import type { TemplateId } from '../templates.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
 const OBSERVATION_URGENCY: Urgency = 3;

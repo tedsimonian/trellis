@@ -7,9 +7,9 @@ const SUCCESSION_MATURITY_BASES: readonly DaysToMaturityBasis[] = ['sowing', 'tr
 
 const UNDER_COVER_ONLY_FAMILIES: readonly TaskFamily[] = ['transplant'];
 
-function checkDirectSownRoute(record: CropRecord, push: Push): void {
-  const directSown = record.sowing.propagation_methods.includes('direct_sow');
-  for (const stage of record.stages) {
+function checkDirectSownRoute(crop: CropRecord, push: Push): void {
+  const directSown = crop.sowing.propagation_methods.includes('direct_sow');
+  for (const stage of crop.stages) {
     const path = `stages.${stage.stage_key}`;
     const alternative = stage.entry_condition_direct_sown;
     if (underCoverOnlyGate(stage.entry_condition) && directSown && alternative === undefined) {
@@ -37,16 +37,16 @@ function checkDirectSownRoute(record: CropRecord, push: Push): void {
   }
 }
 
-function checkPlantingOutRoute(record: CropRecord, push: Push): void {
-  if (!record.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
-  if (!record.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
+function checkPlantingOutRoute(crop: CropRecord, push: Push): void {
+  if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
+  if (!crop.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
     push(
       'planting-out-route',
       'stages',
       'The crop is raised under cover and no stage is entered by a completed transplant, so the plant can never be planted out and would be picked from while the record still says it is in a tray.',
     );
   }
-  if (!record.stages.some((stage) => stage.actions.includes('harden_off'))) {
+  if (!crop.stages.some((stage) => stage.actions.includes('harden_off'))) {
     push(
       'planting-out-route',
       'stages',
@@ -61,8 +61,8 @@ function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
   );
 }
 
-function checkDirectSowFields(record: CropRecord, push: Push): void {
-  const { sowing } = record;
+function checkDirectSowFields(crop: CropRecord, push: Push): void {
+  const { sowing } = crop;
   if (!sowing.propagation_methods.includes('direct_sow')) return;
 
   if (sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
@@ -81,9 +81,9 @@ function checkDirectSowFields(record: CropRecord, push: Push): void {
   }
 }
 
-function checkPropagationCompleteness(record: CropRecord, push: Push): void {
-  const { sowing } = record;
-  checkDirectSowFields(record, push);
+function checkPropagationCompleteness(crop: CropRecord, push: Push): void {
+  const { sowing } = crop;
+  checkDirectSowFields(crop, push);
   if (!sowing.propagation_methods.includes('sow_indoor_transplant')) return;
 
   if (sowing.sow_indoor_weeks_before_transplant === undefined) {
@@ -109,8 +109,8 @@ function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   }
 }
 
-function checkSuccessionPath(record: CropRecord, push: Push): void {
-  const { sowing } = record;
+function checkSuccessionPath(crop: CropRecord, push: Push): void {
+  const { sowing } = crop;
   if (sowing.succession_habit !== 'interval') return;
 
   if (!sowing.propagation_methods.includes('direct_sow')) {
@@ -144,11 +144,11 @@ function checkSuccessionPath(record: CropRecord, push: Push): void {
       'Days to maturity are counted from transplanting, so the lead time under cover is the other half of the span from sowing to harvest, and it is missing.',
     );
   }
-  checkSuccessionFitsWindow(record, push);
+  checkSuccessionFitsWindow(crop, push);
 }
 
-function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
-  const { sowing } = record;
+function checkSuccessionFitsWindow(crop: CropRecord, push: Push): void {
+  const { sowing } = crop;
   const window = sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = sowing.succession_interval_days;
   if (window === undefined || interval === undefined) return;
@@ -200,18 +200,18 @@ function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): vo
   }
 }
 
-function checkLateSowingPath(record: CropRecord, push: Push): void {
-  const habit = record.sowing.late_sowing_habit;
+function checkLateSowingPath(crop: CropRecord, push: Push): void {
+  const habit = crop.sowing.late_sowing_habit;
   if (habit === 'none' || habit === 'not_curated') return;
-  checkLateSowingIsSowable(record.sowing, push);
-  if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(record.sowing, push);
+  checkLateSowingIsSowable(crop.sowing, push);
+  if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(crop.sowing, push);
 }
 
-function checkFrostSafety(record: CropRecord, push: Push): void {
-  const tolerance = record.suitability.frost_tolerance;
+function checkFrostSafety(crop: CropRecord, push: Push): void {
+  const tolerance = crop.suitability.frost_tolerance;
   if (frostToleranceIndex(tolerance) < frostToleranceIndex('tender')) return;
 
-  const outdoor = record.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor !== undefined && outdoor.min < 0) {
     push(
       'frost-safety',
@@ -219,7 +219,7 @@ function checkFrostSafety(record: CropRecord, push: Push): void {
       `A ${tolerance} crop must not be sown outdoors before the last frost.`,
     );
   }
-  const transplant = record.sowing.transplant_weeks_relative_to_last_frost;
+  const transplant = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (transplant !== undefined && transplant.min < 0) {
     push(
       'frost-safety',
@@ -229,14 +229,14 @@ function checkFrostSafety(record: CropRecord, push: Push): void {
   }
 }
 
-function checkSoilTempOrder(record: CropRecord, push: Push): void {
-  checkOptimumAboveMinimum(record, push);
-  checkMaximumAboveOptimum(record, push);
+function checkSoilTempOrder(crop: CropRecord, push: Push): void {
+  checkOptimumAboveMinimum(crop, push);
+  checkMaximumAboveOptimum(crop, push);
 }
 
-function checkOptimumAboveMinimum(record: CropRecord, push: Push): void {
+function checkOptimumAboveMinimum(crop: CropRecord, push: Push): void {
   const { soil_temp_germination_min_c: minimum, soil_temp_germination_optimal_c: optimal } =
-    record.sowing;
+    crop.sowing;
   if (minimum === undefined || optimal === undefined || optimal.min >= minimum) return;
   push(
     'soil-temp-order',
@@ -245,9 +245,9 @@ function checkOptimumAboveMinimum(record: CropRecord, push: Push): void {
   );
 }
 
-function checkMaximumAboveOptimum(record: CropRecord, push: Push): void {
+function checkMaximumAboveOptimum(crop: CropRecord, push: Push): void {
   const { soil_temp_germination_max_c: maximum, soil_temp_germination_optimal_c: optimal } =
-    record.sowing;
+    crop.sowing;
   if (maximum === undefined || optimal === undefined || maximum >= optimal.max) return;
   push(
     'soil-temp-order',
@@ -256,11 +256,11 @@ function checkMaximumAboveOptimum(record: CropRecord, push: Push): void {
   );
 }
 
-function checkSpacingPath(record: CropRecord, push: Push): void {
-  const { sow_spacing_cm: sown, spacing_in_row_cm: standing } = record.sowing;
+function checkSpacingPath(crop: CropRecord, push: Push): void {
+  const { sow_spacing_cm: sown, spacing_in_row_cm: standing } = crop.sowing;
   if (sown === undefined) return;
 
-  if (!record.sowing.propagation_methods.includes('direct_sow')) {
+  if (!crop.sowing.propagation_methods.includes('direct_sow')) {
     push(
       'spacing-path',
       'sowing.sow_spacing_cm',
@@ -278,8 +278,8 @@ function checkSpacingPath(record: CropRecord, push: Push): void {
   }
 }
 
-function checkRowSpacingWidth(record: CropRecord, push: Push): void {
-  const { row_spacing_cm: row, spacing_in_row_cm: standing } = record.sowing;
+function checkRowSpacingWidth(crop: CropRecord, push: Push): void {
+  const { row_spacing_cm: row, spacing_in_row_cm: standing } = crop.sowing;
   if (row === undefined || standing === undefined || row.max >= standing.max) return;
   push(
     'spacing-path',

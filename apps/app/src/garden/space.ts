@@ -12,7 +12,7 @@ import {
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
-  type ContainerType,
+  type ContainerForm,
   isPlot,
   type Exposure,
   type GardenSpace,
@@ -188,7 +188,7 @@ export function containerCountNoun(kind: ContainerKind | null, count: number): s
   return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
 }
 
-export function objectNoun(kind: ContainerKind, type: ContainerType | null, count: number): string {
+export function objectNoun(kind: ContainerKind, type: ContainerForm | null, count: number): string {
   if (type === null) return containerCountNoun(kind, count);
   const noun = CONTAINER_TYPE_NOUN[type];
   return count === 1 ? noun.one : noun.many;
@@ -342,7 +342,7 @@ function depthFigures(depth: Depth | null): Readonly<Record<string, number | str
 }
 
 export function defaultContainerName(
-  held: { readonly kind: ContainerKind; readonly type?: ContainerType | null | undefined },
+  held: { readonly kind: ContainerKind; readonly type?: ContainerForm | null | undefined },
   taken: readonly string[],
 ): string {
   const base = sentenceCase(containerBaseName(held));

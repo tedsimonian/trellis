@@ -6,6 +6,7 @@ import {
   type ForecastSpan,
   formatIsoDate,
   isFreezing,
+  isPlanter,
   parseIsoDate,
   type Planting,
   rainBefore,
@@ -20,7 +21,7 @@ import { isUnderCover, stageWanting } from '../stage.js';
 import { plantingsWateredWith } from '../subject.js';
 import { type TemplateId } from '../templates.js';
 import { bedCadenceDays, lastWateredAcross, mixDepthCm, planterCadenceDays } from '../watering.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import {
   type Builder,
   containerLabel,
@@ -117,7 +118,7 @@ function evapotranspirationScale(context: GenerationContext, horizon: ForecastSp
 
 function cadenceFor(context: GenerationContext, planting: Planting, stageCadence: number): number {
   const container = containerOf(context, planting);
-  if (container?.kind !== 'container') return stageCadence;
+  if (container === undefined || !isPlanter(container.kind)) return stageCadence;
   return planterCadenceDays(stageCadence, mixDepthCm(container));
 }
 
@@ -126,8 +127,8 @@ function bedDepthCm(context: GenerationContext, planting: Planting): number | nu
   return container?.kind === 'plot' ? mixDepthCm(container) : null;
 }
 
-function weeklyNeedMm(crop: CropRecord, stage: CropStage, generalBand: boolean): number {
-  return generalBand
+function weeklyNeedMm(crop: CropRecord, stage: CropStage, generalWaterFigure: boolean): number {
+  return generalWaterFigure
     ? GENERAL_VEGETABLE_WATER_MM_PER_WEEK
     : (stage.water_mm_per_week ?? crop.water.water_mm_per_week.min);
 }
@@ -145,14 +146,14 @@ function waterFacts(
     'water.water_mm_per_week',
     `stages.${planting.current_stage_key}.water_mm_per_week`,
   ];
-  const generalBand = silencingField(crop, figureFields) !== null;
+  const generalWaterFigure = silencingField(crop, figureFields) !== null;
   const needMm =
-    weeklyNeedMm(crop, stage, generalBand) * evapotranspirationScale(context, stageHorizon);
+    weeklyNeedMm(crop, stage, generalWaterFigure) * evapotranspirationScale(context, stageHorizon);
   const cadence = bedCadenceDays(stageCadence, needMm, bedDepthCm(context, planting));
   const horizon = cadence === stageCadence ? stageHorizon : wateringHorizon(context, cadence);
   return {
     cadence,
-    figureFields: generalBand ? [] : figureFields,
+    figureFields: generalWaterFigure ? [] : figureFields,
     needOverCadence: (needMm * cadence) / DAYS_PER_WEEK,
     horizon,
     rainFell: rainFellOverCadence(context, cadence),

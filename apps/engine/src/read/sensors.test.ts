@@ -18,7 +18,7 @@ interface Failure {
 }
 
 function clientHolding(
-  held: Record<string, readonly unknown[]>,
+  rowsByTable: Record<string, readonly unknown[]>,
   failure: Failure | null = null,
 ): EngineClient {
   const builder = (data: readonly unknown[], error: unknown): unknown =>
@@ -36,7 +36,7 @@ function clientHolding(
   return {
     from: (table: string) =>
       builder(
-        held[table] ?? [],
+        rowsByTable[table] ?? [],
         failure?.table === table
           ? {
               message: `${table} failed`,

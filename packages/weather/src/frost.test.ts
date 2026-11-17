@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FROST_BAND_THRESHOLDS, type FrostProbabilityResolution } from '@trellis/domain';
+import { FROST_LIKELIHOOD_THRESHOLDS, type FrostProbabilityResolution } from '@trellis/domain';
 
 import { frostBandFor, multiModelProvider } from './frost.js';
 
@@ -10,7 +10,7 @@ const RESOLUTIONS: readonly FrostProbabilityResolution[] = ['ensemble', 'multi_m
 const JUST_BELOW = 0.001;
 
 for (const resolution of RESOLUTIONS) {
-  const thresholds = FROST_BAND_THRESHOLDS[resolution];
+  const thresholds = FROST_LIKELIHOOD_THRESHOLDS[resolution];
 
   void test(`${resolution}: each threshold belongs to the band it opens`, () => {
     assert.equal(frostBandFor(thresholds.watch, resolution), 'watch');

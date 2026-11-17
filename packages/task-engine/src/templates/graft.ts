@@ -21,7 +21,7 @@ export const GRAFT_TEMPLATES = [
       note: 'Onto the rootstock in {container_label}, and the join bound and sealed.',
     },
     success_criterion: 'The scion stays plump and puts out new growth within a few weeks.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },

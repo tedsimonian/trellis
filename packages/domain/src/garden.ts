@@ -64,7 +64,9 @@ const FINAL_POSITION_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, boolean>>
   container: true,
 };
 
-export const CONTAINER_TYPES_BY_KIND: Readonly<Record<ContainerKind, readonly ContainerType[]>> = {
+export type ContainerForm = ContainerType;
+
+export const CONTAINER_FORMS_BY_KIND: Readonly<Record<ContainerKind, readonly ContainerForm[]>> = {
   container: ['pot', 'tub', 'tray', 'grow_bag'],
   plot: ['ground', 'raised_bed'],
 };
@@ -92,24 +94,24 @@ export interface GrowingPlace {
   readonly greenhouse?: { readonly heating: GreenhouseHeating } | undefined;
 }
 
-export type Calendar = 'outdoor' | 'unheated_greenhouse' | 'all_year';
+export type FrostRegime = 'outdoor' | 'unheated_greenhouse' | 'all_year';
 
 /**
- * Names the calendar a space keeps. A heated greenhouse is timed all year, as indoors is, because a
+ * Names the frost regime a space keeps. A heated greenhouse is timed all year, as indoors is, because a
  * heater is read as keeping the frost out. An unheated one keeps the outdoor frost dates, which the
  * glass moves.
  */
-export function calendarOf(place: GrowingPlace): Calendar {
-  if (place.exposure === 'greenhouse') return greenhouseCalendarOf(place.greenhouse);
+export function frostRegimeOf(place: GrowingPlace): FrostRegime {
+  if (place.exposure === 'greenhouse') return greenhouseFrostRegimeOf(place.greenhouse);
   return place.exposure === 'outdoor' ? 'outdoor' : 'all_year';
 }
 
-function greenhouseCalendarOf(glass: GrowingPlace['greenhouse']): Calendar {
+function greenhouseFrostRegimeOf(glass: GrowingPlace['greenhouse']): FrostRegime {
   return glass === undefined || glass.heating === 'none' ? 'unheated_greenhouse' : 'all_year';
 }
 
 export function keepsAnOutdoorSeason(place: GrowingPlace): boolean {
-  return calendarOf(place) !== 'all_year';
+  return frostRegimeOf(place) !== 'all_year';
 }
 
 export const GROWING_MEDIUM_NAMES: Readonly<Record<GrowingMedium, string>> = {
@@ -162,6 +164,10 @@ export function mediaForContainer(
 
 export function isPlot(kind: ContainerKind): boolean {
   return kind === 'plot';
+}
+
+export function isPlanter(kind: ContainerKind): boolean {
+  return kind === 'container';
 }
 
 export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
@@ -232,7 +238,7 @@ export const containerSchema = z
       });
     }
   })
-  .refine(({ kind, type }) => type === undefined || CONTAINER_TYPES_BY_KIND[kind].includes(type), {
+  .refine(({ kind, type }) => type === undefined || CONTAINER_FORMS_BY_KIND[kind].includes(type), {
     path: ['type'],
     message: 'A container type belongs to its kind.',
   });
@@ -475,6 +481,6 @@ export function withRestedWhileAway<T extends GardenSpace>(space: T, on: Calenda
  * Drops a key rather than setting it to undefined. Under `exactOptionalPropertyTypes` a key set to
  * undefined is not absent, and a strict schema refuses it.
  */
-function withoutTheKey<T extends object>(held: T, key: string): T {
-  return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
+function withoutTheKey<T extends object>(source: T, key: string): T {
+  return Object.fromEntries(Object.entries(source).filter(([name]) => name !== key)) as T;
 }

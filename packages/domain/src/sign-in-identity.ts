@@ -1,21 +1,21 @@
 import { z } from 'zod';
 
-export const IDENTITY_ROUTE = '/api/identity';
+export const SIGN_IN_IDENTITY_ROUTE = '/api/identity';
 
-export const IDENTITY_METHOD = 'DELETE';
+export const SIGN_IN_IDENTITY_METHOD = 'DELETE';
 
-export const identityAnswerSchema = z.union([
+export const signInIdentityAnswerSchema = z.union([
   z.object({ deleted: z.literal(true) }),
   z.object({ deleted: z.literal(false), reason: z.string() }),
 ]);
 
-export type IdentityAnswer = z.infer<typeof identityAnswerSchema>;
+export type SignInIdentityAnswer = z.infer<typeof signInIdentityAnswerSchema>;
 
 const TRAILING_SLASHES = /\/+$/u;
 
-export interface IdentityDeletionRequest {
+export interface SignInIdentityDeletionRequest {
   readonly url: string;
-  readonly method: typeof IDENTITY_METHOD;
+  readonly method: typeof SIGN_IN_IDENTITY_METHOD;
   readonly headers: Readonly<Record<string, string>>;
 }
 
@@ -24,10 +24,13 @@ export interface IdentityDeletionRequest {
  * engine because Supabase owns `auth.users`, so removal needs its admin API and the secret key,
  * which never ships in the app bundle.
  */
-export function identityDeletionRequest(engine: string, token: string): IdentityDeletionRequest {
+export function signInIdentityDeletionRequest(
+  engine: string,
+  token: string,
+): SignInIdentityDeletionRequest {
   return {
-    url: `${engine.replace(TRAILING_SLASHES, '')}${IDENTITY_ROUTE}`,
-    method: IDENTITY_METHOD,
+    url: `${engine.replace(TRAILING_SLASHES, '')}${SIGN_IN_IDENTITY_ROUTE}`,
+    method: SIGN_IN_IDENTITY_METHOD,
     headers: { authorization: `Bearer ${token}` },
   };
 }
@@ -44,8 +47,8 @@ function jsonOrNull(body: string): unknown {
   }
 }
 
-export function identityAnswerIn(status: number, body: string): IdentityAnswer {
-  const answer = identityAnswerSchema.safeParse(jsonOrNull(body));
+export function signInIdentityAnswerIn(status: number, body: string): SignInIdentityAnswer {
+  const answer = signInIdentityAnswerSchema.safeParse(jsonOrNull(body));
   if (answer.success) return answer.data;
   return { deleted: false, reason: `The engine answered ${String(status)}.` };
 }

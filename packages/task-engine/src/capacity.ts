@@ -75,9 +75,9 @@ function depthVerdict(crop: CropRecord | undefined, facts: ContainerFacts): Cond
 }
 
 function fillVerdict(crop: CropRecord | undefined, facts: ContainerFacts): ConditionVerdict {
-  const held = facts.growingMedium;
-  if (crop === undefined || held === undefined) return 'not_known';
-  return mediaForContainer(facts.kind, crop.medium.media).includes(held) ? 'met' : 'unmet';
+  const growingMedium = facts.growingMedium;
+  if (crop === undefined || growingMedium === undefined) return 'not_known';
+  return mediaForContainer(facts.kind, crop.medium.media).includes(growingMedium) ? 'met' : 'unmet';
 }
 
 function roomVerdict(count: number): ConditionVerdict {

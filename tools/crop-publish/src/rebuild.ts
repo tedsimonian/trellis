@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import { applyStep } from './apply.js';
 import { openCatalogue, publishFlagsFrom } from './catalogue.js';
-import type { PublishedCrop, PublishStep } from './plan.js';
+import type { PublishedCrop, PublishStep } from './publish-steps.js';
 import { rowsForCrop } from './rows.js';
 import { readPublishedCatalogue } from './state.js';
 import type { PublishClient } from './supabase.js';

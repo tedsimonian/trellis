@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  CONTAINER_TYPES_BY_KIND,
+  CONTAINER_FORMS_BY_KIND,
   isPlot,
   USUAL_PLANTER_SIZE,
   type ContainerKind,
@@ -113,7 +113,7 @@ function editedFor(
   const edited = { ...plan, ...answers.containerEdits[plan.key] };
   const kind = KINDS_BY_EXPOSURE[exposure].includes(edited.kind) ? edited.kind : plan.kind;
   const type =
-    edited.type !== null && CONTAINER_TYPES_BY_KIND[kind].includes(edited.type)
+    edited.type !== null && CONTAINER_FORMS_BY_KIND[kind].includes(edited.type)
       ? edited.type
       : null;
   return { ...edited, kind, type, planterSize: planterSizeFor(kind, edited.planterSize) };

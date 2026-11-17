@@ -71,30 +71,33 @@ export const SLOT_BUDGETS: Readonly<Record<string, number>> = {
   weeks_to_planting_out: 3,
 };
 
-const CAPS = { headline: HEADLINE_MAX_CHARS, card_body: CARD_BODY_MAX_CHARS } as const;
+const COPY_CHARACTER_LIMITS = {
+  headline: HEADLINE_MAX_CHARS,
+  card_body: CARD_BODY_MAX_CHARS,
+} as const;
 
-type CappedField = keyof typeof CAPS;
+type LimitedField = keyof typeof COPY_CHARACTER_LIMITS;
 
-const CAPPED_FIELDS = Object.keys(CAPS) as readonly CappedField[];
+const LIMITED_FIELDS = Object.keys(COPY_CHARACTER_LIMITS) as readonly LimitedField[];
 
 function undeclaredIn(text: string): readonly string[] {
   return [...new Set(slotNamesIn(text))].filter((name) => SLOT_BUDGETS[name] === undefined);
 }
 
-function faultIn(template: TaskTemplate, field: CappedField): string | null {
+function faultIn(template: TaskTemplate, field: LimitedField): string | null {
   const text = template[field];
   const undeclared = undeclaredIn(text);
   if (undeclared.length > 0) {
     return `${template.id} ${field} fills {${undeclared.join('}, {')}}, which no slot budget covers.`;
   }
   const widest = widestFill(text, SLOT_BUDGETS).length;
-  const cap = CAPS[field];
+  const cap = COPY_CHARACTER_LIMITS[field];
   if (widest <= cap) return null;
   return `${template.id} ${field} reads as ${String(widest)} at its widest against a cap of ${String(cap)}, which is ${String(widest - cap)} over.`;
 }
 
 export function copyOverBudget(): readonly string[] {
   return TEMPLATES.flatMap((template) =>
-    CAPPED_FIELDS.map((field) => faultIn(template, field)).filter((fault) => fault !== null),
+    LIMITED_FIELDS.map((field) => faultIn(template, field)).filter((fault) => fault !== null),
   );
 }

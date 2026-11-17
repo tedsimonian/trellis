@@ -10,7 +10,7 @@ import {
   forecastSchema,
   parseIsoDate,
   readForecast,
-  TASK_VOLUME_CAPS,
+  PASS_SAFETY_LIMITS,
   type Task,
 } from '@trellis/domain';
 import {
@@ -29,7 +29,7 @@ const SHOOTS_CHECK_IN = 'observe.confirm.germinated';
 const CARROT_CAME_UP_ON = calendarDay('2027-04-26');
 const THIN_CARD = 'thin.seedlings';
 const WATERING_AND_THINNING_CARDS = 2;
-const SUPPLY_LEAVING_ROOM = TASK_VOLUME_CAPS.maxOpenPerSpace - WATERING_AND_THINNING_CARDS;
+const SUPPLY_LEAVING_ROOM = PASS_SAFETY_LIMITS.maxOpenPerSpace - WATERING_AND_THINNING_CARDS;
 
 async function carrotUpAndRadishSown() {
   const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
@@ -121,7 +121,7 @@ async function templatesOn(open: OpenCards): Promise<readonly string[]> {
 await test('a radish sown 5 days ago is asked about shoots with the space full of open cards', async () => {
   assert.ok((await templatesOn({ supply: 0, checkIns: 0 })).includes(SHOOTS_CHECK_IN));
   assert.ok(
-    (await templatesOn({ supply: TASK_VOLUME_CAPS.maxOpenPerSpace, checkIns: 0 })).includes(
+    (await templatesOn({ supply: PASS_SAFETY_LIMITS.maxOpenPerSpace, checkIns: 0 })).includes(
       SHOOTS_CHECK_IN,
     ),
   );

@@ -2,7 +2,7 @@ import type { CuratedRange } from '@trellis/crop-schema/pure';
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
-  calendarOf,
+  frostRegimeOf,
   lastDayHasPassed,
   parseIsoDate,
   type Planting,
@@ -75,7 +75,7 @@ export function insistedSowWindow(
   );
   const frost = dateOfFirstAutumnFrost(
     context.climate,
-    calendarOf(context.space),
+    frostRegimeOf(context.space),
     seasonYearIn(context, item.crop),
     item.crop.suitability.frost_tolerance,
   );

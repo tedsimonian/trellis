@@ -1,24 +1,24 @@
 import { mediaForContainer, type ContainerKind } from '@trellis/domain';
-import { FAMILY_MIN_ROOTING_DEPTH_CM, SUN_HOURS_BY_REQUIREMENT } from '../../bounds.js';
+import { CROP_FAMILY_MIN_ROOTING_DEPTH_CM, SUN_HOURS_BY_REQUIREMENT } from '../../bounds.js';
 import { fieldConfidence, type CropRecord } from '../../schema.js';
 import type { Push } from './record-rule.js';
 
 const ANNUAL_LIFECYCLES: readonly string[] = ['annual', 'biennial'];
 
-function checkSunBandAgreement(record: CropRecord, push: Push): void {
-  const bound = SUN_HOURS_BY_REQUIREMENT[record.suitability.sun_requirement];
-  const hours = record.suitability.sun_hours_min;
+function checkSunBandAgreement(crop: CropRecord, push: Push): void {
+  const bound = SUN_HOURS_BY_REQUIREMENT[crop.suitability.sun_requirement];
+  const hours = crop.suitability.sun_hours_min;
   if (hours < bound.min || hours > bound.max) {
     push(
       'sun-band-agreement',
       'suitability.sun_hours_min',
-      `${String(hours)} hours does not sit in the ${record.suitability.sun_requirement} band. ${bound.hint}`,
+      `${String(hours)} hours does not sit in the ${crop.suitability.sun_requirement} band. ${bound.hint}`,
     );
   }
 }
 
-function checkHeatNightBand(record: CropRecord, push: Push): void {
-  const { heat } = record;
+function checkHeatNightBand(crop: CropRecord, push: Push): void {
+  const { heat } = crop;
   if (heat?.night_min_temp_c === undefined) return;
 
   if (heat.night_min_temp_c.min > heat.day_max_temp_c.min) {
@@ -30,9 +30,9 @@ function checkHeatNightBand(record: CropRecord, push: Push): void {
   }
 }
 
-function checkHeatAboveGermination(record: CropRecord, push: Push): void {
-  const { heat } = record;
-  const minimum = record.sowing.soil_temp_germination_min_c;
+function checkHeatAboveGermination(crop: CropRecord, push: Push): void {
+  const { heat } = crop;
+  const minimum = crop.sowing.soil_temp_germination_min_c;
   if (heat === null || minimum === undefined) return;
 
   if (heat.day_max_temp_c.min <= minimum) {
@@ -44,8 +44,8 @@ function checkHeatAboveGermination(record: CropRecord, push: Push): void {
   }
 }
 
-function checkContainers(record: CropRecord, push: Push): void {
-  const { suitability } = record;
+function checkContainers(crop: CropRecord, push: Push): void {
+  const { suitability } = crop;
 
   if (!suitability.container_suitable) {
     if (
@@ -76,23 +76,21 @@ function checkContainers(record: CropRecord, push: Push): void {
     );
     return;
   }
-  const floor = FAMILY_MIN_ROOTING_DEPTH_CM[record.crop_family];
+  const floor = CROP_FAMILY_MIN_ROOTING_DEPTH_CM[crop.crop_family];
   if (floor !== undefined && suitability.container_depth_min_cm < floor) {
     push(
       'container-depth',
       'suitability.container_depth_min_cm',
-      `${String(suitability.container_depth_min_cm)} cm is below the ${String(floor)} cm floor for ${record.crop_family}.`,
+      `${String(suitability.container_depth_min_cm)} cm is below the ${String(floor)} cm floor for ${crop.crop_family}.`,
     );
   }
 }
 
 const PLOT_ONLY: readonly ContainerKind[] = ['plot'];
 
-function checkMediumCoherence(record: CropRecord, push: Push): void {
-  const { media } = record.medium;
-  const kinds = record.suitability.container_suitable
-    ? record.suitability.container_kinds
-    : PLOT_ONLY;
+function checkMediumCoherence(crop: CropRecord, push: Push): void {
+  const { media } = crop.medium;
+  const kinds = crop.suitability.container_suitable ? crop.suitability.container_kinds : PLOT_ONLY;
 
   for (const kind of kinds) {
     if (mediaForContainer(kind, media).length > 0) continue;
@@ -114,9 +112,9 @@ function checkMediumCoherence(record: CropRecord, push: Push): void {
   }
 }
 
-function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
-  for (const name of record.water.consistency_faults) {
-    const problem = record.problems.find((row) => row.name === name);
+function checkWaterConsistencyFaults(crop: CropRecord, push: Push): void {
+  for (const name of crop.water.consistency_faults) {
+    const problem = crop.problems.find((row) => row.name === name);
     if (problem === undefined) {
       push(
         'water-consistency-faults',
@@ -135,32 +133,32 @@ function checkWaterConsistencyFaults(record: CropRecord, push: Push): void {
   }
 }
 
-function checkLifecyclePerennial(record: CropRecord, push: Push): void {
-  const isAnnual = ANNUAL_LIFECYCLES.includes(record.lifecycle);
-  if (isAnnual && record.perennial !== null) {
+function checkLifecyclePerennial(crop: CropRecord, push: Push): void {
+  const isAnnual = ANNUAL_LIFECYCLES.includes(crop.lifecycle);
+  if (isAnnual && crop.perennial !== null) {
     push(
       'lifecycle-perennial',
       'perennial',
-      `A ${record.lifecycle} must not carry a perennial group.`,
+      `A ${crop.lifecycle} must not carry a perennial group.`,
     );
   }
-  if (!isAnnual && record.perennial === null) {
-    push('lifecycle-perennial', 'perennial', `A ${record.lifecycle} must carry a perennial group.`);
+  if (!isAnnual && crop.perennial === null) {
+    push('lifecycle-perennial', 'perennial', `A ${crop.lifecycle} must carry a perennial group.`);
   }
 }
 
-function checkIndoorLightPath(record: CropRecord, push: Push): void {
-  const viable = record.suitability.indoor_viable;
+function checkIndoorLightPath(crop: CropRecord, push: Push): void {
+  const viable = crop.suitability.indoor_viable;
   if (viable === 'no') return;
 
-  if (record.suitability.sun_hours_min <= 0) {
+  if (crop.suitability.sun_hours_min <= 0) {
     push(
       'indoor-light-path',
       'suitability.sun_hours_min',
       `The crop is ${viable} but states no light requirement, so no light.adjust task can be generated.`,
     );
   }
-  if (fieldConfidence(record.suitability, 'sun_hours_min') === 'low') {
+  if (fieldConfidence(crop.suitability, 'sun_hours_min') === 'low') {
     push(
       'indoor-light-path',
       'suitability.sun_hours_min',

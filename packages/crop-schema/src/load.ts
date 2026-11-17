@@ -24,15 +24,15 @@ export function parseCropRecord(file: string, text: string): Result<CropRecord, 
   if (!parsed.success) {
     return err({ file, problem: z.prettifyError(parsed.error) });
   }
-  const record = parsed.data;
+  const crop = parsed.data;
   const expectedSlug = path.basename(file, '.yaml');
-  if (record.slug !== expectedSlug) {
+  if (crop.slug !== expectedSlug) {
     return err({
       file,
-      problem: `The record's slug is "${record.slug}" but the file is named "${expectedSlug}.yaml". They must agree, because the slug is the identity.`,
+      problem: `The record's slug is "${crop.slug}" but the file is named "${expectedSlug}.yaml". They must agree, because the slug is the identity.`,
     });
   }
-  return ok(record);
+  return ok(crop);
 }
 
 export interface CropLoadResult {
@@ -61,5 +61,5 @@ export async function loadCropRecords(directory: string = CROP_DIR): Promise<Cro
 }
 
 export function indexCropsBySlug(records: readonly CropRecord[]): ReadonlyMap<string, CropRecord> {
-  return new Map(records.map((record) => [record.slug, record]));
+  return new Map(records.map((crop) => [crop.slug, crop]));
 }

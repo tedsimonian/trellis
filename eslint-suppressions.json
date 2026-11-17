@@ -782,6 +782,11 @@
       "count": 1
     }
   },
+  "packages/task-engine/src/family-window-limits.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/finished.ts": {
     "max-params": {
       "count": 1
@@ -956,11 +961,6 @@
     }
   },
   "packages/task-engine/src/weather-supersession.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "packages/task-engine/src/window-band.ts": {
     "max-params": {
       "count": 1
     }

@@ -4,9 +4,12 @@ import { calendarDaySchema, positiveIntSchema, unitIntervalSchema } from './bran
 
 import {
   frostBandSchema,
+  type FrostBand,
   frostProbabilityResolutionSchema,
   temperatureSourceSchema,
 } from './generated/enums.js';
+
+export type FrostLikelihood = FrostBand;
 
 const forecastDayFactsSchema = z.strictObject({
   date: calendarDaySchema,

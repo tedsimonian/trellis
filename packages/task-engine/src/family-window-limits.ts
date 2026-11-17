@@ -17,20 +17,20 @@ export function windowFor(
   return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
 }
 
-export interface BandedWindow {
+export interface FamilyLimitedWindow {
   readonly start: Date;
   readonly end: Date;
   readonly clamped: boolean;
 }
 
-export function windowWithinBand(
+export function windowWithinFamilyLimits(
   family: TaskFamily,
   start: Date,
   requestedDays: number,
-  bandCloses: Date,
-): BandedWindow {
+  familyLimitCloses: Date,
+): FamilyLimitedWindow {
   const unclamped = windowFor(family, start, requestedDays);
-  const bandEnds = endOfLastDay(bandCloses);
-  if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
-  return { start, end: bandEnds, clamped: true };
+  const familyLimitEnds = endOfLastDay(familyLimitCloses);
+  if (unclamped.end.getTime() <= familyLimitEnds.getTime()) return { ...unclamped, clamped: false };
+  return { start, end: familyLimitEnds, clamped: true };
 }
