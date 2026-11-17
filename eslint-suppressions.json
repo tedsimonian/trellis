@@ -29,6 +29,16 @@
       "count": 1
     }
   },
+  "apps/app/src/answer-sync/send.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "apps/app/src/answer-sync/use-new-answers.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "apps/app/src/crash/fatal.ts": {
     "shape/no-positional-boolean": {
       "count": 1
@@ -400,16 +410,6 @@
   "apps/app/src/notify/asking.ts": {
     "shape/no-positional-boolean": {
       "count": 2
-    }
-  },
-  "apps/app/src/record/send.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/record/use-new-answers.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/app/src/removal/ask.ts": {

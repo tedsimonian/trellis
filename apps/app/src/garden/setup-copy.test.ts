@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay, defaultUnitPreferences, type ClimateCell } from '@trellis/domain';
 
 import { containerRowDetail, gardenSoFar, verdictLine } from './setup/onboarding-copy';
-import { recordLines } from './record-lines';
+import { climateRecordLines } from './climate-record-lines';
 import { plantAmountsIn } from './shortlist/recommend';
 import type { ContainerPlan } from '../model/onboarding-answers';
 import { monthMarks } from './timeline/season-span';
@@ -46,7 +46,7 @@ void test('a month that starts just after the last frost is not named twice', ()
 });
 
 void test('the setup card gives the frost dates in place of the zone', () => {
-  const lines = recordLines(MINNEAPOLIS, calendarDay('2027-04-17'));
+  const lines = climateRecordLines(MINNEAPOLIS, calendarDay('2027-04-17'));
   assert.equal(
     lines.heading,
     'Last spring frost: about May\u00A07. First fall frost: about October\u00A01.',

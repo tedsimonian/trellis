@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import type { AnswerDraft, Completion, CompletionSource } from '../model/answer-log';
 import type { Confirmation, ConfirmationDegree, StageExitAnswer } from './confirmation';
-import { useRecord } from '../store/answer-record';
+import { useAnswerLog } from '../store/answer-log';
 import type { StageCorrection } from '../store/corrected';
 import type { Ending } from '../store/ended';
 import { cardsOf, type Season } from '../model/season';
@@ -267,7 +267,7 @@ export function useAnswering(
   onFiled?: (filed: CalendarDay | null) => void,
   confirmation?: Confirmation | null,
 ): Answering {
-  const store = useRecord();
+  const answerLog = useAnswerLog();
   const seasonStore = useSeasonStore();
   const season = useSeason();
   const say = useSnackbar();
@@ -278,7 +278,7 @@ export function useAnswering(
     saying?: string,
   ): void => {
     const [first] = drafts;
-    const held = store.hold(settlingEveryBuy(drafts, task));
+    const held = answerLog.hold(settlingEveryBuy(drafts, task));
     const kept = settlingEveryBuy(drafts, task)
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
@@ -286,7 +286,7 @@ export function useAnswering(
     const said = startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task, lastDay);
     say(saying ?? ANSWER_SAID[said], {
       write: () => {
-        store.answerCards(cardsOf(season, kept));
+        answerLog.answerCards(cardsOf(season, kept));
         seasonStore.keepBefore(kept, today);
         held.write();
         afterWrite?.();

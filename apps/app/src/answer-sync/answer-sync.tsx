@@ -7,7 +7,7 @@ import type { AnswerLog } from '../model/answer-log';
 import { wireCard, type AnsweredCards } from '../model/answered-cards';
 import type { AccountNames, GardenIdentities } from '../model/identities';
 import { candidatesById, type Season } from '../model/season';
-import { useRecord } from '../store/answer-record';
+import { useAnswerLog } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
 import { readAccountNames, readIdentities } from '../garden/sync/identity-store';
 import { heldSpacesFrom, type HeldSpace } from '../garden/sync/link-space';
@@ -166,7 +166,7 @@ export function AnswerSyncProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const { season } = useSeasonStore();
-  const { log, cards, arrive, stored } = useRecord();
+  const { log, cards, arrive, stored } = useAnswerLog();
   const clock = useClock();
   const [outbox, setOutbox] = useStoredOutbox();
   const [cursor, advanceCursor] = useStoredCursor(stored);

@@ -25,7 +25,7 @@ import {
 import type { HeldWrite } from '../ui/snackbar';
 import { ignoreFailure } from '../crash/log';
 
-export interface RecordHandle {
+export interface AnswerLogHandle {
   readonly log: AnswerLog | null;
   readonly shown: AnswerLog | null;
   readonly cards: AnsweredCards;
@@ -39,9 +39,9 @@ export interface RecordHandle {
   readonly retry: () => void;
 }
 
-const RecordContext = createContext<RecordHandle | null>(null);
+const AnswerLogContext = createContext<AnswerLogHandle | null>(null);
 
-export function RecordProvider({
+export function AnswerLogProvider({
   children,
 }: {
   readonly children: React.ReactNode;
@@ -93,7 +93,7 @@ export function RecordProvider({
     setSaveFailed(false);
   };
 
-  const value: RecordHandle = {
+  const value: AnswerLogHandle = {
     log: ready,
     shown,
     cards: cards.held,
@@ -128,7 +128,7 @@ export function RecordProvider({
     },
   };
 
-  return <RecordContext.Provider value={value}>{children}</RecordContext.Provider>;
+  return <AnswerLogContext.Provider value={value}>{children}</AnswerLogContext.Provider>;
 }
 
 interface CardsHandle {
@@ -194,16 +194,16 @@ function shownLog(
   return [...log, ...held.flat()];
 }
 
-export function useRecord(): RecordHandle {
-  const record = useContext(RecordContext);
-  if (record === null) {
-    throw new Error('useRecord was called outside RecordProvider.');
+export function useAnswerLog(): AnswerLogHandle {
+  const answerLog = useContext(AnswerLogContext);
+  if (answerLog === null) {
+    throw new Error('useAnswerLog was called outside AnswerLogProvider.');
   }
-  return record;
+  return answerLog;
 }
 
 export function useSettledJobs(): ReadonlySet<string> {
-  const log = useContext(RecordContext)?.log ?? NOTHING_ANSWERED;
+  const log = useContext(AnswerLogContext)?.log ?? NOTHING_ANSWERED;
   return useMemo(() => settledTasks(log), [log]);
 }
 

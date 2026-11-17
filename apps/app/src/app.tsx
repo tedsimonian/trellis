@@ -28,8 +28,8 @@ import {
 } from './account/signed-in-from-screen';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
-import { RecordProvider } from './store/answer-record';
-import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
+import { AnswerLogProvider } from './store/answer-log';
+import { AnswerSyncProvider, useAnswerSync } from './answer-sync/answer-sync';
 import { SafeArea } from './ui/safe-area';
 import { SensorsProvider } from './sensors/use-sensors';
 import { SnackbarProvider } from './ui/snackbar';
@@ -313,7 +313,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
   if (!settled) return <View style={styles.page} />;
   return (
     <AccountProvider session={session}>
-      <RecordProvider>
+      <AnswerLogProvider>
         <SeasonProvider>
           <PushRegistration />
           <AnswersIntoSeason />
@@ -332,7 +332,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
             </SnackbarProvider>
           </GardenCatchUp>
         </SeasonProvider>
-      </RecordProvider>
+      </AnswerLogProvider>
     </AccountProvider>
   );
 }

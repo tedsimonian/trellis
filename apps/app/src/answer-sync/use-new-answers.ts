@@ -6,7 +6,7 @@ import type { Season } from '../model/season';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 
-import { useRecord } from '../store/answer-record';
+import { useAnswerLog } from '../store/answer-log';
 import type { AnswerLog } from '../model/answer-log';
 import type { AnsweredCards } from '../model/answered-cards';
 
@@ -14,7 +14,7 @@ export function useNewAnswers(
   act: (season: Season, log: AnswerLog, today: CalendarDay, cards: AnsweredCards) => void,
 ): void {
   const { season } = useSeasonStore();
-  const { log, cards } = useRecord();
+  const { log, cards } = useAnswerLog();
   const clock = useClock();
   const acted = useRef<AnswerLog | null>(null);
 

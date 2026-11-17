@@ -14,7 +14,7 @@ import { standingAnswers, type AnswerLog } from '../../model/answer-log';
 import type { AnsweredCards } from '../../model/answered-cards';
 import type { Answer } from '../../model/job-answer';
 import { candidatesById, type Season } from '../../model/season';
-import { useRecord } from '../../store/answer-record';
+import { useAnswerLog } from '../../store/answer-log';
 
 function isObservation(templateId: string | undefined): boolean {
   return templateId !== undefined && (isStageObservation(templateId) || watchesFlowers(templateId));
@@ -40,7 +40,7 @@ function hardeningLabels(templateId: string, planted: boolean): Readonly<Record<
 }
 
 export function useObserved(season: Season): (taskId: string) => boolean {
-  const { cards } = useRecord();
+  const { cards } = useAnswerLog();
   const byId = useMemo(() => candidatesById(season), [season]);
   return observedIn(cards, byId);
 }
@@ -65,7 +65,7 @@ function templateLabels(
 export function useAnswerLabels(
   season: Season,
 ): (taskId: string) => Readonly<Record<Answer, string>> {
-  const { cards, shown } = useRecord();
+  const { cards, shown } = useAnswerLog();
   const byId = useMemo(() => candidatesById(season), [season]);
   const planted = useMemo(() => alreadyPlantedIn(shown ?? []), [shown]);
   const observed = observedIn(cards, byId);

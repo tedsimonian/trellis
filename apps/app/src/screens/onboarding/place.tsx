@@ -23,7 +23,7 @@ import {
   noTownCalled,
   tryAnotherSearch,
 } from '../../garden/setup/onboarding-copy';
-import { recordLines } from '../../garden/record-lines';
+import { climateRecordLines } from '../../garden/climate-record-lines';
 import type { PlaceFailureCause, WorkingOn } from '../../garden/setup/place-phase';
 import { placeKey, type PlaceSearchHandle } from '../../garden/setup/place-question';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
@@ -308,7 +308,7 @@ export function PlaceScreen({
       <>
         <QuestionHeading body={WHY_PLACE} title={WHERE_IS_YOUR_GARDEN} />
         <Text style={styles.place}>{place.location.label}</Text>
-        <Card {...recordLines(place.climate, today)} rule="growth" />
+        <Card {...climateRecordLines(place.climate, today)} rule="growth" />
         <View style={styles.wrong}>
           <QuietButton label={WRONG_PLACE} onPress={onboarding.changePlace} />
         </View>

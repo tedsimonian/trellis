@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
-import { recordLines, type RecordLines } from '../garden/record-lines';
+import { climateRecordLines, type ClimateRecordLines } from '../garden/climate-record-lines';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
 import { useHardwareBack } from '../ui/use-hardware-back';
@@ -81,8 +81,12 @@ function seasonComparison(days: number, standing: AccountCity): string {
   return ` ${seasonDifference(difference, standing.location.label)}`;
 }
 
-function cityRecordLines(city: AccountCity, today: CalendarDay, comparison: string): RecordLines {
-  const lines = recordLines(city.climate, today, comparison);
+function cityRecordLines(
+  city: AccountCity,
+  today: CalendarDay,
+  comparison: string,
+): ClimateRecordLines {
+  const lines = climateRecordLines(city.climate, today, comparison);
   if (city.climateWarning === null) return lines;
   return { ...lines, body: [lines.body, FROST_DATES_MOVED].filter(Boolean).join(' ') };
 }

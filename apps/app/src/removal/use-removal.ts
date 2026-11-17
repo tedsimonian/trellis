@@ -6,7 +6,7 @@ import { deviceDateOf } from '../model/calendar';
 import type { Season } from '../model/season';
 import { bookRows, type DiaryRow } from '../diary/book';
 import { logFailure } from '../crash/log';
-import { useRecord, type RecordHandle } from '../store/answer-record';
+import { useAnswerLog, type AnswerLogHandle } from '../store/answer-log';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
 import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
@@ -94,29 +94,29 @@ async function removeAfterUndo(
 function accountEntries(
   removal: Removal,
   season: Season,
-  record: RecordHandle,
+  answerLog: AnswerLogHandle,
   today: CalendarDay,
   units: UnitPreferences,
 ): number {
-  const log = record.shown;
+  const log = answerLog.shown;
   if (removal.kind !== 'account' || log === null) return 0;
   return entriesIn(
-    bookRows(season, { log, cards: record.cards, changeable: new Set() }, today, units),
+    bookRows(season, { log, cards: answerLog.cards, changeable: new Set() }, today, units),
   );
 }
 
 function useShownAsk(
   removal: Removal,
   season: Season,
-  record: RecordHandle,
+  answerLog: AnswerLogHandle,
   today: CalendarDay,
   units: UnitPreferences,
 ): RemovalAsk | null {
   const { sensors, refresh } = useSensors();
   useEffect(refresh, [refresh]);
-  const log = record.shown;
+  const log = answerLog.shown;
   if (log === null) return null;
-  const diaryEntries = accountEntries(removal, season, record, today, units);
+  const diaryEntries = accountEntries(removal, season, answerLog, today, units);
   return removalAsk({ season, log, today, removal, diaryEntries, sensors: sensors.length });
 }
 
@@ -128,7 +128,7 @@ export function useRemoval(
   const shown = useSeason();
   const store = useSeasonStore();
   const season = store.season ?? shown;
-  const record = useRecord();
+  const answerLog = useAnswerLog();
   const clock = useClock();
   const { units, session } = useAccount();
   const provider = signInProviderName(session.user.app_metadata.provider);
@@ -138,9 +138,9 @@ export function useRemoval(
   const [typing, setTyping] = useState(false);
   const [held, setHeld] = useState<RemovalAsk | null>(null);
   const today = deviceDateOf(clock);
-  const log = record.shown;
+  const log = answerLog.shown;
 
-  const shownAsk = useShownAsk(removal, shown, record, today, units.preferences);
+  const shownAsk = useShownAsk(removal, shown, answerLog, today, units.preferences);
   const ask = held ?? shownAsk;
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;

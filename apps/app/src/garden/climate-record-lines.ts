@@ -4,12 +4,16 @@ import { dateOfDayOfYear, dayAndMonth } from '../model/calendar';
 
 import { frostDatesLine, seasonLengthLine } from './setup/onboarding-copy';
 
-export interface RecordLines {
+export interface ClimateRecordLines {
   readonly heading: string;
   readonly body: string | null;
 }
 
-export function recordLines(climate: ClimateCell, today: CalendarDay, more = ''): RecordLines {
+export function climateRecordLines(
+  climate: ClimateCell,
+  today: CalendarDay,
+  more = '',
+): ClimateRecordLines {
   const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
   const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
   const season = `${seasonLengthLine(climate.growing_season_days)}${more}`;
