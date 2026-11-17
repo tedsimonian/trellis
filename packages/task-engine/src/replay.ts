@@ -323,41 +323,62 @@ function shownOn(replay: Replay, date: CalendarDay): ReadonlySet<string> {
   );
 }
 
+interface DayOfTheReplay {
+  readonly date: CalendarDay;
+  readonly weather: ForecastOnADay;
+}
+
+function dayInputFor(replay: Replay, space: GardenSpace, day: DayOfTheReplay): DayInput {
+  const { input, ledger, withdrawn } = replay;
+  const { date, weather } = day;
+  const at = parseIsoDate(date);
+  return {
+    at,
+    today: date,
+    units: replay.units,
+    draw: replay.draw,
+    space: settledSpace(space, input.crops, replay.autumn, date),
+    crops: input.crops,
+    climate: input.climate,
+    forecast: weather.forecast,
+    forecastReach: weather.reach,
+    sensorRainDays: input.sensorRainDays ?? [],
+    weatherBefore: { days: weather.before, rows: 'as_issued' },
+    minutesAWeek: replay.minutesAWeek,
+    openTasks: openIn(ledger, space.id, at, withdrawn),
+    recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
+    answered: replay.answered,
+    notYet: replay.notYet,
+    unanswered: [],
+    toldTooLate: plantingsToldTooLate(ledger),
+    releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+    cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
+    heldSince: replay.held,
+    takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
+    remakeable: replay.takenBackToday,
+    shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
+  };
+}
+
+function takenBackEarlierToday(
+  carriedToday: readonly SeededDay[],
+  released: readonly TaskCandidate[],
+): readonly TaskCandidate[] {
+  const remade = new Set(released.map((candidate) => candidate.id));
+  return carriedToday
+    .flatMap((day) => day.withdrawn)
+    .filter((candidate) => !remade.has(candidate.id));
+}
+
 function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const { input, ledger, withdrawn } = replay;
-  const at = parseIsoDate(date);
   const weather = forecastFrom(input.forecast, date);
   const carriedToday = carriedOn(replay, date);
   const released: TaskCandidate[] = carriedToday.flatMap((day) => day.released);
   const held: HeldNote[] = [];
   const refused: HeldEvent[] = [];
   for (const space of input.spaces) {
-    const outcome = runDay({
-      at,
-      today: date,
-      units: replay.units,
-      draw: replay.draw,
-      space: settledSpace(space, input.crops, replay.autumn, date),
-      crops: input.crops,
-      climate: input.climate,
-      forecast: weather.forecast,
-      forecastReach: weather.reach,
-      sensorRainDays: input.sensorRainDays ?? [],
-      weatherBefore: { days: weather.before, rows: 'as_issued' },
-      minutesAWeek: replay.minutesAWeek,
-      openTasks: openIn(ledger, space.id, at, withdrawn),
-      recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
-      answered: replay.answered,
-      notYet: replay.notYet,
-      unanswered: [],
-      toldTooLate: plantingsToldTooLate(ledger),
-      releasedThisWeek: releasedInTheWeekBefore(ledger, at),
-      cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
-      heldSince: replay.held,
-      takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
-      remakeable: replay.takenBackToday,
-      shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
-    });
+    const outcome = runDay(dayInputFor(replay, space, { date, weather }));
     const events = heldEventsOf(outcome.judged);
     replay.held = heldAfter(replay.held, events, date);
     refused.push(...events);
@@ -370,11 +391,13 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
     held.push(...speakableHolds(outcome.held));
   }
   const heldByBudget = [...new Set(stillHeld(refused, replay.held))];
-  const remade = new Set(released.map((candidate) => candidate.id));
-  const takenBackBefore = carriedToday
-    .flatMap((day) => day.withdrawn)
-    .filter((candidate) => !remade.has(candidate.id));
-  return { date, released, held, heldByBudget, withdrawn: takenBackBefore };
+  return {
+    date,
+    released,
+    held,
+    heldByBudget,
+    withdrawn: takenBackEarlierToday(carriedToday, released),
+  };
 }
 
 export function replaySeason(input: SeasonInput): ReplayedSeason {

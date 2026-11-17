@@ -164,6 +164,13 @@ function standingWeatherCards(
     }));
 }
 
+function carriedInto(days: readonly SeededDay[], input: ReplanInput): readonly SeededDay[] {
+  return [
+    ...days.filter((day) => day.date < input.today),
+    ...standingWeatherCards(days, input.spaces, input.today),
+  ];
+}
+
 function toWire(candidate: TaskCandidate): WireCandidate {
   return {
     ...candidate,
@@ -219,11 +226,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const ahead = fromToday(input.forecast, today);
   const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
   const before = kept.filter((day) => day.date < today);
-  const carriedDays = seasonFromWire({ ...wire, days: kept }).days;
-  const carried = [
-    ...carriedDays.filter((day) => day.date < today),
-    ...standingWeatherCards(carriedDays, input.spaces, today),
-  ];
+  const carried = carriedInto(seasonFromWire({ ...wire, days: kept }).days, input);
   const forecast = splicedForecast(wire.forecast, ahead, today);
 
   const replayed = replaySeason({
