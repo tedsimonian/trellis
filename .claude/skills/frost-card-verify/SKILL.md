@@ -35,7 +35,7 @@ It reports four breaches, each with the shortest path that reaches it:
 | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `answered-card-taken-back`       | An answered frost card is in a day's `withdrawn` list                                |
 | `answered-card-asked-again`      | An answered card is still released, and a second card asks about the same night      |
-| `frost-card-taken-back-unjustly` | A rebuild withdraws a card whose night the newest forecast does not call clear, with no other frost card for the plant left on the list |
+| `frost-card-taken-back-unjustly` | A rebuild withdraws a card whose night is ahead and the newest forecast does not call clear, while the plant still grows and no other frost card for it is left on the list |
 | `frost-card-dropped`             | A card the gardener was shown is in no `released` or `withdrawn` list, its night is ahead, the plant still grows, and the last forecast to answer for that night did not say clear |
 
 ## Bounds and assumptions
