@@ -44,10 +44,6 @@ function bandBreaksThrough(night: ForecastDay): boolean {
   return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }
 
-function frostNightOf(task: Task): CalendarDay {
-  return lastUsableDate(task);
-}
-
 function forecastRowFor(forecast: ForecastReading, night: CalendarDay): ForecastDay | null {
   return forecast.days.on(night) ?? null;
 }
@@ -83,7 +79,7 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
   const named = firstBy(open, byNearerEnd);
   if (named === null) return null;
 
-  const night = frostNightOf(named);
+  const night = lastUsableDate(named);
   const row = nightWorthWakingFor(input.forecast, night, today);
   if (row === null) return null;
 
@@ -92,7 +88,7 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
     channel: 'frost.interrupt',
     title,
     body: bodyIfItFits(title, retell(named, input.units, input.dateOrder).headline),
-    taskIds: open.filter((task) => frostNightOf(task) === night).map((task) => task.id),
+    taskIds: open.filter((task) => lastUsableDate(task) === night).map((task) => task.id),
     gardenSpaceId: named.garden_space_id,
   };
 }

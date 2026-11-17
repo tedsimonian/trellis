@@ -14,7 +14,6 @@ import {
   withSensorDays,
   wholeSensorDays,
   type TimeInvestment,
-  type UnitPreferences,
 } from '@trellis/domain';
 
 import { readStageLookAnswers } from '../read/answers.js';
@@ -39,10 +38,6 @@ import { spaceAfterLookAnswers } from './looks.js';
 export interface AssembledPass {
   readonly context: GenerationContext;
   readonly state: SpaceState;
-}
-
-function unitsFrom(state: SpaceState): UnitPreferences {
-  return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
 }
 
 function minutesAWeekFrom(state: SpaceState): number {
@@ -108,7 +103,7 @@ export async function assemblePass(
       at,
       // The date where the bed stands is not the date in UTC at five in the morning.
       today,
-      units: unitsFrom(state),
+      units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
       space: spaceAfterLookAnswers(
         state.space,
         state.crops,

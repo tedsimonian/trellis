@@ -1971,7 +1971,7 @@
   },
   "packages/task-engine/src/stage.ts": {
     "max-params": {
-      "count": 8
+      "count": 7
     },
     "shape/no-positional-boolean": {
       "count": 5
