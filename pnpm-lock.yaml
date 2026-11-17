@@ -448,15 +448,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
 
-  tools/decisions:
-    dependencies:
-      '@trellis/artefacts':
-        specifier: workspace:*
-        version: link:../artefacts
-      '@trellis/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-
   tools/dev-garden:
     dependencies:
       '@supabase/supabase-js':
@@ -566,18 +557,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/weather
 
-  tools/sql-functions:
-    dependencies:
-      '@trellis/artefacts':
-        specifier: workspace:*
-        version: link:../artefacts
-      '@trellis/codegen':
-        specifier: workspace:*
-        version: link:../codegen
-      '@trellis/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-
   tools/statechart:
     dependencies:
       '@trellis/artefacts':
@@ -604,9 +583,6 @@ importers:
 
   tools/tiers:
     dependencies:
-      '@trellis/artefacts':
-        specifier: workspace:*
-        version: link:../artefacts
       '@trellis/config':
         specifier: workspace:*
         version: link:../../packages/config

@@ -1,6 +1,7 @@
 # Does a published source give a usual depth for each container type?
 
-The research behind issue #575, and what `decisions/0035` rests on.
+The research behind issue #575, and what `SOURCED_DEPTH` in
+`apps/app/src/garden/containers/offered-depth.ts` rests on.
 
 ## The answer
 

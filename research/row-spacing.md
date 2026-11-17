@@ -1,6 +1,7 @@
 # Do the sources already cited for the 35 crops publish a between-rows spacing?
 
-The research behind issue #538, and what `decisions/0022` rests on.
+The research behind issue #538, and what a crop record's `row_spacing_cm` and
+`block_spacing_cm` rest on.
 
 ## The answer
 
@@ -512,8 +513,8 @@ what the crop files already record, so nothing here rests on an unverified read.
 ## 6. What this does not decide
 
 This ticket found a fact. It did not pick a figure. These were open for #540
-and #541; what #541 chose is in `decisions/0022`, and which of the two a plot's
-width picks is #542's:
+and #541; #541 chose to carry both, as `row_spacing_cm` and `block_spacing_cm`,
+and which of the two a plot's width picks is #542's:
 
 - Which of the two quantities `row_spacing_cm` holds. If it holds the
   walk-between distance, a raised bed's capacity will be understated, because

@@ -8,7 +8,7 @@ summary: >-
   said which kind it is. A label and nothing more: nothing branches on it,
   nothing filters on it and no task reads it, so the kind, the depth, the
   material and the fill still carry every difference. Null means nobody has
-  said, which is not a default. `decisions/0031` says what this rules out.
+  said, which is not a default.
 values:
   - value: pot
     rationale: A container. One vessel with one plant or a few, the word most gardeners start with.

@@ -1,31 +1,7 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
-import { runArtefactCommand, type ArtefactCommand } from '@trellis/artefacts';
-import { REPO_ROOT } from '@trellis/config';
-
-import {
-  appFaults,
-  declarationFaults,
-  layer,
-  movements,
-  tierMap,
-  TIER_MAP_PATH,
-  type Layering,
-} from './tiers.js';
+import { appFaults, declarationFaults, layer, type Layering } from './tiers.js';
 import { readWorkspace, type WorkspacePackage } from './workspace.js';
 
 const GROUPS = ['apps', 'packages', 'tools'];
-
-const TIERED_GROUPS = ['apps', 'packages'];
-
-const COMMAND: ArtefactCommand = {
-  writeWord: 'generate',
-  usage: 'usage: tiers <generate|check>',
-  agrees: () => 'TIERS.md matches the dependencies it is counted from.',
-  stale: 'TIERS.md no longer matches the dependencies it is counted from:',
-  regenerate: 'pnpm generate',
-};
 
 function layering(packages: readonly WorkspacePackage[]): Layering {
   const names = new Set(packages.map((pkg) => pkg.name));
@@ -50,15 +26,7 @@ function report(heading: string, found: readonly string[], advice: string): void
   console.error(`\n${advice}`);
 }
 
-async function written(): Promise<string> {
-  try {
-    return await readFile(path.join(REPO_ROOT, TIER_MAP_PATH), 'utf8');
-  } catch {
-    return '';
-  }
-}
-
-export async function run(argv: readonly string[]): Promise<number> {
+export async function run(): Promise<number> {
   const packages = await readWorkspace(GROUPS);
 
   const declarations = declarationFaults(packages);
@@ -90,13 +58,8 @@ export async function run(argv: readonly string[]): Promise<number> {
     return 1;
   }
 
-  const tiered = packages.filter((pkg) => TIERED_GROUPS.includes(pkg.group));
-
-  return runArtefactCommand(argv, COMMAND, () =>
-    Promise.resolve({
-      artefacts: [tierMap(tiered, derived)],
-      explain: async () => movements(tiered, derived, await written()),
-      summary: `${String(tiered.length)} packages in ${String(new Set(tiered.map((pkg) => derived.tiers.get(pkg.name))).size)} tiers.`,
-    }),
+  console.log(
+    `${String(packages.length)} packages declare what they import, and none sits in a cycle.`,
   );
+  return 0;
 }

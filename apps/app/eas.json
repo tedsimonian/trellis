@@ -4,7 +4,6 @@
     "appVersionSource": "remote"
   },
   "build": {
-    // Only `production` ships; the others are for a maintainer: decisions/0068.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -14,7 +13,6 @@
         "buildType": "apk"
       }
     },
-    // The real app as an APK, signed with the project keystore: decisions/0068.
     "internal": {
       "distribution": "internal",
       "environment": "preview",

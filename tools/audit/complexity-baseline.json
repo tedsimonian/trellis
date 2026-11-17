@@ -1699,11 +1699,6 @@
     "cognitive": 12,
     "lines": 60
   },
-  "tools/codegen/src/prose.ts::wrap": {
-    "cyclomatic": 5,
-    "cognitive": 8,
-    "lines": 15
-  },
   "tools/crop-publish/src/plan.ts::describeAction": {
     "cyclomatic": 6,
     "cognitive": 1,
@@ -1818,25 +1813,5 @@
     "cyclomatic": 4,
     "cognitive": 4,
     "lines": 61
-  },
-  "tools/sql-functions/src/functions.ts::<arrow>": {
-    "cyclomatic": 6,
-    "cognitive": 5,
-    "lines": 14
-  },
-  "tools/sql-functions/src/functions.ts::argumentsAt": {
-    "cyclomatic": 5,
-    "cognitive": 7,
-    "lines": 9
-  },
-  "tools/sql-functions/src/functions.ts::splitTopLevel": {
-    "cyclomatic": 6,
-    "cognitive": 9,
-    "lines": 16
-  },
-  "tools/tiers/src/run.ts::run": {
-    "cyclomatic": 4,
-    "cognitive": 3,
-    "lines": 42
   }
 }

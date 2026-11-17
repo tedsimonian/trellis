@@ -2,7 +2,6 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Module settings for a bundler, not Node: decisions/0068.
     "jsx": "react-jsx",
     "module": "preserve",
     "moduleResolution": "bundler",
@@ -10,7 +9,6 @@
     "customConditions": ["react-native"],
     "esModuleInterop": true,
     "allowJs": true,
-    // Only `app.config.ts` and `build-env.ts` use it: decisions/0068.
     "allowImportingTsExtensions": true,
     "lib": ["ESNext", "DOM"],
     "target": "ESNext",
@@ -25,7 +23,6 @@
     "babel-caller.d.ts",
     "fonts.d.ts",
     "images.d.ts",
-    // `expo-env.d.ts` is deliberately absent; naming it costs these comments: decisions/0068.
     "src/**/*.ts",
     "src/**/*.tsx",
     "scripts/**/*.ts"

@@ -1,6 +1,5 @@
 name: CI
 
-# CI starts only by hand: decisions/0081.
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +9,6 @@ on:
         required: true
         type: string
 
-# A newer run on the same branch makes the running check obsolete.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -19,33 +17,25 @@ permissions:
   contents: read
 
 env:
-  # Pinned so a fallow release cannot change the verdict without a commit here.
   FALLOW_VERSION: 3.10.0
 
 jobs:
   gate:
     name: Gate
     runs-on: ubuntu-latest
-    # Every step below runs offline against committed data, so no service and
-    # no credential is needed.
     timeout-minutes: 20
     steps:
       - name: Check out the branch
         uses: actions/checkout@v7
         with:
-          # fallow audit needs the history to find the merge base with the
-          # chosen base branch.
           fetch-depth: 0
 
       - name: Install pnpm
-        # No version here on purpose: the action reads the pinned packageManager
-        # field out of package.json.
         uses: pnpm/action-setup@v6
 
       - name: Install Node
         uses: actions/setup-node@v7
         with:
-          # Matches the engines field, which requires 22.22.2 or newer on this line.
           node-version: 22
           cache: pnpm
 
@@ -65,36 +55,23 @@ jobs:
           FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
         run: pnpm run audit:check -- --base "${{ steps.base.outputs.sha }}"
 
-      # fallow audit passes a grandfathered function that gets worse, so this
-      # holds each one to its saved score.
       - name: Hold complexity to the saved baseline
         env:
           FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
         run: pnpm run complexity:check
 
-      # fallow reads a package's `export *` barrel as published surface, so it
-      # cannot report anything behind one as dead. This covers that gap.
       - name: Check for dead exports
         run: pnpm run dead:check
 
-      # The comment rule bans a pointer to something that no longer exists, and
-      # nothing else enforces it.
       - name: Check for dead document and source pointers
         run: pnpm run pointers:check
 
-      # Ahead of the generated-artefact check on purpose: the generator loads
-      # the same crop records, so a bad record should be named by the linter
-      # rather than reported as a generator failure downstream.
       - name: Validate the curated crop data
         run: pnpm run crops:validate
 
       - name: Check the card copy fits
         run: pnpm run copy:check
 
-      # Both artefacts are generated from the curated data, the season one by
-      # running the task engine over it, so a hand edit to either, or curated
-      # data that changed without a regenerate, has to fail here rather than
-      # drift quietly into a build.
       - name: Check the generated artefacts
         run: pnpm run generate:check
 
@@ -103,6 +80,9 @@ jobs:
 
       - name: Check the feature map
         run: pnpm run feature-map:check
+
+      - name: Check the package tiers
+        run: pnpm run tiers:check
 
       - name: Check for import cycles
         run: pnpm run cycles:check
