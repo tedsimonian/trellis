@@ -466,7 +466,7 @@
   },
   "apps/app/src/screens/onboarding/onboarding-screen.tsx": {
     "shape/no-positional-boolean": {
-      "count": 4
+      "count": 2
     }
   },
   "apps/app/src/screens/removal-screen.tsx": {

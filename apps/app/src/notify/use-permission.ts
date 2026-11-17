@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react';
 
 import { watchForeground } from '../device/device-signals';
+import { createForegroundProbe } from '../device/foreground-probe';
 import type { PermissionState } from './asking';
-import { createPermissionWatch, type PermissionSource } from './permission-watch';
 import { readPermission } from './platform';
 
-const deviceSource: PermissionSource = { read: readPermission, watchForeground };
-
-const appPermission = createPermissionWatch(deviceSource);
+const appPermission = createForegroundProbe<PermissionState>({
+  initial: 'unknown',
+  ask: readPermission,
+  whenAskFails: 'denied',
+  watchForeground,
+});
 
 export function refreshNotificationPermission(): void {
   appPermission.refresh();

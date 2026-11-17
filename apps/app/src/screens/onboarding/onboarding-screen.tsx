@@ -1,7 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
 
 import type { FlowRoom } from '../../entitlement/caps';
 import { roomForAFirstGarden } from '../../entitlement/caps';
@@ -25,6 +24,7 @@ import {
 import type { OnboardingRoute } from '../../model/steps';
 import { Callout } from '../../ui/callout';
 import { QuietButton } from '../../ui/controls';
+import { useBackPress } from '../../ui/use-hardware-back';
 import { PLANT_NOTHING_YET, stepCount } from '../../garden/setup/onboarding-copy';
 import type { SetupDraft } from '../../garden/setup/setup-draft';
 import { readSetupDraft } from '../../garden/setup/setup-draft-store';
@@ -156,21 +156,6 @@ function endingStateOf(onboarding: OnboardingHandle): EndingState {
   };
 }
 
-function useHardwareBack(onBack: (() => void) | null, focused: boolean, consume = false): void {
-  useEffect(() => {
-    const watch = focused
-      ? BackHandler.addEventListener('hardwareBackPress', () => {
-          if (onBack === null) return consume;
-          onBack();
-          return true;
-        })
-      : null;
-    return () => {
-      watch?.remove();
-    };
-  }, [focused, onBack, consume]);
-}
-
 function UseAnotherAccount({
   onSignOut,
 }: {
@@ -235,7 +220,7 @@ function FlowScreen({
     listed,
     footStaysOnKeyboard = false,
   } = DRAWN[cursor.route](onboarding, units, welcomeBack);
-  useHardwareBack(backOf(onboarding), focused);
+  useBackPress(backOf(onboarding), { active: focused });
   return (
     <OnboardingFrame
       foot={foot}
@@ -252,22 +237,24 @@ function FlowScreen({
   );
 }
 
+/**
+ * Draws the save step. A null `onBack` means a sign-in or the save is in flight, so hardware Back is
+ * swallowed rather than left to close the app.
+ */
 function SaveStep({
   onboarding,
   foot,
   onBack,
-  holding,
   returning = false,
 }: {
   readonly onboarding: OnboardingHandle;
   readonly foot: React.ReactNode;
   readonly onBack: (() => void) | null;
-  readonly holding: boolean;
   readonly returning?: boolean;
 }): React.JSX.Element {
   const { answers, kind, cursor } = onboarding.state;
   const reached = stepProgress(cursor, answers, kind);
-  useHardwareBack(onBack, true, holding);
+  useBackPress(onBack, { consumeWhenNull: true });
   return (
     <OnboardingFrame
       foot={foot}
@@ -482,7 +469,6 @@ function SignedOutSaveStep({
           problem={handoff.kind === 'refused' ? handoff.message : null}
         />
       }
-      holding={signingIn}
       onBack={signingIn ? null : leave}
       returning={access.returning()}
     />
@@ -512,7 +498,6 @@ function SavingStep({
     <SaveStep
       onboarding={onboarding}
       foot={<SavingFoot onRetry={onboarding.finish} phase={phase} signingIn={signingIn} />}
-      holding={holding}
       onBack={holding ? null : leave}
     />
   );

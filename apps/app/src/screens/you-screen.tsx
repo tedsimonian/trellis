@@ -12,7 +12,7 @@ import { CITY } from '../garden/copy';
 import { WEATHER_DATA, WEATHER_LICENSE_URL, WEATHER_SOURCE_CAPTION } from './attribution-copy';
 import { VERSION, versionLine } from './build-copy';
 import { sentenceCase } from '../model/words';
-import { notificationsAreOn } from '../notify/permission-watch';
+import { notificationsAreOn } from '../notify/asking';
 import { useNotificationPermission } from '../notify/use-permission';
 import { textStyle, useThemed, useThemeHandle } from '../ui/theme';
 import { THEME_CHOICE_VALUES } from '../ui/theme-choice';

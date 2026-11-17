@@ -14,11 +14,6 @@
     "cognitive": 7,
     "lines": 17
   },
-  "apps/app/src/account/use-session.ts::useSession": {
-    "cyclomatic": 1,
-    "cognitive": 3,
-    "lines": 50
-  },
   "apps/app/src/account/use-unit-preferences.ts::<arrow>": {
     "cyclomatic": 5,
     "cognitive": 4,
@@ -213,11 +208,6 @@
     "cyclomatic": 1,
     "cognitive": 0,
     "lines": 44
-  },
-  "apps/app/src/device/reachability.ts::createReachabilityWatch": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 48
   },
   "apps/app/src/device/read-build-identity.ts::readBuildIdentity": {
     "cyclomatic": 5,
@@ -604,11 +594,6 @@
     "cognitive": 3,
     "lines": 9
   },
-  "apps/app/src/notify/permission-watch.ts::createPermissionWatch": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 42
-  },
   "apps/app/src/removal/ask.ts::jobsStillPlanned": {
     "cyclomatic": 6,
     "cognitive": 9,
@@ -764,11 +749,6 @@
     "cognitive": 8,
     "lines": 40
   },
-  "apps/app/src/screens/onboarding/onboarding-screen.tsx::SavingStep": {
-    "cyclomatic": 6,
-    "cognitive": 7,
-    "lines": 48
-  },
   "apps/app/src/screens/onboarding/place.tsx::PlaceSearch": {
     "cyclomatic": 4,
     "cognitive": 6,
@@ -812,12 +792,12 @@
   "apps/app/src/screens/removal-screen.tsx::RemovalScreen": {
     "cyclomatic": 6,
     "cognitive": 9,
-    "lines": 50
+    "lines": 47
   },
   "apps/app/src/screens/removal-screen.tsx::TypingStep": {
     "cyclomatic": 2,
     "cognitive": 5,
-    "lines": 54
+    "lines": 52
   },
   "apps/app/src/screens/routes/back-to-space.ts::shownIn": {
     "cyclomatic": 5,
@@ -937,7 +917,7 @@
   "apps/app/src/screens/sign-in-screen.tsx::SignInScreen": {
     "cyclomatic": 4,
     "cognitive": 7,
-    "lines": 58
+    "lines": 48
   },
   "apps/app/src/screens/stage-screen.tsx::StageScreen": {
     "cyclomatic": 3,

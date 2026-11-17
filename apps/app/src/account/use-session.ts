@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
 import { clearLandingNote } from './landing-note';
 import { supabase } from '../backend/supabase';
+import { watchForeground, watchLeaving } from '../device/device-signals';
 
 export type SessionState =
   | { readonly status: 'loading' }
@@ -29,22 +29,24 @@ function settleIfStillLoading(session: Session | null): (current: SessionState) 
 function useTokenRefreshWhileActive(): void {
   useEffect(() => {
     void supabase.auth.startAutoRefresh();
-
-    const subscription = AppState.addEventListener('change', (status) => {
-      if (status === 'active') {
-        void supabase.auth.startAutoRefresh();
-      } else {
-        void supabase.auth.stopAutoRefresh();
-      }
+    const unwatchForeground = watchForeground(() => {
+      void supabase.auth.startAutoRefresh();
     });
-
+    const unwatchLeaving = watchLeaving(() => {
+      void supabase.auth.stopAutoRefresh();
+    });
     return () => {
-      subscription.remove();
+      unwatchForeground();
+      unwatchLeaving();
       void supabase.auth.stopAutoRefresh();
     };
   }, []);
 }
 
+/**
+ * Follows the signed-in session. It also settles from the auth subscription, because `getSession`
+ * never rejects: a keystore entry that will not decrypt leaves that read pending for ever.
+ */
 export function useSession(): SessionState {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
 
