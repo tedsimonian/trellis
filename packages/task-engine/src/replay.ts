@@ -40,7 +40,7 @@ import {
   type HeldSince,
 } from './held.js';
 import { releasedAgainstTheWeek } from './supply.js';
-import type { SeasonWeather } from './frost-anchor.js';
+import type { SeasonWeather } from './autumn-end.js';
 import {
   frostNightHasGone,
   supersededWeatherTasks,

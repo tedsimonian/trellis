@@ -6,7 +6,6 @@ import {
   type Planting,
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
-  frostRegimeOf,
   differenceInDays,
   formatIsoDate,
   keepsAnOutdoorSeason,
@@ -14,8 +13,13 @@ import {
 } from '@trellis/domain';
 import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
-import { type SowWindow, lastOutdoorSowingWindow, sowingQueryIn } from '../dates.js';
-import { dateOfFirstAutumnFrost } from '../frost-anchor.js';
+import {
+  firstAutumnFrostFor,
+  type SowWindow,
+  lastOutdoorSowingWindow,
+  seasonQueryIn,
+  sowingQueryIn,
+} from '../dates.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowDirectFields } from '../sowing-confidence.js';
 import { cropsThisYearIn } from '../too-late-plants.js';
@@ -139,12 +143,7 @@ function sowingIsOverReason(
   if (last.dating === 'curated_band') {
     return `the last ${sowingWindowName(context)} this crop's record states shut on ${closed}`;
   }
-  const frost = dateOfFirstAutumnFrost(
-    context.climate,
-    frostRegimeOf(context.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const frost = firstAutumnFrostFor(seasonQueryIn(context, crop), year);
   if (last.dating === 'overwinters') {
     return `the last sowing of this crop that could still come up before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
   }

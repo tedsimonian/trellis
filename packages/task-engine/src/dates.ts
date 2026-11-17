@@ -1,7 +1,6 @@
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
-  frostRegimeOf,
   differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
@@ -24,7 +23,9 @@ import {
   dateFromLastFrost,
   dateOfFirstAutumnFrost,
   dateTenderPlantsGoIntoGlass,
+  frostCalendarAt,
   frostThatEndsTheCrop,
+  type LastFrostOffset,
   usedLateFrostAnchor,
 } from './frost-anchor.js';
 import { statedRunDays } from './hardening.js';
@@ -73,25 +74,41 @@ export function sowingQueryIn(
   return { ...seasonQueryIn(context, crop), weeks };
 }
 
+export function frostThatEndsTheCropFor(query: SeasonQuery, year: number): Date | null {
+  const { crop, climate, place } = query;
+  return frostThatEndsTheCrop(
+    frostCalendarAt(climate, place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+}
+
+export function firstAutumnFrostFor(query: SeasonQuery, year: number): Date {
+  const { crop, climate, place } = query;
+  return dateOfFirstAutumnFrost(
+    frostCalendarAt(climate, place),
+    year,
+    crop.suitability.frost_tolerance,
+  );
+}
+
 export function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow {
   const { crop, climate, place, weeks } = query;
-  const frostRegime = frostRegimeOf(place);
+  const calendar = frostCalendarAt(climate, place);
   const tolerance = crop.suitability.frost_tolerance;
+  const earliest: LastFrostOffset = { weeks: weeks.min, tolerance };
   return {
-    opens: dateFromLastFrost(climate, frostRegime, year, weeks.min, tolerance),
-    closes: dateFromLastFrost(climate, frostRegime, year, weeks.max, tolerance),
-    lateAnchored: usedLateFrostAnchor(climate, frostRegime, year, weeks.min, tolerance),
+    opens: dateFromLastFrost(calendar, year, earliest),
+    closes: dateFromLastFrost(calendar, year, { weeks: weeks.max, tolerance }),
+    lateAnchored: usedLateFrostAnchor(calendar, year, earliest),
     dating: 'curated_band',
   };
 }
 
 function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
-  const { crop, climate, place } = query;
-  const frostRegime = frostRegimeOf(place);
-  const tolerance = crop.suitability.frost_tolerance;
   const spent = lastDayWithSomethingToMature(query, year);
-  const end = frostThatEndsTheCrop(climate, frostRegime, year, tolerance);
-  if (end === null) return spent ?? dateOfFirstAutumnFrost(climate, frostRegime, year, tolerance);
+  const end = frostThatEndsTheCropFor(query, year);
+  if (end === null) return spent ?? firstAutumnFrostFor(query, year);
   return spentBefore(spent, end);
 }
 
@@ -160,12 +177,7 @@ export function seasonYearIn(context: GenerationContext, crop: CropRecord): numb
 export function theAutumnFrostHasPassed(context: GenerationContext, crop: CropRecord): boolean {
   if (!keepsAnOutdoorSeason(context.space)) return false;
   const at = passDay(context);
-  const frost = frostThatEndsTheCrop(
-    context.climate,
-    frostRegimeOf(context.space),
-    at.getUTCFullYear(),
-    crop.suitability.frost_tolerance,
-  );
+  const frost = frostThatEndsTheCropFor(seasonQueryIn(context, crop), at.getUTCFullYear());
   return frost !== null && lastDayHasPassed(frost, at);
 }
 
@@ -205,15 +217,9 @@ export function daysFromSowingToHarvest(crop: CropRecord): number | null {
 }
 
 function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
-  const { crop, climate, place } = query;
-  const span = daysFromSowingToHarvest(crop);
+  const span = daysFromSowingToHarvest(query.crop);
   if (span === null) return null;
-  const end = frostThatEndsTheCrop(
-    climate,
-    frostRegimeOf(place),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const end = frostThatEndsTheCropFor(query, year);
   return end === null ? null : addDays(end, -span);
 }
 
@@ -223,15 +229,9 @@ export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | 
 }
 
 export function lastSowingBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
-  const { crop, climate, place } = query;
-  if (!keepsAnOutdoorSeason(place)) return null;
-  const span = daysFromSowingToHarvest(crop);
-  const end = frostThatEndsTheCrop(
-    climate,
-    frostRegimeOf(place),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  if (!keepsAnOutdoorSeason(query.place)) return null;
+  const span = daysFromSowingToHarvest(query.crop);
+  const end = frostThatEndsTheCropFor(query, year);
   return span === null || end === null ? null : addDays(end, -span);
 }
 
@@ -286,11 +286,7 @@ function lastLateSowing(query: SowingQuery, year: number): LateSowingEnd | null 
 }
 
 function aWinterEndsTheCrop(query: SeasonQuery, year: number): boolean {
-  const { crop, climate, place } = query;
-  return (
-    frostThatEndsTheCrop(climate, frostRegimeOf(place), year, crop.suitability.frost_tolerance) !==
-    null
-  );
+  return frostThatEndsTheCropFor(query, year) !== null;
 }
 
 function lastCountedBackSowing(query: SowingQuery, year: number): LateSowingEnd | null {
@@ -302,13 +298,7 @@ function lastCountedBackSowing(query: SowingQuery, year: number): LateSowingEnd 
 }
 
 function runsIntoTheNextSpring(query: SowingQuery, year: number, span: number): LateSowingEnd {
-  const { crop, climate, place } = query;
-  const light = dateOfFirstAutumnFrost(
-    climate,
-    frostRegimeOf(place),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const light = firstAutumnFrostFor(query, year);
   return {
     on: frostAnchoredWindow(query, year + 1).opens,
     countedFrom: addDays(light, -span),
@@ -329,14 +319,8 @@ function lastOverwinteringSowing(query: SeasonQuery, year: number): LateSowingEn
  * such a sowing races the frost to emergence rather than to a harvest.
  */
 function lastSowingThatEmergesBeforeFrost(query: SeasonQuery, year: number): Date {
-  const { crop, climate, place } = query;
-  const frost = dateOfFirstAutumnFrost(
-    climate,
-    frostRegimeOf(place),
-    year,
-    crop.suitability.frost_tolerance,
-  );
-  return addDays(frost, -crop.sowing.germination_days.max);
+  const frost = firstAutumnFrostFor(query, year);
+  return addDays(frost, -query.crop.sowing.germination_days.max);
 }
 
 function lateWindowEndingOn(crop: CropRecord, spring: SowWindow, late: LateSowingEnd): SowWindow {
@@ -393,15 +377,10 @@ export function plantOutDay(query: SeasonQuery, year: number): Date | null {
   const { crop, climate, place } = query;
   const offset = crop.sowing.transplant_weeks_relative_to_last_frost;
   if (offset === undefined) return null;
-  const frostRegime = frostRegimeOf(place);
-  const tolerance = crop.suitability.frost_tolerance;
-  return dateTenderPlantsGoIntoGlass(
-    climate,
-    frostRegime,
-    year,
-    dateFromLastFrost(climate, frostRegime, year, offset.min, tolerance),
-    tolerance,
-  );
+  return dateTenderPlantsGoIntoGlass(frostCalendarAt(climate, place), year, {
+    weeks: offset.min,
+    tolerance: crop.suitability.frost_tolerance,
+  });
 }
 
 export interface IndoorSowWindow {

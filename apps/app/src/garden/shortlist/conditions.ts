@@ -1,7 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  frostRegimeOf,
   canHoldAFinalPosition,
   differenceInDays,
   keepsAnOutdoorSeason,
@@ -18,6 +17,7 @@ import {
   boughtPlantsStillFit,
   daysFromSowingToHarvest,
   depthSuffices,
+  frostCalendarAt,
   growingSeasonDays,
   lastSowingBeforeTheCropEnds,
   seasonYearFor,
@@ -136,7 +136,11 @@ export function conditionsFor(input: ConditionInput): ConditionReport {
   const { crop, facts } = input;
   const asked: Asked = {
     ...input,
-    outlook: sowingOutlookFor(crop, facts.climate, facts.today, facts, facts.containers),
+    outlook: sowingOutlookFor(
+      { crop, climate: facts.climate, place: facts },
+      facts.today,
+      facts.containers,
+    ),
   };
   const verdicts = GROWING_CONDITIONS.map((condition) =>
     verdictOf(condition, CHECK_BY_CONDITION[condition](asked)),
@@ -243,7 +247,7 @@ function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdic
 
 function seasonLengthMet(asked: Asked): Answer {
   if (!keepsAnOutdoorSeason(asked.facts)) return 'met';
-  const season = growingSeasonDays(asked.facts.climate, frostRegimeOf(asked.facts));
+  const season = growingSeasonDays(frostCalendarAt(asked.facts.climate, asked.facts));
   const needs = asked.crop.sowing.days_to_maturity.max;
   if (needs <= season) return 'met';
   return { kind: 'runs_past_your_season', reason: runsPastSeasonLine(needs, season) };

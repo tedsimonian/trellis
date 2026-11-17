@@ -40,10 +40,8 @@ export function sowAgainOffered(input: ResowingInput): boolean {
   const waited = differenceInDays(parseIsoDate(planting.stage_entered_on), parseIsoDate(on));
   if (waited <= daysToExpectShoots(crop, planting)) return false;
   const outlook = sowingOutlookFor(
-    crop,
-    input.climate,
+    { crop, climate: input.climate, place: input.place },
     parseIsoDate(on),
-    input.place,
     input.containers,
   );
   return outlook.kind === 'available' && outlook.opens === null;

@@ -6,6 +6,7 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 import { type GenerationContext, passDay } from '../context.js';
+import { seasonQueryIn } from '../dates.js';
 import { sowingOutlookFor, type SowingSpan } from '../sowing-outlook.js';
 
 export type SowingRanges = Pick<SowingOpensReason, 'indoors' | 'outdoors'>;
@@ -25,10 +26,8 @@ export function sowingRangesFor(
   way: keyof SowingRanges,
 ): SowingRanges | null {
   const outlook = sowingOutlookFor(
-    crop,
-    context.climate,
+    seasonQueryIn(context, crop),
     passDay(context),
-    context.space,
     context.space.containers,
   );
   if (outlook.kind !== 'available') return null;

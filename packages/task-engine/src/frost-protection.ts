@@ -7,7 +7,7 @@ import {
   type Planting,
 } from '@trellis/domain';
 
-import { isAnAutumnNight, type KeptNights } from './frost-anchor.js';
+import { isAnAutumnNight, type KeptNights } from './autumn-end.js';
 import type { TemplateId } from './templates.js';
 
 export const FROST_CHECK_TEMPLATE = 'observe.confirm.frost_check' satisfies TemplateId;

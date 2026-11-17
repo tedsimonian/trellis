@@ -1,7 +1,7 @@
 import { addDays, parseIsoDate, type Planting, type TooLateToCropReason } from '@trellis/domain';
 import { sowingOverForTheYear } from './closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
-import { plantOutDate } from './dates.js';
+import { plantOutDate, seasonQueryIn } from './dates.js';
 import { plantsStillInTime } from './fallback-plants.js';
 import { hardeningRunFor } from './bought-plant-hardening.js';
 import { projectedPlantingOut } from './hardening.js';
@@ -34,7 +34,7 @@ export function latePlantsOf(
   const springPlantOut = plantOutDate(context, resolved);
   if (springPlantOut === null || !isUnderCover(crop, planting)) return null;
   const plantOut = plantsOutOn(context, resolved, springPlantOut);
-  const reason = tooLateToCrop(context, crop, plantOut);
+  const reason = tooLateToCrop(seasonQueryIn(context, crop), plantOut);
   return reason === null ? null : { reason, plantOut };
 }
 
@@ -60,7 +60,7 @@ function lastTrayDayOfItsStart(
   if (planting.status !== 'active' || !isUnderCover(crop, planting)) return null;
   const started = parseIsoDate(planting.started_on ?? planting.stage_entered_on);
   return notAfter(
-    lastPlantingOutBeforeTheCropEnds(context, crop, started.getUTCFullYear()),
+    lastPlantingOutBeforeTheCropEnds(seasonQueryIn(context, crop), started.getUTCFullYear()),
     started,
   );
 }

@@ -1,7 +1,6 @@
 import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  frostRegimeOf,
   differenceInDays,
   formatIsoDate,
   lastDayHasPassed,
@@ -14,13 +13,13 @@ import { type GenerationContext, type ResolvedPlanting, passDay } from '../conte
 import {
   daysFromSowingToHarvest,
   frostAnchoredWindow,
+  frostThatEndsTheCropFor,
   lastOutdoorSowingWindow,
   lastSowingThatMatures,
   seasonQueryIn,
   seasonYearIn,
   sowingQueryIn,
 } from '../dates.js';
-import { frostThatEndsTheCrop } from '../frost-anchor.js';
 import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import {
   type Builder,
@@ -107,12 +106,7 @@ function successionFacts(
   const maturesInTime = lastSowingThatMatures(seasonQueryIn(context, crop), year);
 
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
-  const frost = frostThatEndsTheCrop(
-    context.climate,
-    frostRegimeOf(context.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+  const frost = frostThatEndsTheCropFor(seasonQueryIn(context, crop), year);
   return {
     sownOn,
     due: addDays(sownOn, interval.max),

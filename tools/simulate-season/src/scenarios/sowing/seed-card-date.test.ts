@@ -150,10 +150,8 @@ await test('the day a seed card says to have the seed by is the day the first so
   assert.ok(broccoli);
   const { cell: climate } = await loadGuardedCell(space, calendarDay('2027-03-03'));
   const outlook = sowingOutlookFor(
-    broccoli,
-    climate,
+    { crop: broccoli, climate, place: space },
     parseIsoDate(calendarDay('2027-03-03')),
-    space,
   );
   assert.equal(outlook.kind, 'available');
   assert.ok(outlook.opens !== null);

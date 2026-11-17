@@ -28,7 +28,7 @@ export function sowingClosedOn(
   if (crop === undefined || !isWaitingOnASowing(planting)) return null;
   return shutBeforeItWasChosen(
     planting,
-    sowingOutlookFor(crop, climate, parseIsoDate(today), place, containers),
+    sowingOutlookFor({ crop, climate, place }, parseIsoDate(today), containers),
   );
 }
 

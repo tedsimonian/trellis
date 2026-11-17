@@ -32,7 +32,7 @@ await test('no outdoor sowing is planned after the first frost, only next spring
     if (weeks === undefined) continue;
     const window = nextSowWindow({ crop, climate, place: OUTDOOR, weeks }, AFTER_THE_FROST);
     assert.ok(window === null || window.opens.getTime() >= NEW_YEAR.getTime(), crop.slug);
-    const outlook = sowingOutlookFor(crop, climate, AFTER_THE_FROST, OUTDOOR);
+    const outlook = sowingOutlookFor({ crop, climate, place: OUTDOOR }, AFTER_THE_FROST);
     assert.notEqual(outlook.kind, 'shut', crop.slug);
   }
 });
@@ -71,7 +71,7 @@ await test('a late-summer sign-up before the first frost always has a crop it ca
       const query = { crop, climate, place: OUTDOOR };
       const year = seasonYearFor(query, at);
       const last = lastSowingThatMatures(query, year);
-      const outlook = sowingOutlookFor(crop, climate, at, OUTDOOR);
+      const outlook = sowingOutlookFor(query, at);
       return outlook.kind !== 'shut' && (last === null || !lastDayHasPassed(last, at));
     });
     assert.ok(growable, `day ${day}`);

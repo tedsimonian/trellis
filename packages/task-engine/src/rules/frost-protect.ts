@@ -21,13 +21,8 @@ import {
 } from '@trellis/domain';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
-import {
-  endsAtTheAutumnFrost,
-  FROST_URGENCY_BY_LIKELIHOOD,
-  isAnAutumnNight,
-  isFrostyNight,
-  killingLowC,
-} from '../frost-anchor.js';
+import { endsAtTheAutumnFrost, isAnAutumnNight } from '../autumn-end.js';
+import { FROST_URGENCY_BY_LIKELIHOOD, isFrostyNight, killingLowC } from '../frost-anchor.js';
 import { frostNightPhrase } from '../frost-night.js';
 import { BRING_IN_TEMPLATE } from '../frost-protection.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';

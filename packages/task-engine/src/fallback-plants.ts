@@ -4,6 +4,7 @@ import { acquisitionDates, plantNeedFor, seedNeeds, type SupplyNeed } from './su
 import { canBeBoughtAsPlants } from './bought-plants.js';
 import { sowingShutNoteFor, sowingShutOn } from './closed-sowing.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import { seasonQueryIn } from './dates.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { wantsSupply } from './supply.js';
 
@@ -24,7 +25,10 @@ function fallsBackToPlants(
 
 function lastDayToCrop(context: GenerationContext, need: SupplyNeed & { supply: 'plant' }): Date {
   const { crop } = need.resolved;
-  const lastOut = lastPlantingOutThatCrops(context, crop, passDay(context).getUTCFullYear());
+  const lastOut = lastPlantingOutThatCrops(
+    seasonQueryIn(context, crop),
+    passDay(context).getUTCFullYear(),
+  );
   if (lastOut === null || need.hardeningDays === null) return need.usableUntil;
   const lastInHand = addDays(lastOut, -need.hardeningDays);
   return lastInHand.getTime() < need.usableUntil.getTime() ? lastInHand : need.usableUntil;

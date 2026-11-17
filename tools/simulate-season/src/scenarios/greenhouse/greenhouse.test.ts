@@ -97,8 +97,8 @@ function released(space: GardenSpace): readonly (TaskCandidate & { readonly on: 
 await test('an unheated greenhouse gets about two more weeks at each end of the season', () => {
   const unheated = fitted({ heating: 'none' });
   assert.equal(differenceInDays(lettuceOpensIn(unheated), lettuceOpensIn(bed)), 14);
-  const outdoorEnd = endOfTheGrowingSeason(climate, 'outdoor', 2027);
-  const glassEnd = endOfTheGrowingSeason(climate, 'unheated_greenhouse', 2027);
+  const outdoorEnd = endOfTheGrowingSeason({ climate, regime: 'outdoor' }, 2027);
+  const glassEnd = endOfTheGrowingSeason({ climate, regime: 'unheated_greenhouse' }, 2027);
   assert.equal(differenceInDays(outdoorEnd, glassEnd), 14);
 });
 

@@ -1,6 +1,5 @@
 import {
   addDays,
-  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   DAYS_PER_WEEK,
@@ -8,7 +7,7 @@ import {
   type GardenSpace,
 } from '@trellis/domain';
 
-import { averageLastFrost } from './frost-anchor.js';
+import { averageLastFrost, frostCalendarAt } from './frost-anchor.js';
 
 const WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS = 10;
 
@@ -17,7 +16,7 @@ export function planningOpensOn(
   space: GardenSpace,
   year: number,
 ): CalendarDay {
-  const lastFrost = averageLastFrost(climate, frostRegimeOf(space), year);
+  const lastFrost = averageLastFrost(frostCalendarAt(climate, space), year);
   return formatIsoDate(
     addDays(lastFrost, -WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS * DAYS_PER_WEEK),
   );

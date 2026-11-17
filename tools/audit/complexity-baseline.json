@@ -449,20 +449,15 @@
     "cognitive": 9,
     "lines": 247
   },
-  "apps/app/src/garden/shortlist/conditions.ts::sowingWindowMet": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 10
-  },
   "apps/app/src/garden/shortlist/light-warnings.ts::<arrow>": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 12
   },
   "apps/app/src/garden/shortlist/shortlist.ts::emptyBecause": {
-    "cyclomatic": 10,
-    "cognitive": 13,
-    "lines": 22
+    "cyclomatic": 6,
+    "cognitive": 5,
+    "lines": 14
   },
   "apps/app/src/garden/shortlist/shortlist.ts::shortlistFor": {
     "cyclomatic": 4,
@@ -1444,11 +1439,6 @@
     "cognitive": 3,
     "lines": 7
   },
-  "packages/task-engine/src/bought-plants.ts::lastDayToBuy": {
-    "cyclomatic": 6,
-    "cognitive": 4,
-    "lines": 10
-  },
   "packages/task-engine/src/capacity.ts::roomInEachContainer": {
     "cyclomatic": 6,
     "cognitive": 5,
@@ -1489,25 +1479,15 @@
     "cognitive": 4,
     "lines": 31
   },
-  "packages/task-engine/src/replay.ts::replayedDay": {
-    "cyclomatic": 4,
-    "cognitive": 4,
-    "lines": 45
-  },
   "packages/task-engine/src/rules/acquire.ts::pushAcquire": {
     "cyclomatic": 4,
     "cognitive": 3,
-    "lines": 48
+    "lines": 46
   },
   "packages/task-engine/src/rules/greenhouse-vent.ts::pushVentSpell": {
     "cyclomatic": 1,
     "cognitive": 0,
     "lines": 44
-  },
-  "packages/task-engine/src/rules/sow-succession.ts::pushSowSuccession": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 41
   },
   "packages/task-engine/src/rules/water.ts::pushWaterOutdoor": {
     "cyclomatic": 4,
@@ -1518,11 +1498,6 @@
     "cyclomatic": 5,
     "cognitive": 5,
     "lines": 8
-  },
-  "packages/task-engine/src/stage.ts::standingOn": {
-    "cyclomatic": 6,
-    "cognitive": 6,
-    "lines": 20
   },
   "packages/task-engine/src/starting-routes.ts::adviseOn": {
     "cyclomatic": 7,
@@ -1548,16 +1523,6 @@
     "cyclomatic": 7,
     "cognitive": 8,
     "lines": 22
-  },
-  "packages/task-engine/src/supply-needs.ts::plantNeedOutdoors": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 20
-  },
-  "packages/task-engine/src/supply-needs.ts::sowingOpensFor": {
-    "cyclomatic": 5,
-    "cognitive": 3,
-    "lines": 11
   },
   "packages/task-engine/src/supply.ts::<arrow>": {
     "cyclomatic": 5,
@@ -1742,7 +1707,7 @@
   "tools/simulate-season/src/scenarios/sowing/seed-card-date.test.ts::<arrow>": {
     "cyclomatic": 3,
     "cognitive": 3,
-    "lines": 56
+    "lines": 54
   },
   "tools/simulate-season/src/scenarios/support/cucumber-in-its-tray.test.ts::cardsFor": {
     "cyclomatic": 1,

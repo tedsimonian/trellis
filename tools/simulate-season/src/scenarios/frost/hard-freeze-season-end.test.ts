@@ -168,11 +168,14 @@ await test('a place whose coldest night never reaches the killing low ends nothi
   };
   const mild = { ...cell, mean_annual_extreme_min_c: 0.9 };
   assert.equal(
-    firstKillingFreezeNight({ ...season, climate: mild }, 'outdoor', 2027, 'half_hardy'),
+    firstKillingFreezeNight(
+      { season: { ...season, climate: mild }, regime: 'outdoor', year: 2027 },
+      'half_hardy',
+    ),
     null,
   );
   assert.equal(
-    firstKillingFreezeNight(season, 'outdoor', 2027, 'very_hardy')?.night,
+    firstKillingFreezeNight({ season, regime: 'outdoor', year: 2027 }, 'very_hardy')?.night,
     HARD_WINTER_BEGINS,
   );
 });
@@ -187,7 +190,7 @@ await test('with no weather past the average first frost a hardy annual ends thr
     forecastFrom: calendarDay('2027-11-30'),
     awaySince: null,
   };
-  const end = firstKillingFreezeNight(season, 'outdoor', 2027, 'hardy');
+  const end = firstKillingFreezeNight({ season, regime: 'outdoor', year: 2027 }, 'hardy');
   const average = fromDayOfYear(2027, cell.first_autumn_frost.p50_day_of_year);
   assert.equal(end?.night, formatIsoDate(addDays(average, 21)));
 });

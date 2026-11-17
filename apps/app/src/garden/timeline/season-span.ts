@@ -1,7 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  frostRegimeOf,
   clampToUnitInterval,
   type ClimateCell,
   differenceInDays,
@@ -14,6 +13,7 @@ import {
   averageLastFrost,
   daysFromPlantingOutToHarvest,
   daysFromSowingToHarvest,
+  frostCalendarAt,
   growingSeasonDays,
   seasonYearFor,
   type StartingRoute,
@@ -62,13 +62,9 @@ export interface SeasonAxis {
 }
 
 function seasonEndFor(crop: CropRecord, climate: ClimateCell, at: Date, place: GrowingPlace): Date {
-  const frostRegime = frostRegimeOf(place);
-  const lastFrost = averageLastFrost(
-    climate,
-    frostRegime,
-    seasonYearFor({ crop, climate, place }, at),
-  );
-  return addDays(lastFrost, growingSeasonDays(climate, frostRegime));
+  const calendar = frostCalendarAt(climate, place);
+  const lastFrost = averageLastFrost(calendar, seasonYearFor({ crop, climate, place }, at));
+  return addDays(lastFrost, growingSeasonDays(calendar));
 }
 
 export function seasonAxisOf(

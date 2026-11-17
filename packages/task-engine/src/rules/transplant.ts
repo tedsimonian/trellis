@@ -1,15 +1,9 @@
 import { type CuratedRange } from '@trellis/crop-schema/pure';
-import {
-  frostRegimeOf,
-  DAYS_PER_WEEK,
-  formatIsoDate,
-  keepsAnOutdoorSeason,
-  type Planting,
-} from '@trellis/domain';
+import { DAYS_PER_WEEK, formatIsoDate, keepsAnOutdoorSeason, type Planting } from '@trellis/domain';
 import { standsInAFinalPosition } from '../closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate, readyToMoveIndoorsOn } from '../dates.js';
-import { averageLastFrost, killedByAHardFreeze } from '../frost-anchor.js';
+import { averageLastFrost, frostCalendarAt, killedByAHardFreeze } from '../frost-anchor.js';
 import { hardensOffHere } from '../hardening.js';
 import { hardeningRunFor } from '../bought-plant-hardening.js';
 import { plantOutFields } from '../planting-out.js';
@@ -195,8 +189,7 @@ function hardyCopyFor(
   if (!killedByAHardFreeze(frostToleranceAtStage(crop, planting))) return null;
   if (context.space.exposure !== 'outdoor') return null;
   const lastFrost = averageLastFrost(
-    context.climate,
-    frostRegimeOf(context.space),
+    frostCalendarAt(context.climate, context.space),
     passDay(context).getUTCFullYear(),
   );
   return passDay(context).getTime() < lastFrost.getTime()
