@@ -39,6 +39,12 @@ export const SOIL_TEMPERATURE_GATE_C = 10;
 /** The germination minimum most warm-soil crops state, 60 F: decisions/0120. */
 export const WARM_SOIL_TEMPERATURE_C = 15.6;
 
+const ONE_MODEL_IN_FOUR = unitInterval(0.25);
+
+const THREE_MODELS_IN_FOUR = unitInterval(0.75);
+
+const CERTAINTY = unitInterval(1);
+
 export const FROST_BAND_THRESHOLDS: Readonly<
   Record<FrostProbabilityResolution, Readonly<Record<Exclude<FrostBand, 'none'>, UnitInterval>>>
 > = {
@@ -50,14 +56,14 @@ export const FROST_BAND_THRESHOLDS: Readonly<
   // Four national models quantise the share below freezing to 0, 0.25, 0.5, 0.75 and 1, so watch is unreachable and elevated must sit at exactly one model in four.
   multi_model: {
     watch: unitInterval(0.1),
-    elevated: unitInterval(0.25),
-    high: unitInterval(0.75),
+    elevated: ONE_MODEL_IN_FOUR,
+    high: THREE_MODELS_IN_FOUR,
   },
   // A reanalysis archive is one realisation of a day that already happened, so the probability is 0 or 1.
   observed: {
-    watch: unitInterval(1),
-    elevated: unitInterval(1),
-    high: unitInterval(1),
+    watch: CERTAINTY,
+    elevated: CERTAINTY,
+    high: CERTAINTY,
   },
 };
 
@@ -73,7 +79,7 @@ const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
 );
 
 // A garden's own day and the UTC day the window is measured in are at most a whole day apart.
-const FROST_WINDOW_SLACK_DAYS = 2;
+const GARDEN_DAY_TO_UTC_DAY_SLACK_DAYS = 2;
 
 export const GREENHOUSE_SUNNY_DAY_FRACTION = unitInterval(0.5);
 
@@ -95,7 +101,7 @@ export interface WindowBounds {
 export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
   'frost.protect': {
     minHours: 6,
-    maxHours: (FURTHEST_PROTECTIVE_FROST_DAYS + FROST_WINDOW_SLACK_DAYS) * HOURS_PER_DAY,
+    maxHours: (FURTHEST_PROTECTIVE_FROST_DAYS + GARDEN_DAY_TO_UTC_DAY_SLACK_DAYS) * HOURS_PER_DAY,
   },
   'heat.protect': { minHours: 12, maxHours: FORECAST_HORIZON_DAYS * HOURS_PER_DAY },
   'water.outdoor': { minHours: 24, maxHours: 36 },

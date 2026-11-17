@@ -21,7 +21,10 @@ export function plantOutFields(hardensOff: boolean): readonly string[] {
   return hardensOff ? HARDENED_PLANT_OUT_FIELDS : PLANT_OUT_FIELDS;
 }
 
-// Hardening off acclimatises a plant to sun, wind and night, none of which it meets under glass.
+/**
+ * Reports whether a plant in this exposure hardens off. Only outdoors: hardening off acclimatises a
+ * plant to sun, wind and night, none of which it meets under glass.
+ */
 export function hardensOffIn(exposure: Exposure): boolean {
   return exposure === 'outdoor';
 }

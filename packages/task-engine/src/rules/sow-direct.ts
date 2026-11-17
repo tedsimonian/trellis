@@ -250,6 +250,10 @@ function sowDirectSlots(
   };
 }
 
+/**
+ * Chooses the words of a sowing card. A card states the crop's germination minimum and never the
+ * forecast's soil temperature, which Open-Meteo serves as null whenever it likes.
+ */
 function sowDirectCopy(
   context: GenerationContext,
   crop: CropRecord,
@@ -259,7 +263,6 @@ function sowDirectCopy(
   const place = sowingPlaceOf(context, planting);
   if (place === 'indoors') return { templateId: 'sow.direct.indoors', slots: published };
   const templates = SOW_DIRECT_TEMPLATES[place];
-  // Open-Meteo serves soil_temperature_0_to_7cm_mean as null whenever it likes, so no card uses it.
   const minimum = crop.sowing.soil_temp_germination_min_c;
   return minimum === undefined || templates.minimumStated === null
     ? { templateId: templates.noMinimum, slots: published }

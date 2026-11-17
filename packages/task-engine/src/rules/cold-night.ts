@@ -50,6 +50,13 @@ function killingNightReason(crop: CropRecord, planting: Planting): string {
     : 'which is colder than this plant can take set out';
 }
 
+/**
+ * Finds the first night, from a day over the next few, that holds an outdoor plant-out. A tender
+ * plant waits out a low at or below a floor just above freezing, which can still mean frost at
+ * plant height. A frost-hardy one waits out a low at or below its stage's killing low.
+ *
+ * @returns null where no such night is forecast, or the space is not outdoors.
+ */
 function outdoorKillingNightFrom(
   context: GenerationContext,
   crop: CropRecord,
@@ -121,6 +128,12 @@ function warmToTheForecastEnd(context: GenerationContext, from: CalendarDay): bo
   );
 }
 
+/**
+ * Gives the reason a tender plant waits to go into an unheated greenhouse: a night in the coming
+ * week colder than the usual advice to wait for nights above 50 F.
+ *
+ * @returns null where no such night is forecast.
+ */
 function unheatedGreenhouseColdHold(context: GenerationContext): string | null {
   const cold = firstNightIn(context, DAYS_PER_WEEK, (low) => low < TENDER_PLANT_OUT_MIN_NIGHT_C);
   return cold === null

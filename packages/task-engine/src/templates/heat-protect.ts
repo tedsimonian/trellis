@@ -12,6 +12,10 @@ const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
 
 const HEAT_RELIEF_ORDER: readonly HeatRelief[] = ['shade', 'water_timing', 'harvest_early'];
 
+/**
+ * Writes the steps of heat relief a crop takes, in a fixed order. They follow Penn State Extension
+ * and the University of Minnesota, which publish no shade density, so the shade step names none.
+ */
 export function heatReliefSteps(relief: readonly HeatRelief[]): string {
   return HEAT_RELIEF_ORDER.filter((action) => relief.includes(action))
     .map((action) => HEAT_RELIEF_STEPS[action])

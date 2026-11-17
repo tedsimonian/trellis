@@ -40,10 +40,13 @@ function potOnHold(context: GenerationContext, item: ResolvedPlanting): string |
   return plantOutTooSoonToPotOn(context, item);
 }
 
+/**
+ * Raises a pot-on card for a plant raised under cover once its stage calls for one. The stage
+ * decides because no extension source publishes a lead time from germination to potting on.
+ */
 export function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
   const { context } = builder;
   const { crop, planting } = item;
-  // No extension source publishes a lead time from germination to potting on, so the stage decides.
   if (stageWanting(crop, planting, 'pot_on') === null) return;
   if (!wasRaisedUnderCover(crop, planting)) return;
 
