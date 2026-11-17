@@ -43,7 +43,7 @@ function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
   };
 }
 
-export function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
+function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
   return context.openTasks.some(
     (task) =>
       familyOf(templateIdOf(task)) === 'harvest' &&

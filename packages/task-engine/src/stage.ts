@@ -73,7 +73,7 @@ export type StageWait =
       readonly kind: 'off_spine';
     };
 
-export function stageEnteredByCompleting(
+function stageEnteredByCompleting(
   stages: readonly CropStage[],
   family: TaskFamily,
 ): CropStage | undefined {

@@ -22,7 +22,7 @@ export type SeedRoute = Extract<StartingRoute, 'under_cover' | 'where_it_grows'>
 
 export const SEED_ROUTES: readonly SeedRoute[] = ['under_cover', 'where_it_grows'];
 
-export function isSeedRoute(route: StartingRoute): route is SeedRoute {
+function isSeedRoute(route: StartingRoute): route is SeedRoute {
   return SEED_ROUTES.some((seed) => seed === route);
 }
 

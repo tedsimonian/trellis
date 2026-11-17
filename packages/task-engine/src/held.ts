@@ -26,7 +26,7 @@ export function weeklyBudgetRefusal(cap: number, released: number): string {
   );
 }
 
-export function isWeeklyBudgetRefusal(reason: string | null): boolean {
+function isWeeklyBudgetRefusal(reason: string | null): boolean {
   return reason?.startsWith(WEEKLY_BUDGET_REFUSAL) === true;
 }
 

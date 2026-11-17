@@ -34,7 +34,7 @@ export function shortNamePhrase(names: readonly string[], maxChars: number): str
   return everyFits ? every : namesWithOthersWithin(names, maxChars);
 }
 
-export function endWithStop(line: string): string {
+function endWithStop(line: string): string {
   return /[.!?]$/.test(line) ? line : `${line}.`;
 }
 

@@ -12,7 +12,7 @@ import {
   withMorePickingToCome,
 } from '@trellis/domain';
 
-export const EMPTY_HANDED_PICKINGS_BEFORE_ASKING = 3;
+const EMPTY_HANDED_PICKINGS_BEFORE_ASKING = 3;
 
 const PICKING_PERIOD_END = 'max' as const;
 
@@ -36,7 +36,7 @@ function standingAtItsPicking(crop: CropRecord, planting: Planting): boolean {
   return stage?.actions.includes('harvest') === true;
 }
 
-export function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
+function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
   const days = crop.harvest.harvest_window_days[PICKING_PERIOD_END];
   return formatIsoDate(addDays(parseIsoDate(planting.stage_entered_on), days));
 }

@@ -10,7 +10,7 @@ import {
 import { theCardsDayWasAnswered } from './answered-day.js';
 import { isTheSameJob } from './subject.js';
 
-export function stillProposed(
+function stillProposed(
   space: GardenSpace,
   task: Task,
   candidates: readonly TaskCandidate[],
@@ -34,7 +34,7 @@ export function unjustifiedWeatherTasks(
   );
 }
 
-export function aDayIsLeftAfterToday(task: Task, today: CalendarDay): boolean {
+function aDayIsLeftAfterToday(task: Task, today: CalendarDay): boolean {
   return lastUsableDate(task) > today;
 }
 

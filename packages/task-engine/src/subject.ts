@@ -67,11 +67,7 @@ function watersAPlanter(space: JobGround, planting: PlantingOfAJob, family: Task
   return space.containers.find((row) => row.id === planting.container_id)?.kind === 'container';
 }
 
-export function jobSubjectKey(
-  space: JobGround,
-  plantingId: string | null,
-  family: TaskFamily,
-): string {
+function jobSubjectKey(space: JobGround, plantingId: string | null, family: TaskFamily): string {
   if (plantingId === null) return space.id;
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return plantingId;
