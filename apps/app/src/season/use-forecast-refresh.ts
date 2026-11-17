@@ -21,7 +21,7 @@ export function useForecastRefresh(): void {
     const { location } = season.spaces[0];
     void readAwaySince(today).then(async (awaySince) => {
       try {
-        refreshForecast({ forecast: await forecastFor(location, clock), today, awaySince });
+        refreshForecast({ forecast: await forecastFor(location, clock), awaySince }, today);
       } catch {
         ignoreFailure();
       }

@@ -12,7 +12,6 @@ import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@tr
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog, type Completion } from '../model/answer-log';
-import { forecastCarriesARebuild } from './replan';
 import { resowingPositions } from './resown';
 
 export interface Sowing {
@@ -156,8 +155,4 @@ function sownSpace(space: GardenSpace, crops: WireSeededSeason['crops'], sown: S
 export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeason {
   const spaces = wire.spaces.map((space) => sownSpace(space, wire.crops, sown));
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
-}
-
-export function forecastStillReaches(wire: WireSeededSeason, today: CalendarDay): boolean {
-  return forecastCarriesARebuild(wire.forecast, today);
 }

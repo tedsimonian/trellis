@@ -18,7 +18,7 @@ export function usePendingRemovals(
 ): PendingRemovalsHandle {
   const [pending, setPending] = useState<readonly PendingRemoval[]>([]);
   const shownWire = useMemo(
-    () => withPendingRemovals(wire, pending, answeredTaskIds, sensorDays),
+    () => withPendingRemovals(wire, pending, { answered: answeredTaskIds, sensorDays }),
     [wire, pending, answeredTaskIds, sensorDays],
   );
   return {

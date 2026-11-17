@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { SENSOR_DAYS_KEY } from '../device/device-keys';
 import { useStoredOnPhone } from '../device/use-stored-on-phone';
 import type { WireSeededSeason } from '../model/wire-season';
+import type { ReplanContext } from './replan';
 import { withSensorDaysPlanned } from './season-folds';
 import {
   NO_STORED_SENSOR_DAYS,
@@ -30,7 +31,7 @@ export interface SensorDaysHandle {
 
 export function useSensorDays(
   update: Update,
-  answered: RefObject<ReadonlySet<string>>,
+  replanContext: (today: CalendarDay, sensorDays: readonly SensorRainDay[]) => ReplanContext,
 ): SensorDaysHandle {
   const [stored, changeStored] = useStoredOnPhone(
     SENSOR_DAYS_KEY,
@@ -55,7 +56,7 @@ export function useSensorDays(
       changeStored(() => next);
     }
     if (!movesPlan) return;
-    update((current) => withSensorDaysPlanned(current, today, awaySince, answered.current, days));
+    update((current) => withSensorDaysPlanned(current, awaySince, replanContext(today, days)));
   };
 
   const forgetSensorDays = (today: CalendarDay): void => {

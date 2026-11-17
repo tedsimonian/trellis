@@ -1077,7 +1077,7 @@
   "apps/app/src/store/season.tsx::SeasonProvider": {
     "cyclomatic": 4,
     "cognitive": 12,
-    "lines": 371
+    "lines": 325
   },
   "apps/app/src/store/sown.ts::sowingsFrom": {
     "cyclomatic": 5,

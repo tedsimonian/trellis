@@ -20,15 +20,18 @@ import type {
   WireSeededSeason,
 } from '../model/wire-season';
 
-export interface ReplanInput {
+export interface ReplanContext {
+  readonly today: CalendarDay;
+  readonly answered: ReadonlySet<string>;
+  readonly sensorDays: readonly SensorRainDay[];
+}
+
+export interface ReplanInput extends ReplanContext {
   readonly wire: WireSeededSeason;
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: CalendarDay;
   readonly awaySince?: CalendarDay | null;
-  readonly answered: ReadonlySet<string>;
-  readonly sensorDays: readonly SensorRainDay[];
 }
 
 interface Placement {
@@ -293,13 +296,4 @@ export function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
   return rebuilt === null
     ? withoutRebuilding(input)
     : { ...rebuilt.wire, replan: input.wire.replan };
-}
-
-export function relocatedSeason(input: ReplanInput): WireSeededSeason {
-  const rebuilt = rebuiltSeason(input);
-  if (rebuilt === null) return withoutRebuilding(input);
-  return {
-    ...rebuilt.wire,
-    replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: { noun: 'city', count: 1 } },
-  };
 }

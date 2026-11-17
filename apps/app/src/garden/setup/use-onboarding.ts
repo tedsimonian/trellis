@@ -454,7 +454,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   ): Promise<void> => {
     const forecast = await forecastFor(answers.place.location, at);
     if (store === null) throw new Error('A space cannot be added before an account holds it.');
-    store.addSpace({ space, crops: plantedCrops(space), forecast, today: deviceDateOf(at) });
+    store.addSpace({ space, crops: plantedCrops(space), forecast }, deviceDateOf(at));
     onFinished?.();
   };
 
