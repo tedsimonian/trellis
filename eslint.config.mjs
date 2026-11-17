@@ -327,8 +327,22 @@ const COMMENT_BANS = {
   },
 };
 
-const POSITIONAL_BOOLEAN =
-  ':function[params.length>1] > Identifier[typeAnnotation.typeAnnotation.type="TSBooleanKeyword"]';
+const POSITIONAL_PARAM = ':function[params.length>1] > :matches(Identifier, AssignmentPattern)';
+
+/**
+ * Tells whether a type annotation is `boolean` or a union holding `boolean`.
+ */
+const isBooleanType = (type) =>
+  type?.type === 'TSBooleanKeyword' ||
+  (type?.type === 'TSUnionType' && type.types.some((member) => member.type === 'TSBooleanKeyword'));
+
+/**
+ * Tells whether a parameter is annotated boolean or defaults to a boolean literal.
+ */
+const isBooleanParam = (param) =>
+  param.type === 'AssignmentPattern'
+    ? typeof param.right.value === 'boolean' || isBooleanParam(param.left)
+    : isBooleanType(param.typeAnnotation?.typeAnnotation);
 
 const SHAPE = {
   rules: {
@@ -339,7 +353,13 @@ const SHAPE = {
         messages: { flag: 'Pass a named field or a union instead of a positional boolean.' },
       },
       create(context) {
-        return { [POSITIONAL_BOOLEAN]: (node) => context.report({ node, messageId: 'flag' }) };
+        return {
+          [POSITIONAL_PARAM]: (node) => {
+            if (isBooleanParam(node)) {
+              context.report({ node, messageId: 'flag' });
+            }
+          },
+        };
       },
     },
   },
