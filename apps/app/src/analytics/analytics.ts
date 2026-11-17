@@ -78,10 +78,6 @@ export function createAnalytics(
   let cancelSend: Unwatch | null = null;
   const followers = createBroadcast(start, stop);
 
-  function named(): Promise<string | null> {
-    return source.installation();
-  }
-
   function armSend(): void {
     cancelSend ??= source.schedule(send, QUIET_BEFORE_SENDING_MS);
   }
@@ -116,7 +112,7 @@ export function createAnalytics(
     cancelSend = null;
     if (configuration === null || sending || held.length === 0) return;
     sending = true;
-    void named()
+    void source.installation()
       .then(async (installation) => {
         if (installation === null) {
           held = [];
@@ -153,7 +149,7 @@ export function createAnalytics(
 
   function refreshFlags(): void {
     if (configuration === null) return;
-    void named().then(async (installation) => {
+    void source.installation().then(async (installation) => {
       if (installation === null) return;
       takeFlags(await source.readFlags(flagsRequest(configuration.key, installation)));
     });
