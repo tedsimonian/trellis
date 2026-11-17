@@ -44,6 +44,10 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
   }
 }
 
+function failureMessageOf(unreachable: boolean): string {
+  return unreachable ? SIGN_OUT_UNREACHABLE : SIGN_OUT_REFUSED;
+}
+
 type EndedSession =
   | { readonly kind: 'confirmed' }
   | { readonly kind: 'phone-only' }
@@ -62,7 +66,7 @@ async function endSessionResult(endSession: SupabaseSignOutCall): Promise<EndedS
     if (error === null) return { kind: 'confirmed' };
     logFailure('sign-out', error.message);
     if (sessionRemoved) return { kind: 'phone-only' };
-    return { kind: 'failed', message: unreachable ? SIGN_OUT_UNREACHABLE : SIGN_OUT_REFUSED };
+    return { kind: 'failed', message: failureMessageOf(unreachable) };
   } catch (error: unknown) {
     logFailure('sign-out', String(error));
     return { kind: 'failed', message: SIGN_OUT_UNREACHABLE };
