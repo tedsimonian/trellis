@@ -449,11 +449,13 @@ export function hardFreezeToleranceOf(
   return annualFacingTheAutumn(space, crop, planting) ? tolerance : null;
 }
 
-export const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
+export const FROST_URGENCY_BY_LIKELIHOOD: Readonly<Record<'elevated' | 'high', Urgency>> = {
   high: 5,
   elevated: 4,
 };
 
-export function frostUrgencyForLikelihood(band: FrostLikelihood): Urgency | null {
-  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
+export function frostUrgencyForLikelihood(likelihood: FrostLikelihood): Urgency | null {
+  return likelihood === 'high' || likelihood === 'elevated'
+    ? FROST_URGENCY_BY_LIKELIHOOD[likelihood]
+    : null;
 }

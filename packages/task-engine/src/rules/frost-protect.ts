@@ -24,7 +24,7 @@ import { type GenerationContext, passDay, type ResolvedPlanting } from '../conte
 import { namePhrase } from '../crop-copy.js';
 import {
   endsAtTheAutumnFrost,
-  FROST_URGENCY_BY_BAND,
+  FROST_URGENCY_BY_LIKELIHOOD,
   isAnAutumnNight,
   isFrostyNight,
   killingLowC,
@@ -150,7 +150,7 @@ function namedOnAnOpenCard(
 }
 
 function stillSpeaksFor(context: GenerationContext, task: Task, night: FrostNight): boolean {
-  return context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_BAND[night.band];
+  return context.answered.has(task.id) || task.urgency === FROST_URGENCY_BY_LIKELIHOOD[night.band];
 }
 
 function notYetNamed(
@@ -532,7 +532,7 @@ function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): vo
         frost_probability_percent: Math.round(percentOf(day.frost_probability)),
         temperature_min: day.temperature_min_c,
       },
-      urgency: FROST_URGENCY_BY_BAND[band],
+      urgency: FROST_URGENCY_BY_LIKELIHOOD[band],
       weather_dependent: true,
       window_start: bounds.start,
       window_end: bounds.end,

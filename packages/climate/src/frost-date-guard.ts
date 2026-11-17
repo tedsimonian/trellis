@@ -38,24 +38,24 @@ export interface GuardedClimate {
   readonly warning: string | null;
 }
 
-function shiftBand(band: FrostDateSpread, days: number): FrostDateSpread {
+function shiftSpread(spread: FrostDateSpread, days: number): FrostDateSpread {
   const shift = (day: number): number => Math.min(MAX_DAY_OF_YEAR, Math.max(1, day + days));
   return {
-    p10_day_of_year: shift(band.p10_day_of_year),
-    p50_day_of_year: shift(band.p50_day_of_year),
-    p90_day_of_year: shift(band.p90_day_of_year),
+    p10_day_of_year: shift(spread.p10_day_of_year),
+    p50_day_of_year: shift(spread.p50_day_of_year),
+    p90_day_of_year: shift(spread.p90_day_of_year),
   };
 }
 
 /**
- * Pulls both whole frost bands in by the terrain margin where the frost dates are untrustworthy.
+ * Pulls both whole frost-date spreads in by the terrain margin where the frost dates are untrustworthy.
  * It runs on every read, so never store what it returns: a stored cell would be pulled in twice.
  */
 export function guardFrostDates(cell: ClimateCell): GuardedClimate {
   if (!frostDatesAreUntrustworthy(cell)) return { cell, warning: null };
 
-  const lastSpringFrost = shiftBand(cell.last_spring_frost, UNTRUSTED_TERRAIN_MARGIN_DAYS);
-  const firstAutumnFrost = shiftBand(cell.first_autumn_frost, -UNTRUSTED_TERRAIN_MARGIN_DAYS);
+  const lastSpringFrost = shiftSpread(cell.last_spring_frost, UNTRUSTED_TERRAIN_MARGIN_DAYS);
+  const firstAutumnFrost = shiftSpread(cell.first_autumn_frost, -UNTRUSTED_TERRAIN_MARGIN_DAYS);
   return {
     cell: {
       ...cell,

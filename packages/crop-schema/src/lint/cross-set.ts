@@ -50,12 +50,12 @@ function checkIdentity(crop: CropRecord, registry: CrossSetRegistry): LintIssue[
   }
   registry.byScientificName.set(crop.scientific_name, crop.slug);
 
-  const cropFamily = registry.familyTolerance.get(crop.crop_family) ?? [];
-  cropFamily.push({
+  const familyMembers = registry.familyTolerance.get(crop.crop_family) ?? [];
+  familyMembers.push({
     crop: crop.slug,
     index: frostToleranceIndex(crop.suitability.frost_tolerance),
   });
-  registry.familyTolerance.set(crop.crop_family, cropFamily);
+  registry.familyTolerance.set(crop.crop_family, familyMembers);
 
   return issues;
 }

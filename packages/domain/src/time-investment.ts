@@ -137,16 +137,16 @@ export const TIME_INVESTMENT_UNTIL_ASKED: TimeInvestment =
   TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[WEEKLY_TIME_BUDGET_VALUES[0]];
 
 export function timeInvestmentForTimeBudgetChoice(
-  band: WeeklyTimeBudget | null,
+  choice: WeeklyTimeBudget | null,
 ): TimeInvestment | null {
-  return band === null ? null : TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[band];
+  return choice === null ? null : TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[choice];
 }
 
 export function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
   return one.amount === other.amount && one.unit === other.unit && one.period === other.period;
 }
 
-export function minutesAWeekForTimeBudgetChoice(band: WeeklyTimeBudget | null): number | null {
-  const investment = timeInvestmentForTimeBudgetChoice(band);
+export function minutesAWeekForTimeBudgetChoice(choice: WeeklyTimeBudget | null): number | null {
+  const investment = timeInvestmentForTimeBudgetChoice(choice);
   return investment === null ? null : minutesAWeekOf(investment);
 }

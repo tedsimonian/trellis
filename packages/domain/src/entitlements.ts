@@ -48,10 +48,10 @@ export interface CeilingState {
 export function ceilingState(
   scale: GardenScale,
   allowances: PlanAllowances,
-  cap: GardenCeiling,
+  ceilingKind: GardenCeiling,
 ): CeilingState {
-  const owned = scale[cap];
-  const ceiling = allowances.garden[cap];
+  const owned = scale[ceilingKind];
+  const ceiling = allowances.garden[ceilingKind];
   if (ceiling === null) return { owned, ceiling, left: null, reached: false };
   const left = Math.max(0, ceiling - owned);
   return { owned, ceiling, left, reached: left === 0 };
