@@ -44,8 +44,9 @@ It reports four breaches, each with the shortest path that reaches it:
   `frost.protect.cover` cards. Three days from 2026-10-05, near the cell's season end, so each rebuild
   replays a short season. Rows after the third day say no frost.
 - Two forecast modes. `--forecasts=any` (the default) allows any number of refreshes a day and any
-  row answer, about 335,000 states and four minutes on this machine. `--forecasts=daily` allows one refresh a day
-  whose row for today is always there, about 2,700 states and twenty seconds.
+  row answer. It walks 335,310 states and took 221 s and 305 s in two runs on this machine.
+  `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,733
+  states and takes about 15 to 17 s. The daily mode exists because the full walk takes several minutes.
 - To share rebuilds, a refresh is computed on the plan cut at today. `rebuilds.ts` reruns the first
   four rebuilds of each day on the whole plan and stops with an error if the two differ.
 - Not covered: the engine's pass in `apps/engine/src/pipeline/pass.ts`, the day list in

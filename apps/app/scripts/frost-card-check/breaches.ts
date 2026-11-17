@@ -60,12 +60,14 @@ export function breachesIn(seen: Seen): Breach[] {
 }
 
 export function takenBackUnjustly(before: Seen, after: Seen): boolean {
+  if (!isStillGrowing(after.wire)) return false;
   const already = idsOf(takenBackIn(before.wire));
   const standing = visibleOn(after.wire, after.today);
   return takenBackIn(after.wire)
     .filter((card) => !already.has(card.id))
     .some(
       (card) =>
+        card.night >= after.today &&
         answerIn(after.wire.forecast, card.night) !== 'clear' &&
         !standing.some((other) => other.id !== card.id),
     );
