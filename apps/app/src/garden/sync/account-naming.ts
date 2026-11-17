@@ -154,7 +154,7 @@ function unclaimedRows(
   return held.filter((row) => !known.has(row.id));
 }
 
-export interface CatchUpPlan<S extends SpaceToRecognise> {
+export interface CatchUpBatch<S extends SpaceToRecognise> {
   readonly names: AccountNames;
   readonly cellKey: string;
   readonly tryable: readonly S[];
@@ -163,13 +163,13 @@ export interface CatchUpPlan<S extends SpaceToRecognise> {
   readonly place: string | null;
 }
 
-export function catchUpPlan<S extends SpaceToRecognise>(
+export function catchUpBatch<S extends SpaceToRecognise>(
   outstanding: readonly S[],
   identities: GardenIdentities,
   held: readonly HeldSpace[],
   cellKey: string,
   names: AccountNames,
-): CatchUpPlan<S> {
+): CatchUpBatch<S> {
   const counted = fingerprintCounts(outstanding, cellKey, names);
   const pool = unclaimedRows(held, identities);
   const alone = (space: S): boolean =>
@@ -187,9 +187,9 @@ export function catchUpPlan<S extends SpaceToRecognise>(
 
 export function spaceNamingFor<S extends SpaceToRecognise>(
   space: S,
-  plan: CatchUpPlan<S>,
+  batch: CatchUpBatch<S>,
 ): SpaceRecognition {
-  return recogniseSpace(space, plan.cellKey, plan.pool, plan.names);
+  return recogniseSpace(space, batch.cellKey, batch.pool, batch.names);
 }
 
 export function nameableSpaces(
@@ -200,10 +200,16 @@ export function nameableSpaces(
   cellKey: string | null,
 ): ReadonlySet<string> {
   if (cellKey === null) return new Set();
-  const plan = catchUpPlan(outstandingSpaces(spaces, identities), identities, held, cellKey, names);
+  const batch = catchUpBatch(
+    outstandingSpaces(spaces, identities),
+    identities,
+    held,
+    cellKey,
+    names,
+  );
   return new Set(
-    plan.tryable
-      .filter((space) => spaceNamingFor(space, plan).kind !== 'alike')
+    batch.tryable
+      .filter((space) => spaceNamingFor(space, batch).kind !== 'alike')
       .map((space) => space.id),
   );
 }

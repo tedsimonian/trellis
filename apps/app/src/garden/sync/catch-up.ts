@@ -17,11 +17,11 @@ import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { heldSpacesFrom, type HeldSpace } from './link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
-  catchUpPlan,
+  catchUpBatch,
   outstandingSpaces,
   owedPlantings,
   spaceNamingFor,
-  type CatchUpPlan,
+  type CatchUpBatch,
 } from './account-naming';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
 import type { ReadSpacesCall } from '../writes/space-identity';
@@ -109,10 +109,10 @@ async function settleOne(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   space: GardenSpace,
-  plan: CatchUpPlan<GardenSpace>,
+  batch: CatchUpBatch<GardenSpace>,
   place: string | null,
 ): Promise<Settled> {
-  const found = spaceNamingFor(space, plan);
+  const found = spaceNamingFor(space, batch);
   if (found.kind === 'alike') {
     logFailure(GARDEN_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
     return { outcome: 'waiting', place };
@@ -127,16 +127,16 @@ async function settleOne(
 async function settleEach(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
-  plan: CatchUpPlan<GardenSpace>,
+  batch: CatchUpBatch<GardenSpace>,
 ): Promise<CatchUpOutcome> {
   const filed: Record<SpaceOutcome, string[]> = {
     written: [],
     linked: [],
-    waiting: [...plan.alike],
+    waiting: [...batch.alike],
   };
-  let place = plan.place;
-  for (const space of plan.tryable) {
-    const settled = await settleOne(steps, garden, space, plan, place);
+  let place = batch.place;
+  for (const space of batch.tryable) {
+    const settled = await settleOne(steps, garden, space, batch, place);
     filed[settled.outcome].push(space.id);
     place = settled.place;
   }
@@ -151,15 +151,15 @@ async function catchUpSpaces(
   held: readonly HeldSpace[],
 ): Promise<CatchUpOutcome> {
   if (outstanding.length === 0) return NOTHING;
-  const plan = catchUpPlan(
+  const batch = catchUpBatch(
     outstanding,
     identities,
     held,
     garden.cell.cell_key,
     await steps.readAccountNames(),
   );
-  if (plan.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
-  return await settleEach(steps, garden, plan);
+  if (batch.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
+  return await settleEach(steps, garden, batch);
 }
 
 async function heldNow(steps: CatchUpSteps): Promise<readonly HeldSpace[]> {
