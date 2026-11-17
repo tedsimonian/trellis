@@ -14,7 +14,7 @@ the gardener owns, checks the keys reach its station and stores them encrypted.
 
 The build also writes four public pages into `apps/engine/public/`: `/privacy`, `/help`, `/delete-account`
 and `/licences`. They come from `apps/engine/src/site/`, name the operator in `packages/domain/src/site.ts`
-and list the licences of the phone app's dependencies. The build refuses while `OPERATOR` is unset.
+and list the licences of the phone app's dependencies. `OPERATOR` holds placeholder values until launch.
 
 | Function          | Fires on                   |                                                                              |
 | ----------------- | -------------------------- | ---------------------------------------------------------------------------- |
