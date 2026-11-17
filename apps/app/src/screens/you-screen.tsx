@@ -2,17 +2,18 @@ import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useUsageSharing, type UsageSharingHandle } from '../analytics/use-usage-sharing';
 import { CANCEL, FAILED_HEADING } from '../day/copy';
 import type { BuildIdentity } from '../device/build-identity';
+import { openLink } from '../device/open-link';
 import { CITY } from '../garden/copy';
 import { WEATHER_DATA, WEATHER_LICENSE_URL, WEATHER_SOURCE_CAPTION } from './attribution-copy';
 import { VERSION, versionLine } from './build-copy';
+import { sentenceCase } from '../model/words';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
-import { settingValueLabel } from '../ui/settings';
 import { textStyle, useThemed, useThemeHandle } from '../ui/theme';
 import { THEME_CHOICE_VALUES } from '../ui/theme-choice';
 import type { ThemeHandle } from '../ui/use-theme';
@@ -59,7 +60,6 @@ import { wants } from '../you/notification-preferences';
 import { openSitePage, sitePagesAreReachable } from '../you/site-page';
 import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
-import { ignoreFailure } from '../crash/log';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -152,14 +152,14 @@ function displayRows(
     },
     {
       label: MEASUREMENTS,
-      caption: settingValueLabel(preferences.length),
+      caption: sentenceCase(preferences.length),
       onOpen: () => {
         onOpenChoice('length');
       },
     },
     {
       label: TEMPERATURE,
-      caption: settingValueLabel(preferences.temperature),
+      caption: sentenceCase(preferences.temperature),
       onOpen: () => {
         onOpenChoice('temperature');
       },
@@ -169,10 +169,6 @@ function displayRows(
 
 function accountRows(session: Session, onOpenAccount: () => void): readonly PickRowProps[] {
   return [{ label: ACCOUNT, caption: session.user.email ?? NO_EMAIL, onOpen: onOpenAccount }];
-}
-
-function openWeatherLicense(): void {
-  Linking.openURL(WEATHER_LICENSE_URL).catch(ignoreFailure);
 }
 
 function sitePageRows(): readonly PickRowProps[] {
@@ -219,7 +215,13 @@ function sharingRows(sharing: UsageSharingHandle): readonly PickRowProps[] {
 function aboutRows(build: BuildIdentity, sharing: UsageSharingHandle): readonly PickRowProps[] {
   return [
     { label: VERSION, value: versionLine(build.version) },
-    { label: WEATHER_DATA, caption: WEATHER_SOURCE_CAPTION, onOpen: openWeatherLicense },
+    {
+      label: WEATHER_DATA,
+      caption: WEATHER_SOURCE_CAPTION,
+      onOpen: () => {
+        openLink(WEATHER_LICENSE_URL);
+      },
+    },
     ...sitePageRows(),
     ...sharingRows(sharing),
   ];
@@ -326,7 +328,7 @@ function DisplayGroup({
           dismissLabel={CANCEL}
           captionOf={(system) => UNIT_SYSTEM_CAPTION[system]}
           heading={MEASUREMENTS}
-          labelOf={settingValueLabel}
+          labelOf={sentenceCase}
           onDismiss={close}
           onPick={(system) => {
             units.setLength(system);
@@ -340,7 +342,7 @@ function DisplayGroup({
           chosen={units.preferences.temperature}
           dismissLabel={CANCEL}
           heading={TEMPERATURE}
-          labelOf={settingValueLabel}
+          labelOf={sentenceCase}
           onDismiss={close}
           onPick={(unit) => {
             units.setTemperature(unit);

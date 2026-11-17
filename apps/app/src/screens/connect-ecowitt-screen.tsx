@@ -1,7 +1,6 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
-import { Linking } from 'react-native';
 
-import { ignoreFailure } from '../crash/log';
+import { openLink } from '../device/open-link';
 import { FailureCard } from '../message/statements';
 import {
   API_KEY,
@@ -31,16 +30,21 @@ import { useHardwareBack } from '../ui/use-hardware-back';
 
 import { Purpose, SensorPage } from './sensor-page';
 
-function openEcowitt(): void {
-  Linking.openURL(ECOWITT_SITE_URL).catch(ignoreFailure);
-}
-
 function Keys({ connecting }: { readonly connecting: ConnectEcowittHandle }): React.JSX.Element {
   const ready = connecting.applicationKey.trim() !== '' && connecting.apiKey.trim() !== '';
   return (
     <>
       <Purpose>{ECOWITT_KEYS_BODY}</Purpose>
-      <PickGroup rows={[{ label: OPEN_ECOWITT, onOpen: openEcowitt }]} />
+      <PickGroup
+        rows={[
+          {
+            label: OPEN_ECOWITT,
+            onOpen: () => {
+              openLink(ECOWITT_SITE_URL);
+            },
+          },
+        ]}
+      />
       <TextField
         label={APPLICATION_KEY}
         onChange={connecting.setApplicationKey}
