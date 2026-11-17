@@ -149,9 +149,9 @@ function stageBefore<Stage extends { readonly stage_key: StageKey }>(
   return at > 0 ? stages[at - 1] : undefined;
 }
 
-function setBackOf(question: Task, plan: Season, today: CalendarDay): StageCorrection | null {
+function setBackOf(question: Task, season: Season, today: CalendarDay): StageCorrection | null {
   const assumed = stageAssumedBy(question.template_id);
-  const subject = plantSubjectOf(question, plan);
+  const subject = plantSubjectOf(question, season);
   if (assumed === null || subject === null) return null;
   const before = stageBefore(subject.crop.stages, assumed);
   if (before === undefined) return null;
@@ -166,12 +166,12 @@ function setBackOf(question: Task, plan: Season, today: CalendarDay): StageCorre
 function assumptionAnswer(
   question: Task,
   today: CalendarDay,
-  season: ChangesPlantings,
-  plan: Season,
+  seasonStore: ChangesPlantings,
+  season: Season,
 ): Recorded {
-  const setBack = setBackOf(question, plan, today);
+  const setBack = setBackOf(question, season, today);
   const moveBack = (): void => {
-    if (setBack !== null) season.correctStage(setBack, today);
+    if (setBack !== null) seasonStore.correctStage(setBack, today);
   };
   return [
     [{ answer: 'not-yet', taskId: question.id, answeredOn: today }],
@@ -185,11 +185,11 @@ function sowAgainAnswer(
   question: Task,
   sowAgain: boolean,
   today: CalendarDay,
-  season: ChangesPlantings,
-  plan: Season,
+  seasonStore: ChangesPlantings,
+  season: Season,
 ): Recorded {
   if (!sowAgain && isStageAssumption(question.template_id)) {
-    return assumptionAnswer(question, today, season, plan);
+    return assumptionAnswer(question, today, seasonStore, season);
   }
   return [[sowAgainDraft(question, sowAgain, today)]];
 }
@@ -197,12 +197,12 @@ function sowAgainAnswer(
 function diedAnswer(
   question: Task,
   today: CalendarDay,
-  season: ChangesPlantings,
+  seasonStore: ChangesPlantings,
   saying: string,
 ): Recorded {
   const ending = diedEndingOf(question, today);
   const endIt = (): void => {
-    if (ending !== null) season.end(ending, today);
+    if (ending !== null) seasonStore.end(ending, today);
   };
   return [[{ answer: 'declined', taskId: question.id, answeredOn: today }], endIt, false, saying];
 }
@@ -211,37 +211,37 @@ function exitAnswer(
   question: Task,
   exit: StageExitAnswer,
   today: CalendarDay,
-  season: ChangesPlantings,
+  seasonStore: ChangesPlantings,
 ): Recorded {
   if (exit === 'sow-again') return [[sowAgainDraft(question, true, today)]];
-  return diedAnswer(question, today, season, EXIT_ANSWERS.failedSaid);
+  return diedAnswer(question, today, seasonStore, EXIT_ANSWERS.failedSaid);
 }
 
 function observationAnswer(
   question: Task,
   degree: ConfirmationDegree,
   today: CalendarDay,
-  season: ChangesPlantings,
-  plan: Season,
+  seasonStore: ChangesPlantings,
+  season: Season,
 ): Recorded {
   if (isStageAssumption(question.template_id))
-    return assumptionAnswer(question, today, season, plan);
+    return assumptionAnswer(question, today, seasonStore, season);
   if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
     return [[observationDraft(question, degree, today)]];
   }
-  return diedAnswer(question, today, season, FROST_CHECK.gone);
+  return diedAnswer(question, today, seasonStore, FROST_CHECK.gone);
 }
 
 function degreeAnswer(
   question: Task,
   degree: ConfirmationDegree,
   today: CalendarDay,
-  season: ChangesPlantings,
-  plan: Season,
+  seasonStore: ChangesPlantings,
+  season: Season,
 ): Recorded {
   return degree.exit === undefined
-    ? observationAnswer(question, degree, today, season, plan)
-    : exitAnswer(question, degree.exit, today, season);
+    ? observationAnswer(question, degree, today, seasonStore, season)
+    : exitAnswer(question, degree.exit, today, seasonStore);
 }
 
 function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolean {
@@ -268,8 +268,8 @@ export function useAnswering(
   confirmation?: Confirmation | null,
 ): Answering {
   const store = useRecord();
-  const season = useSeasonStore();
-  const plan = useSeason();
+  const seasonStore = useSeasonStore();
+  const season = useSeason();
   const say = useSnackbar();
   const record = (
     drafts: readonly [AnswerDraft, ...AnswerDraft[]],
@@ -286,8 +286,8 @@ export function useAnswering(
     const said = startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task, lastDay);
     say(saying ?? ANSWER_SAID[said], {
       write: () => {
-        store.answerCards(cardsOf(plan, kept));
-        season.keepBefore(kept, today);
+        store.answerCards(cardsOf(season, kept));
+        seasonStore.keepBefore(kept, today);
         held.write();
         afterWrite?.();
       },
@@ -372,7 +372,7 @@ export function useAnswering(
       on: today,
     };
     answerAboutThePlant(false, () => {
-      season.end(ending, today);
+      seasonStore.end(ending, today);
     });
   };
 
@@ -381,7 +381,7 @@ export function useAnswering(
       setAskingToSowAgain(true);
       return;
     }
-    record(...degreeAnswer(question.question, degree, today, season, plan));
+    record(...degreeAnswer(question.question, degree, today, seasonStore, season));
     setAsking(false);
     setPicking(false);
     report(null);
@@ -505,7 +505,7 @@ export function useAnswering(
     },
     answerSowAgain: (sowAgain) => {
       if (asked?.asks !== 'plant') return;
-      record(...sowAgainAnswer(asked.question, sowAgain, today, season, plan));
+      record(...sowAgainAnswer(asked.question, sowAgain, today, seasonStore, season));
       setAskingToSowAgain(false);
       report(null);
     },
