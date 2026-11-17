@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { storedSeasonFrom } from './season';
+import { storedSeasonFrom } from './stored-season';
 
 const SAID_ON = '2027-05-22';
 

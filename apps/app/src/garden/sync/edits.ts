@@ -18,7 +18,7 @@ import {
   type SupplyKind,
 } from '@trellis/domain';
 
-import type { ContainerSize } from '../../model/season';
+import type { ContainerSize } from '../../model/season-changes';
 import type { SunAnswer } from '../shortlist/sun';
 
 export type GardenEdit =

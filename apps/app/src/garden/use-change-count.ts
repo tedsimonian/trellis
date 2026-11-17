@@ -33,7 +33,7 @@ export function useChangeCount(spaceId: string, plantingId: string): ChangeCount
     },
     save: () => {
       if (form === null) return;
-      store.setCount(spaceId, plantingId, () => positiveInt(form.total));
+      store.setCount({ spaceId, plantingId }, () => positiveInt(form.total));
     },
   };
 }

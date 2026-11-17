@@ -604,11 +604,6 @@
     "cognitive": 3,
     "lines": 9
   },
-  "apps/app/src/model/season.ts::withContainerSize": {
-    "cyclomatic": 8,
-    "cognitive": 7,
-    "lines": 23
-  },
   "apps/app/src/notify/permission-watch.ts::createPermissionWatch": {
     "cyclomatic": 1,
     "cognitive": 0,
@@ -1077,7 +1072,7 @@
   "apps/app/src/store/season.tsx::SeasonProvider": {
     "cyclomatic": 4,
     "cognitive": 12,
-    "lines": 325
+    "lines": 279
   },
   "apps/app/src/store/sown.ts::sowingsFrom": {
     "cyclomatic": 5,

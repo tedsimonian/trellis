@@ -283,13 +283,13 @@ export function MovePlantToSpaceRoute({
   const moveWithUndo = (to: GardenSpace, containerId: string, stays: boolean): void => {
     if (stays && containerId === planting.container_id) return;
     const place = stays ? labelOf(to, containerId) : to.name;
-    store.movePlanting(from.id, planting.id, { spaceId: to.id, containerId }, today);
+    const moving = { spaceId: from.id, plantingId: planting.id };
+    store.movePlanting(moving, { spaceId: to.id, containerId }, today);
     say(movedToLine(place), {
       write: () => undefined,
       undo: () => {
         store.movePlanting(
-          to.id,
-          planting.id,
+          { spaceId: to.id, plantingId: planting.id },
           { spaceId: from.id, containerId: planting.container_id },
           today,
         );

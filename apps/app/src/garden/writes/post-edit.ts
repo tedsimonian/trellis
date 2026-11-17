@@ -19,7 +19,7 @@ import type {
 
 import { supabase } from '../../backend/supabase';
 
-import type { ContainerSize } from '../../model/season';
+import type { ContainerSize } from '../../model/season-changes';
 import type {
   AdvancePlantingStageCall,
   AutumnNights,

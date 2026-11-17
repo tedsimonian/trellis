@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 
 import { calendarDayAndShortMonth } from '../../model/calendar';
-import type { PlantCountChange } from '../../model/season';
+import type { PlantCountChange } from '../../model/season-changes';
 import { sentenceCase } from '../../model/words';
 import { PLANTER_SIZE_NAME } from '../setup/onboarding-copy';
 

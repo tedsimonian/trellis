@@ -399,9 +399,9 @@
       "count": 1
     }
   },
-  "apps/app/src/model/season.ts": {
+  "apps/app/src/model/season-changes.ts": {
     "max-params": {
-      "count": 16
+      "count": 5
     },
     "shape/no-positional-boolean": {
       "count": 1
@@ -589,11 +589,6 @@
   "apps/app/src/store/replan.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "apps/app/src/store/season.tsx": {
-    "max-params": {
-      "count": 12
     }
   },
   "apps/app/src/store/taken-back.ts": {

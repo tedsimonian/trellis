@@ -15,11 +15,17 @@ import { plantCountFor, plantsPerContainerFor } from '@trellis/task-engine';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import type { WireSeededSeason } from '../../model/wire-season';
 import type { ContainerPlan } from '../../model/onboarding-answers';
-import { withContainerQuantity, withContainerSize, withContainerType } from '../../model/season';
+import {
+  withContainerQuantity,
+  withContainerSize,
+  withContainerType,
+} from '../../model/season-changes';
 import { containerAsk, containerSizeAfter } from './container-model';
 import { plansFor, plantRowsOf } from '../shortlist/recommend';
 import { plantCountIn } from '../space';
 import { NO_ANSWERS } from '../../model/onboarding-answers';
+
+const THE_POT = { spaceId: 's1', containerId: 'c1' };
 
 const units = defaultUnitPreferences('US');
 
@@ -171,7 +177,7 @@ void test('sizing a stored planter recounts the plants not yet sown in it', () =
     crops: { radish: CROP_CATALOGUE['radish'] },
   } as unknown as WireSeededSeason;
   const size = containerSizeAfter(pot, 'planterSize', 'large', units);
-  const [space] = withContainerSize(wire, 's1', 'c1', size).spaces;
+  const [space] = withContainerSize(wire, THE_POT, size).spaces;
   assert.ok(space);
   const [planned, sown] = space.plantings;
   assert.ok(planned && sown);
@@ -207,7 +213,7 @@ void test('a size edit that leaves the room alone keeps a count the gardener set
     crops: { radish: CROP_CATALOGUE['radish'] },
   } as unknown as WireSeededSeason;
   const size = containerSizeAfter(pot, 'depth', '12in-24in', units);
-  const [space] = withContainerSize(wire, 's1', 'c1', size).spaces;
+  const [space] = withContainerSize(wire, THE_POT, size).spaces;
   assert.equal(space?.containers[0]?.depth_cm === pot.depth_cm, false);
   assert.equal(space?.plantings[0]?.quantity, 3);
 });
@@ -244,7 +250,7 @@ void test('raising a planter count recounts a count left at what fit, and keeps 
       crops: { radish: crop },
     }) as unknown as WireSeededSeason;
   const countAfterRaising = (quantity: number): number | undefined =>
-    withContainerQuantity(plannedWith(quantity), 's1', 'c1', 3 as never).spaces[0]?.plantings[0]
+    withContainerQuantity(plannedWith(quantity), THE_POT, 3 as never).spaces[0]?.plantings[0]
       ?.quantity;
   assert.equal(countAfterRaising(roomBefore), roomAfter);
   const said = roomBefore - 1;
@@ -279,7 +285,7 @@ void test('changing a planter between a pot and a tray keeps its size answer and
     spaces: [{ id: 's1', containers: [pot], plantings: [] }],
     crops: {},
   } as unknown as WireSeededSeason;
-  const tray = withContainerType(wire, 's1', 'c1', 'tray').spaces[0]?.containers[0];
+  const tray = withContainerType(wire, THE_POT, 'tray').spaces[0]?.containers[0];
   assert.ok(tray);
   assert.equal(tray.type, 'tray');
   assert.equal(planterSizeOf(tray), 'large');

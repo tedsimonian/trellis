@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import { SEASON_KEY } from '../device/device-keys';
-import { storedSeasonFrom } from '../model/season';
+import { storedSeasonFrom } from '../model/stored-season';
 import type { WireSeededSeason } from '../model/wire-season';
 
 export interface StoredSeason {
