@@ -5,8 +5,8 @@ import {
   mintedFor,
   placeFor,
   type AccountNames,
-  type GardenIdentities,
-} from '../../model/identities';
+  type AccountIds,
+} from '../../model/account-id-ledger';
 import {
   deviceSpaceFingerprint,
   heldExactly,
@@ -46,11 +46,11 @@ const UNNAMEABLE: PlantingNaming = { kind: 'unnameable' };
 
 export function owedPlantings<P extends PlantingToName>(
   spaces: readonly SpaceOfPlantings<P>[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
 ): readonly OwedPlanting<P>[] {
-  const named = namedPlantings(identities);
+  const named = namedPlantings(accountIds);
   return spaces.flatMap((space) => {
-    const minted = mintedFor(identities, space.id);
+    const minted = mintedFor(accountIds, space.id);
     if (minted === null) return [];
     return space.plantings
       .filter((planting) => !named.has(planting.id))
@@ -58,15 +58,15 @@ export function owedPlantings<P extends PlantingToName>(
   });
 }
 
-function namedPlantings(identities: GardenIdentities): ReadonlySet<string> {
+function namedPlantings(accountIds: AccountIds): ReadonlySet<string> {
   return new Set(
-    Object.values(identities).flatMap((minted) => Object.keys(minted.plantings ?? {})),
+    Object.values(accountIds).flatMap((minted) => Object.keys(minted.plantings ?? {})),
   );
 }
 
-export function claimedPlantings(identities: GardenIdentities): ReadonlySet<string> {
+export function claimedPlantings(accountIds: AccountIds): ReadonlySet<string> {
   return new Set(
-    Object.values(identities).flatMap((minted) => Object.values(minted.plantings ?? {})),
+    Object.values(accountIds).flatMap((minted) => Object.values(minted.plantings ?? {})),
   );
 }
 
@@ -113,14 +113,14 @@ export function namingFor(
 
 export function nameablePlantings(
   spaces: readonly SpaceOfPlantings<PlantingToName>[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
   held: readonly AccountSpace[],
   cellKey: string | null,
 ): ReadonlySet<string> {
   if (cellKey === null) return new Set();
-  const claimed = claimedPlantings(identities);
+  const claimed = claimedPlantings(accountIds);
   return new Set(
-    owedPlantings(spaces, identities)
+    owedPlantings(spaces, accountIds)
       .filter((owed) => namingFor(owed.minted, owed.planting, held, claimed).kind !== 'unnameable')
       .map((owed) => owed.planting.id),
   );
@@ -128,9 +128,9 @@ export function nameablePlantings(
 
 export function outstandingSpaces<S extends SpaceToRecognise>(
   spaces: readonly S[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
 ): readonly S[] {
-  return spaces.filter((space) => mintedFor(identities, space.id) === null);
+  return spaces.filter((space) => mintedFor(accountIds, space.id) === null);
 }
 
 function fingerprintCounts(
@@ -146,11 +146,8 @@ function fingerprintCounts(
   return counted;
 }
 
-function unclaimedRows(
-  held: readonly HeldSpace[],
-  identities: GardenIdentities,
-): readonly HeldSpace[] {
-  const known = new Set(Object.values(identities).map((minted) => minted.space));
+function unclaimedRows(held: readonly HeldSpace[], accountIds: AccountIds): readonly HeldSpace[] {
+  const known = new Set(Object.values(accountIds).map((minted) => minted.space));
   return held.filter((row) => !known.has(row.id));
 }
 
@@ -165,13 +162,13 @@ export interface CatchUpBatch<S extends SpaceToRecognise> {
 
 export function catchUpBatch<S extends SpaceToRecognise>(
   outstanding: readonly S[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
   held: readonly HeldSpace[],
   cellKey: string,
   names: AccountNames,
 ): CatchUpBatch<S> {
   const counted = fingerprintCounts(outstanding, cellKey, names);
-  const pool = unclaimedRows(held, identities);
+  const pool = unclaimedRows(held, accountIds);
   const alone = (space: S): boolean =>
     heldExactly(space, pool).length > 0 ||
     counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
@@ -179,7 +176,7 @@ export function catchUpBatch<S extends SpaceToRecognise>(
     tryable: outstanding.filter(alone),
     pool,
     alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
-    place: placeFor(identities),
+    place: placeFor(accountIds),
     names,
     cellKey,
   };
@@ -194,15 +191,15 @@ export function spaceNamingFor<S extends SpaceToRecognise>(
 
 export function nameableSpaces(
   spaces: readonly SpaceToRecognise[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
   held: readonly HeldSpace[],
   names: AccountNames,
   cellKey: string | null,
 ): ReadonlySet<string> {
   if (cellKey === null) return new Set();
   const batch = catchUpBatch(
-    outstandingSpaces(spaces, identities),
-    identities,
+    outstandingSpaces(spaces, accountIds),
+    accountIds,
     held,
     cellKey,
     names,

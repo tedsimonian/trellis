@@ -1,16 +1,16 @@
 import type { WireCandidate } from '../model/wire-season';
 import type { SowAgain } from '../model/answer-log';
-import type { GardenIdentities } from '../model/identities';
+import type { AccountIds } from '../model/account-id-ledger';
 
-export interface IdMap {
+export interface AccountIdMap {
   readonly spaces: ReadonlyMap<string, string>;
   readonly plantings: ReadonlyMap<string, string>;
 }
 
-export function towardTheAccount(identities: GardenIdentities): IdMap {
+export function towardTheAccount(accountIds: AccountIds): AccountIdMap {
   const spaces = new Map<string, string>();
   const plantings = new Map<string, string>();
-  for (const [deviceId, minted] of Object.entries(identities)) {
+  for (const [deviceId, minted] of Object.entries(accountIds)) {
     spaces.set(deviceId, minted.space);
     for (const [device, account] of Object.entries(minted.plantings ?? {})) {
       plantings.set(device, account);
@@ -19,8 +19,8 @@ export function towardTheAccount(identities: GardenIdentities): IdMap {
   return { spaces, plantings };
 }
 
-export function backFromTheAccount(identities: GardenIdentities): IdMap {
-  const toward = towardTheAccount(identities);
+export function backFromTheAccount(accountIds: AccountIds): AccountIdMap {
+  const toward = towardTheAccount(accountIds);
   return { spaces: reversed(toward.spaces), plantings: reversed(toward.plantings) };
 }
 
@@ -32,7 +32,7 @@ const NO_PLANTING = 'space';
 
 const ID_PARTS = 3;
 
-export function mappedTaskId(taskId: string, ids: IdMap): string {
+export function mappedTaskId(taskId: string, ids: AccountIdMap): string {
   const parts = taskId.split(':');
   if (parts.length < ID_PARTS) return taskId;
   const [space, planting] = parts as [string, string];
@@ -44,7 +44,7 @@ function mapped(id: string, map: ReadonlyMap<string, string>): string {
   return map.get(id) ?? id;
 }
 
-export function mappedCard(card: WireCandidate, ids: IdMap): WireCandidate {
+export function mappedCard(card: WireCandidate, ids: AccountIdMap): WireCandidate {
   return {
     ...card,
     id: mappedTaskId(card.id, ids),
@@ -54,7 +54,7 @@ export function mappedCard(card: WireCandidate, ids: IdMap): WireCandidate {
   };
 }
 
-export function mappedSowAgain(sowAgain: SowAgain, ids: IdMap): SowAgain {
+export function mappedSowAgain(sowAgain: SowAgain, ids: AccountIdMap): SowAgain {
   return {
     spaceId: mapped(sowAgain.spaceId, ids.spaces),
     plantingId: mapped(sowAgain.plantingId, ids.plantings),

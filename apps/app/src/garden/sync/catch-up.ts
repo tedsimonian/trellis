@@ -12,7 +12,7 @@ import {
   type GardenWriteOutcome,
 } from '../writes/publish-garden';
 
-import type { AccountNames, GardenIdentities } from '../../model/identities';
+import type { AccountNames, AccountIds } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { heldSpacesFrom, type HeldSpace } from './link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
@@ -24,10 +24,10 @@ import {
   type CatchUpBatch,
 } from './account-naming';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import type { ReadSpacesCall } from '../writes/space-identity';
+import type { ReadSpacesCall } from '../writes/space-account-ids';
 
 export interface CatchUpSteps extends PlantingCatchUpSteps {
-  readonly readIdentities: () => PromiseLike<GardenIdentities>;
+  readonly readAccountIds: () => PromiseLike<AccountIds>;
   readonly readSpaces: ReadSpacesCall;
   readonly createGarden: CreateGardenCall;
   readonly addSpace: AddSpaceCall;
@@ -147,13 +147,13 @@ async function catchUpSpaces(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
   outstanding: readonly GardenSpace[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
   held: readonly HeldSpace[],
 ): Promise<CatchUpOutcome> {
   if (outstanding.length === 0) return NOTHING;
   const batch = catchUpBatch(
     outstanding,
-    identities,
+    accountIds,
     held,
     garden.cell.cell_key,
     await steps.readAccountNames(),
@@ -172,14 +172,14 @@ async function runCatchUp(
   steps: CatchUpSteps,
   garden: Omit<MeasuredGarden, 'firstGarden'>,
 ): Promise<CatchUpOutcome> {
-  const identities = await steps.readIdentities();
-  const outstanding = outstandingSpaces(garden.spaces, identities);
-  if (outstanding.length === 0 && owedPlantings(garden.spaces, identities).length === 0) {
+  const accountIds = await steps.readAccountIds();
+  const outstanding = outstandingSpaces(garden.spaces, accountIds);
+  if (outstanding.length === 0 && owedPlantings(garden.spaces, accountIds).length === 0) {
     return NOTHING;
   }
   const held = await heldNow(steps);
   const measured = { ...garden, firstGarden: held.length === 0 };
-  const filed = await catchUpSpaces(steps, measured, outstanding, identities, held);
+  const filed = await catchUpSpaces(steps, measured, outstanding, accountIds, held);
   await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
   return filed;
 }

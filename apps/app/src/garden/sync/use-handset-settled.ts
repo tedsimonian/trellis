@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { forgetGardener } from '../../device/device-store';
 
 import { settleHandset } from './claim';
-import { claimHandset, readLedger } from './identity-store';
+import { claimHandset, readLedger } from './account-id-store';
 
 export function useHandsetSettled(profile: string): boolean {
   const [settled, setSettled] = useState(false);

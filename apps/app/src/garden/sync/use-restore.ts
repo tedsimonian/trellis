@@ -4,7 +4,7 @@ import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
-import { rememberSpace } from './identity-store';
+import { rememberSpace } from './account-id-store';
 import { rememberMeasuredCell } from './measured-cell-store';
 import { gardenReadSteps } from './read-garden';
 import { noteGardenNotRead, readFailureCaseOf, type GardenReadCase } from './read-failure';
@@ -61,7 +61,7 @@ export function useGardenRestore(): GardenRestoreState {
           return;
         }
         await Promise.all([
-          ...outcome.identities.map((held) => rememberSpace(held.spaceId, held.minted)),
+          ...outcome.accountIds.map((held) => rememberSpace(held.spaceId, held.minted)),
           rememberMeasuredCell(outcome.measured),
         ]);
         if (alive) plant.current(outcome.wire);

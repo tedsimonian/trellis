@@ -5,17 +5,17 @@ import { ANSWER_READ_CURSOR_KEY, OUTBOX_KEY } from '../device/device-keys';
 import { useClock } from '../device/use-clock';
 import type { AnswerLog } from '../model/answer-log';
 import { wireCard, type AnsweredCards } from '../model/answered-cards';
-import type { AccountNames, GardenIdentities } from '../model/identities';
+import type { AccountNames, AccountIds } from '../model/account-id-ledger';
 import { candidatesById, type Season } from '../model/season';
 import { useAnswerLog } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
-import { readAccountNames, readIdentities } from '../garden/sync/identity-store';
+import { readAccountNames, readAccountIds } from '../garden/sync/account-id-store';
 import { heldSpacesFrom, type HeldSpace } from '../garden/sync/link-space';
 import { nameablePlantings, nameableSpaces } from '../garden/sync/account-naming';
 import { readMeasuredCell } from '../garden/sync/measured-cell-store';
 import { readOwnSpaces } from '../garden/read-own-spaces';
 
-import { backFromTheAccount, towardTheAccount, type IdMap } from './account-ids';
+import { backFromTheAccount, towardTheAccount, type AccountIdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';
 import {
   outboxFrom,
@@ -41,7 +41,7 @@ const NOTHING_OWED: AnswerSyncHandle = { refused: [], owing: false };
 const AnswerSyncContext = createContext<AnswerSyncHandle>(NOTHING_OWED);
 
 interface AccountView {
-  readonly identities: GardenIdentities;
+  readonly accountIds: AccountIds;
   readonly held: readonly HeldSpace[];
   readonly names: AccountNames;
   readonly cellKey: string | null;
@@ -49,11 +49,11 @@ interface AccountView {
 
 function groundFor(season: Season, cards: AnsweredCards, account: AccountView): SendingGround {
   const candidates = candidatesById(season);
-  const { identities, held } = account;
+  const { accountIds, held } = account;
   return {
-    ids: towardTheAccount(identities),
-    nameableSpaces: nameableSpaces(season.spaces, identities, held, account.names, account.cellKey),
-    nameablePlantings: nameablePlantings(season.spaces, identities, held, account.cellKey),
+    ids: towardTheAccount(accountIds),
+    nameableSpaces: nameableSpaces(season.spaces, accountIds, held, account.names, account.cellKey),
+    nameablePlantings: nameablePlantings(season.spaces, accountIds, held, account.cellKey),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
       return cards[taskId] ?? (planned === undefined ? null : wireCard(planned));
@@ -77,21 +77,21 @@ function syncedFrom(
 }
 
 async function readAccountView(season: Season): Promise<AccountView | null> {
-  const [identities, spaces, names, cell] = await Promise.all([
-    readIdentities(),
+  const [accountIds, spaces, names, cell] = await Promise.all([
+    readAccountIds(),
     readOwnSpaces(),
     readAccountNames(),
     readMeasuredCell(season.climate.cell_key),
   ]);
   if (spaces.error !== null) return null;
-  return { identities, held: heldSpacesFrom(spaces.data), names, cellKey: cell?.cell_key ?? null };
+  return { accountIds, held: heldSpacesFrom(spaces.data), names, cellKey: cell?.cell_key ?? null };
 }
 
-function restoringIds(season: Season, account: AccountView | null): IdMap | null {
+function restoringIds(season: Season, account: AccountView | null): AccountIdMap | null {
   if (account === null) return null;
   const ground = groundFor(season, {}, account);
   if (ground.nameableSpaces.size > 0 || ground.nameablePlantings.size > 0) return null;
-  return backFromTheAccount(account.identities);
+  return backFromTheAccount(account.accountIds);
 }
 
 function handleFor(log: AnswerLog | null, outbox: Outbox | null): AnswerSyncHandle {

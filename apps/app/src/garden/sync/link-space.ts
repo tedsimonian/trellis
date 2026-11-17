@@ -8,7 +8,7 @@ export type SpaceToRecognise = Pick<
 >;
 import { z } from 'zod';
 
-import { accountNameFor, type AccountNames } from '../../model/identities';
+import { accountNameFor, type AccountNames } from '../../model/account-id-ledger';
 
 const heldContainerSchema = z.object({
   id: z.string().min(1),

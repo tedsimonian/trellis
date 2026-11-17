@@ -5,7 +5,7 @@ import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
 import { catchUpGarden } from './catch-up';
-import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
+import { readAccountNames, readAccountIds, rememberSpace } from './account-id-store';
 import { readMeasuredCell } from './measured-cell-store';
 import { readOwnSpaces } from '../read-own-spaces';
 import { postPlanting } from '../writes/post-planting';
@@ -23,7 +23,7 @@ export function useGardenCatchUp(): number {
       .then((cell) =>
         catchUpGarden(
           {
-            readIdentities,
+            readAccountIds,
             readAccountNames,
             readSpaces: readOwnSpaces,
             createGarden: postGarden,

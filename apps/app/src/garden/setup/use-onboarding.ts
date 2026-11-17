@@ -10,8 +10,8 @@ import {
 import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
-import { placeFor } from '../../model/identities';
-import { readIdentities, rememberSpace } from '../sync/identity-store';
+import { placeFor } from '../../model/account-id-ledger';
+import { readAccountIds, rememberSpace } from '../sync/account-id-store';
 import { readMeasuredCell } from '../sync/measured-cell-store';
 import { unusedSpaceId } from './unused-space-id';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
@@ -469,7 +469,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   ): Promise<GardenWriteOutcome> => {
     const joinsThePlace =
       state.kind === 'another-space' && answers.place.climate.cell_key === gardenCell;
-    const place = joinsThePlace ? placeFor(await readIdentities()) : null;
+    const place = joinsThePlace ? placeFor(await readAccountIds()) : null;
     if (place !== null) {
       return await writeSpace(postSpace, { space, location: place, crops: plantedCrops(space) });
     }

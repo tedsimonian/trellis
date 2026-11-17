@@ -2,7 +2,7 @@ import { SENSOR_DAY_COVERAGE_FLOOR } from '@trellis/domain';
 
 import { supabase } from '../backend/supabase';
 import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
-import { readIdentities } from '../garden/sync/identity-store';
+import { readAccountIds } from '../garden/sync/account-id-store';
 import { readSpaceLocation } from '../garden/sync/read-sensor-days';
 
 import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
@@ -28,7 +28,7 @@ export async function readSensors(): Promise<readonly Sensor[]> {
  * its one place. Answers null until a space is minted.
  */
 export async function readPlace(): Promise<string | null> {
-  const [minted] = Object.values(await readIdentities());
+  const [minted] = Object.values(await readAccountIds());
   return minted === undefined ? null : readSpaceLocation(minted.space);
 }
 

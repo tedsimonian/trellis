@@ -8,7 +8,7 @@ import {
 } from '../model/answer-log';
 import { cardFrom, type AnsweredCards } from '../model/answered-cards';
 import type { WireCandidate } from '../model/wire-season';
-import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
+import { mappedCard, mappedSowAgain, mappedTaskId, type AccountIdMap } from './account-ids';
 import type { Outbox } from './outbox';
 
 const heldAnswerSchema = z.object({
@@ -50,13 +50,13 @@ function doneFieldsOf(held: HeldAnswer): object {
   };
 }
 
-function answerFieldsOf(held: HeldAnswer, ids: IdMap): object {
+function answerFieldsOf(held: HeldAnswer, ids: AccountIdMap): object {
   if (held.answer === 'done') return doneFieldsOf(held);
   if (held.sow_again === null) return {};
   return { sowAgain: mappedSowAgain(held.sow_again, ids) };
 }
 
-function recordOf(held: HeldAnswer, ids: IdMap): AnswerRecord | null {
+function recordOf(held: HeldAnswer, ids: AccountIdMap): AnswerRecord | null {
   const occurredAt = sameInstant(held.occurred_at);
   if (occurredAt === null) return null;
   return answerRecordFrom({
@@ -73,13 +73,13 @@ interface Arrival {
   readonly card: WireCandidate | null;
 }
 
-function keptCard(record: AnswerRecord, said: unknown, ids: IdMap): WireCandidate | null {
+function keptCard(record: AnswerRecord, said: unknown, ids: AccountIdMap): WireCandidate | null {
   if (record.answer !== 'done') return null;
   const card = cardFrom(said);
   return card === null ? null : mappedCard(card, ids);
 }
 
-function arrivalOf(row: unknown, ids: IdMap): Arrival | null {
+function arrivalOf(row: unknown, ids: AccountIdMap): Arrival | null {
   const held = heldAnswerSchema.safeParse(row);
   if (!held.success) return null;
   const record = recordOf(held.data, ids);
@@ -87,7 +87,7 @@ function arrivalOf(row: unknown, ids: IdMap): Arrival | null {
   return { record, card: keptCard(record, held.data.card, ids) };
 }
 
-export function arrivalsFrom(rows: readonly unknown[], ids: IdMap): Arrivals {
+export function arrivalsFrom(rows: readonly unknown[], ids: AccountIdMap): Arrivals {
   const arrived = rows
     .map((row) => arrivalOf(row, ids))
     .filter((arrival): arrival is Arrival => arrival !== null)

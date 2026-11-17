@@ -36,7 +36,7 @@ export interface GardenReadSteps {
   readonly readForecast: (place: PlaceRequest, now: Date) => PromiseLike<Forecast>;
 }
 
-export interface RestoredIdentity {
+export interface RestoredAccountIds {
   readonly spaceId: string;
   readonly minted: MintedGarden;
 }
@@ -45,7 +45,7 @@ export type GardenRestoreOutcome =
   | {
       readonly kind: 'restored';
       readonly wire: WireSeededSeason;
-      readonly identities: readonly RestoredIdentity[];
+      readonly accountIds: readonly RestoredAccountIds[];
       readonly measured: ClimateCell;
     }
   | { readonly kind: 'no-garden' }
@@ -168,7 +168,7 @@ function spacesFrom(
     .map((space) => gardenSpaceFrom(withKnownCrops(space, grown), glass.get(space.id) ?? null));
 }
 
-function identitiesFor(spaces: readonly StoredSpaceRow[]): readonly RestoredIdentity[] {
+function accountIdsFor(spaces: readonly StoredSpaceRow[]): readonly RestoredAccountIds[] {
   return spaces.map((space) => ({
     spaceId: space.id,
     minted: {
@@ -261,7 +261,7 @@ async function plannedFrom(
   return {
     kind: 'restored',
     wire: wireOf({ spaces, crops: grown, planned }),
-    identities: identitiesFor(held),
+    accountIds: accountIdsFor(held),
     measured: garden.cell,
   };
 }

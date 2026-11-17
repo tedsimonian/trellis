@@ -4,11 +4,11 @@ import { ignoreFailure } from '../../crash/log';
 import { readAwaySince } from '../../day/away-store';
 import { useClock } from '../../device/use-clock';
 import { deviceDateOf } from '../../model/calendar';
-import { mintedFor } from '../../model/identities';
+import { mintedFor } from '../../model/account-id-ledger';
 import { useSeasonStore } from '../../store/season';
 import { sensorDaysSince } from '../../store/sensor-days';
 
-import { readIdentities } from './identity-store';
+import { readAccountIds } from './account-id-store';
 import { readSensorRainDays } from './read-sensor-days';
 
 export function useSensorDaysSync(): void {
@@ -21,9 +21,9 @@ export function useSensorDaysSync(): void {
     acted.current = clock;
     const today = deviceDateOf(clock);
     const spaceIds = season.spaces.map((space) => space.id);
-    void readIdentities()
-      .then(async (identities) => {
-        const minted = spaceIds.flatMap((spaceId) => mintedFor(identities, spaceId) ?? [])[0];
+    void readAccountIds()
+      .then(async (accountIds) => {
+        const minted = spaceIds.flatMap((spaceId) => mintedFor(accountIds, spaceId) ?? [])[0];
         if (minted === undefined) return;
         const days = await readSensorRainDays(minted.space, sensorDaysSince(today), today);
         if (days === null) return;

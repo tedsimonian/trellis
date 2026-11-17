@@ -1,9 +1,9 @@
-import { belongsTo, type GardenLedger } from '../../model/identities';
+import { belongsTo, type AccountIdLedger } from '../../model/account-id-ledger';
 
 export type ClaimOutcome = 'kept' | 'cleared';
 
 export interface ClaimSteps {
-  readonly readLedger: () => PromiseLike<GardenLedger>;
+  readonly readLedger: () => PromiseLike<AccountIdLedger>;
   readonly forgetGardener: () => PromiseLike<unknown>;
   readonly claim: (profile: string) => PromiseLike<unknown>;
 }

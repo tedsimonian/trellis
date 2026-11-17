@@ -1,5 +1,5 @@
 import { env } from '../device/env';
-import { readAccountNames, readIdentities, rememberSpace } from '../garden/sync/identity-store';
+import { readAccountNames, readAccountIds, rememberSpace } from '../garden/sync/account-id-store';
 import { readOwnSpaces } from '../garden/read-own-spaces';
 import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { endSessionAfterRemoval } from '../account/google-auth';
@@ -37,7 +37,7 @@ const postAccountPurge = async (): Promise<{
 };
 
 export const removalSteps: RemovalSteps = {
-  readIdentities,
+  readAccountIds,
   readAccountNames,
   readSpaces: readOwnSpaces,
   remember: rememberSpace,

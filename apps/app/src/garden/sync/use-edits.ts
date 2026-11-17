@@ -9,9 +9,9 @@ import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedFields } from '
 import {
   forgetAccountName,
   readAccountNames,
-  readIdentities,
+  readAccountIds,
   rememberSpace,
-} from './identity-store';
+} from './account-id-store';
 import {
   postContainerLabel,
   postContainerFilled,
@@ -58,7 +58,7 @@ import { publishEdits } from '../writes/publish-edit';
 import { reversalStands, type Reversal } from '../../model/reversals';
 
 const STEPS = {
-  readIdentities,
+  readAccountIds,
   readAccountNames,
   readSpaces: readOwnSpaces,
   remember: rememberSpace,

@@ -3,13 +3,13 @@ import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trelli
 import type { GardenSpace, Planting } from '@trellis/domain';
 
 import {
-  plantingIdentityFor,
-  plantingIdentityFrom,
+  plantingAccountIdFor,
+  plantingAccountIdFrom,
   plantingTarget,
-  withPlantingIdentities,
-} from '../../model/identities';
+  withPlantingAccountIds,
+} from '../../model/account-id-ledger';
 import { mintOneAtATime } from './mint-one-at-a-time';
-import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
+import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
 export type PlantingWriteOutcome =
   | { readonly kind: 'written'; readonly count: number }
@@ -20,7 +20,7 @@ export type AddPlantingCall = (planting: NewPlantingInSpace) => PromiseLike<{
   readonly error: { readonly message: string } | null;
 }>;
 
-export interface PlantingWriteSteps extends SpaceIdentitySteps {
+export interface PlantingWriteSteps extends SpaceAccountIdSteps {
   readonly addPlanting: AddPlantingCall;
 }
 
@@ -31,9 +31,9 @@ export interface PlantingsToWrite {
   readonly crops: ReadonlyMap<string, CropRecord>;
 }
 
-const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognised as';
+const NO_SPACE_ACCOUNT_ID = 'the database holds no space this one can be recognised as';
 
-const NO_CONTAINER_IDENTITY = 'the database holds no container this plant can stand in';
+const NO_CONTAINER_ACCOUNT_ID = 'the database holds no container this plant can stand in';
 
 function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
@@ -60,12 +60,12 @@ function refused(reason: string, count: number): PlantingWriteOutcome {
 }
 
 function nameOne(named: Map<string, string>, plantingId: string, answer: unknown): void {
-  const minted = plantingIdentityFrom(answer);
+  const minted = plantingAccountIdFrom(answer);
   if (minted !== null) named.set(plantingId, minted);
 }
 
 function unnamed(minted: MintedGarden, plantings: readonly Planting[]): readonly Planting[] {
-  return plantings.filter((planting) => plantingIdentityFor(minted, planting.id) === null);
+  return plantings.filter((planting) => plantingAccountIdFor(minted, planting.id) === null);
 }
 
 async function sendEach(
@@ -77,7 +77,7 @@ async function sendEach(
   let count = 0;
   for (const planting of unnamed(minted, garden.plantings)) {
     const document = documentFor(minted, planting, garden.crops);
-    if (document === null) return { outcome: refused(NO_CONTAINER_IDENTITY, count), named };
+    if (document === null) return { outcome: refused(NO_CONTAINER_ACCOUNT_ID, count), named };
     const answer = await call(document);
     if (answer.error !== null) return { outcome: refused(answer.error.message, count), named };
     nameOne(named, planting.id, answer.data);
@@ -93,7 +93,7 @@ async function rememberNamed(
   sent: SentPlantings,
 ): Promise<void> {
   if (sent.named.size === 0) return;
-  await steps.remember(spaceId, withPlantingIdentities(minted, Object.fromEntries(sent.named)));
+  await steps.remember(spaceId, withPlantingAccountIds(minted, Object.fromEntries(sent.named)));
 }
 
 async function publishing(
@@ -102,7 +102,7 @@ async function publishing(
 ): Promise<PlantingWriteOutcome> {
   try {
     const minted = await mintedForSpace(steps, garden.space, garden.cellKey);
-    if (minted === null) return refused(NO_SPACE_IDENTITY, 0);
+    if (minted === null) return refused(NO_SPACE_ACCOUNT_ID, 0);
     const sent = await sendEach(steps.addPlanting, minted, garden);
     await rememberNamed(steps, garden.space.id, minted, sent);
     return sent.outcome;
