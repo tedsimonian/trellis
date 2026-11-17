@@ -45,9 +45,9 @@ export function useGardenRestore(): GardenRestoreState {
 
   const wanted = readIsWanted(store.reading, store.season !== null);
 
-  const plant = useRef(store.plant);
+  const plant = useRef(store.replaceSeason);
   useEffect(() => {
-    plant.current = store.plant;
+    plant.current = store.replaceSeason;
   });
 
   useEffect(() => {

@@ -93,7 +93,7 @@ function reasonFrom(thrown: unknown): string {
 }
 
 export interface FinishSteps {
-  readonly plant: () => Promise<void>;
+  readonly saveOnPhone: () => Promise<void>;
   readonly publish: () => Promise<GardenWriteOutcome>;
 }
 
@@ -103,7 +103,7 @@ export type FinishOutcome =
 
 export async function finishGarden(steps: FinishSteps): Promise<FinishOutcome> {
   try {
-    await steps.plant();
+    await steps.saveOnPhone();
   } catch (thrown) {
     return { kind: 'failed', reason: reasonFrom(thrown) };
   }

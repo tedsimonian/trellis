@@ -109,7 +109,7 @@ export interface SeasonHandle {
   readonly shown: Season | null;
   readonly reading: boolean;
   readonly heldSensorDays: readonly SensorRainDay[];
-  readonly plant: (season: WireSeededSeason) => void;
+  readonly replaceSeason: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
   readonly setCount: (
@@ -222,7 +222,7 @@ export function SeasonProvider({
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { wire, setWire, reading, planted: plant, saveFailed } = useStoredSeason();
+  const { wire, setWire, reading, replaceSeason, saveFailed } = useStoredSeason();
   const settled = useSettledJobs();
   const answered = useLatest(settled);
   const latest = useLatest(wire);
@@ -527,7 +527,7 @@ export function SeasonProvider({
         shown,
         reading,
         heldSensorDays,
-        plant,
+        replaceSeason,
         setSpaceName,
         setContainerLabel,
         rest,

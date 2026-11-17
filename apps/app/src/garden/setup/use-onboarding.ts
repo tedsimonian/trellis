@@ -428,7 +428,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     }
   };
 
-  const plantFirstGarden = async (
+  const startSeason = async (
     space: GardenSpace,
     answers: CompletedAnswers,
     at: Date,
@@ -444,7 +444,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       today: deviceDateOf(at),
     });
     if (store === null) throw new Error('A garden cannot be planted before an account holds it.');
-    store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
+    store.replaceSeason(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
 
   const addAnotherSpace = async (
@@ -491,10 +491,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
     const outcome = await finishGarden({
-      plant: async () =>
+      saveOnPhone: async () =>
         state.kind === 'another-space'
           ? addAnotherSpace(space, answers, clock)
-          : plantFirstGarden(space, answers, clock),
+          : startSeason(space, answers, clock),
       publish: async () =>
         mintOneAtATime(async () => {
           const written = await handOver(space, answers);

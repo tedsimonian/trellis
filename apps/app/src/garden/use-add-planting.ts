@@ -374,7 +374,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     },
   });
 
-  const plant = async (
+  const saveChosenPlantings = async (
     settled: readonly StartingAnswer[],
     counted: ReadonlyMap<string, number>,
   ): Promise<void> => {
@@ -415,7 +415,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
 
   const afterCounts = (counted: ReadonlyMap<string, number>): void => {
     if (routes.length > 0) setAsking(0);
-    else void plant(routes, counted);
+    else void saveChosenPlantings(routes, counted);
   };
 
   const askedNow = (): RouteAsk | null => {
@@ -428,7 +428,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     if (asking + 1 < settled.length) setAsking(asking + 1);
     else {
       setAsking(null);
-      void plant(settled, counting.counts);
+      void saveChosenPlantings(settled, counting.counts);
     }
   };
 

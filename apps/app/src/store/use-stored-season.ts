@@ -9,7 +9,7 @@ export interface StoredSeason {
   readonly wire: WireSeededSeason | null;
   readonly setWire: Dispatch<SetStateAction<WireSeededSeason | null>>;
   readonly reading: boolean;
-  readonly planted: (season: WireSeededSeason) => void;
+  readonly replaceSeason: (season: WireSeededSeason) => void;
   readonly saveFailed: boolean;
 }
 
@@ -66,10 +66,10 @@ export function useStoredSeason(): StoredSeason {
     };
   }, [reading, wire]);
 
-  const planted = (season: WireSeededSeason): void => {
+  const replaceSeason = (season: WireSeededSeason): void => {
     setWire(season);
     setReading(false);
   };
 
-  return { wire, setWire, reading, planted, saveFailed };
+  return { wire, setWire, reading, replaceSeason, saveFailed };
 }
