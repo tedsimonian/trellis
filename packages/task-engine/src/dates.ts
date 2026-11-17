@@ -434,7 +434,7 @@ export function indoorSowWindow(query: SeasonQuery, year: number): IndoorSowWind
   };
 }
 
-export function readyToMoveIndoorsOn(crop: CropRecord, planting: Planting): Date | null {
+export function readyToMoveIndoorsOn({ crop, planting }: ResolvedPlanting): Date | null {
   const lead = crop.sowing.sow_indoor_weeks_before_transplant;
   if (planting.source !== 'seed' || planting.started_on === undefined || lead === undefined) {
     return null;

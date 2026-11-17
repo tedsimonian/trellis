@@ -1,11 +1,10 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
-import { DAYS_PER_WEEK, type Planting } from '@trellis/domain';
+import { DAYS_PER_WEEK } from '@trellis/domain';
 import { passDay, type ResolvedPlanting } from '../context.js';
 import { isUnderCover, stageWanting } from '../stage.js';
 import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
-function supportJobFor(crop: CropRecord, planting: Planting): 'support.stake' | 'support.tie' {
+function supportJobFor({ crop, planting }: ResolvedPlanting): 'support.stake' | 'support.tie' {
   if (crop.suitability.support_required !== 'stake') return 'support.stake';
   const firstStage = crop.stages.findIndex((stage) => stage.actions.includes('support'));
   const current = crop.stages.findIndex((stage) => stage.stage_key === planting.current_stage_key);
@@ -20,7 +19,7 @@ export function ruleSupport(builder: Builder, resolved: ResolvedPlanting): void 
   if (crop.suitability.support_required === 'none') return;
 
   const bounds = windowFor('support', passDay(context), DAYS_PER_WEEK);
-  const job = supportJobFor(crop, planting);
+  const job = supportJobFor(resolved);
   push(builder, {
     planting_id: planting.id,
     family: 'support',

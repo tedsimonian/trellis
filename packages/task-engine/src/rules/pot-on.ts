@@ -20,7 +20,7 @@ function plantOutTooSoonToPotOn(
 ): string | null {
   const plantOut = plantOutDate(context, resolved);
   if (plantOut === null) return null;
-  if (heldByColdGreenhouseNights(context, resolved.crop, resolved.planting)) {
+  if (heldByColdGreenhouseNights(context, resolved)) {
     return warmNightsTooSoonToPotOn(context);
   }
   if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;

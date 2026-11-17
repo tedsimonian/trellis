@@ -1,4 +1,3 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type CalendarDay,
@@ -12,7 +11,7 @@ import {
   type Planting,
   TENDER_PLANT_OUT_MIN_NIGHT_C,
 } from '@trellis/domain';
-import { type GenerationContext } from '../context.js';
+import { type GenerationContext, type ResolvedPlanting } from '../context.js';
 import { killedByAHardFreeze, killingLowC } from '../frost-anchor.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
@@ -23,27 +22,24 @@ const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
 const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
 
 const OUTDOOR_HARDY_PLANT_OUT_NIGHTS = 3;
-export function isColdTender(crop: CropRecord, planting: Planting): boolean {
+export function isColdTender({ crop, planting }: ResolvedPlanting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'tender' || tolerance === 'very_tender';
 }
 
 export function coldNightHold(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
 ): string | null {
-  if (isColdTender(crop, planting) && isUnheated(context.space)) {
+  if (isColdTender(resolved) && isUnheated(context.space)) {
     return unheatedGreenhouseColdHold(context);
   }
-  const night = outdoorKillingNightFrom(context, crop, planting, context.today);
-  return night === null
-    ? null
-    : `${coldNightLow(context, night)}, ${killingNightReason(crop, planting)}`;
+  const night = outdoorKillingNightFrom(context, resolved, context.today);
+  return night === null ? null : `${coldNightLow(context, night)}, ${killingNightReason(resolved)}`;
 }
 
-function killingNightReason(crop: CropRecord, planting: Planting): string {
-  return isColdTender(crop, planting)
+function killingNightReason(resolved: ResolvedPlanting): string {
+  return isColdTender(resolved)
     ? 'which is cold enough for frost to kill a tender plant set out'
     : 'which is colder than this plant can take set out';
 }
@@ -57,12 +53,11 @@ function killingNightReason(crop: CropRecord, planting: Planting): string {
  */
 function outdoorKillingNightFrom(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   from: CalendarDay,
 ): ForecastDay | null {
   if (context.space.exposure !== 'outdoor') return null;
-  if (isColdTender(crop, planting)) {
+  if (isColdTender(resolved)) {
     return firstNightIn(
       context,
       OUTDOOR_TENDER_PLANT_OUT_NIGHTS,
@@ -70,7 +65,7 @@ function outdoorKillingNightFrom(
       from,
     );
   }
-  const tolerance = frostToleranceAtStage(crop, planting);
+  const tolerance = frostToleranceAtStage(resolved.crop, resolved.planting);
   if (!killedByAHardFreeze(tolerance)) return null;
   const killingLow = killingLowC(tolerance);
   return firstNightIn(context, OUTDOOR_HARDY_PLANT_OUT_NIGHTS, (low) => low <= killingLow, from);
@@ -78,23 +73,21 @@ function outdoorKillingNightFrom(
 
 export function warmNightsNote(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
 ): HeldReason | null {
-  return heldByColdGreenhouseNights(context, crop, planting)
+  return heldByColdGreenhouseNights(context, resolved)
     ? { kind: 'plant_out_waits_for_warm_nights' }
     : null;
 }
 
 export function heldByColdGreenhouseNights(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
 ): boolean {
   return (
     isUnheated(context.space) &&
-    isColdTender(crop, planting) &&
-    !onAnOpenTransplantCard(context, planting) &&
+    isColdTender(resolved) &&
+    !onAnOpenTransplantCard(context, resolved.planting) &&
     unheatedGreenhouseColdHold(context) !== null
   );
 }
@@ -154,11 +147,10 @@ function firstNightIn(
 
 export function frostHoldsPlantOutOn(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   day: Date,
 ): boolean {
-  return outdoorKillingNightFrom(context, crop, planting, formatIsoDate(day)) !== null;
+  return outdoorKillingNightFrom(context, resolved, formatIsoDate(day)) !== null;
 }
 
 function coldNightLow(context: GenerationContext, day: ForecastDay): string {

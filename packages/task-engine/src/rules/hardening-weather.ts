@@ -52,8 +52,7 @@ function nothingIsForecastForToday(context: GenerationContext, step: HardeningSt
 
 function tooColdToStayOut(resolved: ResolvedPlanting, night: ForecastDay): boolean {
   return (
-    isColdTender(resolved.crop, resolved.planting) &&
-    night.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C
+    isColdTender(resolved) && night.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C
   );
 }
 
@@ -176,7 +175,7 @@ function measuredNearTheHoldLine(
   }
   if (day.temperature_min_c < FROST_THRESHOLD_C + MEASURED_DAY_MARGIN_C) return true;
   return (
-    isColdTender(resolved.crop, resolved.planting) &&
+    isColdTender(resolved) &&
     day.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C
   );
 }
@@ -255,7 +254,7 @@ function firstPlantOutDayClearOfFrost(
 ): Date {
   let out = from;
   for (let dayOffset = 0; dayOffset < FORECAST_HORIZON_DAYS; dayOffset += 1) {
-    if (!frostHoldsPlantOutOn(context, resolved.crop, resolved.planting, out)) break;
+    if (!frostHoldsPlantOutOn(context, resolved, out)) break;
     out = addDays(out, 1);
   }
   return out;

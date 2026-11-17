@@ -1,12 +1,4 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
-import {
-  addDays,
-  lastUsableDate,
-  parseIsoDate,
-  type Planting,
-  type Task,
-  type Urgency,
-} from '@trellis/domain';
+import { addDays, lastUsableDate, parseIsoDate, type Task, type Urgency } from '@trellis/domain';
 import { type ConfirmationRequest, confirmationsDue } from '../confirm.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import {
@@ -40,7 +32,7 @@ export function ruleConfirm(builder: Builder, over: ReadonlyMap<string, Date>): 
 function plantingAndCrop(
   context: GenerationContext,
   plantingId: string | null,
-): { planting: Planting; crop: CropRecord } | null {
+): ResolvedPlanting | null {
   const planting = context.space.plantings.find((row) => row.id === plantingId);
   const crop = planting === undefined ? undefined : context.crops.get(planting.crop_slug);
   return planting === undefined || crop === undefined ? null : { planting, crop };
@@ -116,8 +108,7 @@ function cardsFor(
 
 function assumptionNoticeDue(
   context: GenerationContext,
-  planting: ResolvedPlanting['planting'],
-  crop: CropRecord,
+  { crop, planting }: ResolvedPlanting,
 ): { readonly lastAssumed: AssumedStage; readonly templateId: TemplateId } | null {
   const { lastAssumed } = standingOn(crop, planting, context.today);
   if (!isStillBeingTold(lastAssumed, context.today)) return null;
@@ -131,9 +122,10 @@ export function ruleAssumedStage(
   resolvedPlantings: readonly ResolvedPlanting[],
 ): void {
   const { context } = builder;
-  for (const { planting, crop } of resolvedPlantings) {
-    const due = assumptionNoticeDue(context, planting, crop);
+  for (const resolved of resolvedPlantings) {
+    const due = assumptionNoticeDue(context, resolved);
     if (due === null) continue;
+    const { planting, crop } = resolved;
     const { lastAssumed, templateId } = due;
     const noticeEnds = addDays(parseIsoDate(lastAssumed.on), ASSUMPTION_NOTICE_DAYS);
     push(

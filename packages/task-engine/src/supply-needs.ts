@@ -347,7 +347,7 @@ function needsPerCrop(
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const resolved of resolvedPlantings) {
-    if (!wantsSupply(resolved.crop, resolved.planting, supply) || !alsoWanted(resolved)) continue;
+    if (!wantsSupply(resolved, supply) || !alsoWanted(resolved)) continue;
     const key = supplyGroupKey(resolved.planting, supply);
     const group = byCrop.get(key) ?? [];
     group.push(resolved);
@@ -582,7 +582,7 @@ function waitingForMedium(
 ): ReadonlyMap<string, readonly ResolvedPlanting[]> {
   const byContainer = new Map<string, ResolvedPlanting[]>();
   for (const resolved of resolvedPlantings) {
-    if (!wantsSupply(resolved.crop, resolved.planting, 'growing_medium')) continue;
+    if (!wantsSupply(resolved, 'growing_medium')) continue;
     const key = supplyGroupKey(resolved.planting, 'growing_medium');
     byContainer.set(key, [...(byContainer.get(key) ?? []), resolved]);
   }
@@ -649,7 +649,7 @@ interface MediumOpening {
 
 function grownMoveFor(context: GenerationContext, resolved: ResolvedPlanting): SowingStart {
   const today = passDay(context);
-  const ready = readyToMoveIndoorsOn(resolved.crop, resolved.planting);
+  const ready = readyToMoveIndoorsOn(resolved);
   const on = ready ?? today;
   const { closes } = allYearIn(Math.max(on.getUTCFullYear(), today.getUTCFullYear()));
   return {

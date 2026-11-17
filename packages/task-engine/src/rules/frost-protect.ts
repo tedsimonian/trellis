@@ -1,4 +1,3 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type CalendarDay,
@@ -88,7 +87,7 @@ function isHardenedAndWaiting(context: GenerationContext, resolved: ResolvedPlan
 
 function needsFrostCover(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   const outside = facesTheNight(context, resolved) || isHardenedAndWaiting(context, resolved);
-  return outside && !toleratesFrostAtStage(resolved.crop, resolved.planting);
+  return outside && !toleratesFrostAtStage(resolved);
 }
 
 function frostReaches(
@@ -267,7 +266,7 @@ function frostTemplateFor(context: GenerationContext): TemplateId {
 
 const SETS_FRUIT: StageKey = 'fruiting';
 
-function hasSomethingToPick(crop: CropRecord, planting: Planting): boolean {
+function hasSomethingToPick({ crop, planting }: ResolvedPlanting): boolean {
   return (
     planting.current_stage_key === SETS_FRUIT || stageWanting(crop, planting, 'harvest') !== null
   );
@@ -280,8 +279,9 @@ function pickedBeforeTheFrost(
 ): readonly ResolvedPlanting[] {
   if (!isAnAutumnNight(context.climate, night)) return [];
   return group.filter(
-    ({ crop, planting }) =>
-      endsAtTheAutumnFrost(context.space, crop, planting) && hasSomethingToPick(crop, planting),
+    (resolved) =>
+      endsAtTheAutumnFrost(context.space, resolved.crop, resolved.planting) &&
+      hasSomethingToPick(resolved),
   );
 }
 
@@ -434,7 +434,7 @@ function frostCardsFor(
   return { picking, ...coverCards(context, covered, night.day) };
 }
 
-function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
+function toleratesFrostAtStage({ crop, planting }: ResolvedPlanting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'very_hardy' || tolerance === 'hardy';
 }

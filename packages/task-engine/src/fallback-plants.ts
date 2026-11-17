@@ -63,9 +63,7 @@ function fallbackGroups(
     group.push(resolved);
     byCrop.set(resolved.planting.crop_slug, group);
   }
-  const wantingPlants = resolvedPlantings.filter((resolved) =>
-    wantsSupply(resolved.crop, resolved.planting, 'plant'),
-  );
+  const wantingPlants = resolvedPlantings.filter((resolved) => wantsSupply(resolved, 'plant'));
   for (const resolved of wantingPlants) {
     byCrop.get(resolved.planting.crop_slug)?.push(resolved);
   }

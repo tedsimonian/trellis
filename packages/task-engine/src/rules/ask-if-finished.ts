@@ -109,7 +109,7 @@ function finishedTriggersFor(
   context: GenerationContext,
   resolved: ResolvedPlanting,
 ): FinishedTriggers | null {
-  return askIfFinished(resolved.crop, resolved.planting, {
+  return askIfFinished(resolved, {
     on: context.today,
     planningOpenedOn: planningOpensOn(
       context.climate,

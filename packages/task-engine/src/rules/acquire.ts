@@ -287,7 +287,7 @@ function boughtTooLate(builder: Builder, need: SupplyNeed): boolean {
 
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
-  const cold = coldNightHold(builder.context, need.resolved.crop, need.resolved.planting);
+  const cold = coldNightHold(builder.context, need.resolved);
   if (cold === null) return false;
   hold(builder, 'acquire', need.resolved, cold);
   return true;

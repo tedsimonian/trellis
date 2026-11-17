@@ -175,7 +175,7 @@ function pushSowDirect(builder: Builder, resolved: ResolvedPlanting, facts: SowD
     planting.id,
     windowWithinFamilyLimits('sow.direct', start, requestedDays, window.closes),
   );
-  const copy = sowDirectCopy(context, crop, planting);
+  const copy = sowDirectCopy(context, resolved);
 
   push(builder, {
     planting_id: planting.id,
@@ -239,14 +239,14 @@ function sowingPlaceOf(context: GenerationContext, planting: Planting): SowingPl
 
 function sowDirectSlots(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
 ): Record<string, SlotValue> {
+  const { crop, planting } = resolved;
   return {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.min,
-    ...spacingSlots(context, { crop, planting }, crop.sowing.spacing_in_row_cm),
+    ...spacingSlots(context, resolved, crop.sowing.spacing_in_row_cm),
   };
 }
 
@@ -254,16 +254,12 @@ function sowDirectSlots(
  * Chooses the words of a sowing card. A card states the crop's germination minimum and never the
  * forecast's soil temperature, which Open-Meteo serves as null whenever it likes.
  */
-function sowDirectCopy(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): SowDirectCopy {
-  const published = sowDirectSlots(context, crop, planting);
-  const place = sowingPlaceOf(context, planting);
+function sowDirectCopy(context: GenerationContext, resolved: ResolvedPlanting): SowDirectCopy {
+  const published = sowDirectSlots(context, resolved);
+  const place = sowingPlaceOf(context, resolved.planting);
   if (place === 'indoors') return { templateId: 'sow.direct.indoors', slots: published };
   const templates = SOW_DIRECT_TEMPLATES[place];
-  const minimum = crop.sowing.soil_temp_germination_min_c;
+  const minimum = resolved.crop.sowing.soil_temp_germination_min_c;
   return minimum === undefined || templates.minimumStated === null
     ? { templateId: templates.noMinimum, slots: published }
     : { templateId: templates.minimumStated, slots: { ...published, soil_temp_min: minimum } };
