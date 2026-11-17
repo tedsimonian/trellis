@@ -7,7 +7,6 @@ const SUN_CENTRE = 12;
 
 const CLOCK_RADIUS = 8.6;
 
-// `react-native-svg` deprecates `x` and `y` on a shape in favour of a transform.
 const BED_X = 2.4;
 const BED_Y = 6.6;
 const BED_WIDTH = 19.2;
@@ -21,8 +20,6 @@ const WINDOW_CORNER = 1.6;
 
 const VIEW_BOX = `0 0 ${String(VIEW_BOX_UNITS)} ${String(VIEW_BOX_UNITS)}`;
 
-// React Native SVG resolves `currentColor` only when a colour is passed explicitly on the element,
-// so every icon here takes one.
 export interface IconProps {
   readonly size: number;
   readonly color: string;
@@ -116,7 +113,6 @@ const RINGED_CHECK_SIZE = tokens.icon.size['2xl'];
 
 const RINGED_CHECK_CENTRE = RINGED_CHECK_SIZE / 2;
 
-// A stroke straddles its own path, so the circle is struck half a stroke in from the edge.
 const RINGED_CHECK_RADIUS = (RINGED_CHECK_SIZE - tokens.border.meaningful) / 2;
 
 const RINGED_CHECK_GLYPH = RINGED_CHECK_SIZE / 2;
@@ -160,6 +156,9 @@ export function CrossIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
+/**
+ * Draws a glyph inside a ring. The ring is struck half a stroke in from the edge, because a stroke straddles its own path.
+ */
 function RingedGlyph({
   color,
   path,

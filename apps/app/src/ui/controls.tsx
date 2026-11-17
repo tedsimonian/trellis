@@ -13,8 +13,6 @@ import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
 
-// `TouchableOpacity` fades the whole control, dropping its contrast at the moment it is being watched; a `Pressable` steps a pressed style instead.
-
 export interface ControlProps {
   readonly label: string;
   readonly onPress: () => void;
@@ -25,7 +23,6 @@ const DISCLOSURE_RULE_GAP = 1;
 
 const DISCLOSURE_LABEL_WEIGHT = '600';
 
-// React Native counts a border inside the box, so a thicker outline eats into the padding rather than growing a control held to a minimum height.
 const SELECTED_OUTLINE_WIDTH = tokens.border.heavy;
 
 const CHOICE_TICK_SIZE = tokens.icon.size.sm;
@@ -97,7 +94,6 @@ function createStyles(scheme: ColorScheme) {
       textAlign: 'left',
     },
     choiceLeading: {
-      // A `Pressable` lays out as a column, so `justifyContent: 'flex-start'` would move the label up rather than to the leading edge.
       alignItems: 'flex-start',
     },
     choicePressed: {
@@ -261,7 +257,9 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-// React Native has no `currentColor` and an SVG cannot inherit one, so the caller resolves the ink its own label is drawn in and hands it over.
+/**
+ * Draws the working pips in the ink the caller hands over. React Native has no `currentColor`, so the caller resolves the ink its own label is drawn in.
+ */
 export function WorkingMark({
   ink,
   inset,
@@ -503,6 +501,9 @@ function ChoiceFace({
   );
 }
 
+/**
+ * Lays its choices out in a row that stacks once one of them wraps. `Children.map` carries each choice's own key onto the box drawn around it, where a plain map would key the boxes by position.
+ */
 export function ChoiceRow({
   children,
   alwaysStacked = false,
@@ -528,7 +529,6 @@ export function ChoiceRow({
       style={[styles.choiceRow, stacked && styles.choiceRowStacked]}
     >
       <ChoiceWrapContext.Provider value={stack}>
-        {/* `Children.map` carries each control's own key onto the box drawn around it, where a plain map would key the boxes by position. */}
         {Children.map(children, (child) => (
           <View style={[styles.choiceRowItem, stacked && styles.choiceRowItemStacked]}>
             {child}

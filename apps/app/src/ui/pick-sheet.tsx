@@ -10,9 +10,9 @@ const styles = StyleSheet.create({
   },
 });
 
-// `initialScrollIndex` moves the front of `FlatList`'s render window to that index, drops every row
-// above it and holds the window there until a scroll is reported, so the list is scrolled by hand
-// once the rows have a size instead.
+/**
+ * Scrolls the list to the standing row by hand once the rows have a size. `initialScrollIndex` would move the front of the render window to that row, drop every row above it and hold the window there until a scroll is reported.
+ */
 function useOpeningOnTheStandingRow<T>(standing: number): {
   readonly list: React.RefObject<FlatList<T> | null>;
   readonly onContentSizeChange: (width: number, height: number) => void;

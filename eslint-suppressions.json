@@ -153,11 +153,6 @@
       "count": 2
     }
   },
-  "apps/app/src/app.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/backend/chunked.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
@@ -240,16 +235,6 @@
       "count": 5
     }
   },
-  "apps/app/src/day/date-header.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/day/day-picker.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/day/day-rank.test.ts": {
     "max-params": {
       "count": 1
@@ -266,11 +251,6 @@
   "apps/app/src/day/detail.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/day/frost-text.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/app/src/day/stage-line.ts": {
@@ -292,9 +272,6 @@
     }
   },
   "apps/app/src/day/use-answering.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 9
     },
@@ -310,16 +287,6 @@
   "apps/app/src/day/use-rest-offered.ts": {
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/day/weather.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/day/window-bar.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 8
     }
   },
   "apps/app/src/device/ambient-light.ts": {
@@ -727,26 +694,6 @@
       "count": 1
     }
   },
-  "apps/app/src/layout/text-advance.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/src/layout/use-width.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/message/dismiss.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/message/statements.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/model/answer-log.ts": {
     "comments/only-function-jsdoc": {
       "count": 1
@@ -900,11 +847,6 @@
       "count": 2
     }
   },
-  "apps/app/src/screens/attribution-copy.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/screens/connect-ecowitt-screen.tsx": {
     "shape/no-positional-boolean": {
       "count": 2
@@ -937,9 +879,6 @@
     }
   },
   "apps/app/src/screens/removal-screen.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 1
     }
@@ -962,46 +901,8 @@
       "count": 1
     }
   },
-  "apps/app/src/screens/routes/garden-space-routes.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/screens/routes/params.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/routes/root-stack.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/routes/route-themes.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/screens/routes/tab-bar.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/routes/tasks-stack.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/sign-in-button.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/sign-in-screen.tsx": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -1026,21 +927,6 @@
     },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/season/refresh.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/season/season-for.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/season/season-sheet.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "apps/app/src/season/sheet.ts": {
@@ -1166,57 +1052,9 @@
       "count": 2
     }
   },
-  "apps/app/src/ui/app-mark.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/band.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/ui/bundled-fonts.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/ui/controls.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    },
     "shape/no-positional-boolean": {
       "count": 3
-    }
-  },
-  "apps/app/src/ui/counted-field.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/ui/elevation.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/figures-table.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/google-button.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 16
-    }
-  },
-  "apps/app/src/ui/icons.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/src/ui/keyboard-clear.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 4
     }
   },
   "apps/app/src/ui/motion.ts": {
@@ -1229,63 +1067,13 @@
       "count": 7
     }
   },
-  "apps/app/src/ui/pick-sheet.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/ui/pressable.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 9
-    }
-  },
-  "apps/app/src/ui/safe-area.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/ui/screen-edges.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/sheet.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/ui/snackbar.tsx": {
     "shape/no-positional-boolean": {
       "count": 1
     }
   },
-  "apps/app/src/ui/system-bars.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/ui/text-field.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/theme.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/ui/type.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/ui/use-clear-of-snackbar.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/ui/use-reduced-motion.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -1294,22 +1082,9 @@
       "count": 1
     }
   },
-  "apps/app/src/you/reach-account.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/you/reach.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/you/time-investment-account.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "apps/app/src/you/use-change-city.ts": {

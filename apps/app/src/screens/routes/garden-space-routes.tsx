@@ -98,6 +98,9 @@ export function AddSpaceRoute({
   );
 }
 
+/**
+ * Shows the naming screen. It is reached from two depths, so the way back is a single `goBack` step rather than `popTo`, which would unwind every screen between.
+ */
 export function NamingRoute({
   navigation,
   route,
@@ -105,7 +108,6 @@ export function NamingRoute({
   const store = useSeasonStore();
   const { spaceId, containerId } = route.params;
   const space = useHeldSpace(spaceId);
-  // popTo unwinds every screen between, and this one is reached from two depths, so the way back is a single step. https://reactnavigation.org/docs/stack-actions
   const back = (): void => {
     navigation.goBack();
   };
@@ -279,6 +281,9 @@ export function RestingRoute({
   );
 }
 
+/**
+ * Asks the sun questions one at a time on one screen. Navigating to `Sun` again reuses the screen and rewrites its parameters rather than pushing another, so a single `goBack` leaves the whole run.
+ */
 export function SunRoute({
   navigation,
   route,
@@ -289,7 +294,6 @@ export function SunRoute({
   const clock = useClock();
   const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
-  // Navigating to the route a screen is already on reuses it and rewrites its parameters rather than pushing another. https://reactnavigation.org/docs/navigation-actions
   const back = (): void => {
     navigation.goBack();
   };

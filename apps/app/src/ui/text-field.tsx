@@ -46,8 +46,6 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.lg,
     },
-    // A text field takes input focus in touch mode, so unlike a control there is no `:focus-visible`
-    // to separate out and the ring draws on a tap as well.
     fieldSearching: {
       paddingLeft: SEARCH_FIELD_INSET,
     },
@@ -148,6 +146,9 @@ function ClearButton({
   );
 }
 
+/**
+ * Draws the text input with a focus ring while it has focus. A text field takes focus in touch mode, so unlike a control the ring draws on a tap as well.
+ */
 function Entry({
   input,
   searching,
@@ -184,7 +185,7 @@ export function TextField({
   labelLines = null,
   value,
   onChange,
-  onSubmit,
+  onSubmit = null,
   returnKeyType = 'search',
   cap = null,
   verbatim = false,
@@ -199,7 +200,7 @@ export function TextField({
   readonly labelLines?: readonly { readonly text: string; readonly marked: boolean }[] | null;
   readonly value: string;
   readonly onChange: (next: string) => void;
-  readonly onSubmit: () => void;
+  readonly onSubmit?: (() => void) | null;
   readonly returnKeyType?: 'search' | 'done';
   readonly cap?: number | null;
   readonly verbatim?: boolean;
@@ -223,7 +224,7 @@ export function TextField({
             autoFocus: focusAndSelect,
             maxLength: cap ?? undefined,
             onChangeText: onChange,
-            onSubmitEditing: onSubmit,
+            onSubmitEditing: onSubmit ?? undefined,
             placeholder: placeholder ?? undefined,
             placeholderTextColor: color('text.muted', scheme),
             returnKeyType,

@@ -413,8 +413,6 @@ export function useAnswering(
         effectiveOn: today,
         answeredOn: today,
         source: 'just-now',
-        // A React state update is not visible to the render that scheduled it:
-        // https://react.dev/reference/react/useState
         ...marked,
       },
       ...confirmed(),

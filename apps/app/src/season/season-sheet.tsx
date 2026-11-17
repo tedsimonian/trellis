@@ -168,8 +168,6 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
     },
-    // `opacity` fades everything a view draws, the focus ring included, so the dimming sits on its
-    // own view inside the target rather than on the target.
     scrimFill: {
       backgroundColor: tokens.scrim.color,
       flexGrow: 1,
@@ -356,6 +354,9 @@ function MonthGroup({
   );
 }
 
+/**
+ * Slides the season sheet up over a scrim that closes it when tapped. The dimming sits on its own view inside the scrim's target, because `opacity` would also fade the target's focus ring.
+ */
 export function SeasonSheetView({
   sheet,
   at,

@@ -6,7 +6,6 @@ import GOOGLE_SANS_MEDIUM from '../../assets/fonts/GoogleSans-Medium.ttf';
 import SOURCE_SERIF_4_SEMIBOLD from '../../assets/fonts/SourceSerif4-Semibold.ttf';
 import { DISPLAY_FONT_FAMILY, useThemed } from './theme';
 
-// Google's sign-in branding guidelines name Google Sans Medium for the button, and following them is required for app verification: https://developers.google.com/identity/branding-guidelines
 export const GOOGLE_SANS_FAMILY = 'GoogleSans-Medium';
 
 const FACES = {
@@ -27,7 +26,9 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-// React Native substitutes a face it cannot find rather than failing, so a screen drawn before expo-font has registered these looks nearly right on iOS and plainly wrong on Android: https://docs.expo.dev/develop/user-interface/fonts/
+/**
+ * Holds its children back until `expo-font` has registered the bundled faces. React Native substitutes a face it cannot find rather than failing, so a screen drawn before then looks nearly right on iOS and plainly wrong on Android.
+ */
 export function BundledFontGate({
   children,
 }: {

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-// `AccessibilityInfo.isReduceMotionEnabled` resolves asynchronously, so the first frame answers false on a phone that wants reduced motion, and the setting can be flipped while the app is open.
+/**
+ * Says whether the phone asks for reduced motion, and follows the setting if it changes while the app is open. It answers false until `AccessibilityInfo` has replied, so the first frame moves even on a phone that wants reduced motion.
+ */
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
 

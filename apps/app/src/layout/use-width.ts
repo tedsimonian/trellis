@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { containerWidth, railBeside } from './width';
 
-// On Android a window is resized without the device changing, by split screen, a freeform window or a
-// fold, so the width is read from `useWindowDimensions` rather than from a device constant.
+/**
+ * Says whether the navigation rail sits beside the content at the window's width. On Android a window is resized without the device changing, by split screen, a freeform window or a fold, so the width is read from `useWindowDimensions` and never from a device constant.
+ */
 export function useNavigationRail(): boolean {
   return railBeside(useWindowDimensions().width);
 }

@@ -63,7 +63,9 @@ function DayRow({
   );
 }
 
-// The platform date picker draws a wheel on iOS and a grid on Android, and on Android cannot be bounded to a range without a custom dialog.
+/**
+ * Offers the days a completion can fall on as a list in a sheet. The platform date picker draws a wheel on iOS and a grid on Android, and on Android cannot be bounded to a range without a custom dialog.
+ */
 export function DayPickerSheet({
   picker,
   onPick,

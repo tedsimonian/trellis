@@ -38,8 +38,6 @@ function createStyles(scheme: ColorScheme) {
     scrim: {
       ...StyleSheet.absoluteFill,
     },
-    // `opacity` fades everything a view draws, the focus ring included, so the dimming sits on its
-    // own view inside the target rather than on the target.
     scrimFill: {
       backgroundColor: tokens.scrim.color,
       flexGrow: 1,
@@ -103,6 +101,9 @@ export function SheetHead({
   );
 }
 
+/**
+ * Draws a sheet over a scrim that dismisses it when tapped. The dimming sits on its own view inside the scrim's target, because `opacity` would also fade the target's focus ring.
+ */
 export function SheetSurface({
   onDismiss,
   dismissLabel,

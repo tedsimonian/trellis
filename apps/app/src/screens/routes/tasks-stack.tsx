@@ -26,7 +26,9 @@ import { useOpenRemoval } from './use-open-removal';
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
-// React Navigation keeps a tab mounted behind the one the gardener moved to, so useIsFocused is what says this screen is the one on the glass. https://reactnavigation.org/docs/use-is-focused
+/**
+ * Shows the day screen in the tasks tab. React Navigation keeps a tab mounted behind the one the gardener moved to, so `useIsFocused` is what says this screen is the one on the glass.
+ */
 function DayScreenRoute({
   navigation,
 }: NativeStackScreenProps<TasksStackParamList, 'Tasks'>): React.JSX.Element {

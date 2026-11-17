@@ -213,6 +213,9 @@ function sharingRows(sharing: UsageSharingHandle): readonly PickRowProps[] {
   ];
 }
 
+/**
+ * Lists the rows under About. The weather row credits Open-Meteo, because its CC BY 4.0 licence asks for the credit wherever the data is shown.
+ */
 function aboutRows(build: BuildIdentity, sharing: UsageSharingHandle): readonly PickRowProps[] {
   return [
     { label: VERSION, value: versionLine(build.version) },

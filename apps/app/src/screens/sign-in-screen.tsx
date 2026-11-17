@@ -123,7 +123,6 @@ export function SignInScreen({
     return outcome;
   };
 
-  // Android gesture navigation and three-button navigation reserve different amounts on one device, so a fixed number is wrong on half of them.
   const footPadding = useFootPadding(tokens.space.md);
 
   const onBack = exit.kind === 'back' ? exit.onBack : null;

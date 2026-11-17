@@ -43,7 +43,6 @@ export function SignInButton({
           working={signingIn}
         />
       ) : null}
-      {/* Google's branding rules govern the whole button rather than its mark alone, and following them is required for app verification. */}
       <GoogleButton
         label={CONTINUE_WITH_GOOGLE}
         onPress={() => {
