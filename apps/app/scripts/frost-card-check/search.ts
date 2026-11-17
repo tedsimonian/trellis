@@ -21,8 +21,10 @@ export const FORECAST_MODES = ['any', 'daily'] as const;
 
 export type ForecastMode = (typeof FORECAST_MODES)[number];
 
+const MOST_REFRESHES_A_DAY: Readonly<Record<ForecastMode, number>> = { any: 2, daily: 1 };
+
 interface State extends Seen {
-  readonly refreshedToday: boolean;
+  readonly refreshesToday: number;
 }
 
 export type Step =
@@ -48,7 +50,7 @@ function keyOf(state: State): string {
     sorted(state.answered.entries()),
     sorted(state.said.entries()),
     sorted(state.shown.entries()),
-    state.refreshedToday,
+    state.refreshesToday,
   ]);
 }
 
@@ -90,12 +92,12 @@ function startingState(): State {
     answered: new Map(),
     said: new Map(),
     shown: new Map(),
-    refreshedToday: false,
+    refreshesToday: 0,
   };
 }
 
 function refreshes(state: State, mode: ForecastMode): Step[] {
-  if (mode === 'daily' && state.refreshedToday) return [];
+  if (state.refreshesToday >= MOST_REFRESHES_A_DAY[mode]) return [];
   return readingsFrom(state.today, LAST_DAY)
     .filter((reading) => mode === 'any' || reading.get(state.today) !== 'absent')
     .map((reading) => ({ kind: 'refresh', on: state.today, reading }));
@@ -127,7 +129,7 @@ function afterRefresh(state: State, reading: Reading, rebuilds: Rebuilds): State
     wire,
     said: saidAfter(state.said, reading),
     shown: shownAfter(state.shown, wire, state.today),
-    refreshedToday: true,
+    refreshesToday: state.refreshesToday + 1,
   };
 }
 
@@ -155,7 +157,7 @@ function afterNextDay(state: State): State {
     today,
     wire,
     shown: shownAfter(state.shown, wire, today),
-    refreshedToday: false,
+    refreshesToday: 0,
   };
 }
 

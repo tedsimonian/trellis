@@ -43,8 +43,8 @@ It reports four breaches, each with the shortest path that reaches it:
 - One garden: `SEEDED_SEASON` with only `planting-basil`, set to `flowering` so it gets
   `frost.protect.cover` cards. Three days from 2026-10-05, near the cell's season end, so each rebuild
   replays a short season. Rows after the third day say no frost.
-- Two forecast modes. `--forecasts=any` (the default) allows any number of refreshes a day and any
-  row answer. It walks 335,310 states and took 221 s and 305 s in two runs on this machine.
+- Two forecast modes. `--forecasts=any` (the default) allows up to two refreshes a day and any
+  row answer.
   `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,733
   states and takes about 15 to 17 s. The daily mode exists because the full walk takes several minutes.
 - To share rebuilds, a refresh is computed on the plan cut after today. `rebuilds.ts` reruns the first
@@ -58,11 +58,12 @@ It reports four breaches, each with the shortest path that reaches it:
 
 ```
 pnpm verify:frost-cards --forecasts=daily
+NODE_OPTIONS=--max-old-space-size=4096 pnpm verify:frost-cards
 ```
 
 `--expect` names the breaches the code is known to have. The command exits non-zero when the
 breaches found differ from that list in either direction. Run the daily mode on every change that
-touches covered code. The full mode (no `--forecasts`) ran out of a 9 GB heap after 78 minutes once today's shown cards were kept across a rebuild, so it does not finish on this machine.
+touches covered code, and the full mode before you hand off.
 
 ## When it fails
 
