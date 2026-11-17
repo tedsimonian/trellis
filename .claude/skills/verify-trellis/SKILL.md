@@ -23,7 +23,7 @@ Say so in the report when a change lives there. Do not claim it verified.
 .claude/skills/verify-trellis/scripts/trellis-verify.sh up engine
 ```
 
-`up web` links `react-native-web` and `react-dom` into `apps/app/node_modules`, exports the app for web to the state directory, and serves it on port 8091. The links are verification scaffolding: the app does not depend on them, they are untracked, and `down` removes them. It takes about 90 seconds the first time and seconds when Metro's cache is warm. Ready means the page answers with HTML, then `drive.sh open` shows "Where is your garden?".
+`up web` links `react-native-web` and `react-dom` into `apps/app/node_modules`, exports the app for web to the state directory, and serves it on port 8091. The links are verification scaffolding: the app does not depend on them, they are untracked, and `down` removes them. It takes about two minutes every time: it clears Metro's cache in the state directory, because a warm cache keeps another build's addresses and keys. Ready means the page answers with HTML, then `drive.sh open` shows "Where is your garden?".
 
 `up engine` runs `pnpm engine:dev` on port 3910 with throwaway credentials and no database. Ready means `/api/inngest` answers.
 

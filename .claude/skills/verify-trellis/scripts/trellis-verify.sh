@@ -75,7 +75,10 @@ export_web() {
     export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="verify-web.apps.googleusercontent.com"
     export EXPO_PUBLIC_ENGINE_URL="http://127.0.0.1:$engine_port"
     export EXPO_PUBLIC_POSTHOG_KEY="phc_verify_unset" EXPO_PUBLIC_POSTHOG_HOST="http://127.0.0.1:$unreachable_port"
-    ./node_modules/.bin/expo export --platform web --output-dir "$state/web-dist" >"$state/web-export.log" 2>&1
+    # Metro's transform cache does not key on these values, so a warm cache bakes in another build's env.
+    export TMPDIR="$state/tmp"
+    mkdir -p "$TMPDIR"
+    ./node_modules/.bin/expo export --platform web --clear --output-dir "$state/web-dist" >"$state/web-export.log" 2>&1
   ) || { echo "web export failed" >&2; tail -n 20 "$state/web-export.log" >&2; exit 1; }
 }
 

@@ -43,6 +43,6 @@ Preconditions:
 - The plan wording depends on today's date. Late in the year the page says the season is over and plans for spring. Do not assert the plant start dates.
 - "Continue with Google" cannot complete on web: the sign-in module is not implemented there. The journey ends at the prompt, and the console shows the module warning. That is expected, not a failure.
 - The first suggestion list needs a pause after typing. `drive.sh fill` waits 1.5 seconds. If the buttons are missing, run `drive.sh snap` again before retrying.
-- The console shows one `ERR_NAME_NOT_RESOLVED` error and one 404 at load, plus warnings from `expo-notifications` and the Google sign-in module. All four appeared on every run and none changed an answer. Treat a new error as a finding.
+- The console shows `ERR_UNSAFE_PORT` errors for the analytics calls the launch script points at port 9, one `ERR_CONNECTION_REFUSED` for the local Supabase address nothing serves, a warning that no flags came back, and warnings from `expo-notifications` and the Google sign-in module. None changed an answer. Treat any other error as a finding.
 - The app writes a no-break space inside some phrases, such as "3 planters". `drive.sh` turns each into a plain space, so type a plain space in an `expect`.
 - The page keeps answers in browser storage. Run `drive.sh reset` before each recipe or a half-answered setup resumes.
