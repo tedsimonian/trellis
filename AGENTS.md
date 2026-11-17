@@ -53,6 +53,11 @@ Every branch ships through no-mistakes: `no-mistakes axi run --wait 9m --intent
 commit mid-run: that rewrites history out of band and the run cannot recover.
 Keep the intent short; a long one fails the `pr` step.
 
+`FEATURE-MAP.md` and `STATECHART.md` are the living documents. A change that
+adds, removes or changes a feature, the way a gardener reaches it, its proof,
+or a state or transition updates both in the same PR. `feature-map:check` and `statechart:check` catch a missing route,
+screen, proof or rule, but not a wrong tap or label: check those by eye.
+
 ## Comments
 
 Names and types are the documentation. The only comment is a `/** */` block

@@ -98,6 +98,12 @@ jobs:
       - name: Check the generated artefacts
         run: pnpm run generate:check
 
+      - name: Check the statechart
+        run: pnpm run statechart:check
+
+      - name: Check the feature map
+        run: pnpm run feature-map:check
+
       - name: Check for import cycles
         run: pnpm run cycles:check
 
