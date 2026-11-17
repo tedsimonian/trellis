@@ -38,7 +38,6 @@ const FILL_ROLE = {
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // An absolutely positioned box given only one horizontal inset takes the width of its content.
     fill: {
       bottom: 0,
       left: 0,

@@ -1,10 +1,6 @@
 import { tokens, type TypeToken } from '@trellis/design-tokens';
 import { NO_BREAK_SPACE } from '@trellis/domain';
 
-// React Native measures a line of text only after it has laid it out, so a surface deciding what it
-// can say has to do the face's own arithmetic itself.
-// Roboto 3.015 declares 2048 units per em, and Roboto is what the platform sans resolves to on an
-// Android handset.
 const ROBOTO_UNITS_PER_EM = 2048;
 
 const ROBOTO_ADVANCE_UNITS: readonly (readonly [number, string])[] = [

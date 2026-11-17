@@ -114,7 +114,6 @@ function Destination({ name, current, rail, onPress }: DestinationProps): React.
   );
 }
 
-// Android gesture navigation and three-button navigation reserve different bottom insets on the same device, so the bar's height includes the inset rather than a fixed figure.
 function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   const insets = useSafeAreaInsets();

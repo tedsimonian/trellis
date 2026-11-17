@@ -46,8 +46,6 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.lg,
     },
-    // A text field takes input focus in touch mode, so unlike a control there is no `:focus-visible`
-    // to separate out and the ring draws on a tap as well.
     fieldSearching: {
       paddingLeft: SEARCH_FIELD_INSET,
     },

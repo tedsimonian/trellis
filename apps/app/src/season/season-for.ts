@@ -48,8 +48,6 @@ export async function climateFor(place: PlaceRequest, now: Date): Promise<Climat
     timeoutMs: ARCHIVE_ATTEMPT_CEILING_MS,
   };
   const days = await fetchArchive(request);
-  // The USDA and NRCan hardiness maps are published as files rather than as a service, so a phone
-  // has no official zone to pass and the cell records the derived one.
   return deriveClimateCell({
     latitude: place.latitude,
     longitude: place.longitude,

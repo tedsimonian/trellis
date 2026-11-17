@@ -1,7 +1,5 @@
 import { KeyboardAvoidingView, type StyleProp, type ViewStyle } from 'react-native';
 
-// React Native turns edge-to-edge on unconditionally from Android 16, and an edge-to-edge window is
-// not resized for the keyboard however `adjustResize` is set.
 const KEYBOARD_BEHAVIOUR = 'padding' as const;
 
 /**

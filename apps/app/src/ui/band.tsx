@@ -75,7 +75,6 @@ function createStyles(scheme: ColorScheme) {
     dueSentence: {
       color: color('status.due.ink', scheme),
     },
-    // `react-native-svg` draws a bare `<svg>` on the web, where a flex item shrinks by default; Yoga on a device does not.
     mark: {
       flexShrink: 0,
       height: BAND_MARK_SIZE,

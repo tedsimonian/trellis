@@ -29,7 +29,6 @@ const VIEW_BOX = [
   .map(String)
   .join(' ');
 
-// `react-native-svg` deprecates `x` and `y` on a shape in favour of a transform, and both the mask and the rect already default to the origin.
 const GLYPH_BOX_UNITS = 24;
 
 const MIDRIB_MASK_ID = 'app-mark-midrib';
@@ -40,7 +39,6 @@ const MIDRIB_MASK_ID = 'app-mark-midrib';
 export function AppMark(): React.JSX.Element {
   const scheme = useScheme();
   return (
-    // `react-native-svg` passes neither a testID nor the accessibility props down to the platform view it draws into.
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

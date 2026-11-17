@@ -101,8 +101,6 @@ const HUE_INK = {
   due: 'failedDueInk',
 } as const satisfies Readonly<Record<RuledHue, string>>;
 
-// React Native inherits a text style only into a nested `Text`, and a card's sentences are siblings
-// inside a `View`, so nothing carries the hue's ink down on its own.
 const RuledHueContext = createContext<RuledHue>('late');
 
 export function Statement({

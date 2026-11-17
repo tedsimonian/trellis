@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { TableFigure } from './figures';
 import { textStyle, useThemed } from './theme';
 
-// React Native has no table layout, so a browser's rule that the first column takes its widest cell has to be stated as a share rather than measured.
 const COLUMNS = {
   answerLed: { name: 2, answer: 3 },
   even: { name: 1, answer: 1 },
@@ -87,7 +86,6 @@ export function FiguresTable({
       {rows.map((row) => (
         <View key={row.name} style={styles.row}>
           <Text style={[styles.name, styles[split.name]]}>{row.name}</Text>
-          {/* React Native flows text inline only within a single `Text`, so two side by side would let a comma end up on a line of its own. */}
           <Text style={[styles.answer, styles[split.answer]]}>
             {row.answer.map((run, index) => (
               <Text

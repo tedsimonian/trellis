@@ -26,7 +26,6 @@ function popGardenToSurvivor(
   const count = screensToPop(garden.routes, landing);
   const top = garden.routes.at(-1)?.key;
   if (count === 0 || top === undefined) return;
-  // React Navigation pops a targeted POP from its `source` route, which defaults to the dispatching Remove route.
   navigation.dispatch({ ...StackActions.pop(count), source: top, target: garden.key });
 }
 

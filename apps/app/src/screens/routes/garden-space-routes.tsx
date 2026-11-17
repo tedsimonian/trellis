@@ -108,7 +108,6 @@ export function NamingRoute({
   const store = useSeasonStore();
   const { spaceId, containerId } = route.params;
   const space = useHeldSpace(spaceId);
-  // popTo unwinds every screen between, and this one is reached from two depths, so the way back is a single step. https://reactnavigation.org/docs/stack-actions
   const back = (): void => {
     navigation.goBack();
   };
@@ -295,7 +294,6 @@ export function SunRoute({
   const clock = useClock();
   const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
-  // Navigating to the route a screen is already on reuses it and rewrites its parameters rather than pushing another. https://reactnavigation.org/docs/navigation-actions
   const back = (): void => {
     navigation.goBack();
   };

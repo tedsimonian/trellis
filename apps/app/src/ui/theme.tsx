@@ -13,7 +13,6 @@ const THEME_CROSS_FADE_ID = 'theme-cross-fade';
 
 const LAYOUT = StyleSheet.create({ root: { flex: 1 } });
 
-// `StyleSheet.create` allocates, so both palettes are built once at module load.
 const COVERS = {
   light: StyleSheet.create({ cover: { backgroundColor: color('bg.canvas', 'light') } }),
   dark: StyleSheet.create({ cover: { backgroundColor: color('bg.canvas', 'dark') } }),
@@ -34,7 +33,6 @@ export function ThemeProvider({
     <ThemeContext.Provider value={{ ...handle, scheme: fade.scheme }}>
       <View style={LAYOUT.root}>
         {children}
-        {/* Always drawn rather than mounted for the fade: a `fading` flag would have to be set from inside an effect, which is the cascading render React asks an effect not to do. */}
         <Animated.View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"

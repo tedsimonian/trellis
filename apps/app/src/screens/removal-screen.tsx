@@ -126,7 +126,6 @@ function TypingStep({
   return (
     <Modal
       animationType="slide"
-      // React Native paints its own modal container white whatever palette is drawn, and it shows for the length of the slide.
       backdropColor={color('bg.canvas', scheme)}
       onRequestClose={removal.stopTyping}
       testID={TYPING_STEP_ID}

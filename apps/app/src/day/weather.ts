@@ -23,8 +23,6 @@ export function weatherTag(task: Task): WeatherTag | null {
 
 const RAIN_WORTH_NAMING_MM = 1;
 
-// Force 2, light breeze, tops out at 6 knots, which is 11 km/h:
-// https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale
 const LIGHT_BREEZE_TOP_KMH = 11;
 
 const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;

@@ -24,7 +24,6 @@ export const ACCOUNT_DEFAULT_REACH: Reach = {
 
 const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.boolean() });
 
-// PostgREST returns an embedded relation as an array under its own name, one element per row.
 const reachRowSchema = z.object({
   digest_hour_local: clockHourSchema,
   notification_preferences: z.array(z.unknown()),

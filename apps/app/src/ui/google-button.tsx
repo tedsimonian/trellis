@@ -7,12 +7,6 @@ import { useThemed } from './theme';
 import { WorkingMark } from './controls';
 import { Pressable } from './pressable';
 
-// Google's branding guidelines fix this control's fill, stroke, radius, label face, padding and
-// mark, and say following them is required for app verification:
-// https://developers.google.com/identity/branding-guidelines
-// Google's dimensioned drawing states each figure below at a 40dp button, and Google requires the
-// aspect ratio be preserved so the logo is not stretched, so every figure moves together or not at all.
-
 const GOOGLE_DRAWN_HEIGHT = 40;
 
 const CONTROL_HEIGHT = 48;
@@ -52,22 +46,16 @@ const LABEL_WEIGHT = '500';
 
 const LABEL_TRACKING = 0;
 
-// Google states the stroke as "1px inside" in the colour table, so it does not scale with the rest.
 const GOOGLE_STROKE_WIDTH = 1;
 
-// Google's Light theme fill.
 const GOOGLE_LIGHT_FILL = '#FFFFFF';
 
-// The stroke Google pairs with that fill.
 const GOOGLE_LIGHT_STROKE = '#747775';
 
-// Google's Neutral theme fill.
 const GOOGLE_NEUTRAL_FILL = '#F2F2F2';
 
-// The stroke Google pairs with Neutral, which is none at all.
 const GOOGLE_NEUTRAL_STROKE = 'transparent';
 
-// The ink Google states for both of the themes this product draws.
 const GOOGLE_INK = '#1F1F1F';
 
 const GOOGLE_THEMES = {
@@ -111,11 +99,8 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 const GOOGLE_MARK_ID = 'google-mark';
 
 export interface GoogleButtonProps {
-  // Only one of Google's three permitted strings: Sign in with Google, Sign up with Google, or
-  // Continue with Google, localised.
   readonly label: string;
   readonly onPress: () => void;
-  // Google publishes the resting state and no other, so every state past it is this app's own.
   readonly working?: boolean;
   readonly workingLabel?: string;
 }
@@ -139,8 +124,6 @@ export function GoogleButton({
       onPress={onPress}
       style={styles.control}
     >
-      {/* Google's file is 200 by 204 rather than square, and Google forbids stretching the mark. */}
-      {/* Smart Invert would otherwise recolour a mark whose colours Google fixes. */}
       <Image
         accessibilityIgnoresInvertColors
         resizeMode="contain"

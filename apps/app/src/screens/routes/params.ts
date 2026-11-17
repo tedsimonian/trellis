@@ -64,7 +64,6 @@ export interface GardenStackParamList extends Record<string, object | undefined>
   Goal: { spaceId: string };
 }
 
-// A route registered inside a tab's own stack is laid out in the tab navigator's content region, so the bar would still be drawn under it and the rail beside it.
 export interface RootStackParamList extends Record<string, object | undefined> {
   Tabs: undefined;
   Remove: { removal: Removal };

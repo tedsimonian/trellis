@@ -6,7 +6,6 @@ import GOOGLE_SANS_MEDIUM from '../../assets/fonts/GoogleSans-Medium.ttf';
 import SOURCE_SERIF_4_SEMIBOLD from '../../assets/fonts/SourceSerif4-Semibold.ttf';
 import { DISPLAY_FONT_FAMILY, useThemed } from './theme';
 
-// Google's sign-in branding guidelines name Google Sans Medium for the button, and following them is required for app verification: https://developers.google.com/identity/branding-guidelines
 export const GOOGLE_SANS_FAMILY = 'GoogleSans-Medium';
 
 const FACES = {
