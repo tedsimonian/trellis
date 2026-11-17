@@ -160,7 +160,9 @@ function NumberEntry({
   );
 }
 
-// On Android a role is announced only on a node that is itself an accessibility element, so marking this row `adjustable` would swallow both targets into it.
+/**
+ * Draws a count between a fewer target and a more target. The row is not marked `adjustable`: Android announces a role only on a node that is itself an accessibility element, so the row would swallow both targets.
+ */
 export function CountedField({
   value,
   noun,

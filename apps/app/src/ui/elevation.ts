@@ -21,7 +21,9 @@ function elevationOn(token: ElevationToken, os: ElevationPlatform): ViewStyle {
   };
 }
 
-// On Android a view with `elevation` and no background colour casts no shadow at all, and `overflow: 'hidden'` clips an elevated view's shadow away on some versions.
+/**
+ * Returns the shadow for an elevation step on this platform. On Android the view also needs a background colour, or it casts no shadow at all, and must not set `overflow: 'hidden'`, which clips the shadow away on some versions.
+ */
 export function elevation(token: ElevationToken): ViewStyle {
   return Platform.select<ViewStyle>({
     android: elevationOn(token, 'android'),

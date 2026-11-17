@@ -19,6 +19,9 @@ const COVERS = {
   dark: StyleSheet.create({ cover: { backgroundColor: color('bg.canvas', 'dark') } }),
 } as const;
 
+/**
+ * Provides the theme, and draws a cover that cross-fades a change of scheme. The cover is always drawn rather than mounted for the fade, because a `fading` flag would have to be set from inside an effect, which is the cascading render React asks an effect not to do.
+ */
 export function ThemeProvider({
   children,
 }: {

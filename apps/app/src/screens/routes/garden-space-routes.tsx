@@ -98,6 +98,9 @@ export function AddSpaceRoute({
   );
 }
 
+/**
+ * Shows the naming screen. It is reached from two depths, so the way back is a single `goBack` step rather than `popTo`, which would unwind every screen between.
+ */
 export function NamingRoute({
   navigation,
   route,
@@ -279,6 +282,9 @@ export function RestingRoute({
   );
 }
 
+/**
+ * Asks the sun questions one at a time on one screen. Navigating to `Sun` again reuses the screen and rewrites its parameters rather than pushing another, so a single `goBack` leaves the whole run.
+ */
 export function SunRoute({
   navigation,
   route,

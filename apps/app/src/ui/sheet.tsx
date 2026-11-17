@@ -103,6 +103,9 @@ export function SheetHead({
   );
 }
 
+/**
+ * Draws a sheet over a scrim that dismisses it when tapped. The dimming sits on its own view inside the scrim's target, because `opacity` would also fade the target's focus ring.
+ */
 export function SheetSurface({
   onDismiss,
   dismissLabel,

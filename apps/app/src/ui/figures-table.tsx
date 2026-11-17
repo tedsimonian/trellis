@@ -70,6 +70,9 @@ const COLUMN_STYLE = {
   nameLed: { name: 'nameNameLed', answer: 'answerNameLed' },
 } as const satisfies Readonly<Record<FigureColumns, { name: string; answer: string }>>;
 
+/**
+ * Draws figures as a two-column table. React Native has no table layout, so each column takes a stated share rather than its widest cell. Each answer is one `Text` with its runs nested inside, because text flows inline only within a single `Text`, and side-by-side runs would let a comma end up on a line of its own.
+ */
 export function FiguresTable({
   rows,
   columns,

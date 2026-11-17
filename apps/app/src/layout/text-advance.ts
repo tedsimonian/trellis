@@ -5,9 +5,9 @@ import { NO_BREAK_SPACE } from '@trellis/domain';
 // can say has to do the face's own arithmetic itself.
 // Roboto 3.015 declares 2048 units per em, and Roboto is what the platform sans resolves to on an
 // Android handset.
-const FACE_UNITS_PER_EM = 2048;
+const ROBOTO_UNITS_PER_EM = 2048;
 
-const ADVANCE_UNITS: readonly (readonly [number, string])[] = [
+const ROBOTO_ADVANCE_UNITS: readonly (readonly [number, string])[] = [
   [358, "'"],
   [403, ','],
   [490, 'j'],
@@ -66,7 +66,7 @@ const WIDEST_ADVANCE_UNITS = 1817;
 
 function advanceLookup(): ReadonlyMap<string, number> {
   const table = new Map<string, number>();
-  for (const [units, characters] of ADVANCE_UNITS) {
+  for (const [units, characters] of ROBOTO_ADVANCE_UNITS) {
     for (const character of characters) table.set(character, units);
   }
   return table;
@@ -84,6 +84,9 @@ function drawnCharacters(text: string, step: TextStep): string {
   return 'transform' in tokens.type.scale[step] ? text.toUpperCase() : text;
 }
 
+/**
+ * Works out how wide a line of text will be drawn before it is laid out, because React Native measures a line only after laying it out. It uses the advances of Roboto 3.015, the face the platform sans resolves to on an Android handset, and counts a character it does not know as the widest.
+ */
 export function drawnTextWidth(text: string, step: TextStep): number {
   const metrics = tokens.type.scale[step];
   let units = 0;
@@ -92,6 +95,6 @@ export function drawnTextWidth(text: string, step: TextStep): number {
     units += ADVANCE_BY_CHARACTER.get(character) ?? WIDEST_ADVANCE_UNITS;
     characters += 1;
   }
-  const advance = (units / FACE_UNITS_PER_EM) * metrics.size;
+  const advance = (units / ROBOTO_UNITS_PER_EM) * metrics.size;
   return advance + metrics.letterSpacing * characters + DRAWN_TEXT_ALLOWANCE_DP;
 }

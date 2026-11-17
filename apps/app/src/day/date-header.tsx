@@ -84,7 +84,9 @@ interface BarWidths {
 
 const NOTHING_MEASURED: BarWidths = { block: 0, date: 0, weather: 0, control: 0 };
 
-// An `onLayout` that writes state unconditionally re-renders into another layout pass, so a width that has not moved is not written back.
+/**
+ * Measures each part of the date bar, and writes a width back only when it has moved, because an `onLayout` that always writes state renders into another layout pass.
+ */
 function useBarWidths(): readonly [
   BarWidths,
   (part: keyof BarWidths) => (event: LayoutChangeEvent) => void,

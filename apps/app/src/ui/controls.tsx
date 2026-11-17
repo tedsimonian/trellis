@@ -261,7 +261,9 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-// React Native has no `currentColor` and an SVG cannot inherit one, so the caller resolves the ink its own label is drawn in and hands it over.
+/**
+ * Draws the working pips in the ink the caller hands over. React Native has no `currentColor`, so the caller resolves the ink its own label is drawn in.
+ */
 export function WorkingMark({
   ink,
   inset,
@@ -503,6 +505,9 @@ function ChoiceFace({
   );
 }
 
+/**
+ * Lays its choices out in a row that stacks once one of them wraps. `Children.map` carries each choice's own key onto the box drawn around it, where a plain map would key the boxes by position.
+ */
 export function ChoiceRow({
   children,
   alwaysStacked = false,

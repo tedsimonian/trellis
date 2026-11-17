@@ -34,6 +34,9 @@ const GLYPH_BOX_UNITS = 24;
 
 const MIDRIB_MASK_ID = 'app-mark-midrib';
 
+/**
+ * Draws the app mark inside a plain `View`, because `react-native-svg` passes neither a testID nor the accessibility props down to the view it draws into.
+ */
 export function AppMark(): React.JSX.Element {
   const scheme = useScheme();
   return (

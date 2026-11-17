@@ -160,6 +160,9 @@ export function CrossIcon({ size, color }: IconProps): React.JSX.Element {
   );
 }
 
+/**
+ * Draws a glyph inside a ring. The ring is struck half a stroke in from the edge, because a stroke straddles its own path.
+ */
 function RingedGlyph({
   color,
   path,

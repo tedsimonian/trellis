@@ -40,7 +40,9 @@ export function FrostSentence({ sentence }: { readonly sentence: string }): Reac
   );
 }
 
-// React Native flows text inline only within a single `Text`, so a row of them would let a marked figure be pushed onto a line of its own.
+/**
+ * Draws the runs as one `Text`, with the freezing figures in the cold ink. React Native flows text inline only within a single `Text`, so a row of them would let a marked figure be pushed onto a line of its own.
+ */
 export function FrostMarkedText({
   runs,
   style,

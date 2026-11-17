@@ -25,7 +25,7 @@ const RAIN_WORTH_NAMING_MM = 1;
 
 // Force 2, light breeze, tops out at 6 knots, which is 11 km/h:
 // https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale
-const STILL_UP_TO_KMH = 11;
+const LIGHT_BREEZE_TOP_KMH = 11;
 
 const SKY_BRIGHT_FROM = GREENHOUSE_SUNNY_DAY_FRACTION;
 
@@ -38,9 +38,12 @@ export interface WeatherLine {
   readonly frost: boolean;
 }
 
+/**
+ * Calls a day calm when its strongest wind is no more than a light breeze, Beaufort force 2, which tops out at 6 knots, or 11 km/h.
+ */
 function windWord(speed: number | null): string | null {
   if (speed === null) return null;
-  return speed <= STILL_UP_TO_KMH ? 'calm' : null;
+  return speed <= LIGHT_BREEZE_TOP_KMH ? 'calm' : null;
 }
 
 function skyWord(share: number | null): string | null {

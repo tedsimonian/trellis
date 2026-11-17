@@ -33,6 +33,9 @@ const BAND_INK = {
   rest: 'status.rest.ink',
 } as const satisfies Readonly<Record<BandHue, ColorRole>>;
 
+/**
+ * Builds the band's styles. The mark is held at its size because `react-native-svg` draws a bare `<svg>` on the web, where a flex item shrinks by default; Yoga on a device does not.
+ */
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     band: {

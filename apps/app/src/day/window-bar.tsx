@@ -23,8 +23,9 @@ const NOT_IN_AN_SVG_ID = /:/gu;
 
 const AS_PERCENT = 100;
 
-// React Native resolves a percentage against the parent for only a subset of properties; width and
-// left are two of them.
+/**
+ * Writes a share as a percentage. React Native resolves a percentage against the parent for only some properties; `width` and `left` are two of them.
+ */
 function percent(share: number): DimensionValue {
   return `${share * AS_PERCENT}%`;
 }
@@ -86,9 +87,9 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-// An `svg` element with no width attribute has an intrinsic width of 300 CSS pixels, and an
-// absolutely positioned replaced element takes its intrinsic width whatever its insets say, so the
-// size is stated on the props as well as in the style.
+/**
+ * Draws a hatch pattern that fills its box. The size is stated on the props as well as in the style, because an `svg` element with no width attribute is 300 CSS pixels wide, and an absolutely positioned replaced element takes that width whatever its insets say.
+ */
 function Hatch({
   id,
   cell,
@@ -121,12 +122,17 @@ function Hatch({
   );
 }
 
+/**
+ * Gives this bar its own prefix for SVG ids. An SVG id is document wide and `url(#name)` resolves to the first element carrying it, so bars that shared an id would all draw the first bar's patterns.
+ */
+function useSvgIdPrefix(): string {
+  return useId().replace(NOT_IN_AN_SVG_ID, '');
+}
+
 export function WindowBar({ bar }: { readonly bar: WindowBarModel }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  // An SVG identifier is document wide and `url(#name)` resolves to the first element carrying it,
-  // so each bar's patterns carry their own.
-  const instance = useId().replace(NOT_IN_AN_SVG_ID, '');
+  const instance = useSvgIdPrefix();
   const spentWidth = percent(bar.spent);
   const ink = color(STATUS_INK_ROLE[bar.fill], scheme);
   const muted = color('text.secondary', scheme);

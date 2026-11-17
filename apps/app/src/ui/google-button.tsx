@@ -17,6 +17,9 @@ const GOOGLE_DRAWN_HEIGHT = 40;
 
 const CONTROL_HEIGHT = 48;
 
+/**
+ * Scales a figure from Google's dimensioned drawing, which states each one at a 40dp button, to this control's height. Every figure scales together so the mark keeps its aspect ratio; the stroke does not, since Google states it as 1px inside.
+ */
 function scaled(googleFigure: number): number {
   return (googleFigure * CONTROL_HEIGHT) / GOOGLE_DRAWN_HEIGHT;
 }
@@ -50,7 +53,7 @@ const LABEL_WEIGHT = '500';
 const LABEL_TRACKING = 0;
 
 // Google states the stroke as "1px inside" in the colour table, so it does not scale with the rest.
-const STROKE_WIDTH = 1;
+const GOOGLE_STROKE_WIDTH = 1;
 
 // Google's Light theme fill.
 const GOOGLE_LIGHT_FILL = '#FFFFFF';
@@ -81,7 +84,7 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: theme.fill,
       borderColor: theme.stroke,
       borderRadius: CONTROL_RADIUS,
-      borderWidth: STROKE_WIDTH,
+      borderWidth: GOOGLE_STROKE_WIDTH,
       flexDirection: 'row',
       minHeight: CONTROL_HEIGHT,
       justifyContent: 'center',
@@ -117,6 +120,9 @@ export interface GoogleButtonProps {
   readonly workingLabel?: string;
 }
 
+/**
+ * Draws Google's sign-in button to Google's branding guidelines, which app verification requires: https://developers.google.com/identity/branding-guidelines. Google fixes the fill, stroke, radius, label face, padding and mark, and publishes only the resting state, so the working state is this app's own. The label must be one of Google's three permitted strings, localised: Sign in with Google, Sign up with Google, or Continue with Google. The mark keeps the shape of Google's 200 by 204 file, since Google forbids stretching it, and ignores Smart Invert, since Google fixes its colours.
+ */
 export function GoogleButton({
   label,
   onPress,

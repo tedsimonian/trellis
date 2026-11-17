@@ -69,10 +69,6 @@ const TYPING_STEP_ID = 'removal-typing-step';
 
 const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
 
-function dismissesTheKeyboard(): void {
-  // React Native blurs a single-line field on submit by itself, so the keyboard goes.
-}
-
 function useHardwareBack(keep: () => void): void {
   useEffect(() => {
     const watch = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -111,6 +107,9 @@ function Choices({
   );
 }
 
+/**
+ * Asks the gardener to type the name in a modal that slides up. The modal's backdrop is the canvas, because React Native paints its own modal container white whatever palette is drawn, and it shows for the length of the slide.
+ */
 function TypingStep({
   removal,
   typedName,
@@ -148,7 +147,6 @@ function TypingStep({
                   label={typedName.label}
                   labelLines={typedNameLines(typedName)}
                   onChange={removal.type}
-                  onSubmit={dismissesTheKeyboard}
                   returnKeyType="done"
                   value={removal.typed}
                   verbatim

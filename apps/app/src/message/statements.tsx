@@ -192,6 +192,9 @@ export type FailureHue = 'late' | 'rest';
 
 export type RuledHue = FailureHue | 'due';
 
+/**
+ * Draws a card ruled in a hue, and hands the hue's ink to its sentences through context. React Native inherits a text style only into a nested `Text`, and a card's sentences are siblings inside a `View`, so nothing carries the ink down on its own.
+ */
 export function RuledCard({
   heading,
   hue = 'late',

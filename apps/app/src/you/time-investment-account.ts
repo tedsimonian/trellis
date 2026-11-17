@@ -3,7 +3,9 @@ import type { TimeInvestment } from '@trellis/domain';
 import { supabase } from '../backend/supabase';
 import { TIME_INVESTMENT_COLUMNS, timeInvestmentFrom } from './time-investment';
 
-// Row level security limits an unfiltered select on `profiles` to the caller's own row.
+/**
+ * Reads the signed-in gardener's time investment. The select names no profile, because row level security limits `profiles` to the caller's own row.
+ */
 export async function readTimeInvestment(): Promise<TimeInvestment> {
   const { data, error } = await supabase
     .from('profiles')
@@ -13,7 +15,9 @@ export async function readTimeInvestment(): Promise<TimeInvestment> {
   return timeInvestmentFrom(data);
 }
 
-// The signed-in role holds no write privilege on `profiles`, so the write goes through this `SECURITY DEFINER` function, which takes the profile from the session.
+/**
+ * Saves the signed-in gardener's time investment through `set_time_investment`, a `SECURITY DEFINER` function that takes the profile from the session, because the signed-in role cannot write to `profiles`.
+ */
 export async function writeTimeInvestment(investment: TimeInvestment): Promise<void> {
   const { error } = await supabase.rpc('set_time_investment', {
     p_amount: investment.amount,

@@ -73,7 +73,9 @@ interface HeadStripProps {
   readonly children: React.ReactNode;
 }
 
-// With both system bars hidden the phone can reserve no inset at all, and SafeAreaView cannot express a floor under one, so this is a plain view. https://appandflow.github.io/react-native-safe-area-context/
+/**
+ * Pads the head of the app with a plain view. With both system bars hidden the phone may reserve no inset at all, and `SafeAreaView` cannot put a floor under one.
+ */
 function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const headPadding = useHeadPadding();
@@ -84,7 +86,9 @@ function HeadStrip({ children }: HeadStripProps): React.JSX.Element {
   );
 }
 
-// `supabase.auth` tells its subscribers before the sign-in call resolves, so the mark goes up in front of it.
+/**
+ * Marks the sign-in as started from this screen before it runs, because `supabase.auth` tells its subscribers before the sign-in call resolves.
+ */
 const signInFromScreen: SignIn = async (provider) => {
   markSigningInFromScreen();
   const outcome = await signIn(provider);
