@@ -53,12 +53,14 @@ case "${1:-}" in
     ;;
   click)
     [ $# -eq 3 ] || usage
-    chrome-devtools-axi click "$(ref_of "$2" "$3")" >/dev/null
+    ref="$(ref_of "$2" "$3")"
+    chrome-devtools-axi click "$ref" >/dev/null
     settle
     ;;
   fill)
     [ $# -eq 4 ] || usage
-    chrome-devtools-axi fill "$(ref_of "$2" "$3")" "$4" >/dev/null
+    ref="$(ref_of "$2" "$3")"
+    chrome-devtools-axi fill "$ref" "$4" >/dev/null
     settle
     ;;
   expect)

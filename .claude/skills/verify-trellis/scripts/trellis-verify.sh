@@ -6,6 +6,8 @@ usage() {
   exit 2
 }
 
+unreachable_port=9
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./common.sh disable=SC2154
 source "$here"/common.sh
@@ -15,7 +17,7 @@ refuse_hosted_supabase() {
     http://127.0.0.1:* | http://localhost:*) ;;
     *)
       echo "refusing: TRELLIS_VERIFY_SUPABASE_URL is $supabase_url, which is not this machine. Verification never touches a hosted project." >&2
-      exit 1
+      return 1
       ;;
   esac
 }
@@ -71,6 +73,8 @@ export_web() {
     export EXPO_PUBLIC_SUPABASE_URL="$supabase_url"
     export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$publishable_key"
     export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="verify-web.apps.googleusercontent.com"
+    export EXPO_PUBLIC_ENGINE_URL="http://127.0.0.1:$engine_port"
+    export EXPO_PUBLIC_POSTHOG_KEY="phc_verify_unset" EXPO_PUBLIC_POSTHOG_HOST="http://127.0.0.1:$unreachable_port"
     ./node_modules/.bin/expo export --platform web --output-dir "$state/web-dist" >"$state/web-export.log" 2>&1
   ) || { echo "web export failed" >&2; tail -n 20 "$state/web-export.log" >&2; exit 1; }
 }
