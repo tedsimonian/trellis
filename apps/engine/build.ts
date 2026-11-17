@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { REPO_ROOT } from '@trellis/config';
 import { build } from 'esbuild';
 
+import { writeSite } from './src/site/write-site.js';
+
 // Vercel's Node builder compiles the entry it is given and not TypeScript reached through
 // `node_modules`. https://vercel.com/docs/functions/runtimes/node-js
 // Nothing belongs in `vercel.json`'s `includeFiles`: a glob reaching outside the project root lands
@@ -72,3 +74,5 @@ async function bundleRoute(route: (typeof ROUTES)[number]): Promise<void> {
 for (const route of ROUTES) {
   await bundleRoute(route);
 }
+
+console.log(`Wrote the public pages: ${(await writeSite()).join(', ')}.`);

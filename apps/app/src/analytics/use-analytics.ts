@@ -8,15 +8,30 @@ import { createAnalytics, type Analytics, type AnalyticsSource } from './analyti
 import { analyticsConfiguration } from './configuration';
 import type { AnalyticsEvent } from './events';
 import { installationName } from './installation-store';
+import { readSharing } from './sharing-store';
 import { readPostHogFlags, sendToPostHog } from './posthog';
 
 const LOG_ACT = 'measure the product';
 
 const configuration = analyticsConfiguration();
 
+let sharing = true;
+
+const sharingRead = readSharing().then((stored) => {
+  sharing = stored;
+});
+
+/**
+ * Names this handset to the measuring service, or gives no name while the gardener has turned measuring off, so nothing is sent or asked for.
+ */
+async function installationWhileSharing(): Promise<string | null> {
+  await sharingRead;
+  return sharing ? installationName() : null;
+}
+
 const deviceSource: AnalyticsSource = {
   configuration,
-  installation: installationName,
+  installation: installationWhileSharing,
   send: async (batch) =>
     configuration === null ? 'refused' : sendToPostHog(configuration.host, batch),
   readFlags: async (request) =>
@@ -30,7 +45,13 @@ const deviceSource: AnalyticsSource = {
 const appAnalytics: Analytics = createAnalytics(deviceSource);
 
 export function recordAnalytics(event: AnalyticsEvent): void {
-  appAnalytics.record(event, now());
+  if (sharing) appAnalytics.record(event, now());
+}
+
+export function setUsageSharing(on: boolean): void {
+  sharing = on;
+  if (on) appAnalytics.refreshFlags();
+  else appAnalytics.forget();
 }
 
 export function useAnalyticsFlags(): void {

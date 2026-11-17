@@ -19,6 +19,12 @@ export const GARDEN = 'Garden';
 export const NOTIFICATIONS = 'Notifications';
 export const DISPLAY = 'Display';
 export const ACCOUNT = 'Account';
+export const PRIVACY_POLICY = 'Privacy policy';
+export const HELP_AND_FEEDBACK = 'Help and feedback';
+export const OPEN_SOURCE_LICENCES = 'Open-source licences';
+export const SHARE_USAGE_DATA = 'Share usage data';
+export const SHARE_USAGE_DATA_CAPTION =
+  'Which screens and buttons get used. Never your garden or location.';
 
 export const TIME_INVESTMENT = 'Your time';
 

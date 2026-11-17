@@ -24,6 +24,7 @@ export interface AnalyticsSource {
 export interface Analytics {
   readonly record: (event: AnalyticsEvent, at: Date) => void;
   readonly refreshFlags: () => void;
+  readonly forget: () => void;
   readonly isOn: (flag: FeatureFlag) => boolean;
   readonly armOf: (experiment: string) => string | null;
   readonly subscribe: (onChange: () => void) => Unwatch;
@@ -39,7 +40,8 @@ const QUIET_BEFORE_SENDING_MS = 10_000;
 const MOST_HELD = 100;
 
 const REASONS = {
-  noInstallation: 'this handset has no name to be measured under',
+  noInstallation:
+    'this handset has no name to be measured under, or its gardener turned measuring off',
   refused: 'the service would not take them',
   noFlags: 'no reading of the flags came back, so every flag stays off',
   outsideItsShape: 'a measurement carried a value it may not, and was dropped',
@@ -69,18 +71,12 @@ export function createAnalytics(
   experiments: readonly Experiment[] = EXPERIMENTS,
 ): Analytics {
   const { configuration } = source;
-  let asked: Promise<string | null> | null = null;
   let flags: FlagReading | null = null;
   let arms: Readonly<Record<string, string>> | null = null;
   let held: PendingEvent[] = [];
   let sending = false;
   let cancelSend: Unwatch | null = null;
   const followers = createBroadcast(start, stop);
-
-  function named(): Promise<string | null> {
-    asked ??= source.installation();
-    return asked;
-  }
 
   function armSend(): void {
     cancelSend ??= source.schedule(send, QUIET_BEFORE_SENDING_MS);
@@ -116,7 +112,8 @@ export function createAnalytics(
     cancelSend = null;
     if (configuration === null || sending || held.length === 0) return;
     sending = true;
-    void named()
+    void source
+      .installation()
       .then(async (installation) => {
         if (installation === null) {
           held = [];
@@ -153,7 +150,7 @@ export function createAnalytics(
 
   function refreshFlags(): void {
     if (configuration === null) return;
-    void named().then(async (installation) => {
+    void source.installation().then(async (installation) => {
       if (installation === null) return;
       takeFlags(await source.readFlags(flagsRequest(configuration.key, installation)));
     });
@@ -167,6 +164,10 @@ export function createAnalytics(
       else armSend();
     },
     refreshFlags,
+    forget(): void {
+      held = [];
+      stop();
+    },
     isOn: (flag: FeatureFlag) => flagIsOn(flags, flag),
     armOf: (experiment: string) => arms?.[experiment] ?? null,
     subscribe: followers.subscribe,

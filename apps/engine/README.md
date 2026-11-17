@@ -12,6 +12,10 @@ answers a `DELETE` carrying a gardener's own session by deleting the sign-in ide
 gardener's session and their Ecowitt keys: it lists the stations the keys reach, or, given a sensor
 the gardener owns, checks the keys reach its station and stores them encrypted.
 
+The build also writes four public pages into `apps/engine/public/`: `/privacy`, `/help`, `/delete-account`
+and `/licences`. They come from `apps/engine/src/site/`, name the operator in `packages/domain/src/site.ts`
+and list the licences of the phone app's dependencies. `OPERATOR` holds placeholder values until launch.
+
 | Function          | Fires on                   |                                                                              |
 | ----------------- | -------------------------- | ---------------------------------------------------------------------------- |
 | `dailyPass`       | `TZ=UTC 0 * * * *`         | A pass over every live space where it is hour 5 in that space's own timezone |
