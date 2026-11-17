@@ -30,8 +30,7 @@ const LIFE_GROUPS: Readonly<Record<string, string>> = {
 const STEP_LABELS: Readonly<Record<string, string>> = {
   YouTapDone: 'you tap Done',
   YouTapNotToday: 'you tap Not today',
-  AForecastSaysClear:
-    'a new forecast says the night will be clear [unless it is the frost night and the card came on an earlier day]',
+  AForecastSaysClear: 'a new forecast says the night will be clear [unless it is the frost night]',
   AForecastSaysFrost: 'a new forecast still says frost',
   AForecastGoesQuiet: 'a new forecast says nothing about the night',
   AForecastMovesTheFrost: 'a new forecast moves the frost to another night',

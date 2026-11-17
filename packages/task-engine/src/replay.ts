@@ -11,6 +11,7 @@ import {
   type GardenSpace,
   type HeldNote,
   type JudgedCandidate,
+  lastUsableDate,
   minutesAWeekOf,
   parseIsoDate,
   recentRainAsOf,
@@ -139,6 +140,10 @@ interface ForecastOnADay {
   readonly before: ForecastDays;
 }
 
+const NO_IDS_TAKEN: ReadonlySet<string> = new Set();
+
+const NO_NIGHTS_TAKEN_BACK: ReadonlyMap<string, CalendarDay> = new Map();
+
 const FIRST_DAY_KEPT = calendarDay('0001-01-01');
 
 function daysBefore(forecast: ForecastReading, date: CalendarDay): ForecastDays {
@@ -250,6 +255,7 @@ interface Replay {
   readonly notYet: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
   readonly takenBack: string[];
+  readonly takenBackToday: ReadonlyMap<string, CalendarDay>;
   held: HeldSince;
 }
 
@@ -271,9 +277,26 @@ function saidOf(input: SeasonInput): Pick<Replay, 'answered' | 'notYet'> {
   return { answered: new Set(input.answered ?? []), notYet: new Set(input.notYet ?? []) };
 }
 
+/** Leaves out the cards taken back earlier on `from`, so a remake of one is that card again rather than a new one. */
+function settledBefore(carried: readonly SeededDay[], from: CalendarDay): readonly SeededDay[] {
+  return carried.map((day) => (day.date === from ? { ...day, withdrawn: [] } : day));
+}
+
+function nightsTakenBackOn(
+  carried: readonly SeededDay[],
+  from: CalendarDay,
+): ReadonlyMap<string, CalendarDay> {
+  return new Map(
+    carried
+      .filter((day) => day.date === from)
+      .flatMap((day) => day.withdrawn)
+      .map((candidate) => [candidate.id, lastUsableDate(candidate)] as const),
+  );
+}
+
 function replayOf(input: SeasonInput): Replay {
   const units = unitsFor(input.spaces);
-  const carried = input.carried ?? [];
+  const carried = settledBefore(input.carried ?? [], input.from);
   const draw = input.draw ?? synthesiseMonthFirst;
   return {
     input,
@@ -285,41 +308,77 @@ function replayOf(input: SeasonInput): Replay {
     ...saidOf(input),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
+    takenBackToday: nightsTakenBackOn(input.carried ?? [], input.from),
     held: heldOver(carried),
   };
 }
 
+function carriedOn(replay: Replay, date: CalendarDay): readonly SeededDay[] {
+  return (replay.input.carried ?? []).filter((day) => day.date === date);
+}
+
+function shownOn(replay: Replay, date: CalendarDay): ReadonlySet<string> {
+  return new Set(
+    carriedOn(replay, date).flatMap((day) => day.released.map((candidate) => candidate.id)),
+  );
+}
+
+interface DayOfTheReplay {
+  readonly date: CalendarDay;
+  readonly weather: ForecastOnADay;
+}
+
+function dayInputFor(replay: Replay, space: GardenSpace, day: DayOfTheReplay): DayInput {
+  const { input, ledger, withdrawn } = replay;
+  const { date, weather } = day;
+  const at = parseIsoDate(date);
+  return {
+    at,
+    today: date,
+    units: replay.units,
+    draw: replay.draw,
+    space: settledSpace(space, input.crops, replay.autumn, date),
+    crops: input.crops,
+    climate: input.climate,
+    forecast: weather.forecast,
+    forecastReach: weather.reach,
+    sensorRainDays: input.sensorRainDays ?? [],
+    weatherBefore: { days: weather.before, rows: 'as_issued' },
+    minutesAWeek: replay.minutesAWeek,
+    openTasks: openIn(ledger, space.id, at, withdrawn),
+    recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
+    answered: replay.answered,
+    notYet: replay.notYet,
+    unanswered: [],
+    toldTooLate: plantingsToldTooLate(ledger),
+    releasedThisWeek: releasedInTheWeekBefore(ledger, at),
+    cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
+    heldSince: replay.held,
+    takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
+    remakeable: replay.takenBackToday,
+    shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
+  };
+}
+
+function takenBackEarlierToday(
+  carriedToday: readonly SeededDay[],
+  released: readonly TaskCandidate[],
+): readonly TaskCandidate[] {
+  const remade = new Set(released.map((candidate) => candidate.id));
+  return carriedToday
+    .flatMap((day) => day.withdrawn)
+    .filter((candidate) => !remade.has(candidate.id));
+}
+
 function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const { input, ledger, withdrawn } = replay;
-  const at = parseIsoDate(date);
   const weather = forecastFrom(input.forecast, date);
-  const released: TaskCandidate[] = [];
+  const carriedToday = carriedOn(replay, date);
+  const released: TaskCandidate[] = carriedToday.flatMap((day) => day.released);
   const held: HeldNote[] = [];
   const refused: HeldEvent[] = [];
   for (const space of input.spaces) {
-    const outcome = runDay({
-      at,
-      today: date,
-      units: replay.units,
-      draw: replay.draw,
-      space: settledSpace(space, input.crops, replay.autumn, date),
-      crops: input.crops,
-      climate: input.climate,
-      forecast: weather.forecast,
-      forecastReach: weather.reach,
-      sensorRainDays: input.sensorRainDays ?? [],
-      weatherBefore: { days: weather.before, rows: 'as_issued' },
-      minutesAWeek: replay.minutesAWeek,
-      openTasks: openIn(ledger, space.id, at, withdrawn),
-      recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
-      answered: replay.answered,
-      notYet: replay.notYet,
-      unanswered: [],
-      toldTooLate: plantingsToldTooLate(ledger),
-      releasedThisWeek: releasedInTheWeekBefore(ledger, at),
-      cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
-      heldSince: replay.held,
-    });
+    const outcome = runDay(dayInputFor(replay, space, { date, weather }));
     const events = heldEventsOf(outcome.judged);
     replay.held = heldAfter(replay.held, events, date);
     refused.push(...events);
@@ -332,7 +391,13 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
     held.push(...speakableHolds(outcome.held));
   }
   const heldByBudget = [...new Set(stillHeld(refused, replay.held))];
-  return { date, released, held, heldByBudget, withdrawn: [] };
+  return {
+    date,
+    released,
+    held,
+    heldByBudget,
+    withdrawn: takenBackEarlierToday(carriedToday, released),
+  };
 }
 
 export function replaySeason(input: SeasonInput): ReplayedSeason {
@@ -352,12 +417,18 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
   return {
     ...day,
     released: day.released.filter((candidate) => !withdrawn.has(candidate.id)),
-    withdrawn: day.released.filter((candidate) => withdrawn.has(candidate.id)),
+    withdrawn: [
+      ...day.withdrawn,
+      ...day.released.filter((candidate) => withdrawn.has(candidate.id)),
+    ],
   };
 }
 
 export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
+  readonly takenIds?: ReadonlySet<string>;
+  readonly shownToday?: ReadonlySet<string>;
+  readonly remakeable?: ReadonlyMap<string, CalendarDay>;
 }
 
 export interface DayOutcome {
@@ -369,10 +440,47 @@ export interface DayOutcome {
   readonly withdrawn: readonly Task[];
 }
 
+/** Lists the open cards a later day's replay may still swap or take off, which leaves out answered cards and cards already shown on the day the replay starts. */
 function unsettledIn(input: DayInput): readonly Task[] {
   return input.openTasks.filter(
-    (task) => !input.answered.has(task.id) && !frostNightHasGone(task, input.today),
+    (task) =>
+      !input.answered.has(task.id) &&
+      !(input.shownToday ?? NO_IDS_TAKEN).has(task.id) &&
+      !frostNightHasGone(task, input.today),
   );
+}
+
+/**
+ * Gives a card whose id is already taken the night it is for, then a count, until the id is free.
+ * An id taken by a card withdrawn earlier today for the same night is free: the card is that one, made again.
+ */
+function freeIdFor(
+  candidate: TaskCandidate,
+  taken: ReadonlySet<string>,
+  remakeable: ReadonlyMap<string, CalendarDay>,
+): string {
+  const night = lastUsableDate(candidate);
+  const isFree = (id: string): boolean => !taken.has(id) || remakeable.get(id) === night;
+  if (isFree(candidate.id)) return candidate.id;
+  const nightly = `${candidate.id}:${night}`;
+  let id = nightly;
+  for (let repeat = 1; !isFree(id); repeat += 1) id = `${nightly}:${String(repeat)}`;
+  return id;
+}
+
+function keptApartFromTakenIds(
+  candidates: readonly TaskCandidate[],
+  takenIds: ReadonlySet<string>,
+  remakeable: ReadonlyMap<string, CalendarDay>,
+): readonly TaskCandidate[] {
+  const taken = new Set(takenIds);
+  const stillRemakeable = new Map(remakeable);
+  return candidates.map((candidate) => {
+    const id = freeIdFor(candidate, taken, stillRemakeable);
+    stillRemakeable.delete(id);
+    taken.add(id);
+    return id === candidate.id ? candidate : { ...candidate, id };
+  });
 }
 
 export function runDay(input: DayInput): DayOutcome {
@@ -388,7 +496,16 @@ export function runDay(input: DayInput): DayOutcome {
     releasedToday: 0,
     openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
   };
-  const { validated, judged } = validateCandidates(context, candidates, proposed);
+  const { validated: proposedToRelease, judged } = validateCandidates(
+    context,
+    candidates,
+    proposed,
+  );
+  const validated = keptApartFromTakenIds(
+    proposedToRelease,
+    input.takenIds ?? NO_IDS_TAKEN,
+    input.remakeable ?? NO_NIGHTS_TAKEN_BACK,
+  );
   return {
     released: validated,
     tasks: validated.map((candidate) =>
@@ -396,7 +513,7 @@ export function runDay(input: DayInput): DayOutcome {
     ),
     held,
     judged,
-    superseded: supersessionsHonoured(input.space, proposed, validated),
+    superseded: supersessionsHonoured(input.space, proposed, proposedToRelease),
     withdrawn,
   };
 }

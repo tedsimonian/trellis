@@ -7,7 +7,7 @@ import type {
   SensorRainDay,
   TaskCandidate,
 } from '@trellis/domain';
-import { replaySeason, stageLookedAtBy } from '@trellis/task-engine';
+import { replaySeason, type SeededDay, stageLookedAtBy } from '@trellis/task-engine';
 
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
@@ -145,6 +145,32 @@ function withoutWorkForWhatIsGone(
   return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
+function standingWeatherCards(
+  days: readonly SeededDay[],
+  spaces: readonly GardenSpace[],
+  today: CalendarDay,
+): readonly SeededDay[] {
+  const held = heldSubjects(spaces);
+  const stands = (candidate: TaskCandidate): boolean =>
+    candidate.weather_dependent && stillInTheGarden(toWire(candidate), held);
+  return days
+    .filter((day) => day.date === today)
+    .map((day) => ({
+      ...day,
+      released: day.released.filter(stands),
+      held: [],
+      heldByBudget: [],
+      withdrawn: day.withdrawn.filter(stands),
+    }));
+}
+
+function carriedInto(days: readonly SeededDay[], input: ReplanInput): readonly SeededDay[] {
+  return [
+    ...days.filter((day) => day.date < input.today),
+    ...standingWeatherCards(days, input.spaces, input.today),
+  ];
+}
+
 function toWire(candidate: TaskCandidate): WireCandidate {
   return {
     ...candidate,
@@ -204,7 +230,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const ahead = fromToday(input.forecast, today);
   const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
   const before = kept.filter((day) => day.date < today);
-  const carried = seasonFromWire({ ...wire, days: kept }).days.filter((day) => day.date < today);
+  const carried = carriedInto(seasonFromWire({ ...wire, days: kept }).days, input);
   const forecast = splicedForecast(wire.forecast, ahead, today);
 
   const replayed = replaySeason({
