@@ -873,9 +873,6 @@
   "packages/task-engine/src/rules/transplant.ts": {
     "max-params": {
       "count": 2
-    },
-    "shape/no-positional-boolean": {
-      "count": 4
     }
   },
   "packages/task-engine/src/rules/water-rounds.ts": {
