@@ -1678,11 +1678,6 @@
       "count": 1
     }
   },
-  "packages/domain/src/entitlements.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "packages/domain/src/forecast-reading.ts": {
     "comments/only-function-jsdoc": {
       "count": 2

@@ -1,7 +1,5 @@
 import type { GardenSpace } from './garden.js';
 
-export type PlanTier = 'free' | 'paid';
-
 export type Ceiling = number | null;
 
 export interface GardenCeilings {
@@ -10,57 +8,13 @@ export interface GardenCeilings {
   readonly plantings: Ceiling;
 }
 
-export type AllowanceWindow =
-  { readonly kind: 'calendar_month' } | { readonly kind: 'rolling_days'; readonly days: number };
-
-export interface MeteredAllowance {
-  readonly count: number;
-  readonly window: AllowanceWindow;
-}
-
-export interface DiagnosisGrant {
-  readonly lifetime: Ceiling;
-  readonly healthyVerdicts: Ceiling;
-}
-
 export interface PlanAllowances {
   readonly garden: GardenCeilings;
-  readonly aiReviewCycles: MeteredAllowance | null;
-  readonly photoDiagnoses: MeteredAllowance | null;
-  readonly diagnosisGrant: DiagnosisGrant;
 }
-
-export const LIFETIME_FREE_DIAGNOSES = 1;
-
-export const FREE_HEALTHY_VERDICTS = 1;
-
-export const FREE_GARDEN_SPACES = 3;
-
-export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
-  free: {
-    garden: { spaces: FREE_GARDEN_SPACES, containers: 3, plantings: 10 },
-    aiReviewCycles: { count: 4, window: { kind: 'rolling_days', days: 30 } },
-    photoDiagnoses: null,
-    diagnosisGrant: { lifetime: LIFETIME_FREE_DIAGNOSES, healthyVerdicts: FREE_HEALTHY_VERDICTS },
-  },
-  paid: {
-    garden: { spaces: null, containers: null, plantings: null },
-    aiReviewCycles: null,
-    photoDiagnoses: { count: 8, window: { kind: 'calendar_month' } },
-    diagnosisGrant: { lifetime: LIFETIME_FREE_DIAGNOSES, healthyVerdicts: FREE_HEALTHY_VERDICTS },
-  },
-};
 
 export const MVP_ALLOWANCES: PlanAllowances = {
   garden: { spaces: null, containers: null, plantings: null },
-  aiReviewCycles: null,
-  photoDiagnoses: null,
-  diagnosisGrant: { lifetime: null, healthyVerdicts: null },
 };
-
-export function allowancesInForce(tier: PlanTier, plansAreInForce: boolean): PlanAllowances {
-  return plansAreInForce ? PLAN_ALLOWANCES[tier] : MVP_ALLOWANCES;
-}
 
 export interface GardenScale {
   readonly spaces: number;
