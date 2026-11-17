@@ -5,7 +5,7 @@ import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
 import { sayEditRefused } from '../edit-refusal';
-import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedAnswers } from './edits';
+import { editsOwed, knownAfter, NOTHING_PUBLISHED, type PublishedFields } from './edits';
 import {
   forgetAccountName,
   readAccountNames,
@@ -105,8 +105,8 @@ const STEPS = {
 };
 
 interface Held {
-  known: PublishedAnswers;
-  tried: PublishedAnswers;
+  known: PublishedFields;
+  tried: PublishedFields;
 }
 
 async function runOnce(

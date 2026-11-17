@@ -251,7 +251,7 @@ export type GardenEdit =
       readonly quantity: number;
     };
 
-export interface GardenAnswers {
+export interface GardenFields {
   readonly names: Readonly<Record<string, string>>;
   readonly places: Readonly<Record<string, Location>>;
   readonly filled: Readonly<Record<string, boolean>>;
@@ -313,7 +313,7 @@ export interface PublishedStage {
   readonly on: CalendarDay;
 }
 
-export interface PublishedAnswers extends GardenAnswers {
+export interface PublishedFields extends GardenFields {
   readonly resting: Readonly<Record<string, RestingAnswer>>;
   readonly containerResting: Readonly<Record<string, string | null>>;
   readonly restOffered: Readonly<Record<string, string>>;
@@ -347,7 +347,7 @@ function withoutKey<TValue>(
   return Object.fromEntries(Object.entries(record).filter(([held]) => held !== key));
 }
 
-export const NOTHING_PUBLISHED: PublishedAnswers = {
+export const NOTHING_PUBLISHED: PublishedFields = {
   names: {},
   places: {},
   filled: {},
@@ -381,7 +381,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   resumed: {},
 };
 
-function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
+function fieldsIn(spaces: readonly GardenSpace[]): GardenFields {
   return {
     names: Object.fromEntries(
       spaces.flatMap((space) => [
@@ -451,7 +451,7 @@ function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
 
 function containerAnswersIn(
   spaces: readonly GardenSpace[],
-): Pick<GardenAnswers, 'containerTypes' | 'containerSizes' | 'containerCounts'> {
+): Pick<GardenFields, 'containerTypes' | 'containerSizes' | 'containerCounts'> {
   const containers = spaces.flatMap((space) => space.containers);
   return {
     containerTypes: Object.fromEntries(
@@ -466,11 +466,11 @@ function containerAnswersIn(
   };
 }
 
-function isKnownPlanting(known: PublishedAnswers, plantingId: string): boolean {
+function isKnownPlanting(known: PublishedFields, plantingId: string): boolean {
   return known.counts[plantingId] !== undefined;
 }
 
-function nameOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function nameOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   const held = known.names[space.id];
   if (held === undefined || held === space.name) return null;
   return { kind: 'name', spaceId: space.id, name: space.name };
@@ -485,7 +485,7 @@ function sameLocation(one: Location, other: Location): boolean {
   );
 }
 
-function placeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function placeOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   const held = known.places[space.id];
   if (held === undefined || sameLocation(held, space.location)) return null;
   return { kind: 'place', spaceId: space.id, location: space.location };
@@ -494,7 +494,7 @@ function placeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | nu
 function labelOwed(
   space: GardenSpace,
   container: Container,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const held = known.names[container.id];
   if (held === undefined || held === container.label) return null;
@@ -504,7 +504,7 @@ function labelOwed(
 function filledOwed(
   space: GardenSpace,
   container: Container,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const answer = container.already_filled;
   if (answer === undefined) return null;
@@ -517,7 +517,7 @@ function filledOwed(
 function countOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const held = known.counts[planting.id];
   if (held === undefined || held === planting.quantity) return null;
@@ -532,7 +532,7 @@ function countOwed(
 function movedOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const held = known.containers[planting.id];
   if (held === undefined || held === planting.container_id) return null;
@@ -547,7 +547,7 @@ function movedOwed(
 function sownOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   if (planting.status === 'planned' || planting.started_on === undefined) return null;
   if (known.sown[planting.id] !== undefined) return null;
@@ -557,7 +557,7 @@ function sownOwed(
 function stageOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   if (planting.status !== 'active') return null;
   const published = known.stages[planting.id];
@@ -578,7 +578,7 @@ function stageOwed(
 function coverOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   if (!isKnownPlanting(known, planting.id)) return null;
   const answer = planting.raised_under_cover;
@@ -589,7 +589,7 @@ function coverOwed(
 function marksOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly (GardenEdit | null)[] {
   return planting.supply_marks.map((row) =>
     known.marks[markKey(planting.id, row.supply)] === row.mark
@@ -607,7 +607,7 @@ function marksOwed(
 function jobsDoneOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly (GardenEdit | null)[] {
   return planting.jobs_done.map((row) =>
     known.jobsDone[jobDoneKey(planting.id, row.template_id)] !== undefined
@@ -625,7 +625,7 @@ function jobsDoneOwed(
 function wateredOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const on = planting.last_watered_on;
   if (on === undefined || known.watered[planting.id] === on) return null;
@@ -642,7 +642,7 @@ function runShownBy(planting: Planting): { runDays: number | null; hoursShown: n
 function hardeningOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const days = planting.hardening_off_days_done;
   const on = planting.last_hardened_off_on;
@@ -661,7 +661,7 @@ function hardeningOwed(
 function shadedOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const until = planting.shade_up_until;
   if (until === undefined || known.shaded[planting.id] === until) return null;
@@ -671,7 +671,7 @@ function shadedOwed(
 function emptyHandedOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const run = planting.empty_handed_pickings;
   const held = known.emptyHanded[planting.id];
@@ -682,7 +682,7 @@ function emptyHandedOwed(
 function stillPickingOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const on = planting.still_picking_said_on;
   if (on === undefined || known.stillPicking[planting.id] === on) return null;
@@ -692,7 +692,7 @@ function stillPickingOwed(
 function endedOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   if (!hasEnded(planting.status)) return null;
   if (known.endings[planting.id] !== undefined) return null;
@@ -711,7 +711,7 @@ function endedOwed(
 function resumedOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const on = planting.kept_growing_on;
   if (on === undefined || planting.status !== 'active') return null;
@@ -722,7 +722,7 @@ function resumedOwed(
 function awaitsAnswerOwed(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   if (!hasEnded(planting.status)) return null;
   const awaits = planting.ending_awaits_answer === true;
@@ -733,7 +733,7 @@ function awaitsAnswerOwed(
 function plantOwes(
   space: GardenSpace,
   planting: Planting,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly (GardenEdit | null)[] {
   return [
     sownOwed(space, planting, known),
@@ -754,7 +754,7 @@ function plantOwes(
   ];
 }
 
-function sunOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function sunOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   const held = known.sun[space.id];
   if (held === undefined) return null;
   if (held.hours === space.sun_hours_estimate && held.shade === space.shade_level) return null;
@@ -774,7 +774,7 @@ function owedIfChanged<Answer>(
   return published === undefined || published === now ? null : edit;
 }
 
-function fittingsOwed(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
+function fittingsOwed(space: GardenSpace, known: PublishedFields): readonly (GardenEdit | null)[] {
   const glass = space.greenhouse;
   if (glass === undefined) return [];
   return [
@@ -796,14 +796,14 @@ function fittingsOwed(space: GardenSpace, known: PublishedAnswers): readonly (Ga
   ];
 }
 
-function growLightOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function growLightOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   if (space.exposure !== 'indoor') return null;
   const held = known.growLights[space.id];
   if (held === undefined || held === space.grow_light) return null;
   return { kind: 'growLight', spaceId: space.id, growLight: space.grow_light };
 }
 
-function purposeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function purposeOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   const held = known.purposes[space.id];
   if (held === undefined || space.purpose === undefined || held === space.purpose) return null;
   return { kind: 'purpose', spaceId: space.id, purpose: space.purpose };
@@ -812,7 +812,7 @@ function purposeOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | 
 function typeOwed(
   space: GardenSpace,
   container: Container,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const held = known.containerTypes[container.id];
   if (held === undefined || container.type === undefined || held === container.type) return null;
@@ -827,7 +827,7 @@ function typeOwed(
 function containerOwes(
   space: GardenSpace,
   container: Container,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly (GardenEdit | null)[] {
   const known_size = known.containerSizes[container.id];
   const count = known.containerCounts[container.id];
@@ -861,7 +861,7 @@ function restingIsPublished(held: RestingAnswer | undefined, answer: RestingAnsw
   return account.since === answer.since && account.whileAway === answer.whileAway;
 }
 
-function restingOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+function restingOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   const answer = restingAnswerOf(space);
   if (restingIsPublished(known.resting[space.id], answer)) return null;
   return answer.whileAway === null
@@ -872,7 +872,7 @@ function restingOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | 
 function containerRestingOwed(
   space: GardenSpace,
   container: Container,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): GardenEdit | null {
   const since = container.resting_since ?? null;
   const held = known.containerResting[container.id] ?? null;
@@ -882,7 +882,7 @@ function containerRestingOwed(
 
 function offerDatesOwed(
   space: GardenSpace,
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly (GardenEdit | null)[] {
   const offered = space.rest_offered_on;
   const tending = space.still_tending_said_on;
@@ -898,7 +898,7 @@ function offerDatesOwed(
   ];
 }
 
-function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
+function owedBy(space: GardenSpace, known: PublishedFields): readonly (GardenEdit | null)[] {
   return [
     nameOwed(space, known),
     placeOwed(space, known),
@@ -921,7 +921,7 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
 
 export function editsOwed(
   spaces: readonly GardenSpace[],
-  known: PublishedAnswers,
+  known: PublishedFields,
 ): readonly GardenEdit[] {
   return spaces
     .flatMap((space) => owedBy(space, known))
@@ -929,9 +929,9 @@ export function editsOwed(
 }
 
 type Recorded<K extends GardenEdit['kind']> = (
-  known: PublishedAnswers,
+  known: PublishedFields,
   edit: Extract<GardenEdit, { kind: K }>,
-) => PublishedAnswers;
+) => PublishedFields;
 
 const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   name: (known, edit) => ({ ...known, names: { ...known.names, [edit.spaceId]: edit.name } }),
@@ -1092,15 +1092,12 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   }),
 };
 
-function withPublishedEdit(known: PublishedAnswers, edit: GardenEdit): PublishedAnswers {
+function withPublishedEdit(known: PublishedFields, edit: GardenEdit): PublishedFields {
   const record = RECORDED_BY_KIND[edit.kind] as Recorded<GardenEdit['kind']>;
   return record(known, edit);
 }
 
-function coversOfUnseenPlants(
-  now: GardenAnswers,
-  known: PublishedAnswers,
-): Record<string, boolean> {
+function coversOfUnseenPlants(now: GardenFields, known: PublishedFields): Record<string, boolean> {
   return Object.fromEntries(
     Object.entries(now.covers).filter(([plantingId]) => !isKnownPlanting(known, plantingId)),
   );
@@ -1108,10 +1105,10 @@ function coversOfUnseenPlants(
 
 export function knownAfter(
   spaces: readonly GardenSpace[],
-  known: PublishedAnswers,
+  known: PublishedFields,
   sent: readonly GardenEdit[],
-): PublishedAnswers {
-  const now = answersIn(spaces);
+): PublishedFields {
+  const now = fieldsIn(spaces);
   return sent.reduce(withPublishedEdit, {
     names: { ...now.names, ...known.names },
     places: { ...now.places, ...known.places },
