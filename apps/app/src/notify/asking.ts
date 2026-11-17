@@ -1,6 +1,9 @@
 export type PermissionState = 'unknown' | 'granted' | 'denied';
 
-// A second denial on Android is recorded as permanent and the system stops showing the dialog, so an ask spent early cannot be spent again. https://developer.android.com/training/permissions/requesting
+/**
+ * Waits to ask until the gardener has a garden, because Android stops showing the dialog after a
+ * second denial, so an ask spent early cannot be spent again.
+ */
 export function shouldAskNow(
   hasGarden: boolean,
   permission: PermissionState | null,

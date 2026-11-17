@@ -8,7 +8,6 @@ const AMBIENT_SAMPLE_INTERVAL_MS = 1_000;
 
 export type Unwatch = () => void;
 
-// expo-brightness implements getSystemBrightnessModeAsync on Android only, so this read answers unavailable on iOS every time: https://docs.expo.dev/versions/latest/sdk/brightness/
 async function readBrightnessProxy(): Promise<AmbientReading> {
   try {
     if (!(await Brightness.isAvailableAsync())) return { kind: 'unavailable' };
@@ -67,7 +66,6 @@ function watchBrightness(onReading: (reading: AmbientReading) => void): Unwatch 
   };
 }
 
-// Expo LightSensor is Android-only, because iOS publishes no ambient light sensor: https://docs.expo.dev/versions/latest/sdk/light-sensor/
 export function watchAmbientLight(onReading: (reading: AmbientReading) => void): Unwatch {
   if (Platform.OS === 'android') return watchIlluminance(onReading);
   if (Platform.OS === 'ios') return watchBrightness(onReading);

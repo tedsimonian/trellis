@@ -52,7 +52,10 @@ interface PendingEvent {
   readonly at: Date;
 }
 
-// React re-renders for ever where `useSyncExternalStore`'s snapshot is a new object on every read.
+/**
+ * Tells whether a fresh flag reading holds what the held one does, so the held object is kept:
+ * React re-renders for ever when `useSyncExternalStore` gets a new snapshot on every read.
+ */
 function sameReading(held: FlagReading | null, fresh: FlagReading): boolean {
   if (held === null) return false;
   const keys = Object.keys(fresh);

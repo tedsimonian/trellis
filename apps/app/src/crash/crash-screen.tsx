@@ -25,7 +25,6 @@ export interface CrashScreenProps {
 }
 
 export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Element {
-  // React Native's `useColorScheme` also answers `unspecified` and `null`, and neither asks for dark.
   const styles = useColorScheme() === 'dark' ? THEMES.dark : THEMES.light;
 
   return (
@@ -66,7 +65,12 @@ export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Eleme
   );
 }
 
-// An unregistered font family substitutes silently, so nothing here asks for a display step.
+/**
+ * Builds the crash screen's styles. They ask for no display type, because the crash can come
+ * before the fonts are registered and an unregistered family substitutes silently. They pad by the
+ * status bar strip, because the screen draws outside the `SafeAreaProvider` that
+ * `useSafeAreaInsets` needs.
+ */
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     card: {
@@ -88,8 +92,6 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.lg,
       paddingBottom: tokens.space.xl,
       paddingHorizontal: tokens.layout.screenGutter,
-      // `useSafeAreaInsets` throws without a `SafeAreaProvider`, which is inside `App` and above this
-      // screen.
       paddingTop: STATUS_BAR_STRIP,
     },
     detail: {

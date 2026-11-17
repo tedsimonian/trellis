@@ -45,7 +45,6 @@ export async function exchangeIdToken(
     token: idToken,
   });
 
-  // The supabase-js response is a discriminated union rather than a pair of independent fields, so narrowing on the error is what makes data.session a session rather than a nullable one.
   if (error) {
     return failed('Supabase token exchange', error.message, CHECK_YOUR_CONNECTION);
   }

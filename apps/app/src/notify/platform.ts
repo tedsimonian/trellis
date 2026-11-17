@@ -37,7 +37,6 @@ async function askPermission(): Promise<PermissionState> {
   return PERMISSION_BY_STATUS[status] ?? 'unknown';
 }
 
-// Expo's `extra` is an open bag the app config can put anything into, so nothing about its shape is guaranteed.
 const easExtraSchema = z.object({ projectId: z.string().min(1) });
 
 async function readPushToken(): Promise<string> {
@@ -62,8 +61,10 @@ export const registrationCalls: RegistrationCalls = {
   store: storePushToken,
 };
 
-// Android reads a notification's importance off the channel rather than the payload, and a channel's importance cannot be raised once it exists.
-// iOS has no channels at all; there the importance travels with each message, as `interruptionLevel`.
+/**
+ * Creates the Android notification channels. Android reads a notification's importance off its
+ * channel, and never raises a channel's importance once the channel exists.
+ */
 export async function createNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
   for (const channel of channelsToCreate()) {

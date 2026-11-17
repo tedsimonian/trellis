@@ -2,7 +2,10 @@ import type { Reachability } from '../model/notice';
 
 const PROBE_TIMEOUT_MS = 4000;
 
-// fetch rejects only on a network failure or an abort and never on an HTTP status, so any response at all proves the request got out and came back: https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch
+/**
+ * Probes whether the host can be reached at all. Any answer counts, an error status too, because
+ * `fetch` rejects only on a network failure or an abort.
+ */
 export async function probeHost(url: string): Promise<Reachability> {
   try {
     await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });

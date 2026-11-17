@@ -131,7 +131,6 @@ function accountIsOwed(
   return answer === NOTHING_SAID ? shown : null;
 }
 
-// React bails out of a render that ends where it started, so the queue is boxed: a press read at launch and cleared by the account's answer in the same batch begins and ends at null and would reach no effect.
 interface PressQueue {
   readonly press: UnitPreferences | null;
 }
@@ -149,6 +148,11 @@ interface DeviceUnits {
   readonly setQueue: Dispatch<SetStateAction<PressQueue>>;
 }
 
+/**
+ * Holds the units copied to this phone and the press still owed to the account. The press sits in
+ * a `PressQueue` box, because React skips a render whose state ends where it started: a press read
+ * at launch and cleared by the account's answer in the same batch would otherwise reach no effect.
+ */
 function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
   const [opened, setOpened] = useState<OnThisPhone | null>(null);
   const [queue, setQueue] = useState<PressQueue>(NOTHING_OWED);

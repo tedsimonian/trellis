@@ -30,7 +30,6 @@ export type FoundStations =
 export type Stored =
   { readonly kind: 'stored' } | { readonly kind: 'refused'; readonly reason: string };
 
-// A gateway can answer HTML where JSON was expected, so a parse failure is an answer and not an exception.
 function answerIn(body: string): SensorConnectAnswer | null {
   try {
     const answer = sensorConnectAnswerSchema.safeParse(JSON.parse(body));
@@ -53,7 +52,10 @@ async function credentials(): Promise<Credentials | string> {
   return token === undefined ? NOT_SIGNED_IN : { engine, token };
 }
 
-// `AbortSignal.any` is not in every runtime this app ships on.
+/**
+ * Joins the write timeout and a cancel into one signal by hand, because `AbortSignal.any` is not in
+ * every runtime this app ships on.
+ */
 function stopsOnTimeoutOrCancel(cancel: AbortSignal | undefined): AbortSignal {
   const stop = new AbortController();
   const abort = (): void => {

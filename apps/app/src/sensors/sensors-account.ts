@@ -9,7 +9,6 @@ import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
 
 const READ_TIMEOUT_MS = 10_000;
 
-// Row level security limits `sensors` to the caller's own rows.
 export async function readSensors(): Promise<readonly Sensor[]> {
   const { data, error } = await supabase
     .from('sensors')
@@ -24,13 +23,19 @@ export async function readSensors(): Promise<readonly Sensor[]> {
   return sensorsFrom(data);
 }
 
-// Every space of an account stands at the account's one place, so any minted space names it.
+/**
+ * Reads the account's place from any one of its spaces, since every space of an account stands at
+ * its one place. Answers null until a space is minted.
+ */
 export async function readPlace(): Promise<string | null> {
   const [minted] = Object.values(await readIdentities());
   return minted === undefined ? null : readSpaceLocation(minted.space);
 }
 
-// The signed-in role holds no write privilege on `sensors`, so each write goes through a `SECURITY DEFINER` function that takes the profile from the session. `add_sensor` lands on the same row for the same `p_client_key`, so a retry never makes two.
+/**
+ * Adds a sensor and answers its id. `add_sensor` answers the same row for the same `clientKey`, so
+ * a retry never makes two.
+ */
 export async function addSensor(
   clientKey: string,
   label: string,

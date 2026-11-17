@@ -13,8 +13,9 @@ const unitPreferencesSchema = z.object({
   temperature: temperatureUnitSchema,
 });
 
-// The two-letter uppercase subtag of a BCP-47 tag is the ISO 3166-1 alpha-2 country.
-// Written by hand rather than through `Intl.Locale`, which Hermes does not always ship.
+/**
+ * Reads the country out of a locale by hand, because Hermes does not always ship `Intl.Locale`.
+ */
 function regionFromLocale(locale: string): string | null {
   for (const subtag of locale.split(/[-_]/u)) {
     if (/^[A-Z]{2}$/u.test(subtag)) return subtag;
@@ -42,13 +43,10 @@ const accountRowSchema = z.object({
   temperature_unit: temperatureUnitSchema.nullable(),
 });
 
-// PostgREST answers 401 for a session it will not accept and 403 for one it accepted and will not let through, each carrying a code of its own, `PGRST301` and `42501`, so neither is the function answering. https://docs.postgrest.org/en/stable/references/errors.html
 const REFUSED_AT_THE_DOOR = [401, 403];
 
-// A request PostgREST carried as far as the schema is refused in the 4xx range: the function's own refusal of a value at 400, and `PGRST202` at 404 for a function the schema cache does not carry. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_FROM = 400;
 
-// `PGRST002` at 503 is a schema cache PostgREST could not build and `PGRST003` at 504 a pooled connection timing out, so neither is the function answering. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_BEFORE = 500;
 
 export interface AccountReply {
@@ -56,6 +54,12 @@ export interface AccountReply {
   readonly status: number;
 }
 
+/**
+ * Tells whether PostgREST carried a call as far as the function. PostgREST itself answers 401 and
+ * 403 for a session it turns away, and 503 and 504 when its schema cache or a pooled connection
+ * fails; the rest of the 4xx range is the function refusing a value, or a function the schema
+ * cache does not carry.
+ */
 function reachedTheFunction(status: number): boolean {
   if (REFUSED_AT_THE_DOOR.includes(status)) return false;
   return status >= REACHED_THE_FUNCTION_FROM && status < REACHED_THE_FUNCTION_BEFORE;
@@ -66,9 +70,12 @@ function askingWasAnswered(reply: AccountReply): boolean {
   return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
 }
 
-// `PostgrestBuilder.then` catches a transport failure and an aborted timeout alike and answers a reply of its own at status 0 with an empty code, and nothing on the wire carries a nought.
 const NOBODY_REPLIED = 0;
 
+/**
+ * Tells whether the account answered a read. postgrest-js turns a transport failure or a timeout
+ * into a reply of its own, at status 0 with an empty code, which no server answer carries.
+ */
 export function readWasAnswered(reply: AccountReply): boolean {
   if (reply.error === null) return true;
   return reply.status !== NOBODY_REPLIED && (reply.error.code ?? '') !== '';
@@ -100,8 +107,11 @@ export function sameUnits(left: UnitPreferences, right: UnitPreferences): boolea
   return left.length === right.length && left.temperature === right.temperature;
 }
 
-// `set_unit_preferences` takes both columns and refuses a null, and neither column carries a
-// database default, so a null is an account nobody has answered for rather than a default.
+/**
+ * Reads the units an account row holds, or null when nobody has answered for the account. Neither
+ * column has a database default and `set_unit_preferences` refuses a null, so a null is never a
+ * default.
+ */
 export function accountUnitPreferencesFrom(row: unknown): UnitPreferences | null {
   const parsed = accountRowSchema.safeParse(row);
   if (!parsed.success) return null;

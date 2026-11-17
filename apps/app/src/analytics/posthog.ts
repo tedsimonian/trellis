@@ -4,8 +4,6 @@ import type { CaptureBatch } from './payload';
 
 const CAPTURE_PATH = '/batch/';
 
-// PostHog's flags endpoint answers a flat map of names to values at `v=1` and an object per flag,
-// carrying an experiment's arm, at `v=2`.
 const FLAGS_PATH = '/flags/?v=2';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -34,6 +32,11 @@ export async function sendToPostHog(host: string, batch: CaptureBatch): Promise<
   return response.status >= LEAST_SERVER_STATUS ? 'unreachable' : 'refused';
 }
 
+/**
+ * Asks PostHog for the flags at version 2 of the endpoint, which answers an object per flag
+ * carrying an experiment's arm where version 1 answers a flat map. Answers null when nothing usable
+ * came back.
+ */
 export async function readPostHogFlags(host: string, request: FlagsRequest): Promise<unknown> {
   const response = await post(`${host}${FLAGS_PATH}`, request);
   if (response?.ok !== true) return null;

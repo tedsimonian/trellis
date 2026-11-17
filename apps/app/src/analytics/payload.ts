@@ -3,15 +3,10 @@ import { propertiesOf } from './events';
 
 const INSTALLATION_PROPERTY = 'distinct_id';
 
-// PostHog builds a person out of the events it receives unless this is false.
 const NO_PERSON_PROPERTY = '$process_person_profile';
 
-// Stops PostHog working a place out of the address a request arrived from. The address itself is
-// still recorded, and only a project setting on PostHog's own side changes that.
 const NO_PLACE_PROPERTY = '$geoip_disable';
 
-// PostHog's own convention: a property named this way joins a measurement to the experiment it was
-// taken under.
 const ARM_PROPERTY_PREFIX = '$feature/';
 
 export interface CaptureItem {
@@ -25,6 +20,11 @@ export interface CaptureBatch {
   readonly batch: readonly CaptureItem[];
 }
 
+/**
+ * Shapes one event for PostHog, marked so it builds no person and works out no place. PostHog
+ * still records the address a request came from; only a setting on its own side stops that.
+ * Answers null when the event carries a value its declaration does not allow.
+ */
 export function captureItem(
   event: AnalyticsEvent,
   at: Date,

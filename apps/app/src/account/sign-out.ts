@@ -16,7 +16,6 @@ export type SupabaseSignOutCall = () => PromiseLike<{
   readonly unreachable: boolean;
 }>;
 
-// The native Google sign-in module reports failure by throwing, so its resolved value says nothing.
 export type ForgetAccountCall = () => PromiseLike<unknown>;
 
 export type ForgetGardenerCall = () => PromiseLike<unknown>;
@@ -77,6 +76,11 @@ function serverNoteOf(ended: EndedSession): string | null {
   return ended.kind === 'phone-only' ? SERVER_NOT_REACHED : null;
 }
 
+/**
+ * Signs the gardener out of Google and Supabase and forgets them on this phone. The landing note
+ * and the signed-out mark are written before the session ends, because `supabase.auth.signOut`
+ * tells its subscribers before it resolves, and the signed-out tree reads both as it mounts.
+ */
 export async function performSignOut(
   endSession: SupabaseSignOutCall,
   forgetAccount: ForgetAccountCall,
@@ -85,11 +89,8 @@ export async function performSignOut(
   signedOutHere: SignedOutHere,
 ): Promise<SignOutOutcome> {
   const accountFailure = await forgetAccountFailure(forgetAccount);
-  // `supabase.auth.signOut` tells its subscribers before it resolves, so the sign-in screen has
-  // mounted and taken the note by the time the call below answers.
   if (accountFailure !== null) landingNote.leave(accountFailure);
 
-  // The mark is written before the session ends for the same reason the note is: the signed-out tree reads it as it mounts.
   await signedOutHere.mark();
   const ended = await endSessionResult(endSession);
   if (ended.kind === 'failed') {

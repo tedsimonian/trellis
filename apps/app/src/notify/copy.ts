@@ -1,6 +1,5 @@
 import type { NotificationChannel } from '@trellis/domain';
 
-// Android draws a channel's description under its name in the phone's own notification list.
 export interface ChannelCopy {
   readonly name: string;
   readonly description: string;

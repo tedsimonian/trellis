@@ -27,7 +27,10 @@ import {
 } from './sign-out';
 import { supabase } from '../backend/supabase';
 
-// Google mints the ID token for the web client as its audience and Supabase accepts a token only for that audience, so the web client is configured on Android as well as iOS. https://supabase.com/docs/guides/auth/social-login/auth-google
+/**
+ * Configures Google sign-in with the web client on Android as well as iOS, because Google mints the
+ * ID token for the web client and Supabase accepts a token only for that audience.
+ */
 export function configureGoogleSignIn(): void {
   GoogleSignin.configure({ webClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID });
 }
@@ -36,8 +39,7 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
-// Google's CommonStatusCodes.NETWORK_ERROR. https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes#NETWORK_ERROR
-const NETWORK_ERROR_CODE = '7';
+const PLAY_SERVICES_NETWORK_ERROR_CODE = '7';
 
 const COULD_NOT_REACH_GOOGLE =
   "Couldn't reach Google. Check your connection and try again. Your answers are saved on this phone.";
@@ -47,7 +49,7 @@ const PLAY_SERVICES_OUT_OF_DATE = 'Update Google Play services, then try again.'
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
   [statusCodes.IN_PROGRESS]: 'Sign-in is already open. Finish it, or wait a moment.',
   [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
-  [NETWORK_ERROR_CODE]: COULD_NOT_REACH_GOOGLE,
+  [PLAY_SERVICES_NETWORK_ERROR_CODE]: COULD_NOT_REACH_GOOGLE,
 };
 
 function describeFailure(error: unknown): SignInOutcome {
@@ -64,6 +66,10 @@ function describeFailure(error: unknown): SignInOutcome {
   );
 }
 
+/**
+ * Signs in through Google's own sheet. A success that carries no ID token means the configured web
+ * client is not one Google will mint a token for.
+ */
 export async function signInWithGoogle(): Promise<SignInOutcome> {
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -75,7 +81,6 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
 
     const idToken = response.data.idToken;
     if (idToken === null) {
-      // Play Services answers with a success response and a null ID token when the configured web client is not one Google will mint a token for.
       return failed('Google sign-in', 'Google returned no ID token', SOMETHING_WENT_WRONG);
     }
 
@@ -116,7 +121,6 @@ async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {
   );
 }
 
-// Neither GoogleSignin.signOut nor supabase.auth.signOut takes an abort signal, so the wait is bounded here rather than cancelled.
 export const signOutWithinTheBudget = withinTheWaitBudget(() => signOut(MARKS_SIGNED_OUT_HERE));
 
 export const endSessionAfterRemoval = withinTheWaitBudget(() => signOut(LEAVES_NO_MARK));

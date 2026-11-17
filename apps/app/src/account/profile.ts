@@ -20,7 +20,6 @@ const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
 
 const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
-// Hermes implements Intl on both platforms, so an empty zone here is a floor rather than an expected path: https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md
 const UNKNOWN_TIMEZONE = 'UTC';
 
 const UNKNOWN_LOCALE = 'en-US';
@@ -33,7 +32,6 @@ export function readDeviceRegion(): { readonly timezone: string; readonly locale
   };
 }
 
-// Supabase row level security matches a row against auth.uid(), so ensure_profile writes the profile id itself and the client cannot choose it: https://supabase.com/docs/guides/database/postgres/row-level-security
 export async function ensureProfile(
   call: EnsureProfileCall,
   session: Session,
