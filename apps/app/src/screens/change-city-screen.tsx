@@ -16,6 +16,7 @@ import { Card } from '../garden/setup/onboarding-frame';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import { PickGroup } from '../ui/pick-row';
+import { CHECK_YOUR_CONNECTION, COULD_NOT_LOAD_SENSORS, TRY_AGAIN } from '../sensors/copy';
 import type { AccountCity } from '../you/city';
 import {
   BACK_TO_YOU,
@@ -135,6 +136,11 @@ function MoveQuestion({
           />
         </Card>
       )}
+      {flow.sensorsFailed ? (
+        <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION}>
+          <QuietButton label={TRY_AGAIN} onPress={flow.readSensorsAgain} />
+        </FailureCard>
+      ) : null}
       {phase.kind === 'failed' ? (
         <FailureCard heading={COULD_NOT_MOVE_SPACES} sentence={phase.message} />
       ) : null}
@@ -153,6 +159,7 @@ function MoveFoot({
   return (
     <>
       <PrimaryButton
+        disabled={!flow.sensorsRead}
         label={working ? MOVING_YOUR_SPACES : MOVE}
         onPress={flow.moveBeds}
         working={working}

@@ -22,6 +22,9 @@ export interface ChangeCityHandle extends PlaceSearchHandle {
   readonly keep: () => void;
   readonly moveBeds: () => void;
   readonly sensors: readonly Sensor[];
+  readonly sensorsRead: boolean;
+  readonly sensorsFailed: boolean;
+  readonly readSensorsAgain: () => void;
   readonly coming: ReadonlySet<string>;
   readonly toggleSensor: (sensorId: string) => void;
 }
@@ -32,9 +35,10 @@ export function useChangeCity(
 ): ChangeCityHandle {
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
   const clock = useClock();
-  const { sensors } = useSensors();
+  const { sensors, ready, loadFailed, refresh } = useSensors();
   const [coming, setComing] = useState<ReadonlySet<string>>(new Set());
   const move = useRef<object | null>(null);
+  useEffect(refresh, [refresh]);
   useEffect(
     () => () => {
       move.current = null;
@@ -75,6 +79,9 @@ export function useChangeCity(
     },
     step: state.step,
     sensors,
+    sensorsRead: ready,
+    sensorsFailed: loadFailed && !ready,
+    readSensorsAgain: refresh,
     coming,
     toggleSensor: (sensorId) => {
       setComing((held) => {
@@ -116,7 +123,7 @@ export function useChangeCity(
     },
     moveBeds: () => {
       const place = state.found;
-      if (place === null) return;
+      if (place === null || !ready) return;
       const attempt = {};
       move.current = attempt;
       dispatch({ type: 'working', on: { kind: 'other' } });

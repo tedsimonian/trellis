@@ -26,6 +26,7 @@ migration that creates it. Dropped functions are left out. Migrations are read i
 | `end_planting`                       | [0078_a_plant_keeps_the_night_the_frost_ended_it.sql](migrations/0078_a_plant_keeps_the_night_the_frost_ended_it.sql)         | 3           |
 | `ensure_profile`                     | [0008_profile_creation_and_agent_runs.sql](migrations/0008_profile_creation_and_agent_runs.sql)                               | 1           |
 | `garden_spaces_name_is_a_name`       | [0061_a_name_a_caption_can_hold.sql](migrations/0061_a_name_a_caption_can_hold.sql)                                           | 1           |
+| `locations_stamp_move`               | [0104_a_moved_garden_drops_the_old_place_rain.sql](migrations/0104_a_moved_garden_drops_the_old_place_rain.sql)               | 1           |
 | `promote_candidate`                  | [0089_a_card_can_be_its_headline_alone.sql](migrations/0089_a_card_can_be_its_headline_alone.sql)                             | 3           |
 | `purge_profile`                      | [0037_before_something_is_gone.sql](migrations/0037_before_something_is_gone.sql)                                             | 2           |
 | `read_climate_cell`                  | [0103_a_stored_cell_takes_the_days_it_lacks.sql](migrations/0103_a_stored_cell_takes_the_days_it_lacks.sql)                   | 2           |
