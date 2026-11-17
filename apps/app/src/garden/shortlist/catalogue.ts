@@ -1,12 +1,8 @@
 import type { CatalogueRow } from './shortlist';
 import type { CatalogueFilter, CropStatus } from './verdicts';
 
-function searchedFor(search: string): string {
-  return search.trim().toLowerCase();
-}
-
 function matchesSearch(row: CatalogueRow, search: string): boolean {
-  const wanted = searchedFor(search);
+  const wanted = search.trim().toLowerCase();
   if (wanted === '') return true;
   const names = `${row.crop.common_name} ${row.crop.scientific_name}`.toLowerCase();
   return names.includes(wanted);

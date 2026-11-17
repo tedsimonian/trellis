@@ -75,7 +75,7 @@ export function createAnalytics(
   let held: PendingEvent[] = [];
   let sending = false;
   let cancelSend: Unwatch | null = null;
-  const followers = createBroadcast(start, stop);
+  const followers = createBroadcast(refreshFlags, stop);
 
   function named(): Promise<string | null> {
     asked ??= source.installation();
@@ -140,10 +140,6 @@ export function createAnalytics(
     if (sameReading(flags, reading)) return;
     flags = reading;
     followers.tell();
-  }
-
-  function start(): void {
-    refreshFlags();
   }
 
   function stop(): void {

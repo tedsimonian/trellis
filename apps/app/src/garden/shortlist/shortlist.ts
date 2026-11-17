@@ -179,12 +179,8 @@ export function containerStruggleFor(
   return unmet?.struggle ?? null;
 }
 
-function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
-  return sowingOutlookFor(crop, facts.climate, facts.today, facts);
-}
-
 function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
-  const outlook = outlookFor(crop, facts);
+  const outlook = sowingOutlookFor(crop, facts.climate, facts.today, facts);
   if (outlook.kind !== 'available') return null;
   return windowLineOf(outlook, windowDateOf(facts.today));
 }
