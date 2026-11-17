@@ -317,6 +317,12 @@ function carriedOn(replay: Replay, date: CalendarDay): readonly SeededDay[] {
   return (replay.input.carried ?? []).filter((day) => day.date === date);
 }
 
+function shownOn(replay: Replay, date: CalendarDay): ReadonlySet<string> {
+  return new Set(
+    carriedOn(replay, date).flatMap((day) => day.released.map((candidate) => candidate.id)),
+  );
+}
+
 function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const { input, ledger, withdrawn } = replay;
   const at = parseIsoDate(date);
@@ -350,6 +356,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       heldSince: replay.held,
       takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
       remakeable: replay.takenBackToday,
+      shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
     });
     const events = heldEventsOf(outcome.judged);
     replay.held = heldAfter(replay.held, events, date);
@@ -397,6 +404,7 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
 export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
   readonly takenIds?: ReadonlySet<string>;
+  readonly shownToday?: ReadonlySet<string>;
   readonly remakeable?: ReadonlyMap<string, CalendarDay>;
 }
 
@@ -409,9 +417,13 @@ export interface DayOutcome {
   readonly withdrawn: readonly Task[];
 }
 
+/** Lists the open cards a later day's replay may still swap or take off, which leaves out answered cards and cards already shown on the day the replay starts. */
 function unsettledIn(input: DayInput): readonly Task[] {
   return input.openTasks.filter(
-    (task) => !input.answered.has(task.id) && !frostNightHasGone(task, input.today),
+    (task) =>
+      !input.answered.has(task.id) &&
+      !(input.shownToday ?? NO_IDS_TAKEN).has(task.id) &&
+      !frostNightHasGone(task, input.today),
   );
 }
 

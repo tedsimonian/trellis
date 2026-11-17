@@ -219,3 +219,22 @@ void test('a remade card whose frost firms up the same day is replaced, not lost
   ];
   assert.equal(new Set(ids).size, ids.length);
 });
+
+void test('a shown card for a later frost stays on the list when the frost moves earlier the same day', () => {
+  const unanswered = new Set<string>();
+  const first = refreshed(
+    refreshed(startingGarden(), FIRST_DAY, {}, unanswered),
+    FIRST_DAY,
+    { [FIRST_DAY]: 'silent', [SECOND_DAY]: 'absent', [THIRD_DAY]: 'high' },
+    unanswered,
+  );
+  const shown = cardFor(first, FIRST_DAY, THIRD_DAY);
+
+  const moved = refreshed(
+    first,
+    FIRST_DAY,
+    { [FIRST_DAY]: 'absent', [SECOND_DAY]: 'high', [THIRD_DAY]: 'high' },
+    unanswered,
+  );
+  assert.ok(shownOn(moved, FIRST_DAY).some((card) => card.id === shown.id));
+});
