@@ -15,6 +15,7 @@ import {
   type SowingWay,
   type WayBlocked,
 } from './sowing-outlook.js';
+import type { RaisedIn } from './stage.js';
 
 export type StartingRoute = 'under_cover' | 'where_it_grows' | 'bought_plants';
 
@@ -100,8 +101,8 @@ function latest(days: readonly Date[]): Date | null {
   return days.length === 0 ? null : new Date(Math.max(...days.map((day) => day.getTime())));
 }
 
-function windowsOf(ways: readonly SowingWay[], underCover: boolean, at: Date): RouteWindows {
-  const mine = ways.filter((way) => way.underCover === underCover);
+function windowsOf(ways: readonly SowingWay[], raisedIn: RaisedIn, at: Date): RouteWindows {
+  const mine = ways.filter((way) => way.raisedIn === raisedIn);
   if (mine.length === 0) return { stated: false, blocked: null, opens: null, closes: null };
 
   const open = mine.filter((way) => way.blocked === null);
@@ -227,12 +228,12 @@ function adviseOn(
 
 export function startingRoutesFor(input: StartingInput): StartingRoutes {
   const { crop, climate, at, place, containers, soilTemperatureC } = input;
-  const ways = sowingWaysFor(crop, climate, at, place, containers);
+  const ways = sowingWaysFor({ crop, climate, place }, at, containers);
   const offers: readonly RouteOffer[] = [
-    seedOffer('under_cover', windowsOf(ways, true, at), null),
+    seedOffer('under_cover', windowsOf(ways, 'under_cover', at), null),
     seedOffer(
       'where_it_grows',
-      windowsOf(ways, false, at),
+      windowsOf(ways, 'where_it_grows', at),
       warmEnoughForSeed(crop, standsInTheOutdoorForecast(place.exposure) ? soilTemperatureC : null),
     ),
     boughtPlantsOffer(crop, place.exposure),

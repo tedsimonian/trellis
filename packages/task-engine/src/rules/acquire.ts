@@ -33,6 +33,7 @@ import { isUnderCover } from '../stage.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
+import { seasonQueryIn } from '../dates.js';
 import { sowingWaysFor } from '../sowing-outlook.js';
 import { fill } from '../synthesise.js';
 import { PUT_IN_WHEN_PLANTING } from '../templates/acquire.js';
@@ -393,12 +394,10 @@ function soilWarmsAfterEveryBedSowing(
   resolved: ResolvedPlanting,
 ): boolean {
   const outdoors = sowingWaysFor(
-    resolved.crop,
-    context.climate,
+    seasonQueryIn(context, resolved.crop),
     passDay(context),
-    context.space,
     context.space.containers,
-  ).filter((way) => !way.underCover);
+  ).filter((way) => way.raisedIn === 'where_it_grows');
   return outdoors.length > 0 && outdoors.every((way) => way.blocked === 'soil_warms_too_late');
 }
 

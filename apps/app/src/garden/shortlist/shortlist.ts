@@ -179,7 +179,7 @@ export function containerStruggleFor(
 }
 
 function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
-  const outlook = sowingOutlookFor(crop, facts.climate, facts.today, facts);
+  const outlook = sowingOutlookFor({ crop, climate: facts.climate, place: facts }, facts.today);
   if (outlook.kind !== 'available') return null;
   return windowLineOf(outlook, windowDateOf(facts.today));
 }

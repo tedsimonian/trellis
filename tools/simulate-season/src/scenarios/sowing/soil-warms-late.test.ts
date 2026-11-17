@@ -46,8 +46,11 @@ const warmSoilNeverCell = { ...cell, warm_soil_day_of_year: null, warm_soil_neve
 await test('sweet corn is not offered when the soil warms after its sowing window closes', () => {
   const corn = crops.get('sweetcorn');
   assert.ok(corn);
-  assert.notEqual(sowingOutlookFor(corn, cell, APRIL_19, OUTDOORS).kind, 'soil_warms_too_late');
-  assert.deepEqual(sowingOutlookFor(corn, lateCell, APRIL_19, OUTDOORS), {
+  assert.notEqual(
+    sowingOutlookFor({ crop: corn, climate: cell, place: OUTDOORS }, APRIL_19).kind,
+    'soil_warms_too_late',
+  );
+  assert.deepEqual(sowingOutlookFor({ crop: corn, climate: lateCell, place: OUTDOORS }, APRIL_19), {
     kind: 'soil_warms_too_late',
     warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
   });
@@ -56,16 +59,19 @@ await test('sweet corn is not offered when the soil warms after its sowing windo
 await test('sweet corn waits for the warm soil day when the ten-degree day is early', () => {
   const corn = crops.get('sweetcorn');
   assert.ok(corn);
-  assert.deepEqual(sowingOutlookFor(corn, warmSoilComesLateCell, APRIL_19, OUTDOORS), {
-    kind: 'soil_warms_too_late',
-    warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
-  });
+  assert.deepEqual(
+    sowingOutlookFor({ crop: corn, climate: warmSoilComesLateCell, place: OUTDOORS }, APRIL_19),
+    {
+      kind: 'soil_warms_too_late',
+      warms_on: fromDayOfYear(2027, SOIL_WARMS_IN_JULY),
+    },
+  );
 });
 
 function cornOutdoorsClose(): Date {
   const corn = crops.get('sweetcorn');
   assert.ok(corn);
-  const outlook = sowingOutlookFor(corn, cell, APRIL_19, OUTDOORS);
+  const outlook = sowingOutlookFor({ crop: corn, climate: cell, place: OUTDOORS }, APRIL_19);
   assert.ok(outlook.kind === 'available' && outlook.outdoors !== null);
   return outlook.outdoors.closes;
 }
@@ -76,10 +82,12 @@ await test('sweet corn is held when the warm soil day leaves under a week of its
   const dayBeforeTheClose = dayOfYear(cornOutdoorsClose()) - 1;
   assert.deepEqual(
     sowingOutlookFor(
-      corn,
-      { ...cell, warm_soil_day_of_year: dayBeforeTheClose },
+      {
+        crop: corn,
+        climate: { ...cell, warm_soil_day_of_year: dayBeforeTheClose },
+        place: OUTDOORS,
+      },
       APRIL_19,
-      OUTDOORS,
     ),
     { kind: 'soil_warms_too_late', warms_on: fromDayOfYear(2027, dayBeforeTheClose) },
   );
@@ -91,10 +99,12 @@ await test('sweet corn is offered when the warm soil day leaves a full week of i
   const aWeekBeforeTheEnd = dayOfYear(cornOutdoorsClose()) - (DAYS_PER_WEEK - 1);
   assert.equal(
     sowingOutlookFor(
-      corn,
-      { ...cell, warm_soil_day_of_year: aWeekBeforeTheEnd },
+      {
+        crop: corn,
+        climate: { ...cell, warm_soil_day_of_year: aWeekBeforeTheEnd },
+        place: OUTDOORS,
+      },
       APRIL_19,
-      OUTDOORS,
     ).kind,
     'available',
   );
@@ -116,36 +126,52 @@ function shortWindowCorn() {
 await test('a window shorter than a week is offered when the soil is warm before it opens', () => {
   const corn = shortWindowCorn();
   const warmAllYear = { ...cell, warm_soil_day_of_year: FIRST_DAY_OF_THE_YEAR };
-  const outlook = sowingOutlookFor(corn, warmAllYear, APRIL_19, OUTDOORS);
+  const outlook = sowingOutlookFor({ crop: corn, climate: warmAllYear, place: OUTDOORS }, APRIL_19);
   assert.ok(outlook.kind === 'available' && outlook.outdoors !== null);
   const opens = dayOfYear(outlook.outdoors.opens);
   assert.ok(dayOfYear(outlook.outdoors.closes) - opens < DAYS_PER_WEEK);
   for (const warmDay of [opens - 1, opens]) {
     const warm = { ...cell, warm_soil_day_of_year: warmDay };
-    assert.equal(sowingOutlookFor(corn, warm, APRIL_19, OUTDOORS).kind, 'available');
+    assert.equal(
+      sowingOutlookFor({ crop: corn, climate: warm, place: OUTDOORS }, APRIL_19).kind,
+      'available',
+    );
   }
   const warmsInside = { ...cell, warm_soil_day_of_year: opens + 1 };
-  assert.equal(sowingOutlookFor(corn, warmsInside, APRIL_19, OUTDOORS).kind, 'soil_warms_too_late');
+  assert.equal(
+    sowingOutlookFor({ crop: corn, climate: warmsInside, place: OUTDOORS }, APRIL_19).kind,
+    'soil_warms_too_late',
+  );
 });
 
 await test('sweet corn is not offered where the soil never reaches the warm line', () => {
   const corn = crops.get('sweetcorn');
   assert.ok(corn);
-  assert.deepEqual(sowingOutlookFor(corn, warmSoilNeverCell, APRIL_19, OUTDOORS), {
-    kind: 'soil_warms_too_late',
-    warms_on: null,
-  });
+  assert.deepEqual(
+    sowingOutlookFor({ crop: corn, climate: warmSoilNeverCell, place: OUTDOORS }, APRIL_19),
+    {
+      kind: 'soil_warms_too_late',
+      warms_on: null,
+    },
+  );
 });
 
 await test('a crop that germinates in cool soil keeps its window when the soil warms late', () => {
   const lettuce = crops.get('lettuce');
   assert.ok(lettuce);
-  assert.equal(sowingOutlookFor(lettuce, lateCell, APRIL_19, OUTDOORS).kind, 'available');
   assert.equal(
-    sowingOutlookFor(lettuce, warmSoilComesLateCell, APRIL_19, OUTDOORS).kind,
+    sowingOutlookFor({ crop: lettuce, climate: lateCell, place: OUTDOORS }, APRIL_19).kind,
     'available',
   );
-  assert.equal(sowingOutlookFor(lettuce, warmSoilNeverCell, APRIL_19, OUTDOORS).kind, 'available');
+  assert.equal(
+    sowingOutlookFor({ crop: lettuce, climate: warmSoilComesLateCell, place: OUTDOORS }, APRIL_19)
+      .kind,
+    'available',
+  );
+  assert.equal(
+    sowingOutlookFor({ crop: lettuce, climate: warmSoilNeverCell, place: OUTDOORS }, APRIL_19).kind,
+    'available',
+  );
 });
 
 const bagCourgette = {

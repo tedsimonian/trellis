@@ -53,12 +53,12 @@ export {
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
 } from './finished.js';
+export { firstAutumnFrostNight, firstKillingFreezeNight } from './autumn-end.js';
 export {
   averageLastFrost,
   dateOfFirstAutumnFrost,
   endOfTheGrowingSeason,
-  firstAutumnFrostNight,
-  firstKillingFreezeNight,
+  frostCalendarAt,
   frostUrgencyForLikelihood,
   growingSeasonDays,
   latestSeasonEnd,

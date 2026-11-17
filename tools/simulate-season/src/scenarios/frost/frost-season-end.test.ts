@@ -139,16 +139,16 @@ function without(days: readonly ForecastDay[], from: string, to: string): readon
 await test('a tender plant ends after the last clear night when the unanswered nights run past the average', async () => {
   const { climate, days } = await minneapolisAutumn();
   const endOf = (days: readonly ForecastDay[], forecastFrom: string, awaySince: string | null) =>
-    firstAutumnFrostNight(
-      {
+    firstAutumnFrostNight({
+      season: {
         climate,
         weather: forecastDays(days),
         forecastFrom: calendarDay(forecastFrom),
         awaySince: awaySince === null ? null : calendarDay(awaySince),
       },
-      'outdoor',
-      2027,
-    );
+      regime: 'outdoor',
+      year: 2027,
+    });
 
   const away = endOf(without(days, '2027-10-10', '2027-11-05'), '2027-11-06', '2027-10-03');
   assert.equal(away.lastClearNight, '2027-10-09');
@@ -172,32 +172,32 @@ await test('a tender plant ends after the last clear night when the unanswered n
 
 await test('a row missing from the current forecast is silence, not a night the gardener was away', async () => {
   const { climate, days } = await minneapolisAutumn();
-  const end = firstAutumnFrostNight(
-    {
+  const end = firstAutumnFrostNight({
+    season: {
       climate,
       weather: forecastDays(without(days, '2027-10-17', '2027-10-17')),
       forecastFrom: calendarDay('2027-10-15'),
       awaySince: null,
     },
-    'outdoor',
-    2027,
-  );
+    regime: 'outdoor',
+    year: 2027,
+  });
   assert.deepEqual(end, { night: RECORDED_FROST_NIGHT, lastClearNight: null });
 });
 
 await test('a dropped night the gardener opened the app through is still silence once it is past', async () => {
   const { climate, days } = await minneapolisAutumn();
   const endOn18October = (awaySince: string | null) =>
-    firstAutumnFrostNight(
-      {
+    firstAutumnFrostNight({
+      season: {
         climate,
         weather: forecastDays(without(days, '2027-10-17', '2027-10-17')),
         forecastFrom: calendarDay('2027-10-18'),
         awaySince: awaySince === null ? null : calendarDay(awaySince),
       },
-      'outdoor',
-      2027,
-    );
+      regime: 'outdoor',
+      year: 2027,
+    });
 
   assert.deepEqual(endOn18October(null), { night: RECORDED_FROST_NIGHT, lastClearNight: null });
   assert.deepEqual(endOn18October('2027-10-08'), {
@@ -209,8 +209,8 @@ await test('a dropped night the gardener opened the app through is still silence
 await test('a one-in-four frost night does not end a tender plant, but a past night forecast at freezing does', async () => {
   const { climate, days } = await minneapolisAutumn();
   const endOf = (temperature: number, forecastFrom: string) =>
-    firstAutumnFrostNight(
-      {
+    firstAutumnFrostNight({
+      season: {
         climate,
         weather: forecastDays(
           changedOn(days, '2027-10-18', {
@@ -222,9 +222,9 @@ await test('a one-in-four frost night does not end a tender plant, but a past ni
         forecastFrom: calendarDay(forecastFrom),
         awaySince: null,
       },
-      'outdoor',
-      2027,
-    );
+      regime: 'outdoor',
+      year: 2027,
+    });
 
   assert.equal(endOf(3, '2027-10-15').night, RECORDED_FROST_NIGHT);
   assert.equal(endOf(-0.5, '2027-10-20').night, '2027-10-18');
@@ -253,16 +253,16 @@ await test('a one-in-four frost night still covers a tender plant beside its las
 
 await test('an absence that began before the autumn still ends a tender plant past the average', async () => {
   const { climate, days } = await minneapolisAutumn();
-  const end = firstAutumnFrostNight(
-    {
+  const end = firstAutumnFrostNight({
+    season: {
       climate,
       weather: forecastDays(without(days, '2027-07-02', '2027-11-04')),
       forecastFrom: calendarDay('2027-11-05'),
       awaySince: calendarDay('2027-07-01'),
     },
-    'outdoor',
-    2027,
-  );
+    regime: 'outdoor',
+    year: 2027,
+  });
   assert.ok(end.night < '2027-11-05');
   assert.equal(end.lastClearNight, '2027-07-01');
 });
@@ -301,16 +301,16 @@ await test('a tender plant left in fruit for the summer ends unseen from the nig
 
 await test('a forecast that stops short ends a tender plant after the last answered night even when the gardener was not away', async () => {
   const { climate, days } = await minneapolisAutumn();
-  const end = firstAutumnFrostNight(
-    {
+  const end = firstAutumnFrostNight({
+    season: {
       climate,
       weather: forecastDays(without(days, '2027-10-10', '2027-12-31')),
       forecastFrom: calendarDay('2027-09-25'),
       awaySince: null,
     },
-    'outdoor',
-    2027,
-  );
+    regime: 'outdoor',
+    year: 2027,
+  });
   assert.equal(end.lastClearNight, '2027-10-09');
   assert.ok(end.night > '2027-10-09');
   assert.ok(end.night < RECORDED_FROST_NIGHT);

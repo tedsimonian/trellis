@@ -4,7 +4,6 @@ import {
   HEADLINE_MAX_CHARS,
   SOWING_LOOKAHEAD_DAYS,
   addDays,
-  frostRegimeOf,
   differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
@@ -47,7 +46,7 @@ import {
   sowingQueryIn,
   theAutumnFrostHasPassed,
 } from './dates.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
 import { hardeningDaysOf, hardeningRunFor } from './bought-plant-hardening.js';
 import { hardeningOffOpens } from './hardening-opens.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
@@ -409,8 +408,8 @@ function plantNeeds(
 function lastPlantingOutOfTheSeason(context: GenerationContext, resolved: ResolvedPlanting): Date {
   const year = plantingSeasonYearIn(context, resolved);
   return (
-    lastPlantingOutThatCrops(context, resolved.crop, year) ??
-    endOfTheGrowingSeason(context.climate, frostRegimeOf(context.space), year)
+    lastPlantingOutThatCrops(seasonQueryIn(context, resolved.crop), year) ??
+    endOfTheGrowingSeason(frostCalendarAt(context.climate, context.space), year)
   );
 }
 

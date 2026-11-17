@@ -229,13 +229,11 @@ function nextSowingChance(context: GenerationContext, resolved: ResolvedPlanting
   if (route === null) return null;
   const nextYear = new Date(Date.UTC(passDay(context).getUTCFullYear() + 1, 0, 1));
   const opens = sowingWaysFor(
-    resolved.crop,
-    context.climate,
+    seasonQueryIn(context, resolved.crop),
     nextYear,
-    context.space,
     context.space.containers,
   )
-    .filter((way) => way.blocked === null && way.underCover === (route === 'under_cover'))
+    .filter((way) => way.blocked === null && way.raisedIn === route)
     .map((way) => way.opens.getTime());
   return opens.length === 0 ? null : new Date(Math.min(...opens));
 }

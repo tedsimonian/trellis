@@ -774,11 +774,6 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/frost-anchor.ts": {
-    "max-params": {
-      "count": 9
-    }
-  },
   "packages/task-engine/src/frost-protection.ts": {
     "max-params": {
       "count": 1
@@ -883,22 +878,14 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/sowing-outlook.ts": {
-    "max-params": {
-      "count": 7
-    }
-  },
   "packages/task-engine/src/stage.ts": {
     "max-params": {
-      "count": 7
-    },
-    "shape/no-positional-boolean": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/task-engine/src/starting-routes.ts": {
     "shape/no-positional-boolean": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/task-engine/src/supply-needs.ts": {

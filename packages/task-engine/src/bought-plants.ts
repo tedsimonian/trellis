@@ -1,5 +1,4 @@
 import {
-  frostRegimeOf,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   addDays,
@@ -10,7 +9,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
 import { statedRunDays } from './hardening.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
@@ -43,8 +42,8 @@ function lastDayToBuy(query: BoughtPlantsQuery): Date {
   const { crop, climate, place, today } = query;
   const year = today.getUTCFullYear();
   const lastPlantingOut =
-    lastPlantingOutThatCrops({ climate, space: place }, crop, year) ??
-    endOfTheGrowingSeason(climate, frostRegimeOf(place), year);
+    lastPlantingOutThatCrops(query, year) ??
+    endOfTheGrowingSeason(frostCalendarAt(climate, place), year);
   const hardening = hardensOffIn(place.exposure) ? crop.sowing.hardening_off_days : undefined;
   return addDays(lastPlantingOut, hardening === undefined ? 0 : -statedRunDays(hardening));
 }

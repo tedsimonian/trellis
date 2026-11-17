@@ -13,7 +13,8 @@ import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
 import { type IndoorSowWindow, plantOutDate } from '../dates.js';
 import { hardeningDaysOf, hardeningRunFor } from '../bought-plant-hardening.js';
 import { hardensOffIn } from '../planting-out.js';
-import { endOfTheGrowingSeason, isAnAutumnNight } from '../frost-anchor.js';
+import { isAnAutumnNight } from '../autumn-end.js';
+import { endOfTheGrowingSeason } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowIndoorFields } from '../sowing-confidence.js';
 import { daysFromSowingToAStageWanting } from '../stage.js';
@@ -194,7 +195,7 @@ type SowingSeason = 'spring' | 'before_the_autumn_frost' | 'after_the_autumn_fro
 function sowingSeasonOf(context: GenerationContext, opens: Date): SowingSeason {
   const { climate } = context;
   if (!isAnAutumnNight(climate, calendarDay(formatIsoDate(opens)))) return 'spring';
-  const firstFrost = endOfTheGrowingSeason(climate, 'outdoor', opens.getUTCFullYear());
+  const firstFrost = endOfTheGrowingSeason({ climate, regime: 'outdoor' }, opens.getUTCFullYear());
   return opens.getTime() < firstFrost.getTime()
     ? 'before_the_autumn_frost'
     : 'after_the_autumn_frost';

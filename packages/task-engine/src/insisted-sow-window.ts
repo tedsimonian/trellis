@@ -2,7 +2,6 @@ import type { CuratedRange } from '@trellis/crop-schema/pure';
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
-  frostRegimeOf,
   lastDayHasPassed,
   parseIsoDate,
   type Planting,
@@ -13,6 +12,7 @@ import {
 
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
+  firstAutumnFrostFor,
   indoorSowWindow,
   lastOutdoorSowingWindow,
   seasonYearIn,
@@ -21,7 +21,6 @@ import {
   seasonQueryIn,
   sowingQueryIn,
 } from './dates.js';
-import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 
 type SowingFamily = Extract<TaskFamily, 'sow.direct' | 'sow.indoor'>;
@@ -54,10 +53,8 @@ function insistedSowing(
 
 function everyRouteIsShut(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   const outlook = sowingOutlookFor(
-    resolved.crop,
-    context.climate,
+    seasonQueryIn(context, resolved.crop),
     passDay(context),
-    context.space,
     context.space.containers,
   );
   return outlook.kind === 'shut';
@@ -73,11 +70,9 @@ export function insistedSowWindow(
     sowingQueryIn(context, resolved.crop, weeks),
     seasonYearIn(context, resolved.crop),
   );
-  const frost = dateOfFirstAutumnFrost(
-    context.climate,
-    frostRegimeOf(context.space),
+  const frost = firstAutumnFrostFor(
+    seasonQueryIn(context, resolved.crop),
     seasonYearIn(context, resolved.crop),
-    resolved.crop.suitability.frost_tolerance,
   );
   const run = insistedSowing(resolved.planting, 'sow.direct', last.closes, passDay(context), frost);
   return run === null

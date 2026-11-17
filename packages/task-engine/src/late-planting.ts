@@ -1,28 +1,21 @@
 import {
   addDays,
-  frostRegimeOf,
   differenceInDays,
   formatIsoDate,
   keepsAnOutdoorSeason,
-  type ClimateCell,
-  type GrowingPlace,
   type TooLateToCropReason,
   DAYS_PER_WEEK,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext } from './context.js';
-import { daysFromSowingToHarvest, plantOutDay } from './dates.js';
 import {
-  dateOfFirstAutumnFrost,
-  endOfTheGrowingSeason,
-  frostThatEndsTheCrop,
-} from './frost-anchor.js';
-
-interface SeasonPlace {
-  readonly climate: ClimateCell;
-  readonly space: GrowingPlace;
-}
+  daysFromSowingToHarvest,
+  firstAutumnFrostFor,
+  frostThatEndsTheCropFor,
+  plantOutDay,
+  type SeasonQuery,
+} from './dates.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
 
 export function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;
@@ -32,72 +25,42 @@ export function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   return Math.max(0, maturity - Math.round(lead.min * DAYS_PER_WEEK));
 }
 
-function firstFrostFor(place: SeasonPlace, crop: CropRecord, year: number): Date {
-  return dateOfFirstAutumnFrost(
-    place.climate,
-    frostRegimeOf(place.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+export function lastPlantingOutThatCrops(query: SeasonQuery, year: number): Date | null {
+  if (!keepsAnOutdoorSeason(query.place)) return null;
+  if (cropEndFor(query, year) === null) return nextSpringPlantOut(query, year);
+  return lastPlantingOutBeforeTheFirstFrost(query, year);
 }
 
-export function lastPlantingOutThatCrops(
-  place: SeasonPlace,
-  crop: CropRecord,
-  year: number,
-): Date | null {
-  if (!keepsAnOutdoorSeason(place.space)) return null;
-  if (cropEndFor(place, crop, year) === null) return nextSpringPlantOut(place, crop, year);
-  return lastPlantingOutBeforeTheFirstFrost(place, crop, year);
+function nextSpringPlantOut(query: SeasonQuery, year: number): Date | null {
+  return plantOutDay(query, year + 1);
 }
 
-function nextSpringPlantOut(place: SeasonPlace, crop: CropRecord, year: number): Date | null {
-  return plantOutDay({ crop, climate: place.climate, place: place.space }, year + 1);
-}
-
-function lastPlantingOutBeforeTheFirstFrost(
-  place: SeasonPlace,
-  crop: CropRecord,
-  year: number,
-): Date {
-  const seasonEnd = endOfTheGrowingSeason(place.climate, frostRegimeOf(place.space), year);
-  const needs = daysFromPlantingOutToHarvest(crop);
+function lastPlantingOutBeforeTheFirstFrost(query: SeasonQuery, year: number): Date {
+  const seasonEnd = endOfTheGrowingSeason(frostCalendarAt(query.climate, query.place), year);
+  const needs = daysFromPlantingOutToHarvest(query.crop);
   if (needs === null) return seasonEnd;
-  return earlierOf(addDays(firstFrostFor(place, crop, year), -needs), seasonEnd);
+  return earlierOf(addDays(firstAutumnFrostFor(query, year), -needs), seasonEnd);
 }
 
 function earlierOf(left: Date, right: Date): Date {
   return left.getTime() < right.getTime() ? left : right;
 }
 
-function cropEndFor(place: SeasonPlace, crop: CropRecord, year: number): Date | null {
-  if (!keepsAnOutdoorSeason(place.space)) return null;
-  return frostThatEndsTheCrop(
-    place.climate,
-    frostRegimeOf(place.space),
-    year,
-    crop.suitability.frost_tolerance,
-  );
+function cropEndFor(query: SeasonQuery, year: number): Date | null {
+  if (!keepsAnOutdoorSeason(query.place)) return null;
+  return frostThatEndsTheCropFor(query, year);
 }
 
-export function lastPlantingOutBeforeTheCropEnds(
-  context: GenerationContext,
-  crop: CropRecord,
-  year: number,
-): Date | null {
-  const needs = daysFromPlantingOutToHarvest(crop);
-  const end = cropEndFor(context, crop, year);
+export function lastPlantingOutBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
+  const needs = daysFromPlantingOutToHarvest(query.crop);
+  const end = cropEndFor(query, year);
   return needs === null || end === null ? null : addDays(end, -needs);
 }
 
-export function tooLateToCrop(
-  place: SeasonPlace,
-  crop: CropRecord,
-  plantedOutOn: Date,
-): TooLateToCropReason | null {
+export function tooLateToCrop(query: SeasonQuery, plantedOutOn: Date): TooLateToCropReason | null {
   const year = plantedOutOn.getUTCFullYear();
-  const needs = daysFromPlantingOutToHarvest(crop);
-  const end = cropEndFor(place, crop, year);
+  const needs = daysFromPlantingOutToHarvest(query.crop);
+  const end = cropEndFor(query, year);
   if (needs === null || end === null) return null;
   if (plantedOutOn.getTime() <= addDays(end, -needs).getTime()) return null;
   const left = differenceInDays(plantedOutOn, end);

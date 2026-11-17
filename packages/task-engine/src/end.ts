@@ -13,13 +13,14 @@ import {
 
 import {
   type AutumnEnd,
-  endOfTheGrowingSeason,
+  type AutumnQuery,
   firstAutumnFrostNight,
   firstKillingFreezeNight,
   type SeasonWeather,
   endsAtTheAutumnFrost,
   hardFreezeToleranceOf,
-} from './frost-anchor.js';
+} from './autumn-end.js';
+import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { nightsKept } from './frost-protection.js';
 import { advancedPlanting, grownPlanting, harvestTakesTheWholePlant } from './stage.js';
 
@@ -56,7 +57,7 @@ export function seasonEndedOn(
 ): CalendarDay {
   return (
     planting.ended_on ??
-    formatIsoDate(endOfTheGrowingSeason(climate, frostRegime, seasonYearOf(planting)))
+    formatIsoDate(endOfTheGrowingSeason({ climate, regime: frostRegime }, seasonYearOf(planting)))
   );
 }
 
@@ -75,18 +76,26 @@ interface Autumn {
   readonly on: CalendarDay;
 }
 
+function autumnQueryFor(
+  space: GardenSpace,
+  planting: Planting,
+  season: SeasonWeather,
+): AutumnQuery {
+  return {
+    season,
+    regime: frostRegimeOf(space),
+    year: seasonYearOf(planting),
+    kept: nightsKept(planting),
+  };
+}
+
 function plantingAfterTheFrost(
   space: GardenSpace,
   crop: CropRecord,
   planting: Planting,
   when: Autumn,
 ): Planting {
-  const end = firstAutumnFrostNight(
-    when.season,
-    frostRegimeOf(space),
-    seasonYearOf(planting),
-    nightsKept(planting),
-  );
+  const end = firstAutumnFrostNight(autumnQueryFor(space, planting, when.season));
   if (when.on <= end.night) return planting;
   const atTheFrost = advancedPlanting(crop, planting, end.night);
   if (!endsAtTheAutumnFrost(space, crop, atTheFrost)) return planting;
@@ -105,13 +114,7 @@ function freezeEnding(
 ): AutumnEnd | null {
   const tolerance = hardFreezeToleranceOf(space, crop, planting);
   if (tolerance === null) return null;
-  const end = firstKillingFreezeNight(
-    season,
-    frostRegimeOf(space),
-    seasonYearOf(planting),
-    tolerance,
-    nightsKept(planting),
-  );
+  const end = firstKillingFreezeNight(autumnQueryFor(space, planting, season), tolerance);
   return startedBefore(planting, end) ? end : null;
 }
 

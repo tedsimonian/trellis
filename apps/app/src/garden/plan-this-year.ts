@@ -1,5 +1,4 @@
 import {
-  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   formatIsoDate,
@@ -8,7 +7,12 @@ import {
   parseIsoDate,
   type Planting,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, planningOpensOn, seasonYearOf } from '@trellis/task-engine';
+import {
+  endOfTheGrowingSeason,
+  frostCalendarAt,
+  planningOpensOn,
+  seasonYearOf,
+} from '@trellis/task-engine';
 
 import { CHOOSE_PLANTS, chooseWhatToGrowIn, PLAN_THIS_YEAR } from './copy';
 import type { Garden } from './garden';
@@ -21,7 +25,7 @@ export interface PlanYearCall {
 }
 
 function planningClosesOn(climate: ClimateCell, space: GardenSpace, year: number): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(climate, frostRegimeOf(space), year));
+  return formatIsoDate(endOfTheGrowingSeason(frostCalendarAt(climate, space), year));
 }
 
 function endedInAnEarlierYear(planting: Planting, year: number): boolean {

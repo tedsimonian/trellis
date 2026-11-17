@@ -183,8 +183,14 @@ export function wasRaisedUnderCover(crop: CropRecord, planting: Planting): boole
   return planting.raised_under_cover ?? raisedOnlyUnderCover(crop, planting);
 }
 
-function entryConditionOf(stage: CropStage, underCover: boolean): StageEntryCondition {
-  if (underCover) return stage.entry_condition;
+export type RaisedIn = 'under_cover' | 'where_it_grows';
+
+function raisedInOf(crop: CropRecord, planting: Planting): RaisedIn {
+  return wasRaisedUnderCover(crop, planting) ? 'under_cover' : 'where_it_grows';
+}
+
+function entryConditionOf(stage: CropStage, raisedIn: RaisedIn): StageEntryCondition {
+  if (raisedIn === 'under_cover') return stage.entry_condition;
   return stage.entry_condition_direct_sown ?? stage.entry_condition;
 }
 
@@ -195,10 +201,10 @@ function entersOnPlantingOut(condition: StageEntryCondition): boolean {
 function timedEntryOf(
   stage: CropStage,
   enteredOn: CalendarDay,
-  underCover: boolean,
+  raisedIn: RaisedIn,
 ): CalendarDay | null {
-  const condition = entryConditionOf(stage, underCover);
-  if (!underCover && entersOnPlantingOut(condition)) return enteredOn;
+  const condition = entryConditionOf(stage, raisedIn);
+  if (raisedIn === 'where_it_grows' && entersOnPlantingOut(condition)) return enteredOn;
   return condition.kind === 'elapsed_days' ? dayAfter(enteredOn, condition.days) : null;
 }
 
@@ -249,15 +255,23 @@ function windowStartsOn(
   return look?.stage_key === next.stage_key ? laterDay(enteredOn, look.on) : enteredOn;
 }
 
-function assumedEntryOf(
-  standing: CropStage | undefined,
-  next: CropStage,
-  from: CalendarDay,
-  underCover: boolean,
-): CalendarDay | null {
-  const band = standing?.typical_duration_days;
+interface Position {
+  readonly stageKey: StageKey;
+  readonly enteredOn: CalendarDay;
+}
+
+interface SpineWalk {
+  readonly crop: CropRecord;
+  readonly planting: Planting;
+  readonly raisedIn: RaisedIn;
+  readonly on: CalendarDay;
+}
+
+function assumedEntryOf(walk: SpineWalk, sitting: Position, next: CropStage): CalendarDay | null {
+  const band = stageFor(walk.crop, sitting.stageKey)?.typical_duration_days;
   if (band === undefined) return null;
-  if (entryConditionOf(next, underCover).kind !== 'user_observation') return null;
+  if (entryConditionOf(next, walk.raisedIn).kind !== 'user_observation') return null;
+  const from = windowStartsOn(next, sitting.enteredOn, walk.planting.look_said_not_yet);
   return dayAfter(from, band.max + (band.max - band.min));
 }
 
@@ -267,8 +281,8 @@ function waitForJob(stage: CropStage, condition: StageEntryCondition): StageWait
     : { kind: 'no_reader', stageKey: stage.stage_key, condition: condition.kind };
 }
 
-function waitFor(stage: CropStage, enteredOn: CalendarDay, underCover: boolean): StageWait {
-  const condition = entryConditionOf(stage, underCover);
+function waitFor(stage: CropStage, enteredOn: CalendarDay, raisedIn: RaisedIn): StageWait {
+  const condition = entryConditionOf(stage, raisedIn);
   if (condition.kind === 'user_observation') {
     return { kind: 'observation', stageKey: stage.stage_key, prompt: condition.prompt };
   }
@@ -278,28 +292,16 @@ function waitFor(stage: CropStage, enteredOn: CalendarDay, underCover: boolean):
   return waitForJob(stage, condition);
 }
 
-interface Position {
-  readonly stageKey: StageKey;
-  readonly enteredOn: CalendarDay;
-}
-
 function entryOn(
-  crop: CropRecord,
+  walk: SpineWalk,
   sitting: Position,
   next: CropStage,
-  underCover: boolean,
-  planting: Planting,
 ): { readonly on: CalendarDay; readonly assumed: boolean } | null {
-  const timed = timedEntryOf(next, sitting.enteredOn, underCover);
+  const timed = timedEntryOf(next, sitting.enteredOn, walk.raisedIn);
   if (timed !== null) return { on: timed, assumed: false };
-  const notYets = notYetsPastTheLongestStay(crop, planting, next.stage_key, sitting);
+  const notYets = notYetsPastTheLongestStay(walk.crop, walk.planting, next.stage_key, sitting);
   if (notYets >= LOOKS_BEFORE_EXIT) return null;
-  const assumed = assumedEntryOf(
-    stageFor(crop, sitting.stageKey),
-    next,
-    windowStartsOn(next, sitting.enteredOn, planting.look_said_not_yet),
-    underCover,
-  );
+  const assumed = assumedEntryOf(walk, sitting, next);
   return assumed === null ? null : { on: assumed, assumed: true };
 }
 
@@ -311,20 +313,17 @@ function assumedAfter(
   return entry.assumed ? { stageKey: next.stage_key, on: entry.on } : before;
 }
 
-function walkedSpine(
-  crop: CropRecord,
-  start: Position,
-  from: number,
-  on: CalendarDay,
-  planting: Planting,
-): StageStanding {
-  const underCover = wasRaisedUnderCover(crop, planting);
+function walkedSpine(walk: SpineWalk, start: Position, from: number): StageStanding {
   let sitting = start;
   let lastAssumed: AssumedStage | null = null;
-  for (const next of crop.stages.slice(from + 1)) {
-    const entry = entryOn(crop, sitting, next, underCover, planting);
-    if (entry === null || entry.on > on) {
-      return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover), lastAssumed };
+  for (const next of walk.crop.stages.slice(from + 1)) {
+    const entry = entryOn(walk, sitting, next);
+    if (entry === null || entry.on > walk.on) {
+      return {
+        ...sitting,
+        waitingOn: waitFor(next, sitting.enteredOn, walk.raisedIn),
+        lastAssumed,
+      };
     }
     lastAssumed = assumedAfter(entry, next, lastAssumed);
     sitting = { stageKey: next.stage_key, enteredOn: entry.on };
@@ -344,7 +343,7 @@ export function standingOn(crop: CropRecord, planting: Planting, on: CalendarDay
   const from = crop.stages.findIndex((stage) => stage.stage_key === sitting.stageKey);
   if (from === -1) return { ...sitting, waitingOn: { kind: 'off_spine' }, lastAssumed: null };
 
-  return walkedSpine(crop, sitting, from, on, planting);
+  return walkedSpine({ crop, planting, raisedIn: raisedInOf(crop, planting), on }, sitting, from);
 }
 
 export function advancedPlanting(crop: CropRecord, planting: Planting, on: CalendarDay): Planting {
