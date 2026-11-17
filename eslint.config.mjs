@@ -330,11 +330,15 @@ const COMMENT_BANS = {
 const POSITIONAL_PARAM = ':function[params.length>1] > :matches(Identifier, AssignmentPattern)';
 
 /**
+ * Lists the members of a union type annotation, or the annotation alone when it is no union.
+ */
+const unionMembersOf = (type) => (type?.type === 'TSUnionType' ? type.types : [type]);
+
+/**
  * Tells whether a type annotation is `boolean` or a union holding `boolean`.
  */
 const isBooleanType = (type) =>
-  type?.type === 'TSBooleanKeyword' ||
-  (type?.type === 'TSUnionType' && type.types.some((member) => member.type === 'TSBooleanKeyword'));
+  unionMembersOf(type).some((member) => member?.type === 'TSBooleanKeyword');
 
 /**
  * Tells whether a parameter is annotated boolean or defaults to a boolean literal.
