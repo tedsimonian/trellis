@@ -1,14 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  Container,
-  Forecast,
-  GardenSpace,
-  Planting,
-  SensorRainDay,
-} from '@trellis/domain';
+import type { CalendarDay, Container, Forecast, GardenSpace, Planting } from '@trellis/domain';
 
-import type { WireSeededSeason } from '../model/wire-season';
+import type { WireReplanAdded, WireSeededSeason } from '../model/wire-season';
 import { withGardenPlace, type MovedPlace } from '../model/season';
 import type { Reversal } from '../model/reversals';
 import { withObservations, type Observation } from './observed';
@@ -20,17 +13,21 @@ import { withoutRemoved } from './gone';
 import { withStageCorrected, type StageCorrection } from './corrected';
 import { withPlantingBroughtBack, withPlantingEnded, type BringBack, type Ending } from './ended';
 import { withCheckInApplied, withCheckInSpoken, type CheckInChanges } from './checked-in';
-import { quietlyRebuilt, relocatedSeason, replannedSeason, type ReplanInput } from './replan';
+import {
+  forecastCarriesARebuild,
+  quietlyRebuilt,
+  replannedSeason,
+  type ReplanContext,
+} from './replan';
 import { withAnswerTakenBack, type AnswerBefore, type AnswersBefore } from './taken-back';
 import { withStockings, type Stocking } from './stocked';
-import { forecastStillReaches, withSowings, type Sown } from './sown';
+import { withSowings, type Sown } from './sown';
 import { withShadings, type Shading } from './shaded';
 import { withWaterings, type Watering } from './watered';
 import { withWorkDone, type WorkDone } from './worked';
 
 export interface RefreshedForecast {
   readonly forecast: Forecast;
-  readonly today: CalendarDay;
   readonly awaySince: CalendarDay | null;
 }
 
@@ -43,7 +40,6 @@ export interface AddedPlantings {
   readonly plantings: readonly Planting[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: CalendarDay;
 }
 
 export interface AddedContainer {
@@ -58,32 +54,31 @@ export interface AddedSpace {
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly forecast: Forecast;
-  readonly today: CalendarDay;
 }
+
+const SPACE_ADDED: WireReplanAdded = { noun: 'space', count: 1 };
+
+const CITY_MOVED: WireReplanAdded = { noun: 'city', count: 1 };
 
 export function withSpace(
   current: WireSeededSeason,
   added: AddedSpace,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
   return replannedSeason({
+    ...context,
     wire: current,
     spaces: [...current.spaces, added.space],
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
-    today: added.today,
-    answered,
-    sensorDays,
-    added: { noun: 'space', count: 1 },
+    added: SPACE_ADDED,
   });
 }
 
 export function withPlantings(
   current: WireSeededSeason,
   added: AddedPlantings,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
   const spaces = current.spaces.map((space) =>
     space.id === added.spaceId
@@ -92,13 +87,11 @@ export function withPlantings(
   );
   if (spaces.every((space, at) => space === current.spaces[at])) return current;
   return replannedSeason({
+    ...context,
     wire: current,
     spaces,
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
-    today: added.today,
-    answered,
-    sensorDays,
     added: { noun: 'plant', count: added.plantings.length },
   });
 }
@@ -106,257 +99,121 @@ export function withPlantings(
 export function withSown(
   current: WireSeededSeason,
   sown: Sown,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const planted = withSowings(current, sown);
-  if (planted === current || !forecastStillReaches(planted, today)) return planted;
-  return quietlyRebuilt({
-    wire: planted,
-    spaces: planted.spaces,
-    crops: new Map(Object.entries(planted.crops)),
-    forecast: planted.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withSowings(current, sown), context);
 }
 
 export function withStocked(
   current: WireSeededSeason,
   stockings: readonly Stocking[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const stocked = withStockings(current, stockings);
-  if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
-  return quietlyRebuilt({
-    wire: stocked,
-    spaces: stocked.spaces,
-    crops: new Map(Object.entries(stocked.crops)),
-    forecast: stocked.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withStockings(current, stockings), context);
 }
 
 export function withObserved(
   current: WireSeededSeason,
   observations: readonly Observation[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const moved = withObservations(current, observations);
-  if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return quietlyRebuilt({
-    wire: moved,
-    spaces: moved.spaces,
-    crops: new Map(Object.entries(moved.crops)),
-    forecast: moved.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withObservations(current, observations), context);
 }
 
 export function withResown(
   current: WireSeededSeason,
   resowings: readonly Resowing[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const moved = withResowings(current, resowings);
-  if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return quietlyRebuilt({
-    wire: moved,
-    spaces: moved.spaces,
-    crops: new Map(Object.entries(moved.crops)),
-    forecast: moved.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withResowings(current, resowings), context);
 }
 
 export function withWorked(
   current: WireSeededSeason,
   done: readonly WorkDone[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const moved = withWorkDone(current, done);
-  if (moved === current || !forecastStillReaches(moved, today)) return moved;
-  return quietlyRebuilt({
-    wire: moved,
-    spaces: moved.spaces,
-    crops: new Map(Object.entries(moved.crops)),
-    forecast: moved.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withWorkDone(current, done), context);
 }
 
 export function withOneTimeJobsDone(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const done = withOneTimeJobs(current, jobs);
-  if (done === current || !forecastStillReaches(done, today)) return done;
-  return quietlyRebuilt({
-    wire: done,
-    spaces: done.spaces,
-    crops: new Map(Object.entries(done.crops)),
-    forecast: done.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withOneTimeJobs(current, jobs), context);
 }
 
 export function withPicked(
   current: WireSeededSeason,
   answers: readonly PickingAnswers[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const picked = withPickingAnswers(current, answers);
-  if (picked === current || !forecastStillReaches(picked, today)) return picked;
-  return quietlyRebuilt({
-    wire: picked,
-    spaces: picked.spaces,
-    crops: new Map(Object.entries(picked.crops)),
-    forecast: picked.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withPickingAnswers(current, answers), context);
 }
 
 export function withWatered(
   current: WireSeededSeason,
   waterings: readonly Watering[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const watered = withWaterings(current, waterings);
-  if (watered === current || !forecastStillReaches(watered, today)) return watered;
-  return quietlyRebuilt({
-    wire: watered,
-    spaces: watered.spaces,
-    crops: new Map(Object.entries(watered.crops)),
-    forecast: watered.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withWaterings(current, waterings), context);
 }
 
 export function withShaded(
   current: WireSeededSeason,
   shadings: readonly Shading[],
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const shaded = withShadings(current, shadings);
-  if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
-  return quietlyRebuilt({
-    wire: shaded,
-    spaces: shaded.spaces,
-    crops: new Map(Object.entries(shaded.crops)),
-    forecast: shaded.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withShadings(current, shadings), context);
 }
 
 export function withGardenMoved(
   current: WireSeededSeason,
-  moved: MovedGarden,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  moved: MovedPlace,
+  context: ReplanContext,
 ): WireSeededSeason {
   const relocated = withGardenPlace(current, moved);
-  return relocatedSeason({
+  return replannedSeason({
+    ...context,
     wire: relocated,
     spaces: relocated.spaces,
     crops: new Map(Object.entries(relocated.crops)),
     forecast: moved.forecast,
-    today: moved.today,
-    answered,
-    sensorDays,
+    added: CITY_MOVED,
   });
 }
 
 export function withForecast(
   current: WireSeededSeason,
   refreshed: RefreshedForecast,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
   return quietlyRebuilt({
+    ...context,
     wire: current,
     spaces: current.spaces,
     crops: new Map(Object.entries(current.crops)),
     forecast: refreshed.forecast,
-    today: refreshed.today,
     awaySince: refreshed.awaySince,
-    answered,
-    sensorDays,
   });
 }
 
 export function withSensorDaysPlanned(
   current: WireSeededSeason,
-  today: CalendarDay,
   awaySince: CalendarDay | null,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  return quietlyRebuilt({
-    wire: current,
-    spaces: current.spaces,
-    crops: new Map(Object.entries(current.crops)),
-    forecast: current.forecast,
-    today,
-    awaySince,
-    answered,
-    sensorDays,
-  });
+  return withForecast(current, { forecast: current.forecast, awaySince }, context);
 }
 
 export function withRemoved(
   current: WireSeededSeason,
   removal: Removal,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason | null {
   const left = withoutRemoved(current, removal);
-  if (left.spaces.length === 0) return null;
-  if (left === current || !forecastStillReaches(left, today)) return left;
-  return quietlyRebuilt({
-    wire: left,
-    spaces: left.spaces,
-    crops: new Map(Object.entries(left.crops)),
-    forecast: left.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return left.spaces.length === 0 ? null : rebuiltAround(current, left, context);
 }
 
 export interface PendingRemoval {
@@ -367,105 +224,65 @@ export interface PendingRemoval {
 export function withPendingRemovals(
   wire: WireSeededSeason | null,
   pending: readonly PendingRemoval[],
-  answered: ReadonlySet<string>,
-  days: readonly SensorRainDay[],
+  known: Omit<ReplanContext, 'today'>,
 ): WireSeededSeason | null {
   return pending.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
     if (shown === null) return shown;
     if (removal.kind === 'planting' && removal.ending !== undefined) {
       const { spaceId, plantingId, ending } = removal;
-      return withEnded(shown, { spaceId, plantingId, ending, on: today }, today, answered, days);
+      return withEnded(shown, { spaceId, plantingId, ending, on: today }, { ...known, today });
     }
-    return withRemoved(shown, removal, today, answered, days) ?? shown;
+    return withRemoved(shown, removal, { ...known, today }) ?? shown;
   }, wire);
 }
 
 export function withEnded(
   current: WireSeededSeason,
   ending: Ending,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const ended = withPlantingEnded(current, ending, answered);
-  if (ended === current || !forecastStillReaches(ended, today)) return ended;
-  return quietlyRebuilt({
-    wire: ended,
-    spaces: ended.spaces,
-    crops: new Map(Object.entries(ended.crops)),
-    forecast: ended.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withPlantingEnded(current, ending, context.answered), context);
 }
 
 export function withBroughtBack(
   current: WireSeededSeason,
   back: BringBack,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  return rebuiltAround(
-    current,
-    withPlantingBroughtBack(current, back, today),
-    today,
-    quietlyRebuilt,
-    answered,
-    sensorDays,
-  );
+  return rebuiltAround(current, withPlantingBroughtBack(current, back, context.today), context);
 }
 
 export function withCorrected(
   current: WireSeededSeason,
   correction: StageCorrection,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const corrected = withStageCorrected(current, correction, answered);
-  if (corrected === current || !forecastStillReaches(corrected, today)) return corrected;
-  return quietlyRebuilt({
-    wire: corrected,
-    spaces: corrected.spaces,
-    crops: new Map(Object.entries(corrected.crops)),
-    forecast: corrected.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltAround(current, withStageCorrected(current, correction, context.answered), context);
 }
 
+/**
+ * Replans even when no planting changed, because taking an answer back can change only the
+ * answered set, and the replay reads that set.
+ */
 export function withTakenBack(
   current: WireSeededSeason,
   before: AnswerBefore,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const restored = withAnswerTakenBack(current, before);
-  if (!forecastStillReaches(restored, today)) return restored;
-  return quietlyRebuilt({
-    wire: restored,
-    spaces: restored.spaces,
-    crops: new Map(Object.entries(restored.crops)),
-    forecast: restored.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  return rebuiltOnStoredForecast(withAnswerTakenBack(current, before), context);
 }
 
-export function answeredWith(
+export function withAnswered(answered: ReadonlySet<string>, taskId: string): ReadonlySet<string> {
+  return new Set(answered).add(taskId);
+}
+
+export function withoutAnswered(
   answered: ReadonlySet<string>,
   taskId: string,
-  nowAnswered: boolean,
 ): ReadonlySet<string> {
-  const next = new Set(answered);
-  if (nowAnswered) next.add(taskId);
-  else next.delete(taskId);
-  return next;
+  const left = new Set(answered);
+  left.delete(taskId);
+  return left;
 }
 
 export function beforesKept(read: AnswersBefore, current: AnswersBefore): AnswersBefore {
@@ -482,53 +299,27 @@ export function reversalsKept(
 export function withCheckedIn(
   current: WireSeededSeason,
   changes: CheckInChanges,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  context: ReplanContext,
 ): WireSeededSeason {
-  const checked = withCheckInApplied(current, changes, answered, today);
-  return withCheckInSpoken(
-    replannedAfterCheckIn(current, checked, today, answered, sensorDays),
-    changes,
-    today,
-  );
-}
-
-function replannedAfterCheckIn(
-  current: WireSeededSeason,
-  checked: WireSeededSeason,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
-): WireSeededSeason {
-  if (checked === current || !forecastStillReaches(checked, today)) return checked;
-  return quietlyRebuilt({
-    wire: checked,
-    spaces: checked.spaces,
-    crops: new Map(Object.entries(checked.crops)),
-    forecast: checked.forecast,
-    today,
-    answered,
-    sensorDays,
-  });
+  const checked = withCheckInApplied(current, changes, context.answered, context.today);
+  return withCheckInSpoken(rebuiltAround(current, checked, context), changes, context.today);
 }
 
 export function rebuiltAround(
   current: WireSeededSeason,
-  changed: WireSeededSeason,
-  today: CalendarDay,
-  rebuild: (input: ReplanInput) => WireSeededSeason,
-  answered: ReadonlySet<string>,
-  sensorDays: readonly SensorRainDay[],
+  applied: WireSeededSeason,
+  context: ReplanContext,
 ): WireSeededSeason {
-  if (changed === current || !forecastStillReaches(changed, today)) return changed;
-  return rebuild({
-    wire: changed,
-    spaces: changed.spaces,
-    crops: new Map(Object.entries(changed.crops)),
-    forecast: changed.forecast,
-    today,
-    answered,
-    sensorDays,
+  return applied === current ? applied : rebuiltOnStoredForecast(applied, context);
+}
+
+function rebuiltOnStoredForecast(wire: WireSeededSeason, context: ReplanContext): WireSeededSeason {
+  if (!forecastCarriesARebuild(wire.forecast, context.today)) return wire;
+  return quietlyRebuilt({
+    ...context,
+    wire,
+    spaces: wire.spaces,
+    crops: new Map(Object.entries(wire.crops)),
+    forecast: wire.forecast,
   });
 }

@@ -100,8 +100,8 @@ function refreshed(
   { today, answered }: TheDay,
   nights: Readonly<Record<string, Night>>,
 ): WireSeededSeason {
-  const forecast = { forecast: forecastOn(today, nights), today, awaySince: null };
-  return withGrowth(withForecast(wire, forecast, answered, []), today, null);
+  const forecast = { forecast: forecastOn(today, nights), awaySince: null };
+  return withGrowth(withForecast(wire, forecast, { today, answered, sensorDays: [] }), today, null);
 }
 
 function coveredOn(
@@ -119,15 +119,14 @@ function coveredOn(
       source: 'just-now',
     },
   ];
+  const context = { today, answered, sensorDays: [] };
   const worked = withWorked(
     wire,
     workDoneFrom(seasonFromWire(wire), log, NO_ANSWERED_CARDS),
-    today,
-    answered,
-    [],
+    context,
   );
   const picked = pickingAnswersFrom(seasonFromWire(worked), log, NO_ANSWERED_CARDS);
-  return withPicked(worked, picked, today, answered, []);
+  return withPicked(worked, picked, context);
 }
 
 function nightOf(candidate: WireCandidate): CalendarDay {

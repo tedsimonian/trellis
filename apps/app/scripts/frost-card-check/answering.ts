@@ -29,13 +29,12 @@ export function wireAfterAnswer(
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const log = [recordOf(taskId, answer, today)];
+  const context = { today, answered, sensorDays: [] };
   const worked = withWorked(
     wire,
     workDoneFrom(seasonFromWire(wire), log, NO_ANSWERED_CARDS),
-    today,
-    answered,
-    [],
+    context,
   );
   const picked = pickingAnswersFrom(seasonFromWire(worked), log, NO_ANSWERED_CARDS);
-  return withPicked(worked, picked, today, answered, []);
+  return withPicked(worked, picked, context);
 }

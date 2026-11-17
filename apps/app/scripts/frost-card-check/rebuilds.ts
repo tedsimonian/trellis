@@ -34,8 +34,8 @@ export function refreshed(
   reading: Reading,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
-  const forecast = { forecast: forecastOf(today, reading), today, awaySince: null };
-  return withGrowth(withForecast(wire, forecast, answered, []), today, null);
+  const forecast = { forecast: forecastOf(today, reading), awaySince: null };
+  return withGrowth(withForecast(wire, forecast, { today, answered, sensorDays: [] }), today, null);
 }
 
 function canonicalOf(wire: WireSeededSeason, today: CalendarDay): WireSeededSeason {

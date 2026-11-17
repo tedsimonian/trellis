@@ -396,7 +396,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     setPhase({ kind: 'working' });
     try {
       const forecast = await forecastFor(space.location, clock);
-      store.addPlanting({ spaceId: space.id, ...chosen, forecast, today });
+      store.addPlanting({ spaceId: space.id, ...chosen, forecast }, today);
       const first = chosen.plantings[0];
       if (first !== undefined) onFinished(first.id, addedLine(space, chosen));
     } catch {

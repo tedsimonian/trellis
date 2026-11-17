@@ -591,14 +591,6 @@
       "count": 1
     }
   },
-  "apps/app/src/store/season-folds.ts": {
-    "max-params": {
-      "count": 23
-    },
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "apps/app/src/store/season.tsx": {
     "max-params": {
       "count": 12
