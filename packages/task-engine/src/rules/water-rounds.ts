@@ -94,8 +94,7 @@ function pushPlanterRound(
       [PLANTING_IDS_SLOT]: due.map(({ resolved }) => resolved.planting.id).join(','),
     },
     weather_dependent: family === 'water.outdoor',
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['stages.task_cadence_days', 'container.depth_cm'],
       crop_version: first.resolved.crop.version,
@@ -199,8 +198,7 @@ function pushMixedBedRound(
       [PLANTING_IDS_SLOT]: due.map(({ resolved }) => resolved.planting.id).join(','),
     },
     weather_dependent: family === 'water.outdoor',
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: bedRoundCropFields(family, lead),
       crop_version: lead.resolved.crop.version,
@@ -240,13 +238,11 @@ function pushTrayRound(builder: Builder, due: readonly DueWatering[]): void {
       [PLANTING_IDS_SLOT]: due.map(({ resolved }) => resolved.planting.id).join(','),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [`stages.${lead.resolved.planting.current_stage_key}.task_cadence_days`],
       crop_version: lead.resolved.crop.version,
       weather_rows: [],
-      observations: [],
       precondition: `${String(due.length)} pots or trays are due on the same day, and they sit side by side indoors`,
     },
   });

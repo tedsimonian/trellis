@@ -82,8 +82,7 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
       ripeness_details: harvestDetails(crops),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [
         'harvest.ripeness_cues',
@@ -92,7 +91,6 @@ function pushHarvestRound(builder: Builder, ready: readonly ResolvedPlanting[]):
       ],
       crop_version: first.crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the crops are at a usable size',
     },
   });
@@ -124,8 +122,7 @@ function pushHarvestOf(builder: Builder, resolved: ResolvedPlanting): void {
       ...ripenessSlots(crop),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [
         'harvest.ripeness_cues',
@@ -134,7 +131,6 @@ function pushHarvestOf(builder: Builder, resolved: ResolvedPlanting): void {
       ],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the crop is at a usable size',
     },
   });

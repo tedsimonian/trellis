@@ -339,8 +339,7 @@ export function pushWaterOutdoor(
       ...gaugeClause(facts.rainFell),
     },
     weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [
         ...facts.figureFields,
@@ -428,13 +427,11 @@ export function pushWaterIndoor(
       plant_name: crop.common_name.toLowerCase(),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [`stages.${planting.current_stage_key}.task_cadence_days`],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: `nothing outside reaches this planting, and this stage wants water every ${String(facts.cadence)} days`,
     },
   });
@@ -488,13 +485,11 @@ export function pushWaterGreenhouse(
         : { water_depth: depth, water_per_area: depth }),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [...facts.figureFields],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: `nothing outside reaches this planting, so the ${stated(context, facts.needOverCadence, 'mm')} it wants over ${String(facts.cadence)} days has to be given`,
     },
   });

@@ -24,13 +24,11 @@ export function rulePollinate(builder: Builder, resolved: ResolvedPlanting): voi
     template_id: 'pollinate.by_insects',
     slot_values: { plant_name: crop.common_name.toLowerCase() },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['flower_sexes'],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the plant is in flower and no fruit has set yet',
     },
   });

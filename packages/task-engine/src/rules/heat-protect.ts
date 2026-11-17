@@ -202,13 +202,11 @@ function pushHeatProtect(builder: Builder, heat: HeatSpell): void {
     urgency:
       daysAway <= HEAT_INTERRUPT_LEAD_DAYS ? HEAT_URGENCY_IMMINENT : HEAT_URGENCY_APPROACHING,
     weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['heat.day_max_temp_c', 'heat.response', 'heat.relief'],
       crop_version: crop.version,
       weather_rows: runDays(context, run).map((date) => weatherRowKey(context, date)),
-      observations: [],
       precondition: `the forecast still holds ${String(run.days)} days at or above ${stated(context, spell.heat.day_max_temp_c.min, 'C')} from ${run.startsOn}`,
     },
   });

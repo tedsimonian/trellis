@@ -31,13 +31,11 @@ export function ruleSupport(builder: Builder, resolved: ResolvedPlanting): void 
       support_kind: crop.suitability.support_required,
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['suitability.support_required'],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition:
         'the plant is tall enough to need holding up and short enough to tie in without damage',
     },

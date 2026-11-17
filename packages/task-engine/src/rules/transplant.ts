@@ -281,13 +281,11 @@ function pushTransplant(
       ...spacingSlots(context, resolved, spacing),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: copy.cropFields,
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: copy.precondition,
     },
   });

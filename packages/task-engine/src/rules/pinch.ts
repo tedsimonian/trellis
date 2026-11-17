@@ -27,13 +27,11 @@ export function rulePinch(builder: Builder, resolved: ResolvedPlanting): void {
       container_label: containerLabel(context, planting.container_id),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['training.pinch_style'],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the plant is still growing and has not been cut back this week',
     },
   });

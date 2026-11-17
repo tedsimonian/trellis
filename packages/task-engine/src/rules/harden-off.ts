@@ -553,8 +553,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
         ...hoursShownSlot(first),
       },
       weather_dependent: asking.weatherDependent,
-      window_start: bounds.start,
-      window_end: bounds.end,
+      window: bounds,
       justification: {
         crop_fields: [
           'sowing.hardening_off_days',
@@ -562,7 +561,6 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
         ],
         crop_version: crop.version,
         weather_rows: asking.weatherRows,
-        observations: [],
         precondition: copy.precondition,
       },
     },
