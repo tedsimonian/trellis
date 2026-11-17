@@ -56,7 +56,7 @@ The paid plan is also what a finer frost forecast would need, and the code to fe
 
 ## Where the decisions live
 
-[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate and out to GitHub, the house rules, and the invariants the gate cannot see. Read it before changing anything. The most surprising of those rules: the default number of comments in this codebase is none.
+[AGENTS.md](AGENTS.md) carries the working notes: where things are, how a change moves through the gate and out to GitHub, the house rules, and the invariants the gate cannot see. Read it before changing anything. The most surprising of those rules: the only comments in this codebase are a JSDoc block on a function and a tool directive.
 
 [GLOSSARY.md](GLOSSARY.md) carries the words this codebase uses in a way you would not guess, each one naming the module that owns it.
 
