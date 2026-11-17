@@ -38,7 +38,7 @@ export function sensorDaysMovedOn(today: CalendarDay): HeldSensorDays {
 }
 
 export function sensorDaysAfterMove(
-  held: HeldSensorDays,
+  held: Pick<HeldSensorDays, 'movedOn'>,
   read: readonly SensorRainDay[],
 ): readonly SensorRainDay[] {
   const { movedOn } = held;
@@ -57,15 +57,21 @@ export function sensorDaysSince(today: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(today), -SENSOR_DAYS_READ_BACK));
 }
 
-export function rainDaysFrom(rows: unknown): readonly SensorRainDay[] | null {
+export function rainDaysFrom(
+  rows: unknown,
+  movedOn: CalendarDay | null,
+): readonly SensorRainDay[] | null {
   const parsed = storedRowsSchema.safeParse(rows);
   if (!parsed.success) return null;
-  return bestSensorRainDays(
-    parsed.data.map((row) => ({
-      date: row.local_date,
-      precipitation_mm: row.value,
-      coverage: row.coverage,
-    })),
+  return sensorDaysAfterMove(
+    { movedOn },
+    bestSensorRainDays(
+      parsed.data.map((row) => ({
+        date: row.local_date,
+        precipitation_mm: row.value,
+        coverage: row.coverage,
+      })),
+    ),
   );
 }
 

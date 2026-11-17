@@ -9,8 +9,9 @@ and in the engine. A wet week in the old town held back the watering cards in th
 A move stamps the day on the place. `locations.moved_on` is set by a trigger whenever the
 coordinates change, to the place's own local day. The engine reads only sensor days after it.
 
-The phone keeps its own move day with the sensor days it holds, set when the gardener taps Move,
-and drops the days on or before it from every later read.
+The phone reads the same stamp with the sensor days, so a phone signed in after the move drops them
+too. It also keeps its own move day, set when the gardener taps Move, for the time before the move
+reaches the server. Days on or before either are dropped from every later read.
 
 The move day itself belongs to neither place: a gauge carried that day recorded some of both.
 
