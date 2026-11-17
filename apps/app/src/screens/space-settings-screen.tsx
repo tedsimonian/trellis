@@ -1,33 +1,7 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, View } from 'react-native';
-
 import { BACK_FROM_SETTINGS } from '../garden/copy';
 import type { Fitting, SettingsGroup, SettingsRow } from '../garden/space-settings';
-import { TitledScroll } from '../ui/titled-scroll';
-import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
-import { useFootPadding } from '../ui/screen-edges';
-import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
-import { useThemed } from '../ui/theme';
-
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    block: {
-      flex: 1,
-    },
-    list: {
-      gap: tokens.space.md,
-      paddingHorizontal: SETTINGS_LIST_INSET,
-      paddingTop: tokens.space.xs,
-    },
-    page: {
-      backgroundColor: color('bg.canvas', scheme),
-      flex: 1,
-    },
-  });
-}
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+import { SettingsListPage } from '../ui/settings-list-page';
 
 export interface SettingsWaysOut {
   readonly onName: () => void;
@@ -108,27 +82,20 @@ export function SpaceSettingsScreen({
   readonly waysOut: SettingsWaysOut;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const footPadding = useFootPadding(tokens.space.lg);
   return (
-    <View style={styles.page}>
-      <ContentBlock style={styles.block}>
-        <TitledScroll
-          backLabel={BACK_FROM_SETTINGS}
-          contentStyle={[styles.list, { paddingBottom: footPadding }]}
-          onBack={onBack}
-          subtitle={subtitle}
-          title={title}
-        >
-          {groups.map((group) => (
-            <PickGroup
-              key={group.heading ?? ''}
-              rows={group.rows.map((row) => rowFor(row, waysOut))}
-              {...(group.heading === null ? {} : { label: group.heading })}
-            />
-          ))}
-        </TitledScroll>
-      </ContentBlock>
-    </View>
+    <SettingsListPage
+      backLabel={BACK_FROM_SETTINGS}
+      onBack={onBack}
+      subtitle={subtitle}
+      title={title}
+    >
+      {groups.map((group) => (
+        <PickGroup
+          key={group.heading ?? ''}
+          rows={group.rows.map((row) => rowFor(row, waysOut))}
+          {...(group.heading === null ? {} : { label: group.heading })}
+        />
+      ))}
+    </SettingsListPage>
   );
 }

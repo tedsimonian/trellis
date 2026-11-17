@@ -7,7 +7,7 @@ import type { AnswerLog } from '../model/answer-log';
 import { wireCard, type AnsweredCards } from '../model/answered-cards';
 import type { AccountNames, AccountIds } from '../model/account-id-ledger';
 import { candidatesById, type Season } from '../model/season';
-import { useAnswerLog } from '../store/answer-log';
+import { useAnswerLog, type AnswerLogHandle } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
 import { readAccountNames, readAccountIds } from '../garden/sync/account-id-store';
 import { accountSpaceRowsFrom, type AccountSpaceRow } from '../garden/sync/link-space';
@@ -110,7 +110,9 @@ function handleFor(log: AnswerLog | null, outbox: Outbox | null): AnswerSyncHand
   return { refused: refusals(log, outbox), owing: stillOwed(log, outbox).length > 0 };
 }
 
-function useStoredOutbox(): [Outbox | null, React.Dispatch<React.SetStateAction<Outbox | null>>] {
+type SetOutbox = React.Dispatch<React.SetStateAction<Outbox | null>>;
+
+function useStoredOutbox(): [Outbox | null, SetOutbox] {
   const [outbox, setOutbox] = useState<Outbox | null>(null);
   const stored = useRef<Outbox | null>(null);
 
@@ -169,33 +171,23 @@ function useStoredCursor(
   return [cursor, setCursor];
 }
 
-export function AnswerSyncProvider({
-  caughtUp,
-  children,
-}: {
-  readonly caughtUp: number;
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  const { season } = useSeasonStore();
-  const { log, cards, arrive, stored } = useAnswerLog();
-  const clock = useClock();
-  const [outbox, setOutbox] = useStoredOutbox();
-  const [cursor, advanceCursor] = useStoredCursor(stored);
+interface DrainInputs {
+  readonly season: Season | null;
+  readonly log: AnswerLog | null;
+  readonly cards: AnsweredCards;
+  readonly outbox: Outbox | null;
+  readonly clock: Date;
+  readonly setOutbox: SetOutbox;
+}
+
+function useAnswerDrain({ season, log, cards, outbox, clock, setOutbox }: DrainInputs): void {
   const draining = useRef(false);
   const latestLog = useRef(log);
   const [missed, setMissed] = useState(0);
-  const read = useRef<Date | null>(null);
-  const reading = useRef(false);
-  const latestCaughtUp = useRef(caughtUp);
-  const [missedRead, setMissedRead] = useState(0);
 
   useEffect(() => {
     latestLog.current = log;
   }, [log]);
-
-  useEffect(() => {
-    latestCaughtUp.current = caughtUp;
-  }, [caughtUp]);
 
   useEffect(() => {
     const synced = syncedFrom(season, log, outbox);
@@ -217,22 +209,64 @@ export function AnswerSyncProvider({
         if (latestLog.current !== synced.log) setMissed((count) => count + 1);
       });
   }, [season, log, cards, outbox, clock, missed, setOutbox]);
+}
+
+async function readArrived(season: Season, cursor: string | null) {
+  const [rows, account] = await Promise.all([
+    readAccountAnswers(readFromOf(cursor)),
+    readAccountView(season),
+  ]);
+  const ids = restoringIds(season, account);
+  return rows === null || ids === null ? null : { rows, arrived: arrivalsFrom(rows, ids) };
+}
+
+interface ReadState {
+  readonly lastRead: Date | null;
+  readonly clock: Date;
+  readonly reading: boolean;
+}
+
+function readIsDue({ lastRead, clock, reading }: ReadState): boolean {
+  return lastRead !== clock && !reading;
+}
+
+interface ReadInputs {
+  readonly season: Season | null;
+  readonly log: AnswerLog | null;
+  readonly outbox: Outbox | null;
+  readonly cursor: string | null | undefined;
+  readonly clock: Date;
+  readonly caughtUp: number;
+  readonly arrive: AnswerLogHandle['arrive'];
+  readonly advanceCursor: (cursor: string | null) => void;
+  readonly setOutbox: SetOutbox;
+}
+
+function useAnswerRead(inputs: ReadInputs): void {
+  const { season, log, outbox, cursor, clock, caughtUp } = inputs;
+  const { arrive, advanceCursor, setOutbox } = inputs;
+  const read = useRef<Date | null>(null);
+  const reading = useRef(false);
+  const latestCaughtUp = useRef(caughtUp);
+  const [missedRead, setMissedRead] = useState(0);
+
+  useEffect(() => {
+    latestCaughtUp.current = caughtUp;
+  }, [caughtUp]);
 
   useEffect(() => {
     const synced = syncedFrom(season, log, outbox);
-    if (synced === null || cursor === undefined || read.current === clock || reading.current)
-      return;
+    if (synced === null || cursor === undefined) return;
+    if (!readIsDue({ lastRead: read.current, clock, reading: reading.current })) return;
     reading.current = true;
     const readFrom = caughtUp;
-    void Promise.all([readAccountAnswers(readFromOf(cursor)), readAccountView(synced.season)])
-      .then(([rows, account]) => {
-        const ids = restoringIds(synced.season, account);
-        if (rows === null || ids === null) return;
+    void readArrived(synced.season, cursor)
+      .then((found) => {
+        if (found === null) return;
         read.current = clock;
-        const arrived = arrivalsFrom(rows, ids);
-        setOutbox((current) => withDeliveries(current ?? {}, arrived.sent));
-        arrive(arrived.answers, arrived.cards);
-        advanceCursor(cursorAfter(cursor, rows));
+        setOutbox((current) => withDeliveries(current ?? {}, found.arrived.sent));
+        arrive(found.arrived.answers, found.arrived.cards);
+        advanceCursor(cursorAfter(cursor, found.rows));
       })
       .catch(ignoreFailure)
       .finally(() => {
@@ -240,6 +274,33 @@ export function AnswerSyncProvider({
         if (latestCaughtUp.current !== readFrom) setMissedRead((count) => count + 1);
       });
   }, [season, log, outbox, cursor, clock, caughtUp, missedRead, arrive, advanceCursor, setOutbox]);
+}
+
+export function AnswerSyncProvider({
+  caughtUp,
+  children,
+}: {
+  readonly caughtUp: number;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const { season } = useSeasonStore();
+  const { log, cards, arrive, stored } = useAnswerLog();
+  const clock = useClock();
+  const [outbox, setOutbox] = useStoredOutbox();
+  const [cursor, advanceCursor] = useStoredCursor(stored);
+
+  useAnswerDrain({ season, log, cards, outbox, clock, setOutbox });
+  useAnswerRead({
+    season,
+    log,
+    outbox,
+    cursor,
+    clock,
+    caughtUp,
+    arrive,
+    advanceCursor,
+    setOutbox,
+  });
 
   return (
     <AnswerSyncContext.Provider value={handleFor(log, outbox)}>

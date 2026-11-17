@@ -28,13 +28,18 @@ export function readFromOf(cursor: string | null): string | null {
   return time === null ? null : new Date(time - OVERLAP_MS).toISOString();
 }
 
+function receivedInstantOf(row: unknown): number | null {
+  const parsed = receivedSchema.safeParse(row);
+  return parsed.success ? instantOf(parsed.data.received_at) : null;
+}
+
+function laterOf(latest: number | null, time: number | null): number | null {
+  if (time === null) return latest;
+  return latest === null ? time : Math.max(latest, time);
+}
+
 export function cursorAfter(cursor: string | null, rows: readonly unknown[]): string | null {
-  let latest = cursor === null ? null : instantOf(cursor);
-  for (const row of rows) {
-    const parsed = receivedSchema.safeParse(row);
-    if (!parsed.success) continue;
-    const time = instantOf(parsed.data.received_at);
-    if (time !== null && (latest === null || time > latest)) latest = time;
-  }
+  const start = cursor === null ? null : instantOf(cursor);
+  const latest = rows.map(receivedInstantOf).reduce(laterOf, start);
   return latest === null ? null : new Date(latest).toISOString();
 }
