@@ -16,7 +16,7 @@ A phone app and a server, over a set of shared packages and a body of curated da
 
 A new machine needs these before anything here runs:
 
-- Node 22.12 or newer, and pnpm 11, which the `packageManager` field pins.
+- Node 22.22.2 or newer on the 22 line, or 24.15.0 or newer, and pnpm 11, which the `packageManager` field pins.
 - `git`, `curl`, `unzip`, `npm` and the GitHub CLI.
 - An Expo account and the EAS command line tool (`npm install -g eas-cli`), for the phone app.
 - Android platform-tools, for `adb`, and an Android phone to install the build on.
@@ -62,7 +62,7 @@ The paid plan is also what a finer frost forecast would need, and the code to fe
 
 [TIERS.md](TIERS.md) is generated, not written: it carries the tier of every package, counted from the dependencies each `package.json` declares, and `pnpm generate:check` fails when the file and those dependencies disagree. `tools/tiers/README.md` says why.
 
-`decisions/` carries the decision records, numbered. A record is written by the grilling session that makes the decision, and it says what was chosen, what it rules out, and what was refused along the way. [decisions/README.md](decisions/README.md) is generated: it lists every record and marks the ones a later record changed, and `pnpm generate:check` fails when it drifts. `tools/decisions/README.md` says how.
+`decisions/` carries the decision records, numbered, and takes no new one. Each record says what was chosen, what it rules out, and what was refused along the way. [decisions/README.md](decisions/README.md) is generated: it lists every record and marks the ones a later record changed, and `pnpm generate:check` fails when it drifts. `tools/decisions/README.md` says how.
 
 `main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release. No merge builds anything, though: every build is a command somebody types, `apps/app/README.md` has them, and `decisions/0014` says why.
 
