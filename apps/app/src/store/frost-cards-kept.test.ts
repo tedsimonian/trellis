@@ -90,11 +90,15 @@ function startingGarden(): WireSeededSeason {
   };
 }
 
+interface TheDay {
+  readonly today: CalendarDay;
+  readonly answered: ReadonlySet<string>;
+}
+
 function refreshed(
   wire: WireSeededSeason,
-  today: CalendarDay,
+  { today, answered }: TheDay,
   nights: Readonly<Record<string, Night>>,
-  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const forecast = { forecast: forecastOn(today, nights), today, awaySince: null };
   return withGrowth(withForecast(wire, forecast, answered, []), today, null);
@@ -103,8 +107,7 @@ function refreshed(
 function coveredOn(
   wire: WireSeededSeason,
   card: WireCandidate,
-  today: CalendarDay,
-  answered: ReadonlySet<string>,
+  { today, answered }: TheDay,
 ): WireSeededSeason {
   const log: AnswerRecord[] = [
     {
@@ -151,21 +154,19 @@ function cardFor(wire: WireSeededSeason, today: CalendarDay, night: CalendarDay)
 void test('a card for a later frost stays through a silent refresh the next day', () => {
   const first = refreshed(
     startingGarden(),
-    FIRST_DAY,
+    { today: FIRST_DAY, answered: new Set() },
     { [FIRST_DAY]: 'high', [THIRD_DAY]: 'high' },
-    new Set(),
   );
   const tonight = cardFor(first, FIRST_DAY, FIRST_DAY);
   const answered = new Set([tonight.id]);
-  const covered = coveredOn(first, tonight, FIRST_DAY, answered);
+  const covered = coveredOn(first, tonight, { today: FIRST_DAY, answered: answered });
   const nextDay = withGrowth(covered, SECOND_DAY, null);
   cardFor(nextDay, SECOND_DAY, THIRD_DAY);
 
   const silent = refreshed(
     nextDay,
-    SECOND_DAY,
+    { today: SECOND_DAY, answered: answered },
     { [SECOND_DAY]: 'silent', [THIRD_DAY]: 'absent' },
-    answered,
   );
   cardFor(silent, SECOND_DAY, THIRD_DAY);
 });
@@ -175,15 +176,18 @@ function answeredThenMoved(nightAfter: Night): {
   readonly moved: WireSeededSeason;
   readonly answered: ReadonlySet<string>;
 } {
-  const first = refreshed(startingGarden(), FIRST_DAY, { [THIRD_DAY]: 'elevated' }, new Set());
+  const first = refreshed(
+    startingGarden(),
+    { today: FIRST_DAY, answered: new Set() },
+    { [THIRD_DAY]: 'elevated' },
+  );
   const card = cardFor(first, FIRST_DAY, THIRD_DAY);
   const answered = new Set([card.id]);
-  const covered = coveredOn(first, card, FIRST_DAY, answered);
+  const covered = coveredOn(first, card, { today: FIRST_DAY, answered: answered });
   const moved = refreshed(
     covered,
-    FIRST_DAY,
+    { today: FIRST_DAY, answered: answered },
     { [SECOND_DAY]: nightAfter, [THIRD_DAY]: 'absent' },
-    answered,
   );
   return { answeredId: card.id, moved, answered };
 }
@@ -206,9 +210,8 @@ void test('a remade card whose frost firms up the same day is replaced, not lost
 
   const firmed = refreshed(
     moved,
-    FIRST_DAY,
+    { today: FIRST_DAY, answered: answered },
     { [SECOND_DAY]: 'high', [THIRD_DAY]: 'absent' },
-    answered,
   );
   const hard = cardFor(firmed, FIRST_DAY, SECOND_DAY);
   assert.notEqual(hard.id, light.id);
@@ -223,18 +226,16 @@ void test('a remade card whose frost firms up the same day is replaced, not lost
 void test('a shown card for a later frost stays on the list when the frost moves earlier the same day', () => {
   const unanswered = new Set<string>();
   const first = refreshed(
-    refreshed(startingGarden(), FIRST_DAY, {}, unanswered),
-    FIRST_DAY,
+    refreshed(startingGarden(), { today: FIRST_DAY, answered: unanswered }, {}),
+    { today: FIRST_DAY, answered: unanswered },
     { [FIRST_DAY]: 'silent', [SECOND_DAY]: 'absent', [THIRD_DAY]: 'high' },
-    unanswered,
   );
   const shown = cardFor(first, FIRST_DAY, THIRD_DAY);
 
   const moved = refreshed(
     first,
-    FIRST_DAY,
+    { today: FIRST_DAY, answered: unanswered },
     { [FIRST_DAY]: 'absent', [SECOND_DAY]: 'high', [THIRD_DAY]: 'high' },
-    unanswered,
   );
   assert.ok(shownOn(moved, FIRST_DAY).some((card) => card.id === shown.id));
 });
