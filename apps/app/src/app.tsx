@@ -13,12 +13,12 @@ import { useGardenEdits } from './garden/sync/use-edits';
 import { useStoredCell } from './garden/sync/use-stored-cell';
 import { useGardenRestore, type GardenRestoreState } from './garden/sync/use-restore';
 import { useRestWhileAway } from './garden/rest/use-rest-while-away';
-import { useHandsetSettled } from './garden/sync/use-handset-settled';
+import { useHandsetClaimed } from './garden/sync/use-handset-claimed';
 import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
 import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
 import { clearSetupDraft } from './garden/setup/setup-draft-store';
-import { releaseSetup, setupWasHeldBack } from './garden/setup/setup-handoff';
+import { releaseSetup, setupWaitsForSignIn } from './garden/setup/setup-handoff';
 import { NO_GARDEN_ON_THIS_ACCOUNT } from './sign-in/copy';
 import { closeKeptGardenNote, showKeptGardenNote } from './account/kept-garden-note';
 import {
@@ -28,8 +28,8 @@ import {
 } from './account/signed-in-from-screen';
 import { TabShell } from './navigation';
 import { usePushRegistration } from './notify/use-push';
-import { RecordProvider } from './store/answer-record';
-import { AnswerSyncProvider, useAnswerSync } from './record/answer-sync';
+import { AnswerLogProvider } from './store/answer-log';
+import { AnswerSyncProvider, useAnswerSync } from './answer-sync/answer-sync';
 import { SafeArea } from './ui/safe-area';
 import { SensorsProvider } from './sensors/use-sensors';
 import { SnackbarProvider } from './ui/snackbar';
@@ -174,7 +174,7 @@ function FirstSetup({
 
 function SettledGarden(): React.JSX.Element {
   useEffect(() => {
-    if (setupWasHeldBack()) showKeptGardenNote();
+    if (setupWaitsForSignIn()) showKeptGardenNote();
     releaseSetup();
     void clearSetupDraft();
   }, []);
@@ -309,11 +309,11 @@ function Root(): React.JSX.Element {
 
 function SignedIn({ session }: { readonly session: Session }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const settled = useHandsetSettled(session.user.id);
-  if (!settled) return <View style={styles.page} />;
+  const claimed = useHandsetClaimed(session.user.id);
+  if (!claimed) return <View style={styles.page} />;
   return (
     <AccountProvider session={session}>
-      <RecordProvider>
+      <AnswerLogProvider>
         <SeasonProvider>
           <PushRegistration />
           <AnswersIntoSeason />
@@ -332,7 +332,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
             </SnackbarProvider>
           </GardenCatchUp>
         </SeasonProvider>
-      </RecordProvider>
+      </AnswerLogProvider>
     </AccountProvider>
   );
 }

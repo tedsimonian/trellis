@@ -89,22 +89,22 @@ const notToday = (taskId: string, at: string): AnswerRecord => ({
   occurredAt: `2027-06-20T${at}:00.000Z`,
 });
 
-function answered(held: WireSeededSeason, log: AnswerLog): WireSeededSeason {
-  const observed = withObservations(held, observationsFrom(season, log));
+function answered(seeded: WireSeededSeason, log: AnswerLog): WireSeededSeason {
+  const observed = withObservations(seeded, observationsFrom(season, log));
   return withWaterings(observed, wateringsFrom(season, log));
 }
 
-function plantIn(held: WireSeededSeason): Planting {
-  const found = held.spaces[0]?.plantings[0];
+function plantIn(seeded: WireSeededSeason): Planting {
+  const found = seeded.spaces[0]?.plantings[0];
   assert.ok(found);
   return found;
 }
 
 function beforeOf(
-  held: WireSeededSeason,
+  seeded: WireSeededSeason,
   taskId: string,
 ): NonNullable<ReturnType<typeof answerBefore>> {
-  const before = answerBefore(held, taskId, TODAY);
+  const before = answerBefore(seeded, taskId, TODAY);
   assert.ok(before);
   return before;
 }

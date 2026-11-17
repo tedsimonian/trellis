@@ -73,9 +73,9 @@ export function SizeRows({
                     key={option.value}
                     label={option.label}
                     onPress={() => {
-                      setSaid((held) => ({
-                        ...held,
-                        [id]: held[id] === option.value ? null : option.value,
+                      setSaid((current) => ({
+                        ...current,
+                        [id]: current[id] === option.value ? null : option.value,
                       }));
                     }}
                     selected={said[id] === option.value}

@@ -1,7 +1,7 @@
 import { useClock } from '../../device/use-clock';
 import { deviceDateOf } from '../../model/calendar';
 import type { RestNotice } from '../../model/notice';
-import { useRecord } from '../../store/answer-record';
+import { useAnswerLog } from '../../store/answer-log';
 import { useSeason } from '../../store/season';
 import { comingBackQuestion } from './coming-back';
 import { gardenRestOffer } from './offer-to-rest';
@@ -9,7 +9,7 @@ import { gardenRestOffer } from './offer-to-rest';
 export function useRestNotice(): RestNotice {
   const season = useSeason();
   const clock = useClock();
-  const log = useRecord().shown;
+  const log = useAnswerLog().shown;
   const today = deviceDateOf(clock);
   return {
     offer:

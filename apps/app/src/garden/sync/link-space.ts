@@ -8,38 +8,38 @@ export type SpaceToRecognise = Pick<
 >;
 import { z } from 'zod';
 
-import { accountNameFor, type AccountNames } from '../../model/identities';
+import { accountNameFor, type AccountNames } from '../../model/account-id-ledger';
 
-const heldContainerSchema = z.object({
+const accountContainerRowSchema = z.object({
   id: z.string().min(1),
   device_id: z.string().nullable(),
   kind: z.string().min(1),
   label: z.string(),
 });
 
-const heldPlantingSchema = z.object({
+const accountPlantingRowSchema = z.object({
   id: z.string().min(1),
   container_id: z.string().min(1),
   device_id: z.string().nullable(),
 });
 
-export type HeldPlanting = z.infer<typeof heldPlantingSchema>;
+export type AccountPlantingRow = z.infer<typeof accountPlantingRowSchema>;
 
-const heldSpaceSchema = storedSpaceIdentityRowSchema.extend({
+const accountSpaceRowSchema = storedSpaceIdentityRowSchema.extend({
   device_id: z.string().nullable(),
   locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
-  containers: z.array(heldContainerSchema),
-  plantings: z.array(heldPlantingSchema).default([]),
+  containers: z.array(accountContainerRowSchema),
+  plantings: z.array(accountPlantingRowSchema).default([]),
 });
 
-const heldSpacesSchema = z.array(heldSpaceSchema);
+const accountSpaceRowsSchema = z.array(accountSpaceRowSchema);
 
-type HeldContainer = z.infer<typeof heldContainerSchema>;
+type AccountContainerRow = z.infer<typeof accountContainerRowSchema>;
 
-export type HeldSpace = z.infer<typeof heldSpaceSchema>;
+export type AccountSpaceRow = z.infer<typeof accountSpaceRowSchema>;
 
-export function heldSpacesFrom(rows: unknown): readonly HeldSpace[] {
-  const parsed = heldSpacesSchema.safeParse(rows);
+export function accountSpaceRowsFrom(rows: unknown): readonly AccountSpaceRow[] {
+  const parsed = accountSpaceRowsSchema.safeParse(rows);
   return parsed.success ? parsed.data : [];
 }
 
@@ -66,27 +66,27 @@ function answeringOnce(pairs: readonly Pair[]): ReadonlyMap<string, string> {
   return new Map([...seen].flatMap(([name, id]) => (id === null ? [] : [[name, id] as Pair])));
 }
 
-function unmistakableContainers(held: readonly HeldContainer[]): ReadonlyMap<string, string> {
-  return answeringOnce(held.map((row) => [containerFingerprint(row.kind, row.label), row.id]));
+function unmistakableContainers(rows: readonly AccountContainerRow[]): ReadonlyMap<string, string> {
+  return answeringOnce(rows.map((row) => [containerFingerprint(row.kind, row.label), row.id]));
 }
 
-function namesTheDeviceGave(row: HeldContainer): readonly Pair[] {
+function namesTheDeviceGave(row: AccountContainerRow): readonly Pair[] {
   const own: Pair = [row.id, row.id];
   return row.device_id === null ? [own] : [own, [row.device_id, row.id]];
 }
 
 function linkedContainers(
   device: readonly Container[],
-  held: readonly HeldContainer[],
+  rows: readonly AccountContainerRow[],
   names: AccountNames,
 ): Readonly<Record<string, string>> {
-  const exact = answeringOnce(held.flatMap(namesTheDeviceGave));
+  const exact = answeringOnce(rows.flatMap(namesTheDeviceGave));
   const exactly = device.flatMap((container) => {
     const found = exact.get(container.id);
     return found === undefined ? [] : [[container.id, found] as Pair];
   });
   const claimed = new Set(exactly.map(([, id]) => id));
-  const answering = unmistakableContainers(held.filter((row) => !claimed.has(row.id)));
+  const answering = unmistakableContainers(rows.filter((row) => !claimed.has(row.id)));
   const described = device.flatMap((container) => {
     if (exact.has(container.id)) return [];
     const label = accountNameFor(names, container.id, container.label);
@@ -117,21 +117,21 @@ export type SpaceRecognition =
 const ABSENT: SpaceRecognition = { kind: 'absent' };
 const ALIKE: SpaceRecognition = { kind: 'alike' };
 
-export function heldExactly(
+export function rowsExactlyFor(
   space: SpaceToRecognise,
-  held: readonly HeldSpace[],
-): readonly HeldSpace[] {
-  return held.filter((row) => row.id === space.id || row.device_id === space.id);
+  rows: readonly AccountSpaceRow[],
+): readonly AccountSpaceRow[] {
+  return rows.filter((row) => row.id === space.id || row.device_id === space.id);
 }
 
-function heldAlike(
+function rowsAlikeFor(
   space: SpaceToRecognise,
   cellKey: string,
-  held: readonly HeldSpace[],
+  rows: readonly AccountSpaceRow[],
   names: AccountNames,
-): readonly HeldSpace[] {
+): readonly AccountSpaceRow[] {
   const want = deviceSpaceFingerprint(space, cellKey, names);
-  return held.filter(
+  return rows.filter(
     (row) =>
       spaceFingerprint(row.name, row.exposure, row.placement, row.locations.climate_cell_key) ===
       want,
@@ -141,11 +141,11 @@ function heldAlike(
 export function recogniseSpace(
   space: SpaceToRecognise,
   cellKey: string,
-  held: readonly HeldSpace[],
+  rows: readonly AccountSpaceRow[],
   names: AccountNames,
 ): SpaceRecognition {
-  const exact = heldExactly(space, held);
-  const answering = exact.length > 0 ? exact : heldAlike(space, cellKey, held, names);
+  const exact = rowsExactlyFor(space, rows);
+  const answering = exact.length > 0 ? exact : rowsAlikeFor(space, cellKey, rows, names);
   const [only] = answering;
   if (only === undefined) return ABSENT;
   if (answering.length > 1) return ALIKE;
@@ -162,9 +162,9 @@ export function recogniseSpace(
 export function linkSpace(
   space: SpaceToRecognise,
   cellKey: string,
-  held: readonly HeldSpace[],
+  rows: readonly AccountSpaceRow[],
   names: AccountNames,
 ): MintedGarden | null {
-  const found = recogniseSpace(space, cellKey, held, names);
+  const found = recogniseSpace(space, cellKey, rows, names);
   return found.kind === 'linked' ? found.minted : null;
 }

@@ -15,12 +15,12 @@ export function SpaceSetupRoute({
   | NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
   const { units } = useAccount();
   const { spaceId } = route.params;
-  const held = useSetup(spaceId, units.preferences);
+  const { setup, mark } = useSetup(spaceId, units.preferences);
   const back = (): void => {
     navigation.goBack();
   };
 
-  if (held.setup === null) {
+  if (setup === null) {
     return (
       <MissingAnswerScreen
         backLabel={BACK_FROM_SETUP}
@@ -30,5 +30,5 @@ export function SpaceSetupRoute({
       />
     );
   }
-  return <SpaceSetupScreen onBack={back} onMark={held.mark} setup={held.setup} />;
+  return <SpaceSetupScreen onBack={back} onMark={mark} setup={setup} />;
 }

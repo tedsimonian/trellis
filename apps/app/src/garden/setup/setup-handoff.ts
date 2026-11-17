@@ -15,13 +15,13 @@ const READY: Handoff = { kind: 'ready' };
 
 const SAVING: Handoff = { kind: 'saving' };
 
-let held: Handoff = NONE;
+let current: Handoff = NONE;
 
 const listeners = new Set<() => void>();
 
 function move(next: Handoff): void {
-  if (held === next) return;
-  held = next;
+  if (current === next) return;
+  current = next;
   listeners.forEach((listen) => {
     listen();
   });
@@ -32,7 +32,7 @@ export function holdSetupForSignIn(): void {
 }
 
 export function setupMayBeSaved(): void {
-  if (held.kind === 'signing-in') move(READY);
+  if (current.kind === 'signing-in') move(READY);
 }
 
 export function setupSignInRefused(message: string): void {
@@ -47,8 +47,8 @@ export function releaseSetup(): void {
   move(NONE);
 }
 
-export function setupWasHeldBack(): boolean {
-  return held.kind === 'signing-in' || held.kind === 'ready';
+export function setupWaitsForSignIn(): boolean {
+  return current.kind === 'signing-in' || current.kind === 'ready';
 }
 
 function subscribe(listen: () => void): () => void {
@@ -59,7 +59,7 @@ function subscribe(listen: () => void): () => void {
 }
 
 function read(): Handoff {
-  return held;
+  return current;
 }
 
 export function useSetupHandoff(): Handoff {

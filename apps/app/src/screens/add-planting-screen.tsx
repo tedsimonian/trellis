@@ -68,7 +68,7 @@ export interface AddPlantingScreenProps {
 
 export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
   const say = useSnackbar();
-  const flow = useAddPlanting({
+  const adding = useAddPlanting({
     again: props.again,
     space: props.space,
     container: props.container,
@@ -83,8 +83,8 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     },
   });
   const [blank, setBlank] = useState(false);
-  const back = backOf(flow);
-  const { picks, plantsOpen, openPlants } = flow;
+  const back = backOf(adding);
+  const { picks, plantsOpen, openPlants } = adding;
   const onBack = (): void => {
     if (back !== null) back();
     else if (plantsOpen) openPlants(false);
@@ -99,7 +99,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
   return (
     <PushedScreen
       backLabel={BACK}
-      foot={footOf(flow, blank)}
+      foot={footOf(adding, blank)}
       listed
       onBack={onBack}
       subtitle={props.space.name}
@@ -107,40 +107,40 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     >
       <UnderScreenTitleContext.Provider value>
         <ListedBlock>
-          <Body flow={flow} onBlank={setBlank} props={props} />
+          <Body adding={adding} onBlank={setBlank} props={props} />
         </ListedBlock>
       </UnderScreenTitleContext.Provider>
     </PushedScreen>
   );
 }
 
-function isBack(held: (() => void) | null | undefined): held is () => void {
-  return typeof held === 'function';
+function isBack(candidate: (() => void) | null | undefined): candidate is () => void {
+  return typeof candidate === 'function';
 }
 
-function backOf(flow: AddPlantingHandle): (() => void) | null {
-  return [flow.backFromRoute, flow.count?.back, flow.where?.back].find(isBack) ?? null;
+function backOf(adding: AddPlantingHandle): (() => void) | null {
+  return [adding.backFromRoute, adding.count?.back, adding.where?.back].find(isBack) ?? null;
 }
 
-function footOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
-  return flow.routeAsked === null ? answerFootOf(flow, blank) : <RouteFoot flow={flow} />;
+function footOf(adding: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
+  return adding.routeAsked === null ? answerFootOf(adding, blank) : <RouteFoot adding={adding} />;
 }
 
-function answerFootOf(flow: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
-  if (flow.where?.full === true) return null;
-  return flow.count === null ? (
-    <EndFoot answered flow={flow} onFinish={flow.finish} />
+function answerFootOf(adding: AddPlantingHandle, blank: boolean): React.JSX.Element | null {
+  if (adding.where?.full === true) return null;
+  return adding.count === null ? (
+    <EndFoot answered adding={adding} onFinish={adding.finish} />
   ) : (
-    <CountFoot blank={blank} count={flow.count} flow={flow} />
+    <CountFoot blank={blank} count={adding.count} adding={adding} />
   );
 }
 
-function RouteFoot({ flow }: { readonly flow: AddPlantingHandle }): React.JSX.Element {
+function RouteFoot({ adding }: { readonly adding: AddPlantingHandle }): React.JSX.Element {
   return (
     <StepFoot>
       <PrimaryButton
-        label={flow.addsNames === null ? NEXT : addCropsLine(flow.addsNames)}
-        onPress={flow.confirmRoute}
+        label={adding.addsNames === null ? NEXT : addCropsLine(adding.addsNames)}
+        onPress={adding.confirmRoute}
       />
     </StepFoot>
   );
@@ -148,14 +148,14 @@ function RouteFoot({ flow }: { readonly flow: AddPlantingHandle }): React.JSX.El
 
 function CountFoot({
   count,
-  flow,
+  adding,
   blank,
 }: {
   readonly count: CountAsk;
-  readonly flow: AddPlantingHandle;
+  readonly adding: AddPlantingHandle;
   readonly blank: boolean;
 }): React.JSX.Element {
-  if (count.lastAsk) return <EndFoot answered={!blank} flow={flow} onFinish={count.next} />;
+  if (count.lastAsk) return <EndFoot answered={!blank} adding={adding} onFinish={count.next} />;
   return (
     <StepFoot>
       <PrimaryButton disabled={blank} label={NEXT} onPress={count.next} />
@@ -164,24 +164,24 @@ function CountFoot({
 }
 
 function EndFoot({
-  flow,
+  adding,
   answered,
   onFinish,
 }: {
-  readonly flow: AddPlantingHandle;
+  readonly adding: AddPlantingHandle;
   readonly answered: boolean;
   readonly onFinish: () => void;
 }): React.JSX.Element {
   return (
     <FlowFoot
-      onFailureGone={flow.failureGone}
+      onFailureGone={adding.failureGone}
       onFinish={onFinish}
       state={{
         kind: 'a-plant-here',
-        picks: flow.picks.length,
-        cannotPlace: namesOf(flow.cannotPlace),
-        full: fullNamesOf(flow.cannotPlace),
-        phase: flow.phase,
+        picks: adding.picks.length,
+        cannotPlace: namesOf(adding.cannotPlace),
+        full: fullNamesOf(adding.cannotPlace),
+        phase: adding.phase,
         answered,
       }}
     />
@@ -189,42 +189,42 @@ function EndFoot({
 }
 
 function Body(input: BodyInput): React.JSX.Element {
-  const { flow, props } = input;
+  const { adding, props } = input;
   const asking = askingBodyOf(input);
   if (asking !== null) return asking;
-  const narrowing = narrowingFrom(flow, props);
-  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
+  const narrowing = narrowingFrom(adding, props);
+  return adding.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
 }
 
 interface BodyInput {
-  readonly flow: AddPlantingHandle;
+  readonly adding: AddPlantingHandle;
   readonly props: AddPlantingScreenProps;
   readonly onBlank: (blank: boolean) => void;
 }
 
 function askingBodyOf(input: BodyInput): React.JSX.Element | null {
-  const { flow, props } = input;
-  const asked = flow.routeAsked;
+  const { adding, props } = input;
+  const asked = adding.routeAsked;
   if (asked !== null) {
     return (
       <RoutesBody
         asked={[asked]}
         body={TAP_THE_WAY_YOU_WANT}
         onAlong={(_slug, along) => {
-          flow.chooseAlong(along);
+          adding.chooseAlong(along);
         }}
         onChoose={(_slug, route) => {
-          flow.chooseRoute(route);
+          adding.chooseRoute(route);
         }}
         title={routeTitleOf(asked)}
       />
     );
   }
-  if (flow.count !== null) {
-    return <CountBody count={flow.count} key={flow.count.question} onBlank={input.onBlank} />;
+  if (adding.count !== null) {
+    return <CountBody count={adding.count} key={adding.count.question} onBlank={input.onBlank} />;
   }
-  return flow.where === null ? null : (
-    <WhereBody onAddContainer={props.onAddContainer} where={flow.where} />
+  return adding.where === null ? null : (
+    <WhereBody onAddContainer={props.onAddContainer} where={adding.where} />
   );
 }
 
@@ -298,21 +298,21 @@ function WhereBody({
   );
 }
 
-function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): NarrowingProps {
+function narrowingFrom(adding: AddPlantingHandle, props: AddPlantingScreenProps): NarrowingProps {
   return {
-    shortlist: flow.shortlist,
+    shortlist: adding.shortlist,
     climate: props.climate,
     town: props.space.location.label,
-    today: flow.today,
-    picks: flow.picks,
+    today: adding.today,
+    picks: adding.picks,
     roomLeft: props.roomLeft,
-    room: flow.room,
-    noRoom: flow.noRoom,
-    onToggle: flow.toggle,
+    room: adding.room,
+    noRoom: adding.noRoom,
+    onToggle: adding.toggle,
     onSeeEverything: () => {
-      flow.openPlants(true);
+      adding.openPlants(true);
     },
-    onGrow: flow.grow,
+    onGrow: adding.grow,
     here: cropsHereBy(props.space),
   };
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay } from '@trellis/domain';
 
 import {
-  NO_HELD_SENSOR_DAYS,
+  NO_STORED_SENSOR_DAYS,
   rainDaysFrom,
   sensorDaysAfterMove,
   sensorDaysFrom,
@@ -34,15 +34,15 @@ void test('a row the phone cannot read is no answer at all', () => {
 });
 
 void test('stored days that cannot be read leave the phone with none', () => {
-  assert.deepEqual(sensorDaysFrom('{'), NO_HELD_SENSOR_DAYS);
-  assert.deepEqual(sensorDaysFrom(null), NO_HELD_SENSOR_DAYS);
+  assert.deepEqual(sensorDaysFrom('{'), NO_STORED_SENSOR_DAYS);
+  assert.deepEqual(sensorDaysFrom(null), NO_STORED_SENSOR_DAYS);
 });
 
 void test('the read reaches back two weeks from today', () => {
   assert.equal(sensorDaysSince(calendarDay('2026-08-18')), '2026-08-04');
 });
 
-void test('only a whole gauge day, held or read, moves the plan', () => {
+void test('only a whole gauge day, stored or read, moves the plan', () => {
   const partial = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 0.5 };
   const whole = { date: calendarDay('2026-08-17'), precipitation_mm: 9, coverage: 1 };
   assert.equal(sensorDaysMovePlan([], []), false);
@@ -62,7 +62,7 @@ void test('a gauge that came along gives none of the old place rain to the next 
   assert.deepEqual(sensorDaysAfterMove(moved, read), [
     { date: calendarDay('2026-08-16'), precipitation_mm: 0, coverage: 1 },
   ]);
-  assert.deepEqual(sensorDaysAfterMove(NO_HELD_SENSOR_DAYS, read), read);
+  assert.deepEqual(sensorDaysAfterMove(NO_STORED_SENSOR_DAYS, read), read);
 });
 
 void test('a phone with no move of its own still drops the rain from before the stamped move', () => {

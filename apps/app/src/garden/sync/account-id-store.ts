@@ -1,6 +1,6 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 
-import { GARDEN_IDENTITIES_KEY } from '../../device/device-keys';
+import { ACCOUNT_ID_LEDGER_KEY } from '../../device/device-keys';
 import { readStoredJson, writeStoredJson } from '../../device/stored-json';
 
 import {
@@ -9,27 +9,27 @@ import {
   ledgerFrom,
   withAccountName,
   withoutAccountName,
-  withSpaceIdentity,
+  withSpaceAccountIds,
   NO_LEDGER,
   type AccountNames,
-  type GardenIdentities,
-  type GardenLedger,
-} from '../../model/identities';
+  type AccountIds,
+  type AccountIdLedger,
+} from '../../model/account-id-ledger';
 
-export async function readLedger(): Promise<GardenLedger> {
-  return readStoredJson(GARDEN_IDENTITIES_KEY, ledgerFrom, NO_LEDGER);
+export async function readLedger(): Promise<AccountIdLedger> {
+  return readStoredJson(ACCOUNT_ID_LEDGER_KEY, ledgerFrom, NO_LEDGER);
 }
 
-export async function readIdentities(): Promise<GardenIdentities> {
+export async function readAccountIds(): Promise<AccountIds> {
   return (await readLedger()).spaces;
 }
 
-async function write(ledger: GardenLedger): Promise<void> {
-  await writeStoredJson(GARDEN_IDENTITIES_KEY, ledger);
+async function write(ledger: AccountIdLedger): Promise<void> {
+  await writeStoredJson(ACCOUNT_ID_LEDGER_KEY, ledger);
 }
 
 export async function rememberSpace(spaceId: string, minted: MintedGarden): Promise<void> {
-  await write(withSpaceIdentity(await readLedger(), spaceId, minted));
+  await write(withSpaceAccountIds(await readLedger(), spaceId, minted));
 }
 
 export async function readAccountNames(): Promise<AccountNames> {

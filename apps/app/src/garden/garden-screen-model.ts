@@ -29,7 +29,7 @@ import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
 import { objectNoun } from './space';
-import { restingBand, type RestingBand } from './rest/resting-model';
+import { restingCallout, type RestingCallout } from './rest/resting-model';
 import { setupCallFor, type SetupCall } from './space-setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './garden-index';
 import { spaceRung, type SpaceRung } from './space-rung';
@@ -63,7 +63,7 @@ export interface SpaceView {
   readonly sections: readonly ContainerSection[];
   readonly empty: boolean;
   readonly nameRow: NameRow;
-  readonly resting: RestingBand | null;
+  readonly resting: RestingCallout | null;
   readonly setup: SetupCall | null;
 }
 
@@ -134,10 +134,10 @@ const MANY_CONTAINERS_FROM = 2;
 
 function captionFor(
   container: GardenSpace['containers'][number],
-  held: number,
+  plantingCount: number,
   count: number,
 ): string {
-  if (count === 0) return held === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
+  if (count === 0) return plantingCount === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
   const plants = plantCountLabel(count);
   if (container.quantity < MANY_CONTAINERS_FROM) return plants;
   return groupCaption(
@@ -155,14 +155,14 @@ function containerSections(
   rows: readonly PlantRow[],
 ): readonly ContainerSection[] {
   return space.containers.map((container) => {
-    const held = space.plantings.filter((planting) => planting.container_id === container.id);
-    const heldIds = new Set(held.map((planting) => planting.id));
-    const plants = endedLast(rows.filter((row) => heldIds.has(row.plantingId)));
-    const count = plantCount(held);
+    const plantings = space.plantings.filter((planting) => planting.container_id === container.id);
+    const plantingIds = new Set(plantings.map((planting) => planting.id));
+    const plants = endedLast(rows.filter((row) => plantingIds.has(row.plantingId)));
+    const count = plantCount(plantings);
     return {
       containerId: container.id,
       label: container.label,
-      caption: captionFor(container, held.length, count),
+      caption: captionFor(container, plantings.length, count),
       plants,
     };
   });
@@ -192,7 +192,7 @@ function spaceView(
     sections: containerSections(space, plantRows(space, garden, tasks, context)),
     empty: tally.planted === 0 && tally.planned === 0,
     nameRow: spaceNameRow(space),
-    resting: restingBand(space),
+    resting: restingCallout(space),
     setup: setupCallFor(space, garden.crops, context.units),
   };
 }

@@ -17,15 +17,15 @@ export function useEndPlant(): (plant: EndedPlant, ending: PlantEnding) => void 
   const store = useSeasonStore();
   const say = useSnackbar();
   return ({ spaceId, plantingId, cropName, today }, ending) => {
-    const held: Removal = { kind: 'planting', spaceId, plantingId, ending };
-    store.holdRemoval(held, today);
+    const removal: Removal = { kind: 'planting', spaceId, plantingId, ending };
+    store.holdRemoval(removal, today);
     say(DONE_BY_ENDING[ending](sentenceCase(cropName)), {
       write: () => {
-        store.releaseRemoval(held);
+        store.releaseRemoval(removal);
         store.end({ spaceId, plantingId, ending, on: today }, today);
       },
       undo: () => {
-        store.releaseRemoval(held);
+        store.releaseRemoval(removal);
       },
     });
   };

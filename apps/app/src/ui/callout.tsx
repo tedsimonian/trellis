@@ -1,7 +1,7 @@
 import { color, tokens, type ColorRole, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { BandHue, BandMark } from './band-appearance';
+import type { CalloutHue, CalloutMark } from './callout-appearance';
 import { textStyle, useScheme, useThemed } from './theme';
 import {
   AlertIcon,
@@ -16,35 +16,35 @@ import { CLOSE } from './copy';
 import { Pressable } from './pressable';
 import { PROSE_MEASURE } from './prose';
 
-const BAND_MARK_SIZE = tokens.icon.size.sm;
+const CALLOUT_MARK_SIZE = tokens.icon.size.sm;
 
-const BAND_MARK_GAP = tokens.touch.gap;
+const CALLOUT_MARK_GAP = tokens.touch.gap;
 
-const BAND_GLYPH = {
+const CALLOUT_GLYPH = {
   alert: AlertIcon,
   clock: ClockIcon,
   cloud: CloudIcon,
   leaf: LeafIcon,
   question: QuestionIcon,
-} as const satisfies Readonly<Record<BandMark, (props: IconProps) => React.JSX.Element>>;
+} as const satisfies Readonly<Record<CalloutMark, (props: IconProps) => React.JSX.Element>>;
 
-const BAND_INK = {
+const CALLOUT_INK = {
   due: 'status.due.ink',
   rest: 'status.rest.ink',
-} as const satisfies Readonly<Record<BandHue, ColorRole>>;
+} as const satisfies Readonly<Record<CalloutHue, ColorRole>>;
 
 /**
- * Builds the band's styles. The mark is held at its size because `react-native-svg` draws a bare `<svg>` on the web, where a flex item shrinks by default; Yoga on a device does not.
+ * Builds the callout's styles. The mark is held at its size because `react-native-svg` draws a bare `<svg>` on the web, where a flex item shrinks by default; Yoga on a device does not.
  */
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    band: {
+    callout: {
       alignItems: 'center',
       alignSelf: 'stretch',
       borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       flexDirection: 'row',
-      gap: BAND_MARK_GAP,
+      gap: CALLOUT_MARK_GAP,
       paddingHorizontal: tokens.space.sm,
       paddingVertical: tokens.space.xs,
     },
@@ -68,7 +68,7 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.min,
       minWidth: tokens.touch.min,
     },
-    dueBand: {
+    dueCallout: {
       backgroundColor: color('status.due.surface', scheme),
       borderColor: color('status.due.line', scheme),
     },
@@ -77,10 +77,10 @@ function createStyles(scheme: ColorScheme) {
     },
     mark: {
       flexShrink: 0,
-      height: BAND_MARK_SIZE,
-      width: BAND_MARK_SIZE,
+      height: CALLOUT_MARK_SIZE,
+      width: CALLOUT_MARK_SIZE,
     },
-    restBand: {
+    restCallout: {
       backgroundColor: color('status.rest.surface', scheme),
       borderColor: color('status.rest.line', scheme),
     },
@@ -98,16 +98,16 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 const HUE_STYLE = {
-  due: { band: 'dueBand', sentence: 'dueSentence' },
-  rest: { band: 'restBand', sentence: 'restSentence' },
-} as const satisfies Readonly<Record<BandHue, { band: string; sentence: string }>>;
+  due: { callout: 'dueCallout', sentence: 'dueSentence' },
+  rest: { callout: 'restCallout', sentence: 'restSentence' },
+} as const satisfies Readonly<Record<CalloutHue, { callout: string; sentence: string }>>;
 
-export interface BandAction {
+export interface CalloutAction {
   readonly label: string;
   readonly onPress: () => void;
 }
 
-export function Band({
+export function Callout({
   sentence,
   hue,
   mark,
@@ -115,17 +115,17 @@ export function Band({
   onClose = null,
 }: {
   readonly sentence: string;
-  readonly hue: BandHue;
-  readonly mark: BandMark;
-  readonly action?: BandAction | null;
+  readonly hue: CalloutHue;
+  readonly mark: CalloutMark;
+  readonly action?: CalloutAction | null;
   readonly onClose?: (() => void) | null;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const Glyph = BAND_GLYPH[mark];
-  const glyph: IconProps = { color: color(BAND_INK[hue], scheme), size: BAND_MARK_SIZE };
+  const Glyph = CALLOUT_GLYPH[mark];
+  const glyph: IconProps = { color: color(CALLOUT_INK[hue], scheme), size: CALLOUT_MARK_SIZE };
   return (
-    <View style={[styles.band, styles[HUE_STYLE[hue].band]]}>
+    <View style={[styles.callout, styles[HUE_STYLE[hue].callout]]}>
       <View style={styles.mark}>
         <Glyph {...glyph} />
       </View>

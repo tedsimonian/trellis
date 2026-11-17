@@ -38,9 +38,9 @@ import {
 } from '../model/season';
 import { ANSWER_BEFORE_KEY } from '../device/device-keys';
 import { reversalsBetween, type Reversal } from '../model/reversals';
-import { answerSettles } from '../model/answer-log';
+import { countsAsAnswered } from '../model/answer-log';
 import type { Answer } from '../model/job-answer';
-import { useSettledJobs } from './answer-record';
+import { useAnsweredTaskIds } from './answer-log';
 import type { WireSeededSeason } from '../model/wire-season';
 import { withGrowth } from './grown';
 import type { Observation } from './observed';
@@ -71,7 +71,7 @@ import {
   answeredWith,
   beforesKept,
   rebuiltAround,
-  withBedsMoved,
+  withGardenMoved,
   withBroughtBack,
   withCheckedIn,
   withCorrected,
@@ -82,7 +82,7 @@ import {
   withPlantings,
   withRemoved,
   withResown,
-  withSettled,
+  withOneTimeJobsDone,
   withShaded,
   withSown,
   withSpace,
@@ -93,10 +93,10 @@ import {
   type AddedContainer,
   type AddedPlantings,
   type AddedSpace,
-  type MovedBeds,
+  type MovedGarden,
   type RefreshedForecast,
 } from './season-folds';
-import { useHeldRemovals } from './use-held-removals';
+import { usePendingRemovals } from './use-pending-removals';
 import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
 import { NO_SENSOR_DAYS } from './sensor-days';
@@ -108,8 +108,8 @@ export interface SeasonHandle {
   readonly season: Season | null;
   readonly shown: Season | null;
   readonly reading: boolean;
-  readonly heldSensorDays: readonly SensorRainDay[];
-  readonly plant: (season: WireSeededSeason) => void;
+  readonly storedSensorDays: readonly SensorRainDay[];
+  readonly replaceSeason: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
   readonly setCount: (
@@ -130,7 +130,7 @@ export interface SeasonHandle {
   readonly observe: (observations: readonly Observation[], today: CalendarDay) => void;
   readonly resow: (resowings: readonly Resowing[], today: CalendarDay) => void;
   readonly work: (work: readonly WorkDone[], today: CalendarDay) => void;
-  readonly settle: (jobs: readonly OneTimeJob[], today: CalendarDay) => void;
+  readonly markOneTimeJobsDone: (jobs: readonly OneTimeJob[], today: CalendarDay) => void;
   readonly pick: (answers: readonly PickingAnswers[], today: CalendarDay) => void;
   readonly water: (waterings: readonly Watering[], today: CalendarDay) => void;
   readonly shade: (shadings: readonly Shading[], today: CalendarDay) => void;
@@ -152,7 +152,7 @@ export interface SeasonHandle {
   readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
   readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
   readonly reversals: readonly Reversal[];
-  readonly settleReversals: (settled: readonly Reversal[]) => void;
+  readonly markReversalsSent: (sent: readonly Reversal[]) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
@@ -199,9 +199,9 @@ export interface SeasonHandle {
     today: CalendarDay,
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
-  readonly moveBeds: (moved: MovedBeds) => void;
+  readonly moveGarden: (moved: MovedGarden) => void;
   readonly adoptClimate: (
-    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    adopted: Pick<MovedGarden, 'climate' | 'climateWarning'>,
     today: CalendarDay,
   ) => void;
   readonly setTimeInvestment: (investment: TimeInvestment, today: CalendarDay) => void;
@@ -222,9 +222,9 @@ export function SeasonProvider({
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { wire, setWire, reading, planted: plant, saveFailed } = useStoredSeason();
-  const settled = useSettledJobs();
-  const answered = useLatest(settled);
+  const { wire, setWire, reading, replaceSeason, saveFailed } = useStoredSeason();
+  const answeredTaskIds = useAnsweredTaskIds();
+  const answered = useLatest(answeredTaskIds);
   const latest = useLatest(wire);
   const [befores, changeBefores] = useStoredOnPhone(
     ANSWER_BEFORE_KEY,
@@ -232,18 +232,22 @@ export function SeasonProvider({
     NOTHING_BEFORE,
     beforesKept,
   );
-  const { reversals, owe, settleReversals } = useReversals();
+  const { reversals, owe, markReversalsSent } = useReversals();
 
   const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
     setWire((current) => (current === null ? current : fold(current)));
   };
   const {
-    heldSensorDays,
+    storedSensorDays,
     sensorDays: rain,
     forgetSensorDays,
     receiveSensorDays,
   } = useSensorDays(update, answered);
-  const { shownWire, holdRemoval, releaseRemoval } = useHeldRemovals(wire, settled, heldSensorDays);
+  const { shownWire, holdRemoval, releaseRemoval } = usePendingRemovals(
+    wire,
+    answeredTaskIds,
+    storedSensorDays,
+  );
 
   const updateAndReplan = (
     today: CalendarDay,
@@ -347,8 +351,8 @@ export function SeasonProvider({
     if (current !== null) {
       owe(reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces));
     }
-    const settled = answeredWith(answered.current, taskId, answerSettles(answer));
-    update((current) => withTakenBack(current, before, today, settled, rain.current));
+    const answeredAfter = answeredWith(answered.current, taskId, countsAsAnswered(answer));
+    update((current) => withTakenBack(current, before, today, answeredAfter, rain.current));
   };
 
   const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
@@ -471,8 +475,8 @@ export function SeasonProvider({
     update((current) => withWorked(current, done, today, answered.current, rain.current));
   };
 
-  const settle = (jobs: readonly OneTimeJob[], today: CalendarDay): void => {
-    update((current) => withSettled(current, jobs, today, answered.current, rain.current));
+  const markOneTimeJobsDone = (jobs: readonly OneTimeJob[], today: CalendarDay): void => {
+    update((current) => withOneTimeJobsDone(current, jobs, today, answered.current, rain.current));
   };
 
   const pick = (answers: readonly PickingAnswers[], today: CalendarDay): void => {
@@ -501,13 +505,13 @@ export function SeasonProvider({
     update((current) => withPlanMovedSaid(current, today));
   };
 
-  const moveBeds = (moved: MovedBeds): void => {
+  const moveGarden = (moved: MovedGarden): void => {
     forgetSensorDays(moved.today);
-    update((current) => withBedsMoved(current, moved, answered.current, NO_SENSOR_DAYS));
+    update((current) => withGardenMoved(current, moved, answered.current, NO_SENSOR_DAYS));
   };
 
   const adoptClimate = (
-    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    adopted: Pick<MovedGarden, 'climate' | 'climateWarning'>,
     today: CalendarDay,
   ): void => {
     updateAndReplan(today, quietlyRebuilt, (current) => ({ ...current, ...adopted }));
@@ -526,8 +530,8 @@ export function SeasonProvider({
         season,
         shown,
         reading,
-        heldSensorDays,
-        plant,
+        storedSensorDays,
+        replaceSeason,
         setSpaceName,
         setContainerLabel,
         rest,
@@ -553,7 +557,7 @@ export function SeasonProvider({
         observe,
         resow,
         work,
-        settle,
+        markOneTimeJobsDone,
         pick,
         water,
         shade,
@@ -567,14 +571,14 @@ export function SeasonProvider({
         changeable,
         takeBack,
         reversals,
-        settleReversals,
+        markReversalsSent,
         checkIn,
         grow,
         grownOn,
         refreshForecast,
         receiveSensorDays,
         sayPlanMoved,
-        moveBeds,
+        moveGarden,
         adoptClimate,
         setTimeInvestment,
         saveFailed,

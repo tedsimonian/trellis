@@ -22,8 +22,8 @@ import { logFailure } from '../../crash/log';
 
 import type { ContainerSize } from '../../model/season';
 import type { GardenEdit } from '../sync/edits';
-import { plantingIdentityFor, withPlantingIdentities } from '../../model/identities';
-import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
+import { plantingAccountIdFor, withPlantingAccountIds } from '../../model/account-id-ledger';
+import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
 export type SetSpaceNameCall = (
   spaceId: string,
@@ -231,7 +231,7 @@ export type SetStillPickingCall = (
   on: CalendarDay,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
-export interface EditWriteSteps extends SpaceIdentitySteps {
+export interface EditWriteSteps extends SpaceAccountIdSteps {
   readonly setName: SetSpaceNameCall;
   readonly setLabel: SetContainerLabelCall;
   readonly setFilled: SetContainerFilledCall;
@@ -282,13 +282,13 @@ export interface EditsToWrite {
 
 const EDIT_NOT_WRITTEN = 'a change to a garden did not reach the account';
 
-const NO_SPACE_IDENTITY = 'the database holds no space this one can be recognised as';
+const NO_SPACE_ACCOUNT_ID = 'the database holds no space this one can be recognised as';
 
-const NO_PLANTING_IDENTITY = 'the database holds no plant this answer can be written on';
+const NO_PLANTING_ACCOUNT_ID = 'the database holds no plant this answer can be written on';
 
 const NO_MEASURED_CELL = 'the phone holds no measured climate for the place this bed moved to';
 
-const NO_CONTAINER_IDENTITY = 'the database holds no container this name can be written on';
+const NO_CONTAINER_ACCOUNT_ID = 'the database holds no container this name can be written on';
 
 function reasonFrom(thrown: unknown): string {
   return thrown instanceof Error ? thrown.message : String(thrown);
@@ -321,15 +321,15 @@ async function sendName(
  * Finds a planting's account id in this space's ledger or any other, because a plant moved to another
  * space is named in the ledger of the space it left.
  */
-async function plantingIdentityInAnyLedger(
+async function plantingAccountIdInAnyLedger(
   steps: EditWriteSteps,
   minted: MintedGarden,
   plantingId: string,
 ): Promise<string | null> {
-  const here = plantingIdentityFor(minted, plantingId);
+  const here = plantingAccountIdFor(minted, plantingId);
   if (here !== null) return here;
-  for (const other of Object.values(await steps.readIdentities())) {
-    const there = plantingIdentityFor(other, plantingId);
+  for (const other of Object.values(await steps.readAccountIds())) {
+    const there = plantingAccountIdFor(other, plantingId);
     if (there !== null) return there;
   }
   return null;
@@ -340,15 +340,15 @@ async function sendMove(
   minted: MintedGarden,
   edit: Extract<GardenEdit, { kind: 'moved' }>,
 ): Promise<SendOutcome> {
-  const planting = await plantingIdentityInAnyLedger(steps, minted, edit.plantingId);
-  if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
+  const planting = await plantingAccountIdInAnyLedger(steps, minted, edit.plantingId);
+  if (planting === null) return unaddressed(NO_PLANTING_ACCOUNT_ID);
   const container = minted.containers[edit.containerId];
-  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  if (container === undefined) return unaddressed(NO_CONTAINER_ACCOUNT_ID);
   const outcome = landed(await steps.setContainer(planting, container));
-  if (outcome === 'sent' && plantingIdentityFor(minted, edit.plantingId) === null) {
+  if (outcome === 'sent' && plantingAccountIdFor(minted, edit.plantingId) === null) {
     await steps.remember(
       edit.spaceId,
-      withPlantingIdentities(minted, { [edit.plantingId]: planting }),
+      withPlantingAccountIds(minted, { [edit.plantingId]: planting }),
     );
   }
   return outcome;
@@ -453,9 +453,9 @@ async function sendAboutAPlant(
   minted: MintedGarden,
   edit: PlantEdit,
 ): Promise<SendOutcome> {
-  const planting = await plantingIdentityInAnyLedger(steps, minted, edit.plantingId);
+  const planting = await plantingAccountIdInAnyLedger(steps, minted, edit.plantingId);
   if (planting === null && edit.kind === 'gone') return 'sent';
-  if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
+  if (planting === null) return unaddressed(NO_PLANTING_ACCOUNT_ID);
   return landed(await callFor(steps, planting, edit));
 }
 
@@ -497,14 +497,14 @@ async function sendAboutAContainer(
   edit: ContainerEdit,
 ): Promise<SendOutcome> {
   const container = minted.containers[edit.containerId];
-  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  if (container === undefined) return unaddressed(NO_CONTAINER_ACCOUNT_ID);
   const carry = CARRIED_BY_CONTAINER_KIND[edit.kind] as CarriedContainer<ContainerEdit['kind']>;
   const outcome = landed(await carry(steps, container, edit));
   if (outcome === 'sent' && edit.kind === 'label') await steps.forgetAccountName(edit.containerId);
   return outcome;
 }
 
-type BedEdit = Extract<
+type SpaceSettingEdit = Extract<
   GardenEdit,
   {
     kind:
@@ -521,13 +521,15 @@ type BedEdit = Extract<
   }
 >;
 
-type CarriedBed<K extends BedEdit['kind']> = (
+type CarriedSpaceSetting<K extends SpaceSettingEdit['kind']> = (
   steps: EditWriteSteps,
   space: string,
   edit: Extract<GardenEdit, { kind: K }>,
 ) => CallAnswer;
 
-const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
+const CARRIED_BY_SPACE_SETTING_KIND: {
+  readonly [K in SpaceSettingEdit['kind']]: CarriedSpaceSetting<K>;
+} = {
   sun: (steps, space, edit) => steps.setSun(space, edit.hours ?? null, edit.shade),
   heating: (steps, space, edit) => steps.setHeating(space, edit.heating),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
@@ -540,28 +542,30 @@ const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = 
   stillTending: (steps, space, edit) => steps.setStillTending(space, edit.on),
 };
 
-function isAboutTheBed(edit: GardenEdit): edit is BedEdit {
-  return edit.kind in CARRIED_BY_BED_KIND;
+function isAboutASpaceSetting(edit: GardenEdit): edit is SpaceSettingEdit {
+  return edit.kind in CARRIED_BY_SPACE_SETTING_KIND;
 }
 
-async function sendAboutTheBed(
+async function sendAboutASpaceSetting(
   steps: EditWriteSteps,
   minted: MintedGarden,
-  edit: BedEdit,
+  edit: SpaceSettingEdit,
 ): Promise<SendOutcome> {
-  const carry = CARRIED_BY_BED_KIND[edit.kind] as CarriedBed<BedEdit['kind']>;
+  const carry = CARRIED_BY_SPACE_SETTING_KIND[edit.kind] as CarriedSpaceSetting<
+    SpaceSettingEdit['kind']
+  >;
   return landed(await carry(steps, minted.space, edit));
 }
 
 const MINT_UNREACHED = 'unreached';
 
-type Minting = MintedGarden | null | typeof MINT_UNREACHED;
+type SpaceAccountIds = MintedGarden | null | typeof MINT_UNREACHED;
 
 async function mintOnce(
   steps: EditWriteSteps,
   request: EditsToWrite,
   spaceId: string,
-): Promise<Minting> {
+): Promise<SpaceAccountIds> {
   const space = request.spaces.find((one) => one.id === spaceId);
   if (space === undefined) return null;
   try {
@@ -572,28 +576,28 @@ async function mintOnce(
   }
 }
 
-async function namedSpace(
+async function cachedAccountIds(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, Minting>,
+  accountIds: Map<string, SpaceAccountIds>,
   spaceId: string,
-): Promise<Minting> {
-  const held = named.get(spaceId);
-  if (held !== undefined) return held;
+): Promise<SpaceAccountIds> {
+  const cached = accountIds.get(spaceId);
+  if (cached !== undefined) return cached;
   const minted = await mintOnce(steps, request, spaceId);
-  named.set(spaceId, minted);
+  accountIds.set(spaceId, minted);
   return minted;
 }
 
 async function sendOne(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, Minting>,
+  accountIds: Map<string, SpaceAccountIds>,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
-  const minted = await namedSpace(steps, request, named, edit.spaceId);
+  const minted = await cachedAccountIds(steps, request, accountIds, edit.spaceId);
   if (minted === MINT_UNREACHED) return 'refused';
-  if (minted === null) return unaddressed(NO_SPACE_IDENTITY);
+  if (minted === null) return unaddressed(NO_SPACE_ACCOUNT_ID);
   return await sendNamed(steps, minted, edit);
 }
 
@@ -604,7 +608,7 @@ async function sendNamed(
 ): Promise<SendOutcome> {
   if (isAboutTheSpaceItself(edit)) return await sendAboutTheSpaceItself(steps, minted, edit);
   if (isAboutAContainer(edit)) return await sendAboutAContainer(steps, minted, edit);
-  if (isAboutTheBed(edit)) return await sendAboutTheBed(steps, minted, edit);
+  if (isAboutASpaceSetting(edit)) return await sendAboutASpaceSetting(steps, minted, edit);
   return await sendAboutAPlant(steps, minted, edit);
 }
 
@@ -616,11 +620,11 @@ export interface PublishedEdits {
 async function sendOrRefuse(
   steps: EditWriteSteps,
   request: EditsToWrite,
-  named: Map<string, Minting>,
+  accountIds: Map<string, SpaceAccountIds>,
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   try {
-    return await sendOne(steps, request, named, edit);
+    return await sendOne(steps, request, accountIds, edit);
   } catch (thrown) {
     logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
     return 'refused';
@@ -631,11 +635,11 @@ export async function publishEdits(
   steps: EditWriteSteps,
   request: EditsToWrite,
 ): Promise<PublishedEdits> {
-  const named = new Map<string, Minting>();
+  const accountIds = new Map<string, SpaceAccountIds>();
   const sent: GardenEdit[] = [];
   const refused = new Set<string>();
   for (const edit of request.edits) {
-    const outcome = await sendOrRefuse(steps, request, named, edit);
+    const outcome = await sendOrRefuse(steps, request, accountIds, edit);
     if (outcome === 'sent') sent.push(edit);
     else refused.add(edit.spaceId);
   }

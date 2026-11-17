@@ -34,7 +34,7 @@ import { shownIn } from './back-to-space';
 import type { GardenStackParamList } from './params';
 import { ResumeView } from './resume-view';
 import { SpaceSetupRoute } from './space-setup-route';
-import { useHeldSpace } from './use-held-space';
+import { useSpace } from './use-space';
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
 
@@ -44,7 +44,7 @@ function SpaceRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'Space'>): React.JSX.Element | null {
   const { units } = useAccount();
   const { spaceId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const resume = useGardenResume(navigation);
   const back = (): void => {
     navigation.goBack();

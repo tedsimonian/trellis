@@ -5,7 +5,7 @@ import { capHeading } from '../entitlement/copy';
 import { Card } from '../garden/setup/onboarding-frame';
 import { PushedScreen } from '../ui/pushed-screen';
 
-export function PlanHeldScreen({
+export function CapReachedScreen({
   title,
   body,
   cap,

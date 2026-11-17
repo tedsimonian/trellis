@@ -192,15 +192,17 @@ function restoredPlanting(
 
 function takenBackSpace(
   space: GardenSpace,
-  held: ReadonlyMap<string, Planting>,
+  before: ReadonlyMap<string, Planting>,
   after: ReadonlyMap<string, Planting>,
   sown: string | null,
 ): GardenSpace {
-  const touched = space.plantings.some((planting) => held.has(planting.id) || planting.id === sown);
+  const touched = space.plantings.some(
+    (planting) => before.has(planting.id) || planting.id === sown,
+  );
   if (!touched) return space;
   const plantings = space.plantings
-    .filter((planting) => planting.id !== sown || held.has(planting.id))
-    .map((planting) => restoredPlanting(planting, held.get(planting.id), after.get(planting.id)));
+    .filter((planting) => planting.id !== sown || before.has(planting.id))
+    .map((planting) => restoredPlanting(planting, before.get(planting.id), after.get(planting.id)));
   return { ...space, plantings };
 }
 
@@ -221,10 +223,10 @@ export function withAnswerTakenBack(
   wire: WireSeededSeason,
   before: AnswerBefore,
 ): WireSeededSeason {
-  const held = new Map(before.plantings.map((planting) => [planting.id, planting]));
+  const plantingsBefore = new Map(before.plantings.map((planting) => [planting.id, planting]));
   const after = new Map(before.after.map((planting) => [planting.id, planting]));
   const spaces = wire.spaces.map((space) =>
-    withFillsTakenBack(takenBackSpace(space, held, after, before.sown), before.fills),
+    withFillsTakenBack(takenBackSpace(space, plantingsBefore, after, before.sown), before.fills),
   );
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }

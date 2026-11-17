@@ -73,7 +73,7 @@ export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>):
     [connectedStations],
   );
   const say = useSnackbar();
-  const flow = useConnectEcowitt(
+  const connecting = useConnectEcowitt(
     connectedStations,
     () => {
       refresh();
@@ -84,7 +84,7 @@ export function ConnectEcowittRoute({ navigation }: YouProps<'ConnectEcowitt'>):
       navigation.popTo('Sensors');
     },
   );
-  return <ConnectEcowittScreen alreadyConnected={alreadyConnected} flow={flow} />;
+  return <ConnectEcowittScreen alreadyConnected={alreadyConnected} connecting={connecting} />;
 }
 
 export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JSX.Element | null {
@@ -92,8 +92,8 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
   const say = useSnackbar();
   const now = useClock();
   const { units } = useAccount();
-  const rainDays = useSeasonStoreIfAny()?.heldSensorDays ?? NO_SENSOR_DAYS;
-  const sensor = sensors.find((held) => held.id === route.params.sensorId);
+  const rainDays = useSeasonStoreIfAny()?.storedSensorDays ?? NO_SENSOR_DAYS;
+  const sensor = sensors.find((one) => one.id === route.params.sensorId);
   const leave = useCallback(() => {
     navigation.popTo('Sensors');
   }, [navigation]);

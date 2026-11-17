@@ -70,10 +70,10 @@ void test('a seedling projected into flowering can be set back to seedling', () 
 
 void test('setting flowering back to seedling starts the stage again today', () => {
   const corrected = withStageCorrected(wire, correction, new Set());
-  const held = corrected.spaces[0]?.plantings[0];
-  assert.ok(held);
-  assert.equal(held.current_stage_key, 'seedling');
-  assert.equal(held.stage_entered_on, TODAY);
+  const correctedPlanting = corrected.spaces[0]?.plantings[0];
+  assert.ok(correctedPlanting);
+  assert.equal(correctedPlanting.current_stage_key, 'seedling');
+  assert.equal(correctedPlanting.stage_entered_on, TODAY);
 });
 
 void test('going back withdraws open work for later stages but not answered or weather cards', () => {

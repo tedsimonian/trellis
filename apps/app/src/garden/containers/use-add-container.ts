@@ -4,10 +4,10 @@ import { useAccount } from '../../account/account';
 import { useClock } from '../../device/use-clock';
 import {
   gardenCaps,
-  heldFromAddingAContainer,
+  capStopsAddingAContainer,
   roomForAContainer,
   type FlowRoom,
-  type HeldBy,
+  type CapReached,
 } from '../../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
@@ -18,7 +18,7 @@ import { growingPlantings } from '../already-growing';
 import { cropsNamed, writeContainer } from '../writes/write-container';
 
 interface AddContainer {
-  readonly held: HeldBy | null;
+  readonly capReached: CapReached | null;
   readonly room: FlowRoom;
   readonly add: (answers: AddContainerAnswers) => void;
 }
@@ -53,5 +53,5 @@ export function useAddContainer(
     onAdded(container);
     void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
   };
-  return { held: heldFromAddingAContainer(caps), room: roomForAContainer(caps), add };
+  return { capReached: capStopsAddingAContainer(caps), room: roomForAContainer(caps), add };
 }

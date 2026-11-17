@@ -6,8 +6,8 @@ import type { GardenStackParamList, ShownParams } from './params';
 type OpenIds = Readonly<Record<string, string>>;
 
 function holds(params: object | undefined, ids: OpenIds): boolean {
-  const held = (params ?? {}) as Readonly<Record<string, unknown>>;
-  return Object.entries(ids).every(([key, id]) => held[key] === id);
+  const values = (params ?? {}) as Readonly<Record<string, unknown>>;
+  return Object.entries(ids).every(([key, id]) => values[key] === id);
 }
 
 function isOpen(
@@ -30,10 +30,11 @@ function spaceIsOpen(
 export function backToSpace(
   navigation: NativeStackNavigationProp<GardenStackParamList>,
   spaceId: string,
-  held: boolean,
+  spaceStillThere: boolean,
   shown: ShownParams = {},
 ): void {
-  if (held && spaceIsOpen(navigation, spaceId)) navigation.popTo('Space', { spaceId, ...shown });
+  if (spaceStillThere && spaceIsOpen(navigation, spaceId))
+    navigation.popTo('Space', { spaceId, ...shown });
   else navigation.popTo('Garden', shown);
 }
 

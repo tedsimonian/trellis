@@ -12,28 +12,29 @@ import { z } from 'zod';
 
 export type { NotificationAnswers };
 
-export interface Reach {
+export interface NotificationPreferences {
   readonly hourLocal: ClockHour;
   readonly answers: NotificationAnswers;
 }
 
-export const ACCOUNT_DEFAULT_REACH: Reach = {
+export const ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   hourLocal: NOTIFICATION_POLICY.quietHoursEndLocal,
   answers: {},
 };
 
 const answerRowSchema = z.object({ kind: notificationKindSchema, enabled: z.boolean() });
 
-const reachRowSchema = z.object({
+const notificationPreferencesRowSchema = z.object({
   digest_hour_local: clockHourSchema,
   notification_preferences: z.array(z.unknown()),
 });
 
-export const REACH_COLUMNS = 'digest_hour_local,notification_preferences(kind,enabled)';
+export const NOTIFICATION_PREFERENCES_COLUMNS =
+  'digest_hour_local,notification_preferences(kind,enabled)';
 
-export function reachFrom(row: unknown): Reach {
-  const parsed = reachRowSchema.safeParse(row);
-  if (!parsed.success) return ACCOUNT_DEFAULT_REACH;
+export function notificationPreferencesFrom(row: unknown): NotificationPreferences {
+  const parsed = notificationPreferencesRowSchema.safeParse(row);
+  if (!parsed.success) return ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES;
 
   const answers: Partial<Record<NotificationKind, boolean>> = {};
   for (const stored of parsed.data.notification_preferences) {
@@ -43,12 +44,16 @@ export function reachFrom(row: unknown): Reach {
   return { hourLocal: parsed.data.digest_hour_local, answers };
 }
 
-export function wants(reach: Reach, kind: NotificationKind): boolean {
-  return notificationIsWanted(kind, reach.answers);
+export function wants(preferences: NotificationPreferences, kind: NotificationKind): boolean {
+  return notificationIsWanted(kind, preferences.answers);
 }
 
-export function withNotification(reach: Reach, kind: NotificationKind, enabled: boolean): Reach {
-  return { ...reach, answers: { ...reach.answers, [kind]: enabled } };
+export function withNotification(
+  preferences: NotificationPreferences,
+  kind: NotificationKind,
+  enabled: boolean,
+): NotificationPreferences {
+  return { ...preferences, answers: { ...preferences.answers, [kind]: enabled } };
 }
 
 export const CHOOSABLE_HOURS = DIGEST_HOURS;

@@ -83,8 +83,8 @@ void test('with the only deep container full, no container is picked', () => {
   });
   const row = { crop: KALE, reason: '', report: {}, struggle: null } as unknown as ShortlistRow;
   const shortlist = { offered: [row], fits: [], struggles: [] } as unknown as Shortlist;
-  const space = (held: readonly Planting[]): GardenSpace =>
-    ({ id: 's1', name: 'Balcony', containers: [tiny], plantings: held }) as unknown as GardenSpace;
+  const space = (plantings: readonly Planting[]): GardenSpace =>
+    ({ id: 's1', name: 'Balcony', containers: [tiny], plantings }) as unknown as GardenSpace;
   const roomy = space([]);
   assert.equal(
     roomForPicks({ space: roomy, picks: ['kale'], shortlist }).get('kale')?.container.id,

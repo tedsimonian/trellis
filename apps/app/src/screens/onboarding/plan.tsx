@@ -17,9 +17,13 @@ const styles = StyleSheet.create({
   },
 });
 
-export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const { timeInvestment } = flow.state.answers;
-  const { answer } = flow;
+export function TimeScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
+  const { timeInvestment } = onboarding.state.answers;
+  const { answer } = onboarding;
   useEffect(() => {
     if (timeInvestment === null) answer({ timeInvestment: TIME_INVESTMENT_UNTIL_ASKED });
   }, [timeInvestment, answer]);
@@ -41,10 +45,10 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
 }
 
 function IndoorLightScreen({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   return (
@@ -52,10 +56,10 @@ function IndoorLightScreen({
       <QuestionHeading body={GROW_LIGHT_QUESTION.body} title={GROW_LIGHT_QUESTION.title} />
       <BandAnswers
         onAnswer={(value) => {
-          flow.choose({ growLight: value as GrowLightAnswer });
+          onboarding.choose({ growLight: value as GrowLightAnswer });
         }}
         question={GROW_LIGHT_QUESTION}
-        standing={flow.state.answers.growLight ?? ''}
+        standing={onboarding.state.answers.growLight ?? ''}
         units={units}
       />
     </>
@@ -63,25 +67,25 @@ function IndoorLightScreen({
 }
 
 export function SunScreen({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  if (flow.state.answers.exposure === 'indoor') {
-    return <IndoorLightScreen flow={flow} units={units} />;
+  if (onboarding.state.answers.exposure === 'indoor') {
+    return <IndoorLightScreen onboarding={onboarding} units={units} />;
   }
-  const question = sunQuestionFor(flow.state.answers.exposure);
+  const question = sunQuestionFor(onboarding.state.answers.exposure);
   return (
     <>
       <QuestionHeading body={question.body} title={question.title} />
       <BandAnswers
         onAnswer={(value) => {
-          flow.choose({ sunHours: value as SunHoursAnswer });
+          onboarding.choose({ sunHours: value as SunHoursAnswer });
         }}
         question={question}
-        standing={flow.state.answers.sunHours ?? ''}
+        standing={onboarding.state.answers.sunHours ?? ''}
         units={units}
       />
     </>

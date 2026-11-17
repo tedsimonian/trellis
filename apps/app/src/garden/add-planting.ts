@@ -109,7 +109,7 @@ function roomOrder(space: GardenSpace, a: Container, b: Container, arrivals: Arr
     arrivedIn(arrivals, a).length -
     (plantsIn(space, b) + arrivedIn(arrivals, b).length);
   if (standing !== 0) return standing;
-  return heldBy(b) - heldBy(a);
+  return totalVolume(b) - totalVolume(a);
 }
 
 function plantsIn(space: GardenSpace, container: Container): number {
@@ -120,7 +120,7 @@ function holdsRoomIn(planting: Planting, container: Container): boolean {
   return planting.container_id === container.id && takesRoom(planting);
 }
 
-function heldBy(container: Container): number {
+function totalVolume(container: Container): number {
   return (container.volume_l ?? 0) * container.quantity;
 }
 
@@ -419,9 +419,9 @@ export function noPickHasRoom(
 function containerNamesByCrop(space: GardenSpace): ReadonlyMap<string, ReadonlySet<string>> {
   const names = new Map<string, Set<string>>();
   for (const planting of space.plantings.filter(takesRoom)) {
-    const held = names.get(planting.crop_slug) ?? new Set<string>();
+    const containerNames = names.get(planting.crop_slug) ?? new Set<string>();
     const name = containerStoodIn(space, planting.container_id);
-    names.set(planting.crop_slug, name === null ? held : held.add(name));
+    names.set(planting.crop_slug, name === null ? containerNames : containerNames.add(name));
   }
   return names;
 }

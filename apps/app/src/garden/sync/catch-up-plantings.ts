@@ -5,22 +5,22 @@ import type { GardenSpace, Planting } from '@trellis/domain';
 import { logFailure } from '../../crash/log';
 import {
   mintedFor,
-  plantingIdentityFrom,
-  withPlantingIdentities,
-  type GardenIdentities,
-} from '../../model/identities';
-import type { HeldSpace } from './link-space';
+  plantingAccountIdFrom,
+  withPlantingAccountIds,
+  type AccountIds,
+} from '../../model/account-id-ledger';
+import type { AccountSpaceRow } from './link-space';
 import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
 import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
 
 export interface PlantingCatchUpSteps {
-  readonly readIdentities: () => PromiseLike<GardenIdentities>;
+  readonly readAccountIds: () => PromiseLike<AccountIds>;
   readonly addPlanting: AddPlantingCall;
   readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
 }
 
 export interface PlantingGround {
-  readonly held: readonly HeldSpace[];
+  readonly accountRows: readonly AccountSpaceRow[];
   readonly crops: ReadonlyMap<string, CropRecord>;
 }
 
@@ -41,7 +41,7 @@ async function writePlanting(
     logFailure(PLANTING_NOT_CAUGHT_UP, answer.error.message);
     return null;
   }
-  return plantingIdentityFrom(answer.data);
+  return plantingAccountIdFrom(answer.data);
 }
 
 async function accountIdFor(
@@ -51,7 +51,7 @@ async function accountIdFor(
   ground: PlantingGround,
   claimed: ReadonlySet<string>,
 ): Promise<string | null> {
-  const naming = namingFor(minted, owed.planting, ground.held, claimed);
+  const naming = namingFor(minted, owed.planting, ground.accountRows, claimed);
   if (naming.kind === 'linked') return naming.id;
   if (naming.kind === 'absent') {
     return await writePlanting(steps.addPlanting, minted, owed.planting, ground.crops);
@@ -65,12 +65,12 @@ async function settlePlanting(
   owed: OwedPlanting,
   ground: PlantingGround,
 ): Promise<void> {
-  const identities = await steps.readIdentities();
-  const minted = mintedFor(identities, owed.spaceId);
+  const accountIds = await steps.readAccountIds();
+  const minted = mintedFor(accountIds, owed.spaceId);
   if (minted === null) return;
-  const id = await accountIdFor(steps, minted, owed, ground, claimedPlantings(identities));
+  const id = await accountIdFor(steps, minted, owed, ground, claimedPlantings(accountIds));
   if (id === null) return;
-  await steps.remember(owed.spaceId, withPlantingIdentities(minted, { [owed.planting.id]: id }));
+  await steps.remember(owed.spaceId, withPlantingAccountIds(minted, { [owed.planting.id]: id }));
 }
 
 export async function catchUpPlantings(
@@ -78,7 +78,7 @@ export async function catchUpPlantings(
   spaces: readonly GardenSpace[],
   ground: PlantingGround,
 ): Promise<void> {
-  for (const owed of owedPlantings(spaces, await steps.readIdentities())) {
+  for (const owed of owedPlantings(spaces, await steps.readAccountIds())) {
     await settlePlanting(steps, owed, ground);
   }
 }

@@ -12,7 +12,7 @@ import {
   PLACE_NOT_COVERED,
   TAP_USE_MY_LOCATION_AGAIN,
   TAP_YOUR_TOWN_AGAIN,
-  TRY_AGAIN,
+  CHECK_YOUR_CONNECTION,
   tryAnotherSearch,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
@@ -83,7 +83,7 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
   const takeMatches = async (town: string, found: readonly GardenLocation[]): Promise<void> => {
     const only = found.length === 1 ? found[0] : undefined;
     if (only !== undefined) {
-      await settle(only, { kind: 'search' }, TRY_AGAIN);
+      await settle(only, { kind: 'search' }, CHECK_YOUR_CONNECTION);
       return;
     }
     if (found.length === 0) steps.failed(tryAnotherSearch(town), 'unmatched');

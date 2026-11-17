@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
 import { useClock } from '../../device/use-clock';
-import { gardenCaps, heldFromAddingASpace, roomForAnotherSpace } from '../../entitlement/caps';
+import { gardenCaps, capStopsAddingASpace, roomForAnotherSpace } from '../../entitlement/caps';
 import { ADDING_A_SPACE_IS_PAID } from '../../entitlement/copy';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { carriedFrom } from '../../garden/setup/carry-over';
@@ -22,7 +22,7 @@ import {
 } from '../../garden/copy';
 import { gardenOf } from '../../garden/garden';
 import { goalScreenModel } from '../../garden/shortlist/goal';
-import { rememberAccountName } from '../../garden/sync/identity-store';
+import { rememberAccountName } from '../../garden/sync/account-id-store';
 import { sayWhoNoLongerFits } from '../../garden/shortlist/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';
@@ -49,13 +49,13 @@ import { AddSpaceScreen } from '../onboarding/onboarding-screen';
 import { AskScreen } from '../ask-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { NamingScreen } from '../naming-screen';
-import { PlanHeldScreen } from '../plan-held-screen';
+import { CapReachedScreen } from '../cap-reached-screen';
 import { RestingScreen } from '../resting-screen';
 import { SpaceSettingsScreen } from '../space-settings-screen';
 import { gardenCity } from '../../you/city';
 import { backToSpace } from './back-to-space';
 import type { GardenStackParamList } from './params';
-import { useHeldSpace } from './use-held-space';
+import { useSpace } from './use-space';
 import { useOpenRemoval } from './use-open-removal';
 
 export function AddSpaceRoute({
@@ -65,17 +65,17 @@ export function AddSpaceRoute({
   const season = useSeason();
   const carried = carriedFrom(season, gardenCity(season));
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
-  const held = heldFromAddingASpace(caps);
+  const capReached = capStopsAddingASpace(caps);
   const back = (): void => {
     navigation.popTo('Garden');
   };
 
-  if (held !== null) {
+  if (capReached !== null) {
     return (
-      <PlanHeldScreen
+      <CapReachedScreen
         body={ADDING_A_SPACE_IS_PAID}
-        cap={held.cap}
-        ceiling={held.ceiling}
+        cap={capReached.cap}
+        ceiling={capReached.ceiling}
         onBack={back}
         title={ADD_A_SPACE}
       />
@@ -107,7 +107,7 @@ export function NamingRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'Name'>): React.JSX.Element {
   const store = useSeasonStore();
   const { spaceId, containerId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -164,7 +164,7 @@ export function SpaceSettingsRoute({
   const today = deviceDateOf(clock);
   const garden = gardenOf(season);
   const { spaceId } = route.params;
-  const space = garden.spaces.find((held) => held.id === spaceId);
+  const space = garden.spaces.find((one) => one.id === spaceId);
   const back = (): void => {
     backToSpace(navigation, spaceId, space !== undefined);
   };
@@ -181,7 +181,7 @@ export function SpaceSettingsRoute({
   }
   return (
     <SpaceSettingsScreen
-      acts={{
+      waysOut={{
         onName: () => {
           navigation.navigate('Name', { spaceId });
         },
@@ -244,7 +244,7 @@ export function RestingRoute({
   const say = useSnackbar();
   const today = deviceDateOf(useClock());
   const { spaceId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -292,8 +292,8 @@ export function SunRoute({
   const season = useSeason();
   const say = useSnackbar();
   const clock = useClock();
-  const { spaceId, ask, ...held } = route.params;
-  const space = useHeldSpace(spaceId);
+  const { spaceId, ask, ...answersSoFar } = route.params;
+  const space = useSpace(spaceId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -305,7 +305,7 @@ export function SunRoute({
     );
   }
   const answered = (value: string): void => {
-    const run = sunRunAfter(held, ask, value);
+    const run = sunRunAfter(answersSoFar, ask, value);
     const next = sunQuestionAfter(space, ask);
     if (next !== null) {
       navigation.navigate('Sun', { ...run, spaceId, ask: next });
@@ -341,7 +341,7 @@ export function GoalRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'Goal'>): React.JSX.Element {
   const store = useSeasonStore();
   const { spaceId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const back = (): void => {
     navigation.goBack();
   };

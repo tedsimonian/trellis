@@ -13,14 +13,18 @@ const styles = StyleSheet.create({
   },
 });
 
-function shownName(flow: OnboardingHandle): string | null {
-  const { name } = flow.state.answers;
+function shownName(onboarding: OnboardingHandle): string | null {
+  const { name } = onboarding.state.answers;
   if (name !== null) return name;
-  return flow.plans.length === 0 ? null : flow.defaultName;
+  return onboarding.plans.length === 0 ? null : onboarding.defaultName;
 }
 
-export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const shown = shownName(flow);
+export function NameScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
+  const shown = shownName(onboarding);
   if (shown === null) return <></>;
   return (
     <>
@@ -32,9 +36,9 @@ export function NameScreen({ flow }: { readonly flow: OnboardingHandle }): React
           label={WHAT_DO_YOU_CALL_THIS_SPACE}
           labelled={false}
           onChange={(next) => {
-            flow.answer({ name: next });
+            onboarding.answer({ name: next });
           }}
-          onSubmit={flow.finish}
+          onSubmit={onboarding.finish}
           returnKeyType="done"
           value={shown}
         />

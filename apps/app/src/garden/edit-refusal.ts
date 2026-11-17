@@ -4,7 +4,7 @@ import { createBroadcast } from '../device/signals';
 
 let refused: ReadonlySet<string> = new Set();
 
-let held = '';
+let lastKey = '';
 
 const followers = createBroadcast(
   () => undefined,
@@ -17,8 +17,8 @@ function keyOf(ids: readonly string[]): string {
 
 export function sayEditRefused(ids: readonly string[]): void {
   const next = keyOf(ids);
-  if (next === held) return;
-  held = next;
+  if (next === lastKey) return;
+  lastKey = next;
   refused = new Set(ids);
   followers.tell();
 }

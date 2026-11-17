@@ -10,7 +10,7 @@ import {
 } from '../model/plant-count';
 import { useContainerWidth } from '../layout/use-width';
 
-import { useRecord } from '../store/answer-record';
+import { useAnswerLog } from '../store/answer-log';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { gardenOf } from './garden';
@@ -34,7 +34,7 @@ export function useGarden(units: UnitPreferences, openSpaceId: string | null): G
   const today = deviceDateOf(clock);
   const trackWidth = useContainerWidth();
 
-  const log = useRecord().shown;
+  const log = useAnswerLog().shown;
   const [atIndex, setAtIndex] = useState(false);
   const [finding, setFinding] = useState('');
 

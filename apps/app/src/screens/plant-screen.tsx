@@ -29,7 +29,7 @@ import { textStyle, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';
 import { MoreIcon } from '../ui/icons';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
@@ -221,7 +221,7 @@ function StandingView({
       )}
       {plant.tooLateNotice === null ? null : (
         <ListedBlock>
-          <Band hue="rest" mark="clock" sentence={plant.tooLateNotice} />
+          <Callout hue="rest" mark="clock" sentence={plant.tooLateNotice} />
         </ListedBlock>
       )}
       <ComingUpView plant={plant} />

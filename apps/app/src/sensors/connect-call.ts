@@ -71,13 +71,13 @@ async function ask(
   sensorId: string | null,
   cancel?: AbortSignal,
 ): Promise<SensorConnectAnswer> {
-  const held = await credentials();
-  if (typeof held === 'string') return { kind: 'refused', reason: held };
+  const access = await credentials();
+  if (typeof access === 'string') return { kind: 'refused', reason: access };
   const response = await fetch(
-    `${held.engine.replace(TRAILING_SLASHES, '')}${SENSOR_CONNECT_ROUTE}`,
+    `${access.engine.replace(TRAILING_SLASHES, '')}${SENSOR_CONNECT_ROUTE}`,
     {
       method: SENSOR_CONNECT_METHOD,
-      headers: { authorization: `Bearer ${held.token}`, 'content-type': 'application/json' },
+      headers: { authorization: `Bearer ${access.token}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         source: 'ecowitt',
         ...keys,

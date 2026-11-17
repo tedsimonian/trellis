@@ -13,7 +13,7 @@ import { useScreenReader } from './use-screen-reader';
 
 const SNACKBAR_MILLISECONDS = 4000;
 
-const HELD_MILLISECONDS = 5000;
+const UNDOABLE_MILLISECONDS = 5000;
 
 const SNACKBAR_ID = 'snackbar';
 
@@ -56,18 +56,18 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export interface HeldWrite {
+export interface UndoableWrite {
   readonly write: () => void;
   readonly undo: () => void;
 }
 
 interface Said {
   readonly sentence: string;
-  readonly held: HeldWrite | null;
+  readonly undoable: UndoableWrite | null;
   readonly at: number;
 }
 
-export type SaySnackbar = (sentence: string, held?: HeldWrite) => void;
+export type SaySnackbar = (sentence: string, undoable?: UndoableWrite) => void;
 
 const SnackbarContext = createContext<SaySnackbar | null>(null);
 
@@ -146,7 +146,7 @@ export function SnackbarProvider({
   const showing = useRef<Said | null>(null);
   const count = useRef(0);
   const screenReader = useScreenReader();
-  const waitsForTheGardener = (said?.held ?? null) !== null && screenReader;
+  const waitsForTheGardener = (said?.undoable ?? null) !== null && screenReader;
 
   const close = useMemo(
     () =>
@@ -155,18 +155,18 @@ export function SnackbarProvider({
         showing.current = null;
         setSaid(null);
         setTop(null);
-        if (undone) closing.held?.undo();
-        else closing.held?.write();
+        if (undone) closing.undoable?.undo();
+        else closing.undoable?.write();
       },
     [],
   );
 
   const say = useMemo<SaySnackbar>(
-    () => (sentence, held) => {
+    () => (sentence, undoable) => {
       const last = showing.current;
       if (last !== null) close(last, false);
       count.current += 1;
-      const next: Said = { sentence, held: held ?? null, at: count.current };
+      const next: Said = { sentence, undoable: undoable ?? null, at: count.current };
       showing.current = next;
       setSaid(next);
       AccessibilityInfo.announceForAccessibility(sentence);
@@ -180,7 +180,7 @@ export function SnackbarProvider({
       () => {
         close(said, false);
       },
-      said.held === null ? SNACKBAR_MILLISECONDS : HELD_MILLISECONDS,
+      said.undoable === null ? SNACKBAR_MILLISECONDS : UNDOABLE_MILLISECONDS,
     );
     return () => {
       clearTimeout(timer);
@@ -208,7 +208,7 @@ export function SnackbarProvider({
         <SnackbarLane
           key={said.at}
           onUndo={
-            said.held === null
+            said.undoable === null
               ? null
               : () => {
                   close(said, true);

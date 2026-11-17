@@ -42,7 +42,7 @@ import {
 import { whereChoicesFor, type WhereChoice } from './where';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist/shortlist';
-import type { Phase } from './setup/use-onboarding';
+import type { WritePhase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
@@ -60,7 +60,7 @@ import {
 } from './add-planting';
 import { keptUnderCover, type AddAgain } from './already-growing';
 import { containerStoodIn } from './naming';
-import { readAccountNames, readIdentities, rememberSpace } from './sync/identity-store';
+import { readAccountNames, readAccountIds, rememberSpace } from './sync/account-id-store';
 import { readOwnSpaces } from './read-own-spaces';
 import { postPlanting } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
@@ -72,10 +72,10 @@ function roomNotes(
   readonly room: ReadonlyMap<string, string>;
   readonly noRoom: boolean;
 } {
-  const noRoom = rooms.size > 0 && [...rooms.values()].every((held) => held.count === 0);
-  const lines = [...rooms].map(([slug, held]): [string, string] => [
+  const noRoom = rooms.size > 0 && [...rooms.values()].every((room) => room.count === 0);
+  const lines = [...rooms].map(([slug, room]): [string, string] => [
     slug,
-    roomOnTheRowLine(held.count, held.basis),
+    roomOnTheRowLine(room.count, room.basis),
   ]);
   const fullLines = fullRows.map((slug): [string, string] => [slug, FULL_ON_THE_ROW]);
   return { room: new Map([...(noRoom ? [] : lines), ...fullLines]), noRoom };
@@ -150,7 +150,7 @@ function placedInFor(input: PlacementInput, askingWhere: boolean, chosen: WhereC
   const { space, container } = input;
   if (container !== null) return container;
   if (!askingWhere) return null;
-  return space.containers.find((held) => held.id === chosen?.containerId) ?? null;
+  return space.containers.find((one) => one.id === chosen?.containerId) ?? null;
 }
 
 function isFull(input: PlacementInput): boolean {
@@ -235,7 +235,7 @@ async function publishChosen(
 ): Promise<void> {
   await publishPlantings(
     {
-      readIdentities,
+      readAccountIds,
       readAccountNames,
       readSpaces: readOwnSpaces,
       addPlanting: postPlanting,
@@ -254,7 +254,7 @@ export interface AddPlantingHandle {
   readonly plantsOpen: boolean;
   readonly where: WhereAsk | null;
   readonly count: CountAsk | null;
-  readonly phase: Phase;
+  readonly phase: WritePhase;
   readonly today: CalendarDay;
   readonly toggle: (slug: string) => void;
   readonly grow: (asked: GrowRequest) => GrowOutcome;
@@ -310,7 +310,7 @@ function answersForAddAgain(
 ): readonly StartingAnswer[] {
   if (again === undefined) return [];
   const [fresh] = routesAfterPicks({
-    held: [],
+    current: [],
     picks: [again.cropSlug],
     catalogue: CATALOGUE,
     judgement,
@@ -339,7 +339,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const judgement = judgementOf(options, today);
   const [picks, setPicks] = useState(() => picksForAddAgain(options.again));
   const [plantsOpen, setPlantsOpen] = useState(false);
-  const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
+  const [phase, setPhase] = useState<WritePhase>({ kind: 'asking' });
   const [routes, setRoutes] = useState<readonly StartingAnswer[]>(() =>
     answersForAddAgain(options.again, judgement),
   );
@@ -374,7 +374,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     },
   });
 
-  const plant = async (
+  const saveChosenPlantings = async (
     settled: readonly StartingAnswer[],
     counted: ReadonlyMap<string, number>,
   ): Promise<void> => {
@@ -410,12 +410,12 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     setPicks(next);
     counting.forget();
     setPhase({ kind: 'asking' });
-    setRoutes(routesAfterPicks({ held: routes, picks: next, catalogue: CATALOGUE, judgement }));
+    setRoutes(routesAfterPicks({ current: routes, picks: next, catalogue: CATALOGUE, judgement }));
   };
 
   const afterCounts = (counted: ReadonlyMap<string, number>): void => {
     if (routes.length > 0) setAsking(0);
-    else void plant(routes, counted);
+    else void saveChosenPlantings(routes, counted);
   };
 
   const askedNow = (): RouteAsk | null => {
@@ -428,7 +428,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     if (asking + 1 < settled.length) setAsking(asking + 1);
     else {
       setAsking(null);
-      void plant(settled, counting.counts);
+      void saveChosenPlantings(settled, counting.counts);
     }
   };
 
@@ -507,7 +507,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       else afterCounts(counting.counts);
     },
     failureGone: () => {
-      setPhase((held) => (held.kind === 'failed' ? { kind: 'asking' } : held));
+      setPhase((current) => (current.kind === 'failed' ? { kind: 'asking' } : current));
     },
   };
 }

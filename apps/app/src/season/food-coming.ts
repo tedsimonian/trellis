@@ -12,7 +12,7 @@ import type {
 
 import { firstFoodOn } from '../day/stage-line';
 import { doneJobsFor, isHarvestCard, readyAbout } from '../model/planting-jobs';
-import { settledTasks, type AnswerLog } from '../model/answer-log';
+import { answeredTaskIds, type AnswerLog } from '../model/answer-log';
 import { addCalendarDays, windowDateOf } from '../model/calendar';
 import { seasonPosition, type Season } from '../model/season';
 
@@ -42,7 +42,7 @@ function openCardsFor(
   planting: Planting,
   wanted: (candidate: TaskCandidate) => boolean,
 ): readonly TaskCandidate[] {
-  const answered = settledTasks(input.log);
+  const answered = answeredTaskIds(input.log);
   return input.season.days.flatMap((day) =>
     day.released.filter(
       (candidate) =>
@@ -167,8 +167,8 @@ function pickOf(input: FoodComingInput, planting: Planting): FoodComing | null {
 function soonestPerCrop(picks: readonly FoodComing[]): readonly FoodComing[] {
   const byCrop = new Map<string, FoodComing>();
   for (const pick of picks) {
-    const held = byCrop.get(pick.id);
-    byCrop.set(pick.id, held === undefined || pick.on < held.on ? pick : held);
+    const soonest = byCrop.get(pick.id);
+    byCrop.set(pick.id, soonest === undefined || pick.on < soonest.on ? pick : soonest);
   }
   return [...byCrop.values()];
 }

@@ -6,7 +6,7 @@ import { useAway } from '../../day/use-away';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
-import { bedsRestedWhileAway } from './rest-while-away';
+import { spacesRestedWhileAway } from './rest-while-away';
 
 export function useRestWhileAway(): void {
   const { season, restWhileAway } = useSeasonStore();
@@ -18,10 +18,10 @@ export function useRestWhileAway(): void {
   useEffect(() => {
     if (season === null || record === null || acted.current === clock) return;
     acted.current = clock;
-    const beds = bedsRestedWhileAway(awayFor(season, record, today, []), season.spaces);
-    if (beds.length === 0) return;
+    const spaces = spacesRestedWhileAway(awayFor(season, record, today, []), season.spaces);
+    if (spaces.length === 0) return;
     restWhileAway(
-      beds.map((bed) => bed.id),
+      spaces.map((space) => space.id),
       today,
     );
   }, [season, record, clock, today, restWhileAway]);

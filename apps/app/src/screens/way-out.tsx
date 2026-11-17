@@ -6,7 +6,7 @@ import { logFailure } from '../crash/log';
 import { SIGN_OUT_NOT_ANSWERED } from '../account/budget';
 import type { SignOutOutcome } from '../account/sign-out';
 import { useThemed } from '../ui/theme';
-import type { SurfaceHeldByTheApp, SurfaceWithItsOwnWayOn } from '../ui/standing-surface';
+import type { SurfaceWithSignOut, SurfaceWithItsOwnWayOn } from '../ui/standing-surface';
 import {
   COULD_NOT_SIGN_YOU_OUT,
   SIGNING_YOU_OUT,
@@ -151,7 +151,7 @@ export type StandingScreenProps =
       readonly children: React.ReactNode;
     }
   | {
-      readonly surface: SurfaceHeldByTheApp;
+      readonly surface: SurfaceWithSignOut;
       readonly onSignOut: EndTheSession;
       readonly answersStillOnThisPhone: boolean;
       readonly children: React.ReactNode;

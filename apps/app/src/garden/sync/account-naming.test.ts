@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { GardenIdentities } from '../../model/identities';
+import type { AccountIds } from '../../model/account-id-ledger';
 import {
   nameablePlantings,
   nameableSpaces,
@@ -10,7 +10,7 @@ import {
   type AccountSpace,
   type SpaceOfPlantings,
 } from './account-naming';
-import type { HeldSpace } from './link-space';
+import type { AccountSpaceRow } from './link-space';
 
 const lettuce = (id: string) => ({ id, container_id: 'phone-bed' });
 
@@ -27,50 +27,68 @@ const accountRow = (id: string, deviceId: string | null) => ({
 
 const minted = { space: 'account-space', containers: { 'phone-bed': 'account-bed' } };
 
-function identities(containers: Readonly<Record<string, string>>): GardenIdentities {
+function accountIdsWith(containers: Readonly<Record<string, string>>): AccountIds {
   return { 'phone-space': { space: 'account-space', containers } };
 }
 
 void test('a plant whose container has no account id does not hold its answers', () => {
-  const held: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
-  const nameable = nameablePlantings([phoneSpace], identities({}), held, 'cell');
+  const accountSpaces: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
+  const nameable = nameablePlantings([phoneSpace], accountIdsWith({}), accountSpaces, 'cell');
   assert.equal(nameable.has('phone-lettuce-1'), false);
 });
 
 void test('plants beside account rows written before device ids do not hold their answers', () => {
-  const held: readonly AccountSpace[] = [
+  const accountSpaces: readonly AccountSpace[] = [
     { id: 'account-space', plantings: [accountRow('row-1', null), accountRow('row-2', null)] },
   ];
-  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, 'cell');
+  const nameable = nameablePlantings(
+    [phoneSpace],
+    accountIdsWith(minted.containers),
+    accountSpaces,
+    'cell',
+  );
   assert.equal(nameable.has('phone-lettuce-1'), false);
   assert.equal(nameable.has('phone-lettuce-2'), false);
 });
 
 void test('a write whose reply was lost is linked, however far the plant has grown since', () => {
-  const held: readonly AccountSpace[] = [
+  const accountSpaces: readonly AccountSpace[] = [
     { id: 'account-space', plantings: [accountRow('row-1', 'phone-lettuce-1')] },
   ];
   const sown = { ...lettuce('phone-lettuce-1'), status: 'active' };
-  assert.deepEqual(namingFor(minted, sown, held, new Set()), { kind: 'linked', id: 'row-1' });
+  assert.deepEqual(namingFor(minted, sown, accountSpaces, new Set()), {
+    kind: 'linked',
+    id: 'row-1',
+  });
 });
 
 void test('a new plant is not linked to an old plant another phone wrote in its bed', () => {
-  const held: readonly AccountSpace[] = [
+  const accountSpaces: readonly AccountSpace[] = [
     { id: 'account-space', plantings: [accountRow('row-1', 'old-phone-lettuce')] },
   ];
-  const naming = namingFor(minted, lettuce('phone-lettuce-1'), held, new Set());
+  const naming = namingFor(minted, lettuce('phone-lettuce-1'), accountSpaces, new Set());
   assert.deepEqual(naming, { kind: 'absent' });
 });
 
 void test('a plant whose bed the account has archived does not hold its answers', () => {
-  const held: readonly AccountSpace[] = [];
-  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, 'cell');
+  const accountSpaces: readonly AccountSpace[] = [];
+  const nameable = nameablePlantings(
+    [phoneSpace],
+    accountIdsWith(minted.containers),
+    accountSpaces,
+    'cell',
+  );
   assert.equal(nameable.has('phone-lettuce-1'), false);
 });
 
 void test('a plant does not hold its answers while the phone has no measured cell', () => {
-  const held: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
-  const nameable = nameablePlantings([phoneSpace], identities(minted.containers), held, null);
+  const accountSpaces: readonly AccountSpace[] = [{ id: 'account-space', plantings: [] }];
+  const nameable = nameablePlantings(
+    [phoneSpace],
+    accountIdsWith(minted.containers),
+    accountSpaces,
+    null,
+  );
   assert.equal(nameable.has('phone-lettuce-1'), false);
 });
 
@@ -79,11 +97,11 @@ void test('a plant moved to another space is not written to the account a second
     id: 'phone-windowsill',
     plantings: [{ id: 'phone-lettuce-1', container_id: 'phone-pot' }],
   };
-  const ledgers: GardenIdentities = {
+  const accountIds: AccountIds = {
     'phone-space': { ...minted, plantings: { 'phone-lettuce-1': 'row-1' } },
     'phone-windowsill': { space: 'account-windowsill', containers: { 'phone-pot': 'account-pot' } },
   };
-  assert.deepEqual(owedPlantings([windowsill], ledgers), []);
+  assert.deepEqual(owedPlantings([windowsill], accountIds), []);
 });
 
 const bed = (id: string) => ({
@@ -94,7 +112,7 @@ const bed = (id: string) => ({
   containers: [],
 });
 
-const accountBed = (id: string): HeldSpace => ({
+const accountBed = (id: string): AccountSpaceRow => ({
   ...bed(id),
   device_id: null,
   locations: { id: 'place', climate_cell_key: 'cell' },
@@ -113,7 +131,7 @@ void test('two alike beds on the phone do not hold their answers', () => {
 });
 
 void test('a bed the account holds two alike rows for does not hold its answers', () => {
-  const held = [accountBed('row-1'), accountBed('row-2')];
-  const nameable = nameableSpaces([bed('phone-bed-1')], {}, held, {}, 'cell');
+  const accountRows = [accountBed('row-1'), accountBed('row-2')];
+  const nameable = nameableSpaces([bed('phone-bed-1')], {}, accountRows, {}, 'cell');
   assert.equal(nameable.has('phone-bed-1'), false);
 });

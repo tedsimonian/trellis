@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import type { PlantEnding } from '../../model/what-goes';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
-import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
+import { gardenCaps, capStopsAddingAPlant } from '../../entitlement/caps';
 import { GROWING_MORE_IS_PAID } from '../../entitlement/copy';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { gardenOf, spaceNamed } from '../../garden/garden';
@@ -45,14 +45,14 @@ import { AddPlantingScreen } from '../add-planting-screen';
 import { ChangeCountScreen } from '../change-count-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { MoveScreen, MoveSpaceScreen } from '../move-screen';
-import { PlanHeldScreen } from '../plan-held-screen';
+import { CapReachedScreen } from '../cap-reached-screen';
 import { PlantScreen } from '../plant-screen';
 import { StageScreen } from '../stage-screen';
 import { backAfterAdding, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
 import { THEMES } from './route-themes';
 import { useEndPlant } from './use-end-plant';
-import { useHeldSpace } from './use-held-space';
+import { useSpace } from './use-space';
 import { useOpenRemoval } from './use-open-removal';
 
 const SCREEN_OF_ACTION: Readonly<
@@ -111,7 +111,7 @@ export function PlantRoute({
   const { units } = useAccount();
   const styles = useThemed(THEMES);
   const { spaceId, plantingId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const plant = opened.plant;
@@ -163,7 +163,7 @@ export function ChangeCountRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'ChangeCount'>): React.JSX.Element {
   const { spaceId, plantingId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const asked = useChangeCount(spaceId, plantingId);
   const back = (): void => {
     navigation.goBack();
@@ -199,7 +199,7 @@ export function StageRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'Stage'>): React.JSX.Element {
   const { units } = useAccount();
   const { spaceId, plantingId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const correct = useStageCorrection(spaceId, plantingId);
   const say = useSnackbar();
@@ -250,7 +250,7 @@ export function MovePlantToSpaceRoute({
   const say = useSnackbar();
   const { units } = useAccount();
   const from = spaceNamed(garden, spaceId);
-  const planting = from?.plantings.find((held) => held.id === plantingId);
+  const planting = from?.plantings.find((one) => one.id === plantingId);
   const crop = planting === undefined ? undefined : garden.crops.get(planting.crop_slug);
   const open = from === null ? [] : openSpacesFor(garden.spaces, from);
   const onlyOpen = open.length === 1 ? open[0] : undefined;
@@ -273,12 +273,12 @@ export function MovePlantToSpaceRoute({
     );
   }
   const labelOf = (to: GardenSpace, containerId: string): string =>
-    to.containers.find((held) => held.id === containerId)?.label ?? to.name;
+    to.containers.find((container) => container.id === containerId)?.label ?? to.name;
   const returnPlantScreen = (movedTo: string): void => {
-    const opened = navigation.getState().routes.find((held) => {
-      const params = held.params as { spaceId?: string; plantingId?: string } | undefined;
+    const opened = navigation.getState().routes.find((one) => {
+      const params = one.params as { spaceId?: string; plantingId?: string } | undefined;
       return (
-        held.name === 'Plant' && params?.spaceId === movedTo && params.plantingId === plantingId
+        one.name === 'Plant' && params?.spaceId === movedTo && params.plantingId === plantingId
       );
     });
     if (opened === undefined) return;
@@ -357,23 +357,23 @@ export function AddPlantingRoute({
   const season = useSeason();
   const today = deviceDateOf(useClock());
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
-  const held = heldFromAddingAPlant(caps);
+  const capReached = capStopsAddingAPlant(caps);
   const { spaceId, containerId, again } = route.params;
-  const space = season.spaces.find((held_) => held_.id === spaceId);
+  const space = season.spaces.find((one) => one.id === spaceId);
   const container =
     containerId === undefined
       ? null
-      : (space?.containers.find((held_) => held_.id === containerId) ?? undefined);
+      : (space?.containers.find((one) => one.id === containerId) ?? undefined);
   const back = (): void => {
     backToSpace(navigation, spaceId, space !== undefined);
   };
 
-  if (held !== null) {
+  if (capReached !== null) {
     return (
-      <PlanHeldScreen
+      <CapReachedScreen
         body={GROWING_MORE_IS_PAID}
-        cap={held.cap}
-        ceiling={held.ceiling}
+        cap={capReached.cap}
+        ceiling={capReached.ceiling}
         onBack={back}
         title={ADD_A_PLANT}
       />

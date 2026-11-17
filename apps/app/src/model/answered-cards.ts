@@ -26,9 +26,9 @@ export function cardFrom(said: unknown): WireCandidate | null {
 export function answeredCardsFrom(stored: string | null): AnsweredCards {
   if (stored === null) return NO_ANSWERED_CARDS;
   try {
-    const held = z.record(z.string(), z.unknown()).parse(JSON.parse(stored));
+    const parsed = z.record(z.string(), z.unknown()).parse(JSON.parse(stored));
     return Object.fromEntries(
-      Object.entries(held).flatMap(([id, said]) => {
+      Object.entries(parsed).flatMap(([id, said]) => {
         const card = cardFrom(said);
         return card === null ? [] : [[id, card]];
       }),
@@ -58,9 +58,9 @@ export function withCardsArrived(
   log: readonly AnswerRecord[],
 ): AnsweredCards {
   const newer = Object.entries(arrived).filter(([id]) => {
-    const held = newestDoneAt(log, id);
+    const known = newestDoneAt(log, id);
     const came = newestDoneAt(arriving, id);
-    return cards[id] === undefined || held === null || (came !== null && came > held);
+    return cards[id] === undefined || known === null || (came !== null && came > known);
   });
   return newer.length === 0 ? cards : { ...cards, ...Object.fromEntries(newer) };
 }

@@ -9,7 +9,7 @@ import type {
 } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
-import { withBedsPlace, type MovedPlace } from '../model/season';
+import { withGardenPlace, type MovedPlace } from '../model/season';
 import type { Reversal } from '../model/reversals';
 import { withObservations, type Observation } from './observed';
 import { withResowings, type Resowing } from './resown';
@@ -34,7 +34,7 @@ export interface RefreshedForecast {
   readonly awaySince: CalendarDay | null;
 }
 
-export interface MovedBeds extends MovedPlace {
+export interface MovedGarden extends MovedPlace {
   readonly today: CalendarDay;
 }
 
@@ -203,20 +203,20 @@ export function withWorked(
   });
 }
 
-export function withSettled(
+export function withOneTimeJobsDone(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  const settled = withOneTimeJobs(current, jobs);
-  if (settled === current || !forecastStillReaches(settled, today)) return settled;
+  const done = withOneTimeJobs(current, jobs);
+  if (done === current || !forecastStillReaches(done, today)) return done;
   return quietlyRebuilt({
-    wire: settled,
-    spaces: settled.spaces,
-    crops: new Map(Object.entries(settled.crops)),
-    forecast: settled.forecast,
+    wire: done,
+    spaces: done.spaces,
+    crops: new Map(Object.entries(done.crops)),
+    forecast: done.forecast,
     today,
     answered,
     sensorDays,
@@ -283,13 +283,13 @@ export function withShaded(
   });
 }
 
-export function withBedsMoved(
+export function withGardenMoved(
   current: WireSeededSeason,
-  moved: MovedBeds,
+  moved: MovedGarden,
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  const relocated = withBedsPlace(current, moved);
+  const relocated = withGardenPlace(current, moved);
   return relocatedSeason({
     wire: relocated,
     spaces: relocated.spaces,
@@ -359,18 +359,18 @@ export function withRemoved(
   });
 }
 
-export interface HeldRemoval {
+export interface PendingRemoval {
   readonly removal: Removal;
   readonly today: CalendarDay;
 }
 
-export function withHeldRemovals(
+export function withPendingRemovals(
   wire: WireSeededSeason | null,
-  held: readonly HeldRemoval[],
+  pending: readonly PendingRemoval[],
   answered: ReadonlySet<string>,
   days: readonly SensorRainDay[],
 ): WireSeededSeason | null {
-  return held.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
+  return pending.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
     if (shown === null) return shown;
     if (removal.kind === 'planting' && removal.ending !== undefined) {
       const { spaceId, plantingId, ending } = removal;
@@ -460,23 +460,23 @@ export function withTakenBack(
 export function answeredWith(
   answered: ReadonlySet<string>,
   taskId: string,
-  settles: boolean,
+  nowAnswered: boolean,
 ): ReadonlySet<string> {
   const next = new Set(answered);
-  if (settles) next.add(taskId);
+  if (nowAnswered) next.add(taskId);
   else next.delete(taskId);
   return next;
 }
 
-export function beforesKept(read: AnswersBefore, held: AnswersBefore): AnswersBefore {
-  return { ...read, ...held };
+export function beforesKept(read: AnswersBefore, current: AnswersBefore): AnswersBefore {
+  return { ...read, ...current };
 }
 
 export function reversalsKept(
   read: readonly Reversal[],
-  held: readonly Reversal[],
+  current: readonly Reversal[],
 ): readonly Reversal[] {
-  return [...read, ...held];
+  return [...read, ...current];
 }
 
 export function withCheckedIn(

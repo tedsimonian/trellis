@@ -62,8 +62,8 @@ function firstHardeningCards(byId: ReadonlyMap<string, TaskCandidate>): Readonly
   for (const candidate of byId.values()) {
     if (candidate.family !== 'harden_off') continue;
     for (const plantingId of plantingIdsWateredBy(candidate)) {
-      const held = first.get(plantingId);
-      if (held === undefined || candidate.window_start.getTime() < held.getTime()) {
+      const earliest = first.get(plantingId);
+      if (earliest === undefined || candidate.window_start.getTime() < earliest.getTime()) {
         first.set(plantingId, candidate.window_start);
       }
     }

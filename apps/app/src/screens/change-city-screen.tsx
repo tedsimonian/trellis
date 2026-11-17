@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
-import { recordLines, type RecordLines } from '../garden/record-lines';
+import { climateRecordLines, type ClimateRecordLines } from '../garden/climate-record-lines';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
 import { useHardwareBack } from '../ui/use-hardware-back';
@@ -81,26 +81,30 @@ function seasonComparison(days: number, standing: AccountCity): string {
   return ` ${seasonDifference(difference, standing.location.label)}`;
 }
 
-function cityRecordLines(city: AccountCity, today: CalendarDay, comparison: string): RecordLines {
-  const lines = recordLines(city.climate, today, comparison);
+function cityRecordLines(
+  city: AccountCity,
+  today: CalendarDay,
+  comparison: string,
+): ClimateRecordLines {
+  const lines = climateRecordLines(city.climate, today, comparison);
   if (city.climateWarning === null) return lines;
   return { ...lines, body: [lines.body, FROST_DATES_MOVED].filter(Boolean).join(' ') };
 }
 
 function MoveQuestion({
-  flow,
+  cityChange,
   found,
   standing,
   today,
 }: {
-  readonly flow: ChangeCityHandle;
+  readonly cityChange: ChangeCityHandle;
   readonly found: AccountCity;
   readonly standing: AccountCity;
   readonly today: CalendarDay;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const { phase } = flow.state;
+  const { phase } = cityChange.state;
   return (
     <View style={styles.body}>
       <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
@@ -118,27 +122,27 @@ function MoveQuestion({
         )}
         rule="growth"
       />
-      {flow.sensors.length === 0 ? null : (
+      {cityChange.sensors.length === 0 ? null : (
         <Card body={MOVE_SENSORS_BODY} heading={MOVE_SENSORS_HEADING} rule="growth">
           <PickGroup
-            rows={flow.sensors.map((sensor) => {
-              const on = flow.coming.has(sensor.id);
+            rows={cityChange.sensors.map((sensor) => {
+              const on = cityChange.coming.has(sensor.id);
               return {
                 label: sensor.label,
                 caption: on ? COMING_WITH_ME : LEAVING_BEHIND,
                 on,
                 disabled: phase.kind === 'working',
                 onPress: () => {
-                  flow.toggleSensor(sensor.id);
+                  cityChange.toggleSensor(sensor.id);
                 },
               };
             })}
           />
         </Card>
       )}
-      {flow.sensorsFailed ? (
+      {cityChange.sensorsFailed ? (
         <FailureCard heading={COULD_NOT_LOAD_SENSORS} sentence={CHECK_YOUR_CONNECTION}>
-          <QuietButton label={TRY_AGAIN} onPress={flow.readSensorsAgain} />
+          <QuietButton label={TRY_AGAIN} onPress={cityChange.readSensorsAgain} />
         </FailureCard>
       ) : null}
       {phase.kind === 'failed' ? (
@@ -149,42 +153,42 @@ function MoveQuestion({
 }
 
 function MoveFoot({
-  flow,
+  cityChange,
   standing,
 }: {
-  readonly flow: ChangeCityHandle;
+  readonly cityChange: ChangeCityHandle;
   readonly standing: AccountCity;
 }): React.JSX.Element {
-  const working = flow.state.phase.kind === 'working';
+  const working = cityChange.state.phase.kind === 'working';
   return (
     <>
       <PrimaryButton
-        disabled={!flow.sensorsRead}
+        disabled={!cityChange.sensorsRead}
         label={working ? MOVING_YOUR_SPACES : MOVE}
-        onPress={flow.moveBeds}
+        onPress={cityChange.moveGarden}
         working={working}
       />
       <QuietButton
         disabled={working}
         label={keepPlace(standing.location.label)}
-        onPress={flow.keep}
+        onPress={cityChange.keep}
       />
     </>
   );
 }
 
 export function ChangeCityScreen({
-  flow,
+  cityChange,
   standing,
 }: {
-  readonly flow: ChangeCityHandle;
+  readonly cityChange: ChangeCityHandle;
   readonly standing: AccountCity;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
   const footPadding = useFootPadding(tokens.space.md);
-  const { found } = flow;
-  useHardwareBack(flow.back);
+  const { found } = cityChange;
+  useHardwareBack(cityChange.back);
 
   return (
     <View style={styles.page}>
@@ -193,7 +197,7 @@ export function ChangeCityScreen({
           backLabel={BACK_TO_YOU}
           contentStyle={styles.stage}
           keyboardShouldPersistTaps="handled"
-          onBack={flow.back}
+          onBack={cityChange.back}
           title={CITY}
         >
           {found === null ? (
@@ -202,15 +206,15 @@ export function ChangeCityScreen({
               <View style={styles.current}>
                 <Card {...cityRecordLines(standing, today, '')} rule="growth" />
               </View>
-              <PlaceSearch flow={flow} title={MOVE_YOUR_GARDEN} />
+              <PlaceSearch placeSearch={cityChange} title={MOVE_YOUR_GARDEN} />
             </>
           ) : (
-            <MoveQuestion flow={flow} found={found} standing={standing} today={today} />
+            <MoveQuestion cityChange={cityChange} found={found} standing={standing} today={today} />
           )}
         </TitledScroll>
         {found === null ? null : (
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            <MoveFoot flow={flow} standing={standing} />
+            <MoveFoot cityChange={cityChange} standing={standing} />
           </View>
         )}
       </ContentBlock>

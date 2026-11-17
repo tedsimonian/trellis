@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import { takesRoom, type Container, type GardenSpace, type Planting } from '@trellis/domain';
 import { capacityFor, type Capacity, type CapacityBasis } from '@trellis/task-engine';
 
-import type { BandAppearance } from '../ui/band-appearance';
+import type { CalloutAppearance } from '../ui/callout-appearance';
 import {
   moreThanFitsLine,
   noCountForTheDepthLine,
@@ -12,7 +12,7 @@ import {
 } from './copy';
 import type { Garden } from './garden';
 
-export interface AddMoreNote extends BandAppearance {
+export interface AddMoreNote extends CalloutAppearance {
   readonly sentence: string;
 }
 
@@ -85,9 +85,9 @@ export function addMoreForm(
   plantingId: string,
   adding: number,
 ): AddMoreForm | null {
-  const planting = space.plantings.find((held) => held.id === plantingId);
+  const planting = space.plantings.find((one) => one.id === plantingId);
   if (planting === undefined) return null;
-  const container = space.containers.find((held) => held.id === planting.container_id);
+  const container = space.containers.find((one) => one.id === planting.container_id);
   if (container === undefined) return null;
   const crop = garden.crops.get(planting.crop_slug);
   if (crop === undefined) return null;

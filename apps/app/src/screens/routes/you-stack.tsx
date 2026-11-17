@@ -6,7 +6,7 @@ import {
 import { useAccount } from '../../account/account';
 import { signOutWithinTheBudget } from '../../account/google-auth';
 import { readBuildIdentity } from '../../device/read-build-identity';
-import { useAnswerSync } from '../../record/answer-sync';
+import { useAnswerSync } from '../../answer-sync/answer-sync';
 import { useSeason } from '../../store/season';
 import { gardenCity } from '../../you/city';
 import { signInProviderName } from '../../you/provider';
@@ -26,7 +26,7 @@ const BUILD = readBuildIdentity();
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, timeInvestment, reach } = useAccount();
+  const { session, units, timeInvestment, notifications } = useAccount();
   const season = useSeason();
   return (
     <YouScreen
@@ -47,7 +47,7 @@ function YouScreenRoute({
       onOpenTime={() => {
         navigation.navigate('Time');
       }}
-      reach={reach}
+      notifications={notifications}
       session={session}
       time={timeInvestment}
       units={units}
@@ -85,13 +85,13 @@ function TimeInvestmentRoute({
 function NotificationSettingsRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'Notifications'>): React.JSX.Element {
-  const { reach } = useAccount();
+  const { notifications } = useAccount();
   return (
     <NotificationSettingsScreen
       onBack={() => {
         navigation.popTo('You');
       }}
-      reach={reach}
+      notifications={notifications}
     />
   );
 }

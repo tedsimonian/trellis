@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { WireCandidate } from '../model/wire-season';
 import { answerKey, type AnswerLog, type AnswerRecord, type SowAgain } from '../model/answer-log';
-import { mappedCard, mappedSowAgain, mappedTaskId, type IdMap } from './account-ids';
+import { mappedCard, mappedSowAgain, mappedTaskId, type AccountIdMap } from './account-ids';
 
 const deliverySchema = z.union([z.literal('sent'), z.strictObject({ refused: z.string().min(1) })]);
 
@@ -26,7 +26,7 @@ export interface Sendable {
 }
 
 export interface SendingGround {
-  readonly ids: IdMap;
+  readonly ids: AccountIdMap;
   readonly nameableSpaces: ReadonlySet<string>;
   readonly nameablePlantings: ReadonlySet<string>;
   readonly cardOf: (taskId: string) => WireCandidate | null;
@@ -60,7 +60,7 @@ function doneFields(record: AnswerRecord): DoneFields {
   };
 }
 
-function sowAgainOf(record: AnswerRecord, ids: IdMap): SowAgain | null {
+function sowAgainOf(record: AnswerRecord, ids: AccountIdMap): SowAgain | null {
   if (record.answer !== 'not-yet' || record.sowAgain === undefined) return null;
   return mappedSowAgain(record.sowAgain, ids);
 }

@@ -20,14 +20,14 @@ import {
 } from './setup/onboarding-copy';
 import type { FailureHue } from '../message/statements';
 import type { FlowKind } from '../model/steps';
-import type { Phase } from './setup/use-onboarding';
+import type { WritePhase } from './setup/use-onboarding';
 
 export type EndingKind = FlowKind | 'a-plant-here';
 
 export interface EndingState {
   readonly kind: EndingKind;
   readonly picks: number;
-  readonly phase: Phase;
+  readonly phase: WritePhase;
   readonly cannotPlace?: readonly string[];
   readonly full?: readonly string[];
   readonly answered?: boolean;

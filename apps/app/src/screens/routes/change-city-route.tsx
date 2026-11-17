@@ -10,11 +10,11 @@ import { ChangeCityScreen } from '../change-city-screen';
 
 export function ChangeCityRoute({ onLeave }: { readonly onLeave: () => void }): React.JSX.Element {
   const season = useSeason();
-  const { moveBeds } = useSeasonStore();
+  const { moveGarden } = useSeasonStore();
   const { hide, unhide, refresh } = useSensors();
   const say = useSnackbar();
-  const flow = useChangeCity((moved, left) => {
-    moveBeds(moved);
+  const cityChange = useChangeCity((moved, left) => {
+    moveGarden(moved);
     if (left.length === 0) {
       say(movedTo(moved.location.label));
       return;
@@ -32,5 +32,5 @@ export function ChangeCityRoute({ onLeave }: { readonly onLeave: () => void }): 
       },
     });
   }, onLeave);
-  return <ChangeCityScreen flow={flow} standing={gardenCity(season)} />;
+  return <ChangeCityScreen cityChange={cityChange} standing={gardenCity(season)} />;
 }

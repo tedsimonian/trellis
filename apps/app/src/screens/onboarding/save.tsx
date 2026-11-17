@@ -5,7 +5,7 @@ import type { SignIn } from '../../account/sign-in-with';
 import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/setup/onboarding-copy';
 import { QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { savedFactsOf } from '../../garden/garden-sketch';
-import type { OnboardingHandle, Phase } from '../../garden/setup/use-onboarding';
+import type { OnboardingHandle, WritePhase } from '../../garden/setup/use-onboarding';
 import {
   SAVE_NOTE,
   SAVE_NOTIFICATIONS_NOTE,
@@ -46,14 +46,14 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function SaveBody({
-  flow,
+  onboarding,
   returning,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly returning: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const facts = savedFactsOf(flow.state.answers, flow.plans);
+  const facts = savedFactsOf(onboarding.state.answers, onboarding.plans);
   return (
     <>
       <QuestionHeading
@@ -97,7 +97,7 @@ export function SavingFoot({
   signingIn,
   onRetry,
 }: {
-  readonly phase: Phase;
+  readonly phase: WritePhase;
   readonly signingIn: boolean;
   readonly onRetry: () => void;
 }): React.JSX.Element {

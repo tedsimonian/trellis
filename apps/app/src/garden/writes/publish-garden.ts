@@ -8,7 +8,7 @@ import {
 } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { mintedFrom } from '../../model/identities';
+import { mintedFrom } from '../../model/account-id-ledger';
 import { logFailure } from '../../crash/log';
 
 export type GardenWriteOutcome =
@@ -64,11 +64,11 @@ export interface SpaceToWrite {
 
 export async function writeSpace(
   call: AddSpaceCall,
-  bed: SpaceToWrite,
+  toWrite: SpaceToWrite,
 ): Promise<GardenWriteOutcome> {
   try {
     const { data, error } = await call(
-      newSpace({ location_id: bed.location, space: bed.space, crops: bed.crops }),
+      newSpace({ location_id: toWrite.location, space: toWrite.space, crops: toWrite.crops }),
     );
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
@@ -93,7 +93,7 @@ function reasonFrom(thrown: unknown): string {
 }
 
 export interface FinishSteps {
-  readonly plant: () => Promise<void>;
+  readonly saveOnPhone: () => Promise<void>;
   readonly publish: () => Promise<GardenWriteOutcome>;
 }
 
@@ -103,7 +103,7 @@ export type FinishOutcome =
 
 export async function finishGarden(steps: FinishSteps): Promise<FinishOutcome> {
   try {
-    await steps.plant();
+    await steps.saveOnPhone();
   } catch (thrown) {
     return { kind: 'failed', reason: reasonFrom(thrown) };
   }

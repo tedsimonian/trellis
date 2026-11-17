@@ -48,9 +48,9 @@ const cardOn = (day: string, templateId = 'harden_off.open_sun'): WireCandidate 
     window_end: `${day}T23:59:59.000Z`,
   }) as unknown as WireCandidate;
 
-const wireWith = (held: Planting): WireSeededSeason =>
+const wireWith = (onlyPlanting: Planting): WireSeededSeason =>
   ({
-    spaces: [{ id: 's1', plantings: [held] }],
+    spaces: [{ id: 's1', plantings: [onlyPlanting] }],
     crops: { basil },
     days: [],
   }) as unknown as WireSeededSeason;
@@ -79,8 +79,8 @@ const declined = (card: WireCandidate, on: string): AnswerRecord => ({
 
 const CHECK_IN = 'harden_off.check_in';
 
-function afterAnswers(held: Planting, cards: readonly WireCandidate[], log: AnswerLog): Planting {
-  const worked = withWorkDone(wireWith(held), workDoneFrom(seasonWith(cards), log, {}));
+function afterAnswers(before: Planting, cards: readonly WireCandidate[], log: AnswerLog): Planting {
+  const worked = withWorkDone(wireWith(before), workDoneFrom(seasonWith(cards), log, {}));
   const found = worked.spaces[0]?.plantings[0];
   assert.ok(found);
   return found;
@@ -114,8 +114,8 @@ void test('"I did this every day" never counts past the days the run holds', () 
 
 void test('"I did this every day" on a day already counted changes nothing', () => {
   const card = cardOn('2027-05-06');
-  const held = planting(5, '2027-05-06');
-  assert.equal(afterAnswers(held, [card], [done(card, '2027-05-06', true)]), held);
+  const before = planting(5, '2027-05-06');
+  assert.equal(afterAnswers(before, [card], [done(card, '2027-05-06', true)]), before);
 });
 
 void test('"Yes" counts the days through yesterday', () => {
@@ -146,8 +146,8 @@ void test('"No" puts the run back to the first day', () => {
 
 void test('starting again does not undo the days done since', () => {
   const card = cardOn('2027-05-10', CHECK_IN);
-  const held = planting(2, '2027-05-11');
-  assert.equal(afterAnswers(held, [card], [declined(card, '2027-05-10')]), held);
+  const before = planting(2, '2027-05-11');
+  assert.equal(afterAnswers(before, [card], [declined(card, '2027-05-10')]), before);
 });
 
 void test('"already in the ground" finishes the run', () => {
@@ -249,11 +249,11 @@ const cardFor = (plantingId: string, day: string): WireCandidate => ({
 });
 
 function afterRegrown(
-  held: readonly [Planting, ...Planting[]],
+  plantings: readonly [Planting, ...Planting[]],
   cards: readonly WireCandidate[],
   log: AnswerLog,
 ) {
-  const wire = { ...wireWith(held[0]), spaces: [{ id: 's1', plantings: held }] };
+  const wire = { ...wireWith(plantings[0]), spaces: [{ id: 's1', plantings }] };
   const worked = withWorkDone(
     wire as unknown as WireSeededSeason,
     workDoneFrom(seasonWith(cards), log, {}),

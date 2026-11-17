@@ -49,9 +49,9 @@ void test('less sun than a plant needs warns about that plant', () => {
 
 void test('enough sun, unknown sun and finished plants warn about nothing', () => {
   const outdoor = space({ exposure: 'outdoor', sun_hours_estimate: 8 }, ['cherry-tomato']);
-  const ask = (hours: number | undefined, held: GardenSpace = outdoor): readonly string[] =>
+  const ask = (hours: number | undefined, subject: GardenSpace = outdoor): readonly string[] =>
     plantsThatNoLongerFit({
-      space: held,
+      space: subject,
       change: { kind: 'sun', hours },
       catalogue: CROP_CATALOGUE,
       climate: CLIMATE,

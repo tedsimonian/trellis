@@ -37,7 +37,7 @@ const MOST_IN_ONE_BATCH = 20;
 
 const QUIET_BEFORE_SENDING_MS = 10_000;
 
-const MOST_HELD = 100;
+const MOST_QUEUED = 100;
 
 const REASONS = {
   noInstallation:
@@ -53,20 +53,20 @@ interface PendingEvent {
 }
 
 /**
- * Tells whether a fresh flag reading holds what the held one does, so the held object is kept:
+ * Tells whether a fresh flag reading holds what the last one does, so the last object is kept:
  * React re-renders for ever when `useSyncExternalStore` gets a new snapshot on every read.
  */
-function sameReading(held: FlagReading | null, fresh: FlagReading): boolean {
-  if (held === null) return false;
+function sameReading(last: FlagReading | null, fresh: FlagReading): boolean {
+  if (last === null) return false;
   const keys = Object.keys(fresh);
-  if (keys.length !== Object.keys(held).length) return false;
+  if (keys.length !== Object.keys(last).length) return false;
   return keys.every(
-    (key) => held[key]?.on === fresh[key]?.on && held[key]?.arm === fresh[key]?.arm,
+    (key) => last[key]?.on === fresh[key]?.on && last[key]?.arm === fresh[key]?.arm,
   );
 }
 
 function newest(queue: readonly PendingEvent[]): PendingEvent[] {
-  return queue.slice(Math.max(0, queue.length - MOST_HELD));
+  return queue.slice(Math.max(0, queue.length - MOST_QUEUED));
 }
 
 export function createAnalytics(
@@ -76,7 +76,7 @@ export function createAnalytics(
   const { configuration } = source;
   let flags: FlagReading | null = null;
   let arms: Readonly<Record<string, string>> | null = null;
-  let held: PendingEvent[] = [];
+  let queued: PendingEvent[] = [];
   let sending = false;
   let cancelSend: Unwatch | null = null;
   const followers = createBroadcast(refreshFlags, stop);
@@ -96,30 +96,30 @@ export function createAnalytics(
   }
 
   function settle(outcome: SendOutcome, going: readonly PendingEvent[]): void {
-    if (outcome === 'unreachable') held = newest([...going, ...held]);
+    if (outcome === 'unreachable') queued = newest([...going, ...queued]);
     else if (outcome === 'refused') source.log(REASONS.refused);
   }
 
   async function sendNamed(key: string, installation: string): Promise<void> {
-    const going = held.slice(0, MOST_IN_ONE_BATCH);
-    held = held.slice(going.length);
+    const going = queued.slice(0, MOST_IN_ONE_BATCH);
+    queued = queued.slice(going.length);
     const items = itemsFor(going, installation);
     if (items.length === 0) return;
     const outcome = await source.send(captureBatch(key, items));
     settle(outcome, going);
-    if (outcome === 'sent' && held.length > 0) armSend();
+    if (outcome === 'sent' && queued.length > 0) armSend();
   }
 
   async function sendAs(installation: string | null, key: string): Promise<void> {
     if (installation !== null) return sendNamed(key, installation);
-    held = [];
+    queued = [];
     source.log(REASONS.noInstallation);
   }
 
   function send(): void {
     cancelSend?.();
     cancelSend = null;
-    if (configuration === null || sending || held.length === 0) return;
+    if (configuration === null || sending || queued.length === 0) return;
     sending = true;
     void source
       .installation()
@@ -157,13 +157,13 @@ export function createAnalytics(
   return {
     record(event: AnalyticsEvent, at: Date): void {
       if (configuration === null || flagIsOn(flags, PAUSED)) return;
-      held = newest([...held, { event, at }]);
-      if (held.length >= MOST_IN_ONE_BATCH) send();
+      queued = newest([...queued, { event, at }]);
+      if (queued.length >= MOST_IN_ONE_BATCH) send();
       else armSend();
     },
     refreshFlags,
     forget(): void {
-      held = [];
+      queued = [];
       stop();
     },
     isOn: (flag: FeatureFlag) => flagIsOn(flags, flag),

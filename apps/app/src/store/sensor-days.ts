@@ -26,22 +26,22 @@ const storedSensorDaysSchema = z.object({
   days: z.array(sensorRainDaySchema),
 });
 
-export interface HeldSensorDays {
+export interface StoredSensorDays {
   readonly movedOn: CalendarDay | null;
   readonly days: readonly SensorRainDay[];
 }
 
-export const NO_HELD_SENSOR_DAYS: HeldSensorDays = { movedOn: null, days: NO_SENSOR_DAYS };
+export const NO_STORED_SENSOR_DAYS: StoredSensorDays = { movedOn: null, days: NO_SENSOR_DAYS };
 
-export function sensorDaysMovedOn(today: CalendarDay): HeldSensorDays {
+export function sensorDaysMovedOn(today: CalendarDay): StoredSensorDays {
   return { movedOn: today, days: NO_SENSOR_DAYS };
 }
 
 export function sensorDaysAfterMove(
-  held: Pick<HeldSensorDays, 'movedOn'>,
+  stored: Pick<StoredSensorDays, 'movedOn'>,
   read: readonly SensorRainDay[],
 ): readonly SensorRainDay[] {
-  const { movedOn } = held;
+  const { movedOn } = stored;
   return movedOn === null ? read : read.filter((day) => day.date > movedOn);
 }
 
@@ -75,17 +75,20 @@ export function rainDaysFrom(
   );
 }
 
-export function sensorDaysFrom(stored: string | null): HeldSensorDays {
-  if (stored === null) return NO_HELD_SENSOR_DAYS;
+export function sensorDaysFrom(stored: string | null): StoredSensorDays {
+  if (stored === null) return NO_STORED_SENSOR_DAYS;
   try {
     return storedSensorDaysSchema.parse(JSON.parse(stored));
   } catch {
-    return NO_HELD_SENSOR_DAYS;
+    return NO_STORED_SENSOR_DAYS;
   }
 }
 
-export function newerSensorDays(_read: HeldSensorDays, held: HeldSensorDays): HeldSensorDays {
-  return held;
+export function newerSensorDays(
+  _read: StoredSensorDays,
+  current: StoredSensorDays,
+): StoredSensorDays {
+  return current;
 }
 
 export function sameSensorDays(
@@ -96,8 +99,8 @@ export function sameSensorDays(
 }
 
 export function sensorDaysMovePlan(
-  held: readonly SensorRainDay[],
+  current: readonly SensorRainDay[],
   read: readonly SensorRainDay[],
 ): boolean {
-  return wholeSensorDays(held).length > 0 || wholeSensorDays(read).length > 0;
+  return wholeSensorDays(current).length > 0 || wholeSensorDays(read).length > 0;
 }

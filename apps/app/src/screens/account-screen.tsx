@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { DELETE_ACCOUNT_LABEL, deleteAccountUnder } from '../removal/copy';
 import { useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
@@ -82,7 +82,7 @@ export function AccountScreen({
           <PickGroup rows={accountRows(email, signedInWith)} />
           <View style={styles.signOut}>
             {answersStillOnThisPhone ? (
-              <Band hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
+              <Callout hue="due" mark="alert" sentence={ANSWERS_STILL_ON_THIS_PHONE} />
             ) : null}
             <WayOut answersStillOnThisPhone={answersStillOnThisPhone} onSignOut={onSignOut} />
           </View>

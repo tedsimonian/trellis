@@ -6,7 +6,7 @@ import { now } from '../device/clock';
 import { ANSWERED_CARDS_KEY, ANSWER_LOG_KEY } from '../device/device-keys';
 import {
   answersFrom,
-  settledTasks,
+  answeredTaskIds,
   stamp,
   withAnswerLogged,
   withAnswersArrived,
@@ -22,15 +22,15 @@ import {
   NO_ANSWERED_CARDS,
   type AnsweredCards,
 } from '../model/answered-cards';
-import type { HeldWrite } from '../ui/snackbar';
+import type { UndoableWrite } from '../ui/snackbar';
 import { ignoreFailure } from '../crash/log';
 
-export interface RecordHandle {
+export interface AnswerLogHandle {
   readonly log: AnswerLog | null;
   readonly shown: AnswerLog | null;
   readonly cards: AnsweredCards;
   readonly append: (draft: AnswerDraft) => void;
-  readonly hold: (drafts: readonly AnswerDraft[]) => HeldWrite;
+  readonly hold: (drafts: readonly AnswerDraft[]) => UndoableWrite;
   readonly arrive: (answers: readonly AnswerRecord[], cards: AnsweredCards) => void;
   readonly keepCards: (cards: AnsweredCards) => void;
   readonly answerCards: (cards: AnsweredCards) => void;
@@ -39,20 +39,20 @@ export interface RecordHandle {
   readonly retry: () => void;
 }
 
-const RecordContext = createContext<RecordHandle | null>(null);
+const AnswerLogContext = createContext<AnswerLogHandle | null>(null);
 
-export function RecordProvider({
+export function AnswerLogProvider({
   children,
 }: {
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const [log, setLog] = useState<AnswerLog | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [held, setHeld] = useState<readonly (readonly AnswerRecord[])[]>([]);
+  const [pending, setPending] = useState<readonly (readonly AnswerRecord[])[]>([]);
   const [stored, setStored] = useState<AnswerLog | null>(null);
   const cards = useAnsweredCards(log);
   const ready = cards.ready;
-  const shown = useMemo(() => shownLog(ready, held), [ready, held]);
+  const shown = useMemo(() => shownLog(ready, pending), [ready, pending]);
 
   useEffect(() => {
     let subscribed = true;
@@ -93,10 +93,10 @@ export function RecordProvider({
     setSaveFailed(false);
   };
 
-  const value: RecordHandle = {
+  const value: AnswerLogHandle = {
     log: ready,
     shown,
-    cards: cards.held,
+    cards: cards.current,
     saveFailed,
     stored: ready !== null && ready === stored,
     append: (draft) => {
@@ -105,9 +105,9 @@ export function RecordProvider({
     hold: (drafts) => {
       const at = now();
       const answers = drafts.map((draft) => stamp(draft, at));
-      setHeld((current) => [...current, answers]);
+      setPending((current) => [...current, answers]);
       const release = (): void => {
-        setHeld((current) => current.filter((one) => one !== answers));
+        setPending((current) => current.filter((one) => one !== answers));
       };
       return {
         write: () => {
@@ -128,11 +128,11 @@ export function RecordProvider({
     },
   };
 
-  return <RecordContext.Provider value={value}>{children}</RecordContext.Provider>;
+  return <AnswerLogContext.Provider value={value}>{children}</AnswerLogContext.Provider>;
 }
 
 interface CardsHandle {
-  readonly held: AnsweredCards;
+  readonly current: AnsweredCards;
   readonly ready: AnswerLog | null;
   readonly arrive: (arrived: AnsweredCards, arriving: readonly AnswerRecord[]) => void;
   readonly keep: (kept: AnsweredCards) => void;
@@ -140,7 +140,7 @@ interface CardsHandle {
 }
 
 function useAnsweredCards(log: AnswerLog | null): CardsHandle {
-  const [held, setHeld] = useState<AnsweredCards | null>(null);
+  const [cards, setCards] = useState<AnsweredCards | null>(null);
   const stored = useRef<AnsweredCards | null>(null);
   const [loaded, setLoaded] = useState(false);
   const latestLog = useRef(log);
@@ -156,7 +156,7 @@ function useAnsweredCards(log: AnswerLog | null): CardsHandle {
       const read = answeredCardsFrom(raw);
       stored.current = read;
       setLoaded(true);
-      setHeld((current) => withCardsKept(read, current ?? NO_ANSWERED_CARDS));
+      setCards((current) => withCardsKept(read, current ?? NO_ANSWERED_CARDS));
     });
     return () => {
       subscribed = false;
@@ -164,47 +164,47 @@ function useAnsweredCards(log: AnswerLog | null): CardsHandle {
   }, []);
 
   useEffect(() => {
-    if (held === null || stored.current === null || held === stored.current) return;
-    stored.current = held;
-    AsyncStorage.setItem(ANSWERED_CARDS_KEY, JSON.stringify(held)).catch(ignoreFailure);
-  }, [held]);
+    if (cards === null || stored.current === null || cards === stored.current) return;
+    stored.current = cards;
+    AsyncStorage.setItem(ANSWERED_CARDS_KEY, JSON.stringify(cards)).catch(ignoreFailure);
+  }, [cards]);
 
   return {
-    held: held ?? NO_ANSWERED_CARDS,
+    current: cards ?? NO_ANSWERED_CARDS,
     ready: loaded ? log : null,
     arrive: (arrived, arriving) => {
-      setHeld((current) =>
+      setCards((current) =>
         withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, latestLog.current ?? []),
       );
     },
     keep: (kept) => {
-      setHeld((current) => withCardsKept(current ?? NO_ANSWERED_CARDS, kept));
+      setCards((current) => withCardsKept(current ?? NO_ANSWERED_CARDS, kept));
     },
     answer: (answered) => {
-      setHeld((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));
+      setCards((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));
     },
   };
 }
 
 function shownLog(
   log: AnswerLog | null,
-  held: readonly (readonly AnswerRecord[])[],
+  pending: readonly (readonly AnswerRecord[])[],
 ): AnswerLog | null {
-  if (log === null || held.length === 0) return log;
-  return [...log, ...held.flat()];
+  if (log === null || pending.length === 0) return log;
+  return [...log, ...pending.flat()];
 }
 
-export function useRecord(): RecordHandle {
-  const record = useContext(RecordContext);
-  if (record === null) {
-    throw new Error('useRecord was called outside RecordProvider.');
+export function useAnswerLog(): AnswerLogHandle {
+  const answerLog = useContext(AnswerLogContext);
+  if (answerLog === null) {
+    throw new Error('useAnswerLog was called outside AnswerLogProvider.');
   }
-  return record;
+  return answerLog;
 }
 
-export function useSettledJobs(): ReadonlySet<string> {
-  const log = useContext(RecordContext)?.log ?? NOTHING_ANSWERED;
-  return useMemo(() => settledTasks(log), [log]);
+export function useAnsweredTaskIds(): ReadonlySet<string> {
+  const log = useContext(AnswerLogContext)?.log ?? NOTHING_ANSWERED;
+  return useMemo(() => answeredTaskIds(log), [log]);
 }
 
 const NOTHING_ANSWERED: AnswerLog = [];

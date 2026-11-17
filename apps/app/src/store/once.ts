@@ -26,15 +26,15 @@ function oneTimeJobBehind(
 
 export function oneTimeJobsFrom(season: Season, log: AnswerLog): readonly OneTimeJob[] {
   const byId = candidatesById(season);
-  const settled: OneTimeJob[] = [];
+  const done: OneTimeJob[] = [];
   for (const completion of completions(log)) {
     const job = oneTimeJobBehind(byId.get(completion.taskId), completion.effectiveOn);
-    if (job !== null) settled.push(job);
+    if (job !== null) done.push(job);
   }
-  return settled;
+  return done;
 }
 
-function settledSpace(space: GardenSpace, job: OneTimeJob): GardenSpace {
+function withJobDone(space: GardenSpace, job: OneTimeJob): GardenSpace {
   if (space.id !== job.spaceId) return space;
   const plantings = space.plantings.map((planting) =>
     planting.id === job.plantingId
@@ -51,7 +51,7 @@ export function withOneTimeJobs(
   jobs: readonly OneTimeJob[],
 ): WireSeededSeason {
   return jobs.reduce<WireSeededSeason>((carried, job) => {
-    const spaces = carried.spaces.map((space) => settledSpace(space, job));
+    const spaces = carried.spaces.map((space) => withJobDone(space, job));
     return spaces.every((space, at) => space === carried.spaces[at])
       ? carried
       : { ...carried, spaces };

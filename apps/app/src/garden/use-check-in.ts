@@ -33,13 +33,13 @@ export function useCheckInAnswers(checkIn: CheckIn): CheckInHandle {
   return {
     picks,
     answer: (plantingId, answer) => {
-      setPicks((held) => withCheckInAnswer(held, plantingId, answer));
+      setPicks((current) => withCheckInAnswer(current, plantingId, answer));
     },
     stage: (plantingId, stage) => {
-      setPicks((held) => withStage(held, plantingId, stage));
+      setPicks((current) => withStage(current, plantingId, stage));
     },
     allGone: (space) => {
-      setPicks((held) => withEverythingGone(held, space));
+      setPicks((current) => withEverythingGone(current, space));
     },
     save: () => {
       store.checkIn(checkInChanges(checkIn, picks, today), today);

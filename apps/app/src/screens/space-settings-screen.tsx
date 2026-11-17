@@ -29,7 +29,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export interface SettingsActs {
+export interface SettingsWaysOut {
   readonly onName: () => void;
   readonly onCity: () => void;
   readonly onSun: () => void;
@@ -43,13 +43,13 @@ export interface SettingsActs {
 
 function deleteRow(
   row: Extract<SettingsRow, { kind: 'delete' }>,
-  acts: SettingsActs,
+  waysOut: SettingsWaysOut,
 ): PickRowProps {
   return {
     label: row.label,
     caption: row.caption,
     danger: true,
-    onOpen: acts.onDelete,
+    onOpen: waysOut.onDelete,
     ...(row.hint === null ? {} : { hint: row.hint }),
   };
 }
@@ -57,48 +57,55 @@ function deleteRow(
 const ROW_DRAWN: {
   readonly [K in SettingsRow['kind']]: (
     row: Extract<SettingsRow, { kind: K }>,
-    acts: SettingsActs,
+    waysOut: SettingsWaysOut,
   ) => PickRowProps;
 } = {
-  name: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onName }),
-  sun: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onSun }),
-  goal: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onGoal }),
-  city: (row, acts) => ({
+  name: (row, waysOut) => ({ label: row.label, value: row.value, onOpen: waysOut.onName }),
+  sun: (row, waysOut) => ({ label: row.label, value: row.value, onOpen: waysOut.onSun }),
+  goal: (row, waysOut) => ({ label: row.label, value: row.value, onOpen: waysOut.onGoal }),
+  city: (row, waysOut) => ({
     label: row.label,
     caption: row.caption,
-    onOpen: acts.onCity,
+    onOpen: waysOut.onCity,
   }),
   stated: (row) => ({ label: row.label, value: row.value }),
-  containers: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onContainers }),
-  setup: (row, acts) => ({ label: row.label, onOpen: acts.onSetup }),
-  fitting: (row, acts) => ({
+  containers: (row, waysOut) => ({
+    label: row.label,
+    value: row.value,
+    onOpen: waysOut.onContainers,
+  }),
+  setup: (row, waysOut) => ({ label: row.label, onOpen: waysOut.onSetup }),
+  fitting: (row, waysOut) => ({
     label: row.label,
     caption: row.caption,
     on: row.fitted,
     onPress: () => {
-      acts.onFitting(row.fitting, row.fitted);
+      waysOut.onFitting(row.fitting, row.fitted);
     },
   }),
-  resting: (row, acts) => ({ label: row.label, value: row.value, onOpen: acts.onResting }),
+  resting: (row, waysOut) => ({ label: row.label, value: row.value, onOpen: waysOut.onResting }),
   delete: deleteRow,
 };
 
-function rowFor(row: SettingsRow, acts: SettingsActs): PickRowProps {
-  const drawn = ROW_DRAWN[row.kind] as (given: SettingsRow, acts: SettingsActs) => PickRowProps;
-  return drawn(row, acts);
+function rowFor(row: SettingsRow, waysOut: SettingsWaysOut): PickRowProps {
+  const drawn = ROW_DRAWN[row.kind] as (
+    given: SettingsRow,
+    waysOut: SettingsWaysOut,
+  ) => PickRowProps;
+  return drawn(row, waysOut);
 }
 
 export function SpaceSettingsScreen({
   title,
   subtitle,
   groups,
-  acts,
+  waysOut,
   onBack,
 }: {
   readonly title: string;
   readonly subtitle: string;
   readonly groups: readonly SettingsGroup[];
-  readonly acts: SettingsActs;
+  readonly waysOut: SettingsWaysOut;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -116,7 +123,7 @@ export function SpaceSettingsScreen({
           {groups.map((group) => (
             <PickGroup
               key={group.heading ?? ''}
-              rows={group.rows.map((row) => rowFor(row, acts))}
+              rows={group.rows.map((row) => rowFor(row, waysOut))}
               {...(group.heading === null ? {} : { label: group.heading })}
             />
           ))}

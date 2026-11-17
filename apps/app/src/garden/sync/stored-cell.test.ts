@@ -36,7 +36,7 @@ function answer(data: unknown, error: { message: string } | null = null): ReadAn
 void test('a garden written into a stored cell with no warm nights day is replanned without one', () => {
   const stored = { ...climateCellColumns(measured), warm_nights_doy: null };
   const outcome = storedCellAnswer(measured, answer([stored]));
-  assert.ok(outcome.kind === 'held');
+  assert.ok(outcome.kind === 'read');
   assert.equal(outcome.adopt?.climate.warm_nights_day_of_year, null);
 });
 
@@ -47,13 +47,13 @@ void test('a garden written into a stored cell with no warm soil day is replanne
     warm_soil_never: null,
   };
   const outcome = storedCellAnswer(measured, answer([stored]));
-  assert.ok(outcome.kind === 'held');
+  assert.ok(outcome.kind === 'read');
   assert.equal(outcome.adopt?.climate.warm_soil_day_of_year, null);
 });
 
 void test('a stored cell the phone already plans against needs no replan', () => {
   const outcome = storedCellAnswer(measured, answer([climateCellColumns(measured)]));
-  assert.deepEqual(outcome, { kind: 'held', adopt: null });
+  assert.deepEqual(outcome, { kind: 'read', adopt: null });
 });
 
 void test('a place not yet written leaves the phone measurement, to be read again', () => {

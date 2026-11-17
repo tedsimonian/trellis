@@ -67,7 +67,7 @@ export const TAP_YOUR_TOWN_AGAIN = 'Check your connection and tap your town agai
 
 export const TAP_USE_MY_LOCATION_AGAIN = `Check your connection and tap ${USE_MY_LOCATION} again.`;
 
-export const TRY_AGAIN = 'Check your connection and try again.';
+export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 export const COULD_NOT_GET_FROST_DATES = "Couldn't get your frost dates";
 

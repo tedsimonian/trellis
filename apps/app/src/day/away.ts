@@ -12,7 +12,7 @@ import { seasonEndedOn } from '@trellis/task-engine';
 import { z } from 'zod';
 
 import { dayBounds, daysBetween } from '../model/calendar';
-import { settledTasks, type AnswerLog } from '../model/answer-log';
+import { answeredTaskIds, type AnswerLog } from '../model/answer-log';
 import type { Season } from '../model/season';
 import type { Away, AwayCheckIn, AwayLoss, AwayWhile } from '../model/away';
 
@@ -239,14 +239,14 @@ function passedIn(season: Season, log: AnswerLog, absence: Absence): number {
   const from = dayBounds(absence.from)?.to.getTime();
   const to = dayBounds(absence.on)?.from.getTime();
   if (from === undefined || to === undefined) return 0;
-  const settled = settledTasks(log);
+  const answered = answeredTaskIds(log);
   const ids = new Set<string>();
   for (const day of season.days) {
     if (day.date > absence.on) continue;
     const withdrawn = new Set(day.withdrawn.map((candidate) => candidate.id));
     for (const candidate of day.released) {
       const end = candidate.window_end.getTime();
-      if (end > from && end <= to && !settled.has(candidate.id) && !withdrawn.has(candidate.id)) {
+      if (end > from && end <= to && !answered.has(candidate.id) && !withdrawn.has(candidate.id)) {
         ids.add(candidate.id);
       }
     }

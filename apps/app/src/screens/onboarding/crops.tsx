@@ -153,13 +153,17 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  if (flow.state.answers.place === null) {
+export function NothingToNarrow({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
+  if (onboarding.state.answers.place === null) {
     return (
       <MissingAnswer
         action={TELL_ME_THE_TOWN}
         heading={NO_PLACE_HEADING}
-        onAction={flow.typeATown}
+        onAction={onboarding.typeATown}
         sentence={NO_PLACE_SENTENCE}
       />
     );
@@ -168,7 +172,7 @@ export function NothingToNarrow({ flow }: { readonly flow: OnboardingHandle }): 
     <MissingAnswer
       action={CHANGE_SOMETHING}
       heading={NOT_ENOUGH_YET_HEADING}
-      onAction={flow.back}
+      onAction={onboarding.back}
       sentence={NOT_ENOUGH_YET_SENTENCE}
     />
   );
@@ -199,14 +203,14 @@ export interface NarrowingProps {
 }
 
 export function ShortlistScreen({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const narrowing = useNarrowing(flow, units);
-  if (narrowing === null) return <NothingToNarrow flow={flow} />;
+  const narrowing = useNarrowing(onboarding, units);
+  if (narrowing === null) return <NothingToNarrow onboarding={onboarding} />;
   return <ShortlistBody {...narrowing} />;
 }
 
@@ -281,31 +285,38 @@ function GoalRow({ goal }: { readonly goal: GoalChips }): React.JSX.Element {
 }
 
 export function useNarrowing(
-  flow: OnboardingHandle,
+  onboarding: OnboardingHandle,
   units: UnitPreferences,
 ): NarrowingProps | null {
   const today = deviceDateOf(useClock());
-  const shortlist = shortlistFrom(flow.state.answers, units, flow.catalogue, dayStartOf(today));
-  const place = flow.state.answers.place;
+  const shortlist = shortlistFrom(
+    onboarding.state.answers,
+    units,
+    onboarding.catalogue,
+    dayStartOf(today),
+  );
+  const place = onboarding.state.answers.place;
   if (shortlist === null || place === null) return null;
   return {
     shortlist,
     climate: place.climate,
     town: place.location.label,
     today,
-    picks: flow.state.answers.picks,
-    roomLeft: flow.room.plantings,
-    onToggle: flow.toggle,
-    onSeeEverything: flow.seeEverything,
-    onGrow: flow.grow,
-    ...(flow.state.answers.exposure === 'indoor'
+    picks: onboarding.state.answers.picks,
+    roomLeft: onboarding.room.plantings,
+    onToggle: onboarding.toggle,
+    onSeeEverything: onboarding.seeEverything,
+    onGrow: onboarding.grow,
+    ...(onboarding.state.answers.exposure === 'indoor'
       ? {}
       : {
           goal: {
-            standing: purposeOf(flow.state.answers),
-            onChoose: flow.chooseGoal,
+            standing: purposeOf(onboarding.state.answers),
+            onChoose: onboarding.chooseGoal,
             onPickThree: () => {
-              flow.pickOnly(shortlist.offered.slice(0, PICK_COUNT).map((row) => row.crop.slug));
+              onboarding.pickOnly(
+                shortlist.offered.slice(0, PICK_COUNT).map((row) => row.crop.slug),
+              );
             },
           },
         }),

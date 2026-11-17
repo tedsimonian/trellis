@@ -52,10 +52,10 @@ export function SensorsProvider({
     setReads((count) => count + 1);
   }, []);
   const hide = useCallback((sensorId: string) => {
-    setHidden((held) => [...held, sensorId]);
+    setHidden((current) => [...current, sensorId]);
   }, []);
   const unhide = useCallback((sensorId: string) => {
-    setHidden((held) => held.filter((id) => id !== sensorId));
+    setHidden((current) => current.filter((id) => id !== sensorId));
   }, []);
 
   const handle = useMemo<SensorsHandle>(

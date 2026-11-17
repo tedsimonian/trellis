@@ -137,8 +137,8 @@ function withOpenWorkWithdrawn(
 }
 
 function movedBack(wire: WireSeededSeason, correction: StageCorrection): boolean {
-  const space = wire.spaces.find((held) => held.id === correction.spaceId);
-  const planting = space?.plantings.find((held) => held.id === correction.plantingId);
+  const space = wire.spaces.find((one) => one.id === correction.spaceId);
+  const planting = space?.plantings.find((one) => one.id === correction.plantingId);
   const crop = planting === undefined ? undefined : wire.crops[planting.crop_slug];
   if (planting === undefined || crop === undefined) return false;
   return (

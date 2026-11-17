@@ -1,8 +1,8 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
-import { plantingIdentityFor } from '../model/identities';
-import { mintedForSpace, type SpaceIdentitySteps } from '../garden/writes/space-identity';
+import { plantingAccountIdFor } from '../model/account-id-ledger';
+import { mintedForSpace, type SpaceAccountIdSteps } from '../garden/writes/space-account-ids';
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
 import { signInStayed } from './copy';
@@ -27,7 +27,7 @@ export type RemovePlantingCall = (planting: string, on: string) => PromiseLike<R
 
 export type LeaveNoteCall = (sentence: string) => void;
 
-export interface RemovalSteps extends SpaceIdentitySteps {
+export interface RemovalSteps extends SpaceAccountIdSteps {
   readonly purgeAccount: PurgeAccountCall;
   readonly deleteSignInIdentity: DeleteSignInIdentityCall;
   readonly archiveSpace: ArchiveSpaceCall;
@@ -100,12 +100,12 @@ async function deleteAccount(steps: RemovalSteps, provider: string): Promise<Rem
   const purged = await answered(steps.purgeAccount);
   if (purged.kind === 'failed') return purged;
 
-  const identity = await answered(steps.deleteSignInIdentity);
-  if (identity.kind === 'failed') steps.leaveNote(signInStayed(provider));
+  const signInIdentity = await answered(steps.deleteSignInIdentity);
+  if (signInIdentity.kind === 'failed') steps.leaveNote(signInStayed(provider));
 
-  const handset = await handOverTheDeparture(steps, identity.kind === 'failed');
-  if (identity.kind === 'failed') {
-    return { kind: 'removed', unfinished: [identity.reason, ...handset] };
+  const handset = await handOverTheDeparture(steps, signInIdentity.kind === 'failed');
+  if (signInIdentity.kind === 'failed') {
+    return { kind: 'removed', unfinished: [signInIdentity.reason, ...handset] };
   }
   return { kind: 'removed', unfinished: handset };
 }
@@ -131,7 +131,7 @@ async function namedSpace(
 function accountIdentifierFor(minted: MintedGarden, removal: OneThing): string | null {
   if (removal.kind === 'space') return minted.space;
   if (removal.kind === 'container') return minted.containers[removal.containerId] ?? null;
-  return plantingIdentityFor(minted, removal.plantingId);
+  return plantingAccountIdFor(minted, removal.plantingId);
 }
 
 function removalCall(

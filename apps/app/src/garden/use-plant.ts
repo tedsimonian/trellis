@@ -4,7 +4,7 @@ import { deviceDateOf, instantOn } from '../model/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, type Season } from '../model/season';
 import type { AnswerLog } from '../model/answer-log';
-import { useRecord } from '../store/answer-record';
+import { useAnswerLog } from '../store/answer-log';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { jobKey } from '../model/job-key';
@@ -71,7 +71,7 @@ export function usePlant(spaceId: string, plantingId: string, units: UnitPrefere
   const garden = gardenOf(season);
   const clock = useClock();
   const shown = deviceDateOf(clock);
-  const log = useRecord().shown;
+  const log = useAnswerLog().shown;
   const at = instantOn(shown, clock);
 
   const plant =

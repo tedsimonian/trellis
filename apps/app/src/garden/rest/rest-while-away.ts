@@ -8,7 +8,7 @@ function absenceRestsTheGarden(away: Away | null): boolean {
   return away?.kind === AWAY_LONG_ENOUGH_TO_REST;
 }
 
-export function bedsRestedWhileAway(
+export function spacesRestedWhileAway(
   away: Away | null,
   spaces: readonly GardenSpace[],
 ): readonly GardenSpace[] {

@@ -10,8 +10,8 @@ import {
 import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
-import { placeFor } from '../../model/identities';
-import { readIdentities, rememberSpace } from '../sync/identity-store';
+import { placeFor } from '../../model/account-id-ledger';
+import { readAccountIds, rememberSpace } from '../sync/account-id-store';
 import { readMeasuredCell } from '../sync/measured-cell-store';
 import { unusedSpaceId } from './unused-space-id';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
@@ -83,7 +83,7 @@ import { stepOf, totalSteps } from '../../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
-export type Phase =
+export type WritePhase =
   | { readonly kind: 'asking' }
   | { readonly kind: 'working' }
   | { readonly kind: 'failed'; readonly message: string };
@@ -142,7 +142,7 @@ type Action =
   | { readonly type: 'pickOnly'; readonly slugs: readonly string[]; readonly at: Date }
   | {
       readonly type: 'routes';
-      readonly change: (held: readonly StartingAnswer[]) => readonly StartingAnswer[];
+      readonly change: (current: readonly StartingAnswer[]) => readonly StartingAnswer[];
     };
 
 function frozen(state: OnboardingState, action: Action): boolean {
@@ -219,7 +219,7 @@ function picked(answers: OnboardingAnswers, picks: readonly string[], at: Date):
     ...answers,
     picks,
     routes: routesAfterPicks({
-      held: answers.routes,
+      current: answers.routes,
       picks,
       catalogue: CATALOGUE,
       judgement: judgementFrom(answers, at),
@@ -428,7 +428,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     }
   };
 
-  const plantFirstGarden = async (
+  const startSeason = async (
     space: GardenSpace,
     answers: CompletedAnswers,
     at: Date,
@@ -444,7 +444,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       today: deviceDateOf(at),
     });
     if (store === null) throw new Error('A garden cannot be planted before an account holds it.');
-    store.plant(wireOf({ spaces: [space], crops: grown, planned: season }));
+    store.replaceSeason(wireOf({ spaces: [space], crops: grown, planned: season }));
   };
 
   const addAnotherSpace = async (
@@ -469,7 +469,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   ): Promise<GardenWriteOutcome> => {
     const joinsThePlace =
       state.kind === 'another-space' && answers.place.climate.cell_key === gardenCell;
-    const place = joinsThePlace ? placeFor(await readIdentities()) : null;
+    const place = joinsThePlace ? placeFor(await readAccountIds()) : null;
     if (place !== null) {
       return await writeSpace(postSpace, { space, location: place, crops: plantedCrops(space) });
     }
@@ -491,10 +491,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
 
   const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
     const outcome = await finishGarden({
-      plant: async () =>
+      saveOnPhone: async () =>
         state.kind === 'another-space'
           ? addAnotherSpace(space, answers, clock)
-          : plantFirstGarden(space, answers, clock),
+          : startSeason(space, answers, clock),
       publish: async () =>
         mintOneAtATime(async () => {
           const written = await handOver(space, answers);
@@ -605,10 +605,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     routesAsked: askedNow(state, clock),
     routeEndsTheFlow: endsTheFlow(state),
     chooseRoute: (slug, route) => {
-      dispatch({ type: 'routes', change: (held) => routeChosen(held, slug, route) });
+      dispatch({ type: 'routes', change: (current) => routeChosen(current, slug, route) });
     },
     chooseAlong: (slug, along) => {
-      dispatch({ type: 'routes', change: (held) => alongChosen(held, slug, along) });
+      dispatch({ type: 'routes', change: (current) => alongChosen(current, slug, along) });
     },
     complete: isComplete(state.answers, plans),
     finish: () => {

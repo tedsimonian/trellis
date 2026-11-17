@@ -2,22 +2,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { AnswerRecord } from '../model/answer-log';
-import type { GardenIdentities } from '../model/identities';
+import type { AccountIds } from '../model/account-id-ledger';
 import { resowingsFrom } from '../store/resown';
 import { backFromTheAccount, towardTheAccount } from './account-ids';
 import { arrivalsFrom } from './arrivals';
 import { sendableOf, type SendingGround } from './outbox';
 
-const phoneA: GardenIdentities = {
+const phoneA: AccountIds = {
   'a-bed': { space: 'account-bed', containers: {}, plantings: { 'a-peas': 'account-peas' } },
 };
 
-const phoneB: GardenIdentities = {
+const phoneB: AccountIds = {
   'b-bed': { space: 'account-bed', containers: {}, plantings: { 'b-peas': 'account-peas' } },
 };
 
-const groundOf = (identities: GardenIdentities): SendingGround => ({
-  ids: towardTheAccount(identities),
+const groundOf = (accountIds: AccountIds): SendingGround => ({
+  ids: towardTheAccount(accountIds),
   nameableSpaces: new Set(),
   nameablePlantings: new Set(),
   cardOf: () => null,

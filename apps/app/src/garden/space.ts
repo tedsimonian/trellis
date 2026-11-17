@@ -157,7 +157,7 @@ const FIRST_NUMBERED_NAME = 2;
 
 function isTaken(name: string, taken: readonly string[]): boolean {
   const wanted = name.trim().toLowerCase();
-  return taken.some((held) => held.trim().toLowerCase() === wanted);
+  return taken.some((one) => one.trim().toLowerCase() === wanted);
 }
 
 function freeName(word: string, taken: readonly string[]): string {
@@ -342,10 +342,10 @@ function depthFigures(depth: Depth | null): Readonly<Record<string, number | str
 }
 
 export function defaultContainerName(
-  held: { readonly kind: ContainerKind; readonly type?: ContainerForm | null | undefined },
+  container: { readonly kind: ContainerKind; readonly type?: ContainerForm | null | undefined },
   taken: readonly string[],
 ): string {
-  const base = sentenceCase(containerBaseName(held));
+  const base = sentenceCase(containerBaseName(container));
   const numbered = (name: string): boolean =>
     name.startsWith(`${base} `) && /^\d+$/.test(name.slice(base.length + 1));
   if (!taken.includes(base) && !taken.some(numbered)) return base;

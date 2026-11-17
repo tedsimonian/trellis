@@ -5,14 +5,14 @@ import {
   mintedFor,
   placeFor,
   type AccountNames,
-  type GardenIdentities,
-} from '../../model/identities';
+  type AccountIds,
+} from '../../model/account-id-ledger';
 import {
   deviceSpaceFingerprint,
-  heldExactly,
+  rowsExactlyFor,
   recogniseSpace,
-  type HeldPlanting,
-  type HeldSpace,
+  type AccountPlantingRow,
+  type AccountSpaceRow,
   type SpaceRecognition,
   type SpaceToRecognise,
 } from './link-space';
@@ -26,7 +26,7 @@ export interface SpaceOfPlantings<P extends PlantingToName> {
 
 export interface AccountSpace {
   readonly id: string;
-  readonly plantings: readonly HeldPlanting[];
+  readonly plantings: readonly AccountPlantingRow[];
 }
 
 export interface OwedPlanting<P extends PlantingToName = Planting> {
@@ -46,11 +46,11 @@ const UNNAMEABLE: PlantingNaming = { kind: 'unnameable' };
 
 export function owedPlantings<P extends PlantingToName>(
   spaces: readonly SpaceOfPlantings<P>[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
 ): readonly OwedPlanting<P>[] {
-  const named = namedPlantings(identities);
+  const named = namedPlantings(accountIds);
   return spaces.flatMap((space) => {
-    const minted = mintedFor(identities, space.id);
+    const minted = mintedFor(accountIds, space.id);
     if (minted === null) return [];
     return space.plantings
       .filter((planting) => !named.has(planting.id))
@@ -58,38 +58,38 @@ export function owedPlantings<P extends PlantingToName>(
   });
 }
 
-function namedPlantings(identities: GardenIdentities): ReadonlySet<string> {
+function namedPlantings(accountIds: AccountIds): ReadonlySet<string> {
   return new Set(
-    Object.values(identities).flatMap((minted) => Object.keys(minted.plantings ?? {})),
+    Object.values(accountIds).flatMap((minted) => Object.keys(minted.plantings ?? {})),
   );
 }
 
-export function claimedPlantings(identities: GardenIdentities): ReadonlySet<string> {
+export function claimedPlantings(accountIds: AccountIds): ReadonlySet<string> {
   return new Set(
-    Object.values(identities).flatMap((minted) => Object.values(minted.plantings ?? {})),
+    Object.values(accountIds).flatMap((minted) => Object.values(minted.plantings ?? {})),
   );
 }
 
-function heldPlantingsOf(
+function accountPlantingsOf(
   minted: MintedGarden,
-  held: readonly AccountSpace[],
-): readonly HeldPlanting[] | null {
-  return held.find((space) => space.id === minted.space)?.plantings ?? null;
+  accountSpaces: readonly AccountSpace[],
+): readonly AccountPlantingRow[] | null {
+  return accountSpaces.find((space) => space.id === minted.space)?.plantings ?? null;
 }
 
-function writtenBy(planting: PlantingToName): (row: HeldPlanting) => boolean {
+function writtenBy(planting: PlantingToName): (row: AccountPlantingRow) => boolean {
   return (row) => row.device_id === planting.id || row.id === planting.id;
 }
 
 function unnamedIn(
   container: string,
   claimed: ReadonlySet<string>,
-): (row: HeldPlanting) => boolean {
+): (row: AccountPlantingRow) => boolean {
   return (row) => row.device_id === null && row.container_id === container && !claimed.has(row.id);
 }
 
 function namingAmong(
-  rows: readonly HeldPlanting[],
+  rows: readonly AccountPlantingRow[],
   planting: PlantingToName,
   container: string,
   claimed: ReadonlySet<string>,
@@ -102,35 +102,38 @@ function namingAmong(
 export function namingFor(
   minted: MintedGarden,
   planting: PlantingToName,
-  held: readonly AccountSpace[],
+  accountSpaces: readonly AccountSpace[],
   claimed: ReadonlySet<string>,
 ): PlantingNaming {
   const container = minted.containers[planting.container_id];
-  const rows = heldPlantingsOf(minted, held);
+  const rows = accountPlantingsOf(minted, accountSpaces);
   if (container === undefined || rows === null) return UNNAMEABLE;
   return namingAmong(rows, planting, container, claimed);
 }
 
 export function nameablePlantings(
   spaces: readonly SpaceOfPlantings<PlantingToName>[],
-  identities: GardenIdentities,
-  held: readonly AccountSpace[],
+  accountIds: AccountIds,
+  accountSpaces: readonly AccountSpace[],
   cellKey: string | null,
 ): ReadonlySet<string> {
   if (cellKey === null) return new Set();
-  const claimed = claimedPlantings(identities);
+  const claimed = claimedPlantings(accountIds);
   return new Set(
-    owedPlantings(spaces, identities)
-      .filter((owed) => namingFor(owed.minted, owed.planting, held, claimed).kind !== 'unnameable')
+    owedPlantings(spaces, accountIds)
+      .filter(
+        (owed) =>
+          namingFor(owed.minted, owed.planting, accountSpaces, claimed).kind !== 'unnameable',
+      )
       .map((owed) => owed.planting.id),
   );
 }
 
 export function outstandingSpaces<S extends SpaceToRecognise>(
   spaces: readonly S[],
-  identities: GardenIdentities,
+  accountIds: AccountIds,
 ): readonly S[] {
-  return spaces.filter((space) => mintedFor(identities, space.id) === null);
+  return spaces.filter((space) => mintedFor(accountIds, space.id) === null);
 }
 
 function fingerprintCounts(
@@ -147,39 +150,39 @@ function fingerprintCounts(
 }
 
 function unclaimedRows(
-  held: readonly HeldSpace[],
-  identities: GardenIdentities,
-): readonly HeldSpace[] {
-  const known = new Set(Object.values(identities).map((minted) => minted.space));
-  return held.filter((row) => !known.has(row.id));
+  accountRows: readonly AccountSpaceRow[],
+  accountIds: AccountIds,
+): readonly AccountSpaceRow[] {
+  const known = new Set(Object.values(accountIds).map((minted) => minted.space));
+  return accountRows.filter((row) => !known.has(row.id));
 }
 
-export interface CatchUpPlan<S extends SpaceToRecognise> {
+export interface CatchUpBatch<S extends SpaceToRecognise> {
   readonly names: AccountNames;
   readonly cellKey: string;
   readonly tryable: readonly S[];
-  readonly pool: readonly HeldSpace[];
+  readonly pool: readonly AccountSpaceRow[];
   readonly alike: readonly string[];
   readonly place: string | null;
 }
 
-export function catchUpPlan<S extends SpaceToRecognise>(
+export function catchUpBatch<S extends SpaceToRecognise>(
   outstanding: readonly S[],
-  identities: GardenIdentities,
-  held: readonly HeldSpace[],
+  accountIds: AccountIds,
+  accountRows: readonly AccountSpaceRow[],
   cellKey: string,
   names: AccountNames,
-): CatchUpPlan<S> {
+): CatchUpBatch<S> {
   const counted = fingerprintCounts(outstanding, cellKey, names);
-  const pool = unclaimedRows(held, identities);
+  const pool = unclaimedRows(accountRows, accountIds);
   const alone = (space: S): boolean =>
-    heldExactly(space, pool).length > 0 ||
+    rowsExactlyFor(space, pool).length > 0 ||
     counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
   return {
     tryable: outstanding.filter(alone),
     pool,
     alike: outstanding.filter((space) => !alone(space)).map((space) => space.id),
-    place: placeFor(identities),
+    place: placeFor(accountIds),
     names,
     cellKey,
   };
@@ -187,23 +190,29 @@ export function catchUpPlan<S extends SpaceToRecognise>(
 
 export function spaceNamingFor<S extends SpaceToRecognise>(
   space: S,
-  plan: CatchUpPlan<S>,
+  batch: CatchUpBatch<S>,
 ): SpaceRecognition {
-  return recogniseSpace(space, plan.cellKey, plan.pool, plan.names);
+  return recogniseSpace(space, batch.cellKey, batch.pool, batch.names);
 }
 
 export function nameableSpaces(
   spaces: readonly SpaceToRecognise[],
-  identities: GardenIdentities,
-  held: readonly HeldSpace[],
+  accountIds: AccountIds,
+  accountRows: readonly AccountSpaceRow[],
   names: AccountNames,
   cellKey: string | null,
 ): ReadonlySet<string> {
   if (cellKey === null) return new Set();
-  const plan = catchUpPlan(outstandingSpaces(spaces, identities), identities, held, cellKey, names);
+  const batch = catchUpBatch(
+    outstandingSpaces(spaces, accountIds),
+    accountIds,
+    accountRows,
+    cellKey,
+    names,
+  );
   return new Set(
-    plan.tryable
-      .filter((space) => spaceNamingFor(space, plan).kind !== 'alike')
+    batch.tryable
+      .filter((space) => spaceNamingFor(space, batch).kind !== 'alike')
       .map((space) => space.id),
   );
 }

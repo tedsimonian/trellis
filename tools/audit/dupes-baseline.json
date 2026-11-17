@@ -1,0 +1,6 @@
+{
+  "clone_groups": [
+    "apps/app/src/screens/containers-screen.tsx:20-47|apps/app/src/screens/space-settings-screen.tsx:13-42",
+    "apps/app/src/screens/containers-screen.tsx:131-140|apps/app/src/screens/space-settings-screen.tsx:108-117"
+  ]
+}

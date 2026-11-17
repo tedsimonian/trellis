@@ -1,7 +1,7 @@
 import { guardFrostDates } from '@trellis/climate/pure';
 import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
-import type { MovedBeds } from '../store/season-folds';
+import type { MovedGarden } from '../store/season-folds';
 
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
 import { placeFinder } from '../garden/setup/place-finder';
@@ -21,7 +21,7 @@ export interface ChangeCityHandle extends PlaceSearchHandle {
   readonly found: AccountCity | null;
   readonly back: () => void;
   readonly keep: () => void;
-  readonly moveBeds: () => void;
+  readonly moveGarden: () => void;
   readonly sensors: readonly Sensor[];
   readonly sensorsRead: boolean;
   readonly sensorsFailed: boolean;
@@ -51,8 +51,8 @@ function useSensorQuestion(): SensorQuestion {
     readSensorsAgain: refresh,
     coming,
     toggleSensor: (sensorId) => {
-      setComing((held) => {
-        const next = new Set(held);
+      setComing((current) => {
+        const next = new Set(current);
         if (!next.delete(sensorId)) next.add(sensorId);
         return next;
       });
@@ -67,9 +67,9 @@ function movable(found: AccountCity | null, sensorsRead: boolean): AccountCity |
 
 function movedTo(
   place: AccountCity,
-  forecast: MovedBeds['forecast'],
+  forecast: MovedGarden['forecast'],
   today: CalendarDay,
-): MovedBeds {
+): MovedGarden {
   return {
     location: place.location,
     climate: place.climate,
@@ -91,7 +91,7 @@ function useMoveAttempt(): RefObject<object | null> {
 }
 
 export function useChangeCity(
-  moveBeds: (moved: MovedBeds, left: readonly Sensor[]) => void,
+  moveGarden: (moved: MovedGarden, left: readonly Sensor[]) => void,
   onLeave: () => void,
 ): ChangeCityHandle {
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
@@ -163,7 +163,7 @@ export function useChangeCity(
       moveRef.current = null;
       onLeave();
     },
-    moveBeds: () => {
+    moveGarden: () => {
       const place = movable(state.found, question.sensorsRead);
       if (place === null) return;
       const attempt = {};
@@ -173,7 +173,7 @@ export function useChangeCity(
         (forecast) => {
           if (moveRef.current !== attempt) return;
           moveRef.current = null;
-          moveBeds(movedTo(place, forecast, deviceDateOf(clock)), left());
+          moveGarden(movedTo(place, forecast, deviceDateOf(clock)), left());
           onLeave();
         },
         () => {

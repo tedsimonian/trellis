@@ -6,7 +6,7 @@ import { sentenceCase } from '../model/words';
 import { jobKey } from '../model/job-key';
 import { spaceIn, type Season } from '../model/season';
 import { measured, type TableFigure } from '../ui/figures';
-import { settledTasks, type AnswerLog } from '../model/answer-log';
+import { answeredTaskIds, type AnswerLog } from '../model/answer-log';
 
 import {
   ACCOUNT_CLOSING,
@@ -63,12 +63,12 @@ function jobsStillPlanned(
   today: CalendarDay,
   about: (candidate: TaskCandidate) => boolean,
 ): number {
-  const settled = settledTasks(log);
+  const answered = answeredTaskIds(log);
   const jobs = new Set<string>();
   for (const day of season.days) {
     if (day.date < today) continue;
     for (const candidate of day.released) {
-      if (settled.has(candidate.id) || !about(candidate)) continue;
+      if (answered.has(candidate.id) || !about(candidate)) continue;
       jobs.add(jobKey(candidate));
     }
   }

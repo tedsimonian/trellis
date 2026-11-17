@@ -96,8 +96,8 @@ export function answerKey(record: AnswerRecord): string {
 }
 
 export function withAnswersArrived(log: AnswerLog, arrived: readonly AnswerRecord[]): AnswerLog {
-  const held = new Set(log.map(answerKey));
-  const fresh = arrived.filter((record) => !held.has(answerKey(record)));
+  const logged = new Set(log.map(answerKey));
+  const fresh = arrived.filter((record) => !logged.has(answerKey(record)));
   if (fresh.length === 0) return log;
   return [...log, ...fresh].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
 }
@@ -110,36 +110,36 @@ function latestByTask(log: AnswerLog): ReadonlyMap<string, AnswerRecord> {
 
 export type Answers = Readonly<Record<string, Answer>>;
 
-const SETTLES: Readonly<Record<Answer, boolean>> = {
+const COUNTS_AS_ANSWERED: Readonly<Record<Answer, boolean>> = {
   done: true,
   declined: true,
   'not-today': false,
   'not-yet': true,
 };
 
-export function answerSettles(answer: Answer): boolean {
-  return SETTLES[answer];
+export function countsAsAnswered(answer: Answer): boolean {
+  return COUNTS_AS_ANSWERED[answer];
 }
 
-export function settledBefore(log: AnswerLog, date: CalendarDay): ReadonlySet<string> {
-  return settledWhere(log, (record) => record.answeredOn < date);
+export function answeredTaskIdsBefore(log: AnswerLog, date: CalendarDay): ReadonlySet<string> {
+  return answeredTaskIdsWhere(log, (record) => record.answeredOn < date);
 }
 
-export function settledTasks(log: AnswerLog): ReadonlySet<string> {
-  return settledWhere(log, EVERY_ANSWER);
+export function answeredTaskIds(log: AnswerLog): ReadonlySet<string> {
+  return answeredTaskIdsWhere(log, EVERY_ANSWER);
 }
 
 const EVERY_ANSWER = (): boolean => true;
 
-function settledWhere(
+function answeredTaskIdsWhere(
   log: AnswerLog,
   keep: (record: AnswerRecord) => boolean,
 ): ReadonlySet<string> {
-  const settled = new Set<string>();
+  const answered = new Set<string>();
   for (const record of latestByTask(log).values()) {
-    if (SETTLES[record.answer] && keep(record)) settled.add(record.taskId);
+    if (COUNTS_AS_ANSWERED[record.answer] && keep(record)) answered.add(record.taskId);
   }
-  return settled;
+  return answered;
 }
 
 export function answersOn(log: AnswerLog, date: CalendarDay): Answers {

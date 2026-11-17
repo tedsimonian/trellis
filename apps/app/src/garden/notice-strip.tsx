@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import type { CalendarDay } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
-import { bandAppearance, type QuietNotice } from '../ui/band-appearance';
+import { calloutAppearance, type QuietNotice } from '../ui/callout-appearance';
 import { nearDayName } from '../model/calendar';
 import {
   FAILED_HEADING,
@@ -18,7 +18,7 @@ import {
 import { FailureCard } from '../message/statements';
 import type { Notice } from '../model/notice';
 import { planMovedLine } from './setup/onboarding-copy';
-import { Band } from '../ui/band';
+import { Callout } from '../ui/callout';
 import { ChoiceButton } from '../ui/controls';
 
 const styles = StyleSheet.create({
@@ -48,10 +48,10 @@ export function NoticeStrip({
     );
   }
 
-  return <QuietBands notice={notice} today={today} />;
+  return <QuietCallouts notice={notice} today={today} />;
 }
 
-function QuietBands({
+function QuietCallouts({
   notice,
   today,
 }: {
@@ -59,24 +59,24 @@ function QuietBands({
   readonly today: CalendarDay;
 }): React.JSX.Element {
   const weather = notice.kind === 'away' ? notice.weather : null;
-  if (weather === null) return <QuietBand notice={notice} today={today} />;
+  if (weather === null) return <QuietCallout notice={notice} today={today} />;
   return (
     <View style={styles.stack}>
-      <QuietBand notice={notice} today={today} />
-      <QuietBand notice={weather} today={today} />
+      <QuietCallout notice={notice} today={today} />
+      <QuietCallout notice={weather} today={today} />
     </View>
   );
 }
 
-function QuietBand({
+function QuietCallout({
   notice,
   today,
 }: {
   readonly notice: QuietNotice;
   readonly today: CalendarDay;
 }): React.JSX.Element {
-  const { hue, mark } = bandAppearance(notice);
-  return <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
+  const { hue, mark } = calloutAppearance(notice);
+  return <Callout hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
 }
 
 type QuietWording<K extends QuietNotice['kind']> = (

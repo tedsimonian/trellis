@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import type { Reachability, RestNotice } from '../model/notice';
 import { useReachability } from '../device/use-reachability';
 import type { AnswerDraft, AnswerLog } from '../model/answer-log';
-import { useRecord } from '../store/answer-record';
-import { useAnswerSync } from '../record/answer-sync';
+import { useAnswerLog } from '../store/answer-log';
+import { useAnswerSync } from '../answer-sync/answer-sync';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { awayCheckIn, awayFor, checkInOwed, type AwayRecord } from './away';
@@ -133,9 +133,9 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
   const clock = useClock();
   const today = deviceDateOf(clock);
   const reachability = useReachability();
-  const record = useRecord();
+  const answerLog = useAnswerLog();
   const listing = useListedDay(today);
-  const log = listing.ready ? record.shown : null;
+  const log = listing.ready ? answerLog.shown : null;
   const away = useAway(today);
 
   const { refused } = useAnswerSync();
@@ -147,7 +147,7 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     clock,
     units,
     reachability,
-    saveFailed: record.saveFailed,
+    saveFailed: answerLog.saveFailed,
     refusedJob,
     awayRecord: away.record,
     rest,
@@ -163,8 +163,8 @@ export function useDay(units: UnitPreferences, rest: RestNotice): DayHandle {
     ...reading,
     today,
     season: SEASON,
-    answer: record.append,
-    retry: record.retry,
+    answer: answerLog.append,
+    retry: answerLog.retry,
     checkIn: awayCheckIn(SEASON, away.record, today),
     checkInOwed: checkInOwed(away.record, today),
     finishCheckIn: away.finishCheckIn,

@@ -86,12 +86,12 @@ function metaOf(space: GardenSpace, track: number): string {
 }
 
 function needIn(tasks: readonly Task[], at: Date): Need | null {
-  let held: Need | null = null;
+  let strongest: Need | null = null;
   for (const task of tasks) {
     const need = needOf(task, at);
-    if (held === null || outranks(need, held)) held = need;
+    if (strongest === null || outranks(need, strongest)) strongest = need;
   }
-  return held;
+  return strongest;
 }
 
 function rowOf(

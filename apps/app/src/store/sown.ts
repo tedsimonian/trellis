@@ -66,9 +66,9 @@ interface Chain {
 }
 
 function chainBehind(season: Season, candidate: TaskCandidate): Chain | null {
-  const space = season.spaces.find((held) => held.id === candidate.garden_space_id);
+  const space = season.spaces.find((one) => one.id === candidate.garden_space_id);
   if (space === undefined) return null;
-  const after = space.plantings.find((held) => held.id === candidate.planting_id);
+  const after = space.plantings.find((one) => one.id === candidate.planting_id);
   if (after === undefined) return null;
   const crop = season.crops.get(after.crop_slug);
   if (crop === undefined) return null;
@@ -143,8 +143,8 @@ function sownPlanting(
 
 function sownSpace(space: GardenSpace, crops: WireSeededSeason['crops'], sown: Sown): GardenSpace {
   const mine = sowingsForSpace(space, sown);
-  const held = new Set(space.plantings.map((planting) => planting.id));
-  const fresh = mine.batches.filter((batch) => !held.has(batch.id));
+  const plantingIds = new Set(space.plantings.map((planting) => planting.id));
+  const fresh = mine.batches.filter((batch) => !plantingIds.has(batch.id));
   const plantings = space.plantings.map((planting) =>
     sownPlanting(crops, planting, mine.started.get(planting.id)),
   );

@@ -5,7 +5,7 @@ export interface LandingNote {
 
 let pending: string | null = null;
 
-let heldBy: symbol | null = null;
+let leftBy: symbol | null = null;
 
 const watchers = new Set<() => void>();
 
@@ -26,15 +26,15 @@ export function openLandingNote(): LandingNote {
     leave: (sentence: string) => {
       if (pending !== null) return;
       pending = sentence;
-      heldBy = run;
+      leftBy = run;
       watchers.forEach((watcher) => {
         watcher();
       });
     },
     takeBack: () => {
-      if (heldBy !== run) return;
+      if (leftBy !== run) return;
       pending = null;
-      heldBy = null;
+      leftBy = null;
     },
   };
 }
@@ -46,12 +46,12 @@ export function recordLandingNote(note: string | null): void {
 
 export function clearLandingNote(): void {
   pending = null;
-  heldBy = null;
+  leftBy = null;
 }
 
 export function takeLandingNote(): string | null {
   const note = pending;
   pending = null;
-  heldBy = null;
+  leftBy = null;
   return note;
 }

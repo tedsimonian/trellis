@@ -7,7 +7,7 @@ export function useStoredOnPhone<TStored>(
   key: string,
   readFrom: (raw: string | null) => TStored,
   empty: TStored,
-  merged: (read: TStored, held: TStored) => TStored,
+  merged: (read: TStored, current: TStored) => TStored,
 ): readonly [TStored, (change: (stored: TStored) => TStored) => void] {
   const [value, setValue] = useState<TStored | null>(null);
   const stored = useRef<TStored | null>(null);

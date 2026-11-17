@@ -36,7 +36,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-export interface ContainerActs {
+export interface ContainerWaysOut {
   readonly onCount: () => void;
   readonly onLabel: () => void;
   readonly onType: () => void;
@@ -51,27 +51,27 @@ const OPENED_BY = {
   type: 'onType',
   filled: 'onFilled',
   resting: 'onResting',
-} as const satisfies Partial<Record<ContainerRow['kind'], keyof ContainerActs>>;
+} as const satisfies Partial<Record<ContainerRow['kind'], keyof ContainerWaysOut>>;
 
-function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
+function rowFor(row: ContainerRow, waysOut: ContainerWaysOut): PickRowProps {
   const { label } = row;
   switch (row.kind) {
     case 'stated':
       return { label, value: row.value };
     case 'name':
-      return { label, caption: row.caption, onOpen: acts.onLabel };
+      return { label, caption: row.caption, onOpen: waysOut.onLabel };
     case 'size':
       return {
         label,
         value: row.value,
         onOpen: () => {
-          acts.onSize(row.dimension);
+          waysOut.onSize(row.dimension);
         },
       };
     case 'remove':
-      return { label, caption: row.caption, danger: true, onOpen: acts.onRemove };
+      return { label, caption: row.caption, danger: true, onOpen: waysOut.onRemove };
     default:
-      return { label, value: row.value, onOpen: acts[OPENED_BY[row.kind]] };
+      return { label, value: row.value, onOpen: waysOut[OPENED_BY[row.kind]] };
   }
 }
 
@@ -120,14 +120,14 @@ export function ContainerScreen({
   title,
   subtitle,
   groups,
-  acts,
+  waysOut,
   onAddPlant,
   onBack,
 }: {
   readonly title: string;
   readonly subtitle: string | null;
   readonly groups: readonly ContainerGroup[];
-  readonly acts: ContainerActs;
+  readonly waysOut: ContainerWaysOut;
   readonly onAddPlant: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
@@ -148,7 +148,7 @@ export function ContainerScreen({
             <PickGroup
               key={group.heading}
               label={group.heading}
-              rows={group.rows.map((row) => rowFor(row, acts))}
+              rows={group.rows.map((row) => rowFor(row, waysOut))}
             />
           ))}
         </TitledScroll>

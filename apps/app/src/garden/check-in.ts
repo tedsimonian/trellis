@@ -59,7 +59,7 @@ export type CheckInPicks = ReadonlyMap<string, CheckInPick>;
 
 function stillUnfinished(space: GardenSpace, planting: Planting): boolean {
   if (planting.status !== 'active') return false;
-  const container = space.containers.find((held) => held.id === planting.container_id);
+  const container = space.containers.find((one) => one.id === planting.container_id);
   return container === undefined || !isContainerResting(container);
 }
 
@@ -157,7 +157,7 @@ function needsAsking(asked: CheckInSpace, space: GardenSpace, today: CalendarDay
 }
 
 export function resumeCheckIn(season: Season, spaceId: string, today: CalendarDay): CheckIn | null {
-  const space = season.spaces.find((held) => held.id === spaceId);
+  const space = season.spaces.find((one) => one.id === spaceId);
   if (space === undefined) return null;
   const asked = checkInSpace(season, space, today);
   return asked !== null && needsAsking(asked, space, today)

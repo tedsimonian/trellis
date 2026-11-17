@@ -37,12 +37,12 @@ export function restingRowValue(space: GardenSpace): string {
   return isResting(space) ? RESTING : TASKS_ON;
 }
 
-export interface RestingBand {
+export interface RestingCallout {
   readonly line: string;
   readonly control: string;
 }
 
-export function restingBand(space: GardenSpace): RestingBand | null {
+export function restingCallout(space: GardenSpace): RestingCallout | null {
   const since = space.resting_since;
   if (since === undefined) return null;
   const line = wasRestedWhileAway(space) ? restedWhileAwayLine(since) : restingSinceLine(since);

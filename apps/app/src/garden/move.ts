@@ -97,7 +97,7 @@ function roomIn(
   container: Container,
 ): number {
   const others = space.plantings.filter(
-    (held) => held.id !== planting.id && held.container_id === container.id && takesRoom(held),
+    (other) => other.id !== planting.id && other.container_id === container.id && takesRoom(other),
   );
   return capacityFor({ container, crop, sharing: others.length + 1 }).count;
 }

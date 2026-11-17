@@ -3,7 +3,7 @@ import type { DayHandle } from '../../day/use-day';
 import { closeKeptGardenNote, useKeptGardenNote } from '../../account/kept-garden-note';
 import { ADD_A_SPACE } from '../../garden/copy';
 import { KEPT_YOUR_GARDEN } from '../../sign-in/copy';
-import { Band } from '../../ui/band';
+import { Callout } from '../../ui/callout';
 import { RestAskCard } from '../../garden/rest/rest-ask-card';
 import type { RestAskAnswers } from '../../garden/rest/use-rest-ask';
 import { NoticeStrip } from '../../garden/notice-strip';
@@ -22,7 +22,7 @@ export function DayNotice({
   return (
     <>
       {keptGarden ? (
-        <Band
+        <Callout
           action={{ label: ADD_A_SPACE, onPress: onAddSpace }}
           hue="rest"
           mark="leaf"
