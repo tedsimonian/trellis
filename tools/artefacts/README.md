@@ -2,18 +2,19 @@
 
 The machinery under most of the generated files in the repository. It formats an
 artefact, writes it, and names the files on disk that no longer agree with what the
-generator produced. `tools/codegen`, `tools/season-seed` and `tools/tiers` read it.
+generator produced. `tools/codegen`, `tools/season-seed`, `tools/db-types` and `tools/tiers` read it.
 
 ## What it does
 
 The entry point is `tools/artefacts/src/index.ts`. There is no command of its own.
 
-| Export                                       | What it does                                                                                                                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formatArtefact(artefact)`                   | Runs `contents` through prettier under the config resolved for that path and gives back a new artefact. Skipped when `verbatim` is true, or when prettier infers no parser for the path |
-| `writeArtefact(artefact)`                    | Makes the parent directory and writes `contents` to `<repo root>/<path>` as UTF-8                                                                                                       |
-| `driftedArtefacts(artefacts)`                | Returns the paths whose file does not match `contents`. A file that cannot be read counts as drifted                                                                                    |
-| `runArtefactCommand(argv, command, produce)` | The whole write-or-check command. Returns the exit code                                                                                                                                 |
+| Export                                              | What it does                                                                                                                                                                            |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formatArtefact(artefact)`                          | Runs `contents` through prettier under the config resolved for that path and gives back a new artefact. Skipped when `verbatim` is true, or when prettier infers no parser for the path |
+| `writeArtefact(artefact)`                           | Makes the parent directory and writes `contents` to `<repo root>/<path>` as UTF-8                                                                                                       |
+| `driftedArtefacts(artefacts)`                       | Returns the paths whose file does not match `contents`. A file that cannot be read counts as drifted                                                                                    |
+| `runArtefactCommand(argv, command, produce)`        | The whole write-or-check command. Returns the exit code                                                                                                                                 |
+| `generatedBanner(commentPrefix, regenerateCommand)` | The `@generated` line that opens a generated TypeScript file or catch-up migration                                                                                                      |
 
 A `GeneratedArtefact` is a `path` relative to the repository root, its `contents`,
 and an optional `verbatim` that skips formatting. An `ArtefactCommand` is the wording:

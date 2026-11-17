@@ -93,9 +93,8 @@ or that names a source file.
 -- decisions/0031
 ```
 
-The generated `_enum_catchup.sql` migrations open with three lines of their own and point
-at `tools/codegen/README.md` for what a catch-up is, and the check does not read them.
-Applied migrations keep the headers they have.
+A generated `_enum_catchup.sql` migration opens with one `-- @generated` line, and the check
+does not read it. Applied migrations keep the headers they have.
 
 ## Checking a hosted project for drift
 

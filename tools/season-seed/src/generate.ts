@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { GeneratedArtefact } from '@trellis/artefacts';
+import { generatedBanner, type GeneratedArtefact } from '@trellis/artefacts';
 import { climateCellKey } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
 import { indexCropsBySlug, type CropRecord } from '@trellis/crop-schema';
@@ -25,22 +25,12 @@ const CATALOGUE_PATH = 'apps/app/src/generated/crop-catalogue.ts';
 
 const JSON_INDENT = 2;
 
-function headerFor(forecast: Forecast): string {
-  const from = forecast.days.at(0)?.date;
-  const to = forecast.days.at(-1)?.date;
-  if (from === undefined || to === undefined) {
-    throw new Error('The seeded recording carries no day, so there is no season to write.');
-  }
-  return `// GENERATED FILE. DO NOT EDIT. Regenerate with: pnpm generate
-// Source of truth: the curated data under \`data/\`, run through the task engine. See \`tools/season-seed\`.
-// The forecast covers ${from} to ${to}. After that the day's quiet strip says the weather is out of date.
-// Retake it with \`pnpm weather:record\`, move \`SEED\` in \`tools/season-seed/src/season.ts\` and the planting dates, then regenerate.
+const SEASON_HEADER = `${generatedBanner('//', 'pnpm generate')}
 
 import { calendarDay, positiveInt, unitInterval } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 `;
-}
 
 async function loadSeedSpace(): Promise<GardenSpace> {
   const file = path.join(DATA_DIR, SEED.spaceFile);
@@ -110,24 +100,21 @@ function cropsPlantedIn(
   return planted;
 }
 
-const CATALOGUE_HEADER = `// GENERATED FILE. DO NOT EDIT.
-// Source of truth: the curated crop records under \`data/crops\`.
-// Regenerate with: pnpm generate
-//
-// Every curated record, in slug order, because the onboarding shortlist
-// narrows the whole set for one place and the whole catalogue in front of it
-// has to name what was left off. See \`tools/season-seed\`.
+const CATALOGUE_HEADER = `${generatedBanner('//', 'pnpm generate')}
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
 `;
 
+/**
+ * Keys every curated record by slug, not only the crops the seed garden plants, because the
+ * onboarding shortlist narrows the whole set for one place and has to name what it left off.
+ */
 function cropCatalogue(records: readonly CropRecord[]): GeneratedArtefact {
   const bySlug: Record<string, CropRecord> = {};
   for (const record of [...records].sort((a, b) => a.slug.localeCompare(b.slug))) {
     bySlug[record.slug] = record;
   }
   const contents = `${CATALOGUE_HEADER}
-/** Every curated crop, keyed by slug. */
 export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.stringify(bySlug, null, JSON_INDENT)};
 `;
   return { path: CATALOGUE_PATH, contents };
@@ -199,8 +186,7 @@ export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
     replan: null,
     days: season.days,
   };
-  const contents = `${headerFor(forecast)}
-/** The season the curated data produces, run through the task engine one day at a time. */
+  const contents = `${SEASON_HEADER}
 export const SEEDED_SEASON: WireSeededSeason = ${withBrandedValues(JSON.stringify(value, null, JSON_INDENT))};
 `;
   return [{ path: ARTEFACT_PATH, contents }, cropCatalogue(catalogue)];

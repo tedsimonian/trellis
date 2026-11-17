@@ -1,4 +1,4 @@
-import { sqlComment } from './prose.js';
+import { generatedBanner } from '@trellis/artefacts';
 
 import type { EnumSource } from './enum-source.js';
 
@@ -12,7 +12,6 @@ export interface EnumAddition {
 
 export interface EnumCatchUp {
   readonly type: string;
-  readonly summary: string;
   readonly create: readonly string[] | null;
   readonly additions: readonly EnumAddition[];
 }
@@ -93,7 +92,7 @@ function catchUpFor(
 ): EnumCatchUp | null {
   const declared = declaredValues(source);
   if (shipped === undefined) {
-    return { type, summary: source.summary, create: declared, additions: [] };
+    return { type, create: declared, additions: [] };
   }
 
   assertNothingRemoved(type, shipped, declared);
@@ -106,7 +105,7 @@ function catchUpFor(
 
   const additions = additionsFor(shipped, declared, firstShipped);
   if (additions.length === 0) return null;
-  return { type, summary: source.summary, create: null, additions };
+  return { type, create: null, additions };
 }
 
 function assertNoTypeLost(types: ReadonlySet<string>, shipped: ShippedEnums): void {
@@ -139,7 +138,6 @@ export function planCatchUp(sources: readonly EnumSource[], shipped: ShippedEnum
 function createTypeSql(step: EnumCatchUp, values: readonly string[]): string {
   const labels = values.map((value) => `      '${value}'`).join(',\n');
   return [
-    sqlComment(step.summary),
     'DO $$',
     'BEGIN',
     `  IF to_regtype('${step.type}') IS NULL THEN`,
@@ -157,7 +155,7 @@ function addValuesSql(step: EnumCatchUp): string {
     (addition) =>
       `ALTER TYPE ${step.type} ADD VALUE IF NOT EXISTS '${addition.value}' ${addition.side} '${addition.neighbour}';`,
   );
-  return [sqlComment(step.summary), ...statements].join('\n');
+  return statements.join('\n');
 }
 
 function stepSql(step: EnumCatchUp): string {
@@ -165,12 +163,10 @@ function stepSql(step: EnumCatchUp): string {
   return addValuesSql(step);
 }
 
-const MIGRATION_HEADER = [
-  '-- Catches a database that applied 0001_enums.sql early up with the enum labels added since.',
-  '-- GENERATED FILE. DO NOT EDIT. Source of truth: data/enums/*.yaml, written once by pnpm generate.',
-  '-- What a catch-up is: tools/codegen/README.md',
-].join('\n');
-
 export function catchUpSql(steps: readonly EnumCatchUp[]): string {
-  return [MIGRATION_HEADER, '', ...steps.map((step) => `${stepSql(step)}\n`)].join('\n');
+  return [
+    generatedBanner('--', 'pnpm generate'),
+    '',
+    ...steps.map((step) => `${stepSql(step)}\n`),
+  ].join('\n');
 }
