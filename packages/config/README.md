@@ -17,8 +17,6 @@ one is never an error. One that is there and wrong throws, naming it and what wa
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `TRELLIS_FORECAST_HOST`      | A URL. Defaults to `https://api.open-meteo.com`                             |
 | `TRELLIS_ARCHIVE_HOST`       | A URL. Defaults to `https://archive-api.open-meteo.com`                     |
-| `TRELLIS_ENSEMBLE_HOST`      | A URL. Defaults to `https://ensemble-api.open-meteo.com`. Nothing reads it  |
-| `TRELLIS_FROST_PROVIDER`     | `multi_model`. `ensemble` is refused at load: `decisions/0006`              |
 | `TRELLIS_REQUEST_TIMEOUT_MS` | A positive whole number of milliseconds. Defaults to `20000`                |
 | `TRELLIS_OPEN_METEO_API_KEY` | A string with something in it. Optional, and there is no default            |
 | `TRELLIS_SENSOR_SECRET_KEY`  | 32 random bytes in base64. Optional; `sensorSecretKeyOf` throws when absent |

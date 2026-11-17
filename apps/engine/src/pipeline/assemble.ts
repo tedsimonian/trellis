@@ -2,8 +2,8 @@ import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext, NeighbouringSpace } from '@trellis/task-engine';
 import {
-  frostProviderFor,
   fetchForecastWithPastDays,
+  multiModelProvider,
   type ForecastWithPastDays,
 } from '@trellis/weather/pure';
 import {
@@ -68,7 +68,7 @@ async function forecastFor(
       timezone,
       cellKey: climateCellKey(latitude, longitude),
       timeoutMs: settings.TRELLIS_REQUEST_TIMEOUT_MS,
-      provider: frostProviderFor(settings.TRELLIS_FROST_PROVIDER),
+      provider: multiModelProvider,
       apiKey: settings.TRELLIS_OPEN_METEO_API_KEY,
     },
     at,

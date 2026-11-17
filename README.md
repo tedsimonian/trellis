@@ -52,7 +52,7 @@ The schema is `supabase/migrations`, applied to the hosted project with the Supa
 
 The free plan of [Open-Meteo](https://open-meteo.com/) is for non-commercial use only. That is a gate on releasing rather than a preference: no public release and no paying user is allowed on it, and it is not satisfiable by attribution or by lower volume. A commercial release needs a paid plan.
 
-The paid plan is also what a finer frost forecast would need, and the code to fetch it is not written. The probability is the share of four national models below freezing, so it can only ever be nought, a quarter, a half, three quarters or one, and the `watch` band is unreachable: a gardener sees three bands where an ensemble reading would give four. `TRELLIS_FROST_PROVIDER=ensemble` is refused at load until that fetch exists, because it would only regrade the same four models on the ensemble bands and stop raising the frost card. `decisions/0006`.
+The paid plan is also what a finer frost forecast would need, and the code to fetch it is not written. The probability is the share of four national models below freezing, so it can only ever be nought, a quarter, a half, three quarters or one, and the `watch` band is unreachable: a gardener sees three bands where an ensemble reading would give four. `decisions/0006`.
 
 ## Where the decisions live
 

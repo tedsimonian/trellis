@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { FROST_BAND_THRESHOLDS, type FrostProbabilityResolution } from '@trellis/domain';
 
-import { ensembleProvider, frostBandFor, multiModelProvider } from './frost.js';
+import { frostBandFor, multiModelProvider } from './frost.js';
 
 const RESOLUTIONS: readonly FrostProbabilityResolution[] = ['ensemble', 'multi_model'];
 
@@ -40,19 +40,18 @@ void test('four national models can only reach none, elevated and high', () => {
 });
 
 void test('a member exactly at freezing counts as frosty', () => {
-  assert.equal(ensembleProvider.compute([0, 5])?.probability, 0.5);
+  assert.equal(multiModelProvider.compute([0, 5])?.probability, 0.5);
 });
 
-void test('the ensemble provider reports the member count and its resolution', () => {
-  const frost = ensembleProvider.compute([-2, -1, 3, 4, 5, 6, 7, 8, 9, 10]);
+void test('the multi-model provider reports the member count and its resolution', () => {
+  const frost = multiModelProvider.compute([-2, 3, 4, 5]);
   assert.ok(frost);
-  assert.equal(frost.memberCount, 10);
-  assert.equal(frost.resolution, 'ensemble');
-  assert.equal(frost.probability, 0.2);
-  assert.equal(frost.band, 'watch');
+  assert.equal(frost.memberCount, 4);
+  assert.equal(frost.resolution, 'multi_model');
+  assert.equal(frost.probability, 0.25);
+  assert.equal(frost.band, 'elevated');
 });
 
 void test('no members gives no forecast rather than a zero', () => {
-  assert.equal(ensembleProvider.compute([]), null);
   assert.equal(multiModelProvider.compute([]), null);
 });
