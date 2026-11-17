@@ -27,8 +27,6 @@ export type HeldPlanting = z.infer<typeof heldPlantingSchema>;
 
 const heldSpaceSchema = storedSpaceIdentityRowSchema.extend({
   device_id: z.string().nullable(),
-  // PostgREST hands a to-one embed over as an object rather than as an array.
-  // https://docs.postgrest.org/en/v12/references/api/resource_embedding.html
   locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
   containers: z.array(heldContainerSchema),
   plantings: z.array(heldPlantingSchema).default([]),

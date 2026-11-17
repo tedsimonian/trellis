@@ -32,8 +32,10 @@ export interface Arrivals {
   readonly sent: Outbox;
 }
 
-// Postgres hands a `timestamptz` back as `+00:00` where the phone stamped `Z`, and the two have to
-// meet as one key. https://www.postgresql.org/docs/current/datatype-datetime.html
+/**
+ * Writes a stamp as one ISO instant, or returns null for one that is not a date, because Postgres
+ * hands a `timestamptz` back as `+00:00` where the phone stamped `Z`, and the two must meet as one key.
+ */
 function sameInstant(said: string): string | null {
   const instant = new Date(said);
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString();

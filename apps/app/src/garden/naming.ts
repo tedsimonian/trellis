@@ -15,7 +15,6 @@ export interface NameTyped {
 }
 
 export function nameTyped(typed: string): NameTyped {
-  // Postgres btrim() strips spaces alone.
   const name = typed.trim();
   if (name === '') return { given: null, shut: NOTHING_TO_CALL_IT_YET };
   if (name.length > NAME_MAX_CHARS) {

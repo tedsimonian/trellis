@@ -273,15 +273,14 @@ function containerKindMet(asked: Asked): Answer {
 function rootingDepthMet(asked: Asked): Answer {
   const wanted = asked.crop.suitability.container_depth_min_cm;
   if (wanted === undefined) return 'met';
-  const shortfall = shortfallIn(wanted, depthsFor(asked.crop, asked.facts.containers));
-  if (typeof shortfall !== 'number') return shortfall;
+  const deepest = deepestFallingShort(wanted, depthsFor(asked.crop, asked.facts.containers));
+  if (typeof deepest !== 'number') return deepest;
   const needs = asked.depthOf(wanted);
-  const has = asked.depthOf(shortfall);
+  const has = asked.depthOf(deepest);
   return { kind: 'not_deep_enough', reason: tooShallowLine(needs, has) };
 }
 
-// Why a container with no depth leaves the plant unjudged rather than refused: decisions/0033.
-function shortfallIn(
+function deepestFallingShort(
   wanted: number,
   depths: readonly (number | undefined)[],
 ): number | 'met' | 'not_said' {
@@ -309,7 +308,6 @@ function growingMediumMet(asked: Asked): Answer {
   return { kind: 'wrong_fill', reason: wrongFillLine(asked.containerName) };
 }
 
-// Why a gardener who does not know their sun is never narrowed on it: decisions/0028
 function sunlightMet(asked: LightAsked): Answer {
   if (asked.facts.exposure === 'indoor') return indoorLightMet(asked);
   const counted = asked.facts.sunHours;
@@ -319,7 +317,10 @@ function sunlightMet(asked: LightAsked): Answer {
   return { kind: 'not_enough_sun', reason: notEnoughSunLine(needs, counted) };
 }
 
-// Which crops a window alone can light: decisions/0041
+/**
+ * Judges light indoors by the grow light alone. A grow light meets every crop, and without one only
+ * a crop marked `yes_with_grow_light` struggles; the window narrows nothing.
+ */
 function indoorLightMet(asked: LightAsked): Answer {
   const { light } = asked.facts;
   if (light === undefined) return 'not_said';

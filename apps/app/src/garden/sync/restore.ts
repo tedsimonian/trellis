@@ -22,8 +22,6 @@ import { wireOf } from '../../season/wire';
 
 import type { GardenReadFault } from './read-failure';
 
-// This client is built without `throwOnError`, so `PostgrestBuilder` catches a dropped request and
-// one that timed out alike and answers a reply of its own, at status 0 with an empty code.
 export interface ReadAnswer {
   readonly data: unknown;
   readonly error: { readonly message: string; readonly code?: string } | null;
@@ -87,15 +85,17 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
   return { fault: 'unreadable', reason };
 }
 
-// `42501` is Postgres's `insufficient_privilege`, which PostgREST answers at 403 for an
-// authenticated request and 401 otherwise.
-// `PGRST1` opens PostgREST's own group for a request it will not accept.
-// `PGRST301` at 401 is a JWT PostgREST could not decode or otherwise found invalid.
-// `42703` is Postgres's `undefined_column` and `PGRST205` a table the schema cache has not caught
-// up with, and either can clear with no change to the request.
-// https://docs.postgrest.org/en/v13/references/errors.html
-const REFUSES_THIS_READ_FOR_GOOD = ['42501', 'PGRST1'];
+const INSUFFICIENT_PRIVILEGE = '42501';
 
+const POSTGREST_REQUEST_REFUSED_PREFIX = 'PGRST1';
+
+const REFUSES_THIS_READ_FOR_GOOD = [INSUFFICIENT_PRIVILEGE, POSTGREST_REQUEST_REFUSED_PREFIX];
+
+/**
+ * Reads an answered error as a refusal that will stand, or as a read that may yet succeed. Any other
+ * code may clear with no change to the request: a JWT PostgREST found invalid (`PGRST301`), an
+ * unknown column (`42703`), or a table its schema cache has not caught up with (`PGRST205`).
+ */
 function faultOfAnsweredRead(code: string | undefined): GardenReadFault {
   const named = code ?? '';
   return REFUSES_THIS_READ_FOR_GOOD.some((refusal) => named.startsWith(refusal))
@@ -110,7 +110,6 @@ async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
   throw new GardenReadFailed(fault, reply.error.message);
 }
 
-// `@supabase/supabase-js` answers rather than rejecting, so nothing in this app takes this path.
 async function asked(call: () => PromiseLike<ReadAnswer>): Promise<ReadAnswer> {
   try {
     return await call();

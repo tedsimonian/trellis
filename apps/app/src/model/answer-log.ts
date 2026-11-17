@@ -157,7 +157,10 @@ export interface ChangedAnswer {
   readonly now: AnswerRecord;
 }
 
-// decisions/0049: why a "Done" followed by a later answer to the same card is a changed answer.
+/**
+ * Finds each Done that a later answer to the same card changed. A settled card offers no other
+ * answer than a change, so any answer after a Done is one.
+ */
 export function changedAnswers(log: AnswerLog): readonly ChangedAnswer[] {
   const changed: ChangedAnswer[] = [];
   const latest = new Map<string, AnswerRecord>();

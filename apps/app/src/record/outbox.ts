@@ -32,7 +32,10 @@ export interface SendingGround {
   readonly cardOf: (taskId: string) => WireCandidate | null;
 }
 
-// decisions/0045: why an answer waits for its space and its planting to reach the account.
+/**
+ * Holds an answer back while its space or planting can still be given an account id, because sending
+ * it sooner would name the card in a way no other phone can.
+ */
 export function awaitsTheAccount(record: AnswerRecord, ground: SendingGround): boolean {
   const [space = '', planting = ''] = record.taskId.split(':');
   return ground.nameableSpaces.has(space) || ground.nameablePlantings.has(planting);

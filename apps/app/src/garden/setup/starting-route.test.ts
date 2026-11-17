@@ -12,8 +12,8 @@ const MIDWINTER = new Date(Date.UTC(2027, 0, 10));
 const CATALOGUE = Object.values(CROP_CATALOGUE);
 const MINNEAPOLIS = '44.98,-93.26';
 const LATE_MAY = new Date(Date.UTC(2027, 4, 20));
-// data/climate/44.98_-93.26.yaml gives warm_nights_day_of_year 155, which is 4 June in 2027.
-const MINNEAPOLIS_WARM_NIGHTS = new Date(Date.UTC(2027, 5, 4));
+const MINNEAPOLIS_WARM_NIGHTS_DAY_OF_YEAR = 155;
+const MINNEAPOLIS_WARM_NIGHTS = new Date(Date.UTC(2027, 0, MINNEAPOLIS_WARM_NIGHTS_DAY_OF_YEAR));
 
 async function judgementOn(at: Date): Promise<RouteJudgement> {
   const climate = (await loadClimateCells()).get(SEOUL);

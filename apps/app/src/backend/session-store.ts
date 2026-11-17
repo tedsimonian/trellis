@@ -6,21 +6,17 @@ import { chunkedStorage } from './chunked';
 import type { EntryStore, SessionStore } from './contract';
 import { migratedStorage } from './migrated';
 
-// iOS hands a keychain entry back under the module's `WHEN_UNLOCKED` default only while the phone is
-// unlocked, and the auth client wakes to refresh a token in a locked pocket: https://docs.expo.dev/versions/latest/sdk/securestore/
-// No `requireAuthentication`: iOS and Android both invalidate an entry stored under it whenever the
-// enrolled biometrics change.
-const KEYCHAIN_OPTIONS: SecureStore.SecureStoreOptions = {
+const KEYCHAIN_READABLE_WHILE_LOCKED: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
 };
 
 const keystoreEntries: EntryStore = {
-  read: async (name) => await SecureStore.getItemAsync(name, KEYCHAIN_OPTIONS),
+  read: async (name) => await SecureStore.getItemAsync(name, KEYCHAIN_READABLE_WHILE_LOCKED),
   write: async (name, value) => {
-    await SecureStore.setItemAsync(name, value, KEYCHAIN_OPTIONS);
+    await SecureStore.setItemAsync(name, value, KEYCHAIN_READABLE_WHILE_LOCKED);
   },
   erase: async (name) => {
-    await SecureStore.deleteItemAsync(name, KEYCHAIN_OPTIONS);
+    await SecureStore.deleteItemAsync(name, KEYCHAIN_READABLE_WHILE_LOCKED);
   },
 };
 

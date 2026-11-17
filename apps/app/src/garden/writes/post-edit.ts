@@ -63,8 +63,6 @@ import type {
 } from './publish-edit';
 import { WRITE_TIMEOUT_MS } from './write-timeout';
 
-// The signed-in role holds no UPDATE on `garden_spaces`, `containers` or `plantings`:
-// every call below is a SECURITY DEFINER function that takes the profile from the session.
 export const postSpaceName: SetSpaceNameCall = async (spaceId: string, name: string) => {
   const { error } = await supabase
     .rpc('set_space_name', { p_space: spaceId, p_name: name })

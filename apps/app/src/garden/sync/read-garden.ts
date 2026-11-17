@@ -9,9 +9,6 @@ import { supabase } from '../../backend/supabase';
 
 import type { GardenReadSteps, ReadAnswer } from './restore';
 
-// Row level security with no policy assumes a default deny, so rows are silently suppressed and a
-// read comes back empty, not failed. https://www.postgresql.org/docs/current/sql-createpolicy.html
-
 const READ_TIMEOUT_MS = 10_000;
 
 const PROFILE_COLUMNS = 'time_investment_amount,time_investment_unit,time_investment_period';

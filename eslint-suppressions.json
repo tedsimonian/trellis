@@ -153,31 +153,6 @@
       "count": 2
     }
   },
-  "apps/app/src/backend/chunked.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "apps/app/src/backend/contract.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/backend/session-store.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/src/backend/supabase.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/src/boot.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/crash/boundary.tsx": {
     "comments/only-function-jsdoc": {
       "count": 4
@@ -351,9 +326,6 @@
     }
   },
   "apps/app/src/garden/add-container.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
     }
@@ -385,11 +357,6 @@
   },
   "apps/app/src/garden/containers/copy.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/containers/offered-depth.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -434,32 +401,12 @@
       "count": 1
     }
   },
-  "apps/app/src/garden/naming.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/garden/plant.ts": {
     "max-params": {
       "count": 4
     },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/garden/questions.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/read-own-spaces.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/garden/setup/geocode.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
     }
   },
   "apps/app/src/garden/setup/onboarding-copy.ts": {
@@ -471,26 +418,8 @@
     }
   },
   "apps/app/src/garden/setup/onboarding-flow.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/garden/setup/onboarding-frame.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/garden/setup/place-finder.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/garden/setup/starting-route.test.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/app/src/garden/shortlist/chosen-anyway.ts": {
@@ -498,20 +427,7 @@
       "count": 1
     }
   },
-  "apps/app/src/garden/shortlist/conditions.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/garden/shortlist/recommend.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/garden/shortlist/shortlist-from.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 3
     }
@@ -525,9 +441,6 @@
     }
   },
   "apps/app/src/garden/shortlist/shortlist.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 7
     }
@@ -571,29 +484,13 @@
     }
   },
   "apps/app/src/garden/sync/link-space.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 4
     }
   },
-  "apps/app/src/garden/sync/read-garden.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/garden/sync/restore.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 10
-    },
     "shape/no-positional-boolean": {
       "count": 2
-    }
-  },
-  "apps/app/src/garden/sync/stored-cell.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/app/src/garden/sync/use-edits.ts": {
@@ -617,9 +514,6 @@
     }
   },
   "apps/app/src/garden/timeline/season-span.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 5
     }
@@ -635,9 +529,6 @@
     }
   },
   "apps/app/src/garden/use-add-planting.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "shape/no-positional-boolean": {
       "count": 1
     }
@@ -651,24 +542,11 @@
     }
   },
   "apps/app/src/garden/writes/post-edit.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 2
     },
     "shape/no-positional-boolean": {
       "count": 4
-    }
-  },
-  "apps/app/src/garden/writes/post-garden.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/garden/writes/post-planting.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "apps/app/src/garden/writes/publish-container.ts": {
@@ -677,9 +555,6 @@
     }
   },
   "apps/app/src/garden/writes/publish-edit.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 5
     }
@@ -694,29 +569,9 @@
       "count": 1
     }
   },
-  "apps/app/src/model/answer-log.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/model/answered-cards.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "apps/app/src/model/calendar.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "apps/app/src/model/drawn.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/model/identities.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "apps/app/src/model/plant-count.ts": {
@@ -725,19 +580,11 @@
     }
   },
   "apps/app/src/model/season.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 16
     },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/model/wire-season.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 19
     }
   },
   "apps/app/src/notify/asking.ts": {
@@ -764,31 +611,6 @@
     }
   },
   "apps/app/src/notify/use-push.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/record/arrivals.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/record/outbox.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/record/post-answer.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/record/read-answers.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/record/read-cursor.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
     }
@@ -971,11 +793,6 @@
       "count": 2
     }
   },
-  "apps/app/src/store/answer-record.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/store/checked-in.ts": {
     "max-params": {
       "count": 1
@@ -1032,11 +849,6 @@
   "apps/app/src/store/taken-back.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/store/use-stored-season.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/app/src/store/worked.test.ts": {

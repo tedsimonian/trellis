@@ -6,7 +6,10 @@ import { CrashScreen } from './crash/crash-screen';
 
 export type LoadApp = () => ComponentType;
 
-// React Native draws nothing at all when no root component is registered, so a load that throws still has to register one: https://reactnative.dev/docs/appregistry
+/**
+ * Returns the app's root component, or a screen saying what stopped it when loading throws, because
+ * React Native draws nothing at all when no root component is registered.
+ */
 export function rootComponent(load: LoadApp): ComponentType {
   try {
     return load();

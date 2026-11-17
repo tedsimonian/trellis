@@ -37,7 +37,11 @@ function storedRowOf(answer: ReadAnswer | null): StoredCellRow | undefined {
   return parsed.success ? parsed.data[0] : undefined;
 }
 
-// decisions/0105: which cell the phone plans against once the account holds the garden's place
+/**
+ * Says whether the phone should plan against the climate cell the account stores for the garden's
+ * place. Cells are shared rows a client never rewrites, so the stored one can differ from the cell
+ * this phone measured, and planning against it dates a sowing from the day the engine does.
+ */
 export function storedCellAnswer(held: ClimateCell, answer: ReadAnswer | null): StoredCellAnswer {
   const stored = storedRowOf(answer);
   if (stored === undefined) return { kind: 'unread' };

@@ -194,6 +194,10 @@ function notUpYetOnThisPhone(
     .map((candidate) => candidate.id);
 }
 
+/**
+ * Replays the season from today against the wire's climate cell as it stands. That cell has already
+ * been through `guardFrostDates`, so guarding it again would move the frost dates twice.
+ */
 function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const { wire, today } = input;
   if (!forecastCarriesARebuild(input.forecast, today)) return null;

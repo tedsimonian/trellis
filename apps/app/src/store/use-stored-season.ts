@@ -13,7 +13,6 @@ export interface StoredSeason {
   readonly saveFailed: boolean;
 }
 
-// A `Date` does not survive `JSON.stringify` and back, so what is stored is the wire shape rather than the drawn season.
 async function readStored(): Promise<WireSeededSeason | null> {
   try {
     const raw = await AsyncStorage.getItem(SEASON_KEY);

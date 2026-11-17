@@ -3,9 +3,6 @@ import { z } from 'zod';
 import type { EntryStore, SessionStore } from './contract';
 import { ignoreFailure } from '../crash/log';
 
-// iOS releases have refused a keychain value above roughly 2048 bytes, which is the figure both
-// Expo's SecureStore documentation and the `createClient` JSDoc in `@supabase/supabase-js` state:
-// https://docs.expo.dev/versions/latest/sdk/securestore/
 const KEYCHAIN_VALUE_LIMIT_BYTES = 2_048;
 
 const MAX_UTF8_BYTES_PER_CHARACTER = 3;
@@ -46,14 +43,17 @@ function beginsSurrogatePair(unit: number): boolean {
   return unit >= HIGH_SURROGATE_FIRST && unit <= HIGH_SURROGATE_LAST;
 }
 
+/**
+ * Splits a session into pieces that fit one keychain entry, since iOS releases have refused a value
+ * above about two kilobytes. A piece never ends on half a surrogate pair: iOS stores each value
+ * through a Swift `String`, which swaps the half for U+FFFD, while Android hands it back unchanged.
+ */
 function intoChunks(value: string): readonly string[] {
   const chunks: string[] = [];
   let from = 0;
 
   while (from < value.length) {
     let to = Math.min(from + CHUNK_CHARACTERS, value.length);
-    // iOS stores the value through a Swift `String`, which cannot hold half a surrogate pair and
-    // substitutes U+FFFD; Android hands the half back unchanged.
     if (to < value.length && beginsSurrogatePair(value.charCodeAt(to - 1))) to -= 1;
     chunks.push(value.slice(from, to));
     from = to;

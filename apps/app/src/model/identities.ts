@@ -45,8 +45,6 @@ export function mintedFrom(answer: unknown): MintedGarden | null {
   return parsed.success ? parsed.data : null;
 }
 
-// PostgREST hands a Postgres function's scalar return back as a bare JSON value rather
-// than as a wrapped row. https://docs.postgrest.org/en/v12/references/api/functions.html
 export function plantingIdentityFrom(answer: unknown): string | null {
   const parsed = z.string().min(1).safeParse(answer);
   return parsed.success ? parsed.data : null;
