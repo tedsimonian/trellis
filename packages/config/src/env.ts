@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 import { REPO_ROOT } from './paths.js';
 
-/** Open-Meteo's free tier is non-commercial use only. https://open-meteo.com/en/terms */
 const DEFAULT_FORECAST_HOST = 'https://api.open-meteo.com';
 
 const DEFAULT_ARCHIVE_HOST = 'https://archive-api.open-meteo.com';
@@ -45,6 +44,10 @@ const envSchema = z.object({
 
 export type TrellisEnv = z.infer<typeof envSchema>;
 
+/**
+ * Reads the Trellis settings from the environment. An unset host falls back to Open-Meteo's free
+ * tier, which takes no API key and is for non-commercial use only: https://open-meteo.com/en/terms
+ */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): TrellisEnv {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
@@ -68,7 +71,10 @@ export const REPOSITORY_ENV_FILE_NAMES: Readonly<Record<RepositoryEnvFile, strin
   production: '.env.production',
 };
 
-// Not loaded into `process.env`: the Expo token in the development file would change which account `eas` uses.
+/**
+ * Reads a repository env file without loading it into `process.env`, where the Expo token in the
+ * development file would change which account `eas` uses.
+ */
 export function readRepositoryEnvFile(
   which: RepositoryEnvFile = 'development',
 ): Record<string, string | undefined> {

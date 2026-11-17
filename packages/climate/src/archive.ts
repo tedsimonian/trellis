@@ -8,13 +8,10 @@ import { z } from 'zod';
 
 import type { ArchiveDay } from './derive.js';
 
-/** Thirty years is the standard climate-normal period NOAA and ECCC publish against. */
 const CLIMATE_NORMAL_PERIOD_YEARS = 30;
 
-/** ERA5-Land runs at a roughly 9 km grid, finer than ERA5, and resolves the surface a garden sits on. */
 const ARCHIVE_MODEL = 'era5_land';
 
-/** The last complete year the archive is guaranteed to hold, relative to today. */
 const ARCHIVE_LAG_YEARS = 2;
 
 const archiveResponseSchema = z.object({
@@ -48,7 +45,6 @@ export interface ArchiveQuery {
   readonly startDate: string;
   readonly endDate: string;
   readonly timezone: string;
-  /** Daily variable names, exactly as the API spells them. */
   readonly daily: readonly string[];
   readonly models: readonly string[];
 }

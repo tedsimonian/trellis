@@ -1,9 +1,6 @@
 import type { Json } from './database.js';
 import type { PostgrestError } from '@supabase/supabase-js';
 
-// `db.<ref>.supabase.co` resolves to IPv6 only, so callers reach the database over PostgREST.
-// https://supabase.com/docs/guides/database/connecting-to-postgres
-
 const MAX_ATTEMPTS = 3;
 
 const RETRY_DELAY_MS = 500;
@@ -20,7 +17,10 @@ export function raise(table: string, error: PostgrestError): never {
   throw new Error(`${table}: ${detail}`);
 }
 
-// PostgREST always fills in a SQLSTATE, so an empty code means the request never reached Postgres.
+/**
+ * Retries only a request that never reached Postgres, which is the one failure PostgREST leaves
+ * without an error code.
+ */
 function isRetryable(response: Responded): boolean {
   return response.error !== null && response.error.code === '';
 }
@@ -31,7 +31,6 @@ async function pause(milliseconds: number): Promise<void> {
   });
 }
 
-// A Supabase query builder runs when it is awaited, so retrying means building the request again.
 export async function send<TResponse extends Responded>(
   table: string,
   request: () => PromiseLike<TResponse>,
@@ -45,7 +44,6 @@ export async function send<TResponse extends Responded>(
   return response;
 }
 
-// A domain record is JSON by construction, but an interface has no index signature, so TypeScript will not call it `Json`.
 export function asJson(value: object): Json {
   return value as Json;
 }

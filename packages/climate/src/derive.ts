@@ -11,15 +11,12 @@ import {
 import { climateCellKey } from './cell.js';
 import { deriveHardinessZone } from './zone.js';
 
-// The error has no fixed sign across stations, so nothing downstream may assume a direction.
 const SPRING_FROST_DERIVATION_THRESHOLD_C = 0;
 
-/** A grid cell reads air at two metres, and a still clear night is colder at ground level than that. */
 export const AUTUMN_FROST_DERIVATION_THRESHOLD_C = 1.5;
 
 export const AUTUMN_FROST_SAFETY_MARGIN_DAYS = 7;
 
-// Day 182 is the start of July, past the last spring frost and before the first autumn frost everywhere the product runs.
 const MIDSUMMER_DAY_OF_YEAR = 182;
 
 export class PlaceNotCoveredError extends Error {
@@ -76,7 +73,11 @@ function lastSpringFrostDay(year: readonly ArchiveDay[]): number | null {
   return last;
 }
 
-// A grid cell reports air temperature at two metres, and on a clear still night 1.5 C there is a frost on the ground.
+/**
+ * Finds the first night after midsummer cold enough for a ground frost, brought forward by a
+ * safety margin. The archive reads air at two metres, and on a clear still night the ground
+ * freezes while the air there is still above freezing.
+ */
 function firstAutumnFrostDay(year: readonly ArchiveDay[]): number | null {
   for (const day of year) {
     const doy = dayOfYear(parseIsoDate(day.date));
@@ -104,7 +105,6 @@ function warmSoilDay(year: readonly ArchiveDay[]): number | null {
   return firstDaySoilReaches(year, WARM_SOIL_TEMPERATURE_C);
 }
 
-// The day after the last night under the tender line before midsummer, so no night after it holds a plant back. A year still cold at midsummer counts as midsummer.
 function warmNightsDay(year: readonly ArchiveDay[]): number {
   const lastColdNight = Math.max(
     0,

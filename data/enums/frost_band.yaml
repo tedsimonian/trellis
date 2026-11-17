@@ -9,7 +9,6 @@ summary: >-
   changes a threshold table here. It takes more than that elsewhere: the
   ensemble reading needs a fetch nobody has written, and changing the table
   without it grades the four-model reading down and withholds the frost card.
-  decisions/0006.
 values:
   - value: none
     rationale: Nothing sees frost. No task and no window change.

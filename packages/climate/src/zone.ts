@@ -1,22 +1,22 @@
 import { celsiusToFahrenheit, hardinessZoneNumber } from '@trellis/domain';
 
-/** The USDA map divides the mean annual extreme minimum into 10 F zones, each split into 5 F halves. https://planthardiness.ars.usda.gov */
 const HALF_ZONE_WIDTH_F = 5;
 
-/** The bottom of zone 1a, in degrees Fahrenheit. Zone 1a is -60 F to -55 F. */
 const ZONE_1A_FLOOR_F = -60;
 
-/** The lowest zone number the USDA map defines. */
 const MIN_ZONE = 1;
 
-/** The highest zone number the USDA map defines. */
 const MAX_ZONE = 13;
 
 const HALVES_PER_ZONE = 2;
 
 const LAST_HALF_ZONE_INDEX = MAX_ZONE * HALVES_PER_ZONE - 1;
 
-// A reanalysis grid cannot see an urban heat island and runs about half a zone cold in a city, so an official map beats this.
+/**
+ * Names the USDA half-zone that a mean annual extreme minimum falls in. An official zone beats
+ * this one where it exists: a reanalysis grid cannot see a city's heat island and reads about half
+ * a zone cold there.
+ */
 export function deriveHardinessZone(meanAnnualExtremeMinC: number): string {
   const fahrenheit = celsiusToFahrenheit(meanAnnualExtremeMinC);
   const raw = Math.floor((fahrenheit - ZONE_1A_FLOOR_F) / HALF_ZONE_WIDTH_F);

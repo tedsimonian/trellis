@@ -34,8 +34,7 @@ function reportCell(cell: ClimateCell): void {
   if (!frostDatesAreUntrustworthy(cell)) return;
   console.log(
     'The derived and official hardiness figures disagree by more than a half-zone, so the ' +
-      'terrain guard will pull the planting window in at both ends and warn the gardener. ' +
-      'See decisions/0005.',
+      'terrain guard will pull the planting window in at both ends and warn the gardener.',
   );
 }
 

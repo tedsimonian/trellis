@@ -28,10 +28,8 @@ import { z } from 'zod';
 import { frostBandFor } from './frost.js';
 import { WIND_SPEED_UNIT, WIND_SPEED_UNIT_PARAMETER, sunshineFraction } from './open-meteo.js';
 
-// ERA5-Land runs at a finer grid but publishes no precipitation through this API, so ERA5 supplies that.
 const ARCHIVE_MODELS: readonly string[] = ['era5_land', 'era5'];
 
-/** A reanalysis reports one realisation, so the member count is one. */
 const OBSERVED_MEMBER_COUNT = positiveInt(1);
 
 const archiveSchema = z.object({
@@ -41,7 +39,6 @@ const archiveSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
-// ERA5-Land publishes no sunshine, wind or evapotranspiration here, so those come from ERA5 and its coarser 25 km grid.
 const VARIABLES: readonly string[] = [
   TEMPERATURE_MIN_VARIABLE,
   TEMPERATURE_MAX_VARIABLE,
@@ -53,7 +50,6 @@ const VARIABLES: readonly string[] = [
   SOIL_TEMPERATURE_VARIABLE,
 ];
 
-/** The archive keys every series by variable and model, as `temperature_2m_min_era5`. */
 export type DailyBlock = z.infer<typeof archiveSchema>['daily'];
 
 function firstAvailable(daily: DailyBlock, variable: string, index: number): number | null {

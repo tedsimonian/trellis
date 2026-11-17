@@ -1,12 +1,9 @@
 const READ_ATTEMPTS = 3;
 
-/** Open-Meteo's published client asks urllib3 for backoff_factor=0.2, whose wait is the factor times two to the power of previous retries. */
 const RETRY_BACKOFF_MS = 200;
 
-// urllib3 applies that backoff only after the second try, so the first retry waits nothing.
 const FIRST_BACKED_OFF_ATTEMPT = 2;
 
-// A 429 is the free tier's own rate limit, which another request makes worse rather than better.
 const RETRYABLE_STATUSES: readonly number[] = [500, 502, 504];
 
 type ReadAttempt =
@@ -27,6 +24,10 @@ function reasonOf(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
+/**
+ * Treats a 500, 502 or 504 as a failure worth another try, and throws on any other status. A 429
+ * is the free tier's own rate limit, which another request makes worse.
+ */
 function statusFailure(response: Response, url: URL): string {
   if (RETRYABLE_STATUSES.includes(response.status)) {
     return `it returned ${String(response.status)}`;
@@ -34,7 +35,6 @@ function statusFailure(response: Response, url: URL): string {
   throw new Error(`Open-Meteo returned ${String(response.status)} for ${url.pathname}.`);
 }
 
-// Open-Meteo can accept a connection and then answer with a body that is not JSON, which clears on its own.
 async function attemptRead(url: URL, timeoutMs: number): Promise<ReadAttempt> {
   let response: Response;
   try {

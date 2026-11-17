@@ -1,6 +1,5 @@
 const WEATHER_CELL_COORDINATE_PRECISION = 2;
 
-// Two decimal places is about a kilometre, finer than any reanalysis grid read here and too coarse to carry a house address.
 export function climateCellKey(latitude: number, longitude: number): string {
   return `${roundCoordinate(latitude)},${roundCoordinate(longitude)}`;
 }
