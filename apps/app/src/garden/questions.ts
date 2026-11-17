@@ -80,7 +80,6 @@ export interface Question {
   readonly answered: Answered;
 }
 
-// Ground indoors is not a thing a gardener has, so indoors offers the one kind it can.
 export const KINDS_BY_EXPOSURE: Readonly<
   Record<Exposure, readonly [ContainerKind, ...ContainerKind[]]>
 > = {

@@ -454,11 +454,14 @@ export function withSpaceSun(
   return withSpaceRemade(wire, spaceId, (space) => withSun(space, hours, shade));
 }
 
+/**
+ * Sets a space's shade, and its sun hours where they were given. Unknown hours delete the key rather
+ * than hold `undefined`, because `Object.keys`, `Object.hasOwn` and zod all still find a key that
+ * holds `undefined`.
+ */
 function withSun(space: GardenSpace, hours: number | undefined, shade: ShadeLevel): GardenSpace {
   const said: GardenSpace = { ...space, shade_level: shade };
   if (hours !== undefined) return { ...said, sun_hours_estimate: hours };
-  // A key holding `undefined` is still found by `Object.keys` and `Object.hasOwn`, and zod
-  // carries it through rather than normalising it away.
   delete said.sun_hours_estimate;
   return said;
 }
@@ -626,6 +629,12 @@ function withoutTheBand(stored: Readonly<Record<string, unknown>>): Record<strin
 
 const STORED_CARDS_WITH_NO_TEMPLATE = 'stored cards were dropped';
 
+/**
+ * Keeps the stored candidates whose template this build ships. Any other is a stale row rather than
+ * a card, so it is dropped, and the next save writes it out of storage for good.
+ *
+ * @param dropped - collects the template id of each candidate dropped, for one log line
+ */
 function stillInTheCatalogue(
   candidates: readonly WireCandidate[],
   dropped: string[],
@@ -643,7 +652,6 @@ function reportDropped(dropped: readonly string[]): void {
   logFailure(STORED_CARDS_WITH_NO_TEMPLATE, `${String(dropped.length)} from ${templates}`);
 }
 
-// decisions/0002: a stored candidate this build has no template for is a stale row, not a card.
 function liftedDay(day: WireSeededDay, dropped: string[]): WireSeededDay {
   const withdrawn = (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [];
   return {

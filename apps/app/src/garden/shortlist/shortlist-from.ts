@@ -53,8 +53,10 @@ function spaceFactsFrom(
   };
 }
 
-// The crop list is drawn before the container step, so it is given no container rather than the one
-// recommended from the very picks it is narrowing: decisions/0017.
+/**
+ * Draws setup's crop list against no container, because the container is recommended afterwards from
+ * these same picks, and judging a pick by it would be circular.
+ */
 export function shortlistFrom(
   answers: OnboardingAnswers,
   units: UnitPreferences,

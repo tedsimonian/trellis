@@ -34,8 +34,11 @@ export interface PlaceFinder {
   readonly suggest: (town: string, stillWanted: () => boolean) => Promise<void>;
 }
 
-// `expo-location` reports the town as `city` on most devices and as `subregion` on the ones that
-// call it a county, and offline it reports neither. https://docs.expo.dev/versions/latest/sdk/location/
+/**
+ * Reads the town from the phone's own address lookup, or returns null where it named none.
+ * `expo-location` names the town as `city` on most devices and as `subregion` on those that call it
+ * a county, and offline it names neither.
+ */
 function deviceFixFrom(
   coords: { readonly latitude: number; readonly longitude: number },
   address: Device.LocationGeocodedAddress | undefined,

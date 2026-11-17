@@ -92,8 +92,6 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // `KeyboardAvoidingView` composes its lift after the style it is given, so the column sits inside
-    // the page's own strip rather than around it.
     column: {
       flex: 1,
     },

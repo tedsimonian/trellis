@@ -1,8 +1,6 @@
 import { locationSchema, type Location } from '@trellis/domain';
 import { z } from 'zod';
 
-// Open-Meteo needs no key and licenses its free tier for non-commercial use only.
-// https://open-meteo.com/en/terms
 const GEOCODING_HOST = 'https://geocoding-api.open-meteo.com';
 
 const FORECAST_HOST = 'https://api.open-meteo.com';
@@ -56,8 +54,10 @@ export async function searchPlaces(name: string): Promise<readonly Location[]> {
   );
 }
 
-// Open-Meteo's forecast endpoint resolves the IANA timezone from the coordinate when `timezone`
-// is `auto`. https://open-meteo.com/en/docs
+/**
+ * Asks Open-Meteo's forecast endpoint for the IANA timezone at a coordinate, which it resolves from
+ * the coordinate when `timezone` is `auto`.
+ */
 async function timezoneAt(latitude: number, longitude: number): Promise<string> {
   const url = new URL('/v1/forecast', FORECAST_HOST);
   url.searchParams.set('latitude', String(latitude));

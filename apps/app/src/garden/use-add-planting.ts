@@ -286,7 +286,6 @@ export interface AddPlantingOptions {
   readonly timeInvestment: TimeInvestment;
   readonly units: UnitPreferences;
   readonly roomLeft: number | null;
-  // Open-Meteo may serve soil temperature as null on any hour.
   readonly soilTemperatureC: number | null;
   readonly again?: AddAgain | undefined;
   readonly onFinished: (plantingId: string, added: string) => void;

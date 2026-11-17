@@ -100,8 +100,6 @@ export function RecordProvider({
     saveFailed,
     stored: ready !== null && ready === stored,
     append: (draft) => {
-      // Read before the update rather than inside it: React may run a state updater more than once,
-      // and each run would stamp a different moment.
       write([stamp(draft, now())]);
     },
     hold: (drafts) => {

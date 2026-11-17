@@ -18,8 +18,10 @@ async function readPage(since: string | null, from: number): Promise<readonly un
   return error === null && Array.isArray(data) ? data : null;
 }
 
-// PostgREST may answer a page with fewer rows than asked for when its own row cap is lower, so only
-// an empty page ends the read. https://docs.postgrest.org/en/v13/references/configuration.html#db-max-rows
+/**
+ * Reads every answer the account holds from a moment on, or returns null when a page fails. Only an
+ * empty page ends the read, because PostgREST answers a short page when its own row cap is lower.
+ */
 export async function readAccountAnswers(since: string | null): Promise<readonly unknown[] | null> {
   const rows: unknown[] = [];
   let page = await readPage(since, 0);

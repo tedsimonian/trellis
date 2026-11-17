@@ -91,7 +91,6 @@ const SHORTLIST_SIZE_CURVE: Curve = {
 
 const AN_HOUR_A_WEEK = 60;
 
-// How many the shortlist offers when no time sizes it: decisions/0017
 const OFFERED_WITHOUT_A_TIME = alongTheCurve(SHORTLIST_SIZE_CURVE, AN_HOUR_A_WEEK);
 
 export type { SpaceFacts, Struggle, StruggleKind } from './conditions';
@@ -361,8 +360,6 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   };
 }
 
-// Why a windowsill still gets herbs it may struggle with, and a shady space the plants that need the
-// least sun: decisions/0053, decisions/0028
 function offeredOrNearest(
   asked: readonly ShortlistRow[],
   wanted: readonly CatalogueRow[],
@@ -386,6 +383,10 @@ interface NearCandidates {
   readonly then: (a: ShortlistRow, b: ShortlistRow) => number;
 }
 
+/**
+ * Finds the plants that come closest when the list is empty for want of light. A window with no grow
+ * light is offered only herbs, the plants the sources name as growing on a bright windowsill.
+ */
 function nearCandidates(
   emptyFor: Shortlist['offeredNothingBecause'],
   struggles: readonly ShortlistRow[],

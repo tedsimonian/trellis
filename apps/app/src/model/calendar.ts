@@ -69,9 +69,11 @@ export function deviceDateOf(instant: Date): CalendarDay {
   return `${String(instant.getFullYear())}-${month}-${day}` as CalendarDay;
 }
 
+/**
+ * Measures the time to the phone's next local midnight through the local `Date` constructor, which
+ * carries a daylight-saving shift, so a local day of 23 or 25 hours is counted right.
+ */
 export function millisecondsUntilNextDeviceDay(instant: Date): number {
-  // The local `Date` constructor carries the daylight-saving shift, so a local day is
-  // not always the same length.
   const nextDay = new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() + 1);
   return nextDay.getTime() - instant.getTime();
 }
@@ -194,7 +196,6 @@ export function addCalendarDays(date: CalendarDay, days: number): CalendarDay | 
 export function monthKeyAfter(key: MonthKey, months: number): MonthKey {
   const parts = partsOf(`${key}-01`);
   if (parts === null) return key;
-  // `Date.UTC` normalises a month index past either end of the year.
   const moved = new Date(Date.UTC(parts.year, parts.month - 1 + months, 1));
   return monthKey(windowDateOf(moved));
 }
@@ -237,8 +238,6 @@ export function nearDayName(date: CalendarDay, from: CalendarDay): string {
 export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDay | null {
   const parts = partsOf(reference);
   if (parts === null) return null;
-  // `Date.UTC` normalises a day number past the end of January, which is what carries
-  // that year's own February.
   return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
 }
 

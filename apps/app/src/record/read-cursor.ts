@@ -1,8 +1,6 @@
 import { MILLISECONDS_PER_MINUTE } from '@trellis/domain';
 import { z } from 'zod';
 
-// A row can commit after a later one has been read: Postgres stamps `received_at` when the
-// transaction starts, not when it commits. https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT
 const OVERLAP_MINUTES = 10;
 
 const OVERLAP_MS = OVERLAP_MINUTES * MILLISECONDS_PER_MINUTE;
@@ -20,6 +18,10 @@ export function cursorFrom(stored: string | null): string | null {
   return time === null ? null : new Date(time).toISOString();
 }
 
+/**
+ * Starts the next read a while before the cursor, because Postgres stamps `received_at` when a
+ * transaction starts, so a row can commit after a later one has been read.
+ */
 export function readFromOf(cursor: string | null): string | null {
   if (cursor === null) return null;
   const time = instantOf(cursor);

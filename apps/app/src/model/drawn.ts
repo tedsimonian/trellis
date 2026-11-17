@@ -63,7 +63,10 @@ function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
   return task;
 }
 
-// decisions/0002: what a gardener sees when a card cannot be drawn.
+/**
+ * Writes a card's sentences, and never throws. A card whose words cannot be written keeps its place
+ * and its window and says so, so it costs only itself; each failing template is logged once.
+ */
 export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPreferences): Task {
   try {
     return synthesise(candidate, createdAt, units, DEVICE_DATE_ORDER);

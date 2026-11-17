@@ -317,8 +317,11 @@ async function sendName(
   return outcome;
 }
 
-// A plant moved to another space is named in the ledger of the space it left.
-async function plantingIdentityHeld(
+/**
+ * Finds a planting's account id in this space's ledger or any other, because a plant moved to another
+ * space is named in the ledger of the space it left.
+ */
+async function plantingIdentityInAnyLedger(
   steps: EditWriteSteps,
   minted: MintedGarden,
   plantingId: string,
@@ -337,7 +340,7 @@ async function sendMove(
   minted: MintedGarden,
   edit: Extract<GardenEdit, { kind: 'moved' }>,
 ): Promise<SendOutcome> {
-  const planting = await plantingIdentityHeld(steps, minted, edit.plantingId);
+  const planting = await plantingIdentityInAnyLedger(steps, minted, edit.plantingId);
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
   const container = minted.containers[edit.containerId];
   if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
@@ -450,7 +453,7 @@ async function sendAboutAPlant(
   minted: MintedGarden,
   edit: PlantEdit,
 ): Promise<SendOutcome> {
-  const planting = await plantingIdentityHeld(steps, minted, edit.plantingId);
+  const planting = await plantingIdentityInAnyLedger(steps, minted, edit.plantingId);
   if (planting === null && edit.kind === 'gone') return 'sent';
   if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
   return landed(await callFor(steps, planting, edit));

@@ -89,7 +89,6 @@ export function seasonAxisOf(
   return { start: new Date(Math.min(...starts)), end: new Date(Math.max(...ends)) };
 }
 
-// Whether a space with no frost has a season to show: decisions/0039, decisions/0042.
 export function shortlistOpensOn(
   crops: readonly CropRecord[],
   climate: ClimateCell,
