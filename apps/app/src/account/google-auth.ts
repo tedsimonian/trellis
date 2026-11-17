@@ -18,7 +18,12 @@ import {
 import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
 import { markSignedOutHere, unmarkSignedOutHere } from './signed-out-here';
-import { performSignOut, type SignedOutHere, type SignOutOutcome } from './sign-out';
+import {
+  performSignOut,
+  type SignedOutHere,
+  type SignOutOutcome,
+  type SupabaseSignOutCall,
+} from './sign-out';
 import { supabase } from '../backend/supabase';
 
 // Google mints the ID token for the web client as its audience and Supabase accepts a token only for that audience, so the web client is configured on Android as well as iOS. https://supabase.com/docs/guides/auth/social-login/auth-google
@@ -89,9 +94,16 @@ const LEAVES_NO_MARK: SignedOutHere = {
   unmark: () => Promise.resolve(),
 };
 
+async function endSupabaseSession(): Promise<Awaited<ReturnType<SupabaseSignOutCall>>> {
+  const { error } = await supabase.auth.signOut();
+  if (error === null) return { error, sessionRemoved: true };
+  const { data } = await supabase.auth.getSession();
+  return { error, sessionRemoved: data.session === null };
+}
+
 async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {
   return await performSignOut(
-    () => supabase.auth.signOut(),
+    endSupabaseSession,
     () => GoogleSignin.signOut(),
     forgetGardener,
     openLandingNote(),

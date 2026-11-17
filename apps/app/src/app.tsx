@@ -36,7 +36,7 @@ import { SnackbarProvider } from './ui/snackbar';
 import { GardenOutOfReachScreen } from './screens/garden-out-of-reach-screen';
 import { OnboardingScreen } from './screens/onboarding/onboarding-screen';
 import { SignInScreen } from './screens/sign-in-screen';
-import { takeLandingNote } from './account/landing-note';
+import { takeLandingNote, watchLandingNote } from './account/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useSensorDaysSync } from './garden/sync/use-sensor-days-sync';
 import { useAnswersIntoSeason } from './season/use-answers-into-season';
@@ -95,7 +95,14 @@ const signInFromScreen: SignIn = async (provider) => {
 function SignedOutSetup(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const signedOutHere = useSignedOutHere();
-  const [notice] = useState(takeLandingNote);
+  const [notice, setNotice] = useState(takeLandingNote);
+  useEffect(
+    () =>
+      watchLandingNote(() => {
+        setNotice(takeLandingNote());
+      }),
+    [],
+  );
   const [startedNew, setStartedNew] = useState(false);
   useEffect(() => {
     closeKeptGardenNote();

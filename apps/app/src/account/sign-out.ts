@@ -1,5 +1,5 @@
 import { logFailure } from '../crash/log';
-import type { LandingNote } from './landing-note';
+import { recordLandingNote, type LandingNote } from './landing-note';
 
 export type SignOutOutcome =
   | {
@@ -12,6 +12,7 @@ export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
 
 export type SupabaseSignOutCall = () => PromiseLike<{
   readonly error: { readonly message: string } | null;
+  readonly sessionRemoved: boolean;
 }>;
 
 // The native Google sign-in module reports failure by throwing, so its resolved value says nothing.
@@ -28,6 +29,9 @@ const SIGN_OUT_REFUSED = 'Something went wrong. Try again.';
 
 const SIGN_OUT_UNREACHABLE = 'Check your connection and try again.';
 
+const SERVER_NOT_REACHED =
+  "You're signed out on this phone. We couldn't reach the server to finish.";
+
 const ACCOUNT_STILL_CACHED = "You're signed out. Google may still offer this account next time.";
 
 async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<string | null> {
@@ -39,17 +43,31 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
   }
 }
 
-// Supabase resolves to `{ error }` where the server refuses the sign-out, and throws where it cannot be reached at all.
-async function endSessionFailure(endSession: SupabaseSignOutCall): Promise<string | null> {
+type EndedSession =
+  | { readonly kind: 'confirmed' }
+  | { readonly kind: 'phone-only' }
+  | { readonly kind: 'failed'; readonly message: string };
+
+/**
+ * Ends the Supabase session and says whether the server and the phone both heard it.
+ * Supabase resolves to `{ error }` where the server refuses or cannot be reached, and has already
+ * removed the phone's session by then, so `sessionRemoved` decides between `phone-only` and
+ * `failed`. It throws only where it could not run at all.
+ */
+async function endSessionResult(endSession: SupabaseSignOutCall): Promise<EndedSession> {
   try {
-    const { error } = await endSession();
-    if (error === null) return null;
+    const { error, sessionRemoved } = await endSession();
+    if (error === null) return { kind: 'confirmed' };
     logFailure('sign-out', error.message);
-    return SIGN_OUT_REFUSED;
+    return sessionRemoved ? { kind: 'phone-only' } : { kind: 'failed', message: SIGN_OUT_REFUSED };
   } catch (error: unknown) {
-    logFailure('sign-out', error instanceof Error ? error.message : String(error));
-    return SIGN_OUT_UNREACHABLE;
+    logFailure('sign-out', String(error));
+    return { kind: 'failed', message: SIGN_OUT_UNREACHABLE };
   }
+}
+
+function serverNoteOf(ended: EndedSession): string | null {
+  return ended.kind === 'phone-only' ? SERVER_NOT_REACHED : null;
 }
 
 export async function performSignOut(
@@ -66,13 +84,15 @@ export async function performSignOut(
 
   // The mark is written before the session ends for the same reason the note is: the signed-out tree reads it as it mounts.
   await signedOutHere.mark();
-  const sessionFailure = await endSessionFailure(endSession);
-  if (sessionFailure !== null) {
+  const ended = await endSessionResult(endSession);
+  if (ended.kind === 'failed') {
     landingNote.takeBack();
     await signedOutHere.unmark();
-    return { kind: 'failed', message: sessionFailure };
+    return { kind: 'failed', message: ended.message };
   }
 
+  const serverNote = serverNoteOf(ended);
+  recordLandingNote(serverNote);
   await forgetGardener();
-  return { kind: 'signed-out', note: accountFailure };
+  return { kind: 'signed-out', note: accountFailure ?? serverNote };
 }

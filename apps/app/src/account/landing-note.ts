@@ -7,6 +7,15 @@ let pending: string | null = null;
 
 let heldBy: symbol | null = null;
 
+const watchers = new Set<() => void>();
+
+export function watchLandingNote(onLeft: () => void): () => void {
+  watchers.add(onLeft);
+  return () => {
+    watchers.delete(onLeft);
+  };
+}
+
 // `supabase.auth.signOut` tells its subscribers before it resolves, so a sentence has to be left in
 // front of that call rather than after it.
 export function openLandingNote(): LandingNote {
@@ -16,6 +25,9 @@ export function openLandingNote(): LandingNote {
       if (pending !== null) return;
       pending = sentence;
       heldBy = run;
+      watchers.forEach((watcher) => {
+        watcher();
+      });
     },
     takeBack: () => {
       if (heldBy !== run) return;
