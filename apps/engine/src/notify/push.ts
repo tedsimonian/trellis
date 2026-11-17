@@ -3,8 +3,7 @@ import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk
 
 import type { Notification } from './message.js';
 
-// Android takes a notification's loudness from the channel the app created and ignores what the payload asks for, so priority decides only whether the handset is woken: https://developer.android.com/develop/ui/views/notifications/channels
-const PRIORITY_BY_IMPORTANCE: Readonly<Record<AndroidImportance, 'default' | 'high'>> = {
+const WAKE_PRIORITY_BY_IMPORTANCE: Readonly<Record<AndroidImportance, 'default' | 'high'>> = {
   low: 'default',
   default: 'default',
   high: 'high',
@@ -18,7 +17,6 @@ export interface PushTicket {
 export interface PushOutcome {
   readonly accepted: number;
   readonly tickets: readonly PushTicket[];
-  // Expo answers DeviceNotRegistered when the app was uninstalled or the token rotated, and the sender has to stop sending to that token: https://docs.expo.dev/push-notifications/sending-notifications/
   readonly deadTokens: readonly string[];
   readonly failures: readonly string[];
 }
@@ -37,9 +35,8 @@ function pushPayload(message: Notification, token: string): ExpoPushMessage {
     ...(message.body === null ? {} : { body: message.body }),
     data: { channel: message.channel, garden_space_id: message.gardenSpaceId },
     channelId: message.channel,
-    priority: PRIORITY_BY_IMPORTANCE[channel.androidImportance],
+    priority: WAKE_PRIORITY_BY_IMPORTANCE[channel.androidImportance],
     interruptionLevel: channel.iosInterruptionLevel,
-    // Expo plays the default tone for 'default' and delivers silently for null: https://docs.expo.dev/push-notifications/sending-notifications/
     sound: channel.sound ? 'default' : null,
   };
 }
@@ -68,7 +65,10 @@ function foldOutcomes(outcomes: readonly PushOutcome[]): PushOutcome {
   };
 }
 
-// Expo takes at most 100 messages per request and returns one ticket per message in the order they were sent: https://docs.expo.dev/push-notifications/sending-notifications/
+/**
+ * Sends the payloads in Expo's chunks and pairs each ticket with its token by position, because
+ * Expo returns one ticket per message in the order the messages were sent.
+ */
 async function sendEveryChunk(
   expo: Expo,
   payloads: readonly ExpoPushMessage[],

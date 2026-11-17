@@ -7,10 +7,8 @@ import type { IdentityRemovalSteps } from './remove.js';
 
 const UNKNOWN_REASON = 'The platform answered with something I do not recognise.';
 
-// Supabase answers 404 when the identity is already gone.
 const ALREADY_GONE = 404;
 
-// A soft-deleted identity is a row Supabase can bring back, so this asks for a hard delete.
 const SOFT_DELETE = false;
 
 const profileRowSchema = z.object({ id: z.uuid() });
@@ -48,7 +46,9 @@ async function accountIsStillHere(
   }
 }
 
-// Supabase deletes a sign-in identity only for a caller holding the project's secret key.
+/**
+ * Hard-deletes the gardener's sign-in identity, because Supabase can bring a soft-deleted one back.
+ */
 async function deleteIdentity(
   client: EngineClient,
   profileId: string,

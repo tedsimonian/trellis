@@ -6,8 +6,6 @@ import { withoutMovedLines } from './moved-lines.js';
 
 const FAILURE = 1;
 
-// Why the audit reads a rename-detected diff rather than calling fallow straight: decisions/0007.
-// Why it also drops lines that only moved: decisions/0084.
 const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
 
 function baseFrom(argv: readonly string[]): string {
@@ -19,9 +17,13 @@ function git(gitArgs: string[]): string {
   return execFileSync('git', gitArgs, { encoding: 'utf8', maxBuffer: Number.POSITIVE_INFINITY });
 }
 
+/**
+ * Diffs each untracked file against `/dev/null`, since `git diff <base>` gives no hunk for a file
+ * git does not track. It reads the output and not the exit status, which is 1 whenever two paths
+ * differ.
+ */
 function untrackedAdditions(): string[] {
   const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean);
-  // git diff --no-index exits 1 when the two paths differ, which is every time here.
   return untracked.map(
     (file) =>
       spawnSync('git', ['diff', '-M', '-U0', '--no-color', '--no-index', '--', '/dev/null', file], {
@@ -31,6 +33,11 @@ function untrackedAdditions(): string[] {
   );
 }
 
+/**
+ * Runs `fallow audit` on a rename-detected diff with the lines that only moved dropped. fallow keys
+ * its base findings on the file path, so a function in a renamed file, or one moved between files,
+ * would otherwise be reported as new.
+ */
 function auditStatus(base: string): number {
   const diff = withoutMovedLines(
     [git(['diff', '-M', '-U0', '--no-color', base]), ...untrackedAdditions()].join(''),

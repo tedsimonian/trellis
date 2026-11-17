@@ -27,8 +27,11 @@ function shareFor(seed: string, key: string): number {
   return (hash >>> 0) / UINT32_RANGE;
 }
 
-// `Date.getUTCDay` numbers Sunday 0 and Saturday 6.
-const WEEKEND_DAYS: ReadonlySet<number> = new Set([0, 6]);
+const UTC_SUNDAY = 0;
+
+const UTC_SATURDAY = 6;
+
+const WEEKEND_DAYS: ReadonlySet<number> = new Set([UTC_SUNDAY, UTC_SATURDAY]);
 
 function isWeekend(date: Date): boolean {
   return WEEKEND_DAYS.has(date.getUTCDay());

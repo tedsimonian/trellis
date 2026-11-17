@@ -24,6 +24,10 @@ const SCORE_EVERY_FUNCTION = [
 ];
 const REPORT_BUFFER_BYTES = 256 * 1024 * 1024;
 
+/**
+ * Scores every function with `fallow health` and reads its report whatever its exit status, because
+ * it exits 1 whenever it reports a finding, and here every function is one.
+ */
 const measure = (): FunctionComplexity[] => {
   const [command = 'fallow', ...fixed] = FALLOW.split(' ').filter(Boolean);
   const run = spawnSync(
@@ -35,7 +39,6 @@ const measure = (): FunctionComplexity[] => {
     process.stderr.write(`complexity: could not run ${command}: ${run.error.message}\n`);
     process.exit(1);
   }
-  // fallow health exits 1 whenever it reports a finding, which is every function here.
   const report = JSON.parse(run.stdout) as { findings: FunctionComplexity[] };
   return report.findings;
 };

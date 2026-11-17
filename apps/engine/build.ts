@@ -7,10 +7,6 @@ import { build } from 'esbuild';
 
 import { writeSite } from './src/site/write-site.js';
 
-// Vercel's Node builder compiles the entry it is given and not TypeScript reached through
-// `node_modules`. https://vercel.com/docs/functions/runtimes/node-js
-// Nothing belongs in `vercel.json`'s `includeFiles`: a glob reaching outside the project root lands
-// in the function's `filePathMap` without copying the files, leaving it without `.env`.
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
   { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
@@ -22,10 +18,8 @@ const ROUTES = [
 
 const ROOT_ANCHOR = fileURLToPath(import.meta.resolve('@trellis/config'));
 
-// Vercel runs the build on the Node version the project is configured for.
 const NODE_MAJOR = process.versions.node.split('.')[0] ?? '';
 
-// `require` is not defined in an ES module and esbuild leaves the calls it cannot rewrite.
 const REQUIRE_SHIM = [
   "import { createRequire as __createRequire } from 'node:module';",
   'const require = __createRequire(import.meta.url);',
@@ -48,6 +42,12 @@ function checkRootResolution(outfile: string): void {
   );
 }
 
+/**
+ * Bundles one route into a self-contained ES module that its committed `api/` entry re-exports.
+ * Vercel matches `api/` before any build runs, and its Node builder compiles only the entry it is
+ * given, never TypeScript reached through `node_modules`. The banner defines `require`, which an ES
+ * module lacks and esbuild leaves in the calls it cannot rewrite.
+ */
 async function bundleRoute(route: (typeof ROUTES)[number]): Promise<void> {
   const entry = path.join(REPO_ROOT, route.entry);
   const outfile = path.join(REPO_ROOT, route.outfile);

@@ -2,7 +2,6 @@ import { sqlComment } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
 
-/** Supabase never re-applies a migration it has already recorded, so a rewritten 0001_enums.sql never reaches a database that has it. */
 export type ShippedEnums = Readonly<Record<string, readonly string[]>>;
 
 export interface EnumAddition {
@@ -14,7 +13,6 @@ export interface EnumAddition {
 export interface EnumCatchUp {
   readonly type: string;
   readonly summary: string;
-  /** Every label, when no migration has created the type yet. Null when it exists. */
   readonly create: readonly string[] | null;
   readonly additions: readonly EnumAddition[];
 }
@@ -82,6 +80,12 @@ function additionsFor(
   return additions;
 }
 
+/**
+ * Plans one type's catch-up. A type no migration has shipped gets every label in `create`; a
+ * shipped one gets a null `create` and the labels added since.
+ *
+ * @returns null when the shipped type already holds every declared label
+ */
 function catchUpFor(
   source: EnumSource,
   type: string,
@@ -113,6 +117,11 @@ function assertNoTypeLost(types: ReadonlySet<string>, shipped: ShippedEnums): vo
   );
 }
 
+/**
+ * Plans the statements that bring a database up to the declared enum labels. Supabase never
+ * re-applies a migration it has already recorded, so a rewritten `0001_enums.sql` never reaches a
+ * database that applied it early.
+ */
 export function planCatchUp(sources: readonly EnumSource[], shipped: ShippedEnums): CatchUpPlan {
   const byType = postgresSources(sources);
   assertNoTypeLost(new Set(byType.keys()), shipped);

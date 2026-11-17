@@ -24,14 +24,11 @@ const SUCCESS = 0;
 
 const FAILURE = 1;
 
-// A stored cell does not keep the timezone its first gardener's place carried, so the archive is asked to name it from the coordinates.
 const TIMEZONE_FROM_COORDINATES = 'auto';
 
-// Open-Meteo's free plan limits a minute's requests, and a thirty-year read counts for several.
 const PAUSE_BETWEEN_CELLS_MS = 2000;
 
-// A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
-const PAGE_SIZE = 1000;
+const POSTGREST_MAX_ROWS = 1000;
 
 type Client = SupabaseClient<Database>;
 
@@ -48,7 +45,7 @@ type StoredCell = z.infer<typeof storedCellSchema>;
 
 async function readStoredCells(client: Client): Promise<StoredCell[]> {
   const cells: StoredCell[] = [];
-  for (let first = 0; ; first += PAGE_SIZE) {
+  for (let first = 0; ; first += POSTGREST_MAX_ROWS) {
     const { data } = await send('climate_cells', () =>
       client
         .from('climate_cells')
@@ -56,11 +53,11 @@ async function readStoredCells(client: Client): Promise<StoredCell[]> {
           'cell_key,latitude,longitude,computed_at,warm_nights_doy,warm_soil_doy,warm_soil_never',
         )
         .order('cell_key')
-        .range(first, first + PAGE_SIZE - 1),
+        .range(first, first + POSTGREST_MAX_ROWS - 1),
     );
     const page = z.array(storedCellSchema).parse(data);
     cells.push(...page);
-    if (page.length < PAGE_SIZE) return cells;
+    if (page.length < POSTGREST_MAX_ROWS) return cells;
   }
 }
 
@@ -89,8 +86,7 @@ async function derivedDays(cell: StoredCell, env: TrellisEnv): Promise<CellDays>
   };
 }
 
-// The filter on a null field is what keeps a day another write stored in the meantime.
-async function fill(client: Client, cellKey: string, one: DayToFill): Promise<void> {
+async function fillIfStillEmpty(client: Client, cellKey: string, one: DayToFill): Promise<void> {
   const cell = client.from('climate_cells');
   await send('climate_cells', () =>
     one.kind === 'warm_nights'
@@ -128,7 +124,7 @@ async function backfillCell(
 ): Promise<void> {
   const fills = daysToFill(cell, await derivedDays(cell, env));
   if (!dryRun) {
-    for (const one of fills) await fill(client, cell.cell_key, one);
+    for (const one of fills) await fillIfStillEmpty(client, cell.cell_key, one);
   }
   console.log(`  ${cell.cell_key.padEnd(16)}${describe(fills)}`);
 }
@@ -145,6 +141,10 @@ async function openClient(expectedProjectRef: string | undefined): Promise<Clien
   });
 }
 
+/**
+ * Backfills the cells one at a time with a pause between them, because Open-Meteo's free plan
+ * limits a minute's requests and a thirty-year read counts as several.
+ */
 async function backfillEach(
   client: Client,
   cells: readonly StoredCell[],

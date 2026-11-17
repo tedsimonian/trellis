@@ -74,7 +74,6 @@ async function readSpaceOwners(
   return new Map(rows.map((row) => [row.id, row.profile_id]));
 }
 
-// decisions/0050: which answers can reach these tasks.
 export async function readPhoneAnswers(
   client: EngineClient,
   spaceIds: readonly string[],

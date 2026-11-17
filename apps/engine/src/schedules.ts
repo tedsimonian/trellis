@@ -4,9 +4,6 @@ import { CredentialsReadFailed, loadEngineEnv } from './env.js';
 
 export const HOURLY_IN_UTC = 'TZ=UTC 0 * * * *';
 
-// Vercel sets `VERCEL_ENV` to production, preview or development and `VERCEL_TARGET_ENV` to those
-// or a custom environment's name, and scopes environment variable values on the same axis.
-// https://vercel.com/docs/environment-variables/system-environment-variables
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['preview'];
 
 function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefined {
@@ -14,14 +11,15 @@ function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefine
   return named === '' ? undefined : named;
 }
 
-// Every deployment of a custom environment reads `preview` in `VERCEL_ENV`, so only
-// `VERCEL_TARGET_ENV` tells one apart from an ordinary branch deployment.
+/**
+ * Names the Vercel environment this deployment runs in, preferring `VERCEL_TARGET_ENV`: every
+ * deployment of a custom environment reads `preview` in `VERCEL_ENV`, so only `VERCEL_TARGET_ENV`
+ * tells one apart from an ordinary branch deployment.
+ */
 function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
   return namedIn(source, 'VERCEL_TARGET_ENV') ?? namedIn(source, 'VERCEL_ENV');
 }
 
-// Vercel's "Automatically expose System Environment Variables" setting gates the `VERCEL_*` names
-// and never a project's own values, so a deployment can hold credentials and name itself nothing.
 export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): boolean {
   const environment = deployedEnvironment(source);
   if (environment === undefined) return true;
@@ -46,10 +44,12 @@ function remediesFor(environment: string | undefined): string {
   );
 }
 
-// Inngest learns a function list by calling a deployment's `/api/inngest` once, then fires against
-// the URL it learned for as long as that app lives. https://www.inngest.com/docs/apps/cloud
-// A module-scope throw in the bundled entry runs on the function's first invocation and not during
-// the Vercel build, so the deployment still reports Ready and Inngest's sync takes the 500.
+/**
+ * Throws when this deployment would register the hourly schedules without the credentials to run
+ * them. Inngest learns a deployment's functions once and fires at that URL for the app's life. The
+ * handler calls this at module scope, which runs on first invocation and not in the Vercel build,
+ * so the deployment still reports Ready and Inngest's sync takes the 500 instead of the schedules.
+ */
 export function refuseUnrunnableSchedules(
   source: NodeJS.ProcessEnv = process.env,
   readCredentials: () => unknown = loadEngineEnv,

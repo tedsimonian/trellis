@@ -904,77 +904,14 @@
       "count": 1
     }
   },
-  "apps/engine/api/identity.js": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/api/inngest.js": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/api/sensors/connect.js": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/build.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 6
-    }
-  },
-  "apps/engine/src/clock.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/engine/src/env.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
   "apps/engine/src/functions/daily-digest.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/functions/daily-pass.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "apps/engine/src/functions/pull-sensor-days.ts": {
     "max-params": {
       "count": 3
-    }
-  },
-  "apps/engine/src/functions/push-receipts.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/handler.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/identity/steps.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/engine/src/index.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/notify/announce-tickets.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/engine/src/notify/deliver.ts": {
@@ -987,36 +924,13 @@
       "count": 3
     }
   },
-  "apps/engine/src/notify/push.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/engine/src/notify/receipts.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/engine/src/pipeline/assemble.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/pipeline/expiry-sweep.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "apps/engine/src/pipeline/judge.test.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/pipeline/judge.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -1031,39 +945,13 @@
     }
   },
   "apps/engine/src/pipeline/revalidate.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/read/answers.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/read/candidates.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "apps/engine/src/read/tasks.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/engine/src/rows.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/schedules.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 11
     }
   },
   "apps/engine/src/sensors/connect.ts": {
@@ -1071,61 +959,13 @@
       "count": 2
     }
   },
-  "apps/engine/src/sensors/ecowitt-stations.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/engine/src/sensors/ecowitt.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/sensors/handler.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/sensors/pull.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/sensors/rain-days.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/engine/src/sensors/secret-box.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/engine/src/sensors/secret.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/engine/src/sensors/steps.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
-    }
-  },
-  "apps/engine/src/timezone.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
     }
   },
   "apps/engine/src/write/promote.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/write/status.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -1557,50 +1397,17 @@
       "count": 3
     }
   },
-  "tools/artefacts/src/artefact.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "tools/audit/src/complexity-cli.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "tools/audit/src/moved-lines.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "tools/audit/src/run.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
   "tools/climate-backfill/src/run.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    },
     "max-params": {
       "count": 1
     },
     "shape/no-positional-boolean": {
       "count": 2
-    }
-  },
-  "tools/codegen/src/catch-up.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "tools/crop-publish/src/apply.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "tools/crop-publish/src/document.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "tools/crop-publish/src/rebuild.ts": {
@@ -1609,16 +1416,8 @@
     }
   },
   "tools/crop-publish/src/supabase.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 6
-    },
     "max-params": {
       "count": 3
-    }
-  },
-  "tools/cycles/src/index.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "tools/dead-exports/src/run.ts": {
@@ -1627,33 +1426,21 @@
     }
   },
   "tools/dead-pointers/src/run.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 3
     }
   },
   "tools/dev-garden/src/apply.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 1
     }
   },
   "tools/season-seed/src/generate.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 1
     }
   },
   "tools/simulate-season/src/behaviour.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
@@ -1678,11 +1465,6 @@
   },
   "tools/simulate-season/src/scenarios/greenhouse/greenhouse.test.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "tools/simulate-season/src/scenarios/harden-off/bought-plants.test.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
@@ -1758,9 +1540,6 @@
     }
   },
   "tools/simulate-season/src/simulate.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 12
     }

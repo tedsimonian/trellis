@@ -12,7 +12,6 @@ const MILLIMETRES_UNIT_ID = '12';
 const MILLIMETRES = 'mm';
 const MILLISECONDS_PER_SECOND = 1000;
 
-// Ecowitt allows one call a second to an API key. https://doc.ecowitt.net/web/#/apiv3en?page_id=1
 export const ECOWITT_CALL_SPACING_MS = 1100;
 
 const historySchema = z.object({
@@ -75,7 +74,6 @@ function rainSlotsFrom(data: unknown): readonly RainTotalSlot[] {
   }));
 }
 
-// The error names the status and Ecowitt's own message and never the URL, which carries the gardener's keys.
 export async function readRainHistory(
   request: RainHistoryRequest,
   fetchUrl: FetchLike = fetch,

@@ -35,7 +35,6 @@ export function isStillOpen(cancelled: readonly Cancellation[]): (task: Task) =>
   return (task) => !gone.has(task.id);
 }
 
-// decisions/0050: what a task the phone answered is spared.
 export function judgeTheDay(
   context: GenerationContext,
   answers: readonly PhoneAnswer[],

@@ -4,8 +4,7 @@ export const SLOT_MINUTES = 5;
 
 const SLOT_MS = SLOT_MINUTES * MILLISECONDS_PER_MINUTE;
 
-// No gauge reports a thousand millimetres in a day, so a figure past it is a fault and not weather.
-const MAX_RAIN_MM_PER_DAY = 1000;
+const MAX_PLAUSIBLE_RAIN_MM_PER_DAY = 1000;
 
 export interface RainTotalSlot {
   readonly at: Date;
@@ -66,8 +65,6 @@ function usable(slots: readonly RainTotalSlot[], window: DayWindow): readonly Ra
   );
 }
 
-// The gauge reports a running total. A day's rain is the total at the day's closing midnight less the
-// total at its opening one. A total that falls, or a missing midnight, leaves the day unknown.
 export function foldRainDay(
   slots: readonly RainTotalSlot[],
   window: DayWindow,
@@ -76,5 +73,7 @@ export function foldRainDay(
   const midnights = midnightsOf(inside, window);
   if (midnights === null || !neverFalls(inside)) return null;
   const rainMm = midnights.closing.totalMm - midnights.opening.totalMm;
-  return rainMm > MAX_RAIN_MM_PER_DAY ? null : { rainMm, coverage: coverageOf(inside, window) };
+  return rainMm > MAX_PLAUSIBLE_RAIN_MM_PER_DAY
+    ? null
+    : { rainMm, coverage: coverageOf(inside, window) };
 }

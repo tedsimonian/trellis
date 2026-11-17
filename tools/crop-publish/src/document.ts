@@ -1,4 +1,7 @@
-// Postgres keeps no key order inside jsonb, so a stored document comes back with every object rekeyed.
+/**
+ * Writes a value as JSON with every object's keys sorted, because Postgres keeps no key order inside
+ * jsonb and a stored document comes back rekeyed.
+ */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(sortKeys(value));
 }

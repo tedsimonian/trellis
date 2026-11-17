@@ -4,7 +4,6 @@ import path from 'node:path';
 
 import { MIGRATIONS_PATH_PREFIX, isNewMigrationFile } from '@trellis/config';
 
-// Which shapes this reads and which it refuses: decisions/0009.
 const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
 const SPELLED_NUMBER = /\bdecision\s+\d{4}\b/gi;
@@ -33,9 +32,12 @@ interface Tree {
 const SUCCESS = 0;
 const FAILURE = 1;
 
+/**
+ * Matches a source path with an ending some tracked file carries. It always matches a `.js` path,
+ * which earns its place by resolving to a `.ts` or `.tsx` file rather than to a tracked `.js` one.
+ */
 function sourcePattern(tracked: readonly string[]): RegExp {
   const carried = new Set(tracked.map((entry) => path.posix.extname(entry).slice(1)));
-  // A .js pointer earns its place by expanding to .ts and .tsx, not by a tracked .js file.
   const alternation = EXTENSIONS.filter(
     (extension) => `.${extension}` === COMPILED || carried.has(extension),
   ).join('|');

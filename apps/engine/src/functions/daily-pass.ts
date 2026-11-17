@@ -36,6 +36,10 @@ function countSkippedCrops(passes: readonly SkippedInSpace[]): number {
   return new Set(passes.flatMap((pass) => pass.skipped.map((fault) => fault.slug))).size;
 }
 
+/**
+ * Fails the run once every space is done, and is called outside every step. Thrown inside a step,
+ * it would make Inngest rerun that space's work and strand every space later in the loop.
+ */
 function failOnSkippedCrops(passes: readonly SkippedInSpace[]): void {
   const gardens = gardensByFault(passes);
   if (gardens.size === 0) return;
@@ -128,7 +132,6 @@ export const dailyPass = inngest.createFunction(
       });
     }
     failOnFailedSpaces(failed, due.length);
-    // Why a skipped crop fails the run here and not inside a step: decisions/0001.
     failOnSkippedCrops(passes);
     return { at: at.toISOString(), spaces: due.length, passes };
   },

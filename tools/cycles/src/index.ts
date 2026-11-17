@@ -147,8 +147,6 @@ function isFile(path: string): boolean {
 
 function fileAt(path: string): string | null {
   if (isFile(path)) return path;
-  // NodeNext writes a `.js` specifier for a file that is `.ts` on disk, so the ending on the
-  // page is never the ending in the directory.
   const stem = path.replace(/\.[cm]?js$/, '');
   return ENDINGS.map((ending) => stem + ending).find(isFile) ?? null;
 }

@@ -22,7 +22,6 @@ export async function setTaskStatus(client: EngineClient, change: StatusChange):
     client.rpc('set_task_status', {
       p_task: change.taskId,
       p_status: change.status,
-      // A secret-key caller has no auth.uid(), so engine is the only actor it can claim.
       p_actor: 'engine',
       p_reason: change.reason,
       p_detail: change.detail,

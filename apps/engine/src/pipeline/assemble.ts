@@ -80,6 +80,10 @@ async function neighbouringSpaces(
   );
 }
 
+/**
+ * Gathers what one space's pass judges. A live forecast always carries the day it was issued for,
+ * so the pass reads it as reaching today.
+ */
 export async function assemblePass(
   client: EngineClient,
   settings: TrellisEnv,
@@ -101,7 +105,6 @@ export async function assemblePass(
     state,
     context: {
       at,
-      // The date where the bed stands is not the date in UTC at five in the morning.
       today,
       units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
       space: spaceAfterLookAnswers(
@@ -117,7 +120,6 @@ export async function assemblePass(
       climate: guarded.cell,
       forecast: withSensorDays(readForecast(forecast), sensorDays),
       sensorRainDays: wholeSensorDays(sensorDays).map((row) => row.date),
-      // A live forecast always carries the day it was issued for, so it reaches today.
       forecastReach: 'reaches_today',
       weatherBefore: { days: forecastDays(pastDays), rows: 'as_measured' },
       minutesAWeek: minutesAWeekFrom(state),
