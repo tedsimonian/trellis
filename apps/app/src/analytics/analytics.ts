@@ -107,6 +107,12 @@ export function createAnalytics(
     if (outcome === 'sent' && held.length > 0) armSend();
   }
 
+  async function sendAs(installation: string | null, key: string): Promise<void> {
+    if (installation !== null) return sendNamed(key, installation);
+    held = [];
+    source.log(REASONS.noInstallation);
+  }
+
   function send(): void {
     cancelSend?.();
     cancelSend = null;
@@ -114,14 +120,7 @@ export function createAnalytics(
     sending = true;
     void source
       .installation()
-      .then(async (installation) => {
-        if (installation === null) {
-          held = [];
-          source.log(REASONS.noInstallation);
-          return;
-        }
-        await sendNamed(configuration.key, installation);
-      })
+      .then((installation) => sendAs(installation, configuration.key))
       .finally(() => {
         sending = false;
       });
