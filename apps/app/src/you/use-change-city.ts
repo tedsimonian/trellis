@@ -97,7 +97,7 @@ export function useChangeCity(
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
   const clock = useClock();
   const { left, ...question } = useSensorQuestion();
-  const move = useMoveAttempt();
+  const moveRef = useMoveAttempt();
 
   const finder = placeFinder(
     {
@@ -152,7 +152,7 @@ export function useChangeCity(
       void finder.takeMatch(place);
     },
     back: () => {
-      move.current = null;
+      moveRef.current = null;
       if (backFromStep(state.step) === null) {
         onLeave();
         return;
@@ -160,25 +160,25 @@ export function useChangeCity(
       dispatch({ type: 'back' });
     },
     keep: () => {
-      move.current = null;
+      moveRef.current = null;
       onLeave();
     },
     moveBeds: () => {
       const place = movable(state.found, question.sensorsRead);
       if (place === null) return;
       const attempt = {};
-      move.current = attempt;
+      moveRef.current = attempt;
       dispatch({ type: 'working', on: { kind: 'other' } });
       void forecastFor(place.location, clock).then(
         (forecast) => {
-          if (move.current !== attempt) return;
-          move.current = null;
+          if (moveRef.current !== attempt) return;
+          moveRef.current = null;
           moveBeds(movedTo(place, forecast, deviceDateOf(clock)), left());
           onLeave();
         },
         () => {
-          if (move.current !== attempt) return;
-          move.current = null;
+          if (moveRef.current !== attempt) return;
+          moveRef.current = null;
           dispatch({
             type: 'failed',
             message: couldNotGetWeather(place.location.label),
