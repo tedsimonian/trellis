@@ -73,7 +73,7 @@ export type StageWait =
       readonly kind: 'off_spine';
     };
 
-export function stageEnteredByCompleting(
+function stageEnteredByCompleting(
   stages: readonly CropStage[],
   family: TaskFamily,
 ): CropStage | undefined {
@@ -214,23 +214,15 @@ function isOnOrAfter(day: CalendarDay, from: CalendarDay | null): boolean {
   return from !== null && day >= from;
 }
 
-function countedNotYets(
-  crop: CropRecord,
-  said: StageLookSaidNotYet | undefined,
-  lookStage: StageKey,
-  standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
-): number {
-  const from = firstDayPastTheLongestStay(crop, standing);
-  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
-}
-
 export function notYetsPastTheLongestStay(
   crop: CropRecord,
   planting: Planting,
   lookStage: StageKey,
   standing: Pick<StageStanding, 'stageKey' | 'enteredOn'>,
 ): number {
-  return countedNotYets(crop, planting.look_said_not_yet, lookStage, standing);
+  const said = planting.look_said_not_yet;
+  const from = firstDayPastTheLongestStay(crop, standing);
+  return said?.stage_key === lookStage && isOnOrAfter(said.on, from) ? said.past_longest_stay : 0;
 }
 
 export function notYetsPastTheLongestStayAfter(
@@ -296,15 +288,16 @@ function entryOn(
   sitting: Position,
   next: CropStage,
   underCover: boolean,
-  look: StageLookSaidNotYet | undefined,
+  planting: Planting,
 ): { readonly on: CalendarDay; readonly assumed: boolean } | null {
   const timed = timedEntryOf(next, sitting.enteredOn, underCover);
   if (timed !== null) return { on: timed, assumed: false };
-  if (countedNotYets(crop, look, next.stage_key, sitting) >= LOOKS_BEFORE_EXIT) return null;
+  const notYets = notYetsPastTheLongestStay(crop, planting, next.stage_key, sitting);
+  if (notYets >= LOOKS_BEFORE_EXIT) return null;
   const assumed = assumedEntryOf(
     stageFor(crop, sitting.stageKey),
     next,
-    windowStartsOn(next, sitting.enteredOn, look),
+    windowStartsOn(next, sitting.enteredOn, planting.look_said_not_yet),
     underCover,
   );
   return assumed === null ? null : { on: assumed, assumed: true };
@@ -326,11 +319,10 @@ function walkedSpine(
   planting: Planting,
 ): StageStanding {
   const underCover = wasRaisedUnderCover(crop, planting);
-  const look = planting.look_said_not_yet;
   let sitting = start;
   let lastAssumed: AssumedStage | null = null;
   for (const next of crop.stages.slice(from + 1)) {
-    const entry = entryOn(crop, sitting, next, underCover, look);
+    const entry = entryOn(crop, sitting, next, underCover, planting);
     if (entry === null || entry.on > on) {
       return { ...sitting, waitingOn: waitFor(next, sitting.enteredOn, underCover), lastAssumed };
     }

@@ -10,7 +10,7 @@ import {
 import { bundledPlantingIds } from './supply.js';
 import { familyOf, templateIdOf, workGroupOf } from './templates.js';
 
-export const DAY_MAX_CARDS = 4;
+const DAY_MAX_CARDS = 4;
 
 export const CLOSING_WITHIN_DAYS = 7;
 

@@ -35,7 +35,6 @@ import { COVERED_WATERING_TEMPLATES, WATER_TEMPLATES } from './templates/water.j
 export type {
   DiaryPair,
   MeasurementSlot,
-  StageObservation,
   TaskTechnique,
   TaskTemplate,
   WorkGroup,

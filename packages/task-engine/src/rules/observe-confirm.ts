@@ -157,10 +157,6 @@ export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlant
   }
 }
 
-function stillInTheTray({ crop, planting }: ObservationRequest): boolean {
-  return isUnderCover(crop, planting);
-}
-
 function pushObservation(builder: Builder, request: ObservationRequest): void {
   const { context } = builder;
   const { planting, crop } = request;
@@ -176,7 +172,7 @@ function pushObservation(builder: Builder, request: ObservationRequest): void {
       template_id: request.templateId,
       slot_values: {
         plant_name: crop.common_name.toLowerCase(),
-        container_label: stillInTheTray(request)
+        container_label: isUnderCover(crop, planting)
           ? SEEDLING_TRAY
           : containerLabel(context, planting.container_id),
         observation: request.prompt,

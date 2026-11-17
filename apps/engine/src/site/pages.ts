@@ -51,6 +51,12 @@ function privacy(operator: Operator): string {
       'Ecowitt gets your keys when I ask for your gauge’s rain, if you connect a station.',
       'PostHog collects the usage counts above.',
     ]),
+    ...deletingYourData(operator),
+  ]);
+}
+
+function deletingYourData(operator: Operator): readonly string[] {
+  return [
     heading('Deleting your data'),
     paragraph(
       `Delete your account in You → Account → Delete account, or ask on the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}. ` +
@@ -60,7 +66,7 @@ function privacy(operator: Operator): string {
       'Usage counts are tied to the phone, not to your account, so deleting your account doesn’t remove them. ' +
         `Email ${mailTo(operator)} and I’ll look for them.`,
     ),
-  ]);
+  ];
 }
 
 function help(operator: Operator): string {

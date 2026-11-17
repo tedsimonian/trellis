@@ -15,7 +15,7 @@ models that answered and the frost probability is the share reaching the frost t
 `fetchForecastWithPastDays` makes the same call and also returns the past days as `ForecastDay`s,
 for the engine to judge which days were held.
 `fetchObserved(request, retrievedAt)` returns the same shape from the reanalysis archive, where the
-probability is one or nothing because the day has happened. Hosts, the timeout and the frost provider
+probability is one or nothing because the day has happened. Hosts and the timeout
 come from `packages/config/src/env.ts`. `pnpm weather:record` records one to `data/fixtures/weather/`.
 
 | Flag                                      |                                                                              |

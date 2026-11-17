@@ -9,7 +9,6 @@ export {
 } from './paths.js';
 export {
   REPOSITORY_ENV_FILE_NAMES,
-  frostProviderSchema,
   loadEnv,
   readRepositoryEnvFile,
   sensorSecretKeyOf,

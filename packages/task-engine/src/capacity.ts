@@ -27,23 +27,16 @@ export function containerFactsOf(container: Container): ContainerFacts {
 }
 
 // What the tolerance rests on: research/crop-bounds.md
-export const DEPTH_ROUNDING_CM = 1;
+const DEPTH_ROUNDING_CM = 1;
 
 export function depthSuffices(minimumCm: number | undefined, depthCm: number): boolean {
   return minimumCm === undefined || depthCm >= minimumCm - DEPTH_ROUNDING_CM;
 }
 
-export const CAPACITY_CONDITIONS = ['material', 'depth', 'room', 'fill'] as const;
+export type CapacityCondition = 'material' | 'depth' | 'room' | 'fill';
 
-export type CapacityCondition = (typeof CAPACITY_CONDITIONS)[number];
-
-export const CAPACITY_BASES = [
-  'the_ground_at_its_spacing',
-  'the_ground_at_a_borrowed_spacing',
-  'one_for_each_container',
-] as const;
-
-export type CapacityBasis = (typeof CAPACITY_BASES)[number];
+export type CapacityBasis =
+  'the_ground_at_its_spacing' | 'the_ground_at_a_borrowed_spacing' | 'one_for_each_container';
 
 export type ConditionVerdict = 'met' | 'unmet' | 'not_known';
 

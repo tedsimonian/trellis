@@ -499,22 +499,6 @@ function recordTakenBack(
   });
 }
 
-export function recordSupersessions(
-  resolutions: Resolution[],
-  superseded: readonly Task[],
-  date: CalendarDay,
-): void {
-  recordTakenBack(resolutions, superseded, 'superseded', date);
-}
-
-export function recordWithdrawals(
-  resolutions: Resolution[],
-  withdrawn: readonly Task[],
-  date: CalendarDay,
-): void {
-  recordTakenBack(resolutions, withdrawn, 'withdrawn', date);
-}
-
 function recordReleases(into: Resolution[], outcome: DayOutcome, date: CalendarDay): void {
   for (const [index, task] of outcome.tasks.entries()) {
     into.push({
@@ -576,8 +560,8 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       candidates += outcome.judged.length;
       held.push(...outcome.held);
       recordRejections(rejections, outcome.judged);
-      recordSupersessions(resolutions, outcome.superseded, date);
-      recordWithdrawals(resolutions, outcome.withdrawn, date);
+      recordTakenBack(resolutions, outcome.superseded, 'superseded', date);
+      recordTakenBack(resolutions, outcome.withdrawn, 'withdrawn', date);
       recordReleases(resolutions, outcome, date);
     }
 

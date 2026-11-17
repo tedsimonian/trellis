@@ -63,14 +63,3 @@ export const multiModelProvider: FrostProbabilityProvider = {
     return frostFrom(memberMinimaC, 'multi_model');
   },
 };
-
-export const ensembleProvider: FrostProbabilityProvider = {
-  resolution: 'ensemble',
-  compute(memberMinimaC) {
-    return frostFrom(memberMinimaC, 'ensemble');
-  },
-};
-
-export function frostProviderFor(name: 'multi_model' | 'ensemble'): FrostProbabilityProvider {
-  return name === 'ensemble' ? ensembleProvider : multiModelProvider;
-}

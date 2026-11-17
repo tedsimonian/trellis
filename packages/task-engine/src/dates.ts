@@ -73,7 +73,7 @@ export function sowingQueryIn(
   return { ...seasonQueryIn(context, crop), weeks };
 }
 
-function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow {
+export function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow {
   const { crop, climate, place, weeks } = query;
   const calendar = calendarOf(place);
   const tolerance = crop.suitability.frost_tolerance;
@@ -366,10 +366,6 @@ export function lastSowWindowOfTheYear(query: SowingQuery, at: Date): SowWindow 
 export function lastOutdoorSowingWindow(query: SowingQuery, year: number): SowWindow {
   const windows = outdoorSowWindows(query, year);
   return windows[windows.length - 1] ?? frostAnchoredWindow(query, year);
-}
-
-export function firstOutdoorSowingWindow(query: SowingQuery, year: number): SowWindow {
-  return frostAnchoredWindow(query, year);
 }
 
 export function plantOutDate(context: GenerationContext, item: ResolvedPlanting): Date | null {

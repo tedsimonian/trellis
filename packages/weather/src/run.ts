@@ -4,7 +4,7 @@ import { climateCellKey, PLACE_OPTIONS, placeFromFlags, type Place } from '@trel
 import { loadEnv, requiredFlag, type TrellisEnv } from '@trellis/config';
 import { percentOf, type Forecast, type ForecastDay } from '@trellis/domain';
 
-import { frostProviderFor } from './frost.js';
+import { multiModelProvider } from './frost.js';
 import { fetchObserved } from './observed.js';
 import { fetchForecast } from './open-meteo.js';
 import { SEASON_FIXTURE_DIR, writeRecording } from './source.js';
@@ -52,7 +52,7 @@ function fetchUpcoming(env: TrellisEnv, place: Place, now: Date): Promise<Foreca
       ...place,
       cellKey: climateCellKey(place.latitude, place.longitude),
       timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
-      provider: frostProviderFor(env.TRELLIS_FROST_PROVIDER),
+      provider: multiModelProvider,
       apiKey: env.TRELLIS_OPEN_METEO_API_KEY,
     },
     now,

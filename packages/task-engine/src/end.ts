@@ -129,7 +129,7 @@ function plantingAfterTheFreeze(
     : endedOn(crop, atTheFreeze, end);
 }
 
-export function plantingAfterAutumn(
+function plantingAfterAutumn(
   space: GardenSpace,
   crop: CropRecord,
   planting: Planting,

@@ -26,7 +26,7 @@ import {
 } from './stage.js';
 import { TEMPLATES_BY_ID, type TemplateId } from './templates.js';
 
-export const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
+const OBSERVATION_TEMPLATE_BY_STAGE: Readonly<Partial<Record<StageKey, TemplateId>>> = {
   germinated: 'observe.confirm.germinated',
   seedling: 'observe.confirm.seedling',
   vegetative: 'observe.confirm.vegetative',

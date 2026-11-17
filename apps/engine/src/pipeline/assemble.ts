@@ -2,8 +2,8 @@ import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext, NeighbouringSpace } from '@trellis/task-engine';
 import {
-  frostProviderFor,
   fetchForecastWithPastDays,
+  multiModelProvider,
   type ForecastWithPastDays,
 } from '@trellis/weather/pure';
 import {
@@ -14,7 +14,6 @@ import {
   withSensorDays,
   wholeSensorDays,
   type TimeInvestment,
-  type UnitPreferences,
 } from '@trellis/domain';
 
 import { readStageLookAnswers } from '../read/answers.js';
@@ -41,10 +40,6 @@ export interface AssembledPass {
   readonly state: SpaceState;
 }
 
-function unitsFrom(state: SpaceState): UnitPreferences {
-  return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
-}
-
 function minutesAWeekFrom(state: SpaceState): number {
   const investment: TimeInvestment = {
     amount: state.profile.time_investment_amount,
@@ -68,7 +63,7 @@ async function forecastFor(
       timezone,
       cellKey: climateCellKey(latitude, longitude),
       timeoutMs: settings.TRELLIS_REQUEST_TIMEOUT_MS,
-      provider: frostProviderFor(settings.TRELLIS_FROST_PROVIDER),
+      provider: multiModelProvider,
       apiKey: settings.TRELLIS_OPEN_METEO_API_KEY,
     },
     at,
@@ -108,7 +103,7 @@ export async function assemblePass(
       at,
       // The date where the bed stands is not the date in UTC at five in the morning.
       today,
-      units: unitsFrom(state),
+      units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
       space: spaceAfterLookAnswers(
         state.space,
         state.crops,

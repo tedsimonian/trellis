@@ -13,7 +13,7 @@ import { capacityFor } from '../capacity.js';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import {
   daysFromSowingToHarvest,
-  firstOutdoorSowingWindow,
+  frostAnchoredWindow,
   lastOutdoorSowingWindow,
   lastSowingThatMatures,
   seasonQueryIn,
@@ -118,7 +118,7 @@ function successionFacts(
     due: addDays(sownOn, interval.max),
     frost,
     maturesInTime,
-    opens: firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).opens,
+    opens: frostAnchoredWindow(sowingQueryIn(context, crop, weeks), year).opens,
     lastSeasonClosed: lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year - 1).closes,
     closes: earlierOf(maturesInTime, windowCloses),
     intervalDays: interval.max,
@@ -130,7 +130,7 @@ function successionYear(context: GenerationContext, crop: CropRecord, weeks: Cur
   const today = passDay(context);
   const calendarYear = today.getUTCFullYear();
   if (season <= calendarYear) return season;
-  const opens = firstOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), season).opens;
+  const opens = frostAnchoredWindow(sowingQueryIn(context, crop, weeks), season).opens;
   return opens.getTime() <= today.getTime() ? season : calendarYear;
 }
 

@@ -13,17 +13,7 @@ const DEFAULT_FORECAST_HOST = 'https://api.open-meteo.com';
 
 const DEFAULT_ARCHIVE_HOST = 'https://archive-api.open-meteo.com';
 
-const DEFAULT_ENSEMBLE_HOST = 'https://ensemble-api.open-meteo.com';
-
 const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
-
-export const frostProviderSchema = z.enum(['multi_model', 'ensemble']);
-
-const ENSEMBLE_IS_NOT_WIRED =
-  'TRELLIS_FROST_PROVIDER=ensemble is refused: nothing calls the ensemble endpoint. ' +
-  'The forecast is the same four national models either way, so this setting only regrades ' +
-  'that reading on the ensemble bands, where one model in four falls short of elevated and ' +
-  'no frost card is raised. See decisions/0006.';
 
 const SENSOR_SECRET_KEY_BYTES = 32;
 
@@ -41,10 +31,6 @@ function isSensorSecretKey(value: string): boolean {
 const envSchema = z.object({
   TRELLIS_FORECAST_HOST: z.url().default(DEFAULT_FORECAST_HOST),
   TRELLIS_ARCHIVE_HOST: z.url().default(DEFAULT_ARCHIVE_HOST),
-  TRELLIS_ENSEMBLE_HOST: z.url().default(DEFAULT_ENSEMBLE_HOST),
-  TRELLIS_FROST_PROVIDER: frostProviderSchema
-    .default('multi_model')
-    .refine((provider) => provider !== 'ensemble', ENSEMBLE_IS_NOT_WIRED),
   TRELLIS_REQUEST_TIMEOUT_MS: z.coerce
     .number()
     .int()

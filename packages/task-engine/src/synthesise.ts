@@ -171,19 +171,6 @@ export function coveredDiary(
   return { headline: fill(pair.headline, written), note: fill(pair.note, written) };
 }
 
-export function renderedSlots(
-  templateId: string,
-  values: Readonly<Record<string, SlotValue>>,
-  units: UnitPreferences,
-  order: DateOrder,
-): Readonly<Record<string, string>> {
-  const template = TEMPLATES_BY_ID.get(templateId);
-  if (template === undefined) {
-    throw new Error(`Template ${templateId} is not in the catalogue.`);
-  }
-  return writtenSlots(template, values, units, order);
-}
-
 function writtenSlots(
   template: TaskTemplate,
   values: Readonly<Record<string, SlotValue>>,

@@ -18,8 +18,7 @@ values:
       The share of the 50-member ECMWF ensemble below freezing. Resolves about 2
       percent and supports every band. Nothing produces it: the fetch is not
       written and the endpoint it would call needs a paid Open-Meteo plan, so it
-      takes both a purchase and code. Naming it in the environment is refused
-      until that code exists. decisions/0006.
+      takes both a purchase and code. decisions/0006.
   - value: observed
     rationale: >-
       Not a forecast at all. A reanalysis archive reports what the temperature

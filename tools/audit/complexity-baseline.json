@@ -1654,11 +1654,6 @@
     "cognitive": 5,
     "lines": 8
   },
-  "packages/task-engine/src/weather-clauses.ts::mayBeOffered": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 6
-  },
   "packages/weather/src/observed.ts::<arrow>": {
     "cyclomatic": 8,
     "cognitive": 6,
