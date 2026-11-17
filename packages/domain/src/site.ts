@@ -6,8 +6,8 @@ export interface Operator {
 export const OPERATOR_NOT_SET = 'not set';
 
 export const OPERATOR: Operator = {
-  name: OPERATOR_NOT_SET,
-  supportEmail: OPERATOR_NOT_SET,
+  name: 'Trellis Example Operator',
+  supportEmail: 'support@example.com',
 };
 
 export const SITE_PAGES = {
