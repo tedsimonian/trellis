@@ -6,7 +6,7 @@
 # the validator rejects the task outright if it does not.
 #
 # The structure is unheated, so it keeps the outdoor frost dates moved two
-# weeks outward at each end: decisions/0042.
+# weeks outward at each end.
 
 id: space-minneapolis-greenhouse
 name: Small greenhouse

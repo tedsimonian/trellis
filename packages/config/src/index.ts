@@ -30,9 +30,9 @@ export {
 } from './hosted-project.js';
 export { requiredFlag, runCommandLine } from './command-line.js';
 export {
+  FIRST_UNCOMMENTED_MIGRATION,
   MIGRATIONS_PATH_PREFIX,
   MIGRATION_ID_DIGITS,
-  NEWEST_APPLIED_MIGRATION,
-  isNewMigrationFile,
+  isUncommentedMigrationFile,
   migrationNumberOf,
 } from './migration-history.js';

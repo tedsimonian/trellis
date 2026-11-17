@@ -1,7 +1,7 @@
 # What do the crop-record bounds rest on?
 
 The evidence behind the figures in `packages/crop-schema/src/bounds.ts` and
-`packages/task-engine/src/capacity.ts`, and what `decisions/0083` rests on.
+`packages/task-engine/src/capacity.ts`.
 
 ## The answer
 

@@ -1588,7 +1588,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'greenhouse',
         rationale:
-          'Under cover, joined to the weather tables but reading them differently. Its heating decides which calendar it keeps: decisions/0042. An unheated structure gives no frost protection at dawn and can overheat by an amount nobody can predict.',
+          'Under cover, joined to the weather tables but reading them differently. Its heating decides which calendar it keeps. An unheated structure gives no frost protection at dawn and can overheat by an amount nobody can predict.',
         reserved: null,
       },
       {

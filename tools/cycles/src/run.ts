@@ -80,7 +80,7 @@ function reportIntoShell(reading: Reading): number {
   console.error(
     '\nA file at the root composes the directories and is read by none of them, which is what ' +
       'makes the root the shell rather than a directory with no name. A file more than one ' +
-      'directory reads belongs in a shared directory; the README says which those are.',
+      'directory reads belongs in a shared directory, which SHARED in tools/cycles/src/index.ts names.',
   );
   return FAILURE;
 }

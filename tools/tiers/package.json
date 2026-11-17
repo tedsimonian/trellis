@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@trellis/artefacts": "workspace:*",
     "@trellis/config": "workspace:*"
   }
 }

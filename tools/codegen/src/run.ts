@@ -3,14 +3,14 @@ import {
   type ArtefactCommand,
   type GeneratedArtefact,
 } from '@trellis/artefacts';
-import { ENUM_SOURCE_DIR } from '@trellis/config';
+import { ENUM_SOURCE_DIR, FIRST_UNCOMMENTED_MIGRATION, MIGRATION_ID_DIGITS } from '@trellis/config';
 import { APPROACHING_WINDOW_HOURS, NAME_MAX_CHARS } from '@trellis/domain';
 
 import { declaredApproachingWindow } from './approaching-window.js';
 import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
-import { headerProblems } from './migration-header.js';
+import { commentProblems } from './migration-comments.js';
 import { migrationsInVersionOrder, nextMigrationId, type ReadMigration } from './migrations.js';
 import { declaredNameCeiling } from './name-ceiling.js';
 
@@ -87,13 +87,14 @@ function nameCeilingAgrees(migrations: readonly ReadMigration[]): boolean {
   });
 }
 
-function headersAgree(migrations: readonly ReadMigration[]): boolean {
-  const problems = headerProblems(migrations);
+function migrationsHoldNoComment(migrations: readonly ReadMigration[]): boolean {
+  const problems = commentProblems(migrations);
   if (problems.length === 0) return true;
-  console.error('\nA migration after the newest applied one breaks the header rule:\n');
+  const first = String(FIRST_UNCOMMENTED_MIGRATION).padStart(MIGRATION_ID_DIGITS, '0');
+  console.error(`\nA migration from ${first} on holds a comment:\n`);
   console.error(problems.map((problem) => `  ${problem}`).join('\n'));
   console.error(
-    '\nOpen with one comment line, then an optional "-- decisions/NNNN". Put the reasons in a decision record: packages/db/README.md.',
+    '\nThe file name says what a migration changes. Delete the comment, and put the reason in the PR body.',
   );
   return false;
 }
@@ -101,8 +102,8 @@ function headersAgree(migrations: readonly ReadMigration[]): boolean {
 function migrationRulesAgree(migrations: readonly ReadMigration[]): boolean {
   const band = approachingWindowAgrees(migrations);
   const ceiling = nameCeilingAgrees(migrations);
-  const headers = headersAgree(migrations);
-  return band && ceiling && headers;
+  const uncommented = migrationsHoldNoComment(migrations);
+  return band && ceiling && uncommented;
 }
 
 export async function run(argv: readonly string[]): Promise<number> {

@@ -3,30 +3,27 @@
 Trellis tells a gardener what to do in their garden today. It derives a climate
 cell from a thirty-year weather archive, plans a season of tasks from curated
 crop records, and releases them a few at a time against the time the gardener
-said they have. Read `GLOSSARY.md` first: it holds the words this codebase uses
-in a way you would not guess.
+said they have.
 
 ## Where things are
 
 `pnpm-workspace.yaml` names the workspace globs and `package.json` lists every
-command. `TIERS.md` is generated: every workspace in `apps/` and `packages/`
-with its tier and its dependencies, and `generate:check` fails when it drifts.
-Nothing here copies a list, because a copy goes stale and nothing tells you.
-
-Each workspace has a README saying what it holds and how to run it. Read the
-workspace README before the workspace.
+command, including how to run, build and ship each part. `tiers:check` fails
+when a package's declared dependencies are not its imports, when anything
+depends on an app, or when packages form a cycle. Nothing here copies a list,
+because a copy goes stale and nothing tells you.
 
 `data/` holds the inputs, and is hand-written unless a command writes it.
 `generate:check` catches a hand edit under `data/climate`, `data/enums` and
 `data/crops`, but nothing checks `data/fixtures/weather`, which `weather:record`
 writes.
 
-`decisions/` holds the numbered decision records: what was chosen, and what it
-rules out. It takes no new record. A record is a snapshot of what was true when
-it was written, so the file paths in one are never updated when a file moves.
+`research/` holds the evidence a curated figure rests on, one file per research
+ticket.
 
-`research/` holds the evidence a curated figure rests on. A file there is
-written for a research ticket and kept because a decision record points at it.
+`supabase/migrations` is the schema. A migration the hosted project has run is
+never edited, apart from `0001_enums.sql`, which `pnpm generate` rewrites. A new
+migration holds no comment: its file name says what it changes.
 
 ## The gate
 
@@ -36,12 +33,10 @@ no-mistakes pipeline runs `pnpm run gate:checks`, which is the gate without
 a half. Run it before you push, because CI does not:
 `.github/workflows/ci.yml` lists the same checks again as its own steps, so a step added to the gate script and not there never runs. CI starts
 only by hand, once a set of features is ready, so run the gate on `main` after
-a merge too: `decisions/0081`.
+a merge too.
 
-`pnpm run audit:check` fails only on findings a change introduces.
-`decisions/0004` has what it holds and what it does not, and `decisions/0007`
-says why it reads a rename-detected diff rather than calling `fallow audit`
-straight.
+`pnpm run audit:check` fails only on findings a change introduces. It reads a
+rename-detected diff rather than calling `fallow audit` straight.
 
 ## How work moves
 
@@ -53,7 +48,8 @@ Every branch ships through no-mistakes: `no-mistakes axi run --wait 9m --intent
 commit mid-run: that rewrites history out of band and the run cannot recover.
 Keep the intent short; a long one fails the `pr` step.
 
-`FEATURE-MAP.md` and `STATECHART.md` are the living documents. A change that
+`FEATURE-MAP.md` and `STATECHART.md` are the living documents, and the only
+ones: add no README, glossary or decision record. A change that
 adds, removes or changes a feature, the way a gardener reaches it, its proof,
 or a state or transition updates both in the same PR. `feature-map:check` and `statechart:check` catch a missing route,
 screen, proof or rule, but not a wrong tap or label: check those by eye.
@@ -81,7 +77,7 @@ function named for what it does, and put the why in that function's JSDoc. A
 fact about a constant: the unit or meaning goes in its name, the constraint in
 the JSDoc of the function that reads it. An assumption becomes a check or a
 type. An invariant no type can hold goes in this file. The trade-off behind a
-choice goes in the PR body, never in a new decision record.
+choice goes in the PR body.
 
 Tool directives are the only other comments, and each gives a reason:
 `// eslint-disable-next-line rule -- reason`, `// @ts-expect-error reason`,
@@ -98,10 +94,12 @@ you keep the higher count for each file, run `pnpm lint --prune-suppressions`.
 ## How code is written
 
 Name things so a reader gets them at a glance. No bare numbers: use a named
-constant, or put the value in `data/`. Keep a function small and single-purpose.
-Keep pure logic apart from I/O so it runs in plain Node. Name and place a file
-so a new developer finds it: follow the layout beside it and the workspace
-README. Use current best practice for the tools already in use.
+constant, or put the value in `data/`. Keep a function single-purpose and to
+about forty lines. Take three positional parameters at most; past three, take
+one object typed by a named interface. No positional boolean. Keep pure logic
+apart from I/O so it runs in plain Node. Name and place a file so a new
+developer finds it: follow the layout beside it. Use current best practice for
+the tools already in use.
 
 ## What gets a test
 
@@ -110,17 +108,7 @@ service, no gate step already fails on it, a person using the app would not
 notice it break, and the break would give a gardener wrong horticultural advice.
 Tests run on Node's own runner through `pnpm test`. A test may read `data/` as input. It may never assert on this repository:
 not a document's contents, not a config's shape, not which files exist.
-Anything needing a database is a documented command, not a test.
-
-## READMEs
-
-The root README says what Trellis is and how to run it. A workspace README says
-how to run that workspace and never why a number is what it is, because that
-belongs in the PR body. The shape is a title, two or three lines of what it is,
-`## What it does`, `## Contributing`, and a named procedure section only where
-one exists. The first three sections are capped at forty lines; a
-procedure may run past it. A README naming an export does not keep it alive:
-`dead:check` counts only a use in code.
+Anything needing a database is a `package.json` script, not a test.
 
 ## The invariants
 
@@ -174,7 +162,7 @@ costs a gardener something and nothing goes red.
     validates its source, so a tightening of that schema ships behind
     `crops:rebuild`, which reports the stored records today's rules would refuse
     and rebuilds them from the files. Run it before the tightening ships,
-    because no gate step can: it needs the secret key. `decisions/0001`,
+    because no gate step can: it needs the secret key.
     `packages/crop-schema/src/schema.ts`
 12. A weather card is never withdrawn on its own last day, and a day missing
     from the forecast is silence rather than grounds to withdraw. Drop either

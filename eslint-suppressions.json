@@ -1121,10 +1121,5 @@
     "max-params": {
       "count": 12
     }
-  },
-  "tools/sql-functions/src/functions.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
   }
 }

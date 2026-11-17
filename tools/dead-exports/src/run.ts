@@ -17,8 +17,6 @@ const LINT_SUPPRESSIONS_FILE = 'eslint-suppressions.json';
 
 const NOT_A_USE: ReadonlySet<string> = new Set([COMPLEXITY_BASELINE_FILE, LINT_SUPPRESSIONS_FILE]);
 
-const README_FILE = /(^|\/)README\.md$/;
-
 const RE_EXPORT_LIST = /^export\s+(?:type\s+)?\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?\s*;?/gm;
 
 function withoutReExports(file: string, text: string): string {
@@ -70,7 +68,7 @@ function homesOf(root: string, declaringFiles: readonly string[]): Map<string, S
 }
 
 function isReadAsUse(file: string): boolean {
-  return READABLE.test(file) && !README_FILE.test(file) && !NOT_A_USE.has(file);
+  return READABLE.test(file) && !NOT_A_USE.has(file);
 }
 
 interface Usage {
@@ -127,7 +125,7 @@ function reportDead(dead: readonly string[]): number {
   console.error(
     '\nfallow reads a module behind an `export *` as published surface, so it never ' +
       'reports anything there as dead. This check is what covers that gap.\n\n' +
-      'A barrel re-export list and a README mention do not count as use. Delete the symbol.',
+      'A barrel re-export list does not count as use. Delete the symbol.',
   );
   return FAILURE;
 }
