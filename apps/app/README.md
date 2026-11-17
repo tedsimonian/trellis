@@ -12,9 +12,10 @@ lists live in `apps/app/src/screens/routes/`. The native side is `apps/app/app.c
 `android` and `ios` are generated from it rather than kept in git.
 
 ```
-pnpm app:start        serve a bundle to a development build on the phone
-pnpm eas <arguments>  run eas in apps/app, with one guard in front of it
-pnpm app:env:push     copy the public environment up to EAS
+pnpm app:start           serve a bundle to a development build on the phone
+pnpm eas <arguments>     run eas in apps/app, with one guard in front of it
+pnpm app:env:push        copy the public environment up to EAS
+pnpm verify:frost-cards  check the frost-card promise: .claude/skills/frost-card-verify/SKILL.md
 ```
 
 `apps/app/eas.json` declares three Android-only build profiles:
