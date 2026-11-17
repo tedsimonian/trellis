@@ -99,7 +99,8 @@ function SignedOutSetup(): React.JSX.Element {
   useEffect(
     () =>
       watchLandingNote(() => {
-        setNotice(takeLandingNote());
+        const left = takeLandingNote();
+        setNotice((shown) => shown ?? left);
       }),
     [],
   );

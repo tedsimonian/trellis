@@ -4,6 +4,7 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
@@ -96,9 +97,13 @@ const LEAVES_NO_MARK: SignedOutHere = {
 
 async function endSupabaseSession(): Promise<Awaited<ReturnType<SupabaseSignOutCall>>> {
   const { error } = await supabase.auth.signOut();
-  if (error === null) return { error, sessionRemoved: true };
-  const { data } = await supabase.auth.getSession();
-  return { error, sessionRemoved: data.session === null };
+  if (error === null) return { error, sessionRemoved: true, unreachable: false };
+  const { data, error: readError } = await supabase.auth.getSession();
+  return {
+    error,
+    sessionRemoved: readError === null && data.session === null,
+    unreachable: isAuthRetryableFetchError(error),
+  };
 }
 
 async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {

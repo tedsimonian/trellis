@@ -44,7 +44,7 @@ async function signOutWhere(endSession: Parameters<typeof performSignOut>[0]): P
 
 void test('an offline sign-out that removed the session still ends signed out', async () => {
   const { outcome, marks, forgotten } = await signOutWhere(() =>
-    Promise.resolve({ error: OFFLINE, sessionRemoved: true }),
+    Promise.resolve({ error: OFFLINE, sessionRemoved: true, unreachable: true }),
   );
   assert.equal(outcome.kind, 'signed-out');
   assert.deepEqual(marks, ['mark']);
@@ -54,7 +54,7 @@ void test('an offline sign-out that removed the session still ends signed out', 
 
 void test('a refusal that left the session in place still fails and unmarks', async () => {
   const { outcome, marks, forgotten } = await signOutWhere(() =>
-    Promise.resolve({ error: OFFLINE, sessionRemoved: false }),
+    Promise.resolve({ error: OFFLINE, sessionRemoved: false, unreachable: false }),
   );
   assert.equal(outcome.kind, 'failed');
   assert.deepEqual(marks, ['mark', 'unmark']);
@@ -64,8 +64,18 @@ void test('a refusal that left the session in place still fails and unmarks', as
 
 void test('a sign-out the server answered leaves no note', async () => {
   const { outcome } = await signOutWhere(() =>
-    Promise.resolve({ error: null, sessionRemoved: true }),
+    Promise.resolve({ error: null, sessionRemoved: true, unreachable: false }),
   );
   assert.deepEqual(outcome, { kind: 'signed-out', note: null });
   assert.equal(takeLandingNote(), null);
+});
+
+void test('an offline sign-out that kept the session asks the gardener to check their connection', async () => {
+  const { outcome, marks, forgotten } = await signOutWhere(() =>
+    Promise.resolve({ error: OFFLINE, sessionRemoved: false, unreachable: true }),
+  );
+  assert.ok(outcome.kind === 'failed');
+  assert.match(outcome.message, /connection/);
+  assert.deepEqual(marks, ['mark', 'unmark']);
+  assert.deepEqual(forgotten, []);
 });

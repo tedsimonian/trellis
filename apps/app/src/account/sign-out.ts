@@ -13,6 +13,7 @@ export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
 export type SupabaseSignOutCall = () => PromiseLike<{
   readonly error: { readonly message: string } | null;
   readonly sessionRemoved: boolean;
+  readonly unreachable: boolean;
 }>;
 
 // The native Google sign-in module reports failure by throwing, so its resolved value says nothing.
@@ -52,14 +53,16 @@ type EndedSession =
  * Ends the Supabase session and says whether the server and the phone both heard it.
  * Supabase resolves to `{ error }` where the server refuses or cannot be reached, and has already
  * removed the phone's session by then, so `sessionRemoved` decides between `phone-only` and
- * `failed`. It throws only where it could not run at all.
+ * `failed`, and `unreachable` picks the connection message for a failure. It throws only where it
+ * could not run at all.
  */
 async function endSessionResult(endSession: SupabaseSignOutCall): Promise<EndedSession> {
   try {
-    const { error, sessionRemoved } = await endSession();
+    const { error, sessionRemoved, unreachable } = await endSession();
     if (error === null) return { kind: 'confirmed' };
     logFailure('sign-out', error.message);
-    return sessionRemoved ? { kind: 'phone-only' } : { kind: 'failed', message: SIGN_OUT_REFUSED };
+    if (sessionRemoved) return { kind: 'phone-only' };
+    return { kind: 'failed', message: unreachable ? SIGN_OUT_UNREACHABLE : SIGN_OUT_REFUSED };
   } catch (error: unknown) {
     logFailure('sign-out', String(error));
     return { kind: 'failed', message: SIGN_OUT_UNREACHABLE };
