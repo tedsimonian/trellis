@@ -18,7 +18,10 @@ export const SENSOR_PULL_LOCAL_HOUR = 3;
 
 export const RAIN_QUANTITY = 'rain_mm';
 
-const spaceLocationRowSchema = z.object({ location_id: z.uuid() });
+const spaceLocationRowSchema = z.object({
+  location_id: z.uuid(),
+  locations: z.object({ moved_on: calendarDaySchema.nullable() }),
+});
 
 const sensorDayRowSchema = z.object({
   local_date: z.string().transform(calendarDay),
@@ -33,7 +36,11 @@ export async function readSensorRainDays(
 ): Promise<readonly SensorRainDay[]> {
   const space = await readOne(
     'garden_spaces',
-    () => client.from('garden_spaces').select('location_id').eq('id', spaceId),
+    () =>
+      client
+        .from('garden_spaces')
+        .select('location_id,locations!inner(moved_on)')
+        .eq('id', spaceId),
     spaceLocationRowSchema,
   );
   if (space === null) return [];
@@ -50,12 +57,15 @@ export async function readSensorRainDays(
         .lt('local_date', today),
     sensorDayRowSchema,
   );
+  const movedOn = space.locations.moved_on;
   return bestSensorRainDays(
-    rows.map((row) => ({
-      date: row.local_date,
-      precipitation_mm: row.value,
-      coverage: row.coverage,
-    })),
+    rows
+      .filter((row) => movedOn === null || row.local_date > movedOn)
+      .map((row) => ({
+        date: row.local_date,
+        precipitation_mm: row.value,
+        coverage: row.coverage,
+      })),
   );
 }
 

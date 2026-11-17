@@ -1044,6 +1044,7 @@ export type Database = {
           label: string;
           latitude: number;
           longitude: number;
+          moved_on: string | null;
           profile_id: string;
           source: Database['public']['Enums']['location_source'];
           timezone: string;
@@ -1056,6 +1057,7 @@ export type Database = {
           label: string;
           latitude: number;
           longitude: number;
+          moved_on?: string | null;
           profile_id: string;
           source: Database['public']['Enums']['location_source'];
           timezone: string;
@@ -1068,6 +1070,7 @@ export type Database = {
           label?: string;
           latitude?: number;
           longitude?: number;
+          moved_on?: string | null;
           profile_id?: string;
           source?: Database['public']['Enums']['location_source'];
           timezone?: string;

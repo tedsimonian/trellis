@@ -1,5 +1,5 @@
 import type { CalendarDay, UnitPreferences } from '@trellis/domain';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAccount } from '../account/account';
 import { deviceDateOf } from '../model/calendar';
@@ -112,7 +112,8 @@ function useShownAsk(
   today: CalendarDay,
   units: UnitPreferences,
 ): RemovalAsk | null {
-  const { sensors } = useSensors();
+  const { sensors, refresh } = useSensors();
+  useEffect(refresh, [refresh]);
   const log = record.shown;
   if (log === null) return null;
   const diaryEntries = accountEntries(removal, season, record, today, units);

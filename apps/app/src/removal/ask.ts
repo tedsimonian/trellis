@@ -20,6 +20,7 @@ import {
   ROW_NAME,
   START_OVER_ASK,
   START_OVER_CLOSING,
+  START_OVER_SENSORS,
   START_OVER_WORDS,
   WORDS_BY_KIND,
   stillHereSentence,
@@ -203,9 +204,13 @@ function askFor(kind: RemovalKind, over: boolean, name: string): string {
   return over ? START_OVER_ASK : ASK_BY_KIND[kind](name);
 }
 
-function closingFor(kind: RemovalKind, over: boolean): string {
+function startOverClosing(sensors: number): string {
+  return sensors === 0 ? START_OVER_CLOSING : `${START_OVER_CLOSING} ${START_OVER_SENSORS}`;
+}
+
+function closingFor(kind: RemovalKind, over: boolean, sensors: number): string {
   if (kind === 'account') return ACCOUNT_CLOSING;
-  if (over) return START_OVER_CLOSING;
+  if (over) return startOverClosing(sensors);
   return kind === 'planting' ? PLANT_CLOSING : PLACE_CLOSING;
 }
 
@@ -216,11 +221,11 @@ interface Wording {
   readonly words: { readonly act: string; readonly working: string; readonly wayBack: string };
 }
 
-function wordingFor(removal: Removal, over: boolean): Wording {
+function wordingFor(removal: Removal, over: boolean, sensors: number): Wording {
   return {
     ask: (name) => askFor(removal.kind, over, name),
     heading: BLOCK_HEADING,
-    closing: closingFor(removal.kind, over),
+    closing: closingFor(removal.kind, over, sensors),
     words: over ? START_OVER_WORDS : WORDS_BY_KIND[removal.kind],
   };
 }
@@ -257,7 +262,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
   const subject = subjectOf(input);
   if (subject === null) return null;
   const over = startsOver(input.season, removal);
-  const wording = wordingFor(removal, over);
+  const wording = wordingFor(removal, over, input.sensors);
   const words = wording.words;
   return {
     ask: wording.ask(subject.name),

@@ -105,6 +105,7 @@ import {
 import { useHeldRemovals } from './use-held-removals';
 import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
+import { NO_SENSOR_DAYS } from './sensor-days';
 import { useSensorDays } from './use-sensor-days';
 import { useStoredSeason } from './use-stored-season';
 import { useStoredOnPhone } from '../device/use-stored-on-phone';
@@ -242,7 +243,12 @@ export function SeasonProvider({
   const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
     setWire((current) => (current === null ? current : fold(current)));
   };
-  const { heldSensorDays, sensorDays: rain, receiveSensorDays } = useSensorDays(update, answered);
+  const {
+    heldSensorDays,
+    sensorDays: rain,
+    forgetSensorDays,
+    receiveSensorDays,
+  } = useSensorDays(update, answered);
   const { shownWire, holdRemoval, releaseRemoval } = useHeldRemovals(wire, settled, heldSensorDays);
 
   const updateAndReplan = (
@@ -502,7 +508,8 @@ export function SeasonProvider({
   };
 
   const moveBeds = (moved: MovedBeds): void => {
-    update((current) => withBedsMoved(current, moved, answered.current, rain.current));
+    forgetSensorDays(moved.today);
+    update((current) => withBedsMoved(current, moved, answered.current, NO_SENSOR_DAYS));
   };
 
   const adoptClimate = (

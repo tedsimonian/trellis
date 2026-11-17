@@ -21,7 +21,29 @@ const sensorRainDaySchema = z.object({
   coverage: z.number().min(0).max(1),
 });
 
-const storedSensorDaysSchema = z.array(sensorRainDaySchema);
+const storedSensorDaysSchema = z.object({
+  movedOn: calendarDaySchema.nullable(),
+  days: z.array(sensorRainDaySchema),
+});
+
+export interface HeldSensorDays {
+  readonly movedOn: CalendarDay | null;
+  readonly days: readonly SensorRainDay[];
+}
+
+export const NO_HELD_SENSOR_DAYS: HeldSensorDays = { movedOn: null, days: NO_SENSOR_DAYS };
+
+export function sensorDaysMovedOn(today: CalendarDay): HeldSensorDays {
+  return { movedOn: today, days: NO_SENSOR_DAYS };
+}
+
+export function sensorDaysAfterMove(
+  held: Pick<HeldSensorDays, 'movedOn'>,
+  read: readonly SensorRainDay[],
+): readonly SensorRainDay[] {
+  const { movedOn } = held;
+  return movedOn === null ? read : read.filter((day) => day.date > movedOn);
+}
 
 const storedRowsSchema = z.array(
   z.object({
@@ -35,31 +57,34 @@ export function sensorDaysSince(today: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(today), -SENSOR_DAYS_READ_BACK));
 }
 
-export function rainDaysFrom(rows: unknown): readonly SensorRainDay[] | null {
+export function rainDaysFrom(
+  rows: unknown,
+  movedOn: CalendarDay | null,
+): readonly SensorRainDay[] | null {
   const parsed = storedRowsSchema.safeParse(rows);
   if (!parsed.success) return null;
-  return bestSensorRainDays(
-    parsed.data.map((row) => ({
-      date: row.local_date,
-      precipitation_mm: row.value,
-      coverage: row.coverage,
-    })),
+  return sensorDaysAfterMove(
+    { movedOn },
+    bestSensorRainDays(
+      parsed.data.map((row) => ({
+        date: row.local_date,
+        precipitation_mm: row.value,
+        coverage: row.coverage,
+      })),
+    ),
   );
 }
 
-export function sensorDaysFrom(stored: string | null): readonly SensorRainDay[] {
-  if (stored === null) return NO_SENSOR_DAYS;
+export function sensorDaysFrom(stored: string | null): HeldSensorDays {
+  if (stored === null) return NO_HELD_SENSOR_DAYS;
   try {
     return storedSensorDaysSchema.parse(JSON.parse(stored));
   } catch {
-    return NO_SENSOR_DAYS;
+    return NO_HELD_SENSOR_DAYS;
   }
 }
 
-export function newerSensorDays(
-  _read: readonly SensorRainDay[],
-  held: readonly SensorRainDay[],
-): readonly SensorRainDay[] {
+export function newerSensorDays(_read: HeldSensorDays, held: HeldSensorDays): HeldSensorDays {
   return held;
 }
 

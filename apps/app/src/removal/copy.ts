@@ -33,6 +33,9 @@ export const START_OVER_ASK = 'Start over?';
 export const START_OVER_CLOSING =
   "Your garden is deleted and setup begins again. You can't undo this.";
 
+export const START_OVER_SENSORS =
+  "Your sensors stay on your account, but they won't feed your new garden. Remove them in Sensors first.";
+
 export const START_OVER_WORDS = {
   act: 'Start over',
   working: 'Starting over…',
