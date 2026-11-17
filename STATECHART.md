@@ -105,92 +105,50 @@ stateDiagram-v2
     lg1: answered
     lg2: taken off
     lg3: over
-    lg4: Breaks AnAnsweredCardStays or SilenceIsNotAThaw
-    lg5: Breaks NeverTakenOffOnItsLastDay in some cases
-    lg6: Path to the AnAnsweredCardStays or NeverTakenOffOnItsLastDay or SilenceIsNotAThaw bug
   }
   class lg0 blue
   class lg1 teal
   class lg2 orange
   class lg3 tan
-  class lg4 breaks
-  class lg5 mayBreak
-  class lg6 bugPath
   s0: New on today's list
   s1: Taken off, the night will be clear
   s2: Done
   s3: Put off until tomorrow
   s4: Still on the list from an earlier day
-  s5: Gone, though the forecast only went quiet
-  s6: The night passed with no answer
-  s7: Swapped for a card for the new frost night
-  s8: Your answered card is gone
+  s5: The night passed with no answer
+  s6: Swapped for a card for the new frost night
   [*] --> s0
-  s0 --> s1: a new forecast says the night will be clear [unless it is the frost night and the card came on an earlier day]
   s0 --> s2: you tap Done
   s0 --> s3: you tap Not today
-  s0 --> s5: a new forecast says nothing about the night
-  s0 --> s6: the night passes
-  s0 --> s7: a new forecast moves the frost to another night
+  s0 --> s5: the night passes
+  s0 --> s6: a new forecast moves the frost to another night
+  s0 --> s1: a new forecast says the night will be clear [unless it is the frost night]
   s0 --> s4: a new day comes
-  s2 --> s8: a new forecast no longer says frost for that night [the card came today]
-  s3 --> s1: a new forecast says the night will be clear [unless it is the frost night and the card came on an earlier day]
-  s3 --> s5: a new forecast says nothing about the night
-  s3 --> s6: the night passes
-  s3 --> s7: a new forecast moves the frost to another night
+  s3 --> s5: the night passes
+  s3 --> s6: a new forecast moves the frost to another night
   s4 --> s2: you tap Done
   s4 --> s3: you tap Not today
-  s4 --> s6: the night passes
-  s4 --> s7: a new forecast moves the frost to another night
+  s4 --> s5: the night passes
+  s4 --> s6: a new forecast moves the frost to another night
+  s3 --> s1: a new forecast says the night will be clear [unless it is the frost night]
   s3 --> s4: a new day comes
-  s4 --> s1: a new forecast says the night will be clear [unless it is the frost night and the card came on an earlier day]
-  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
-  classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06
+  s4 --> s1: a new forecast says the night will be clear [unless it is the frost night]
   class s0 blue
-  class s0 bugPath
   class s1 orange
-  class s1 mayBreak
-  class s1 bugPath
   class s2 teal
-  class s2 bugPath
   class s3 blue
   class s4 blue
-  class s5 orange
-  class s5 breaks
-  class s5 bugPath
-  class s6 tan
-  class s7 orange
-  class s8 orange
-  class s8 breaks
-  class s8 bugPath
+  class s5 tan
+  class s6 orange
 ```
 
-TLC reached 125 states and 217 steps. The chart draws 9 states and 18 arrows.
+TLC reached 82 states and 172 steps. The chart draws 7 states and 15 arrows.
 
 ### Rules
 
-- ✗ `AnAnsweredCardStays` breaks. A card you have answered stays as you left it. It is never taken off or swapped for another. The shortest path:
-
-  0. New on today's list
-  1. you tap Done: Done
-  2. a new forecast no longer says frost for that night [the card came today]: Your answered card is gone
-
-  Why: Each new forecast makes the cards that came today again from scratch, and that step does not keep the ones you answered.
-
-- ✗ `NeverTakenOffOnItsLastDay` breaks. A frost card is never taken off on its own last day, the day of the frost night. The shortest path:
-
-  0. New on today's list
-  1. a new forecast says the night will be clear [unless it is the frost night and the card came on an earlier day]: Taken off, the night will be clear
-
-  Why: On this path the frost night is tonight and the card came today. Each new forecast makes the cards that came today again from scratch, and the guard for a card on its last day protects only cards from earlier days.
-
-- ✗ `SilenceIsNotAThaw` breaks. A card leaves only when a forecast says the night will be clear or moves the frost to another night. A forecast that says nothing about the night is no reason to take it off. The shortest path:
-
-  0. New on today's list
-  1. a new forecast says nothing about the night: Gone, though the forecast only went quiet
-
-  Why: Each new forecast makes the cards that came today again from scratch. When the forecast says nothing about the night, the card is not made again, and nothing takes it off on purpose. It is simply gone.
-
+- ✓ `AnAnsweredCardStays` holds. A card you have answered stays as you left it. It is never taken off or swapped for another.
+- ✓ `NeverTakenOffOnItsLastDay` holds. A frost card is never taken off on its own last day, the day of the frost night.
+- ✓ `SilenceIsNotAThaw` holds. A card leaves only when a forecast says the night will be clear or moves the frost to another night. A forecast that says nothing about the night is no reason to take it off.
 - ✓ `NoDeadlock` holds. A card is never stuck: until the season ends, something can always happen next.
 
 ### What the model leaves out

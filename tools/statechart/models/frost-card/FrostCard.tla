@@ -17,11 +17,7 @@ Init ==
 
 Open == life \in {"listed", "putOff"}
 
-CameToday == today = FirstDay
-
-MadeAgainFromTheForecast == CameToday /\ life \in {"listed", "putOff", "done"}
-
-TheForecastReaches == Open \/ MadeAgainFromTheForecast
+TheForecastReaches == Open
 
 Leaves(to) ==
     /\ life' = IF life = "done" THEN "answerGone" ELSE to
@@ -48,12 +44,12 @@ AForecastSaysFrost ==
 AForecastSaysClear ==
     /\ TheForecastReaches
     /\ said' = "clear"
-    /\ IF CameToday \/ night > today THEN Leaves("cleared") ELSE Stays
+    /\ IF night > today THEN Leaves("cleared") ELSE Stays
     /\ UNCHANGED <<today, night, answered>>
 
 AForecastGoesQuiet ==
     /\ TheForecastReaches
-    /\ IF CameToday THEN Leaves("dropped") ELSE Stays
+    /\ Stays
     /\ UNCHANGED <<today, night, said, answered>>
 
 AForecastMovesTheFrost ==

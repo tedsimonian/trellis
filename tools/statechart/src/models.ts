@@ -50,14 +50,7 @@ const FROST_CARD: StateModel = {
       'A card leaves only when a forecast says the night will be clear or moves the frost to another night. A forecast that says nothing about the night is no reason to take it off.',
     NoDeadlock: 'A card is never stuck: until the season ends, something can always happen next.',
   },
-  knownBreaks: {
-    AnAnsweredCardStays:
-      'Each new forecast makes the cards that came today again from scratch, and that step does not keep the ones you answered.',
-    NeverTakenOffOnItsLastDay:
-      'On this path the frost night is tonight and the card came today. Each new forecast makes the cards that came today again from scratch, and the guard for a card on its last day protects only cards from earlier days.',
-    SilenceIsNotAThaw:
-      'Each new forecast makes the cards that came today again from scratch. When the forecast says nothing about the night, the card is not made again, and nothing takes it off on purpose. It is simply gone.',
-  },
+  knownBreaks: {},
   leftOut: [
     'Every card but the first. A forecast that moves the frost makes a new card for the new night, and the model does not follow it.',
     'Pick a day, and the check-ins after the night, such as Covered and Brought in.',
