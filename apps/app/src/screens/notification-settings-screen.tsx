@@ -63,7 +63,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-interface NotificationActs {
+interface NotificationWaysOut {
   readonly onFlip: (kind: NotificationKind, enabled: boolean) => void;
   readonly onOpenHour: () => void;
 }
@@ -71,7 +71,7 @@ interface NotificationActs {
 function kindRow(
   preferences: NotificationPreferences,
   kind: NotificationKind,
-  acts: NotificationActs,
+  waysOut: NotificationWaysOut,
   disabled: boolean,
 ): PickRowProps {
   const on = wants(preferences, kind);
@@ -81,35 +81,35 @@ function kindRow(
     on,
     disabled,
     onPress: () => {
-      acts.onFlip(kind, !on);
+      waysOut.onFlip(kind, !on);
     },
   };
 }
 
 function hourRow(
   preferences: NotificationPreferences,
-  acts: NotificationActs,
+  waysOut: NotificationWaysOut,
   disabled: boolean,
 ): PickRowProps {
   return {
     label: DELIVERY_TIME,
     value: hourLabel(preferences.hourLocal),
     disabled,
-    onOpen: acts.onOpenHour,
+    onOpen: waysOut.onOpenHour,
   };
 }
 
 function viewRows(
   preferences: NotificationPreferences,
   notificationsOn: boolean,
-  acts: NotificationActs,
+  waysOut: NotificationWaysOut,
 ) {
   const disabled = !notificationsOn;
   const rows: PickRowProps[] = [];
   for (const kind of NOTIFICATION_KIND_VALUES) {
-    rows.push(kindRow(preferences, kind, acts, disabled));
+    rows.push(kindRow(preferences, kind, waysOut, disabled));
     if (NOTIFICATION_KINDS[kind].deliveredAtTheChosenHour && wants(preferences, kind)) {
-      rows.push(hourRow(preferences, acts, disabled));
+      rows.push(hourRow(preferences, waysOut, disabled));
     }
   }
   return rows;
@@ -141,7 +141,7 @@ export function NotificationSettingsScreen({
   const [picking, setPicking] = useState(false);
   const notificationsOn = notificationsAreOn(useNotificationPermission());
   const footPadding = useFootPadding(tokens.space.md);
-  const acts: NotificationActs = {
+  const waysOut: NotificationWaysOut = {
     onFlip: (kind, enabled) => {
       notifications.setNotification(kind, enabled);
     },
@@ -163,7 +163,7 @@ export function NotificationSettingsScreen({
           ) : null}
           {notificationsOn ? null : <PermissionCallout />}
           {notifications.ready ? (
-            <PickGroup rows={viewRows(notifications.preferences, notificationsOn, acts)} />
+            <PickGroup rows={viewRows(notifications.preferences, notificationsOn, waysOut)} />
           ) : null}
         </TitledScroll>
       </ContentBlock>

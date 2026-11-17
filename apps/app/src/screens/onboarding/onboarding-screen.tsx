@@ -52,17 +52,17 @@ interface Stage {
 }
 
 type Draw = (
-  flow: OnboardingHandle,
+  onboarding: OnboardingHandle,
   units: UnitPreferences,
   welcomeBack: (() => void) | null,
 ) => Stage;
 
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
-  Place: (flow, _units, welcomeBack) => ({
-    body: <PlaceScreen flow={flow} />,
+  Place: (onboarding, _units, welcomeBack) => ({
+    body: <PlaceScreen onboarding={onboarding} />,
     foot: (
       <>
-        <NextFoot flow={flow} />
+        <NextFoot onboarding={onboarding} />
         {welcomeBack === null ? null : (
           <QuietButton label={ALREADY_HAVE_AN_ACCOUNT} onPress={welcomeBack} />
         )}
@@ -70,89 +70,89 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     ),
     listed: false,
   }),
-  Grow: (flow) => ({
-    body: <GrowScreen flow={flow} />,
+  Grow: (onboarding) => ({
+    body: <GrowScreen onboarding={onboarding} />,
     foot: null,
     listed: false,
   }),
-  Heated: (flow) => ({
-    body: <HeatedScreen flow={flow} />,
+  Heated: (onboarding) => ({
+    body: <HeatedScreen onboarding={onboarding} />,
     foot: null,
     listed: false,
   }),
-  Thermometer: (flow) => ({
-    body: <ThermometerScreen flow={flow} />,
+  Thermometer: (onboarding) => ({
+    body: <ThermometerScreen onboarding={onboarding} />,
     foot: null,
     listed: false,
   }),
-  Containers: (flow, units) => ({
-    body: <ContainersScreen flow={flow} units={units} />,
-    foot: <LastFoot flow={flow} />,
+  Containers: (onboarding, units) => ({
+    body: <ContainersScreen onboarding={onboarding} units={units} />,
+    foot: <LastFoot onboarding={onboarding} />,
     listed: true,
   }),
-  Time: (flow) => ({
-    body: <TimeScreen flow={flow} />,
-    foot: <LastFoot flow={flow} />,
+  Time: (onboarding) => ({
+    body: <TimeScreen onboarding={onboarding} />,
+    foot: <LastFoot onboarding={onboarding} />,
     listed: false,
     footStaysOnKeyboard: true,
   }),
-  Sun: (flow, units) => ({
-    body: <SunScreen flow={flow} units={units} />,
+  Sun: (onboarding, units) => ({
+    body: <SunScreen onboarding={onboarding} units={units} />,
     foot: null,
     listed: false,
   }),
-  Plants: (flow, units) => ({
-    body: <PlantsScreen flow={flow} units={units} />,
-    foot: <DoneFoot flow={flow} picked={flow.state.answers.picks.length} />,
+  Plants: (onboarding, units) => ({
+    body: <PlantsScreen onboarding={onboarding} units={units} />,
+    foot: <DoneFoot onboarding={onboarding} picked={onboarding.state.answers.picks.length} />,
     listed: true,
   }),
-  Shortlist: (flow, units) => ({
-    body: <ShortlistScreen flow={flow} units={units} />,
+  Shortlist: (onboarding, units) => ({
+    body: <ShortlistScreen onboarding={onboarding} units={units} />,
     foot: (
       <LastFoot
-        flow={flow}
-        picked={flow.state.answers.picks.length}
+        onboarding={onboarding}
+        picked={onboarding.state.answers.picks.length}
         unansweredHint={PLANT_NOTHING_YET}
       />
     ),
     listed: true,
   }),
-  Route: (flow) => ({
-    body: <RouteScreen flow={flow} />,
-    foot: <LastFoot flow={flow} />,
+  Route: (onboarding) => ({
+    body: <RouteScreen onboarding={onboarding} />,
+    foot: <LastFoot onboarding={onboarding} />,
     listed: false,
   }),
-  Name: (flow) => ({
-    body: <NameScreen flow={flow} />,
-    foot: <EndFoot flow={flow} />,
+  Name: (onboarding) => ({
+    body: <NameScreen onboarding={onboarding} />,
+    foot: <EndFoot onboarding={onboarding} />,
     listed: false,
     footStaysOnKeyboard: true,
   }),
 };
 
-function EndFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
+function EndFoot({ onboarding }: { readonly onboarding: OnboardingHandle }): React.JSX.Element {
+  return <FlowFoot onFinish={onboarding.finish} state={endingStateOf(onboarding)} />;
 }
 
 function LastFoot({
-  flow,
+  onboarding,
   picked = 0,
   unansweredHint = null,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly picked?: number;
   readonly unansweredHint?: string | null;
 }): React.JSX.Element {
-  if (flow.routeEndsTheFlow) return <EndFoot flow={flow} />;
-  return <NextFoot flow={flow} picked={picked} unansweredHint={unansweredHint} />;
+  if (onboarding.routeEndsTheFlow) return <EndFoot onboarding={onboarding} />;
+  return <NextFoot onboarding={onboarding} picked={picked} unansweredHint={unansweredHint} />;
 }
 
-function endingStateOf(flow: OnboardingHandle): EndingState {
+function endingStateOf(onboarding: OnboardingHandle): EndingState {
   return {
-    kind: flow.state.kind,
-    picks: flow.state.answers.picks.length,
-    phase: flow.state.phase,
-    answered: flow.answered,
+    kind: onboarding.state.kind,
+    picks: onboarding.state.answers.picks.length,
+    phase: onboarding.state.phase,
+    answered: onboarding.answered,
   };
 }
 
@@ -191,20 +191,20 @@ function UseAnotherAccount({
   );
 }
 
-function onUnansweredPlace(flow: OnboardingHandle): boolean {
-  return flow.state.cursor.route === 'Place' && flow.state.answers.place === null;
+function onUnansweredPlace(onboarding: OnboardingHandle): boolean {
+  return onboarding.state.cursor.route === 'Place' && onboarding.state.answers.place === null;
 }
 
 function PlaceNotice({
-  flow,
+  onboarding,
   notice,
   useAnotherAccount,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly notice: string | null;
   readonly useAnotherAccount: EndTheSession | null;
 }): React.JSX.Element | null {
-  if (notice === null || !onUnansweredPlace(flow)) return null;
+  if (notice === null || !onUnansweredPlace(onboarding)) return null;
   return (
     <>
       <Callout hue="rest" mark="leaf" sentence={notice} />
@@ -214,58 +214,58 @@ function PlaceNotice({
 }
 
 function FlowScreen({
-  flow,
+  onboarding,
   focused,
   units,
   welcomeBack = null,
   notice = null,
   useAnotherAccount = null,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly focused: boolean;
   readonly units: UnitPreferences;
   readonly welcomeBack?: (() => void) | null;
   readonly notice?: string | null;
   readonly useAnotherAccount?: EndTheSession | null;
 }): React.JSX.Element {
-  const { answers, kind, cursor } = flow.state;
+  const { answers, kind, cursor } = onboarding.state;
   const {
     body,
     foot,
     listed,
     footStaysOnKeyboard = false,
-  } = DRAWN[cursor.route](flow, units, welcomeBack);
-  useHardwareBack(backOf(flow), focused);
+  } = DRAWN[cursor.route](onboarding, units, welcomeBack);
+  useHardwareBack(backOf(onboarding), focused);
   return (
     <OnboardingFrame
       foot={foot}
       footStaysOnKeyboard={footStaysOnKeyboard}
       listed={listed}
-      onBack={backOf(flow)}
-      preview={<GardenPreview flow={flow} slim={!flow.routeEndsTheFlow} />}
+      onBack={backOf(onboarding)}
+      preview={<GardenPreview onboarding={onboarding} slim={!onboarding.routeEndsTheFlow} />}
       stepKey={cursor.route}
       steps={stepProgress(cursor, answers, kind)}
     >
-      <PlaceNotice flow={flow} notice={notice} useAnotherAccount={useAnotherAccount} />
+      <PlaceNotice onboarding={onboarding} notice={notice} useAnotherAccount={useAnotherAccount} />
       {body}
     </OnboardingFrame>
   );
 }
 
 function SaveStep({
-  flow,
+  onboarding,
   foot,
   onBack,
   holding,
   returning = false,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly foot: React.ReactNode;
   readonly onBack: (() => void) | null;
   readonly holding: boolean;
   readonly returning?: boolean;
 }): React.JSX.Element {
-  const { answers, kind, cursor } = flow.state;
+  const { answers, kind, cursor } = onboarding.state;
   const reached = stepProgress(cursor, answers, kind);
   useHardwareBack(onBack, true, holding);
   return (
@@ -275,7 +275,7 @@ function SaveStep({
       stepKey="Save"
       steps={{ ...reached, count: stepCount(reached.total, reached.total), filled: reached.total }}
     >
-      <SaveBody flow={flow} returning={returning} />
+      <SaveBody onboarding={onboarding} returning={returning} />
     </OnboardingFrame>
   );
 }
@@ -311,23 +311,27 @@ export function OnboardingScreen({
   return <FirstGardenScreen access={access} draft={draft} units={units} />;
 }
 
-function saveOrLetGo(flow: OnboardingHandle): void {
-  if (!flow.complete) {
+function saveOrLetGo(onboarding: OnboardingHandle): void {
+  if (!onboarding.complete) {
     releaseSetup();
     return;
   }
   startSavingSetup();
-  flow.finish();
+  onboarding.finish();
 }
 
-function useSavingTheGarden(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): void {
+function useSavingTheGarden(
+  onboarding: OnboardingHandle,
+  handoff: Handoff,
+  signedOut: boolean,
+): void {
   const started = useRef(false);
   const mayStart = !signedOut && handoff.kind === 'ready';
   useEffect(() => {
     if (!mayStart || started.current) return;
     started.current = true;
-    saveOrLetGo(flow);
-  }, [mayStart, flow]);
+    saveOrLetGo(onboarding);
+  }, [mayStart, onboarding]);
 }
 
 interface SaveStepState {
@@ -336,14 +340,18 @@ interface SaveStepState {
   readonly leave: () => void;
 }
 
-function useSaveStep(flow: OnboardingHandle, handoff: Handoff, signedOut: boolean): SaveStepState {
+function useSaveStep(
+  onboarding: OnboardingHandle,
+  handoff: Handoff,
+  signedOut: boolean,
+): SaveStepState {
   const [askedToSave, setAskedToSave] = useState(() => handoff.kind !== 'none');
   const [left, setLeft] = useState(false);
   const held = handoff.kind !== 'none' && handoff.kind !== 'refused';
   return {
     atSave: signedOut ? askedToSave : held && !left,
     toTheSave: () => {
-      if (flow.complete) setAskedToSave(true);
+      if (onboarding.complete) setAskedToSave(true);
     },
     leave: () => {
       if (!signedOut) {
@@ -357,15 +365,15 @@ function useSaveStep(flow: OnboardingHandle, handoff: Handoff, signedOut: boolea
 }
 
 function keepingUnits(
-  flow: OnboardingHandle,
+  onboarding: OnboardingHandle,
   keepUnits: (units: UnitPreferences) => void,
   units: UnitPreferences,
 ): OnboardingHandle {
   return {
-    ...flow,
+    ...onboarding,
     finish: () => {
-      if (flow.complete) keepUnits(units);
-      flow.finish();
+      if (onboarding.complete) keepUnits(units);
+      onboarding.finish();
     },
   };
 }
@@ -390,17 +398,22 @@ function FirstGardenScreen({
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
     ...(access.kind === 'signed-in' ? { onGardenFinished: access.afterSetup } : {}),
   });
-  const flow =
+  const onboarding =
     access.kind === 'signed-in' ? keepingUnits(asked, access.keepUnits, answeredIn) : asked;
   const signedOut = access.kind === 'signed-out';
-  const { atSave, toTheSave, leave } = useSaveStep(flow, handoff, signedOut);
-  useSavingTheGarden(flow, handoff, signedOut);
+  const { atSave, toTheSave, leave } = useSaveStep(onboarding, handoff, signedOut);
+  useSavingTheGarden(onboarding, handoff, signedOut);
   return (
     <StandingScreen surface="setting-up">
       {atSave ? (
-        <SavingStep access={access} flow={flow} handoff={handoff} leave={leave} />
+        <SavingStep access={access} onboarding={onboarding} handoff={handoff} leave={leave} />
       ) : (
-        <Questions access={access} flow={flow} toTheSave={toTheSave} units={answeredIn} />
+        <Questions
+          access={access}
+          onboarding={onboarding}
+          toTheSave={toTheSave}
+          units={answeredIn}
+        />
       )}
     </StandingScreen>
   );
@@ -408,19 +421,19 @@ function FirstGardenScreen({
 
 function Questions({
   access,
-  flow,
+  onboarding,
   toTheSave,
   units,
 }: {
   readonly access: SetupAccess;
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly toTheSave: () => void;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   if (access.kind === 'signed-in') {
     return (
       <FlowScreen
-        flow={flow}
+        onboarding={onboarding}
         focused
         notice={access.notice}
         units={units}
@@ -430,7 +443,7 @@ function Questions({
   }
   return (
     <FlowScreen
-      flow={{ ...flow, finish: toTheSave }}
+      onboarding={{ ...onboarding, finish: toTheSave }}
       focused
       notice={access.notice}
       units={units}
@@ -441,12 +454,12 @@ function Questions({
 
 function SignedOutSaveStep({
   access,
-  flow,
+  onboarding,
   handoff,
   leave,
 }: {
   readonly access: Extract<SetupAccess, { kind: 'signed-out' }>;
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly handoff: Handoff;
   readonly leave: () => void;
 }): React.JSX.Element {
@@ -461,7 +474,7 @@ function SignedOutSaveStep({
   };
   return (
     <SaveStep
-      flow={flow}
+      onboarding={onboarding}
       foot={
         <SignInFoot
           onProblemGone={releaseSetup}
@@ -478,25 +491,27 @@ function SignedOutSaveStep({
 
 function SavingStep({
   access,
-  flow,
+  onboarding,
   handoff,
   leave,
 }: {
   readonly access: SetupAccess;
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly handoff: Handoff;
   readonly leave: () => void;
 }): React.JSX.Element {
   if (access.kind === 'signed-out') {
-    return <SignedOutSaveStep access={access} flow={flow} handoff={handoff} leave={leave} />;
+    return (
+      <SignedOutSaveStep access={access} onboarding={onboarding} handoff={handoff} leave={leave} />
+    );
   }
-  const { phase } = flow.state;
+  const { phase } = onboarding.state;
   const signingIn = handoff.kind === 'signing-in';
   const holding = signingIn || phase.kind === 'working';
   return (
     <SaveStep
-      flow={flow}
-      foot={<SavingFoot onRetry={flow.finish} phase={phase} signingIn={signingIn} />}
+      onboarding={onboarding}
+      foot={<SavingFoot onRetry={onboarding.finish} phase={phase} signingIn={signingIn} />}
       holding={holding}
       onBack={holding ? null : leave}
     />
@@ -519,7 +534,7 @@ export function AddSpaceScreen({
   readonly onFinished: () => void;
 }): React.JSX.Element {
   const focused = useIsFocused();
-  const flow = useOnboarding({
+  const onboarding = useOnboarding({
     units,
     kind: 'another-space',
     carried,
@@ -528,5 +543,5 @@ export function AddSpaceScreen({
     onLeave,
     onFinished,
   });
-  return <FlowScreen flow={flow} focused={focused} units={units} />;
+  return <FlowScreen onboarding={onboarding} focused={focused} units={units} />;
 }

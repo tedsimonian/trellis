@@ -181,17 +181,17 @@ function Scene({ sketch }: { readonly sketch: GardenSketch }): React.JSX.Element
 }
 
 export function GardenPreview({
-  flow,
+  onboarding,
   slim,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly slim: boolean;
 }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
   const keyboardShown = useKeyboardShown();
   if (keyboardShown) return null;
-  const { kind, cursor } = flow.state;
-  const sketch = sketchOf(flow.state.answers, flow.plans, {
+  const { kind, cursor } = onboarding.state;
+  const sketch = sketchOf(onboarding.state.answers, onboarding.plans, {
     town: cursor.route !== 'Shortlist',
     containers: hasReached(kind, cursor.route, 'Containers'),
   });

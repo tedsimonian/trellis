@@ -165,22 +165,22 @@ function fieldsOf(plan: ContainerPlan): readonly PickedField[] {
 
 type SheetView = PickedField | 'name' | null;
 
-function nameOfPlan(plan: ContainerPlan, flow: OnboardingHandle): string {
-  return plan.name ?? shownContainerName(plan, flow.plans);
+function nameOfPlan(plan: ContainerPlan, onboarding: OnboardingHandle): string {
+  return plan.name ?? shownContainerName(plan, onboarding.plans);
 }
 
 function ContainerRows({
-  flow,
+  onboarding,
   units,
   onOpen,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
   readonly onOpen: (key: string) => void;
 }): React.JSX.Element {
   return (
     <View style={styles.rows}>
-      {flow.plans.map((plan, index) => {
+      {onboarding.plans.map((plan, index) => {
         const counted = containerRowTitle(
           plan.count,
           objectNoun(plan.kind, plan.type, plan.count),
@@ -190,7 +190,7 @@ function ContainerRows({
           containerDepthLine(plan, units),
           plantAmountsIn(plan, units),
         );
-        const numbered = numberedContainerName(plan, flow.plans);
+        const numbered = numberedContainerName(plan, onboarding.plans);
         return (
           <PickRow
             caption={numbered === null ? detail : `${counted}\n${detail}`}
@@ -212,18 +212,18 @@ function containersPlanned(plans: readonly ContainerPlan[]): number {
 }
 
 function Struggles({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element | null {
   const today = dayStartOf(deviceDateOf(useClock()));
-  const found = flow.plans.flatMap((plan) =>
+  const found = onboarding.plans.flatMap((plan) =>
     plan.slugs.flatMap((slug) => {
-      const crop = flow.catalogue.find((one) => one.slug === slug);
+      const crop = onboarding.catalogue.find((one) => one.slug === slug);
       if (crop === undefined) return [];
-      const struggle = containerStruggleFrom(flow.state.answers, units, crop, today, plan);
+      const struggle = containerStruggleFrom(onboarding.state.answers, units, crop, today, plan);
       return struggle === null ? [] : [{ name: crop.common_name, reason: struggle.reason }];
     }),
   );
@@ -235,32 +235,35 @@ function Struggles({
       {found.map((one) => (
         <Card body={one.reason} heading={one.name} key={one.name} rule="due" />
       ))}
-      <QuietButton label={GO_BACK_TO_THE_PLANTS} onPress={flow.backToThePlants} />
+      <QuietButton label={GO_BACK_TO_THE_PLANTS} onPress={onboarding.backToThePlants} />
     </View>
   );
 }
 
 export function ContainersScreen({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const [opened, setOpened] = useState<string | null>(null);
-  const { exposure } = flow.state.answers;
+  const { exposure } = onboarding.state.answers;
   if (exposure === null) return <></>;
-  const plan = flow.plans.find((one) => one.key === opened);
+  const plan = onboarding.plans.find((one) => one.key === opened);
   return (
     <>
       <QuestionHeading body={FILLED_IN_FROM_YOUR_PICKS} title={WHAT_WILL_THEY_GROW_IN} />
-      <ContainerRows flow={flow} onOpen={setOpened} units={units} />
-      <ContainerRoom count={containersPlanned(flow.plans)} room={flow.room.containers} />
-      <Struggles flow={flow} units={units} />
+      <ContainerRows onboarding={onboarding} onOpen={setOpened} units={units} />
+      <ContainerRoom
+        count={containersPlanned(onboarding.plans)}
+        room={onboarding.room.containers}
+      />
+      <Struggles onboarding={onboarding} units={units} />
       {plan === undefined ? null : (
         <ContainerSheet
           exposure={exposure}
-          flow={flow}
+          onboarding={onboarding}
           onDismiss={() => {
             setOpened(null);
           }}
@@ -298,13 +301,13 @@ function Choices<Value extends string>({
 }
 
 function ContainerSheet({
-  flow,
+  onboarding,
   plan,
   exposure,
   units,
   onDismiss,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly plan: ContainerPlan;
   readonly exposure: Exposure;
   readonly units: UnitPreferences;
@@ -319,7 +322,7 @@ function ContainerSheet({
       {view === null ? (
         <MainView
           exposure={exposure}
-          flow={flow}
+          onboarding={onboarding}
           heading={heading}
           onDismiss={onDismiss}
           onOpen={setView}
@@ -328,7 +331,7 @@ function ContainerSheet({
         />
       ) : view === 'name' ? (
         <NameView
-          flow={flow}
+          onboarding={onboarding}
           onDone={() => {
             setView(null);
           }}
@@ -338,7 +341,7 @@ function ContainerSheet({
         <FieldView
           field={view}
           onPick={(value) => {
-            flow.editContainer(plan.key, EDIT_BY_FIELD[view](value));
+            onboarding.editContainer(plan.key, EDIT_BY_FIELD[view](value));
             setView(
               view === 'type' && depthOfferFor(value as ContainerForm, units) !== null
                 ? 'depthBandId'
@@ -354,7 +357,7 @@ function ContainerSheet({
 }
 
 function MainView({
-  flow,
+  onboarding,
   plan,
   exposure,
   units,
@@ -362,7 +365,7 @@ function MainView({
   onOpen,
   onDismiss,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly plan: ContainerPlan;
   readonly exposure: Exposure;
   readonly units: UnitPreferences;
@@ -371,7 +374,7 @@ function MainView({
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   const [countBlank, setCountBlank] = useState(false);
-  const room = roomLeftFor(flow.plans, plan.key, flow.room.containers);
+  const room = roomLeftFor(onboarding.plans, plan.key, onboarding.room.containers);
   const kinds = KINDS_BY_EXPOSURE[exposure].map((kind) => ({
     value: kind,
     label: KIND_CHOICE_LABEL[kind],
@@ -386,7 +389,7 @@ function MainView({
     })),
     {
       label: NAME_ROW_LABEL,
-      value: nameOfPlan(plan, flow),
+      value: nameOfPlan(plan, onboarding),
       onOpen: () => {
         onOpen('name');
       },
@@ -401,7 +404,7 @@ function MainView({
             <Note>{WHAT_IS_IT}</Note>
             <Choices
               onPick={(kind) => {
-                flow.editContainer(plan.key, { kind });
+                onboarding.editContainer(plan.key, { kind });
               }}
               options={kinds}
               standing={plan.kind}
@@ -413,7 +416,7 @@ function MainView({
             <Note>{HOW_BIG_IS_EACH_ONE}</Note>
             <Choices
               onPick={(size: PlanterSize) => {
-                flow.editContainer(plan.key, { planterSize: size });
+                onboarding.editContainer(plan.key, { planterSize: size });
               }}
               options={PLANTER_SIZES.map((size) => ({
                 value: size,
@@ -436,13 +439,13 @@ function MainView({
             noun={objectNoun(plan.kind, plan.type, plan.count)}
             onBlank={setCountBlank}
             onFewer={() => {
-              flow.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
+              onboarding.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
             }}
             onMore={() => {
-              flow.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
+              onboarding.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
             }}
             onType={(typed) => {
-              flow.editContainer(plan.key, { count: countWithin(typed, room) });
+              onboarding.editContainer(plan.key, { count: countWithin(typed, room) });
             }}
             value={plan.count}
           />
@@ -491,11 +494,11 @@ function FieldView({
 }
 
 function NameView({
-  flow,
+  onboarding,
   plan,
   onDone,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly plan: ContainerPlan;
   readonly onDone: () => void;
 }): React.JSX.Element {
@@ -506,11 +509,11 @@ function NameView({
         cap={NAME_MAX_CHARS}
         label={askWhatYouCall(CONTAINER_SINGULAR[plan.kind])}
         onChange={(next) => {
-          flow.editContainer(plan.key, { name: next });
+          onboarding.editContainer(plan.key, { name: next });
         }}
         onSubmit={onDone}
         returnKeyType="done"
-        value={plan.name ?? savedContainerName(plan, flow.plans)}
+        value={plan.name ?? savedContainerName(plan, onboarding.plans)}
       />
       <View style={styles.foot}>
         <QuietButton label={DONE_WITH_IT} onPress={onDone} />

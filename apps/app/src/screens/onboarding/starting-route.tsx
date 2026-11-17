@@ -97,19 +97,25 @@ export function AlongChoices({
   );
 }
 
-export function RouteScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  const asked = flow.routesAsked;
+export function RouteScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
+  const asked = onboarding.routesAsked;
   if (asked === null) {
     return (
       <MissingAnswer
         action={CHANGE_SOMETHING}
         heading={NO_RECORD_FOR_THAT_CROP_HEADING}
-        onAction={flow.back}
+        onAction={onboarding.back}
         sentence={NO_RECORD_FOR_THAT_CROP_SENTENCE}
       />
     );
   }
-  return <StartRows asked={asked} onAlong={flow.chooseAlong} onChoose={flow.chooseRoute} />;
+  return (
+    <StartRows asked={asked} onAlong={onboarding.chooseAlong} onChoose={onboarding.chooseRoute} />
+  );
 }
 
 function rowCaption(one: RouteAsk): string {

@@ -767,7 +767,7 @@
   "apps/app/src/screens/onboarding/onboarding-screen.tsx::FirstGardenScreen": {
     "cyclomatic": 6,
     "cognitive": 8,
-    "lines": 35
+    "lines": 40
   },
   "apps/app/src/screens/onboarding/onboarding-screen.tsx::SavingStep": {
     "cyclomatic": 6,

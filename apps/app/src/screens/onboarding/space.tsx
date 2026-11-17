@@ -33,12 +33,16 @@ const GROW_CHOICES = [
   { value: 'greenhouse', label: GREENHOUSE, glyph: WindowIcon },
 ] as const;
 
-export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function GrowScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
   const scheme = useScheme();
   return (
     <>
       <QuestionHeading
-        body={flow.state.kind === 'first-garden' ? START_WITH_ONE : null}
+        body={onboarding.state.kind === 'first-garden' ? START_WITH_ONE : null}
         title={WHERE_IT_GROWS}
       />
       <AnswerStack>
@@ -48,10 +52,10 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
             key={value}
             label={label}
             onPress={() => {
-              flow.choose({ exposure: value satisfies Exposure });
+              onboarding.choose({ exposure: value satisfies Exposure });
             }}
             leading
-            selected={flow.state.answers.exposure === value}
+            selected={onboarding.state.answers.exposure === value}
           />
         ))}
       </AnswerStack>
@@ -64,16 +68,20 @@ const HEATED_CHOICES = GREENHOUSE_HEATED_ANSWERS.map((value) => ({
   label: GREENHOUSE_HEATED_LABEL[value],
 }));
 
-export function HeatedScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function HeatedScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
   return (
     <>
       <QuestionHeading body={GREENHOUSE_HEATED_BODY} title={GREENHOUSE_HEATED_QUESTION} />
       <ChoiceList
         onPick={(greenhouseHeated: GreenhouseHeatedAnswer) => {
-          flow.choose({ greenhouseHeated });
+          onboarding.choose({ greenhouseHeated });
         }}
         options={HEATED_CHOICES}
-        standing={flow.state.answers.greenhouseHeated}
+        standing={onboarding.state.answers.greenhouseHeated}
       />
     </>
   );
@@ -85,19 +93,19 @@ const THERMOMETER_CHOICES = THERMOMETER_ANSWERS.map((value) => ({
 }));
 
 export function ThermometerScreen({
-  flow,
+  onboarding,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
 }): React.JSX.Element {
   return (
     <>
       <QuestionHeading body={THERMOMETER_BODY} title={THERMOMETER_QUESTION} />
       <ChoiceList
         onPick={(greenhouseThermometer: ThermometerAnswer) => {
-          flow.choose({ greenhouseThermometer });
+          onboarding.choose({ greenhouseThermometer });
         }}
         options={THERMOMETER_CHOICES}
-        standing={flow.state.answers.greenhouseThermometer}
+        standing={onboarding.state.answers.greenhouseThermometer}
       />
     </>
   );

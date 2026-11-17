@@ -46,14 +46,14 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export function SaveBody({
-  flow,
+  onboarding,
   returning,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly returning: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const facts = savedFactsOf(flow.state.answers, flow.plans);
+  const facts = savedFactsOf(onboarding.state.answers, onboarding.plans);
   return (
     <>
       <QuestionHeading

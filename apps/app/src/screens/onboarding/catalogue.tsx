@@ -52,14 +52,14 @@ const styles = StyleSheet.create({
 });
 
 export function PlantsScreen({
-  flow,
+  onboarding,
   units,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const narrowing = useNarrowing(flow, units);
-  if (narrowing === null) return <NothingToNarrow flow={flow} />;
+  const narrowing = useNarrowing(onboarding, units);
+  if (narrowing === null) return <NothingToNarrow onboarding={onboarding} />;
   return <PlantsBody {...narrowing} />;
 }
 

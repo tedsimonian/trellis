@@ -144,7 +144,7 @@ export function ContainerRoute({
   };
   return (
     <ContainerScreen
-      acts={{
+      waysOut={{
         onCount: () => {
           openAnswer('count');
         },

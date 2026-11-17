@@ -38,44 +38,44 @@ export function StepFoot({ children }: { readonly children: React.ReactNode }): 
   );
 }
 
-export function backOf(flow: OnboardingHandle): (() => void) | null {
-  return flow.hasWayBack ? flow.back : null;
+export function backOf(onboarding: OnboardingHandle): (() => void) | null {
+  return onboarding.hasWayBack ? onboarding.back : null;
 }
 
 export function NextFoot({
-  flow,
+  onboarding,
   picked = 0,
   unansweredHint = null,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly picked?: number;
   readonly unansweredHint?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(HINT_THEMES);
   return (
     <StepFoot>
-      {flow.answered || unansweredHint === null ? null : (
+      {onboarding.answered || unansweredHint === null ? null : (
         <Text style={styles.hint}>{unansweredHint}</Text>
       )}
       <PrimaryButton
-        disabled={!flow.answered}
+        disabled={!onboarding.answered}
         label={pickedAnd(picked, NEXT)}
-        onPress={flow.next}
+        onPress={onboarding.next}
       />
     </StepFoot>
   );
 }
 
 export function DoneFoot({
-  flow,
+  onboarding,
   picked,
 }: {
-  readonly flow: OnboardingHandle;
+  readonly onboarding: OnboardingHandle;
   readonly picked: number;
 }): React.JSX.Element {
   return (
     <StepFoot>
-      <PrimaryButton label={pickedAnd(picked, DONE)} onPress={flow.next} />
+      <PrimaryButton label={pickedAnd(picked, DONE)} onPress={onboarding.next} />
     </StepFoot>
   );
 }

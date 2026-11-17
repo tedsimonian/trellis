@@ -181,7 +181,7 @@ export function SpaceSettingsRoute({
   }
   return (
     <SpaceSettingsScreen
-      acts={{
+      waysOut={{
         onName: () => {
           navigation.navigate('Name', { spaceId });
         },

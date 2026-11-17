@@ -13,7 +13,7 @@ export function ChangeCityRoute({ onLeave }: { readonly onLeave: () => void }): 
   const { moveBeds } = useSeasonStore();
   const { hide, unhide, refresh } = useSensors();
   const say = useSnackbar();
-  const flow = useChangeCity((moved, left) => {
+  const cityChange = useChangeCity((moved, left) => {
     moveBeds(moved);
     if (left.length === 0) {
       say(movedTo(moved.location.label));
@@ -32,5 +32,5 @@ export function ChangeCityRoute({ onLeave }: { readonly onLeave: () => void }): 
       },
     });
   }, onLeave);
-  return <ChangeCityScreen flow={flow} standing={gardenCity(season)} />;
+  return <ChangeCityScreen cityChange={cityChange} standing={gardenCity(season)} />;
 }

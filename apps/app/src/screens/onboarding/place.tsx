@@ -117,8 +117,8 @@ function useSlowLookup(working: boolean): boolean {
   return slow;
 }
 
-function workingKind(flow: PlaceSearchHandle): WorkingOn['kind'] | null {
-  const { phase } = flow.state;
+function workingKind(placeSearch: PlaceSearchHandle): WorkingOn['kind'] | null {
+  const { phase } = placeSearch.state;
   return phase.kind === 'working' ? phase.on.kind : null;
 }
 
@@ -132,8 +132,8 @@ function SlowLookupNote({ shown }: { readonly shown: boolean }): React.JSX.Eleme
   );
 }
 
-function workingPlaceKey(flow: PlaceSearchHandle): string | null {
-  const { phase } = flow.state;
+function workingPlaceKey(placeSearch: PlaceSearchHandle): string | null {
+  const { phase } = placeSearch.state;
   return phase.kind === 'working' && phase.on.kind === 'place' ? phase.on.key : null;
 }
 
@@ -150,23 +150,31 @@ const FAILURE_SHAPES: Readonly<Record<Exclude<PlaceFailureCause, 'unmatched'>, F
   other: { heading: COULD_NOT_PLACE_YOU, hue: 'late' },
 };
 
-function failureShape(flow: PlaceSearchHandle): FailureShape | null {
-  const { phase, town } = flow.state;
+function failureShape(placeSearch: PlaceSearchHandle): FailureShape | null {
+  const { phase, town } = placeSearch.state;
   if (phase.kind !== 'failed') return null;
   if (phase.cause === 'unmatched') return { heading: noTownCalled(town.trim()), hue: 'late' };
   return FAILURE_SHAPES[phase.cause];
 }
 
-function Aside({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element | null {
-  const { phase } = flow.state;
-  const shape = failureShape(flow);
+function Aside({
+  placeSearch,
+}: {
+  readonly placeSearch: PlaceSearchHandle;
+}): React.JSX.Element | null {
+  const { phase } = placeSearch.state;
+  const shape = failureShape(placeSearch);
   if (shape === null || phase.kind !== 'failed') return null;
   return <FailureCard heading={shape.heading} hue={shape.hue} sentence={phase.message} />;
 }
 
-function Unmatched({ flow }: { readonly flow: PlaceSearchHandle }): React.JSX.Element | null {
+function Unmatched({
+  placeSearch,
+}: {
+  readonly placeSearch: PlaceSearchHandle;
+}): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  const { phase, unmatched } = flow.state;
+  const { phase, unmatched } = placeSearch.state;
   if (unmatched === null || phase.kind === 'failed') return null;
   return (
     <Text accessibilityLiveRegion="polite" style={styles.hint}>
@@ -211,18 +219,18 @@ function TownRow({
 }
 
 function TownResults({
-  flow,
+  placeSearch,
   slow,
 }: {
-  readonly flow: PlaceSearchHandle;
+  readonly placeSearch: PlaceSearchHandle;
   readonly slow: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const takingKey = workingPlaceKey(flow);
-  const busy = flow.state.phase.kind === 'working';
+  const takingKey = workingPlaceKey(placeSearch);
+  const busy = placeSearch.state.phase.kind === 'working';
   return (
     <View style={styles.results}>
-      {flow.state.matches.map((place) => {
+      {placeSearch.state.matches.map((place) => {
         const key = placeKey(place);
         return (
           <TownRow
@@ -230,7 +238,7 @@ function TownResults({
             key={key}
             label={place.label}
             onPress={() => {
-              flow.takeMatch(place);
+              placeSearch.takeMatch(place);
             }}
             slow={slow}
             working={key === takingKey}
@@ -242,16 +250,16 @@ function TownResults({
 }
 
 export function PlaceSearch({
-  flow,
+  placeSearch,
   title = WHERE_IS_YOUR_GARDEN,
 }: {
-  readonly flow: PlaceSearchHandle;
+  readonly placeSearch: PlaceSearchHandle;
   readonly title?: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const { town } = flow.state;
-  const on = workingKind(flow);
+  const { town } = placeSearch.state;
+  const on = workingKind(placeSearch);
   const slow = useSlowLookup(on !== null);
   const working = on === 'location';
   return (
@@ -262,22 +270,22 @@ export function PlaceSearch({
           clearLabel={CLEAR_TOWN}
           label={TOWN_FIELD_LABEL}
           labelled={false}
-          onChange={flow.setTown}
-          onSubmit={flow.findTown}
+          onChange={placeSearch.setTown}
+          onSubmit={placeSearch.findTown}
           placeholder={TOWN_FIELD_LABEL}
           searching
           value={town}
         />
         <SlowLookupNote shown={on === 'search' && slow} />
-        <Unmatched flow={flow} />
-        <Aside flow={flow} />
+        <Unmatched placeSearch={placeSearch} />
+        <Aside placeSearch={placeSearch} />
       </View>
-      <TownResults flow={flow} slow={slow} />
+      <TownResults placeSearch={placeSearch} slow={slow} />
       <View style={styles.wrong}>
         <ChoiceButton
           icon={<PinIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
           label={working ? FINDING_YOU : USE_MY_LOCATION}
-          onPress={flow.useMyLocation}
+          onPress={placeSearch.useMyLocation}
           working={working}
         />
         <SlowLookupNote shown={working && slow} />
@@ -287,10 +295,14 @@ export function PlaceSearch({
   );
 }
 
-export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function PlaceScreen({
+  onboarding,
+}: {
+  readonly onboarding: OnboardingHandle;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   const today = deviceDateOf(useClock());
-  const { place } = flow.state.answers;
+  const { place } = onboarding.state.answers;
   if (place !== null) {
     return (
       <>
@@ -298,7 +310,7 @@ export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
         <Text style={styles.place}>{place.location.label}</Text>
         <Card {...recordLines(place.climate, today)} rule="growth" />
         <View style={styles.wrong}>
-          <QuietButton label={WRONG_PLACE} onPress={flow.changePlace} />
+          <QuietButton label={WRONG_PLACE} onPress={onboarding.changePlace} />
         </View>
       </>
     );
@@ -309,7 +321,7 @@ export function PlaceScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
         <Text style={styles.welcomeName}>{APP_NAME}</Text>
         <Text style={styles.welcomePromise}>{WELCOME_PROMISE}</Text>
       </View>
-      <PlaceSearch flow={flow} />
+      <PlaceSearch placeSearch={onboarding} />
     </>
   );
 }

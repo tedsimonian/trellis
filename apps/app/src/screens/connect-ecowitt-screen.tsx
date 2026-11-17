@@ -35,33 +35,33 @@ function openEcowitt(): void {
   Linking.openURL(ECOWITT_SITE_URL).catch(ignoreFailure);
 }
 
-function Keys({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Element {
-  const ready = flow.applicationKey.trim() !== '' && flow.apiKey.trim() !== '';
+function Keys({ connecting }: { readonly connecting: ConnectEcowittHandle }): React.JSX.Element {
+  const ready = connecting.applicationKey.trim() !== '' && connecting.apiKey.trim() !== '';
   return (
     <>
       <Purpose>{ECOWITT_KEYS_BODY}</Purpose>
       <PickGroup rows={[{ label: OPEN_ECOWITT, onOpen: openEcowitt }]} />
       <TextField
         label={APPLICATION_KEY}
-        onChange={flow.setApplicationKey}
-        onSubmit={flow.find}
+        onChange={connecting.setApplicationKey}
+        onSubmit={connecting.find}
         returnKeyType="done"
-        value={flow.applicationKey}
+        value={connecting.applicationKey}
         verbatim
       />
       <TextField
         label={API_KEY}
-        onChange={flow.setApiKey}
-        onSubmit={flow.find}
+        onChange={connecting.setApiKey}
+        onSubmit={connecting.find}
         returnKeyType="done"
-        value={flow.apiKey}
+        value={connecting.apiKey}
         verbatim
       />
       <PrimaryButton
         disabled={!ready}
-        label={flow.working ? FINDING_YOUR_STATION : FIND_MY_STATION}
-        onPress={flow.find}
-        working={flow.working}
+        label={connecting.working ? FINDING_YOUR_STATION : FIND_MY_STATION}
+        onPress={connecting.find}
+        working={connecting.working}
       />
     </>
   );
@@ -73,24 +73,25 @@ function stationCaption(updating: boolean, taken: boolean): { readonly caption?:
 }
 
 function Stations({
-  flow,
+  connecting,
   alreadyConnected,
 }: {
-  readonly flow: ConnectEcowittHandle;
+  readonly connecting: ConnectEcowittHandle;
   readonly alreadyConnected: ReadonlySet<string>;
 }): React.JSX.Element {
   return (
     <>
       <Purpose>{PICK_YOUR_STATION}</Purpose>
       <PickGroup
-        rows={flow.stations.map((station) => {
+        rows={connecting.stations.map((station) => {
           const taken = alreadyConnected.has(station.vendor_ref);
-          const updating = flow.working && flow.chosen?.vendor_ref === station.vendor_ref;
+          const updating =
+            connecting.working && connecting.chosen?.vendor_ref === station.vendor_ref;
           return {
             label: station.name,
-            disabled: flow.working,
+            disabled: connecting.working,
             onOpen: () => {
-              flow.choose(station);
+              connecting.choose(station);
             },
             ...stationCaption(updating, taken),
           };
@@ -100,8 +101,8 @@ function Stations({
   );
 }
 
-function Name({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Element {
-  const ready = flow.name.trim() !== '';
+function Name({ connecting }: { readonly connecting: ConnectEcowittHandle }): React.JSX.Element {
+  const ready = connecting.name.trim() !== '';
   return (
     <>
       <Purpose>{FOUND_YOUR_STATION}</Purpose>
@@ -109,52 +110,59 @@ function Name({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Elem
         cap={NAME_MAX_CHARS}
         label={NAME_YOUR_SENSOR}
         labelLines={null}
-        onChange={flow.setName}
-        onSubmit={flow.connect}
+        onChange={connecting.setName}
+        onSubmit={connecting.connect}
         placeholder={SENSOR_NAME_EXAMPLE}
         returnKeyType="done"
-        value={flow.name}
+        value={connecting.name}
       />
       <PrimaryButton
         disabled={!ready}
-        label={flow.working ? CONNECTING : CONNECT}
-        onPress={flow.connect}
-        working={flow.working}
+        label={connecting.working ? CONNECTING : CONNECT}
+        onPress={connecting.connect}
+        working={connecting.working}
       />
     </>
   );
 }
 
 function Step({
-  flow,
+  connecting,
   alreadyConnected,
 }: {
-  readonly flow: ConnectEcowittHandle;
+  readonly connecting: ConnectEcowittHandle;
   readonly alreadyConnected: ReadonlySet<string>;
 }): React.JSX.Element {
-  if (flow.step === 'keys') return <Keys flow={flow} />;
-  if (flow.step === 'pick') return <Stations alreadyConnected={alreadyConnected} flow={flow} />;
-  return <Name flow={flow} />;
+  if (connecting.step === 'keys') return <Keys connecting={connecting} />;
+  if (connecting.step === 'pick')
+    return <Stations alreadyConnected={alreadyConnected} connecting={connecting} />;
+  return <Name connecting={connecting} />;
 }
 
-function Failure({ flow }: { readonly flow: ConnectEcowittHandle }): React.JSX.Element | null {
-  if (flow.failure === null) return null;
-  return <FailureCard heading={flow.failure.heading} sentence={flow.failure.sentence} />;
+function Failure({
+  connecting,
+}: {
+  readonly connecting: ConnectEcowittHandle;
+}): React.JSX.Element | null {
+  if (connecting.failure === null) return null;
+  return (
+    <FailureCard heading={connecting.failure.heading} sentence={connecting.failure.sentence} />
+  );
 }
 
 export function ConnectEcowittScreen({
-  flow,
+  connecting,
   alreadyConnected,
 }: {
-  readonly flow: ConnectEcowittHandle;
+  readonly connecting: ConnectEcowittHandle;
   readonly alreadyConnected: ReadonlySet<string>;
 }): React.JSX.Element {
-  useHardwareBack(flow.back);
+  useHardwareBack(connecting.back);
   return (
-    <PushedScreen backLabel={BACK_TO_SENSORS} onBack={flow.back} title={CONNECT_ECOWITT}>
+    <PushedScreen backLabel={BACK_TO_SENSORS} onBack={connecting.back} title={CONNECT_ECOWITT}>
       <SensorPage>
-        <Step alreadyConnected={alreadyConnected} flow={flow} />
-        <Failure flow={flow} />
+        <Step alreadyConnected={alreadyConnected} connecting={connecting} />
+        <Failure connecting={connecting} />
       </SensorPage>
     </PushedScreen>
   );
