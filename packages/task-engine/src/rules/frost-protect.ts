@@ -1,4 +1,3 @@
-import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   type CalendarDay,
@@ -64,40 +63,40 @@ function headlineWithout(templateId: TemplateId, slot: string): string {
   return template.headline.replace(`{${slot}}`, '');
 }
 
-function facesTheNight(context: GenerationContext, item: ResolvedPlanting): boolean {
+function facesTheNight(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   const { exposure } = context.space;
-  if (item.planting.status !== 'active') return false;
+  if (resolved.planting.status !== 'active') return false;
   if (!facesTheOutdoorNight(exposure)) return false;
-  return !isUnderCover(item.crop, item.planting);
+  return !isUnderCover(resolved.crop, resolved.planting);
 }
 
-function hardeningIsDone(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const run = hardeningRunFor(context, item);
-  return run !== null && item.planting.hardening_off_days_done >= run.length;
+function hardeningIsDone(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const run = hardeningRunFor(context, resolved);
+  return run !== null && resolved.planting.hardening_off_days_done >= run.length;
 }
 
-function isHardenedAndWaiting(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
+function isHardenedAndWaiting(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const { crop, planting } = resolved;
   return (
     planting.status === 'active' &&
     hardensOffHere(context) &&
     isUnderCover(crop, planting) &&
-    hardeningIsDone(context, item)
+    hardeningIsDone(context, resolved)
   );
 }
 
-function needsFrostCover(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const outside = facesTheNight(context, item) || isHardenedAndWaiting(context, item);
-  return outside && !toleratesFrostAtStage(item.crop, item.planting);
+function needsFrostCover(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const outside = facesTheNight(context, resolved) || isHardenedAndWaiting(context, resolved);
+  return outside && !toleratesFrostAtStage(resolved);
 }
 
 function frostReaches(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   day: ForecastDay,
 ): boolean {
-  if (item.planting.current_stage_key !== 'sown') return true;
-  return !tooSoonToBeUp(item, day.date) && !saidNotUpYet(context, item.planting, day.date);
+  if (resolved.planting.current_stage_key !== 'sown') return true;
+  return !tooSoonToBeUp(resolved, day.date) && !saidNotUpYet(context, resolved.planting, day.date);
 }
 
 function tooSoonToBeUp({ crop, planting }: ResolvedPlanting, night: string): boolean {
@@ -117,15 +116,18 @@ function saidNotUpYet(context: GenerationContext, planting: Planting, night: str
   );
 }
 
-function isCarriedIn(context: GenerationContext, item: ResolvedPlanting): boolean {
-  if (isHardenedAndWaiting(context, item)) return true;
-  return context.space.exposure === 'outdoor' && growsInAPlanter(context, item.planting);
+function isCarriedIn(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  if (isHardenedAndWaiting(context, resolved)) return true;
+  return context.space.exposure === 'outdoor' && growsInAPlanter(context, resolved.planting);
 }
 
-export function ruleFrostProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
+export function ruleFrostProtect(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
   const lastPickings = new Map<CalendarDay, LastPicking>();
   const bringIns = new Map<CalendarDay, BringIn>();
-  for (const group of groupedBy(items, containerKey)) {
+  for (const group of groupedBy(resolvedPlantings, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
     if (speaker !== null)
       coverFirstFrostyNight(builder, { speaker, group, lastPickings, bringIns });
@@ -138,14 +140,14 @@ function namedOnAnOpenCard(
   context: GenerationContext,
   templateId: TemplateId,
   night: FrostNight,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): boolean {
   return context.openTasks.some(
     (task) =>
       task.template_id === templateId &&
       lastUsableDate(task) === night.day.date &&
       stillSpeaksFor(context, task, night) &&
-      plantingIdsWateredBy(task).includes(item.planting.id),
+      plantingIdsWateredBy(task).includes(resolved.planting.id),
   );
 }
 
@@ -159,7 +161,9 @@ function notYetNamed(
   night: FrostNight,
   plants: readonly ResolvedPlanting[],
 ): readonly ResolvedPlanting[] {
-  const fresh = plants.filter((item) => !namedOnAnOpenCard(context, templateId, night, item));
+  const fresh = plants.filter(
+    (resolved) => !namedOnAnOpenCard(context, templateId, night, resolved),
+  );
   return fresh.length === 0 ? plants.slice(0, 1) : fresh;
 }
 
@@ -188,21 +192,23 @@ function frostSpeakerIn(
 ): ResolvedPlanting | null {
   let speaker: ResolvedPlanting | null = null;
   let sensitivity = -1;
-  for (const item of group) {
-    if (!needsFrostCover(context, item)) continue;
-    const rank = FROST_TOLERANCE_VALUES.indexOf(frostToleranceAtStage(item.crop, item.planting));
+  for (const resolved of group) {
+    if (!needsFrostCover(context, resolved)) continue;
+    const rank = FROST_TOLERANCE_VALUES.indexOf(
+      frostToleranceAtStage(resolved.crop, resolved.planting),
+    );
     if (rank <= sensitivity) continue;
-    speaker = item;
+    speaker = resolved;
     sensitivity = rank;
   }
   return speaker;
 }
 
-function heldByHeater(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+function heldByHeater(builder: Builder, resolved: ResolvedPlanting, day: ForecastDay): boolean {
   const profile = greenhouseProfileOf(builder.context.space);
   if (profile === null) return false;
   if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
-  hold(builder, 'frost.protect', item, heaterHoldReason(builder.context, profile, day), {
+  hold(builder, 'frost.protect', resolved, heaterHoldReason(builder.context, profile, day), {
     aboutDay: day.date,
     said: heaterHoldSaid(builder.context, profile),
   });
@@ -227,12 +233,12 @@ function heaterHoldSaid(context: GenerationContext, profile: GreenhouseProfile):
   return `your greenhouse heater keeps it at ${stated(context, point, 'C')}, which is warm enough`;
 }
 
-function heldForSilence(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
+function heldForSilence(builder: Builder, resolved: ResolvedPlanting, day: ForecastDay): boolean {
   if (frostWasAnswered(day)) return false;
   hold(
     builder,
     'frost.protect',
-    item,
+    resolved,
     `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
     { aboutDay: day.date, said: NOTHING_SAID_ABOUT_THAT_NIGHT },
   );
@@ -260,7 +266,7 @@ function frostTemplateFor(context: GenerationContext): TemplateId {
 
 const SETS_FRUIT: StageKey = 'fruiting';
 
-function hasSomethingToPick(crop: CropRecord, planting: Planting): boolean {
+function hasSomethingToPick({ crop, planting }: ResolvedPlanting): boolean {
   return (
     planting.current_stage_key === SETS_FRUIT || stageWanting(crop, planting, 'harvest') !== null
   );
@@ -273,8 +279,9 @@ function pickedBeforeTheFrost(
 ): readonly ResolvedPlanting[] {
   if (!isAnAutumnNight(context.climate, night)) return [];
   return group.filter(
-    ({ crop, planting }) =>
-      endsAtTheAutumnFrost(context.space, crop, planting) && hasSomethingToPick(crop, planting),
+    (resolved) =>
+      endsAtTheAutumnFrost(context.space, resolved.crop, resolved.planting) &&
+      hasSomethingToPick(resolved),
   );
 }
 
@@ -296,7 +303,7 @@ interface FrostGroup {
 }
 
 interface FrostCard {
-  readonly item: ResolvedPlanting;
+  readonly resolved: ResolvedPlanting;
   readonly ruleId: string;
   readonly templateId: TemplateId;
   readonly named: Record<string, SlotValue>;
@@ -319,7 +326,7 @@ function lastPickingCard(
   if (lead === undefined) return null;
   const names = new Set(picking.map(({ crop }) => crop.common_name.toLowerCase()));
   return {
-    item: lead,
+    resolved: lead,
     ruleId: LAST_PICKING_TEMPLATE,
     templateId: LAST_PICKING_TEMPLATE,
     named: {
@@ -337,19 +344,19 @@ function coverCards(
   day: ForecastDay,
 ): { readonly cards: readonly FrostCard[]; readonly carried: readonly ResolvedPlanting[] } {
   const needing = covered.filter(
-    (item) =>
-      needsFrostCover(context, item) &&
-      frostReaches(context, item, day) &&
-      !shrugsOffTheLow(item, day),
+    (resolved) =>
+      needsFrostCover(context, resolved) &&
+      frostReaches(context, resolved, day) &&
+      !shrugsOffTheLow(resolved, day),
   );
-  const staying = needing.filter((item) => !isCarriedIn(context, item));
+  const staying = needing.filter((resolved) => !isCarriedIn(context, resolved));
   return {
     cards: coverCardFor(context, staying, {
       ruleId: 'frost.protect.cover',
       templateId: frostTemplateFor(context),
       variant: '',
     }),
-    carried: needing.filter((item) => isCarriedIn(context, item)),
+    carried: needing.filter((resolved) => isCarriedIn(context, resolved)),
   };
 }
 
@@ -407,7 +414,7 @@ function coverCardFor(
     plant_name: namePhrase([...names]),
     [PLANTING_IDS_SLOT]: plantingIdsOf(plants),
   };
-  return [{ ...card, item: speaker, named }];
+  return [{ ...card, resolved: speaker, named }];
 }
 
 function frostCardsFor(
@@ -421,11 +428,13 @@ function frostCardsFor(
 } {
   const picking = pickedBeforeTheFrost(context, frost.group, night.day.date);
   const covered =
-    night.band === 'high' ? frost.group.filter((item) => !picking.includes(item)) : frost.group;
+    night.band === 'high'
+      ? frost.group.filter((resolved) => !picking.includes(resolved))
+      : frost.group;
   return { picking, ...coverCards(context, covered, night.day) };
 }
 
-function toleratesFrostAtStage(crop: CropRecord, planting: Planting): boolean {
+function toleratesFrostAtStage({ crop, planting }: ResolvedPlanting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);
   return tolerance === 'very_hardy' || tolerance === 'hardy';
 }
@@ -445,7 +454,7 @@ function frostWindow(start: Date, frostNight: Date): FamilyLimitedWindow | null 
 
 function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnsweredDay): boolean {
   const { context } = builder;
-  const item = frost.speaker;
+  const resolved = frost.speaker;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
   const lookahead = FROST_LIKELIHOOD_LOOKAHEAD_DAYS[band];
   const frostNight = parseIsoDate(day.date);
@@ -454,7 +463,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
     hold(
       builder,
       'frost.protect',
-      item,
+      resolved,
       `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
       { aboutDay: day.date },
     );
@@ -466,7 +475,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
     hold(
       builder,
       'frost.protect',
-      item,
+      resolved,
       `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
       { aboutDay: day.date },
     );
@@ -516,7 +525,7 @@ function rememberBringIn(
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {
   const { context } = builder;
-  const { crop, planting } = card.item;
+  const { crop, planting } = card.resolved;
   const { day, band, bounds } = night;
   push(
     builder,

@@ -10,9 +10,9 @@ function hasSeparateFlowers(crop: CropRecord): boolean {
   return sexes.has('male') && sexes.has('female');
 }
 
-export function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
+export function rulePollinate(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (stageWanting(crop, planting, 'pollinate') === null) return;
   if (!hasSeparateFlowers(crop)) return;
 

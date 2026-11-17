@@ -37,8 +37,11 @@ const HEAT_URGENCY_APPROACHING: Urgency = 4;
  * cover does not: a closed greenhouse runs hotter by day than the air outside it, by an amount
  * nothing here knows.
  */
-export function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
+export function standsInTheForecast(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): boolean {
+  const { crop, planting } = resolved;
   return (
     planting.status === 'active' &&
     standsInTheOutdoorForecast(context.space.exposure) &&
@@ -46,28 +49,28 @@ export function standsInTheForecast(context: GenerationContext, item: ResolvedPl
   );
 }
 
-function heatAtRisk(context: GenerationContext, item: ResolvedPlanting): CropHeat | null {
-  if (!standsInTheForecast(context, item)) return null;
-  const { heat } = item.crop;
+function heatAtRisk(context: GenerationContext, resolved: ResolvedPlanting): CropHeat | null {
+  if (!standsInTheForecast(context, resolved)) return null;
+  const { heat } = resolved.crop;
   if (heat === null) return null;
-  return heat.stages_at_risk.includes(item.planting.current_stage_key) ? heat : null;
+  return heat.stages_at_risk.includes(resolved.planting.current_stage_key) ? heat : null;
 }
 
 interface HeatSpeaker {
-  readonly item: ResolvedPlanting;
+  readonly resolved: ResolvedPlanting;
   readonly heat: CropHeat;
   readonly run: HeatRun;
 }
 
 function heatSpeakerOf(
   context: GenerationContext,
-  crop: readonly ResolvedPlanting[],
+  sameCropInContainer: readonly ResolvedPlanting[],
 ): HeatSpeaker | null {
-  for (const item of crop) {
-    const heat = heatAtRisk(context, item);
+  for (const resolved of sameCropInContainer) {
+    const heat = heatAtRisk(context, resolved);
     if (heat === null) continue;
     const run = firstHeatRun(context.forecast.days, heat);
-    return run === null ? null : { item, heat, run };
+    return run === null ? null : { resolved, heat, run };
   }
   return null;
 }
@@ -77,12 +80,15 @@ function heatSpeakersIn(
   group: readonly ResolvedPlanting[],
 ): readonly HeatSpeaker[] {
   return groupedBy(group, cropInContainerKey)
-    .map((crop) => heatSpeakerOf(context, crop))
+    .map((sameCropInContainer) => heatSpeakerOf(context, sameCropInContainer))
     .filter((speaker) => speaker !== null);
 }
 
-export function ruleHeatProtect(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const group of groupedBy(items, containerKey)) {
+export function ruleHeatProtect(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
+  for (const group of groupedBy(resolvedPlantings, containerKey)) {
     const speakers = heatSpeakersIn(builder.context, group);
     const [first, ...rest] = speakers;
     if (first === undefined) continue;
@@ -101,7 +107,7 @@ function shadeAlreadyUp(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
 ): HoldWords | null {
-  const until = shadeStandingUntil(group.map((item) => item.planting));
+  const until = shadeStandingUntil(group.map((resolved) => resolved.planting));
   if (until === null) return null;
   if (until < context.today) return null;
   return {
@@ -120,7 +126,7 @@ function heatSpellOver(builder: Builder, heat: HeatSpell): void {
   const { spell, group } = heat;
   const standing = shadeAlreadyUp(builder.context, group);
   if (standing !== null) {
-    hold(builder, 'heat.protect', spell.item, standing.reason, { said: standing.said });
+    hold(builder, 'heat.protect', spell.resolved, standing.reason, { said: standing.said });
     return;
   }
   offerHeatProtect(builder, heat);
@@ -135,7 +141,7 @@ function offerHeatProtect(builder: Builder, heat: HeatSpell): void {
     hold(
       builder,
       'heat.protect',
-      spell.item,
+      spell.resolved,
       `a run of ${String(run.days)} days at or above ${stated(context, spell.heat.day_max_temp_c.min, 'C')} starts on ${run.startsOn}, which is ${String(daysAway)} days out and beyond the ${String(HEAT_RUN_LOOKAHEAD_DAYS)} day lookahead`,
       {
         said: 'the hot spell is too far off to put shade up yet',
@@ -155,13 +161,13 @@ const MIXED_HEAT_TEMPLATE = 'heat.protect.mixed';
 function heatSlotValues(context: GenerationContext, heat: HeatSpell): Record<string, SlotValue> {
   const { spell, covered } = heat;
   const { run } = spell;
-  const names = new Set(covered.map(({ item }) => item.crop.common_name.toLowerCase()));
+  const names = new Set(covered.map(({ resolved }) => resolved.crop.common_name.toLowerCase()));
   const relief = new Set(covered.flatMap(({ heat: one }) => one.relief));
   return {
     ...(names.size === 1
       ? { plant_name: [...names].join('') }
       : { plant_names: namePhrase([...names]) }),
-    container_label: containerLabel(context, spell.item.planting.container_id),
+    container_label: containerLabel(context, spell.resolved.planting.container_id),
     heat_from: weekdayName(parseIsoDate(run.startsOn)),
     heat_starts_on: run.startsOn,
     run_days: run.days,
@@ -183,7 +189,7 @@ function pushHeatProtect(builder: Builder, heat: HeatSpell): void {
   const { context } = builder;
   const { spell } = heat;
   const { run } = spell;
-  const { crop, planting } = spell.item;
+  const { crop, planting } = spell.resolved;
   const daysAway = daysAhead(context, run.startsOn);
   const bounds = windowFor('heat.protect', passDay(context), shadeDays(context, run));
 

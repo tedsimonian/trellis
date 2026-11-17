@@ -26,9 +26,9 @@ interface VentDecision {
   readonly lowest: VentCeiling;
 }
 
-function ventCeilings(items: readonly ResolvedPlanting[]): VentCeiling[] {
+function ventCeilings(resolvedPlantings: readonly ResolvedPlanting[]): VentCeiling[] {
   const ceilings: VentCeiling[] = [];
-  for (const { crop, planting } of items) {
+  for (const { crop, planting } of resolvedPlantings) {
     if (planting.status !== 'active') continue;
     const target = greenhouseTargetFor(crop, planting.current_stage_key);
     if (target !== undefined) ceilings.push({ crop, target });
@@ -70,15 +70,17 @@ function anOpenVentSpellCarriesOn(
 
 function ventSpeaker(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   day: ForecastDay,
   lowest: VentCeiling,
 ): ResolvedPlanting | undefined {
   const open = new Set(openVentCards(context, day).map((task) => task.planting_id));
   return (
-    items.find((entry) => entry.planting.status === 'active' && open.has(entry.planting.id)) ??
-    items.find((entry) => entry.crop.slug === lowest.crop.slug) ??
-    items[0]
+    resolvedPlantings.find(
+      (resolved) => resolved.planting.status === 'active' && open.has(resolved.planting.id),
+    ) ??
+    resolvedPlantings.find((resolved) => resolved.crop.slug === lowest.crop.slug) ??
+    resolvedPlantings[0]
   );
 }
 
@@ -87,16 +89,19 @@ function manuallyVentedProfileOf(context: GenerationContext): GreenhouseProfile 
   return profile !== null && ventingIsManual(profile) ? profile : null;
 }
 
-export function ruleGreenhouseVent(builder: Builder, items: readonly ResolvedPlanting[]): void {
+export function ruleGreenhouseVent(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
   const { context } = builder;
   const profile = manuallyVentedProfileOf(context);
   if (profile === null) return;
   const today = todaysForecast(context);
   if (today === undefined) return;
 
-  const lowest = firstToSuffer(ventCeilings(items));
+  const lowest = firstToSuffer(ventCeilings(resolvedPlantings));
   if (lowest === null) return;
-  pushOrHoldVent(builder, items, profile, { day: today, lowest });
+  pushOrHoldVent(builder, resolvedPlantings, profile, { day: today, lowest });
 }
 
 function ventTemplateFor(profile: GreenhouseProfile, spellDays: number): TemplateId {
@@ -106,14 +111,14 @@ function ventTemplateFor(profile: GreenhouseProfile, spellDays: number): Templat
 
 function pushOrHoldVent(
   builder: Builder,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   profile: GreenhouseProfile,
   decision: VentDecision,
 ): void {
   const { context } = builder;
   const { day, lowest } = decision;
   const ceiling = lowest.target.ventilation_trigger_temp_c;
-  const speaker = ventSpeaker(context, items, day, lowest);
+  const speaker = ventSpeaker(context, resolvedPlantings, day, lowest);
   if (speaker === undefined) return;
 
   const reason = ventHold(context, day, ceiling);

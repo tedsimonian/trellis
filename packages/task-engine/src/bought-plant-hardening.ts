@@ -25,15 +25,15 @@ function isTender({ crop, planting }: ResolvedPlanting): boolean {
   return tolerance === 'tender' || tolerance === 'very_tender';
 }
 
-function nightIsSettled(item: ResolvedPlanting, night: ForecastDay): boolean {
+function nightIsSettled(resolved: ResolvedPlanting, night: ForecastDay): boolean {
   if (!frostWasAnswered(night) || PROTECTIVE_FROST_LIKELIHOODS.includes(night.frost_band))
     return false;
-  return !isTender(item) || night.temperature_min_c >= HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
+  return !isTender(resolved) || night.temperature_min_c >= HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
 }
 
 function everyNightAheadIsSettled(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   startDay: Date,
 ): boolean {
   const today = passDay(context);
@@ -45,17 +45,17 @@ function everyNightAheadIsSettled(
   const nights = [...context.forecast.days.inDateOrder()].filter(
     (day) => day.date >= from && day.date < until,
   );
-  return nights.every((night) => nightIsSettled(item, night));
+  return nights.every((night) => nightIsSettled(resolved, night));
 }
 
-function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const group = [item.planting, ...plantingsHardeningOff(context.space, item.crop)];
+function everyOneWasBought(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const group = [resolved.planting, ...plantingsHardeningOff(context.space, resolved.crop)];
   return group.every((planting) => planting.source === 'seedling');
 }
 
-function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): Date {
+function shortRunStartsOn(context: GenerationContext, resolved: ResolvedPlanting): Date {
   const today = passDay(context);
-  const start = hardeningOffOpensOnARunOf(context, item, BOUGHT_PLANT_SHORT_HARDENING_DAYS);
+  const start = hardeningOffOpensOnARunOf(context, resolved, BOUGHT_PLANT_SHORT_HARDENING_DAYS);
   return start !== null && start.getTime() > today.getTime() ? start : today;
 }
 
@@ -66,12 +66,12 @@ function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): D
  */
 function startingDaysOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   recordDays: number,
 ): number {
   const shortRun =
-    everyOneWasBought(context, item) &&
-    everyNightAheadIsSettled(context, item, shortRunStartsOn(context, item));
+    everyOneWasBought(context, resolved) &&
+    everyNightAheadIsSettled(context, resolved, shortRunStartsOn(context, resolved));
   return shortRun ? Math.min(recordDays, BOUGHT_PLANT_SHORT_HARDENING_DAYS) : recordDays;
 }
 
@@ -99,19 +99,26 @@ function runDaysUnderWay(planting: Planting, startingDays: number, recordDays: n
  *
  * @returns null where the crop record states no hardening run.
  */
-export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanting): number | null {
-  const stated = item.crop.sowing.hardening_off_days;
+export function hardeningDaysOf(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): number | null {
+  const stated = resolved.crop.sowing.hardening_off_days;
   if (stated === undefined) return null;
-  const settled = settledRunDays(item.planting);
+  const settled = settledRunDays(resolved.planting);
   if (settled !== undefined) return settled;
   const recordDays = statedRunDays(stated);
-  return runDaysUnderWay(item.planting, startingDaysOf(context, item, recordDays), recordDays);
+  return runDaysUnderWay(
+    resolved.planting,
+    startingDaysOf(context, resolved, recordDays),
+    recordDays,
+  );
 }
 
 export function hardeningRunFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): readonly HardeningStep[] | null {
-  const days = hardeningDaysOf(context, item);
+  const days = hardeningDaysOf(context, resolved);
   return days === null ? null : hardeningSchedule(days);
 }

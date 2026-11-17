@@ -1,4 +1,4 @@
-import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
+import { type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   frostRegimeOf,
   DAYS_PER_WEEK,
@@ -28,23 +28,23 @@ import {
 } from './builder.js';
 import type { TemplateId } from '../templates.js';
 
-export function ruleTransplant(builder: Builder, item: ResolvedPlanting): void {
-  if (heldAsTooLate(builder, 'transplant', item)) return;
-  if (!isAwaitingTransplant(builder.context, item)) return;
-  transplantAtItsSpacing(builder, item);
+export function ruleTransplant(builder: Builder, resolved: ResolvedPlanting): void {
+  if (heldAsTooLate(builder, 'transplant', resolved)) return;
+  if (!isAwaitingTransplant(builder.context, resolved)) return;
+  transplantAtItsSpacing(builder, resolved);
 }
 
-function transplantAtItsSpacing(builder: Builder, item: ResolvedPlanting): void {
-  const spacing = item.crop.sowing.spacing_in_row_cm;
+function transplantAtItsSpacing(builder: Builder, resolved: ResolvedPlanting): void {
+  const spacing = resolved.crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
   const transplant = keepsAnOutdoorSeason(builder.context.space)
     ? plantOutAfterTheFrost
     : moveWhenGrown;
-  transplant(builder, item, spacing);
+  transplant(builder, resolved, spacing);
 }
 
-function isAwaitingTransplant(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
+function isAwaitingTransplant(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const { crop, planting } = resolved;
   return (
     standsInAFinalPosition(context, planting) &&
     planting.status === 'active' &&
@@ -54,32 +54,30 @@ function isAwaitingTransplant(context: GenerationContext, item: ResolvedPlanting
 
 function plantOutAfterTheFrost(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   spacing: CuratedRange,
 ): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const plantOut = plantOutDate(context, item);
+  const plantOut = plantOutDate(context, resolved);
   if (plantOut === null) return;
 
-  const held = transplantHold(context, crop, planting, plantOut);
+  const held = transplantHold(context, resolved, plantOut);
   if (held !== null) {
-    hold(builder, 'transplant', item, held.reason, { note: held.note });
+    hold(builder, 'transplant', resolved, held.reason, { note: held.note });
     return;
   }
-  pushTransplant(builder, item, spacing, transplantCopyFor(context, crop, planting, plantOut));
+  pushTransplant(builder, resolved, spacing, transplantCopyFor(context, resolved, plantOut));
 }
 
-function moveWhenGrown(builder: Builder, item: ResolvedPlanting, spacing: CuratedRange): void {
-  const { crop, planting } = item;
-  const ready = readyToMoveIndoorsOn(crop, planting);
-  const reason = notYetGrownHold(crop, planting) ?? stillGrowingOnHold(builder.context, ready);
+function moveWhenGrown(builder: Builder, resolved: ResolvedPlanting, spacing: CuratedRange): void {
+  const ready = readyToMoveIndoorsOn(resolved);
+  const reason = notYetGrownHold(resolved) ?? stillGrowingOnHold(builder.context, ready);
   if (reason !== null) {
-    hold(builder, 'transplant', item, reason);
+    hold(builder, 'transplant', resolved, reason);
     return;
   }
-  pushTransplant(builder, item, spacing, {
-    templateId: grownMoveTemplate(builder.context, planting),
+  pushTransplant(builder, resolved, spacing, {
+    templateId: grownMoveTemplate(builder.context, resolved.planting),
     cropFields:
       ready === null
         ? ['sowing.spacing_in_row_cm']
@@ -110,26 +108,24 @@ function stillGrowingOnHold(context: GenerationContext, ready: Date | null): str
 
 function transplantHold(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   plantOut: Date,
 ): HoldDecision | null {
-  const early = earlyHold(context, crop, planting, plantOut);
+  const early = earlyHold(context, resolved, plantOut);
   if (early !== null) return { reason: early, note: null, said: null };
-  const cold = coldNightHold(context, crop, planting);
+  const cold = coldNightHold(context, resolved);
   if (cold === null) return null;
-  return { reason: cold, note: warmNightsNote(context, crop, planting), said: null };
+  return { reason: cold, note: warmNightsNote(context, resolved), said: null };
 }
 
 function earlyHold(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   plantOut: Date,
 ): string | null {
   return (
-    notYetGrownHold(crop, planting) ??
-    hardeningRunHold(context, { crop, planting }) ??
+    notYetGrownHold(resolved) ??
+    hardeningRunHold(context, resolved) ??
     beforePlantOutHold(context, plantOut)
   );
 }
@@ -139,17 +135,17 @@ function beforePlantOutHold(context: GenerationContext, plantOut: Date): string 
   return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
 }
 
-function notYetGrownHold(crop: CropRecord, planting: Planting): string | null {
+function notYetGrownHold({ crop, planting }: ResolvedPlanting): string | null {
   const waiting = stageBeforePlantingOut(crop);
   if (waiting === undefined || planting.current_stage_key === waiting.stage_key) return null;
   return `the plants are still at ${planting.current_stage_key} and a plant goes into the ground from ${waiting.stage_key}`;
 }
 
-function hardeningRunHold(context: GenerationContext, item: ResolvedPlanting): string | null {
+function hardeningRunHold(context: GenerationContext, resolved: ResolvedPlanting): string | null {
   if (!hardensOffHere(context)) return null;
-  const schedule = hardeningRunFor(context, item);
+  const schedule = hardeningRunFor(context, resolved);
   if (schedule === null) return null;
-  const remaining = schedule.length - item.planting.hardening_off_days_done;
+  const remaining = schedule.length - resolved.planting.hardening_off_days_done;
   if (remaining <= 0) return null;
   return `${String(remaining)} of the ${String(schedule.length)} days of hardening off are still to do, and a plant set out before it has had them scorches`;
 }
@@ -169,8 +165,7 @@ const NO_KILLING_NIGHT_AHEAD = 'no night ahead is forecast colder than this plan
 
 function hardyCopyFor(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  { crop, planting }: ResolvedPlanting,
   inAPlanter: boolean,
   plantOut: Date,
 ): HardyCopy | null {
@@ -204,12 +199,11 @@ function afterLastFrostCopy(inAPlanter: boolean, lastFrost: Date): HardyCopy {
 
 function transplantCopyFor(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   plantOut: Date,
 ): TransplantCopy {
-  const inAPlanter = growsInAPlanter(context, planting);
-  const hardy = hardyCopyFor(context, crop, planting, inAPlanter, plantOut);
+  const inAPlanter = growsInAPlanter(context, resolved.planting);
+  const hardy = hardyCopyFor(context, resolved, inAPlanter, plantOut);
   return hardy === null
     ? tenderTransplantCopy(context, inAPlanter, plantOut)
     : hardyTransplantCopy(context, hardy);
@@ -250,12 +244,12 @@ function tenderTransplantCopy(
 
 function pushTransplant(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   spacing: CuratedRange,
   copy: TransplantCopy,
 ): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const bounds = windowFor('transplant', passDay(context), DAYS_PER_WEEK);
   push(builder, {
     planting_id: planting.id,
@@ -265,7 +259,7 @@ function pushTransplant(
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      ...spacingSlots(context, item, spacing),
+      ...spacingSlots(context, resolved, spacing),
     },
     weather_dependent: false,
     window_start: bounds.start,

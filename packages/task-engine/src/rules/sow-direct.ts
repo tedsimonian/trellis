@@ -72,31 +72,31 @@ function sowingOpensHold(
   };
 }
 
-export function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
+export function ruleSowDirect(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop } = item;
-  if (!wantsDirectSowing(context, item)) return;
+  const { crop } = resolved;
+  if (!wantsDirectSowing(context, resolved)) return;
 
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
-  const window = directSowWindowFor(context, item, weeks);
+  const window = directSowWindowFor(context, resolved, weeks);
   if (window === null) {
-    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
-      note: sowingShutNote(context, item, cropsThisYearIn(context)),
+    hold(builder, 'sow.direct', resolved, sowingIsOverReason(context, crop, weeks), {
+      note: sowingShutNote(context, resolved, cropsThisYearIn(context)),
     });
     return;
   }
-  sowDirectIn(builder, item, window);
+  sowDirectIn(builder, resolved, window);
 }
 
 function forecastWhereItGrows(context: GenerationContext): ForecastDay | undefined {
   return standsInTheOutdoorForecast(context.space.exposure) ? todaysForecast(context) : undefined;
 }
 
-function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow): void {
+function sowDirectIn(builder: Builder, resolved: ResolvedPlanting, window: SowWindow): void {
   const { context } = builder;
-  const { crop } = item;
+  const { crop } = resolved;
   const today = forecastWhereItGrows(context);
   const facts: SowDirectFacts = {
     window,
@@ -106,10 +106,10 @@ function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow
 
   const held = sowDirectHeld(context, crop, facts);
   if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, { note: held.note, said: held.said });
+    hold(builder, 'sow.direct', resolved, held.reason, { note: held.note, said: held.said });
     return;
   }
-  pushSowDirect(builder, item, facts);
+  pushSowDirect(builder, resolved, facts);
 }
 
 function sowDirectHeld(
@@ -162,9 +162,9 @@ interface SowDirectCopy {
   readonly slots: Record<string, SlotValue>;
 }
 
-function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
+function pushSowDirect(builder: Builder, resolved: ResolvedPlanting, facts: SowDirectFacts): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const { window, today, minimum } = facts;
 
   const day = passDay(context);
@@ -175,7 +175,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
     planting.id,
     windowWithinFamilyLimits('sow.direct', start, requestedDays, window.closes),
   );
-  const copy = sowDirectCopy(context, crop, planting);
+  const copy = sowDirectCopy(context, resolved);
 
   push(builder, {
     planting_id: planting.id,
@@ -239,14 +239,14 @@ function sowingPlaceOf(context: GenerationContext, planting: Planting): SowingPl
 
 function sowDirectSlots(
   context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
 ): Record<string, SlotValue> {
+  const { crop, planting } = resolved;
   return {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.min,
-    ...spacingSlots(context, { crop, planting }, crop.sowing.spacing_in_row_cm),
+    ...spacingSlots(context, resolved, crop.sowing.spacing_in_row_cm),
   };
 }
 
@@ -254,16 +254,12 @@ function sowDirectSlots(
  * Chooses the words of a sowing card. A card states the crop's germination minimum and never the
  * forecast's soil temperature, which Open-Meteo serves as null whenever it likes.
  */
-function sowDirectCopy(
-  context: GenerationContext,
-  crop: CropRecord,
-  planting: Planting,
-): SowDirectCopy {
-  const published = sowDirectSlots(context, crop, planting);
-  const place = sowingPlaceOf(context, planting);
+function sowDirectCopy(context: GenerationContext, resolved: ResolvedPlanting): SowDirectCopy {
+  const published = sowDirectSlots(context, resolved);
+  const place = sowingPlaceOf(context, resolved.planting);
   if (place === 'indoors') return { templateId: 'sow.direct.indoors', slots: published };
   const templates = SOW_DIRECT_TEMPLATES[place];
-  const minimum = crop.sowing.soil_temp_germination_min_c;
+  const minimum = resolved.crop.sowing.soil_temp_germination_min_c;
   return minimum === undefined || templates.minimumStated === null
     ? { templateId: templates.noMinimum, slots: published }
     : { templateId: templates.minimumStated, slots: { ...published, soil_temp_min: minimum } };

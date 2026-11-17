@@ -7,23 +7,23 @@ import { passDay, type GenerationContext, type ResolvedPlanting } from './contex
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { wantsSupply } from './supply.js';
 
-type CropsThisYear = (item: ResolvedPlanting) => boolean;
+type CropsThisYear = (resolved: ResolvedPlanting) => boolean;
 
 function fallsBackToPlants(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   cropsThisYear: CropsThisYear,
 ): boolean {
   return (
-    cropsThisYear(item) &&
-    canBeBoughtAsPlants(item.crop, context.space.exposure) &&
-    readinessMarkFor(item.planting, 'plant') !== 'have_it' &&
-    sowingShutOn(context, item) !== null
+    cropsThisYear(resolved) &&
+    canBeBoughtAsPlants(resolved.crop, context.space.exposure) &&
+    readinessMarkFor(resolved.planting, 'plant') !== 'have_it' &&
+    sowingShutOn(context, resolved) !== null
   );
 }
 
 function lastDayToCrop(context: GenerationContext, need: SupplyNeed & { supply: 'plant' }): Date {
-  const { crop } = need.item;
+  const { crop } = need.resolved;
   const lastOut = lastPlantingOutThatCrops(context, crop, passDay(context).getUTCFullYear());
   if (lastOut === null || need.hardeningDays === null) return need.usableUntil;
   const lastInHand = addDays(lastOut, -need.hardeningDays);
@@ -44,72 +44,81 @@ function plantInsteadOfSeed(
   const usableUntil = lastDayToCrop(context, need);
   if (lastDayHasPassed(usableUntil, passDay(context))) return [];
   const neededOn = neededThisYear(context, need.neededOn);
-  return [{ ...need, neededOn, usableUntil, standsInFor: group.map((item) => item.planting.id) }];
+  return [
+    { ...need, neededOn, usableUntil, standsInFor: group.map((resolved) => resolved.planting.id) },
+  ];
 }
 
 function fallbackGroups(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   cropsThisYear: CropsThisYear,
 ): readonly (readonly ResolvedPlanting[])[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
-  for (const item of items.filter((one) => fallsBackToPlants(context, one, cropsThisYear))) {
-    const group = byCrop.get(item.planting.crop_slug) ?? [];
-    group.push(item);
-    byCrop.set(item.planting.crop_slug, group);
+  const fallingBack = resolvedPlantings.filter((resolved) =>
+    fallsBackToPlants(context, resolved, cropsThisYear),
+  );
+  for (const resolved of fallingBack) {
+    const group = byCrop.get(resolved.planting.crop_slug) ?? [];
+    group.push(resolved);
+    byCrop.set(resolved.planting.crop_slug, group);
   }
-  for (const item of items.filter((one) => wantsSupply(one.crop, one.planting, 'plant'))) {
-    byCrop.get(item.planting.crop_slug)?.push(item);
+  const wantingPlants = resolvedPlantings.filter((resolved) => wantsSupply(resolved, 'plant'));
+  for (const resolved of wantingPlants) {
+    byCrop.get(resolved.planting.crop_slug)?.push(resolved);
   }
   return [...byCrop.values()];
 }
 
 function fallbackPlantNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   cropsThisYear: CropsThisYear,
 ): readonly (SupplyNeed & { supply: 'plant' })[] {
-  return fallbackGroups(context, items, cropsThisYear).flatMap((group) =>
+  return fallbackGroups(context, resolvedPlantings, cropsThisYear).flatMap((group) =>
     plantInsteadOfSeed(context, group),
   );
 }
 
 export function withFallbackPlants(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   needs: readonly SupplyNeed[],
   cropsThisYear: CropsThisYear,
 ): readonly SupplyNeed[] {
-  const fallbacks = fallbackPlantNeeds(context, items, cropsThisYear);
-  const replaced = new Set(fallbacks.map((need) => need.item.planting.crop_slug));
+  const fallbacks = fallbackPlantNeeds(context, resolvedPlantings, cropsThisYear);
+  const replaced = new Set(fallbacks.map((need) => need.resolved.planting.crop_slug));
   const boughtFor = new Set(fallbacks.flatMap((need) => need.standsInFor ?? []));
   const kept = needs.filter(
     (need) =>
       need.supply !== 'seed' &&
-      (need.supply !== 'plant' || !replaced.has(need.item.planting.crop_slug)),
+      (need.supply !== 'plant' || !replaced.has(need.resolved.planting.crop_slug)),
   );
-  const stillSown = items.filter(
-    (item) =>
-      !boughtFor.has(item.planting.id) && sowingShutNote(context, item, cropsThisYear) === null,
+  const stillSown = resolvedPlantings.filter(
+    (resolved) =>
+      !boughtFor.has(resolved.planting.id) &&
+      sowingShutNote(context, resolved, cropsThisYear) === null,
   );
   return [...seedNeeds(context, stillSown), ...kept, ...fallbacks];
 }
 
 export function plantsStillInTime(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   cropsThisYear: CropsThisYear,
 ): boolean {
   const day = passDay(context);
-  return fallbackPlantNeeds(context, [item], cropsThisYear).some(
+  return fallbackPlantNeeds(context, [resolved], cropsThisYear).some(
     (need) => !lastDayHasPassed(acquisitionDates(need, day).inHandBy, day),
   );
 }
 
 export function sowingShutNote(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   cropsThisYear: CropsThisYear,
 ): HeldReason | null {
-  return plantsStillInTime(context, item, cropsThisYear) ? null : sowingShutNoteFor(context, item);
+  return plantsStillInTime(context, resolved, cropsThisYear)
+    ? null
+    : sowingShutNoteFor(context, resolved);
 }

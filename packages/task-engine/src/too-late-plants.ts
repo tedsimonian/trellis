@@ -10,12 +10,14 @@ import { hardensOffIn } from './planting-out.js';
 import { isUnderCover } from './stage.js';
 function plantsOutOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   springPlantOut: Date,
 ): Date {
-  const schedule = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
+  const schedule = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, resolved) : null;
   const remaining =
-    schedule === null ? 0 : Math.max(0, schedule.length - item.planting.hardening_off_days_done);
+    schedule === null
+      ? 0
+      : Math.max(0, schedule.length - resolved.planting.hardening_off_days_done);
   return projectedPlantingOut(springPlantOut, passDay(context), remaining);
 }
 
@@ -26,18 +28,20 @@ export interface LatePlants {
 
 export function latePlantsOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): LatePlants | null {
-  const { crop, planting } = item;
-  const springPlantOut = plantOutDate(context, item);
+  const { crop, planting } = resolved;
+  const springPlantOut = plantOutDate(context, resolved);
   if (springPlantOut === null || !isUnderCover(crop, planting)) return null;
-  const plantOut = plantsOutOn(context, item, springPlantOut);
+  const plantOut = plantsOutOn(context, resolved, springPlantOut);
   const reason = tooLateToCrop(context, crop, plantOut);
   return reason === null ? null : { reason, plantOut };
 }
 
-export function cropsThisYearIn(context: GenerationContext): (item: ResolvedPlanting) => boolean {
-  return (item) => latePlantsOf(context, item) === null;
+export function cropsThisYearIn(
+  context: GenerationContext,
+): (resolved: ResolvedPlanting) => boolean {
+  return (resolved) => latePlantsOf(context, resolved) === null;
 }
 
 function laterOf(left: Date, right: Date): Date {
@@ -48,8 +52,11 @@ function plannedOn(planting: Planting): Date {
   return parseIsoDate(planting.stage_entered_on);
 }
 
-function lastTrayDayOfItsStart(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const { crop, planting } = item;
+function lastTrayDayOfItsStart(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): Date | null {
+  const { crop, planting } = resolved;
   if (planting.status !== 'active' || !isUnderCover(crop, planting)) return null;
   const started = parseIsoDate(planting.started_on ?? planting.stage_entered_on);
   return notAfter(
@@ -62,22 +69,26 @@ function notAfter(last: Date | null, day: Date): Date | null {
   return last === null || day.getTime() > last.getTime() ? null : last;
 }
 
-function trayDayThatHoldsIt(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  if (latePlantsOf(context, item) !== null) return passDay(context);
-  const last = lastTrayDayOfItsStart(context, item);
+function trayDayThatHoldsIt(context: GenerationContext, resolved: ResolvedPlanting): Date | null {
+  if (latePlantsOf(context, resolved) !== null) return passDay(context);
+  const last = lastTrayDayOfItsStart(context, resolved);
   return last === null ? null : addDays(last, 1);
 }
 
-function heldFromTheTrayDay(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const from = trayDayThatHoldsIt(context, item);
+function heldFromTheTrayDay(context: GenerationContext, resolved: ResolvedPlanting): Date | null {
+  const from = trayDayThatHoldsIt(context, resolved);
   if (from === null) return null;
-  const startDay = laterOf(from, plannedOn(item.planting));
+  const startDay = laterOf(from, plannedOn(resolved.planting));
   return startDay.getTime() > passDay(context).getTime() ? null : startDay;
 }
 
-function heldFromTheSowingClose(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const closedOn = sowingOverForTheYear(context, item);
-  if (closedOn === null || plantsStillInTime(context, item, cropsThisYearIn(context))) return null;
+function heldFromTheSowingClose(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): Date | null {
+  const closedOn = sowingOverForTheYear(context, resolved);
+  if (closedOn === null || plantsStillInTime(context, resolved, cropsThisYearIn(context)))
+    return null;
   return addDays(closedOn, 1);
 }
 
@@ -85,7 +96,10 @@ function isPlannedOrActive(planting: Planting): boolean {
   return planting.status === 'planned' || planting.status === 'active';
 }
 
-export function heldForGoodFrom(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  if (!isPlannedOrActive(item.planting)) return null;
-  return heldFromTheSowingClose(context, item) ?? heldFromTheTrayDay(context, item);
+export function heldForGoodFrom(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): Date | null {
+  if (!isPlannedOrActive(resolved.planting)) return null;
+  return heldFromTheSowingClose(context, resolved) ?? heldFromTheTrayDay(context, resolved);
 }

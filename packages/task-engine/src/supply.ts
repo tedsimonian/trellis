@@ -14,6 +14,7 @@ import {
   formatIsoDate,
 } from '@trellis/domain';
 
+import type { ResolvedPlanting } from './context.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
 import { hasAStageStillWanting, isUnderCover, stageBeforePlantingOut } from './stage.js';
 import { TEMPLATES_BY_ID } from './templates.js';
@@ -65,7 +66,7 @@ function waitsForSupply(
   return supply === 'growing_medium' && isGrowingOnUnderCover(crop, planting);
 }
 
-export function wantsSupply(crop: CropRecord, planting: Planting, supply: SupplyKind): boolean {
+export function wantsSupply({ crop, planting }: ResolvedPlanting, supply: SupplyKind): boolean {
   return (
     waitsForSupply(crop, planting, supply) &&
     beginningWants(planting, supply) &&

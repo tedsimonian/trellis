@@ -43,12 +43,12 @@ function ripenessSlots(crop: CropRecord): Record<string, SlotValue> {
   };
 }
 
-function onAnOpenHarvestCard(context: GenerationContext, item: ResolvedPlanting): boolean {
+function onAnOpenHarvestCard(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   return context.openTasks.some(
     (task) =>
       familyOf(templateIdOf(task)) === 'harvest' &&
       lastUsableDate(task) >= context.today &&
-      plantingIdsWateredBy(task).includes(item.planting.id),
+      plantingIdsWateredBy(task).includes(resolved.planting.id),
   );
 }
 
@@ -107,9 +107,9 @@ function harvestTemplateOf(crop: CropRecord): TemplateId {
   return HARVEST_TEMPLATE_BY_CATEGORY[crop.crop_category] ?? DEFAULT_HARVEST_TEMPLATE;
 }
 
-function pushHarvestOf(builder: Builder, item: ResolvedPlanting): void {
+function pushHarvestOf(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const window = harvestWindow(crop);
   const bounds = windowFor('harvest', passDay(context), window.days);
   const template = harvestTemplateOf(crop);
@@ -161,8 +161,8 @@ function fallsAfterAndWithin(ripeOn: string | null, today: string, later: string
   return ripeOn !== null && today < ripeOn && ripeOn <= later;
 }
 
-function ripeWithinTheRound(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { crop, planting } = item;
+function ripeWithinTheRound(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const { crop, planting } = resolved;
   if (planting.status !== 'active' || harvestTakesTheWholePlant(crop)) return false;
   const later = formatIsoDate(addDays(parseIsoDate(context.today), HARVEST_ROUND_DAYS));
   const standing = standingOn(crop, planting, later);
@@ -185,12 +185,15 @@ function harvestedLately(context: GenerationContext): boolean {
   );
 }
 
-export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]): void {
+export function ruleHarvest(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
   if (harvestedLately(builder.context)) return;
-  const open = items.filter(
-    (item) =>
-      !onAnOpenHarvestCard(builder.context, item) &&
-      !stillWorthPickingIsAsked(builder.context, item),
+  const open = resolvedPlantings.filter(
+    (resolved) =>
+      !onAnOpenHarvestCard(builder.context, resolved) &&
+      !stillWorthPickingIsAsked(builder.context, resolved),
   );
   const ready = open.filter(
     ({ crop, planting }) => stageWanting(crop, planting, 'harvest') !== null,
@@ -200,14 +203,14 @@ export function ruleHarvest(builder: Builder, items: readonly ResolvedPlanting[]
   const picked = ready.filter(({ crop }) => !harvestTakesTheWholePlant(crop));
   if (picked.length === 0) return;
   const soon = open.filter(
-    (item) => !ready.includes(item) && ripeWithinTheRound(builder.context, item),
+    (resolved) => !ready.includes(resolved) && ripeWithinTheRound(builder.context, resolved),
   );
   pushPicking(builder, [...picked, ...soon]);
 }
 
 function pushPicking(builder: Builder, round: readonly ResolvedPlanting[]): void {
-  const [one] = round;
-  if (one === undefined) return;
-  if (round.length === 1) pushHarvestOf(builder, one);
+  const [resolved] = round;
+  if (resolved === undefined) return;
+  if (round.length === 1) pushHarvestOf(builder, resolved);
   else pushHarvestRound(builder, round);
 }

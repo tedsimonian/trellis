@@ -50,16 +50,15 @@ function nothingIsForecastForToday(context: GenerationContext, step: HardeningSt
   );
 }
 
-function tooColdToStayOut(item: ResolvedPlanting, night: ForecastDay): boolean {
+function tooColdToStayOut(resolved: ResolvedPlanting, night: ForecastDay): boolean {
   return (
-    isColdTender(item.crop, item.planting) &&
-    night.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C
+    isColdTender(resolved) && night.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C
   );
 }
 
 function overnightWeatherHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   today: ForecastDay,
 ): HoldWords | null {
   if (!frostWasAnswered(today)) {
@@ -75,7 +74,7 @@ function overnightWeatherHold(
       'frost',
     );
   }
-  return tooColdToStayOut(item, today)
+  return tooColdToStayOut(resolved, today)
     ? waitingOnWeather(
         `tonight's low is ${stated(context, today.temperature_min_c, 'C')}, and a tender plant does not stay out below ${stated(context, HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, 'C')}`,
         'cold_night',
@@ -118,20 +117,20 @@ function heavyRainHold(context: GenerationContext, today: ForecastDay): HoldWord
 
 function weatherHoldOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   day: ForecastDay,
 ): HoldWords | null {
   const phaseHold =
     step.phase === 'overnight'
-      ? overnightWeatherHold(context, item, day)
+      ? overnightWeatherHold(context, resolved, day)
       : daytimeWeatherHold(context, day);
   return phaseHold ?? heavyRainHold(context, day);
 }
 
 export function hardeningWeatherHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
 ): HoldWords | null {
   const today = todaysForecast(context);
@@ -140,25 +139,25 @@ export function hardeningWeatherHold(
       ? null
       : nothingIsForecastForToday(context, step);
   }
-  return weatherHoldOn(context, item, step, today);
+  return weatherHoldOn(context, resolved, step, today);
 }
 
 function temperatureHoldsTheStep(
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   day: ForecastDay,
 ): boolean {
   if (step.phase !== 'overnight') return isTooCoolByDay(day);
-  return isFrostyNight(day) || tooColdToStayOut(item, day);
+  return isFrostyNight(day) || tooColdToStayOut(resolved, day);
 }
 
 function forecastHoldsTheStep(
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   day: ForecastDay | undefined,
 ): boolean {
   if (day === undefined) return false;
-  return isHeavyRainDay(day) || temperatureHoldsTheStep(item, step, day);
+  return isHeavyRainDay(day) || temperatureHoldsTheStep(resolved, step, day);
 }
 
 /**
@@ -167,7 +166,7 @@ function forecastHoldsTheStep(
  * as held.
  */
 function measuredNearTheHoldLine(
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   day: ForecastDay,
 ): boolean {
@@ -176,25 +175,25 @@ function measuredNearTheHoldLine(
   }
   if (day.temperature_min_c < FROST_THRESHOLD_C + MEASURED_DAY_MARGIN_C) return true;
   return (
-    isColdTender(item.crop, item.planting) &&
+    isColdTender(resolved) &&
     day.temperature_min_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C + MEASURED_DAY_MARGIN_C
   );
 }
 
 function heldOnRow(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   before: WeatherBefore,
   day: ForecastDay,
 ): boolean {
-  if (weatherHoldOn(context, item, step, day) !== null) return true;
-  return before.rows === 'as_measured' && measuredNearTheHoldLine(item, step, day);
+  if (weatherHoldOn(context, resolved, step, day) !== null) return true;
+  return before.rows === 'as_measured' && measuredNearTheHoldLine(resolved, step, day);
 }
 
 function heldOnDayGone(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   date: CalendarDay,
 ): boolean {
@@ -203,7 +202,7 @@ function heldOnDayGone(
   const day = before.days.on(date);
   return day === undefined
     ? aDayLeftOutBetweenRows(context, before, date)
-    : heldOnRow(context, item, step, before, day);
+    : heldOnRow(context, resolved, step, before, day);
 }
 
 function aDayLeftOutBetweenRows(
@@ -221,27 +220,28 @@ function aDayLeftOutBetweenRows(
 
 export function daysHeldForWeather(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   lastStepOn: Date,
 ): number {
   const daysBetween = differenceInDays(lastStepOn, passDay(context)) - 1;
   let held = 0;
   for (let offset = 1; offset <= daysBetween; offset += 1) {
-    if (heldOnDayGone(context, item, step, formatIsoDate(addDays(lastStepOn, offset)))) held += 1;
+    if (heldOnDayGone(context, resolved, step, formatIsoDate(addDays(lastStepOn, offset))))
+      held += 1;
   }
   return held;
 }
 
 function stepGoesAheadOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   step: HardeningStep,
   from: Date,
 ): Date {
   let day = from;
   for (let dayOffset = 0; dayOffset < FORECAST_HORIZON_DAYS; dayOffset += 1) {
-    if (!forecastHoldsTheStep(item, step, context.forecast.days.on(formatIsoDate(day)))) break;
+    if (!forecastHoldsTheStep(resolved, step, context.forecast.days.on(formatIsoDate(day)))) break;
     day = addDays(day, 1);
   }
   return day;
@@ -249,12 +249,12 @@ function stepGoesAheadOn(
 
 function firstPlantOutDayClearOfFrost(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   from: Date,
 ): Date {
   let out = from;
   for (let dayOffset = 0; dayOffset < FORECAST_HORIZON_DAYS; dayOffset += 1) {
-    if (!frostHoldsPlantOutOn(context, item.crop, item.planting, out)) break;
+    if (!frostHoldsPlantOutOn(context, resolved, out)) break;
     out = addDays(out, 1);
   }
   return out;
@@ -262,17 +262,17 @@ function firstPlantOutDayClearOfFrost(
 
 export function plantingOutAfterTheForecast(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   stepsLeft: readonly HardeningStep[],
   plantOut: Date,
 ): Date {
   let finishes = passDay(context);
   for (const step of stepsLeft) {
-    finishes = addDays(stepGoesAheadOn(context, item, step, finishes), 1);
+    finishes = addDays(stepGoesAheadOn(context, resolved, step, finishes), 1);
   }
   return firstPlantOutDayClearOfFrost(
     context,
-    item,
+    resolved,
     finishes.getTime() > plantOut.getTime() ? finishes : plantOut,
   );
 }

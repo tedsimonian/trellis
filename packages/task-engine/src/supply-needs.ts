@@ -104,7 +104,7 @@ function inHandLeadDays(need: SupplyNeed): number {
 export type SupplyNeed =
   | {
       readonly supply: 'seed';
-      readonly item: ResolvedPlanting;
+      readonly resolved: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
       readonly sowing: SowingFamily;
@@ -113,7 +113,7 @@ export type SupplyNeed =
     }
   | {
       readonly supply: 'support';
-      readonly item: ResolvedPlanting;
+      readonly resolved: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
       readonly citedField: string;
@@ -122,7 +122,7 @@ export type SupplyNeed =
     }
   | {
       readonly supply: 'plant';
-      readonly item: ResolvedPlanting;
+      readonly resolved: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
       readonly citedField: string;
@@ -132,7 +132,7 @@ export type SupplyNeed =
     }
   | {
       readonly supply: 'growing_medium';
-      readonly item: ResolvedPlanting;
+      readonly resolved: ResolvedPlanting;
       readonly neededOn: Date;
       readonly usableUntil: Date;
       readonly sowing: SowingFamily;
@@ -161,8 +161,11 @@ interface SowingStart {
   readonly lastChance: Date;
 }
 
-function sowingStarts(context: GenerationContext, item: ResolvedPlanting): readonly SowingStart[] {
-  const starts = [outdoorStart(context, item), indoorStart(context, item)].filter(
+function sowingStarts(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): readonly SowingStart[] {
+  const starts = [outdoorStart(context, resolved), indoorStart(context, resolved)].filter(
     (start): start is SowingStart => start !== null,
   );
   return starts.sort((left, right) => left.on.getTime() - right.on.getTime());
@@ -176,13 +179,13 @@ function directSowingWeeks(
     : undefined;
 }
 
-function outdoorStart(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
-  const { crop } = item;
+function outdoorStart(context: GenerationContext, resolved: ResolvedPlanting): SowingStart | null {
+  const { crop } = resolved;
   const weeks = directSowingWeeks(crop);
   if (weeks === undefined) return null;
   const next = nextSowWindow(sowingQueryIn(context, crop, weeks), passDay(context));
   if (next !== null) return outdoorStartOf(next, lastOutdoorChance(context, crop, weeks));
-  const insisted = insistedSowWindow(context, item, weeks);
+  const insisted = insistedSowWindow(context, resolved, weeks);
   return insisted === null ? null : outdoorStartOf(insisted, insisted.closes);
 }
 
@@ -204,11 +207,11 @@ function lastOutdoorChance(
   return lastSowWindowOfTheYear(sowingQueryIn(context, crop, weeks), passDay(context)).closes;
 }
 
-function indoorStart(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
-  const { crop } = item;
+function indoorStart(context: GenerationContext, resolved: ResolvedPlanting): SowingStart | null {
+  const { crop } = resolved;
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
-    insistedIndoorSowWindow(context, item) ??
+    insistedIndoorSowWindow(context, resolved) ??
     indoorSowWindow(seasonQueryIn(context, crop), seasonYearIn(context, crop));
   if (window === null) return null;
   return {
@@ -220,20 +223,31 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   };
 }
 
-function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
-  const starts = sowingStarts(context, item);
-  const route = sowingRouteFor(context, item);
+function chosenSowingStart(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+  starts: readonly SowingStart[],
+): SowingStart | undefined {
+  const route = sowingRouteFor(context, resolved);
   const routed =
     route === null ? undefined : starts.find((start) => start.family === SOWING_OF_ROUTE[route]);
   const open = starts.find((start) => !lastDayHasPassed(start.lastChance, passDay(context)));
-  const chosen = routed ?? open ?? starts[starts.length - 1];
+  return routed ?? open ?? starts[starts.length - 1];
+}
+
+function sowingOpensFor(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): SowingStart | null {
+  const starts = sowingStarts(context, resolved);
+  const chosen = chosenSowingStart(context, resolved, starts);
   if (chosen === undefined) return null;
   const lastChance = new Date(Math.max(...starts.map((start) => start.lastChance.getTime())));
   return { ...chosen, lastChance };
 }
 
 interface CropWideNeed {
-  readonly item: ResolvedPlanting;
+  readonly resolved: ResolvedPlanting;
   readonly start: SowingStart;
   readonly plantCount: number;
 }
@@ -241,25 +255,25 @@ interface CropWideNeed {
 function cropWideNeed(
   context: GenerationContext,
   group: readonly ResolvedPlanting[],
-  startFor: (context: GenerationContext, item: ResolvedPlanting) => SowingStart | null,
+  startFor: (context: GenerationContext, resolved: ResolvedPlanting) => SowingStart | null,
 ): CropWideNeed | null {
-  let earliest: { item: ResolvedPlanting; start: SowingStart } | null = null;
+  let earliest: { resolved: ResolvedPlanting; start: SowingStart } | null = null;
   let plantCount = 0;
-  for (const item of group) {
-    const start = startFor(context, item);
+  for (const resolved of group) {
+    const start = startFor(context, resolved);
     if (start === null) continue;
-    plantCount += item.planting.quantity;
+    plantCount += resolved.planting.quantity;
     if (earliest !== null && start.on.getTime() >= earliest.start.on.getTime()) continue;
-    earliest = { item, start };
+    earliest = { resolved, start };
   }
   return earliest === null ? null : { ...earliest, plantCount };
 }
 
 export function seedNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(items, 'seed', (group) => seedNeedFor(context, group));
+  return needsPerCrop(resolvedPlantings, 'seed', (group) => seedNeedFor(context, group));
 }
 
 function seedNeedFor(
@@ -270,7 +284,7 @@ function seedNeedFor(
   if (need === null) return null;
   return {
     supply: 'seed',
-    item: need.item,
+    resolved: need.resolved,
     neededOn: need.start.on,
     usableUntil: need.start.closes,
     sowing: need.start.family,
@@ -279,31 +293,37 @@ function seedNeedFor(
   };
 }
 
-function hardeningDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
-  const run = hardeningRunFor(context, item);
-  const done = item.planting.hardening_off_days_done;
+function hardeningDaysLeft(context: GenerationContext, resolved: ResolvedPlanting): number | null {
+  const run = hardeningRunFor(context, resolved);
+  const done = resolved.planting.hardening_off_days_done;
   if (run === null || done === 0 || !hardensOffIn(context.space.exposure)) return null;
   return Math.max(0, run.length - done);
 }
 
-function plantOutAfterHardening(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const plantOut = plantOutDate(context, item);
-  const daysLeft = hardeningDaysLeft(context, item);
+function plantOutAfterHardening(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): Date | null {
+  const plantOut = plantOutDate(context, resolved);
+  const daysLeft = hardeningDaysLeft(context, resolved);
   if (plantOut === null || daysLeft === null) return plantOut;
   const hardened = addDays(passDay(context), daysLeft);
   return hardened.getTime() > plantOut.getTime() ? hardened : plantOut;
 }
 
-function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
-  const { crop } = item;
-  const plantOut = plantOutAfterHardening(context, item);
+function finalPositionFor(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): SowingStart | null {
+  const { crop } = resolved;
+  const plantOut = plantOutAfterHardening(context, resolved);
   if (plantOut !== null) {
     return {
       family: 'sow.direct',
       on: plantOut,
       field: PLANT_OUT_FIELD,
-      closes: lastPlantingOutOfTheSeason(context, item),
-      lastChance: lastPlantingOutOfTheSeason(context, item),
+      closes: lastPlantingOutOfTheSeason(context, resolved),
+      lastChance: lastPlantingOutOfTheSeason(context, resolved),
     };
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
@@ -320,17 +340,17 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
 }
 
 function needsPerCrop(
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   supply: SupplyKind,
   build: (group: readonly ResolvedPlanting[]) => SupplyNeed | null,
-  alsoWanted: (item: ResolvedPlanting) => boolean = () => true,
+  alsoWanted: (resolved: ResolvedPlanting) => boolean = () => true,
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
-  for (const item of items) {
-    if (!wantsSupply(item.crop, item.planting, supply) || !alsoWanted(item)) continue;
-    const key = supplyGroupKey(item.planting, supply);
+  for (const resolved of resolvedPlantings) {
+    if (!wantsSupply(resolved, supply) || !alsoWanted(resolved)) continue;
+    const key = supplyGroupKey(resolved.planting, supply);
     const group = byCrop.get(key) ?? [];
-    group.push(item);
+    group.push(resolved);
     byCrop.set(key, group);
   }
 
@@ -344,22 +364,22 @@ function needsPerCrop(
 
 function supportNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
-  cropsThisYear: (item: ResolvedPlanting) => boolean,
+  resolvedPlantings: readonly ResolvedPlanting[],
+  cropsThisYear: (resolved: ResolvedPlanting) => boolean,
 ): readonly SupplyNeed[] {
   return needsPerCrop(
-    items,
+    resolvedPlantings,
     'support',
     (group) => supportNeedFor(context, group),
-    (item) =>
-      item.crop.suitability.support_required !== 'none' &&
-      cropsThisYear(item) &&
-      !hasSeenItsLastFrost(context, item),
+    (resolved) =>
+      resolved.crop.suitability.support_required !== 'none' &&
+      cropsThisYear(resolved) &&
+      !hasSeenItsLastFrost(context, resolved),
   );
 }
 
-function hasSeenItsLastFrost(context: GenerationContext, item: ResolvedPlanting): boolean {
-  return item.planting.status === 'active' && theAutumnFrostHasPassed(context, item.crop);
+function hasSeenItsLastFrost(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  return resolved.planting.status === 'active' && theAutumnFrostHasPassed(context, resolved.crop);
 }
 
 function supportNeedFor(
@@ -370,26 +390,26 @@ function supportNeedFor(
   if (need === null) return null;
   return {
     supply: 'support',
-    item: need.item,
+    resolved: need.resolved,
     neededOn: need.start.on,
     usableUntil: need.start.lastChance,
     citedField: need.start.field,
     plantCount: need.plantCount,
-    supportKind: need.item.crop.suitability.support_required,
+    supportKind: need.resolved.crop.suitability.support_required,
   };
 }
 
 function plantNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(items, 'plant', (group) => plantNeedFor(context, group));
+  return needsPerCrop(resolvedPlantings, 'plant', (group) => plantNeedFor(context, group));
 }
 
-function lastPlantingOutOfTheSeason(context: GenerationContext, item: ResolvedPlanting): Date {
-  const year = plantingSeasonYearIn(context, item);
+function lastPlantingOutOfTheSeason(context: GenerationContext, resolved: ResolvedPlanting): Date {
+  const year = plantingSeasonYearIn(context, resolved);
   return (
-    lastPlantingOutThatCrops(context, item.crop, year) ??
+    lastPlantingOutThatCrops(context, resolved.crop, year) ??
     endOfTheGrowingSeason(context.climate, frostRegimeOf(context.space), year)
   );
 }
@@ -400,7 +420,7 @@ export function plantNeedFor(
 ): SupplyNeed | null {
   const first = group[0];
   if (first === undefined) return null;
-  const plantCount = group.reduce((total, item) => total + item.planting.quantity, 0);
+  const plantCount = group.reduce((total, resolved) => total + resolved.planting.quantity, 0);
   return keepsAnOutdoorSeason(context.space)
     ? plantNeedOutdoors(context, first, plantCount)
     : plantNeedIndoors(context, first, plantCount);
@@ -408,37 +428,37 @@ export function plantNeedFor(
 
 function plantNeededOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   firstDayOutside: Date,
   hardeningDays: number | null,
 ): Date {
   return hardeningDays === null
-    ? (plantOutDate(context, item) ?? firstDayOutside)
+    ? (plantOutDate(context, resolved) ?? firstDayOutside)
     : firstDayOutside;
 }
 
 function plantUsableUntil(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   hardeningDays: number | null,
 ): Date {
-  return addDays(lastPlantingOutOfTheSeason(context, item), -(hardeningDays ?? 0));
+  return addDays(lastPlantingOutOfTheSeason(context, resolved), -(hardeningDays ?? 0));
 }
 
 function plantNeedOutdoors(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   plantCount: number,
 ): SupplyNeed | null {
-  const opens = hardeningOffOpens(context, item);
-  const days = hardeningDaysOf(context, item);
+  const opens = hardeningOffOpens(context, resolved);
+  const days = hardeningDaysOf(context, resolved);
   if (opens === null || days === null) return null;
   const run = hardensOffIn(context.space.exposure) ? days : null;
   return {
     supply: 'plant',
-    item,
-    neededOn: plantNeededOn(context, item, opens, run),
-    usableUntil: plantUsableUntil(context, item, run),
+    resolved,
+    neededOn: plantNeededOn(context, resolved, opens, run),
+    usableUntil: plantUsableUntil(context, resolved, run),
     citedField: 'sowing.hardening_off_days',
     plantCount,
     hardeningDays: run,
@@ -448,13 +468,13 @@ function plantNeedOutdoors(
 
 function plantNeedIndoors(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   plantCount: number,
 ): SupplyNeed {
   const year = allYearIn(passDay(context).getUTCFullYear());
   return {
     supply: 'plant',
-    item,
+    resolved,
     neededOn: year.opens,
     usableUntil: year.closes,
     citedField: 'sowing.propagation_methods',
@@ -515,7 +535,7 @@ function nameInAHeadline(container: Container, group: readonly ResolvedPlanting[
 
 function nameByCrops(container: Container, group: readonly ResolvedPlanting[]): string {
   const base = containerBaseName(container);
-  const crops = namePhrase([...new Set(group.map((item) => item.crop.common_name))]);
+  const crops = namePhrase([...new Set(group.map((resolved) => resolved.crop.common_name))]);
   const byCrops = `the ${crops} ${base}${plural(container)}`;
   return byCrops.length <= CONTAINER_NAME_MAX_CHARS ? byCrops : `your ${base}${plural(container)}`;
 }
@@ -558,13 +578,13 @@ function withDistinctHeadline(
 }
 
 function waitingForMedium(
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
 ): ReadonlyMap<string, readonly ResolvedPlanting[]> {
   const byContainer = new Map<string, ResolvedPlanting[]>();
-  for (const item of items) {
-    if (!wantsSupply(item.crop, item.planting, 'growing_medium')) continue;
-    const key = supplyGroupKey(item.planting, 'growing_medium');
-    byContainer.set(key, [...(byContainer.get(key) ?? []), item]);
+  for (const resolved of resolvedPlantings) {
+    if (!wantsSupply(resolved, 'growing_medium')) continue;
+    const key = supplyGroupKey(resolved.planting, 'growing_medium');
+    byContainer.set(key, [...(byContainer.get(key) ?? []), resolved]);
   }
   return byContainer;
 }
@@ -572,8 +592,12 @@ function waitingForMedium(
 function headlineNamesInOtherSpaces(context: GenerationContext): ReadonlySet<string> {
   const names = new Set<string>();
   for (const other of context.otherSpaces ?? []) {
-    const items = resolvePlantings({ ...context, space: other.space, crops: other.crops });
-    for (const filled of filledContainers(other.space, waitingForMedium(items))) {
+    const resolvedPlantings = resolvePlantings({
+      ...context,
+      space: other.space,
+      crops: other.crops,
+    });
+    for (const filled of filledContainers(other.space, waitingForMedium(resolvedPlantings))) {
       names.add(filled.headlineName);
     }
   }
@@ -623,9 +647,9 @@ interface MediumOpening {
   readonly movesInto: boolean;
 }
 
-function grownMoveFor(context: GenerationContext, item: ResolvedPlanting): SowingStart {
+function grownMoveFor(context: GenerationContext, resolved: ResolvedPlanting): SowingStart {
   const today = passDay(context);
-  const ready = readyToMoveIndoorsOn(item.crop, item.planting);
+  const ready = readyToMoveIndoorsOn(resolved);
   const on = ready ?? today;
   const { closes } = allYearIn(Math.max(on.getUTCFullYear(), today.getUTCFullYear()));
   return {
@@ -638,35 +662,38 @@ function grownMoveFor(context: GenerationContext, item: ResolvedPlanting): Sowin
   };
 }
 
-function allYearMoveFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
-  return item.planting.status === 'active' ? grownMoveFor(context, item) : null;
+function allYearMoveFor(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): SowingStart | null {
+  return resolved.planting.status === 'active' ? grownMoveFor(context, resolved) : null;
 }
 
 function outdoorMoveFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   sowing: SowingStart | null,
 ): SowingStart | null {
-  const startsUnderCover = item.planting.status === 'active' || sowing?.family === 'sow.indoor';
-  return startsUnderCover ? finalPositionFor(context, item) : null;
+  const startsUnderCover = resolved.planting.status === 'active' || sowing?.family === 'sow.indoor';
+  return startsUnderCover ? finalPositionFor(context, resolved) : null;
 }
 
 function movesIntoTheContainer(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   sowing: SowingStart | null,
 ): SowingStart | null {
   return keepsAnOutdoorSeason(context.space)
-    ? outdoorMoveFor(context, item, sowing)
-    : allYearMoveFor(context, item);
+    ? outdoorMoveFor(context, resolved, sowing)
+    : allYearMoveFor(context, resolved);
 }
 
 function mediumOpeningFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): MediumOpening | null {
-  const sowing = sowingOpensFor(context, item);
-  const move = movesIntoTheContainer(context, item, sowing);
+  const sowing = sowingOpensFor(context, resolved);
+  const move = movesIntoTheContainer(context, resolved, sowing);
   if (move !== null) return { start: move, movesInto: true };
   return sowing === null ? null : { start: sowing, movesInto: false };
 }
@@ -674,16 +701,16 @@ function mediumOpeningFor(
 function mediumNeedOf(
   context: GenerationContext,
   container: Container,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   figures: Pick<SupplyNeed & { supply: 'growing_medium' }, 'litres'> & ContainerWords,
 ): SupplyNeed | null {
-  const opening = mediumOpeningFor(context, item);
-  const medium = mediumFor(container, item.crop);
+  const opening = mediumOpeningFor(context, resolved);
+  const medium = mediumFor(container, resolved.crop);
   if (opening === null || medium === null) return null;
   const { start, movesInto } = opening;
   return {
     supply: 'growing_medium',
-    item,
+    resolved,
     neededOn: start.on,
     usableUntil: start.closes,
     sowing: start.family,
@@ -709,15 +736,15 @@ function mediumNeedFor(
   const litres = fillVolume(container);
   if (litres === null) return null;
   return group
-    .map((item) => mediumNeedOf(context, container, item, { litres, ...words }))
+    .map((resolved) => mediumNeedOf(context, container, resolved, { litres, ...words }))
     .reduce(earlierNeed, null);
 }
 
 function growingMediumNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  const filled = filledContainers(context.space, waitingForMedium(items));
+  const filled = filledContainers(context.space, waitingForMedium(resolvedPlantings));
   const words = containerWordsIn(context, filled);
   const needs: SupplyNeed[] = [];
   for (const { container, group } of filled) {
@@ -733,14 +760,14 @@ function growingMediumNeeds(
 
 export function collectSupplyNeeds(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
-  cropsThisYear: (item: ResolvedPlanting) => boolean,
+  resolvedPlantings: readonly ResolvedPlanting[],
+  cropsThisYear: (resolved: ResolvedPlanting) => boolean,
 ): readonly SupplyNeed[] {
   return [
-    ...seedNeeds(context, items),
-    ...plantNeeds(context, items),
-    ...growingMediumNeeds(context, items),
-    ...supportNeeds(context, items, cropsThisYear),
+    ...seedNeeds(context, resolvedPlantings),
+    ...plantNeeds(context, resolvedPlantings),
+    ...growingMediumNeeds(context, resolvedPlantings),
+    ...supportNeeds(context, resolvedPlantings, cropsThisYear),
   ];
 }
 

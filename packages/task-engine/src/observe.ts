@@ -168,8 +168,8 @@ interface Waiting {
   readonly enteredOn: CalendarDay;
 }
 
-function waitingOnALook(item: ResolvedPlanting, on: CalendarDay): Waiting | null {
-  const standing = standingOn(item.crop, item.planting, on);
+function waitingOnALook(resolved: ResolvedPlanting, on: CalendarDay): Waiting | null {
+  const standing = standingOn(resolved.crop, resolved.planting, on);
   const wait = standing.waitingOn;
   if (wait.kind !== 'observation') return null;
   return {
@@ -208,10 +208,10 @@ function thinIsPending(
   return released.length > 0 || dueThisPass.some((candidate) => isThinFor(planting.id, candidate));
 }
 
-function sowingIsOpen(context: GenerationContext, item: ResolvedPlanting): boolean {
+function sowingIsOpen(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   return sowAgainOffered({
-    crop: item.crop,
-    planting: item.planting,
+    crop: resolved.crop,
+    planting: resolved.planting,
     climate: context.climate,
     place: context.space,
     containers: context.space.containers,
@@ -221,10 +221,10 @@ function sowingIsOpen(context: GenerationContext, item: ResolvedPlanting): boole
 
 function exitTemplateFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   stageKey: StageKey,
 ): TemplateId | undefined {
-  if (stageKey === 'germinated' && !sowingIsOpen(context, item)) return SOWING_CLOSED_EXIT;
+  if (stageKey === 'germinated' && !sowingIsOpen(context, resolved)) return SOWING_CLOSED_EXIT;
   return EXIT_TEMPLATE_BY_STAGE[stageKey];
 }
 
@@ -242,38 +242,38 @@ function wayOutIsSpent(context: GenerationContext, planting: Planting): boolean 
 
 function lookOrExitFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   stageKey: StageKey,
   notYets: number,
 ): TemplateId | ObservationHold | undefined {
   if (notYets < LOOKS_BEFORE_EXIT) return OBSERVATION_TEMPLATE_BY_STAGE[stageKey];
-  if (notYets > LOOKS_BEFORE_EXIT || wayOutIsSpent(context, item.planting)) {
-    return { planting: item.planting, reason: ASKED_ENOUGH };
+  if (notYets > LOOKS_BEFORE_EXIT || wayOutIsSpent(context, resolved.planting)) {
+    return { planting: resolved.planting, reason: ASKED_ENOUGH };
   }
-  return exitTemplateFor(context, item, stageKey);
+  return exitTemplateFor(context, resolved, stageKey);
 }
 
 function templateToAsk(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   waiting: Waiting,
 ): TemplateId | ObservationHold {
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const notYets = notYetsPastTheLongestStay(crop, planting, waiting.stageKey, {
     stageKey: waiting.standingOnStage,
     enteredOn: waiting.enteredOn,
   });
-  const templateId = lookOrExitFor(context, item, waiting.stageKey, notYets);
+  const templateId = lookOrExitFor(context, resolved, waiting.stageKey, notYets);
   return templateId ?? { planting, reason: noTemplateReason(waiting.stageKey) };
 }
 
 function holdBeforeAsking(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   stageKey: StageKey,
   daysToGo: number,
 ): ObservationHold | null {
-  const { planting, crop } = item;
+  const { planting, crop } = resolved;
   if (daysToGo > 0) return { planting, reason: tooSoonReason(crop, stageKey, daysToGo) };
   if (alreadyAsked(context, planting.id)) return { planting, reason: ALREADY_ASKED };
   return null;
@@ -281,18 +281,18 @@ function holdBeforeAsking(
 
 function requestFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   waiting: Waiting,
 ): ObservationRequest | ObservationHold {
-  const { planting, crop } = item;
-  const templateId = templateToAsk(context, item, waiting);
+  const { planting, crop } = resolved;
+  const templateId = templateToAsk(context, resolved, waiting);
   if (typeof templateId !== 'string') return templateId;
   const standing = stageOnTheSpine(crop, waiting.standingOnStage);
   const before = daysBeforeAsking(standing);
   if (before === null) return { planting, reason: NO_BAND };
 
   const waitingDays = differenceInDays(parseIsoDate(waiting.enteredOn), passDay(context));
-  const hold = holdBeforeAsking(context, item, waiting.stageKey, before - waitingDays);
+  const hold = holdBeforeAsking(context, resolved, waiting.stageKey, before - waitingDays);
   if (hold !== null) return hold;
 
   return {
@@ -333,16 +333,16 @@ function longestWaitFirst(left: ObservationRequest, right: ObservationRequest): 
 
 export function observationsDue(
   context: GenerationContext,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   dueThisPass: readonly TaskCandidate[],
 ): ObservationPass {
   const on = context.today;
   const due: ObservationRequest[] = [];
   const held: ObservationHold[] = [];
-  for (const item of items) {
-    const waiting = waitingOnALook(item, on);
+  for (const resolved of resolvedPlantings) {
+    const waiting = waitingOnALook(resolved, on);
     if (waiting === null) continue;
-    const outcome = holdForThin(context, dueThisPass, requestFor(context, item, waiting));
+    const outcome = holdForThin(context, dueThisPass, requestFor(context, resolved, waiting));
     if (isRequest(outcome)) due.push(outcome);
     else held.push(outcome);
   }

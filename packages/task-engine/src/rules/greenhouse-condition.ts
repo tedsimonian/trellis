@@ -28,16 +28,16 @@ function activeGreenhouseOf(
 
 function conditionTargetFor(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): GreenhouseTarget | undefined {
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const profile = activeGreenhouseOf(builder.context, planting);
   if (profile === null) return undefined;
   if (!hasReadableThermometer(profile)) {
     hold(
       builder,
       'greenhouse.condition',
-      item,
+      resolved,
       'the greenhouse has no thermometer, so a temperature to hold it to is one the gardener cannot check',
     );
     return undefined;
@@ -47,7 +47,7 @@ function conditionTargetFor(
     hold(
       builder,
       'greenhouse.condition',
-      item,
+      resolved,
       `no curated greenhouse target for the ${planting.current_stage_key} stage, so the engine has no number to state`,
     );
   }
@@ -96,10 +96,10 @@ function conditionCardFor(
   };
 }
 
-export function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void {
+export function ruleGreenhouseCondition(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const target = conditionTargetFor(builder, item);
+  const { crop, planting } = resolved;
+  const target = conditionTargetFor(builder, resolved);
   if (target === undefined) return;
   const card = conditionCardFor(context, crop, target);
   if (doneAndStillStanding(context, planting.id, card)) return;

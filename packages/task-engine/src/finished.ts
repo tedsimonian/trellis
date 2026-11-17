@@ -12,6 +12,8 @@ import {
   withMorePickingToCome,
 } from '@trellis/domain';
 
+import type { ResolvedPlanting } from './context.js';
+
 const EMPTY_HANDED_PICKINGS_BEFORE_ASKING = 3;
 
 const PICKING_PERIOD_END = 'max' as const;
@@ -34,12 +36,12 @@ export function carriesOverBetweenSeasons(crop: CropRecord): boolean {
   return CARRIES_OVER_BY_LIFECYCLE[crop.lifecycle];
 }
 
-function standingAtItsPicking(crop: CropRecord, planting: Planting): boolean {
+function standingAtItsPicking({ crop, planting }: ResolvedPlanting): boolean {
   const stage = crop.stages.find((one) => one.stage_key === planting.current_stage_key);
   return stage?.actions.includes('harvest') === true;
 }
 
-function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
+function pickingPeriodEndsOn({ crop, planting }: ResolvedPlanting): string {
   const days = crop.harvest.harvest_window_days[PICKING_PERIOD_END];
   return formatIsoDate(addDays(parseIsoDate(planting.stage_entered_on), days));
 }
@@ -85,27 +87,25 @@ function plannedSinceLastYear(
 }
 
 function notYetStands(
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   on: CalendarDay,
   planningOpenedOn: CalendarDay,
 ): boolean {
-  const said = planting.still_picking_said_on;
-  if (said === undefined || said < pickingPeriodEndsOn(crop, planting)) return false;
-  return (
-    askAgainAfterNotYetOn(crop, said) > on && !plannedSinceLastYear(said, on, planningOpenedOn)
-  );
+  const said = resolved.planting.still_picking_said_on;
+  if (said === undefined || said < pickingPeriodEndsOn(resolved)) return false;
+  const askAgainOn = askAgainAfterNotYetOn(resolved.crop, said);
+  return askAgainOn > on && !plannedSinceLastYear(said, on, planningOpenedOn);
 }
 
 type PickingRangeTriggers = Pick<FinishedTriggers, 'pickingRanOutOn' | 'pickingDays'>;
 
 function pickingRangeTriggers(
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   { on, planningOpenedOn }: FinishedAsOf,
 ): PickingRangeTriggers {
-  const ranOut = pickingPeriodEndsOn(crop, planting);
-  if (ranOut > on || notYetStands(crop, planting, on, planningOpenedOn)) {
+  const { crop, planting } = resolved;
+  const ranOut = pickingPeriodEndsOn(resolved);
+  if (ranOut > on || notYetStands(resolved, on, planningOpenedOn)) {
     return { pickingRanOutOn: null, pickingDays: null };
   }
   if (pickingPeriodIsStated(crop)) return { pickingRanOutOn: ranOut, pickingDays: null };
@@ -120,8 +120,7 @@ function boltsInHeat(crop: CropRecord): boolean {
 }
 
 function heatRunOverUnanswered(
-  crop: CropRecord,
-  planting: Planting,
+  { crop, planting }: ResolvedPlanting,
   heatRunOverOn: CalendarDay | null,
 ): CalendarDay | null {
   if (heatRunOverOn === null || !boltsInHeat(crop)) return null;
@@ -133,11 +132,11 @@ function emptyHandedRunToAsk(planting: Planting): number | null {
   return run >= EMPTY_HANDED_PICKINGS_BEFORE_ASKING ? run : null;
 }
 
-function standingToAsk(crop: CropRecord, planting: Planting): boolean {
+function standingToAsk(resolved: ResolvedPlanting): boolean {
   return (
-    planting.status === 'active' &&
-    !carriesOverBetweenSeasons(crop) &&
-    standingAtItsPicking(crop, planting)
+    resolved.planting.status === 'active' &&
+    !carriesOverBetweenSeasons(resolved.crop) &&
+    standingAtItsPicking(resolved)
   );
 }
 
@@ -146,15 +145,14 @@ function anyFires(triggers: FinishedTriggers): boolean {
 }
 
 export function askIfFinished(
-  crop: CropRecord,
-  planting: Planting,
+  resolved: ResolvedPlanting,
   asOf: FinishedAsOf,
 ): FinishedTriggers | null {
-  if (!standingToAsk(crop, planting)) return null;
+  if (!standingToAsk(resolved)) return null;
   const triggers: FinishedTriggers = {
-    emptyHanded: emptyHandedRunToAsk(planting),
-    ...pickingRangeTriggers(crop, planting, asOf),
-    heatRunOverOn: heatRunOverUnanswered(crop, planting, asOf.heatRunOverOn),
+    emptyHanded: emptyHandedRunToAsk(resolved.planting),
+    ...pickingRangeTriggers(resolved, asOf),
+    heatRunOverOn: heatRunOverUnanswered(resolved, asOf.heatRunOverOn),
   };
   return anyFires(triggers) ? triggers : null;
 }
