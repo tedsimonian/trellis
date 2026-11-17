@@ -2,13 +2,16 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext } from 'react';
 
 import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-preferences';
-import { useReach, type ReachHandle } from '../you/use-reach';
+import {
+  useNotificationPreferences,
+  type NotificationPreferencesHandle,
+} from '../you/use-notification-preferences';
 import { useTimeInvestment, type TimeInvestmentHandle } from '../you/use-time-investment';
 
 export interface Account {
   readonly session: Session;
   readonly units: UnitPreferencesHandle;
-  readonly reach: ReachHandle;
+  readonly notifications: NotificationPreferencesHandle;
   readonly timeInvestment: TimeInvestmentHandle;
 }
 
@@ -22,10 +25,10 @@ export function AccountProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const units = useUnitPreferences();
-  const reach = useReach();
+  const notifications = useNotificationPreferences();
   const timeInvestment = useTimeInvestment();
   return (
-    <AccountContext.Provider value={{ session, units, reach, timeInvestment }}>
+    <AccountContext.Provider value={{ session, units, notifications, timeInvestment }}>
       {children}
     </AccountContext.Provider>
   );

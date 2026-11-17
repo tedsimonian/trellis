@@ -652,7 +652,7 @@
       "count": 1
     }
   },
-  "apps/app/src/you/reach.ts": {
+  "apps/app/src/you/notification-preferences.ts": {
     "shape/no-positional-boolean": {
       "count": 1
     }

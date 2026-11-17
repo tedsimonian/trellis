@@ -55,9 +55,9 @@ import {
   couldNotSaveTimeInvestment,
   investmentPhrase,
 } from '../you/copy';
-import { wants } from '../you/reach';
+import { wants } from '../you/notification-preferences';
 import { openSitePage, sitePagesAreReachable } from '../you/site-page';
-import type { ReachHandle } from '../you/use-reach';
+import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
 import type { TimeInvestmentHandle } from '../you/use-time-investment';
 import { ignoreFailure } from '../crash/log';
 
@@ -247,19 +247,22 @@ function SaveFailure({
   );
 }
 
-function notificationsCaption(reach: ReachHandle, notificationsOn: boolean): string | undefined {
+function notificationsCaption(
+  notifications: NotificationPreferencesHandle,
+  notificationsOn: boolean,
+): string | undefined {
   if (!notificationsOn) return NOTIFICATIONS_BLOCKED;
-  if (!reach.ready) return undefined;
+  if (!notifications.ready) return undefined;
   return notificationsSummary(
-    wants(reach.reach, 'daily_message') ? reach.reach.hourLocal : null,
-    wants(reach.reach, 'frost_warning'),
+    wants(notifications.preferences, 'daily_message') ? notifications.preferences.hourLocal : null,
+    wants(notifications.preferences, 'frost_warning'),
   );
 }
 
 function GardenGroup({
   city,
   time,
-  reach,
+  notificationPreferences,
   onOpenCity,
   onOpenNotifications,
   onOpenSensors,
@@ -267,7 +270,7 @@ function GardenGroup({
 }: {
   readonly city: AccountCity;
   readonly time: TimeInvestmentHandle;
-  readonly reach: ReachHandle;
+  readonly notificationPreferences: NotificationPreferencesHandle;
   readonly onOpenCity: () => void;
   readonly onOpenNotifications: () => void;
   readonly onOpenSensors: () => void;
@@ -275,7 +278,7 @@ function GardenGroup({
 }): React.JSX.Element {
   const notificationsOn = notificationsAreOn(useNotificationPermission());
   const notifications = notificationsRow(
-    notificationsCaption(reach, notificationsOn),
+    notificationsCaption(notificationPreferences, notificationsOn),
     onOpenNotifications,
   );
   const sensors = sensorsRow(sensorsCaptionOf(useSensors(), useClock()), onOpenSensors);
@@ -361,7 +364,7 @@ export function YouScreen({
   onOpenSensors,
   onOpenTime,
   onOpenAccount,
-  reach,
+  notifications,
 }: {
   readonly build: BuildIdentity;
   readonly session: Session;
@@ -373,7 +376,7 @@ export function YouScreen({
   readonly onOpenSensors: () => void;
   readonly onOpenTime: () => void;
   readonly onOpenAccount: () => void;
-  readonly reach: ReachHandle;
+  readonly notifications: NotificationPreferencesHandle;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -399,7 +402,7 @@ export function YouScreen({
             onOpenNotifications={onOpenNotifications}
             onOpenSensors={onOpenSensors}
             onOpenTime={onOpenTime}
-            reach={reach}
+            notificationPreferences={notifications}
             time={time}
           />
           <SaveFailure sentence={COULD_NOT_SAVE_UNITS} shown={units.saveFailed} />

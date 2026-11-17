@@ -34,8 +34,12 @@ import {
   hourBoundLine,
   hourLabel,
 } from '../you/copy';
-import { CHOOSABLE_HOURS, wants, type Reach } from '../you/reach';
-import type { ReachHandle } from '../you/use-reach';
+import {
+  CHOOSABLE_HOURS,
+  wants,
+  type NotificationPreferences,
+} from '../you/notification-preferences';
+import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -65,12 +69,12 @@ interface NotificationActs {
 }
 
 function kindRow(
-  reach: Reach,
+  preferences: NotificationPreferences,
   kind: NotificationKind,
   acts: NotificationActs,
   disabled: boolean,
 ): PickRowProps {
-  const on = wants(reach, kind);
+  const on = wants(preferences, kind);
   return {
     label: NOTIFICATION_KIND_LABEL[kind],
     caption: NOTIFICATION_KIND_CAPTION[kind],
@@ -82,22 +86,30 @@ function kindRow(
   };
 }
 
-function hourRow(reach: Reach, acts: NotificationActs, disabled: boolean): PickRowProps {
+function hourRow(
+  preferences: NotificationPreferences,
+  acts: NotificationActs,
+  disabled: boolean,
+): PickRowProps {
   return {
     label: DELIVERY_TIME,
-    value: hourLabel(reach.hourLocal),
+    value: hourLabel(preferences.hourLocal),
     disabled,
     onOpen: acts.onOpenHour,
   };
 }
 
-function viewRows(reach: Reach, notificationsOn: boolean, acts: NotificationActs) {
+function viewRows(
+  preferences: NotificationPreferences,
+  notificationsOn: boolean,
+  acts: NotificationActs,
+) {
   const disabled = !notificationsOn;
   const rows: PickRowProps[] = [];
   for (const kind of NOTIFICATION_KIND_VALUES) {
-    rows.push(kindRow(reach, kind, acts, disabled));
-    if (NOTIFICATION_KINDS[kind].deliveredAtTheChosenHour && wants(reach, kind)) {
-      rows.push(hourRow(reach, acts, disabled));
+    rows.push(kindRow(preferences, kind, acts, disabled));
+    if (NOTIFICATION_KINDS[kind].deliveredAtTheChosenHour && wants(preferences, kind)) {
+      rows.push(hourRow(preferences, acts, disabled));
     }
   }
   return rows;
@@ -119,10 +131,10 @@ function PermissionBand(): React.JSX.Element {
 }
 
 export function NotificationSettingsScreen({
-  reach,
+  notifications,
   onBack,
 }: {
-  readonly reach: ReachHandle;
+  readonly notifications: NotificationPreferencesHandle;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -131,7 +143,7 @@ export function NotificationSettingsScreen({
   const footPadding = useFootPadding(tokens.space.md);
   const acts: NotificationActs = {
     onFlip: (kind, enabled) => {
-      reach.setNotification(kind, enabled);
+      notifications.setNotification(kind, enabled);
     },
     onOpenHour: () => {
       setPicking(true);
@@ -146,17 +158,19 @@ export function NotificationSettingsScreen({
           onBack={onBack}
           title={NOTIFICATIONS}
         >
-          {reach.saveFailed ? (
+          {notifications.saveFailed ? (
             <FailureCard heading={FAILED_HEADING} sentence={COULD_NOT_SAVE_NOTIFICATIONS} />
           ) : null}
           {notificationsOn ? null : <PermissionBand />}
-          {reach.ready ? <PickGroup rows={viewRows(reach.reach, notificationsOn, acts)} /> : null}
+          {notifications.ready ? (
+            <PickGroup rows={viewRows(notifications.preferences, notificationsOn, acts)} />
+          ) : null}
         </TitledScroll>
       </ContentBlock>
       {picking ? (
         <PickSheet
           boundary={hourBoundLine(CHOOSABLE_HOURS)}
-          chosen={reach.reach.hourLocal}
+          chosen={notifications.preferences.hourLocal}
           dismissLabel={CANCEL}
           heading={WHEN_IT_ARRIVES}
           labelOf={hourLabel}
@@ -164,7 +178,7 @@ export function NotificationSettingsScreen({
             setPicking(false);
           }}
           onPick={(hour) => {
-            reach.setHour(hour);
+            notifications.setHour(hour);
             setPicking(false);
           }}
           options={CHOOSABLE_HOURS}

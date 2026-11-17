@@ -722,7 +722,7 @@
   "apps/app/src/screens/notification-settings-screen.tsx::NotificationSettingsScreen": {
     "cyclomatic": 5,
     "cognitive": 8,
-    "lines": 55
+    "lines": 57
   },
   "apps/app/src/screens/onboarding/catalogue.tsx::CatalogueChrome": {
     "cyclomatic": 1,
@@ -1224,10 +1224,10 @@
     "cognitive": 5,
     "lines": 109
   },
-  "apps/app/src/you/use-reach.ts::useReach": {
+  "apps/app/src/you/use-notification-preferences.ts::useNotificationPreferences": {
     "cyclomatic": 1,
     "cognitive": 7,
-    "lines": 51
+    "lines": 53
   },
   "apps/app/src/you/use-time-investment.ts::<arrow>": {
     "cyclomatic": 5,
