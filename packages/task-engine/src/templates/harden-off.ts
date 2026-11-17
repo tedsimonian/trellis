@@ -3,7 +3,7 @@ import {
   type TaskTechnique,
   type TemplateDraft,
 } from './task-template.js';
-import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
+import { type HardeningCheckInKind, hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
 import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
 
@@ -104,10 +104,11 @@ function dayRequiredSlots(place: HardeningPlace): readonly string[] {
 
 function hardeningCheckInTemplate<const Suffix extends string>(
   place: HardeningPlace<Suffix>,
-  slid: boolean,
+  kind: HardeningCheckInKind,
 ): IdentifiedTemplate<ReturnType<typeof hardeningCheckInTemplateId<Suffix>>> {
+  const slid = kind === 'slid';
   return {
-    id: hardeningCheckInTemplateId(slid, place.suffix),
+    id: hardeningCheckInTemplateId(kind, place.suffix),
     ...HARDENING_RUN,
     required_slots: [
       'hardening_names',
@@ -148,8 +149,8 @@ function hardeningTemplates<const Suffix extends string>(
   place: HardeningPlace<Suffix>,
 ): readonly IdentifiedTemplate<HardeningTemplateId<Suffix>>[] {
   return [
-    hardeningCheckInTemplate(place, false),
-    hardeningCheckInTemplate(place, true),
+    hardeningCheckInTemplate(place, 'plain'),
+    hardeningCheckInTemplate(place, 'slid'),
     {
       id: `harden_off.first_day${place.suffix}`,
       ...HARDENING_RUN,
