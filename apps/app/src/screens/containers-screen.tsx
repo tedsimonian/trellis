@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, View } from 'react-native';
 
 import type {
   ContainerGroup,
@@ -6,11 +7,34 @@ import type {
   ContainerRow,
 } from '../garden/containers/container-model';
 import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
+import { useThemed } from '../ui/theme';
 import { GlyphControl } from '../ui/app-bar';
 import { PlusIcon } from '../ui/icons';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
+import { ContentBlock } from '../ui/block';
 import { PushedScreen } from '../ui/pushed-screen';
-import { SettingsListPage } from '../ui/settings-list-page';
+import { useFootPadding } from '../ui/screen-edges';
+import { TitledScroll } from '../ui/titled-scroll';
+import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    block: {
+      flex: 1,
+    },
+    list: {
+      gap: tokens.space.md,
+      paddingHorizontal: SETTINGS_LIST_INSET,
+      paddingTop: tokens.space.xs,
+    },
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
+  });
+}
+
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export interface ContainerWaysOut {
   readonly onCount: () => void;
@@ -107,21 +131,28 @@ export function ContainerScreen({
   readonly onAddPlant: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.lg);
   return (
-    <SettingsListPage
-      backLabel={BACK_FROM_CONTAINERS}
-      onBack={onBack}
-      subtitle={subtitle}
-      title={title}
-      trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
-    >
-      {groups.map((group) => (
-        <PickGroup
-          key={group.heading}
-          label={group.heading}
-          rows={group.rows.map((row) => rowFor(row, waysOut))}
-        />
-      ))}
-    </SettingsListPage>
+    <View style={styles.page}>
+      <ContentBlock style={styles.block}>
+        <TitledScroll
+          backLabel={BACK_FROM_CONTAINERS}
+          contentStyle={[styles.list, { paddingBottom: footPadding }]}
+          onBack={onBack}
+          subtitle={subtitle}
+          title={title}
+          trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
+        >
+          {groups.map((group) => (
+            <PickGroup
+              key={group.heading}
+              label={group.heading}
+              rows={group.rows.map((row) => rowFor(row, waysOut))}
+            />
+          ))}
+        </TitledScroll>
+      </ContentBlock>
+    </View>
   );
 }

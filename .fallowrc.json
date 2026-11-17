@@ -33,7 +33,9 @@
     }
   ],
   "audit": {
-    "gate": "new-only"
+    "gate": "new-only",
+    "healthBaseline": "tools/audit/health-baseline.json",
+    "dupesBaseline": "tools/audit/dupes-baseline.json"
   },
   "duplicates": {
     "ignore": ["**/generated/**"]
