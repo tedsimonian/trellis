@@ -6,7 +6,7 @@ import type {
   ContainerList,
   ContainerRow,
 } from '../garden/containers/container-model';
-import { ADD_A_PLANT, BACK_FROM_CONTAINERS } from '../garden/copy';
+import { ADD_A_PLANT } from '../garden/copy';
 import { useThemed } from '../ui/theme';
 import { GlyphControl } from '../ui/app-bar';
 import { PlusIcon } from '../ui/icons';
@@ -16,6 +16,7 @@ import { PushedScreen } from '../ui/pushed-screen';
 import { useFootPadding } from '../ui/screen-edges';
 import { TitledScroll } from '../ui/titled-scroll';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -92,7 +93,7 @@ export function ContainerListScreen({
 }): React.JSX.Element {
   return (
     <PushedScreen
-      backLabel={BACK_FROM_CONTAINERS}
+      backLabel={BACK}
       listed
       onBack={onBack}
       subtitle={subtitle}
@@ -137,7 +138,7 @@ export function ContainerScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <TitledScroll
-          backLabel={BACK_FROM_CONTAINERS}
+          backLabel={BACK}
           contentStyle={[styles.list, { paddingBottom: footPadding }]}
           onBack={onBack}
           subtitle={subtitle}

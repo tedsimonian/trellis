@@ -221,8 +221,6 @@ export const COULD_NOT_SIGN_YOU_OUT = "Couldn't sign out";
 
 export const ACCOUNT_TITLE = 'Account';
 
-export const BACK_TO_YOU = 'Back';
-
 export const ABOUT = 'About';
 
 export const EMAIL = 'Email';

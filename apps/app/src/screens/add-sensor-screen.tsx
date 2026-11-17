@@ -1,15 +1,10 @@
-import {
-  ADD_A_SENSOR,
-  BACK_TO_SENSORS,
-  KEYS_ARE_KEPT,
-  ONLY_ECOWITT_FOR_NOW,
-  SOURCE_LABEL,
-} from '../sensors/copy';
+import { ADD_A_SENSOR, KEYS_ARE_KEPT, ONLY_ECOWITT_FOR_NOW, SOURCE_LABEL } from '../sensors/copy';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
 import { Purpose, SensorPage } from './sensor-page';
+import { BACK } from '../ui/copy';
 
 export function AddSensorScreen({
   onEcowitt,
@@ -19,7 +14,7 @@ export function AddSensorScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={ADD_A_SENSOR}>
+    <PushedScreen backLabel={BACK} listed onBack={onBack} title={ADD_A_SENSOR}>
       <SensorPage>
         <ListedBlock>
           <Purpose>{ONLY_ECOWITT_FOR_NOW}</Purpose>

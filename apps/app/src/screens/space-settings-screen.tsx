@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { BACK_FROM_SETTINGS } from '../garden/copy';
 import type { Fitting, SettingsGroup, SettingsRow } from '../garden/space-settings';
 import { TitledScroll } from '../ui/titled-scroll';
 import { ContentBlock } from '../ui/block';
@@ -9,6 +8,7 @@ import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { useThemed } from '../ui/theme';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -114,7 +114,7 @@ export function SpaceSettingsScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <TitledScroll
-          backLabel={BACK_FROM_SETTINGS}
+          backLabel={BACK}
           contentStyle={[styles.list, { paddingBottom: footPadding }]}
           onBack={onBack}
           subtitle={subtitle}

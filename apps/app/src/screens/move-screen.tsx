@@ -1,6 +1,6 @@
-import { BACK_FROM_MOVE } from '../garden/copy';
 import type { MoveScreenModel, MoveSpaceScreenModel } from '../garden/move';
 import { AskedScreen } from '../garden/asked-screen';
+import { BACK } from '../ui/copy';
 
 export function MoveScreen({
   title,
@@ -17,7 +17,7 @@ export function MoveScreen({
 }): React.JSX.Element {
   return (
     <AskedScreen
-      backLabel={BACK_FROM_MOVE}
+      backLabel={BACK}
       {...(state.add === null || onAdd === undefined
         ? {}
         : { add: { label: state.add, onPress: onAdd } })}
@@ -54,7 +54,7 @@ export function MoveSpaceScreen({
 }): React.JSX.Element {
   return (
     <AskedScreen
-      backLabel={BACK_FROM_MOVE}
+      backLabel={BACK}
       add={{ label: state.add, onPress: onAdd }}
       body={state.body}
       choices={state.choices.map((choice) => ({

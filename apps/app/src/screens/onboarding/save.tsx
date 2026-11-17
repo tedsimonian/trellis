@@ -15,7 +15,7 @@ import {
   SAVING_YOUR_GARDEN,
   SIGNING_YOU_IN,
   TRY_AGAIN,
-} from '../../sign-in/copy';
+} from '../../account/copy';
 import { FailureCard } from '../../message/statements';
 import { PrimaryButton } from '../../ui/controls';
 import { textStyle, useThemed } from '../../ui/theme';

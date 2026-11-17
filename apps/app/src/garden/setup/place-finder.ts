@@ -12,13 +12,13 @@ import {
   PLACE_NOT_COVERED,
   TAP_USE_MY_LOCATION_AGAIN,
   TAP_YOUR_TOWN_AGAIN,
-  CHECK_YOUR_CONNECTION,
   tryAnotherSearch,
 } from './onboarding-copy';
 import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import type { PlaceFailureCause, WorkingOn } from './place-phase';
 import { placeKey } from './place-question';
 import { climateFor } from '../../season/season-for';
+import { CHECK_YOUR_CONNECTION } from '../../account/copy';
 
 export interface PlaceFinderSteps {
   readonly working: (on: WorkingOn) => void;

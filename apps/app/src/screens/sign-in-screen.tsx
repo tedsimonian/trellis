@@ -12,7 +12,7 @@ import {
   RETURNING_TITLE,
   START_A_NEW_GARDEN,
   START_NEW_KEEPS_YOUR_GARDEN,
-} from '../sign-in/copy';
+} from '../account/copy';
 import { textStyle, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { QuietButton } from '../ui/controls';

@@ -9,7 +9,7 @@ import {
   type ContainerAskScreenModel,
   type SizeSaid,
 } from '../garden/add-container';
-import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
+import { ADD_A_CONTAINER } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
 import {
   HOW_FAR_ALONG_EACH,
@@ -34,6 +34,7 @@ import { GrowingBody } from './onboarding/crops';
 import { AlongChoices } from './onboarding/starting-route';
 import type { Shortlist } from '../garden/shortlist/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
+import { BACK } from '../ui/copy';
 
 function stepsOf(
   questions: readonly ContainerAskScreenModel[],
@@ -61,7 +62,7 @@ function ContainerQuestion({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
+    <PushedScreen backLabel={BACK} onBack={onBack} title={ADD_A_CONTAINER}>
       <View>
         <StepBar gutter={0} steps={stepsOf(questions, question)} />
         {children}

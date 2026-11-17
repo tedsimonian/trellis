@@ -9,11 +9,6 @@ import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
 import { carriedFrom } from '../../garden/setup/carry-over';
 import {
   ADD_A_SPACE,
-  BACK_FROM_GOAL,
-  BACK_FROM_NAME,
-  BACK_FROM_RESTING,
-  BACK_FROM_SETTINGS,
-  BACK_FROM_SUN,
   RESTING,
   SETTINGS,
   SUN,
@@ -114,12 +109,7 @@ export function NamingRoute({
 
   if (space === undefined) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_NAME}
-        missing="space"
-        onBack={back}
-        title={WHAT_YOU_CALL}
-      />
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={WHAT_YOU_CALL} />
     );
   }
   const target: NameTarget =
@@ -129,12 +119,7 @@ export function NamingRoute({
   const row = nameRowFor(space, target);
   if (row === null) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_NAME}
-        missing="named"
-        onBack={back}
-        title={space.name}
-      />
+      <MissingAnswerScreen backLabel={BACK} missing="named" onBack={back} title={space.name} />
     );
   }
   return (
@@ -170,14 +155,7 @@ export function SpaceSettingsRoute({
   };
 
   if (space === undefined) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_SETTINGS}
-        missing="space"
-        onBack={back}
-        title={SETTINGS}
-      />
-    );
+    return <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={SETTINGS} />;
   }
   return (
     <SpaceSettingsScreen
@@ -253,14 +231,7 @@ export function RestingRoute({
   }, back);
 
   if (space === undefined) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_RESTING}
-        missing="space"
-        onBack={back}
-        title={RESTING}
-      />
-    );
+    return <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={RESTING} />;
   }
   return (
     <RestingScreen
@@ -300,9 +271,7 @@ export function SunRoute({
   const screen = space === undefined ? null : sunScreenModel(space, ask);
 
   if (space === undefined || screen === null) {
-    return (
-      <MissingAnswerScreen backLabel={BACK_FROM_SUN} missing="space" onBack={back} title={SUN} />
-    );
+    return <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={SUN} />;
   }
   const answered = (value: string): void => {
     const run = sunRunAfter(answersSoFar, ask, value);
@@ -325,13 +294,7 @@ export function SunRoute({
     back();
   };
   return (
-    <AskScreen
-      ask={screen}
-      backLabel={BACK_FROM_SUN}
-      onAnswer={answered}
-      onBack={back}
-      title={space.name}
-    />
+    <AskScreen ask={screen} backLabel={BACK} onAnswer={answered} onBack={back} title={space.name} />
   );
 }
 
@@ -349,18 +312,13 @@ export function GoalRoute({
 
   if (space === undefined || screen === null) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_GOAL}
-        missing="space"
-        onBack={back}
-        title={WHAT_TO_GROW}
-      />
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={WHAT_TO_GROW} />
     );
   }
   return (
     <AskScreen
       ask={screen}
-      backLabel={BACK_FROM_GOAL}
+      backLabel={BACK}
       onAnswer={(value) => {
         store.setPurpose(spaceId, value as PurposeAnswer);
         back();

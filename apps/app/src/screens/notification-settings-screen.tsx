@@ -22,7 +22,6 @@ import { useFootPadding } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { FailureCard } from '../message/statements';
 import {
-  BACK_TO_YOU,
   COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
   NOTIFICATION_KIND_CAPTION,
@@ -40,6 +39,7 @@ import {
   type NotificationPreferences,
 } from '../you/notification-preferences';
 import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -153,7 +153,7 @@ export function NotificationSettingsScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <TitledScroll
-          backLabel={BACK_TO_YOU}
+          backLabel={BACK}
           contentStyle={[styles.list, { paddingBottom: footPadding }]}
           onBack={onBack}
           title={NOTIFICATIONS}

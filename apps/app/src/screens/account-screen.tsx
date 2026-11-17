@@ -13,11 +13,11 @@ import { WayOut, type EndTheSession } from './way-out';
 import {
   ACCOUNT_TITLE,
   ANSWERS_STILL_ON_THIS_PHONE,
-  BACK_TO_YOU,
   EMAIL,
   NO_EMAIL,
   SIGNED_IN_WITH,
 } from '../you/copy';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -74,7 +74,7 @@ export function AccountScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <TitledScroll
-          backLabel={BACK_TO_YOU}
+          backLabel={BACK}
           contentStyle={[styles.list, { paddingBottom: footPadding }]}
           onBack={onBack}
           title={ACCOUNT_TITLE}

@@ -2,19 +2,14 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { StageKey } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import {
-  BACK_FROM_STAGE,
-  HOW_FAR_ALONG,
-  IT_HAS_REACHED,
-  PICK_THE_STAGE,
-  plantAndPlace,
-} from '../garden/copy';
+import { HOW_FAR_ALONG, IT_HAS_REACHED, PICK_THE_STAGE, plantAndPlace } from '../garden/copy';
 import type { PlantDetail } from '../garden/plant';
 import { textStyle, useThemed } from '../ui/theme';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -44,7 +39,7 @@ export function StageScreen({
   const styles = useThemed(THEMES);
   return (
     <PushedScreen
-      backLabel={BACK_FROM_STAGE}
+      backLabel={BACK}
       listed
       onBack={onBack}
       subtitle={plantAndPlace(plant.cropName, plant.spaceName, plant.container?.label ?? null)}

@@ -19,7 +19,7 @@ import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
 import { clearSetupDraft } from './garden/setup/setup-draft-store';
 import { releaseSetup, setupWaitsForSignIn } from './garden/setup/setup-handoff';
-import { NO_GARDEN_ON_THIS_ACCOUNT } from './sign-in/copy';
+import { NO_GARDEN_ON_THIS_ACCOUNT } from './account/copy';
 import { closeKeptGardenNote, showKeptGardenNote } from './account/kept-garden-note';
 import {
   clearSigningInFromScreen,

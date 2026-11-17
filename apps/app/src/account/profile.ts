@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { type AuthProvider, authProviderSchema } from '@trellis/domain';
 
 import { logFailure } from '../crash/log';
+import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 export type ProfileOutcome =
   { readonly kind: 'ready' } | { readonly kind: 'failed'; readonly message: string };
@@ -15,10 +16,6 @@ export interface EnsureProfileArgs {
 export type EnsureProfileCall = (
   args: EnsureProfileArgs,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
-
-const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
-
-const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 const UNKNOWN_TIMEZONE = 'UTC';
 

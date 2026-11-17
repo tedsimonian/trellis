@@ -11,7 +11,7 @@ import type { EndingState } from '../../garden/ending';
 import { stepProgress } from '../../garden/setup/onboarding-flow';
 import type { IdTokenProvider, SignInOutcome } from '../../account/id-token-sign-in';
 import type { SignIn } from '../../account/sign-in-with';
-import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../../sign-in/copy';
+import { ALREADY_HAVE_AN_ACCOUNT, USE_ANOTHER_ACCOUNT } from '../../account/copy';
 import { SIGNING_YOU_OUT } from '../../you/copy';
 import {
   holdSetupForSignIn,

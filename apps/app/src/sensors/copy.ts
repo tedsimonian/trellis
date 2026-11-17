@@ -15,8 +15,6 @@ export const ALL_UNDER_COVER = "Your plants are under cover, so rain won't chang
 
 export const NO_PLACE_YET = 'Set up a space first. A sensor belongs to your garden.';
 
-export const BACK_TO_SENSORS = 'Back';
-
 export const RAIN_GAUGE = 'Rain gauge';
 
 export const MEASURES = 'Measures';
@@ -99,8 +97,6 @@ export const COULD_NOT_FIND_STATION = "Couldn't find your station";
 export const COULD_NOT_LOAD_SENSORS = "Couldn't load your sensors";
 
 export const COULD_NOT_REMOVE_LEFT_SENSOR = "I couldn't remove your sensor. Try again in Sensors.";
-
-export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 export const COULD_NOT_RENAME_SENSOR = "Couldn't save the name";
 

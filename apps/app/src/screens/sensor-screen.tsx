@@ -4,8 +4,6 @@ import { useState } from 'react';
 import { deviceDateOf } from '../model/calendar';
 import { FailureCard } from '../message/statements';
 import {
-  BACK_TO_SENSORS,
-  CHECK_YOUR_CONNECTION,
   COULD_NOT_RENAME_SENSOR,
   dayCount,
   FORECAST_USED_ON,
@@ -24,6 +22,8 @@ import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 
 import { Purpose, SensorPage } from './sensor-page';
+import { CHECK_YOUR_CONNECTION } from '../account/copy';
+import { BACK } from '../ui/copy';
 
 interface Rename {
   readonly typed: string;
@@ -113,7 +113,7 @@ export function SensorScreen({
   const rename = useRename(sensor, onRename);
   return (
     <PushedScreen
-      backLabel={BACK_TO_SENSORS}
+      backLabel={BACK}
       foot={<DangerButton disabled={rename.saving} label={REMOVE_SENSOR} onPress={onRemove} />}
       onBack={onBack}
       title={sensor.label}
