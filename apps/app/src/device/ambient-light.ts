@@ -3,10 +3,9 @@ import { LightSensor } from 'expo-sensors';
 import { Platform } from 'react-native';
 
 import { ambientFromBrightness, type AmbientReading } from './ambient-reading';
+import type { Unwatch } from './signals';
 
 const AMBIENT_SAMPLE_INTERVAL_MS = 1_000;
-
-export type Unwatch = () => void;
 
 async function readBrightnessProxy(): Promise<AmbientReading> {
   try {
