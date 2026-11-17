@@ -13,13 +13,13 @@ export interface RemovalsHeld {
 
 export function useHeldRemovals(
   wire: WireSeededSeason | null,
-  settled: ReadonlySet<string>,
+  answeredTaskIds: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): RemovalsHeld {
   const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
   const shownWire = useMemo(
-    () => withHeldRemovals(wire, held, settled, sensorDays),
-    [wire, held, settled, sensorDays],
+    () => withHeldRemovals(wire, held, answeredTaskIds, sensorDays),
+    [wire, held, answeredTaskIds, sensorDays],
   );
   return {
     shownWire,

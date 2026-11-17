@@ -6,7 +6,7 @@ import { reversalsKept } from './season-folds';
 export interface ReversalsHeld {
   readonly reversals: readonly Reversal[];
   readonly owe: (owed: readonly Reversal[]) => void;
-  readonly settleReversals: (settled: readonly Reversal[]) => void;
+  readonly markReversalsSent: (sent: readonly Reversal[]) => void;
 }
 
 export function useReversals(): ReversalsHeld {
@@ -21,10 +21,10 @@ export function useReversals(): ReversalsHeld {
     owe: (owed) => {
       if (owed.length > 0) changeReversals((held) => [...held, ...owed]);
     },
-    settleReversals: (settled) => {
-      if (settled.length === 0) return;
+    markReversalsSent: (sent) => {
+      if (sent.length === 0) return;
       changeReversals((held) =>
-        held.filter((reversal) => !settled.some((one) => sameReversal(one, reversal))),
+        held.filter((reversal) => !sent.some((one) => sameReversal(one, reversal))),
       );
     },
   };

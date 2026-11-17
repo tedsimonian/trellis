@@ -8,7 +8,7 @@ export interface ClaimSteps {
   readonly claim: (profile: string) => PromiseLike<unknown>;
 }
 
-export async function settleHandset(steps: ClaimSteps, profile: string): Promise<ClaimOutcome> {
+export async function handHandsetTo(steps: ClaimSteps, profile: string): Promise<ClaimOutcome> {
   const ledger = await steps.readLedger();
   if (belongsTo(ledger, profile)) {
     await steps.claim(profile);

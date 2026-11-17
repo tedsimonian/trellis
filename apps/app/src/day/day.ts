@@ -21,7 +21,7 @@ import {
 } from '@trellis/task-engine';
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
-import { answersOn, settledBefore, type AnswerLog } from '../model/answer-log';
+import { answersOn, answeredTaskIdsBefore, type AnswerLog } from '../model/answer-log';
 import { dayAndMonth, dayBounds, daysBetween, deviceDateOf } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import {
@@ -69,9 +69,9 @@ function coversDay(candidate: TaskCandidate, date: CalendarDay): boolean {
 function stillAsking(
   candidate: TaskCandidate,
   date: CalendarDay,
-  settled: ReadonlySet<string>,
+  answeredBefore: ReadonlySet<string>,
 ): boolean {
-  return !settled.has(candidate.id) && coversDay(candidate, date);
+  return !answeredBefore.has(candidate.id) && coversDay(candidate, date);
 }
 
 export interface OpenJobsInput {
@@ -90,12 +90,12 @@ export function jobsOn(input: OpenJobsInput): readonly Task[] {
 }
 
 function askingOn(season: Season, date: CalendarDay, log: AnswerLog): TaskCandidate[] {
-  const settled = settledBefore(log, date);
+  const answeredBefore = answeredTaskIdsBefore(log, date);
   const answered = answersOn(log, date);
   const asking = new Map<string, TaskCandidate>();
   for (const candidate of releasedBy(season, date)) {
     const paused = answered[candidate.id] === undefined && isPaused(season, candidate);
-    if (!paused && !asking.has(candidate.id) && stillAsking(candidate, date, settled)) {
+    if (!paused && !asking.has(candidate.id) && stillAsking(candidate, date, answeredBefore)) {
       asking.set(candidate.id, candidate);
     }
   }

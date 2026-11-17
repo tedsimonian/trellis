@@ -13,7 +13,7 @@ import { useGardenEdits } from './garden/sync/use-edits';
 import { useStoredCell } from './garden/sync/use-stored-cell';
 import { useGardenRestore, type GardenRestoreState } from './garden/sync/use-restore';
 import { useRestWhileAway } from './garden/rest/use-rest-while-away';
-import { useHandsetSettled } from './garden/sync/use-handset-settled';
+import { useHandsetClaimed } from './garden/sync/use-handset-claimed';
 import { hasSignedInBefore, signOutWithinTheBudget } from './account/google-auth';
 import { signIn, type SignIn } from './account/sign-in-with';
 import { deviceUnitPreferences } from './account/unit-preferences';
@@ -309,8 +309,8 @@ function Root(): React.JSX.Element {
 
 function SignedIn({ session }: { readonly session: Session }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const settled = useHandsetSettled(session.user.id);
-  if (!settled) return <View style={styles.page} />;
+  const claimed = useHandsetClaimed(session.user.id);
+  if (!claimed) return <View style={styles.page} />;
   return (
     <AccountProvider session={session}>
       <AnswerLogProvider>

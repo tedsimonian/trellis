@@ -113,7 +113,7 @@ async function runOnce(
   held: { current: Held },
   spaces: readonly GardenSpace[],
   reversals: readonly Reversal[],
-  settle: (settled: readonly Reversal[]) => void,
+  onSent: (sent: readonly Reversal[]) => void,
   cellKey: string,
 ): Promise<void> {
   const owed = [...reversals, ...editsOwed(spaces, held.current.known)];
@@ -121,7 +121,7 @@ async function runOnce(
   const { sent, refused } = await publishEdits(STEPS, { spaces, cellKey, edits: owed });
   sayEditRefused(refused);
   held.current = { ...held.current, known: knownAfter(spaces, held.current.known, sent) };
-  settle(reversals.filter((reversal) => sent.includes(reversal)));
+  onSent(reversals.filter((reversal) => sent.includes(reversal)));
 }
 
 function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]): boolean {
@@ -135,11 +135,11 @@ function owedAfterTick(held: { current: Held }, spaces: readonly GardenSpace[]):
 }
 
 export function useGardenEdits(): void {
-  const { season, reversals, settleReversals } = useSeasonStore();
-  const settle = useRef(settleReversals);
+  const { season, reversals, markReversalsSent } = useSeasonStore();
+  const markSent = useRef(markReversalsSent);
   useEffect(() => {
-    settle.current = settleReversals;
-  }, [settleReversals]);
+    markSent.current = markReversalsSent;
+  }, [markReversalsSent]);
   const clock = useClock();
   const held = useRef<Held>({ known: NOTHING_PUBLISHED, tried: NOTHING_PUBLISHED });
   const acted = useRef<Date | null>(null);
@@ -155,15 +155,15 @@ export function useGardenEdits(): void {
     }
     const standing = reversals.filter((reversal) => reversalStands(spaces, reversal));
     if (standing.length < reversals.length) {
-      settle.current(reversals.filter((reversal) => !standing.includes(reversal)));
+      markSent.current(reversals.filter((reversal) => !standing.includes(reversal)));
     }
     if (!owedAfterTick(held, spaces) && standing.length === 0) return;
-    const settleSent = (settled: readonly Reversal[]): void => {
-      settle.current(settled);
+    const onSent = (sent: readonly Reversal[]): void => {
+      markSent.current(sent);
     };
     queue.current = queue.current.then(
-      () => runOnce(held, spaces, standing, settleSent, cellKey),
-      () => runOnce(held, spaces, standing, settleSent, cellKey),
+      () => runOnce(held, spaces, standing, onSent, cellKey),
+      () => runOnce(held, spaces, standing, onSent, cellKey),
     );
   }, [season, reversals, clock]);
 }

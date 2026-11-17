@@ -6,7 +6,7 @@ import { now } from '../device/clock';
 import { ANSWERED_CARDS_KEY, ANSWER_LOG_KEY } from '../device/device-keys';
 import {
   answersFrom,
-  settledTasks,
+  answeredTaskIds,
   stamp,
   withAnswerLogged,
   withAnswersArrived,
@@ -202,9 +202,9 @@ export function useAnswerLog(): AnswerLogHandle {
   return answerLog;
 }
 
-export function useSettledJobs(): ReadonlySet<string> {
+export function useAnsweredTaskIds(): ReadonlySet<string> {
   const log = useContext(AnswerLogContext)?.log ?? NOTHING_ANSWERED;
-  return useMemo(() => settledTasks(log), [log]);
+  return useMemo(() => answeredTaskIds(log), [log]);
 }
 
 const NOTHING_ANSWERED: AnswerLog = [];

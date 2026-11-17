@@ -203,20 +203,20 @@ export function withWorked(
   });
 }
 
-export function withSettled(
+export function withOneTimeJobsDone(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
   today: CalendarDay,
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  const settled = withOneTimeJobs(current, jobs);
-  if (settled === current || !forecastStillReaches(settled, today)) return settled;
+  const done = withOneTimeJobs(current, jobs);
+  if (done === current || !forecastStillReaches(done, today)) return done;
   return quietlyRebuilt({
-    wire: settled,
-    spaces: settled.spaces,
-    crops: new Map(Object.entries(settled.crops)),
-    forecast: settled.forecast,
+    wire: done,
+    spaces: done.spaces,
+    crops: new Map(Object.entries(done.crops)),
+    forecast: done.forecast,
     today,
     answered,
     sensorDays,
@@ -460,10 +460,10 @@ export function withTakenBack(
 export function answeredWith(
   answered: ReadonlySet<string>,
   taskId: string,
-  settles: boolean,
+  nowAnswered: boolean,
 ): ReadonlySet<string> {
   const next = new Set(answered);
-  if (settles) next.add(taskId);
+  if (nowAnswered) next.add(taskId);
   else next.delete(taskId);
   return next;
 }
