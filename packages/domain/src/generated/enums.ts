@@ -328,11 +328,11 @@ export type FlowerSex = (typeof FLOWER_SEX_VALUES)[number];
 export const flowerSexSchema = z.enum(FLOWER_SEX_VALUES);
 
 /**
- * How likely frost is, as a band rather than a raw probability. Both frost providers produce a
- * probability and this band is derived from it in exactly one place, so moving from the multi-model
- * fallback to the 50-member ensemble changes a threshold table here. It takes more than that
- * elsewhere: the ensemble reading needs a fetch nobody has written, and changing the table without
- * it grades the four-model reading down and withholds the frost card. decisions/0006.
+ * How likely frost is, as a band rather than a raw probability. The band is derived from the
+ * forecast's frost probability in exactly one place, so moving from the multi-model fallback to the
+ * 50-member ensemble changes a threshold table here. It takes more than that elsewhere: the
+ * ensemble reading needs a fetch nobody has written, and changing the table without it grades the
+ * four-model reading down and withholds the frost card. decisions/0006.
  */
 export const FROST_BAND_VALUES = ['none', 'watch', 'elevated', 'high'] as const;
 
@@ -2075,7 +2075,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: null,
     ordered: true,
     summary:
-      'How likely frost is, as a band rather than a raw probability. Both frost providers produce a probability and this band is derived from it in exactly one place, so moving from the multi-model fallback to the 50-member ensemble changes a threshold table here. It takes more than that elsewhere: the ensemble reading needs a fetch nobody has written, and changing the table without it grades the four-model reading down and withholds the frost card. decisions/0006.',
+      "How likely frost is, as a band rather than a raw probability. The band is derived from the forecast's frost probability in exactly one place, so moving from the multi-model fallback to the 50-member ensemble changes a threshold table here. It takes more than that elsewhere: the ensemble reading needs a fetch nobody has written, and changing the table without it grades the four-model reading down and withholds the frost card. decisions/0006.",
     values: [
       {
         value: 'none',
@@ -2120,7 +2120,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'ensemble',
         rationale:
-          'The share of the 50-member ECMWF ensemble below freezing. Resolves about 2 percent and supports every band. Nothing produces it: the fetch is not written and the endpoint it would call needs a paid Open-Meteo plan, so it takes both a purchase and code. Naming it in the environment is refused until that code exists. decisions/0006.',
+          'The share of the 50-member ECMWF ensemble below freezing. Resolves about 2 percent and supports every band. Nothing produces it: the fetch is not written and the endpoint it would call needs a paid Open-Meteo plan, so it takes both a purchase and code. decisions/0006.',
         reserved: null,
       },
       {
