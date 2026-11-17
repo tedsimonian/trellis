@@ -5,42 +5,18 @@ scope: crop
 value_type: string
 postgres_type: lifecycle
 ordered: false
-summary: >-
-  How long the plant lives and therefore what shape its calendar has. This is
-  the field that decides whether a record needs the `perennial` group.
 values:
   - value: annual
-    rationale: >-
-      Sown, grown, harvested and finished inside one season. The whole v1 crop
-      set except chives.
   - value: biennial
-    rationale: >-
-      Vegetative in year one, flowers and sets seed in year two. Distinct from
-      `annual` because the harvest and the bolt happen in different years.
   - value: tender_perennial
-    rationale: >-
-      Perennial where it is warm enough, grown as an annual where it is not.
-      Distinct from `herbaceous_perennial` because the engine must still run the
-      annual calendar for it in a cold zone.
     reserved: >-
       Declared for chilli and rosemary in crop tiers 2 and 3.
   - value: herbaceous_perennial
-    rationale: >-
-      Dies back to the ground each winter and regrows from the crown. Needs the
-      `perennial` group and the recurring stage spine.
     reserved: >-
       Chives carries this value once it is curated.
   - value: woody_perennial
-    rationale: >-
-      Keeps permanent above-ground structure through winter, so pruning depends
-      on last year's growth. Differs from `herbaceous_perennial` in exactly that
-      way, which is why they are not one value.
     reserved: >-
       Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.
   - value: bulb
-    rationale: >-
-      Stores its whole next season underground and is planted as a bulb rather
-      than sown. Differs from `herbaceous_perennial` because propagation and
-      dormancy are both driven by the storage organ.
     reserved: >-
       Declared for garlic and bulb onion in crop tier 3.

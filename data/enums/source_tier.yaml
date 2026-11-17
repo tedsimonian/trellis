@@ -3,20 +3,9 @@ scope: crop
 value_type: integer
 postgres_type: null
 ordered: true
-summary: >-
-  How authoritative a reference is. Lower is stronger. The reconciliation rule
-  resolves a conflict by tier before anything else.
 values:
   - value: 1
-    rationale: >-
-      A national or state agricultural authority. US extension services, USDA,
-      Agriculture and Agri-Food Canada, provincial ministries. Every field group
-      needs at least one.
   - value: 2
-    rationale: A seed house publishing figures for a named cultivar. Johnny's, High Mowing, West Coast Seeds, Veseys.
     reserved: Declared and unused. The first three records are curated from extension services only, and seed houses join as records 4 to 40 land.
   - value: 3
-    rationale: >-
-      General horticultural literature, used as a sanity check only. RHS, the
-      Old Farmer's Almanac. Never sufficient on its own and never wins a conflict.
     reserved: Declared and unused, and deliberately so. General horticultural literature is a sanity check and never the reason a number is in a record.

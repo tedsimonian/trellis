@@ -3,18 +3,7 @@ scope: crop
 value_type: string
 postgres_type: confidence
 ordered: true
-summary: >-
-  How well supported a field group is. This enumeration has teeth: no task
-  ever cites a `low` field. Watering a `low` crop falls back to the general
-  vegetable band instead. It is the mechanism behind the rule that silence is
-  always safe and invention never is.
 values:
   - value: high
-    rationale: Three or more agreeing sources, at least one tier 1, and a narrow range. Tasks generate normally.
   - value: medium
-    rationale: Two sources, or a wide range, or an unresolved tier-2 conflict. Tasks generate and the copy widens.
   - value: low
-    rationale: >-
-      One source, an unresolved conflict, or a value the curator is unsure of.
-      The validator rejects any candidate whose justification cites a field
-      group at this level, so no task is ever written from it.

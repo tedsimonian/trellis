@@ -3,14 +3,7 @@ scope: crop
 value_type: string
 postgres_type: problem_kind
 ordered: false
-summary: What kind of thing is going wrong, which decides the shape of the response.
 values:
   - value: pest
-    rationale: A living animal is eating or damaging the plant.
   - value: disease
-    rationale: A pathogen, meaning a fungus, bacterium, virus or oomycete.
   - value: disorder
-    rationale: >-
-      Neither: a physiological problem caused by conditions, such as blossom end
-      rot or bolting. Kept separate because the response is to change what the
-      gardener is doing rather than to treat anything.

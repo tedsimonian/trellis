@@ -3,17 +3,8 @@ scope: database
 value_type: string
 postgres_type: greenhouse_ventilation
 ordered: true
-summary: How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the user or a note that it will happen by itself.
 values:
   - value: none
-    rationale: >-
-      No vents at all, which is a real greenhouse and the answer the space's own
-      settings screen collects when the gardener says none are fitted. Nothing can
-      be opened, so no venting task is raised: telling somebody to open a vent
-      that is not there is worse than saying nothing.
   - value: manual_vents_only
-    rationale: Someone has to open and close them, so an excursion becomes a task.
   - value: automatic_vent_openers
-    rationale: Wax-piston openers act on their own. No task is needed for a routine excursion.
   - value: powered_fan
-    rationale: Forced extraction. The highest capacity, and the only option that keeps up on a still hot day.

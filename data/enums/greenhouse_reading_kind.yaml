@@ -3,13 +3,8 @@ scope: database
 value_type: string
 postgres_type: greenhouse_reading_kind
 ordered: false
-summary: What quantity a greenhouse reading carries. One row per quantity, so a min-max thermometer produces two rows.
 values:
   - value: air_temp_min
-    rationale: The lowest the interior reached since the instrument was reset. What the frost and damage rules need.
   - value: air_temp_max
-    rationale: The highest it reached. What the ventilation rule needs.
   - value: air_temp_current
-    rationale: The reading right now, which is all a plain thermometer can give.
   - value: relative_humidity
-    rationale: Interior relative humidity, observable only with a hygrometer.

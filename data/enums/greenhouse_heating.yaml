@@ -3,16 +3,7 @@ scope: database
 value_type: string
 postgres_type: greenhouse_heating
 ordered: true
-summary: >-
-  What heating the greenhouse has. It decides which calendar the greenhouse
-  keeps.
 values:
   - value: none
-    rationale: >-
-      Unheated. Keeps the outdoor frost dates moved about two weeks outward at
-      each end. An unheated structure loses heat to a clear sky all night, so it
-      gets no frost offset on a frost night.
   - value: frost_free_heater
-    rationale: A heater that keeps the frost out. Timed all year, as indoors. Setup records this when the gardener says the greenhouse is heated.
   - value: thermostatic_heater
-    rationale: A heater held at a chosen temperature. Timed all year, as indoors.

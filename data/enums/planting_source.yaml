@@ -3,9 +3,6 @@ scope: database
 value_type: string
 postgres_type: planting_source
 ordered: false
-summary: Whether the user started from seed or bought a plant, which decides where on the stage spine the planting begins.
 values:
   - value: seed
-    rationale: Starts at `sown` and runs the germination path.
   - value: seedling
-    rationale: Starts at `seedling` and skips sowing and germination entirely.

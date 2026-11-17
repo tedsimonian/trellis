@@ -3,18 +3,9 @@ scope: database
 value_type: string
 postgres_type: task_candidate_status
 ordered: false
-summary: >-
-  How far a candidate got through the pipeline. Every drop is recorded rather
-  than silently truncated, because silent truncation reads as "we covered
-  everything" when it did not.
 values:
   - value: proposed
-    rationale: The generator emitted it. Nothing has judged it yet.
   - value: rejected
-    rationale: The blocking validator refused it, with a stated reason.
   - value: validated
-    rationale: It passed every check code can make.
   - value: approved
-    rationale: The review pass allowed it. The only status promotion reads.
   - value: vetoed
-    rationale: The review pass rejected it. Advisory and veto-only, so this is the only verdict a model can act on.

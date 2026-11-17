@@ -3,23 +3,13 @@ scope: crop
 value_type: string
 postgres_type: stage_entry_condition_kind
 ordered: false
-summary: What causes a planting to move into a stage. Each kind carries its own extra fields.
 values:
   - value: task_completed
-    rationale: The user completed a task of a named family. Sowing moves a planting into `sown`.
   - value: user_observation
-    rationale: >-
-      The user answered a confirmation question. Carries the prompt text. This
-      is the mechanism that catches a wrong germination figure in a real
-      garden.
   - value: elapsed_days
-    rationale: Time since the previous stage. The weakest condition and the fallback when nothing observable marks the change.
   - value: date_relative_to_frost
-    rationale: A date offset from the local last or first frost. The frost-anchored encoding applied to a stage.
     reserved: Declared for the autumn-sown crops in crop tier 2, whose stages turn on the first frost rather than on the last.
   - value: soil_temp_reached
-    rationale: Soil temperature crossed a threshold. What gates a warm-soil crop such as bush bean.
     reserved: Declared for the crops whose stage advance is a soil temperature rather than a date. The v1 records use soil temperature as a sowing gate instead.
   - value: photoperiod_reached
-    rationale: Daylength crossed a threshold, which is the only condition a daylength-sensitive crop responds to.
     reserved: Declared for bulb onion in crop tier 3.

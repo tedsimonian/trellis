@@ -3,21 +3,9 @@ scope: database
 value_type: string
 postgres_type: correction_blast_radius
 ordered: true
-summary: >-
-  How far a wrong crop fact reaches. This is what triage sorts on, because one
-  report of a wrong frost tolerance outranks twenty reports of a wrong mature
-  height.
 values:
   - value: cosmetic
-    rationale: Wrong but harmless. A mature height that is out by a few centimetres.
   - value: single_planting
-    rationale: Affects one plant in one space, usually because a value is wrong only for that cultivar.
   - value: single_space
-    rationale: Affects everything in one space, such as a wrong container-depth minimum for one bed.
   - value: zone_wide
-    rationale: Affects every user in a hardiness zone. A wrong sowing window relative to last frost.
   - value: all_users
-    rationale: >-
-      Affects everyone who grows the crop. A wrong frost tolerance or a wrong
-      edibility fact, which is the failure that guardrails aimed at the model
-      would all have passed.

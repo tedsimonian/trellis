@@ -3,54 +3,27 @@ scope: crop
 value_type: string
 postgres_type: stage_action
 ordered: false
-summary: >-
-  What the gardener does during a stage. An array field. This is the vocabulary
-  the generator maps onto task families, so a value with no family is a crop
-  that carries an instruction nothing will ever say.
 values:
   - value: water
-    rationale: Apply water. Every stage of every crop except dormancy.
   - value: feed
-    rationale: Apply nutrients, which is a separate act from watering even when they happen together.
     reserved: Declared for the fruiting crops that need a feeding rule, which is one of the four families deferred out of the MVP.
   - value: thin
-    rationale: Remove surplus seedlings so the rest have room. Radish and lettuce need it and a beginner will not know to.
   - value: pot_on
-    rationale: Move to a larger container while still under cover.
   - value: harden_off
-    rationale: Acclimatise an indoor-raised plant to outdoor conditions over several days.
   - value: transplant
-    rationale: Move to the final position.
     reserved: Declared for the stage that plants out. The v1 records express planting out as a `transplant` task rather than a stage action, and both spellings are kept because a perennial divides without a task.
   - value: support
-    rationale: Stake, cane or tie in.
   - value: prune
-    rationale: Cut away growth to shape or renew the plant.
     reserved: Declared for the woody perennials in crop tier 3. Pinching a tomato is `pinch`, not `prune`.
   - value: pinch
-    rationale: >-
-      Remove a growing tip or side shoot with finger and thumb. Kept separate
-      from `prune` because on a tomato it is a weekly job on soft growth and
-      `prune` reads as something requiring tools and nerve.
   - value: pollinate
-    rationale: >-
-      Say what has to reach the flowers for fruit to form. Only ever carried by
-      a crop whose record lists male and female flowers, because on a crop with
-      perfect flowers there is nothing to say and saying it anyway would invent
-      a worry.
   - value: harvest
-    rationale: Pick or lift the crop, whether once or repeatedly.
   - value: protect
-    rationale: Cover, fleece or move under cover against frost.
   - value: vent
-    rationale: Open or close a greenhouse. Only reachable in a greenhouse space.
     reserved: Declared for the greenhouse venting family, which lands in slice 6b.
   - value: observe
-    rationale: Look at the plant and answer a question. The confirmation loop.
     reserved: Declared for the confirmation loop, which lands in slice 11.
   - value: mulch
-    rationale: Cover the soil surface.
     reserved: Declared for crop tiers 2 and 3.
   - value: divide
-    rationale: Split an established clump, which is both propagation and maintenance for a perennial.
     reserved: Declared for chives and the post-v1 perennial pass.

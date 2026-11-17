@@ -3,24 +3,9 @@ scope: crop
 value_type: string
 postgres_type: growth_habit
 ordered: false
-summary: >-
-  Whether a fruiting crop keeps extending from its growing tip or stops at a
-  set size. It is the fact that decides whether side shoots are pinched and how
-  much support the plant needs, and it is the reason pinching cannot be a rule
-  about tomatoes in general. Absent on every crop the distinction does not
-  describe, which is every crop that is not trained.
 values:
   - value: indeterminate
-    rationale: >-
-      The stem keeps extending and keeps setting fruit until frost stops it, so
-      it needs support all season and its side shoots are pinched out to hold
-      it to one or two stems. The cordon tomato.
   - value: determinate
-    rationale: >-
-      The stem stops at a set size, flowers, and ripens most of its fruit
-      together, so pinching side shoots off it removes fruit rather than
-      making room. Kept separate because the same crop under the same common
-      name behaves in these two opposite ways.
     reserved: >-
       Declared for the bush tomato types in crop tier 2, which are caged rather
       than staked. The cherry type in this set is the indeterminate one.

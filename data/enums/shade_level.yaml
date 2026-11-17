@@ -3,16 +3,8 @@ scope: database
 value_type: string
 postgres_type: shade_level
 ordered: true
-summary: >-
-  How much the space is shaded by things the sun-hours estimate does not already
-  capture, such as a wall, a fence or a tree. The vision asks for it explicitly
-  as user-supplied context.
 values:
   - value: none
-    rationale: Nothing blocks the sun through the day.
   - value: light
-    rationale: Dappled or brief shade. Does not change crop suitability.
   - value: partial
-    rationale: A meaningful part of the day is shaded, which narrows what is worth growing.
   - value: heavy
-    rationale: Shaded most of the day. Only the shade-tolerant end of the crop set applies. The under-a-roof answer, so rain does not reach it.

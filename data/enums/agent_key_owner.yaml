@@ -3,15 +3,9 @@ scope: database
 value_type: string
 postgres_type: agent_key_owner
 ordered: false
-summary: >-
-  Who paid for a model call. One column, recorded from the first run, because it
-  is the difference between "this call cost four tenths of a cent" and "this
-  call cost four tenths of a cent and the user paid for it".
 values:
   - value: platform
-    rationale: Trellis supplied the credential and Trellis pays.
   - value: user
-    rationale: The user supplied their own key and pays their provider directly.
     reserved: >-
       Declared and unused. Bring-your-own-model stays a design constraint for
       the MVP; the column that makes it cheap later is built now.

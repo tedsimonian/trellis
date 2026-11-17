@@ -3,30 +3,13 @@ scope: database
 value_type: string
 postgres_type: diary_entry_kind
 ordered: false
-summary: >-
-  What a diary entry is about. The diary is written rather than derived, so that
-  correcting a crop record cannot retroactively change what the user was told.
 values:
   - value: task_released
-    rationale: A task was issued, so the timeline shows what was asked and when.
   - value: task_completed
-    rationale: The user did something.
   - value: task_cancelled
-    rationale: The engine or the curator withdrew a task, and the entry carries why.
   - value: task_expired
-    rationale: >-
-      A window closed. Where the actor is the engine this is an assumption and
-      the entry says so and invites correction.
   - value: stage_change
-    rationale: A planting moved along the stage spine.
   - value: weather_event
-    rationale: Something happened outside that nobody was asked to act on.
   - value: engine_assumption
-    rationale: >-
-      The engine concluded something without being told. Kept separate from
-      `task_expired` because an assumption can also be made about a stage or a
-      watering that no task covered.
   - value: crop_correction
-    rationale: A curated record changed, and tasks written before then used the old value.
   - value: user_note
-    rationale: The user wrote something themselves. The one user-authored entry kind, and therefore the prompt-injection surface.

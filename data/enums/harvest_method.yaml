@@ -3,23 +3,10 @@ scope: crop
 value_type: string
 postgres_type: harvest_method
 ordered: false
-summary: >-
-  How the crop is taken, which decides whether `harvest` is one task or a
-  repeating one and therefore how the task volume for the crop behaves.
 values:
   - value: single_cut
-    rationale: Cut once and the plant is finished. A whole lettuce head.
   - value: cut_and_come_again
-    rationale: >-
-      Cut leaves and the plant regrows for several more cuts. Generates a
-      repeating harvest task, which is why it is not merged with `single_cut`.
   - value: successive_pick
-    rationale: Individual fruits ripen over weeks and are picked as they do. Cherry tomato, bean.
   - value: lift_whole
-    rationale: The whole plant is pulled and the planting ends. Radish.
   - value: dig
-    rationale: >-
-      The crop is dug out of the soil with a tool. Distinct from `lift_whole`
-      because it is a different job to describe to a beginner and often takes
-      the whole bed at once.
     reserved: Declared for potato in crop tier 3.

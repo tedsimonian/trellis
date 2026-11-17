@@ -3,18 +3,9 @@ scope: engine
 value_type: integer
 postgres_type: null
 ordered: true
-summary: >-
-  How much it costs to miss the task. An integer enumeration on a fixed
-  five-point scale, because urgency gates notification and a sixth level would
-  silently escape the notification budget.
 values:
   - value: 1
-    rationale: Optional. Tidy up, read the thermometer. Never notifies.
   - value: 2
-    rationale: Routine care inside a comfortable window. Watering, thinning, a greenhouse condition statement. Never notifies.
   - value: 3
-    rationale: A window closing within 48 hours that matters this season. The floor for appearing in the daily digest.
   - value: 4
-    rationale: Loss within 72 hours. Digest, same day.
   - value: 5
-    rationale: Irreversible loss within 24 hours. The only level that bypasses the daily notification cap.

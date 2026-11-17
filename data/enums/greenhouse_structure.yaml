@@ -3,19 +3,10 @@ scope: database
 value_type: string
 postgres_type: greenhouse_structure
 ordered: false
-summary: What kind of structure the greenhouse is. User-supplied at space creation, which is deterministic context the vision explicitly permits.
 values:
   - value: freestanding_glass
-    rationale: Glazed on all sides with glass. High light transmission, poor insulation, fastest to overheat.
   - value: freestanding_polycarbonate
-    rationale: >-
-      Twin or triple-wall plastic sheet. Better insulated and more diffuse than
-      glass, which is why it is not merged with the glass value.
   - value: polytunnel
-    rationale: Single-skin film over hoops. Large volume, poorest insulation, vents at the ends only.
   - value: lean_to
-    rationale: Glazed structure against a house wall. The wall is thermal mass, so it holds heat overnight in a way freestanding structures do not.
   - value: cold_frame
-    rationale: A low unheated box with a lid. Small volume, so it heats and cools far faster than anything else here.
   - value: window_greenhouse
-    rationale: A small glazed box on a window. Effectively indoor light with outdoor temperature swings.

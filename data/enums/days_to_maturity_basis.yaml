@@ -3,26 +3,12 @@ scope: crop
 value_type: string
 postgres_type: days_to_maturity_basis
 ordered: false
-summary: >-
-  What `days_to_maturity` is counted from. Seed houses and extension services
-  count from different events for the same crop, so recording the basis is the
-  difference between a usable number and a misleading one.
 values:
   - value: sowing
-    rationale: Counted from the day the seed goes in. The usual basis for direct-sown crops.
   - value: transplant
-    rationale: >-
-      Counted from the day the plant goes into its final position. The usual
-      basis for tomato and pepper, and the reason a 70-day tomato is not ready
-      70 days after sowing.
   - value: last_frost
-    rationale: Counted from the local last-frost date, used where a source anchors to the season rather than to an act.
     reserved: Declared for crop tiers 2 and 3.
   - value: bud_break
-    rationale: Counted from the spring resumption of growth, which is the perennial analogue of sowing.
     reserved: Declared for the post-v1 perennial and fruit pass.
   - value: planting_year
-    rationale: >-
-      There is no days-to-maturity at all: the crop is measured in years to
-      first harvest. Distinct from every other value because the unit changes.
     reserved: Declared for the post-v1 perennial and fruit pass.

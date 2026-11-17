@@ -3,19 +3,9 @@ scope: engine
 value_type: string
 postgres_type: null
 ordered: true
-summary: >-
-  Where a task sits relative to its own window at a supplied time. A pure
-  function of the task and a clock, never of the wall clock, because a season
-  that cannot be replayed cannot be tested. Nothing is written when a deadline
-  passes: the state is derived.
 values:
   - value: scheduled
-    rationale: The window has not opened. Visible but not actionable.
   - value: open
-    rationale: Inside the window with more than a day left.
   - value: approaching
-    rationale: Inside the window with under a day left. The threshold at which a task becomes worth mentioning in a digest.
   - value: overdue
-    rationale: Past the window and still released. Sits in the past on the timeline with no invented badge.
   - value: inactive
-    rationale: The task reached a terminal status, so its window no longer means anything.

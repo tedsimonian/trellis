@@ -3,17 +3,6 @@ scope: database
 value_type: string
 postgres_type: capability_tier
 ordered: true
-summary: >-
-  The minimum capability contract a purpose needs. The routing key is the tier
-  and never the model, so which model serves a tier is registry data.
 values:
   - value: full
-    rationale: >-
-      A JSON Schema constrains the response and enum, const and
-      additionalProperties false are all honoured. Required wherever a verdict
-      is consumed by code.
   - value: reduced
-    rationale: >-
-      Free-form text with a usage report. Sufficient where the output is one
-      sentence into one template slot and is checked afterwards. A reduced-tier
-      model is never allowed to serve a full-tier purpose.

@@ -3,14 +3,7 @@ scope: crop
 value_type: string
 postgres_type: water_need
 ordered: true
-summary: >-
-  Coarse water demand, used for recommendation and for the container watering
-  cadence. The actual volume is a number in the record and is range-checked, not
-  enumerated, because a magnitude is not a vocabulary.
 values:
   - value: low
-    rationale: Tolerates drying between waterings. Established herbs.
   - value: moderate
-    rationale: Wants steady moisture, tolerates a short dry spell.
   - value: high
-    rationale: Checks or bolts if it dries out. Salad leaves, fruiting tomato.
