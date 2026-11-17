@@ -1162,7 +1162,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'container_type',
     ordered: false,
     summary:
-      'What the gardener would call the thing they grow in, asked once they have said which kind it is. A label and nothing more: nothing branches on it, nothing filters on it and no task reads it, so the kind, the depth, the material and the fill still carry every difference. Null means nobody has said, which is not a default. `decisions/0031` says what this rules out.',
+      'What the gardener would call the thing they grow in, asked once they have said which kind it is. A label and nothing more: nothing branches on it, nothing filters on it and no task reads it, so the kind, the depth, the material and the fill still carry every difference. Null means nobody has said, which is not a default.',
     values: [
       {
         value: 'pot',
@@ -1735,8 +1735,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     valueType: 'string',
     postgresType: 'greenhouse_heating',
     ordered: true,
-    summary:
-      'What heating the greenhouse has. It decides which calendar the greenhouse keeps: decisions/0042.',
+    summary: 'What heating the greenhouse has. It decides which calendar the greenhouse keeps.',
     values: [
       {
         value: 'none',

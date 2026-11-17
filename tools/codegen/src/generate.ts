@@ -1,7 +1,7 @@
 import { formatArtefact, generatedBanner, type GeneratedArtefact } from '@trellis/artefacts';
 
 import { catchUpSql, planCatchUp, type ShippedEnums } from './catch-up.js';
-import { ENUMS_MIGRATION_BANNER, sqlComment } from './prose.js';
+import { ENUMS_MIGRATION_BANNER } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
 
@@ -89,17 +89,21 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
 }
 
 /**
- * Writes `0001_enums.sql` with the banner and the per-type summaries it was applied with, because
- * an applied migration keeps its comments.
+ * Writes `0001_enums.sql` with the banner and the per-type comments it was applied with, because
+ * an applied migration keeps its comments. A type added since gets none.
  */
-function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefact {
+function generatePostgresEnums(
+  sources: readonly EnumSource[],
+  appliedComments: ReadonlyMap<string, string>,
+): GeneratedArtefact {
   const parts: string[] = [ENUMS_MIGRATION_BANNER, ''];
 
   for (const source of sources) {
     if (source.postgres_type === null) {
       continue;
     }
-    parts.push(sqlComment(source.summary));
+    const comment = appliedComments.get(source.postgres_type);
+    if (comment !== undefined) parts.push(comment);
     const values = source.values.map((entry) => `  '${String(entry.value)}'`).join(',\n');
     parts.push(`CREATE TYPE ${source.postgres_type} AS ENUM (\n${values}\n);`);
     parts.push('');
@@ -129,6 +133,7 @@ function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
 export interface CatchUpContext {
   readonly shipped: ShippedEnums;
   readonly nextMigrationId: string;
+  readonly appliedComments: ReadonlyMap<string, string>;
 }
 
 export async function generateAll(
@@ -139,7 +144,7 @@ export async function generateAll(
 
   const artefacts = [
     generateDomainEnums(sources),
-    generatePostgresEnums(sources),
+    generatePostgresEnums(sources, context.appliedComments),
     generateShippedEnums(plan.ledger),
   ];
 

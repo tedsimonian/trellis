@@ -11,7 +11,12 @@ import { loadEnumSources } from './enum-source.js';
 import { generateAll } from './generate.js';
 import { SHIPPED_ENUMS } from './generated/shipped-enums.js';
 import { commentProblems } from './migration-comments.js';
-import { migrationsInVersionOrder, nextMigrationId, type ReadMigration } from './migrations.js';
+import {
+  appliedEnumComments,
+  migrationsInVersionOrder,
+  nextMigrationId,
+  type ReadMigration,
+} from './migrations.js';
 import { declaredNameCeiling } from './name-ceiling.js';
 
 const CATCH_UP_SUFFIX = '_enum_catchup.sql';
@@ -112,6 +117,7 @@ export async function run(argv: readonly string[]): Promise<number> {
     const artefacts = await generateAll(sources, {
       shipped: SHIPPED_ENUMS,
       nextMigrationId: await nextMigrationId(),
+      appliedComments: await appliedEnumComments(),
     });
     return {
       artefacts,

@@ -5,7 +5,7 @@ postgres_type: greenhouse_heating
 ordered: true
 summary: >-
   What heating the greenhouse has. It decides which calendar the greenhouse
-  keeps: decisions/0042.
+  keeps.
 values:
   - value: none
     rationale: >-

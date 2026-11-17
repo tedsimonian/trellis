@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { MIGRATIONS_PATH_PREFIX } from '@trellis/config';
 
-const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md/g;
+const DOCUMENT = /(?<![\w./-])(?:[\w.-]+\/)*[\w-]+\.md|(?<![\w./-])decisions\/\d{4}/g;
 
 const EXTENSIONS = ['ts', 'tsx', 'js', 'mjs', 'cjs', 'json', 'sql', 'yml', 'yaml', 'sh', 'toml'];
 
