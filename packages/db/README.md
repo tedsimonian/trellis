@@ -125,12 +125,15 @@ Applied migrations keep the headers they have.
      installs an event trigger, `ensure_rls`, which runs `public.rls_auto_enable()` on
      every `CREATE TABLE` in `public` and switches row level security on for it. No
      migration in this repository creates that trigger or that function.
-   - **`anon`, `authenticated` and `service_role` hold privileges no migration grants
-     them.** Supabase's default privileges grant those three roles on every table,
-     sequence and function created in `public`. One migration takes part of that back:
+   - **`authenticated` and `service_role` hold privileges no migration grants
+     them.** Supabase's default privileges grant those roles on every table,
+     sequence and function created in `public`. Two migrations take part of that back.
      `supabase/migrations/0045_a_client_writes_through_a_function_and_never_a_table.sql`
      revokes `INSERT`, `UPDATE` and `DELETE` on all tables in `public` from
      `authenticated`, and alters the default privileges so the next table created does
-     not hand them back. The other revokes in `supabase/migrations/` are all from
-     `PUBLIC`, which does not reach a grant made to a role by name, so the rest of what
-     the platform gave still stands on a hosted project.
+     not hand them back.
+     `supabase/migrations/0105_a_signed_out_caller_holds_only_the_climate_read.sql`
+     leaves `anon` only EXECUTE on `read_climate_cell`, and alters the default
+     privileges so a new object does not reach `anon`. An object the platform created
+     in `public`, such as `rls_auto_enable()`, keeps its grants to `anon`. The rest of
+     what the platform gave still stands on a hosted project.
