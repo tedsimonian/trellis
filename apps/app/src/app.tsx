@@ -96,14 +96,15 @@ function SignedOutSetup(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const signedOutHere = useSignedOutHere();
   const [notice, setNotice] = useState(takeLandingNote);
-  useEffect(
-    () =>
-      watchLandingNote(() => {
-        const left = takeLandingNote();
-        setNotice((shown) => shown ?? left);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const showLeftNote = (): void => {
+      const left = takeLandingNote();
+      setNotice((shown) => shown ?? left);
+    };
+    const stopWatching = watchLandingNote(showLeftNote);
+    showLeftNote();
+    return stopWatching;
+  }, []);
   const [startedNew, setStartedNew] = useState(false);
   useEffect(() => {
     closeKeptGardenNote();
