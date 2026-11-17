@@ -1699,11 +1699,6 @@
     "cognitive": 12,
     "lines": 60
   },
-  "tools/codegen/src/prose.ts::wrap": {
-    "cyclomatic": 5,
-    "cognitive": 8,
-    "lines": 15
-  },
   "tools/crop-publish/src/plan.ts::describeAction": {
     "cyclomatic": 6,
     "cognitive": 1,
