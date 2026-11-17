@@ -1,5 +1,6 @@
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from '@trellis/domain';
 
+import { reasonOf } from '../crash/log';
 import type { PermissionState } from './asking';
 import { CHANNEL_COPY } from './copy';
 
@@ -26,12 +27,8 @@ export async function registerThisPhone(calls: RegistrationCalls): Promise<Regis
     if (error !== null) return { kind: 'unavailable', reason: error.message };
     return { kind: 'registered', token };
   } catch (thrown) {
-    return { kind: 'unavailable', reason: reasonFrom(thrown) };
+    return { kind: 'unavailable', reason: reasonOf(thrown) };
   }
-}
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
 }
 
 export interface ChannelSpec {

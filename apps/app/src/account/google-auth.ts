@@ -6,6 +6,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
+import { reasonOf } from '../crash/log';
 import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
 import {
@@ -13,7 +14,6 @@ import {
   SOMETHING_WENT_WRONG,
   exchangeIdToken,
   failed,
-  rawTextOf,
   type SignInOutcome,
 } from './id-token-sign-in';
 import { withinTheWaitBudget } from './budget';
@@ -54,14 +54,14 @@ const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
 
 function describeFailure(error: unknown): SignInOutcome {
   if (!isErrorWithCode(error)) {
-    return failed('Google sign-in', rawTextOf(error), CHECK_YOUR_CONNECTION);
+    return failed('Google sign-in', reasonOf(error), CHECK_YOUR_CONNECTION);
   }
   if (error.code === statusCodes.SIGN_IN_CANCELLED) {
     return { kind: 'cancelled' };
   }
   return failed(
     'Google sign-in',
-    `${rawTextOf(error)} (${error.code})`,
+    `${reasonOf(error)} (${error.code})`,
     MESSAGE_BY_NATIVE_CODE[error.code] ?? SOMETHING_WENT_WRONG,
   );
 }

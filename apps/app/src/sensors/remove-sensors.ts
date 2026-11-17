@@ -1,4 +1,4 @@
-import { logFailure } from '../crash/log';
+import { logFailure, reasonOf } from '../crash/log';
 
 import { removeSensor } from './sensors-account';
 
@@ -13,7 +13,7 @@ export function removeSensors(
       removeSensor(sensorId).then(
         () => true,
         (thrown: unknown) => {
-          logFailure('the sensor was not removed', thrown instanceof Error ? thrown.message : '');
+          logFailure('the sensor was not removed', reasonOf(thrown));
           unhide(sensorId);
           return false;
         },

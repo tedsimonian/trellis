@@ -1,6 +1,7 @@
 import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden-write';
 import type { Container, GardenSpace } from '@trellis/domain';
 
+import { reasonOf } from '../../crash/log';
 import { withContainerAccountId } from '../../model/account-id-ledger';
 import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
@@ -24,10 +25,6 @@ export interface ContainerWriteSteps extends SpaceAccountIdSteps {
 const NO_SPACE_ACCOUNT_ID = 'the database holds no space this container could join';
 
 const NO_CONTAINER_ACCOUNT_ID = 'the database named no container for this bed';
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
-}
 
 function refused(reason: string): ContainerWriteOutcome {
   return { kind: 'not-written', reason };
@@ -66,6 +63,6 @@ export async function publishContainer(
     if (minted === null) return refused(NO_SPACE_ACCOUNT_ID);
     return await sendOne(steps, minted, space, container);
   } catch (thrown) {
-    return refused(reasonFrom(thrown));
+    return refused(reasonOf(thrown));
   }
 }

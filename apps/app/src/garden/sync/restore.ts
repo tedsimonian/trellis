@@ -19,6 +19,7 @@ import type { WireSeededSeason } from '../../model/wire-season';
 import { readWasAnswered } from '../../account/unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../../season/season-for';
 import { wireOf } from '../../season/wire';
+import { reasonOf } from '../../crash/log';
 
 import type { GardenReadFault } from './read-failure';
 
@@ -81,8 +82,7 @@ class GardenReadFailed extends Error {
 
 function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly reason: string } {
   if (thrown instanceof GardenReadFailed) return { fault: thrown.fault, reason: thrown.message };
-  const reason = thrown instanceof Error ? thrown.message : String(thrown);
-  return { fault: 'unreadable', reason };
+  return { fault: 'unreadable', reason: reasonOf(thrown) };
 }
 
 const INSUFFICIENT_PRIVILEGE = '42501';

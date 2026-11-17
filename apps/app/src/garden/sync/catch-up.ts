@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { logFailure } from '../../crash/log';
+import { logFailure, reasonOf } from '../../crash/log';
 import {
   mintedIn,
   writeGarden,
@@ -197,7 +197,7 @@ export function catchUpGarden(
     try {
       return await runCatchUp(steps, { ...garden, cell });
     } catch (thrown) {
-      logFailure(GARDEN_NOT_CAUGHT_UP, thrown instanceof Error ? thrown.message : String(thrown));
+      logFailure(GARDEN_NOT_CAUGHT_UP, reasonOf(thrown));
       return NOTHING;
     }
   });

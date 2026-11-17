@@ -1,4 +1,4 @@
-import { logFailure } from '../crash/log';
+import { logFailure, reasonOf } from '../crash/log';
 
 export type AccountSetting = 'units' | 'notifications' | 'time_investment';
 
@@ -19,10 +19,6 @@ export interface AccountWrites<T> {
   readonly offer: (owed: OwedWrite<T>) => void;
 }
 
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
-}
-
 export function accountWrites<T>(setting: AccountSetting): AccountWrites<T> {
   let inTheAir = false;
 
@@ -37,7 +33,7 @@ export function accountWrites<T>(setting: AccountSetting): AccountWrites<T> {
         },
         (thrown: unknown) => {
           inTheAir = false;
-          logFailure(NOT_WRITTEN[setting], reasonFrom(thrown));
+          logFailure(NOT_WRITTEN[setting], reasonOf(thrown));
           owed.refused(owed.value);
         },
       );

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { logFailure } from '../crash/log';
+import { logFailure, reasonOf } from '../crash/log';
 
 import type { Sensor } from './sensor';
 import { readSensors } from './sensors-account';
@@ -39,7 +39,7 @@ export function SensorsProvider({
       },
       (thrown: unknown) => {
         if (!subscribed) return;
-        logFailure('the sensors were not read', thrown instanceof Error ? thrown.message : '');
+        logFailure('the sensors were not read', reasonOf(thrown));
         setLoadFailed(true);
       },
     );

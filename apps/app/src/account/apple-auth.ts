@@ -8,10 +8,9 @@ import {
   SOMETHING_WENT_WRONG,
   exchangeIdToken,
   failed,
-  rawTextOf,
   type SignInOutcome,
 } from './id-token-sign-in';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure, reasonOf } from '../crash/log';
 
 const REQUEST_CANCELED = 'ERR_REQUEST_CANCELED';
 
@@ -55,7 +54,7 @@ export async function signInWithApple(): Promise<SignInOutcome> {
     if (code === REQUEST_CANCELED) return { kind: 'cancelled' };
     return failed(
       APPLE_ACT,
-      `${rawTextOf(error)} (${code ?? 'no code'})`,
+      `${reasonOf(error)} (${code ?? 'no code'})`,
       code === null ? CHECK_YOUR_CONNECTION : SOMETHING_WENT_WRONG,
     );
   }
