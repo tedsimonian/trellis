@@ -204,6 +204,9 @@ importers:
       '@trellis/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@trellis/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
