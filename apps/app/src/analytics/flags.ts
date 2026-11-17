@@ -23,7 +23,6 @@ const flagsAnswerSchema = z.object({
 export interface FlagsRequest {
   readonly token: string;
   readonly distinct_id: string;
-  /** PostHog works a place out of the address a request arrived from unless this is set. */
   readonly geoip_disable: true;
 }
 

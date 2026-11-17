@@ -55,7 +55,6 @@ export const ANALYTICS_SHARING_KEY = 'trellis.share-usage.v1';
 
 export const SIGNED_OUT_HERE_KEY = 'trellis.signed-out-here.v1';
 
-// The signed-in session is not on this list: its key is named by supabase.auth rather than by this app, and supabase.auth.signOut() is what removes it. https://supabase.com/docs/reference/javascript/auth-signout
 const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
   { key: ANSWER_LOG_KEY, owner: 'gardener' },

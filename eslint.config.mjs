@@ -13,9 +13,6 @@ import tseslint from 'typescript-eslint';
 
 import { onlyFunctionJsdoc } from './tools/strip-comments/src/only-function-jsdoc.mjs';
 
-// Why each ban exists: decisions/0070.
-
-// Kept as values because `no-restricted-syntax` replaces its array per file: AGENTS.md invariant 5, decisions/0070.
 const NO_WALL_CLOCK = [
   {
     selector: "MemberExpression[object.name='Date'][property.name='now']",
@@ -55,7 +52,6 @@ const NO_HARDCODED_DESIGN_VALUES = [
   },
 ];
 
-// Folk measures in gardener-facing prose: decisions/0070.
 const FOLK_MEASURE_PATTERN = new RegExp(
   JSON.parse(
     readFileSync(join(import.meta.dirname, 'packages/crop-schema/src/folk-measures.json'), 'utf8'),
@@ -76,7 +72,6 @@ const NO_FOLK_MEASURES = [
   },
 ];
 
-// A unit named in a string a gardener reads: decisions/0070.
 const HARDCODED_UNIT_PATTERN = new RegExp(
   JSON.parse(
     readFileSync(join(import.meta.dirname, 'packages/crop-schema/src/unit-tokens.json'), 'utf8'),
@@ -93,14 +88,12 @@ const NO_ENGINE_IO = {
     'packages/task-engine is a pure function of an assembled context. It may not perform I/O. Move the read into the caller and pass the value in.',
 };
 
-// Metro bundles the engine into the phone and has no `node:fs`: decisions/0070.
 const NO_UNBUNDLABLE_CROP_SCHEMA = {
   name: '@trellis/crop-schema',
   message:
     'Import @trellis/crop-schema/pure. The package root also exports the loader that reads data/crops, and Metro cannot bundle node:fs into the phone app, which is where this engine now runs.',
 };
 
-// Every file a `/pure` export can reach is walked, not listed: decisions/0070.
 const WORKSPACE_PACKAGES = new Map(
   readdirSync(join(import.meta.dirname, 'packages'), { withFileTypes: true })
     .map((entry) => entry.name)
@@ -162,7 +155,6 @@ const NO_PHONE_BUNDLE_IO = {
     'This file is reachable from a /pure entry point, which Metro bundles into the phone app, and Metro has no Node builtins. Either keep the I/O behind the package root entry and pass the value in, or stop importing this package root from a file the bundle reaches.',
 };
 
-// The device's host globals, hand-written: decisions/0070.
 const REACT_NATIVE_GLOBALS = {
   __DEV__: 'readonly',
   AbortController: 'readonly',
@@ -186,7 +178,6 @@ const REACT_NATIVE_GLOBALS = {
   navigator: 'readonly',
   performance: 'readonly',
   queueMicrotask: 'readonly',
-  // Not a runtime value: `@types/react` declares it as an ambient namespace.
   React: 'readonly',
   Request: 'readonly',
   requestAnimationFrame: 'readonly',
@@ -215,10 +206,8 @@ const NO_LOOSE_WINDOW_WIDTH = {
     'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once.',
 };
 
-// What Metro bundles onto the device; the rest of `apps/app` runs in Node.
 const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
 
-// A pattern and not a name list: decisions/0070.
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
   message: 'No model SDK is imported anywhere.',
@@ -235,7 +224,6 @@ const NO_HARDCODED_UNITS = [
   },
 ];
 
-// The comment bans: decisions/0070.
 const MONTH_NAMES =
   'January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec';
 
@@ -383,10 +371,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/.vercel/**',
-      // The generated native projects: ESLint reads no `.gitignore`.
       'apps/app/android/**',
       'apps/app/ios/**',
-      // Written by `supabase gen types`: `pnpm db:types`.
       'packages/db/src/generated/**',
     ],
   },
@@ -421,7 +407,6 @@ export default tseslint.config(
     },
   },
   {
-    // Node's globals for everything outside the device. Globals merge, so withhold them here.
     ignores: APP_RUNTIME_FILES,
     languageOptions: { globals: { ...globals.node } },
   },
@@ -434,7 +419,6 @@ export default tseslint.config(
         { paths: [NO_UNRINGED_PRESSABLE, NO_LOOSE_WINDOW_WIDTH], patterns: [NO_PROVIDER_SDK] },
       ],
 
-      // On despite typescript-eslint's advice, because the app's program types `Buffer`: decisions/0070.
       'no-undef': 'error',
     },
   },
@@ -449,7 +433,6 @@ export default tseslint.config(
     },
   },
   {
-    // Carries the other bans forward: AGENTS.md invariant 5.
     files: PURE_REACHABLE_FILES,
     rules: {
       'no-restricted-imports': [
@@ -459,7 +442,6 @@ export default tseslint.config(
     },
   },
   {
-    // Add a file here the moment the product speaks from a new one: AGENTS.md invariant 14, decisions/0070.
     files: [
       'packages/task-engine/src/container-places.ts',
       'packages/task-engine/src/frost-night.ts',
@@ -482,7 +464,6 @@ export default tseslint.config(
     },
   },
   {
-    // Tools and CLIs touch the outside world, so the engine rules do not apply.
     files: ['tools/**/*.ts', 'packages/*/src/cli.ts', 'packages/db/**/*.ts'],
     rules: {
       'no-console': 'off',
@@ -490,14 +471,12 @@ export default tseslint.config(
     },
   },
   {
-    // Prints what it packaged into the build log.
     files: ['apps/engine/build.ts'],
     rules: {
       'no-console': 'off',
     },
   },
   {
-    // Metro resolves an extensionless path; the `.js` rule is for Node's ESM resolver.
     files: ['apps/app/**/*.ts', 'apps/app/**/*.tsx'],
     extends: [reactHooks.configs.flat.recommended],
     rules: {
@@ -511,7 +490,6 @@ export default tseslint.config(
     },
   },
   {
-    // `.tsx` only: drawn surfaces live there. See decisions/0070.
     files: ['apps/app/**/*.tsx'],
     rules: {
       'no-restricted-syntax': [
@@ -524,7 +502,6 @@ export default tseslint.config(
     },
   },
   {
-    // Google's branding rules fix this button's colours and sizes: decisions/0070.
     files: ['apps/app/src/ui/google-button.tsx'],
     rules: {
       'no-restricted-syntax': [
@@ -536,14 +513,12 @@ export default tseslint.config(
     },
   },
   {
-    // The two edges that hand the engine a clock: AGENTS.md invariant 6.
     files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
       'no-restricted-syntax': ['error', ...NO_FOLK_MEASURES, ...NO_HARDCODED_UNITS],
     },
   },
   {
-    // The file that wraps `Pressable`; the other bans are restated: AGENTS.md invariant 5.
     files: ['apps/app/src/ui/pressable.tsx'],
     rules: {
       'no-restricted-imports': [
@@ -553,7 +528,6 @@ export default tseslint.config(
     },
   },
   {
-    // The file that reads the window's width; the other bans are restated: AGENTS.md invariant 5.
     files: ['apps/app/src/layout/use-width.ts'],
     rules: {
       'no-restricted-imports': [
@@ -563,7 +537,6 @@ export default tseslint.config(
     },
   },
   {
-    // Every app source file is gardener prose: decisions/0080.
     files: ['apps/app/src/**/*.ts'],
     ignores: ['**/*.test.ts', '**/generated/**', 'apps/app/src/device/clock.ts'],
     rules: {
@@ -576,7 +549,6 @@ export default tseslint.config(
     },
   },
   {
-    // Node resolves these two files' imports as written: decisions/0068.
     files: ['apps/app/app.config.ts', 'apps/app/build-env.ts'],
     rules: {
       'import-x/extensions': 'off',
@@ -587,14 +559,12 @@ export default tseslint.config(
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    // Metro reads its configuration through Node's CommonJS loader.
     files: ['apps/app/metro.config.js'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
   {
-    // The only two files that load a module on demand: decisions/0068.
     files: ['apps/app/index.ts', 'apps/app/src/crash/build.ts'],
     languageOptions: { globals: { ...REACT_NATIVE_GLOBALS, require: 'readonly' } },
     rules: {
@@ -602,7 +572,6 @@ export default tseslint.config(
     },
   },
   {
-    // Every tree; `generated` is ignored: decisions/0070.
     files: SOURCE_TREES,
     ignores: ['**/generated/**'],
     rules: {

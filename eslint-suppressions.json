@@ -1,49 +1,4 @@
 {
-  "apps/app/app.config.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 14
-    }
-  },
-  "apps/app/babel-caller.d.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 7
-    }
-  },
-  "apps/app/build-env.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/fingerprint.config.js": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/fonts.d.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/images.d.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/index.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/metro.config.js": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/scripts/eas.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
   "apps/app/scripts/frost-card-check/answering.ts": {
     "max-params": {
       "count": 1
@@ -59,104 +14,22 @@
       "count": 2
     }
   },
-  "apps/app/scripts/generated-native-projects.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
   "apps/app/scripts/push-eas-env.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    },
     "max-params": {
-      "count": 2
-    }
-  },
-  "apps/app/src/account/google-auth.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/account/id-token-sign-in.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/account/profile.ts": {
-    "comments/only-function-jsdoc": {
       "count": 2
     }
   },
   "apps/app/src/account/sign-out.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    },
     "max-params": {
       "count": 1
-    }
-  },
-  "apps/app/src/account/unit-preferences-account.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/account/unit-preferences.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/app/src/account/use-unit-preferences.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/analytics/flags.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/analytics/installation.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "apps/app/src/analytics/payload.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    },
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/analytics/posthog.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "apps/app/src/crash/boundary.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/crash/build.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/crash/crash-screen.tsx": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/crash/crash.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "apps/app/src/crash/fatal.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "shape/no-positional-boolean": {
       "count": 1
     }
@@ -244,42 +117,9 @@
       "count": 1
     }
   },
-  "apps/app/src/device/ambient-light.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/device/ambient-reading.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/device/build-identity.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/device/clock.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/device/device-keys.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/device/device-signals.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/device/env-contract.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
     }
   },
   "apps/app/src/device/use-stored-on-phone.ts": {
@@ -562,26 +402,6 @@
       "count": 2
     }
   },
-  "apps/app/src/notify/copy.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/notify/platform.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/notify/settings-link.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "apps/app/src/notify/use-push.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/record/send.ts": {
     "max-params": {
       "count": 1
@@ -600,25 +420,12 @@
       "count": 4
     }
   },
-  "apps/app/src/removal/identity-call.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "apps/app/src/removal/post-removal.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "apps/app/src/removal/use-removal.ts": {
     "max-params": {
       "count": 3
     }
   },
   "apps/app/src/removal/write.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 3
     },
@@ -726,28 +533,17 @@
       "count": 1
     }
   },
-  "apps/app/src/sensors/connect-call.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "apps/app/src/sensors/remove-sensors.ts": {
     "max-params": {
       "count": 1
     }
   },
   "apps/app/src/sensors/sensors-account.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
   },
   "apps/app/src/sensors/use-connect-ecowitt.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -929,11 +725,6 @@
   "apps/engine/src/write/promote.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "eslint.config.mjs": {
-    "comments/only-function-jsdoc": {
-      "count": 30
     }
   },
   "packages/app-mark/src/geometry.ts": {
@@ -1352,11 +1143,6 @@
   "packages/weather/src/run.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "prettier.config.mjs": {
-    "comments/only-function-jsdoc": {
-      "count": 3
     }
   },
   "tools/audit/src/moved-lines.ts": {

@@ -13,7 +13,6 @@ export interface CrashBoundaryState {
   readonly crash: Crash | null;
 }
 
-// React has no hook for an error boundary, so this is a class.
 export class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundaryState> {
   override state: CrashBoundaryState = { crash: null };
 

@@ -25,7 +25,6 @@ export interface CrashScreenProps {
 }
 
 export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Element {
-  // React Native's `useColorScheme` also answers `unspecified` and `null`, and neither asks for dark.
   const styles = useColorScheme() === 'dark' ? THEMES.dark : THEMES.light;
 
   return (
@@ -93,8 +92,6 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.lg,
       paddingBottom: tokens.space.xl,
       paddingHorizontal: tokens.layout.screenGutter,
-      // `useSafeAreaInsets` throws without a `SafeAreaProvider`, which is inside `App` and above this
-      // screen.
       paddingTop: STATUS_BAR_STRIP,
     },
     detail: {

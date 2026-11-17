@@ -48,7 +48,6 @@ export function createClock(source: ClockSource): Clock {
 
   function onForeground(): void {
     refresh();
-    // JavaScript timers do not run while the app is in the background, so a timer that should have fired while the phone slept may never have.
     armDayTurn();
   }
 

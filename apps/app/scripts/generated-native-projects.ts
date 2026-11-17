@@ -1,8 +1,5 @@
-// Why a generated native folder blocks a publish: decisions/0069.
-// `expo prebuild` writes both, with no `--platform`, though iOS is deferred.
 export const GENERATED_NATIVE_PROJECT_DIRS = ['android', 'ios'] as const;
 
-// Only these publish under a fingerprint read off this machine: decisions/0069.
 const FINGERPRINTED_EAS_COMMANDS = ['build', 'update'] as const;
 
 const APP_DIR_FROM_REPO_ROOT = 'apps/app';

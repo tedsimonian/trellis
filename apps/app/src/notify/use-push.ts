@@ -26,7 +26,6 @@ export function usePushRegistration(): void {
     asked.current = true;
     void registerThisPhone(registrationCalls).then((outcome) => {
       setPermission(outcome.kind === 'registered' ? 'granted' : 'denied');
-      // The platform's own permission dialog is answered without the app ever leaving the foreground, so no foreground signal reports it.
       refreshNotificationPermission();
     });
   }, [hasGarden, permission]);

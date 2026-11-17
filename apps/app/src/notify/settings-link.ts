@@ -1,10 +1,8 @@
 import { applicationId } from 'expo-application';
 import { Linking, Platform } from 'react-native';
 
-// `android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS`, spelt out because `Linking.sendIntent` takes the action by name.
 const APP_NOTIFICATION_SETTINGS = 'android.settings.APP_NOTIFICATION_SETTINGS';
 
-// `android.provider.Settings.EXTRA_APP_PACKAGE`, without which the intent resolves to nothing.
 const EXTRA_APP_PACKAGE = 'android.provider.extra.APP_PACKAGE';
 
 /**
@@ -17,7 +15,6 @@ export async function openNotificationSettings(): Promise<void> {
     return;
   }
   try {
-    // Some manufacturers' Android builds carry no activity for that intent, and `sendIntent` rejects.
     await Linking.sendIntent(APP_NOTIFICATION_SETTINGS, [
       { key: EXTRA_APP_PACKAGE, value: applicationId },
     ]);

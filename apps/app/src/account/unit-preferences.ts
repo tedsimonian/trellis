@@ -43,13 +43,10 @@ const accountRowSchema = z.object({
   temperature_unit: temperatureUnitSchema.nullable(),
 });
 
-// PostgREST answers 401 for a session it will not accept and 403 for one it accepted and will not let through, each carrying a code of its own, `PGRST301` and `42501`, so neither is the function answering. https://docs.postgrest.org/en/stable/references/errors.html
 const REFUSED_AT_THE_DOOR = [401, 403];
 
-// A request PostgREST carried as far as the schema is refused in the 4xx range: the function's own refusal of a value at 400, and `PGRST202` at 404 for a function the schema cache does not carry. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_FROM = 400;
 
-// `PGRST002` at 503 is a schema cache PostgREST could not build and `PGRST003` at 504 a pooled connection timing out, so neither is the function answering. https://docs.postgrest.org/en/stable/references/errors.html
 const REACHED_THE_FUNCTION_BEFORE = 500;
 
 export interface AccountReply {
@@ -73,7 +70,6 @@ function askingWasAnswered(reply: AccountReply): boolean {
   return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
 }
 
-// `PostgrestBuilder.then` catches a transport failure and an aborted timeout alike and answers a reply of its own at status 0 with an empty code, and nothing on the wire carries a nought.
 const NOBODY_REPLIED = 0;
 
 /**

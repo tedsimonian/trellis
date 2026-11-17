@@ -2,7 +2,6 @@ import { AppState } from 'react-native';
 
 import type { Unwatch } from './signals';
 
-// AppState reports 'active' only when the app is in front of somebody, and every other status is it leaving: https://reactnative.dev/docs/appstate
 export function watchForeground(onForeground: () => void): Unwatch {
   const subscription = AppState.addEventListener('change', (status) => {
     if (status === 'active') onForeground();

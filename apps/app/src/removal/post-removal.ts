@@ -15,7 +15,6 @@ const sendToTheEngine: SendCall = async (request) =>
     signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
 
-// Deleting a sign-in identity needs Supabase's admin API and the secret key, which may not ship in a client bundle, so the phone asks the engine instead.
 const postIdentityDeletion = async (): Promise<RemovalCallAnswer> => {
   const { data } = await supabase.auth.getSession();
   return askToDeleteTheIdentity(
@@ -25,7 +24,6 @@ const postIdentityDeletion = async (): Promise<RemovalCallAnswer> => {
   );
 };
 
-// The signed-in Postgres role holds no DELETE and no UPDATE on these tables, so every write here is a `SECURITY DEFINER` function that takes the profile from the session and checks the row is the caller's own.
 const postAccountPurge = async (): Promise<{
   readonly error: { readonly message: string } | null;
 }> => {

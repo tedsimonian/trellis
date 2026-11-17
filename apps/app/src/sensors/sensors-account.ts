@@ -9,7 +9,6 @@ import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
 
 const READ_TIMEOUT_MS = 10_000;
 
-// Row level security limits `sensors` to the caller's own rows.
 export async function readSensors(): Promise<readonly Sensor[]> {
   const { data, error } = await supabase
     .from('sensors')

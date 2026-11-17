@@ -4,8 +4,6 @@ import type { CaptureBatch } from './payload';
 
 const CAPTURE_PATH = '/batch/';
 
-// PostHog's flags endpoint answers a flat map of names to values at `v=1` and an object per flag,
-// carrying an experiment's arm, at `v=2`.
 const FLAGS_PATH = '/flags/?v=2';
 
 const REQUEST_TIMEOUT_MS = 10_000;

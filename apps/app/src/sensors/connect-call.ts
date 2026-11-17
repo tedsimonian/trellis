@@ -30,7 +30,6 @@ export type FoundStations =
 export type Stored =
   { readonly kind: 'stored' } | { readonly kind: 'refused'; readonly reason: string };
 
-// A gateway can answer HTML where JSON was expected, so a parse failure is an answer and not an exception.
 function answerIn(body: string): SensorConnectAnswer | null {
   try {
     const answer = sensorConnectAnswerSchema.safeParse(JSON.parse(body));

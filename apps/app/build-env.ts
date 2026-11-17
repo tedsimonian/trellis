@@ -3,7 +3,6 @@ import path from 'node:path';
 import process from 'node:process';
 import { parseEnv } from 'node:util';
 
-// The `.ts` extension is required: Node resolves these imports as written (decisions/0068).
 import { EAS_COMMIT_ENV_KEY } from './src/device/build-identity.ts';
 import { readPartialPublicEnv, readPublicEnv } from './src/device/env-contract.ts';
 import type { PartialPublicEnv, PublicEnv } from './src/device/env-contract.ts';
@@ -55,7 +54,6 @@ export function resolveProductionEnv(appDir: string, origin: string): PartialPub
  * commit no build was made from.
  */
 export function resolveBuildCommit(): string | null {
-  // Bound to a record first: a dynamic read of `process.env` is typed `any` here.
   const environment: Record<string, string | undefined> = process.env;
   return environment[EAS_COMMIT_ENV_KEY] ?? null;
 }

@@ -4,8 +4,6 @@ const DRAWN_CHARACTERS = 24;
 
 const EARLIEST_EPOCH_MS = 0;
 
-// The runtime makes no promise about how it seeded `Math.random`, so an id carries the instant it
-// was minted as well as the drawn half.
 const INSTALLATION_ID = /^[0-9a-z]{1,12}-[0-9a-z]{24}$/u;
 
 function drawCharacter(draw: () => number): string {

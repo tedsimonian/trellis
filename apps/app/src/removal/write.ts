@@ -62,7 +62,6 @@ export interface RemovalGarden {
 
 type OneThing = Exclude<Removal, { readonly kind: 'account' }>;
 
-// `@supabase/supabase-js` resolves to `{ error }` where the database refuses and rejects where it cannot be reached at all.
 async function answered(call: () => PromiseLike<RemovalCallAnswer>): Promise<RemovalOutcome> {
   try {
     const { error } = await call();
@@ -97,7 +96,6 @@ async function handOverTheDeparture(
   }
 }
 
-// `supabase.auth.signOut` tells its subscribers before it resolves, so the sign-in screen has already mounted and read the note by the time the call returns.
 async function deleteAccount(steps: RemovalSteps, provider: string): Promise<RemovalOutcome> {
   const purged = await answered(steps.purgeAccount);
   if (purged.kind === 'failed') return purged;
@@ -147,7 +145,6 @@ function removalCall(
   return () => steps.removePlanting(id, on);
 }
 
-// `archive_garden_space`, `archive_container` and `remove_planting` declare their identifier as a Postgres `uuid`, so anything else is refused at the cast as `22P02 invalid input syntax for type uuid` before the ownership check inside runs.
 async function takeOneThingOut(
   steps: RemovalSteps,
   removal: OneThing,

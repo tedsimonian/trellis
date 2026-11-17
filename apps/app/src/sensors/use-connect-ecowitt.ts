@@ -88,7 +88,6 @@ function useFields(): Pick<
   return { applicationKey, apiKey, name, setApplicationKey, setApiKey, setName };
 }
 
-// A lone station that is not yet connected needs no picking.
 function onlyOpenStation(
   stations: readonly Station[],
   alreadyConnected: ReadonlySet<string>,

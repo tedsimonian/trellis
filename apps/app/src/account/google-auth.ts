@@ -39,7 +39,6 @@ export function hasSignedInBefore(): boolean {
   return GoogleSignin.hasPreviousSignIn();
 }
 
-// Google's CommonStatusCodes.NETWORK_ERROR. https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes#NETWORK_ERROR
 const PLAY_SERVICES_NETWORK_ERROR_CODE = '7';
 
 const COULD_NOT_REACH_GOOGLE =
@@ -82,7 +81,6 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
 
     const idToken = response.data.idToken;
     if (idToken === null) {
-      // Play Services answers with a success response and a null ID token when the configured web client is not one Google will mint a token for.
       return failed('Google sign-in', 'Google returned no ID token', SOMETHING_WENT_WRONG);
     }
 
@@ -123,7 +121,6 @@ async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {
   );
 }
 
-// Neither GoogleSignin.signOut nor supabase.auth.signOut takes an abort signal, so the wait is bounded here rather than cancelled.
 export const signOutWithinTheBudget = withinTheWaitBudget(() => signOut(MARKS_SIGNED_OUT_HERE));
 
 export const endSessionAfterRemoval = withinTheWaitBudget(() => signOut(LEAVES_NO_MARK));

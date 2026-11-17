@@ -37,7 +37,6 @@ async function askPermission(): Promise<PermissionState> {
   return PERMISSION_BY_STATUS[status] ?? 'unknown';
 }
 
-// Expo's `extra` is an open bag the app config can put anything into, so nothing about its shape is guaranteed.
 const easExtraSchema = z.object({ projectId: z.string().min(1) });
 
 async function readPushToken(): Promise<string> {
