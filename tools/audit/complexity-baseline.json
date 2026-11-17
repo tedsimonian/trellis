@@ -1194,21 +1194,6 @@
     "cognitive": 5,
     "lines": 109
   },
-  "apps/app/src/you/use-notification-preferences.ts::useNotificationPreferences": {
-    "cyclomatic": 1,
-    "cognitive": 7,
-    "lines": 53
-  },
-  "apps/app/src/you/use-time-investment.ts::<arrow>": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 17
-  },
-  "apps/app/src/you/use-time-investment.ts::useTimeInvestment": {
-    "cyclomatic": 1,
-    "cognitive": 8,
-    "lines": 61
-  },
   "apps/engine/src/notify/deliver.ts::deliver": {
     "cyclomatic": 5,
     "cognitive": 4,

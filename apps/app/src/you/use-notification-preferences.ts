@@ -1,7 +1,4 @@
 import { type ClockHour, type NotificationKind } from '@trellis/domain';
-import { useEffect, useRef, useState } from 'react';
-
-import { accountWrites } from '../backend/account-writes';
 
 import {
   readNotificationPreferences,
@@ -12,66 +9,35 @@ import {
   withNotification,
   type NotificationPreferences,
 } from './notification-preferences';
-import { ignoreFailure } from '../crash/log';
+import { useAccountSetting, type AccountSettingSource } from './use-account-setting';
 
 export interface NotificationPreferencesHandle {
   readonly preferences: NotificationPreferences;
   readonly ready: boolean;
   readonly setNotification: (kind: NotificationKind, enabled: boolean) => void;
-  readonly setHour: (value: ClockHour) => void;
+  readonly setHour: (hour: ClockHour) => void;
   readonly saveFailed: boolean;
 }
 
+const NOTIFICATION_PREFERENCES: AccountSettingSource<NotificationPreferences> = {
+  setting: 'notifications',
+  read: readNotificationPreferences,
+  write: writeNotificationPreferences,
+  same: Object.is,
+  fallback: ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES,
+};
+
 export function useNotificationPreferences(): NotificationPreferencesHandle {
-  const [preferences, setPreferences] = useState<NotificationPreferences>(
-    ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES,
-  );
-  const [ready, setReady] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
-  const [stored, setStored] = useState<NotificationPreferences | null>(null);
-  const writes = useRef(accountWrites<NotificationPreferences>('notifications'));
-
-  useEffect(() => {
-    let subscribed = true;
-    readNotificationPreferences().then((read) => {
-      if (!subscribed) return;
-      setStored(read);
-      setPreferences(read);
-      setReady(true);
-    }, ignoreFailure);
-    return () => {
-      subscribed = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready || preferences === stored || saveFailed) return;
-
-    writes.current.offer({
-      value: preferences,
-      write: writeNotificationPreferences,
-      landed: (value) => {
-        setStored(value);
-        setSaveFailed(false);
-      },
-      refused: () => {
-        if (stored !== null) setPreferences(stored);
-        setSaveFailed(true);
-      },
-    });
-  }, [ready, preferences, stored, saveFailed]);
-
+  const setting = useAccountSetting(NOTIFICATION_PREFERENCES);
   return {
-    preferences,
-    ready,
-    saveFailed,
+    preferences: setting.chosen,
+    ready: setting.ready,
+    saveFailed: setting.saveFailed,
     setNotification: (kind, enabled) => {
-      setPreferences((current) => withNotification(current, kind, enabled));
-      setSaveFailed(false);
+      setting.change((current) => withNotification(current, kind, enabled));
     },
-    setHour: (value) => {
-      setPreferences((current) => ({ ...current, hourLocal: value }));
-      setSaveFailed(false);
+    setHour: (hour) => {
+      setting.change((current) => ({ ...current, hourLocal: hour }));
     },
   };
 }
