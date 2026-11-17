@@ -11,46 +11,46 @@ interface ThinCopy {
   readonly citedField: string;
 }
 
-function thinCopyFor(builder: Builder, item: ResolvedPlanting): ThinCopy {
-  if (isUnderCover(item.crop, item.planting)) {
+function thinCopyFor(builder: Builder, resolved: ResolvedPlanting): ThinCopy {
+  if (isUnderCover(resolved.crop, resolved.planting)) {
     return { templateId: 'thin.seedlings_indoors', citedField: 'sowing.propagation_methods' };
   }
   return {
-    templateId: growsInAPlanter(builder.context, item.planting)
+    templateId: growsInAPlanter(builder.context, resolved.planting)
       ? 'thin.seedlings_planter'
       : 'thin.seedlings',
     citedField: 'sowing.spacing_in_row_cm',
   };
 }
 
-function daysSinceStageBegan(builder: Builder, item: ResolvedPlanting): number {
+function daysSinceStageBegan(builder: Builder, resolved: ResolvedPlanting): number {
   return differenceInDays(
-    parseIsoDate(item.planting.stage_entered_on),
+    parseIsoDate(resolved.planting.stage_entered_on),
     parseIsoDate(builder.context.today),
   );
 }
 
 function firstTrueLeavesAreOpen(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   stage: CropStage,
 ): boolean {
   if (stage.stage_key !== 'germinated') return true;
   const stageLength = stage.typical_duration_days?.min ?? 0;
-  return daysSinceStageBegan(builder, item) >= stageLength;
+  return daysSinceStageBegan(builder, resolved) >= stageLength;
 }
 
-export function ruleThin(builder: Builder, item: ResolvedPlanting): void {
+export function ruleThin(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const stage = stageWanting(crop, planting, 'thin');
   if (stage === null) return;
-  if (!firstTrueLeavesAreOpen(builder, item, stage)) return;
+  if (!firstTrueLeavesAreOpen(builder, resolved, stage)) return;
   const spacing = crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
 
   const bounds = windowFor('thin', passDay(context), DAYS_PER_WEEK);
-  const copy = thinCopyFor(builder, item);
+  const copy = thinCopyFor(builder, resolved);
   push(builder, {
     planting_id: planting.id,
     family: 'thin',
@@ -59,7 +59,7 @@ export function ruleThin(builder: Builder, item: ResolvedPlanting): void {
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      ...spacingSlots(context, item, spacing),
+      ...spacingSlots(context, resolved, spacing),
     },
     weather_dependent: false,
     window_start: bounds.start,

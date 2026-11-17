@@ -84,8 +84,11 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
   );
 }
 
-export function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  const pass = observationsDue(builder.context, items, builder.candidates);
+export function ruleObserveStage(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
+  const pass = observationsDue(builder.context, resolvedPlantings, builder.candidates);
   for (const skipped of pass.held) {
     builder.held.push({
       family: 'observe.confirm',
@@ -123,9 +126,12 @@ function assumptionNoticeDue(
   return cardsFor(context, planting.id, templateId).length > 0 ? null : { lastAssumed, templateId };
 }
 
-export function ruleAssumedStage(builder: Builder, items: readonly ResolvedPlanting[]): void {
+export function ruleAssumedStage(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
   const { context } = builder;
-  for (const { planting, crop } of items) {
+  for (const { planting, crop } of resolvedPlantings) {
     const due = assumptionNoticeDue(context, planting, crop);
     if (due === null) continue;
     const { lastAssumed, templateId } = due;

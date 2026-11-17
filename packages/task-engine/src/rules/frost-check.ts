@@ -8,16 +8,16 @@ import {
 import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
-function nightToAskAbout(builder: Builder, item: ResolvedPlanting): CalendarDay | null {
-  if (item.planting.status !== 'active') return null;
-  return coveredNightToCheck(item.planting, builder.context.today);
+function nightToAskAbout(builder: Builder, resolved: ResolvedPlanting): CalendarDay | null {
+  if (resolved.planting.status !== 'active') return null;
+  return coveredNightToCheck(resolved.planting, builder.context.today);
 }
 
-export function ruleFrostCheck(builder: Builder, item: ResolvedPlanting): void {
+export function ruleFrostCheck(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const night = nightToAskAbout(builder, item);
+  const night = nightToAskAbout(builder, resolved);
   if (night === null) return;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const bounds = windowFor('observe.confirm', passDay(context), FROST_CHECK_DAYS);
   push(
     builder,

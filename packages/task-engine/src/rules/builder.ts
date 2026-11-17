@@ -70,7 +70,7 @@ export interface Builder {
 }
 
 export interface DueWatering {
-  readonly item: ResolvedPlanting;
+  readonly resolved: ResolvedPlanting;
   readonly family: WateringFamily;
   readonly facts: WaterFacts;
   readonly inAPlanter: boolean;
@@ -124,14 +124,14 @@ export interface HoldFacts {
 export function hold(
   builder: Builder,
   family: TaskFamily,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   reason: string,
   facts: HoldFacts = {},
 ): void {
   builder.held.push({
     family,
-    crop_slug: item.crop.slug,
-    planting_id: item.planting.id,
+    crop_slug: resolved.crop.slug,
+    planting_id: resolved.planting.id,
     reason,
     said: facts.said ?? null,
     note: facts.note ?? null,
@@ -186,12 +186,12 @@ export function growsInAPlanter(context: GenerationContext, planting: Planting):
 
 export function spacingSlots(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   spacing: CuratedRange | undefined,
 ): Record<string, SlotValue> {
-  const container = containerOf(context, item.planting);
+  const container = containerOf(context, resolved.planting);
   if (container !== undefined && isPlanter(container.kind)) {
-    return planterSlots(context, item, container);
+    return planterSlots(context, resolved, container);
   }
   return spacing === undefined ? {} : { spacing: spacing.max };
 }
@@ -246,23 +246,23 @@ export function forTheLogAlone(reason: string): HoldWords {
 export function heldAsTooLate(
   builder: Builder,
   family: 'transplant' | 'harden_off',
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): boolean {
-  const late = latePlantsOf(builder.context, item);
+  const late = latePlantsOf(builder.context, resolved);
   if (late === null) return false;
-  hold(builder, family, item, tooLateWords(late.reason, late.plantOut), { note: late.reason });
+  hold(builder, family, resolved, tooLateWords(late.reason, late.plantOut), { note: late.reason });
   return true;
 }
 
 export function groupedBy(
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
   keyOf: (planting: Planting) => string,
 ): readonly (readonly ResolvedPlanting[])[] {
   const groups = new Map<string, ResolvedPlanting[]>();
-  for (const item of items) {
-    const key = keyOf(item.planting);
+  for (const resolved of resolvedPlantings) {
+    const key = keyOf(resolved.planting);
     const group = groups.get(key) ?? [];
-    group.push(item);
+    group.push(resolved);
     groups.set(key, group);
   }
   return [...groups.values()];

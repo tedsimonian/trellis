@@ -28,19 +28,19 @@ import type { TemplateId } from '../templates.js';
 
 function sowIndoorHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   window: IndoorSowWindow,
 ): HoldDecision | null {
   return (
-    windowClosedHold(context, item, window) ??
-    tooLateHold(context, item) ??
-    notYetOpenHold(context, item, window)
+    windowClosedHold(context, resolved, window) ??
+    tooLateHold(context, resolved) ??
+    notYetOpenHold(context, resolved, window)
   );
 }
 
 function windowClosedHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   window: IndoorSowWindow,
 ): HoldDecision | null {
   if (!lastDayHasPassed(window.closes, passDay(context))) return null;
@@ -50,58 +50,61 @@ function windowClosedHold(
       : `, which is ${String(window.leadWeeks)} weeks before planting out on ${formatIsoDate(window.plantOut)}`;
   return {
     reason: `the indoor sowing window closed on ${formatIsoDate(window.closes)}${before}`,
-    note: sowingShutNote(context, item, cropsThisYearIn(context)),
+    note: sowingShutNote(context, resolved, cropsThisYearIn(context)),
     said: null,
   };
 }
 
-function tooLateHold(context: GenerationContext, item: ResolvedPlanting): HoldDecision | null {
-  const late = latePlantsOf(context, item);
+function tooLateHold(context: GenerationContext, resolved: ResolvedPlanting): HoldDecision | null {
+  const late = latePlantsOf(context, resolved);
   if (late === null) return null;
   return { reason: tooLateWords(late.reason, late.plantOut), note: late.reason, said: null };
 }
 
 function notYetOpenHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   window: IndoorSowWindow,
 ): HoldDecision | null {
   if (differenceInDays(passDay(context), window.opens) <= SOWING_LOOKAHEAD_DAYS) return null;
   return {
     reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
-    note: sowingOpensNote(window.opens, sowingRangesFor(context, item.crop, 'indoors')),
+    note: sowingOpensNote(window.opens, sowingRangesFor(context, resolved.crop, 'indoors')),
     said: null,
   };
 }
 
-export function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
+export function ruleSowIndoor(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  if (sowingRouteFor(context, item) !== 'under_cover') return;
+  if (sowingRouteFor(context, resolved) !== 'under_cover') return;
 
-  const window = indoorSowWindowFor(context, item);
+  const window = indoorSowWindowFor(context, resolved);
   if (window === null) return;
 
-  const held = sowIndoorHold(context, item, window);
+  const held = sowIndoorHold(context, resolved, window);
   if (held !== null) {
-    hold(builder, 'sow.indoor', item, held.reason, { note: held.note });
+    hold(builder, 'sow.indoor', resolved, held.reason, { note: held.note });
     return;
   }
-  pushSowIndoor(builder, item, window);
+  pushSowIndoor(builder, resolved, window);
 }
 
-function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorSowWindow): void {
+function pushSowIndoor(
+  builder: Builder,
+  resolved: ResolvedPlanting,
+  window: IndoorSowWindow,
+): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const { opens, closes } = window;
+  const { crop, planting } = resolved;
   const day = passDay(context);
-  const start = day.getTime() > opens.getTime() ? day : opens;
-  const requestedDays = Math.max(1, differenceInDays(start, closes));
+  const start = day.getTime() > window.opens.getTime() ? day : window.opens;
+  const requestedDays = Math.max(1, differenceInDays(start, window.closes));
   const bounds = endingWithItsSupply(
     context,
     planting.id,
-    windowWithinFamilyLimits('sow.indoor', start, requestedDays, closes),
+    windowWithinFamilyLimits('sow.indoor', start, requestedDays, window.closes),
   );
-  const copy = sowIndoorCopy(context, item, window, start);
+  const copy = sowIndoorCopy(context, resolved, window, start);
 
   push(builder, {
     planting_id: planting.id,
@@ -139,34 +142,34 @@ function laterOf(date: Date, other: Date | null): Date {
 
 function readyToGoOutOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   start: Date,
 ): Date | null {
-  const toHardening = daysFromSowingToAStageWanting(item.crop, 'sow.indoor', 'harden_off');
-  const run = hardeningDaysOf(context, item);
+  const toHardening = daysFromSowingToAStageWanting(resolved.crop, 'sow.indoor', 'harden_off');
+  const run = hardeningDaysOf(context, resolved);
   return toHardening === null || run === null ? null : addDays(start, toHardening + run);
 }
 
 function plantedOutOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   start: Date,
   ownDate: Date,
 ): Date {
-  const plantOut = laterOf(ownDate, plantOutDate(context, item));
-  const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, item) : null;
+  const plantOut = laterOf(ownDate, plantOutDate(context, resolved));
+  const run = hardensOffIn(context.space.exposure) ? hardeningRunFor(context, resolved) : null;
   if (run === null) return plantOut;
   return plantingOutAfterTheForecast(
     context,
-    item,
+    resolved,
     run,
-    laterOf(plantOut, readyToGoOutOn(context, item, start)),
+    laterOf(plantOut, readyToGoOutOn(context, resolved, start)),
   );
 }
 
 function sowIndoorCopy(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   window: IndoorSowWindow,
   start: Date,
 ): SowIndoorCopy {
@@ -178,7 +181,7 @@ function sowIndoorCopy(
       precondition: `the plants keep no outdoor season, so they move to their own container ${String(leadWeeks)} weeks after sowing rather than on a frost date`,
     };
   }
-  const out = plantedOutOn(context, item, start, plantOut);
+  const out = plantedOutOn(context, resolved, start, plantOut);
   return {
     templateId: plantOutTemplate(context, window.opens),
     slots: {

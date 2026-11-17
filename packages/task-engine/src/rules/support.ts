@@ -12,9 +12,9 @@ function supportJobFor(crop: CropRecord, planting: Planting): 'support.stake' | 
   return firstStage >= 0 && current > firstStage ? 'support.tie' : 'support.stake';
 }
 
-export function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
+export function ruleSupport(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (stageWanting(crop, planting, 'support') === null) return;
   if (isUnderCover(crop, planting)) return;
   if (crop.suitability.support_required === 'none') return;

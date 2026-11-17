@@ -72,31 +72,31 @@ function sowingOpensHold(
   };
 }
 
-export function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
+export function ruleSowDirect(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop } = item;
-  if (!wantsDirectSowing(context, item)) return;
+  const { crop } = resolved;
+  if (!wantsDirectSowing(context, resolved)) return;
 
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
-  const window = directSowWindowFor(context, item, weeks);
+  const window = directSowWindowFor(context, resolved, weeks);
   if (window === null) {
-    hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks), {
-      note: sowingShutNote(context, item, cropsThisYearIn(context)),
+    hold(builder, 'sow.direct', resolved, sowingIsOverReason(context, crop, weeks), {
+      note: sowingShutNote(context, resolved, cropsThisYearIn(context)),
     });
     return;
   }
-  sowDirectIn(builder, item, window);
+  sowDirectIn(builder, resolved, window);
 }
 
 function forecastWhereItGrows(context: GenerationContext): ForecastDay | undefined {
   return standsInTheOutdoorForecast(context.space.exposure) ? todaysForecast(context) : undefined;
 }
 
-function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow): void {
+function sowDirectIn(builder: Builder, resolved: ResolvedPlanting, window: SowWindow): void {
   const { context } = builder;
-  const { crop } = item;
+  const { crop } = resolved;
   const today = forecastWhereItGrows(context);
   const facts: SowDirectFacts = {
     window,
@@ -106,10 +106,10 @@ function sowDirectIn(builder: Builder, item: ResolvedPlanting, window: SowWindow
 
   const held = sowDirectHeld(context, crop, facts);
   if (held !== null) {
-    hold(builder, 'sow.direct', item, held.reason, { note: held.note, said: held.said });
+    hold(builder, 'sow.direct', resolved, held.reason, { note: held.note, said: held.said });
     return;
   }
-  pushSowDirect(builder, item, facts);
+  pushSowDirect(builder, resolved, facts);
 }
 
 function sowDirectHeld(
@@ -162,9 +162,9 @@ interface SowDirectCopy {
   readonly slots: Record<string, SlotValue>;
 }
 
-function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
+function pushSowDirect(builder: Builder, resolved: ResolvedPlanting, facts: SowDirectFacts): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const { window, today, minimum } = facts;
 
   const day = passDay(context);

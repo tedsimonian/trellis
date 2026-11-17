@@ -101,7 +101,7 @@ function acquisitionCopy(
   firstDay: Date,
 ): AcquisitionCopy {
   const terms: AcquisitionTerms = {
-    plantName: need.item.crop.common_name.toLowerCase(),
+    plantName: need.resolved.crop.common_name.toLowerCase(),
     neededBy: formatIsoDate(dates.inHandBy),
     whileTheJobStands: dates.whileTheJobStands,
     isItsLastDay: differenceInDays(firstDay, dates.inHandBy) === 0,
@@ -134,8 +134,8 @@ const SHARED_SUPPORTS: readonly SupportRequired[] = ['trellis', 'netting', 'wire
 
 const PUT_IN_WHEN_PLANTED = 'now';
 
-function putInWhen({ item }: NeedFor<'support'>): string {
-  const { crop, planting } = item;
+function putInWhen({ resolved }: NeedFor<'support'>): string {
+  const { crop, planting } = resolved;
   return planting.status === 'active' && !isUnderCover(crop, planting)
     ? PUT_IN_WHEN_PLANTED
     : PUT_IN_WHEN_PLANTING;
@@ -226,7 +226,7 @@ function boughtPlantCopy(
   terms: AcquisitionTerms,
 ): Omit<AcquisitionCopy, 'precondition'> {
   const { whileTheJobStands, neededBy } = terms;
-  const plant_name = need.item.crop.common_name.toLowerCase();
+  const plant_name = need.resolved.crop.common_name.toLowerCase();
   const standing = standingSlotOf(need);
   if (need.hardeningDays === null && isDatedByThePlantOut(need, whileTheJobStands)) {
     return {
@@ -280,23 +280,23 @@ function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, labe
 }
 
 function boughtTooLate(builder: Builder, need: SupplyNeed): boolean {
-  if (heldForGoodFrom(builder.context, need.item) === null) return false;
-  hold(builder, 'acquire', need.item, 'the plant is too late to crop this year');
+  if (heldForGoodFrom(builder.context, need.resolved) === null) return false;
+  hold(builder, 'acquire', need.resolved, 'the plant is too late to crop this year');
   return true;
 }
 
 function heldByColdNights(builder: Builder, need: SupplyNeed): boolean {
   if (need.supply !== 'plant' || !isUnheated(builder.context.space)) return false;
-  const cold = coldNightHold(builder.context, need.item.crop, need.item.planting);
+  const cold = coldNightHold(builder.context, need.resolved.crop, need.resolved.planting);
   if (cold === null) return false;
-  hold(builder, 'acquire', need.item, cold);
+  hold(builder, 'acquire', need.resolved, cold);
   return true;
 }
 
-function sowingDaysLeft(context: GenerationContext, item: ResolvedPlanting): number | null {
-  const weeks = item.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+function sowingDaysLeft(context: GenerationContext, resolved: ResolvedPlanting): number | null {
+  const weeks = resolved.crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return null;
-  const window = directSowWindowFor(context, item, weeks);
+  const window = directSowWindowFor(context, resolved, weeks);
   if (window === null) return null;
   const left = differenceInDays(passDay(context), window.closes);
   return left < FORECAST_HORIZON_DAYS ? left : null;
@@ -304,11 +304,11 @@ function sowingDaysLeft(context: GenerationContext, item: ResolvedPlanting): num
 
 function firstSowingHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   day: ForecastDay,
 ): HoldDecision | null {
   if (!standsInTheOutdoorForecast(context.space.exposure)) return null;
-  const { crop } = item;
+  const { crop } = resolved;
   return (
     coldSoilHold(context, day.soil_temperature_c, crop.sowing.soil_temp_germination_min_c) ??
     sowingHeatHoldFrom(context, crop, day.date)
@@ -317,10 +317,10 @@ function firstSowingHold(
 
 function sowingHeldOn(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   day: ForecastDay | undefined,
 ): HoldDecision | null {
-  return day === undefined ? null : firstSowingHold(context, item, day);
+  return day === undefined ? null : firstSowingHold(context, resolved, day);
 }
 
 function forecastDayAfter(
@@ -332,13 +332,13 @@ function forecastDayAfter(
 
 function firstHoldOfEachDay(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   daysLeft: number,
 ): HoldDecision | null {
   let first: HoldDecision | null = null;
   let day = todaysForecast(context);
   for (let at = 0; at <= daysLeft; at += 1) {
-    const held = sowingHeldOn(context, item, day);
+    const held = sowingHeldOn(context, resolved, day);
     if (held === null) return null;
     first ??= held;
     day = forecastDayAfter(context, day);
@@ -348,29 +348,29 @@ function firstHoldOfEachDay(
 
 function holdsEveryDayLeft(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): HoldDecision | null {
-  const daysLeft = sowingDaysLeft(context, item);
-  return daysLeft === null ? null : firstHoldOfEachDay(context, item, daysLeft);
+  const daysLeft = sowingDaysLeft(context, resolved);
+  return daysLeft === null ? null : firstHoldOfEachDay(context, resolved, daysLeft);
 }
 
 function seedsADirectSowing(context: GenerationContext, need: SupplyNeed): boolean {
   return (
     need.supply === 'seed' &&
     differenceInDays(passDay(context), need.neededOn) <= 0 &&
-    wantsDirectSowing(context, need.item)
+    wantsDirectSowing(context, need.resolved)
   );
 }
 
 function heldOnTheSowing(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
   if (!seedsADirectSowing(context, need)) return false;
-  const held = holdsEveryDayLeft(context, need.item);
+  const held = holdsEveryDayLeft(context, need.resolved);
   if (held === null) return false;
   hold(
     builder,
     'acquire',
-    need.item,
+    need.resolved,
     `${held.reason}, and the sowing is held every day left in the sowing window`,
   );
   return true;
@@ -380,20 +380,20 @@ function heldBySoilThatWarmsLate(builder: Builder, need: SupplyNeed): boolean {
   const { context } = builder;
   if (
     need.supply !== 'seed' ||
-    !wantsDirectSowing(context, need.item) ||
-    !soilWarmsAfterEveryBedSowing(context, need.item)
+    !wantsDirectSowing(context, need.resolved) ||
+    !soilWarmsAfterEveryBedSowing(context, need.resolved)
   )
     return false;
-  hold(builder, 'acquire', need.item, 'the soil here warms up after the sowing window closes');
+  hold(builder, 'acquire', need.resolved, 'the soil here warms up after the sowing window closes');
   return true;
 }
 
 function soilWarmsAfterEveryBedSowing(
   context: GenerationContext,
-  planting: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): boolean {
   const outdoors = sowingWaysFor(
-    planting.crop,
+    resolved.crop,
     context.climate,
     passDay(context),
     context.space,
@@ -427,15 +427,15 @@ function acquireIsHeld(
   label: string,
 ): boolean {
   const { context } = builder;
-  const late = need.supply === 'plant' ? latePlantsOf(context, need.item) : null;
+  const late = need.supply === 'plant' ? latePlantsOf(context, need.resolved) : null;
   if (late !== null) {
-    hold(builder, 'acquire', need.item, tooLateWords(late.reason, late.plantOut), {
+    hold(builder, 'acquire', need.resolved, tooLateWords(late.reason, late.plantOut), {
       note: late.reason,
     });
     return true;
   }
   if (!lastDayHasPassed(dates.inHandBy, passDay(context))) return false;
-  hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
+  hold(builder, 'acquire', need.resolved, acquisitionIsOverReason(need, dates, label));
   return true;
 }
 
@@ -460,7 +460,7 @@ function openUnanswered(context: GenerationContext, plantingId: string): readonl
 
 function openSowingLastDay(context: GenerationContext, need: SupplyNeed): Date | null {
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return null;
-  const sowing = openUnanswered(context, need.item.planting.id).find(
+  const sowing = openUnanswered(context, need.resolved.planting.id).find(
     (task) => familyOf(templateIdOf(task)) === need.sowing,
   );
   return sowing === undefined ? null : parseIsoDate(lastUsableDate(sowing));
@@ -505,7 +505,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
 
   if (differenceInDays(passDay(context), opens) > 0) {
     const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(acquisitionLeadDays(need))} days before that on ${formatIsoDate(opens)}`;
-    hold(builder, 'acquire', need.item, reason, {
+    hold(builder, 'acquire', need.resolved, reason, {
       note: { kind: 'list_opens', opens_on: formatIsoDate(opens) },
     });
     return;
@@ -525,7 +525,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
   push(
     builder,
     {
-      planting_id: need.item.planting.id,
+      planting_id: need.resolved.planting.id,
       family: 'acquire',
       rule_id: acquireRuleId(need.supply),
       template_id: acquireTemplateFor(copy.templateId, bounds, inHandBy),
@@ -536,7 +536,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
       window_clamped_to_band: bounds.clamped,
       justification: {
         crop_fields: copy.cropFields,
-        crop_version: need.item.crop.version,
+        crop_version: need.resolved.crop.version,
         weather_rows: [],
         observations: [],
         precondition: copy.precondition,
@@ -546,13 +546,16 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
   );
 }
 
-export function ruleAcquire(builder: Builder, items: readonly ResolvedPlanting[]): void {
+export function ruleAcquire(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
   const { context } = builder;
   const cropsThisYear = cropsThisYearIn(context);
   const needs = withFallbackPlants(
     context,
-    items,
-    collectSupplyNeeds(context, items, cropsThisYear),
+    resolvedPlantings,
+    collectSupplyNeeds(context, resolvedPlantings, cropsThisYear),
     cropsThisYear,
   );
   for (const need of needs) {

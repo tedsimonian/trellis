@@ -73,8 +73,8 @@ function heatCardEndedOn(context: GenerationContext, containerId: string): Calen
   return ended.length === 0 ? null : ended.reduce((a, b) => (b > a ? b : a));
 }
 
-function aHeatRunIsUnderway(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const { heat } = item.crop;
+function aHeatRunIsUnderway(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const { heat } = resolved.crop;
   if (heat === null) return false;
   const run = firstHeatRun(context.forecast.days, heat);
   return run !== null && run.startsOn <= context.today;
@@ -89,12 +89,12 @@ function endedWithinTheQuestionWindow(
   return sinceEnded < FINISHED_QUESTION_DAYS ? ended : null;
 }
 
-function heatRunOverOn(context: GenerationContext, item: ResolvedPlanting): CalendarDay | null {
-  if (item.crop.heat === null || !standsInTheForecast(context, item)) return null;
-  if (aHeatRunIsUnderway(context, item)) return null;
+function heatRunOverOn(context: GenerationContext, resolved: ResolvedPlanting): CalendarDay | null {
+  if (resolved.crop.heat === null || !standsInTheForecast(context, resolved)) return null;
+  if (aHeatRunIsUnderway(context, resolved)) return null;
   return endedWithinTheQuestionWindow(
     context,
-    heatCardEndedOn(context, item.planting.container_id),
+    heatCardEndedOn(context, resolved.planting.container_id),
   );
 }
 
@@ -107,65 +107,66 @@ function finishedCropFields(triggers: FinishedTriggers): string[] {
 
 function finishedTriggersFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): FinishedTriggers | null {
-  return askIfFinished(item.crop, item.planting, {
+  return askIfFinished(resolved.crop, resolved.planting, {
     on: context.today,
     planningOpenedOn: planningOpensOn(
       context.climate,
       context.space,
       parseIsoDate(context.today).getUTCFullYear(),
     ),
-    heatRunOverOn: heatRunOverOn(context, item),
+    heatRunOverOn: heatRunOverOn(context, resolved),
   });
 }
 
 function askedAgainTooSoon(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   template_id: TemplateId,
 ): boolean {
   return (
     ASKS_IF_STILL_WORTH_PICKING.has(template_id) &&
     context.recentlyReleased.some(
-      (task) => task.planting_id === item.planting.id && templateIdOf(task) === template_id,
+      (task) => task.planting_id === resolved.planting.id && templateIdOf(task) === template_id,
     )
   );
 }
 
-function stillWorthPickingIsOpen(context: GenerationContext, item: ResolvedPlanting): boolean {
+function stillWorthPickingIsOpen(context: GenerationContext, resolved: ResolvedPlanting): boolean {
   return context.openTasks.some(
     (task) =>
-      task.planting_id === item.planting.id &&
+      task.planting_id === resolved.planting.id &&
       ASKS_IF_STILL_WORTH_PICKING.has(templateIdOf(task)) &&
       !context.answered.has(task.id) &&
       lastUsableDate(task) >= context.today,
   );
 }
 
-function stillWorthPickingGoesOut(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const triggers = finishedTriggersFor(context, item);
+function stillWorthPickingGoesOut(context: GenerationContext, resolved: ResolvedPlanting): boolean {
+  const triggers = finishedTriggersFor(context, resolved);
   if (triggers === null) return false;
   const template_id = finishedTemplateFor(triggers);
   return (
-    ASKS_IF_STILL_WORTH_PICKING.has(template_id) && !askedAgainTooSoon(context, item, template_id)
+    ASKS_IF_STILL_WORTH_PICKING.has(template_id) &&
+    !askedAgainTooSoon(context, resolved, template_id)
   );
 }
 
 export function stillWorthPickingIsAsked(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): boolean {
-  return stillWorthPickingIsOpen(context, item) || stillWorthPickingGoesOut(context, item);
+  return stillWorthPickingIsOpen(context, resolved) || stillWorthPickingGoesOut(context, resolved);
 }
 
-export function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
+export function ruleAskIfFinished(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const triggers = finishedTriggersFor(context, item);
+  const { crop, planting } = resolved;
+  const triggers = finishedTriggersFor(context, resolved);
   if (triggers === null) return;
   const template_id = finishedTemplateFor(triggers);
-  if (askedAgainTooSoon(context, item, template_id)) return;
+  if (askedAgainTooSoon(context, resolved, template_id)) return;
   const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
   push(builder, {
     planting_id: planting.id,

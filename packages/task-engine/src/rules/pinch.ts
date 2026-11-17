@@ -10,9 +10,9 @@ const PINCH_TEMPLATE_BY_STYLE: Readonly<Record<PinchStyle, TemplateId>> = {
   growing_tip: 'prune.pinch.growing_tip',
 };
 
-export function rulePinch(builder: Builder, item: ResolvedPlanting): void {
+export function rulePinch(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (stageWanting(crop, planting, 'pinch') === null) return;
   if (crop.training === null) return;
 

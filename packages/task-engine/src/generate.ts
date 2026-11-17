@@ -35,15 +35,17 @@ export interface GenerationResult {
   readonly held: readonly HeldCandidate[];
 }
 
-const CONTAINER_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting[]) => void)[] =
-  [ruleFrostProtect, ruleHeatProtect];
+const CONTAINER_RULES: readonly ((
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+) => void)[] = [ruleFrostProtect, ruleHeatProtect];
 
 const RULES_THAT_OUTLIVE_THE_SEASON: readonly ((
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ) => void)[] = [ruleSowDirect, ruleSowIndoor, ruleTransplant, reportHardeningTooLate];
 
-const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
+const RULES: readonly ((builder: Builder, resolved: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
   ruleTransplant,
@@ -59,7 +61,7 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowSuccession,
 ];
 
-type SpaceRule = (builder: Builder, items: readonly ResolvedPlanting[]) => void;
+type SpaceRule = (builder: Builder, resolvedPlantings: readonly ResolvedPlanting[]) => void;
 
 interface SpaceRuleEntry {
   readonly rule: SpaceRule;
@@ -78,22 +80,22 @@ const SPACE_RULES: readonly SpaceRuleEntry[] = [
 
 function spaceRulesFor(
   builder: Builder,
-  items: readonly ResolvedPlanting[],
+  everyPlanting: readonly ResolvedPlanting[],
   going: readonly ResolvedPlanting[],
 ): void {
-  const plantingsFor = { every_planting: items, going_plantings: going };
+  const plantingsFor = { every_planting: everyPlanting, going_plantings: going };
   for (const { rule, sees } of SPACE_RULES) rule(builder, plantingsFor[sees]);
 }
 
-function rulesFor(builder: Builder, item: ResolvedPlanting, heldFrom: Date | undefined): void {
-  if (heldFrom !== undefined) ruleTooLateNotice(builder, item, heldFrom);
+function rulesFor(builder: Builder, resolved: ResolvedPlanting, heldFrom: Date | undefined): void {
+  if (heldFrom !== undefined) ruleTooLateNotice(builder, resolved, heldFrom);
   const rules = heldFrom === undefined ? RULES : RULES_THAT_OUTLIVE_THE_SEASON;
-  for (const rule of rules) rule(builder, item);
+  for (const rule of rules) rule(builder, resolved);
 }
 
-function askAfterTheSeason(builder: Builder, item: ResolvedPlanting): void {
-  ruleAskIfFinished(builder, item);
-  ruleFrostCheck(builder, item);
+function askAfterTheSeason(builder: Builder, resolved: ResolvedPlanting): void {
+  ruleAskIfFinished(builder, resolved);
+  ruleFrostCheck(builder, resolved);
 }
 
 export function generateCandidates(context: GenerationContext): GenerationResult {
@@ -105,13 +107,13 @@ export function generateCandidates(context: GenerationContext): GenerationResult
     watering: [],
     waterSlot: null,
   };
-  const items = resolvePlantings(context);
-  const over = heldForGoodIn(context, items);
-  const going = items.filter((item) => !over.has(item.planting.id));
+  const everyPlanting = resolvePlantings(context);
+  const over = heldForGoodIn(context, everyPlanting);
+  const going = everyPlanting.filter((resolved) => !over.has(resolved.planting.id));
   for (const rule of CONTAINER_RULES) rule(builder, going);
-  for (const item of items) rulesFor(builder, item, over.get(item.planting.id));
-  spaceRulesFor(builder, items, going);
-  for (const item of going) askAfterTheSeason(builder, item);
+  for (const resolved of everyPlanting) rulesFor(builder, resolved, over.get(resolved.planting.id));
+  spaceRulesFor(builder, everyPlanting, going);
+  for (const resolved of going) askAfterTheSeason(builder, resolved);
   ruleConfirm(builder, over);
   return { candidates: builder.candidates, held: builder.held };
 }

@@ -174,20 +174,26 @@ function yearAfterTheFrost(context: GenerationContext, crop: CropRecord): number
   return theAutumnFrostHasPassed(context, crop) ? year + 1 : year;
 }
 
-function seedStillToSow(item: ResolvedPlanting): boolean {
-  return item.planting.source === 'seed' && item.planting.status === 'planned';
+function seedStillToSow(resolved: ResolvedPlanting): boolean {
+  return resolved.planting.source === 'seed' && resolved.planting.status === 'planned';
 }
 
-function yearItWasStartedFor(context: GenerationContext, item: ResolvedPlanting): number {
-  const { planting, crop } = item;
+function yearItWasStartedFor(context: GenerationContext, resolved: ResolvedPlanting): number {
+  const { planting, crop } = resolved;
   return planting.started_on === undefined || planting.source !== 'seed'
     ? yearAfterTheFrost(context, crop)
     : seasonYearFor(seasonQueryIn(context, crop), parseIsoDate(planting.started_on));
 }
 
-export function plantingSeasonYearIn(context: GenerationContext, item: ResolvedPlanting): number {
-  if (seedStillToSow(item)) return seasonYearIn(context, item.crop);
-  return Math.max(yearAfterTheFrost(context, item.crop), yearItWasStartedFor(context, item));
+export function plantingSeasonYearIn(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): number {
+  if (seedStillToSow(resolved)) return seasonYearIn(context, resolved.crop);
+  return Math.max(
+    yearAfterTheFrost(context, resolved.crop),
+    yearItWasStartedFor(context, resolved),
+  );
 }
 
 export function daysFromSowingToHarvest(crop: CropRecord): number | null {
@@ -376,8 +382,11 @@ export function lastOutdoorSowingWindow(query: SowingQuery, year: number): SowWi
   return windows[windows.length - 1] ?? frostAnchoredWindow(query, year);
 }
 
-export function plantOutDate(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  return plantOutDay(seasonQueryIn(context, item.crop), plantingSeasonYearIn(context, item));
+export function plantOutDate(context: GenerationContext, resolved: ResolvedPlanting): Date | null {
+  return plantOutDay(
+    seasonQueryIn(context, resolved.crop),
+    plantingSeasonYearIn(context, resolved),
+  );
 }
 
 export function plantOutDay(query: SeasonQuery, year: number): Date | null {
@@ -449,7 +458,7 @@ function isBoughtAndStillToPlantOut({ crop, planting }: ResolvedPlanting): boole
   );
 }
 
-export type OwnStart = (context: GenerationContext, item: ResolvedPlanting) => Date | null;
+export type OwnStart = (context: GenerationContext, resolved: ResolvedPlanting) => Date | null;
 
 interface BoughtStart {
   readonly plantingId: string;
@@ -457,9 +466,9 @@ interface BoughtStart {
   readonly own: Date;
 }
 
-function startOnTheLongestRun(context: GenerationContext, item: ResolvedPlanting): Date | null {
-  const stated = item.crop.sowing.hardening_off_days;
-  const plantOut = plantOutDate(context, item);
+function startOnTheLongestRun(context: GenerationContext, resolved: ResolvedPlanting): Date | null {
+  const stated = resolved.crop.sowing.hardening_off_days;
+  const plantOut = plantOutDate(context, resolved);
   return stated === undefined || plantOut === null
     ? null
     : addDays(plantOut, -statedRunDays(stated));
@@ -472,12 +481,12 @@ function boughtStartsInTheSpace(
   if (!hardensOffIn(context.space.exposure)) return [];
   return resolvePlantings(context)
     .filter(isBoughtAndStillToPlantOut)
-    .flatMap((item) => {
-      const onTheLongestRun = startOnTheLongestRun(context, item);
-      const own = startOf(context, item);
+    .flatMap((resolved) => {
+      const onTheLongestRun = startOnTheLongestRun(context, resolved);
+      const own = startOf(context, resolved);
       return onTheLongestRun === null || own === null
         ? []
-        : [{ plantingId: item.planting.id, onTheLongestRun, own }];
+        : [{ plantingId: resolved.planting.id, onTheLongestRun, own }];
     });
 }
 
@@ -516,27 +525,27 @@ function latestOwnStart(group: readonly BoughtStart[], own: Date): Date {
  */
 export function sharedHardeningStart(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   startOf: OwnStart,
 ): Date | null {
-  const own = startOf(context, item);
-  if (own === null || !isBoughtAndStillToPlantOut(item)) return own;
+  const own = startOf(context, resolved);
+  if (own === null || !isBoughtAndStillToPlantOut(resolved)) return own;
   const sorted = [...boughtStartsInTheSpace(context, startOf)].sort(
     (a, b) => a.onTheLongestRun.getTime() - b.onTheLongestRun.getTime(),
   );
   const group = startsWithinAWeek(sorted).find((starts) =>
-    starts.some((start) => start.plantingId === item.planting.id),
+    starts.some((start) => start.plantingId === resolved.planting.id),
   );
   return group === undefined ? own : latestOwnStart(group, own);
 }
 
 export function hardeningOffOpensOnARunOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   days: number,
 ): Date | null {
-  return sharedHardeningStart(context, item, (within, one) => {
-    const plantOut = plantOutDate(within, one);
+  return sharedHardeningStart(context, resolved, (within, member) => {
+    const plantOut = plantOutDate(within, member);
     return plantOut === null ? null : addDays(plantOut, -days);
   });
 }

@@ -261,25 +261,28 @@ function waterOutdoorHold(
   );
 }
 
-function outdoorWaterFacts(context: GenerationContext, item: ResolvedPlanting): WaterFacts | null {
-  const { crop, planting } = item;
+function outdoorWaterFacts(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): WaterFacts | null {
+  const { crop, planting } = resolved;
   if (context.space.exposure !== 'outdoor') return null;
   if (isUnderCover(crop, planting)) return null;
   return waterFactsWanted(context, crop, planting);
 }
 
-export function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void {
+export function ruleWaterOutdoor(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const facts = outdoorWaterFacts(context, item);
+  const { crop, planting } = resolved;
+  const facts = outdoorWaterFacts(context, resolved);
   if (facts === null) return;
 
   const held = waterOutdoorHold(context, crop, planting, facts);
   if (held !== null) {
-    hold(builder, 'water.outdoor', item, held.reason, { note: held.note, said: held.said });
+    hold(builder, 'water.outdoor', resolved, held.reason, { note: held.note, said: held.said });
     return;
   }
-  giveWater(builder, item, 'water.outdoor', facts);
+  giveWater(builder, resolved, 'water.outdoor', facts);
 }
 
 /**
@@ -316,11 +319,11 @@ function wateringPrecondition(context: GenerationContext, facts: WaterFacts): st
 
 export function pushWaterOutdoor(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: WaterFacts,
 ): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const { needOverCadence, horizon } = facts;
 
   const bounds = windowFor('water.outdoor', passDay(context), 1);
@@ -360,15 +363,15 @@ export function pushWaterOutdoor(
 
 function giveWater(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   family: WateringFamily,
   facts: WaterFacts,
 ): void {
   builder.watering.push({
-    item,
+    resolved,
     family,
     facts,
-    inAPlanter: growsInAPlanter(builder.context, item.planting),
+    inAPlanter: growsInAPlanter(builder.context, resolved.planting),
   });
   builder.waterSlot ??= builder.candidates.length;
 }
@@ -376,13 +379,13 @@ function giveWater(
 function holdWatering(
   builder: Builder,
   family: WateringFamily,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: WaterFacts,
   held: HoldDecision,
 ): void {
-  hold(builder, family, item, held.reason, { note: held.note, said: held.said });
-  if (growsInAPlanter(builder.context, item.planting)) {
-    builder.watering.push({ item, family, facts, inAPlanter: true, resting: true });
+  hold(builder, family, resolved, held.reason, { note: held.note, said: held.said });
+  if (growsInAPlanter(builder.context, resolved.planting)) {
+    builder.watering.push({ resolved, family, facts, inAPlanter: true, resting: true });
   }
 }
 
@@ -395,24 +398,28 @@ function isWateredByHand(
   return context.space.exposure === 'outdoor' && isUnderCover(crop, planting);
 }
 
-export function ruleWaterIndoor(builder: Builder, item: ResolvedPlanting): void {
+export function ruleWaterIndoor(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (!isWateredByHand(context, crop, planting)) return;
   const facts = waterFactsWanted(context, crop, planting);
   if (facts === null) return;
 
   const held = wateredRecentlyHold(context, 'water.indoor', crop, planting, facts);
   if (held !== null) {
-    holdWatering(builder, 'water.indoor', item, facts, held);
+    holdWatering(builder, 'water.indoor', resolved, facts, held);
     return;
   }
-  giveWater(builder, item, 'water.indoor', facts);
+  giveWater(builder, resolved, 'water.indoor', facts);
 }
 
-export function pushWaterIndoor(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
+export function pushWaterIndoor(
+  builder: Builder,
+  resolved: ResolvedPlanting,
+  facts: WaterFacts,
+): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const bounds = windowFor('water.indoor', passDay(context), 1);
   const templateId: TemplateId =
     planting.current_stage_key === 'sown'
@@ -442,35 +449,35 @@ export function pushWaterIndoor(builder: Builder, item: ResolvedPlanting, facts:
 
 function greenhouseWaterFacts(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): WaterFacts | null {
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (context.space.exposure !== 'greenhouse') return null;
   const stage = stageWanting(crop, planting, 'water');
   return stage === null ? null : waterFacts(context, crop, stage, planting);
 }
 
-export function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
+export function ruleWaterGreenhouse(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
-  const facts = greenhouseWaterFacts(context, item);
+  const { crop, planting } = resolved;
+  const facts = greenhouseWaterFacts(context, resolved);
   if (facts === null) return;
 
   const held = wateredRecentlyHold(context, 'water.greenhouse', crop, planting, facts);
   if (held !== null) {
-    holdWatering(builder, 'water.greenhouse', item, facts, held);
+    holdWatering(builder, 'water.greenhouse', resolved, facts, held);
     return;
   }
-  giveWater(builder, item, 'water.greenhouse', facts);
+  giveWater(builder, resolved, 'water.greenhouse', facts);
 }
 
 export function pushWaterGreenhouse(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: WaterFacts,
 ): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const bounds = windowFor('water.greenhouse', passDay(context), 1);
   const depth = Number(facts.needOverCadence.toFixed(1));
   const templateId: TemplateId = growsInAPlanter(context, planting)

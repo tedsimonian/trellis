@@ -182,22 +182,22 @@ function isSownInIntervals(context: GenerationContext, crop: CropRecord): boolea
 
 function chainSpokenFor(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): SuccessionChain | null {
-  if (!isSownInIntervals(context, item.crop)) return null;
-  const chain = successionChain(context, item.crop.slug);
-  return chain.speaker === item.planting.id ? chain : null;
+  if (!isSownInIntervals(context, resolved.crop)) return null;
+  const chain = successionChain(context, resolved.crop.slug);
+  return chain.speaker === resolved.planting.id ? chain : null;
 }
 
-export function ruleSowSuccession(builder: Builder, item: ResolvedPlanting): void {
-  const chain = chainSpokenFor(builder.context, item);
+export function ruleSowSuccession(builder: Builder, resolved: ResolvedPlanting): void {
+  const chain = chainSpokenFor(builder.context, resolved);
   if (chain === null) return;
 
   if (chain.awaitingSowing) {
     hold(
       builder,
       'sow.succession',
-      item,
+      resolved,
       'a sowing of this crop is already on the list, and the next one is counted from the day it goes in',
     );
     return;
@@ -206,29 +206,29 @@ export function ruleSowSuccession(builder: Builder, item: ResolvedPlanting): voi
     hold(
       builder,
       'sow.succession',
-      item,
+      resolved,
       'no sowing of this crop has been confirmed yet, so there is no date to count the next one from',
     );
     return;
   }
-  offerSuccession(builder, item, chain.lastSownOn);
+  offerSuccession(builder, resolved, chain.lastSownOn);
 }
 
 function successionHeld(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: SuccessionFacts,
 ): HoldDecision | null {
   const reason = successionHold(context, facts);
   if (reason !== null) return { reason, note: null, said: null };
-  return sowingHeatHold(context, item.crop) ?? successionRoomHold(context, item);
+  return sowingHeatHold(context, resolved.crop) ?? successionRoomHold(context, resolved);
 }
 
 function successionRoomHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): HoldDecision | null {
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   const container = containerOf(context, planting);
   if (container === undefined) return null;
   const sharing = context.space.plantings.filter(
@@ -245,29 +245,29 @@ function successionRoomHold(
   };
 }
 
-function offerSuccession(builder: Builder, item: ResolvedPlanting, sownOn: Date): void {
+function offerSuccession(builder: Builder, resolved: ResolvedPlanting, sownOn: Date): void {
   const { context } = builder;
-  const facts = successionFacts(context, item.crop, sownOn);
+  const facts = successionFacts(context, resolved.crop, sownOn);
   if (facts === null) return;
 
-  const held = successionHeld(context, item, facts);
+  const held = successionHeld(context, resolved, facts);
   if (held !== null) {
-    hold(builder, 'sow.succession', item, held.reason, { said: held.said });
+    hold(builder, 'sow.succession', resolved, held.reason, { said: held.said });
     return;
   }
-  pushSowSuccession(builder, item, facts);
+  pushSowSuccession(builder, resolved, facts);
 }
 
-function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: SuccessionFacts): void {
+function pushSowSuccession(
+  builder: Builder,
+  resolved: ResolvedPlanting,
+  facts: SuccessionFacts,
+): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
+  const { intervalDays, closes } = facts;
 
-  const bounds = windowWithinFamilyLimits(
-    'sow.succession',
-    passDay(context),
-    facts.intervalDays,
-    facts.closes,
-  );
+  const bounds = windowWithinFamilyLimits('sow.succession', passDay(context), intervalDays, closes);
 
   push(builder, {
     planting_id: planting.id,

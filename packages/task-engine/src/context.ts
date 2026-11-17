@@ -71,13 +71,13 @@ export function resolvePlantings(context: GenerationContext): readonly ResolvedP
   const resting = new Set(
     context.space.containers.filter(isContainerResting).map((container) => container.id),
   );
-  const resolved: ResolvedPlanting[] = [];
+  const resolvedPlantings: ResolvedPlanting[] = [];
   for (const planting of context.space.plantings) {
     if (resting.has(planting.container_id)) continue;
     const crop = context.crops.get(planting.crop_slug);
-    if (crop !== undefined) resolved.push({ planting, crop });
+    if (crop !== undefined) resolvedPlantings.push({ planting, crop });
   }
-  return resolved;
+  return resolvedPlantings;
 }
 
 export interface HeldCandidate {

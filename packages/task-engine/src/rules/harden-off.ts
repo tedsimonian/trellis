@@ -68,10 +68,10 @@ function checkInFor(
 
 function hardeningScheduleOrHold(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   days: number,
 ): readonly HardeningStep[] | null {
-  const { planting } = item;
+  const { planting } = resolved;
   const schedule = hardeningScheduleHoldingTheHoursShown(
     days,
     planting.hardening_hours_shown ?? null,
@@ -81,7 +81,7 @@ function hardeningScheduleOrHold(
     hold(
       builder,
       'harden_off',
-      item,
+      resolved,
       `this crop states ${String(days)} days of hardening off, which is too few for the plants to reach a full day outside at any rate a source publishes`,
     );
   }
@@ -105,101 +105,107 @@ interface HardeningInputs {
 
 function speakingChainOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): HardeningChain | null {
-  const chain = hardeningChain(plantingsHardeningOff(context.space, item.crop), passDay(context));
-  return chain.speaker === item.planting.id ? chain : null;
+  const chain = hardeningChain(
+    plantingsHardeningOff(context.space, resolved.crop),
+    passDay(context),
+  );
+  return chain.speaker === resolved.planting.id ? chain : null;
 }
 
 function hardeningDatesOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): Omit<HardeningInputs, 'chain'> | null {
-  const days = hardeningDaysOf(context, item);
-  const plantOut = plantOutDate(context, item);
-  const opens = hardeningOffOpens(context, item);
+  const days = hardeningDaysOf(context, resolved);
+  const plantOut = plantOutDate(context, resolved);
+  const opens = hardeningOffOpens(context, resolved);
   if (days === null || plantOut === null || opens === null) return null;
   return { days, plantOut, opens };
 }
 
 function hardeningInputsOf(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
 ): HardeningInputs | null {
-  const dates = hardeningDatesOf(context, item);
+  const dates = hardeningDatesOf(context, resolved);
   if (dates === null) return null;
-  const chain = speakingChainOf(context, item);
+  const chain = speakingChainOf(context, resolved);
   return chain === null ? null : { ...dates, chain };
 }
 
 function chainWithoutHeldDays(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   schedule: readonly HardeningStep[],
   chain: HardeningChain,
 ): HardeningChain {
   const step = schedule[chain.daysDone];
   if (step === undefined || chain.lastStepOn === null) return chain;
-  const held = daysHeldForWeather(context, item, step, chain.lastStepOn);
+  const held = daysHeldForWeather(context, resolved, step, chain.lastStepOn);
   return { ...chain, missedDays: chain.missedDays - held };
 }
 
-function hardeningFactsOf(builder: Builder, item: ResolvedPlanting): HardeningFacts | null {
+function hardeningFactsOf(builder: Builder, resolved: ResolvedPlanting): HardeningFacts | null {
   const { context } = builder;
-  if (!isHardeningOffHere(context, item)) return null;
-  const inputs = hardeningInputsOf(context, item);
+  if (!isHardeningOffHere(context, resolved)) return null;
+  const inputs = hardeningInputsOf(context, resolved);
   if (inputs === null) return null;
   const { opens, plantOut } = inputs;
-  const schedule = hardeningScheduleOrHold(builder, item, inputs.days);
+  const schedule = hardeningScheduleOrHold(builder, resolved, inputs.days);
   if (schedule === null) return null;
-  const chain = chainWithoutHeldDays(context, item, schedule, inputs.chain);
+  const chain = chainWithoutHeldDays(context, resolved, schedule, inputs.chain);
   const checkIn = checkInFor(context, chain, plantOut);
   return { schedule, chain, checkIn, step: schedule[chain.daysDone], opens, plantOut };
 }
 
 interface HardeningDay {
-  readonly item: ResolvedPlanting;
+  readonly resolved: ResolvedPlanting;
   readonly facts: HardeningFacts;
   readonly step: HardeningStep;
 }
 
-export function reportHardeningTooLate(builder: Builder, item: ResolvedPlanting): void {
-  heldAsTooLate(builder, 'harden_off', item);
+export function reportHardeningTooLate(builder: Builder, resolved: ResolvedPlanting): void {
+  heldAsTooLate(builder, 'harden_off', resolved);
 }
 
-function hardeningDayOf(builder: Builder, item: ResolvedPlanting): HardeningDay | null {
-  if (heldAsTooLate(builder, 'harden_off', item)) return null;
-  const facts = hardeningFactsOf(builder, item);
-  return facts === null ? null : hardeningDayUnlessHeld(builder, item, facts);
+function hardeningDayOf(builder: Builder, resolved: ResolvedPlanting): HardeningDay | null {
+  if (heldAsTooLate(builder, 'harden_off', resolved)) return null;
+  const facts = hardeningFactsOf(builder, resolved);
+  return facts === null ? null : hardeningDayUnlessHeld(builder, resolved, facts);
 }
 
 function hardeningDayUnlessHeld(
   builder: Builder,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: HardeningFacts,
 ): HardeningDay | null {
-  const words = hardeningHold(builder.context, item, facts);
+  const words = hardeningHold(builder.context, resolved, facts);
   if (words !== null) {
-    hold(builder, 'harden_off', item, words.reason, { said: words.said, note: words.note ?? null });
+    hold(builder, 'harden_off', resolved, words.reason, {
+      said: words.said,
+      note: words.note ?? null,
+    });
     return null;
   }
-  return facts.step === undefined ? null : { item, facts, step: facts.step };
+  return facts.step === undefined ? null : { resolved, facts, step: facts.step };
 }
 
 function hardeningPlantingOut(
   context: GenerationContext,
-  { item, facts, step }: HardeningDay,
+  { resolved, facts, step }: HardeningDay,
 ): Date {
   const stepsLeft = facts.schedule.slice(step.day - 1);
-  return plantingOutAfterTheForecast(context, item, stepsLeft, facts.plantOut);
+  return plantingOutAfterTheForecast(context, resolved, stepsLeft, facts.plantOut);
 }
 
 function hardeningSuffix(
   context: GenerationContext,
   round: readonly HardeningDay[],
 ): HardeningSuffix {
-  const anyInAPlanter = round.some(({ item }) =>
-    plantingsHardeningOff(context.space, item.crop).some((planting) =>
+  const anyInAPlanter = round.some(({ resolved }) =>
+    plantingsHardeningOff(context.space, resolved.crop).some((planting) =>
       growsInAPlanter(context, planting),
     ),
   );
@@ -239,17 +245,17 @@ function hardeningRoundKey(context: GenerationContext, day: HardeningDay): strin
     step.day,
     step.phase,
     step.hours,
-    isBought(day.item) ? '' : formatIsoDate(hardeningPlantingOut(context, day)),
+    isBought(day.resolved) ? '' : formatIsoDate(hardeningPlantingOut(context, day)),
   ].join('|');
 }
 
 function hardeningRoundsOf(
   builder: Builder,
-  items: readonly ResolvedPlanting[],
+  resolvedPlantings: readonly ResolvedPlanting[],
 ): ReadonlyMap<string, readonly HardeningDay[]> {
   const rounds = new Map<string, HardeningDay[]>();
-  for (const item of items) {
-    const day = hardeningDayOf(builder, item);
+  for (const resolved of resolvedPlantings) {
+    const day = hardeningDayOf(builder, resolved);
     if (day === null) continue;
     const key = hardeningRoundKey(builder.context, day);
     rounds.set(key, [...(rounds.get(key) ?? []), day]);
@@ -257,8 +263,12 @@ function hardeningRoundsOf(
   return rounds;
 }
 
-export function ruleHardenOff(builder: Builder, items: readonly ResolvedPlanting[]): void {
-  for (const round of hardeningRoundsOf(builder, items).values()) pushHardenOff(builder, round);
+export function ruleHardenOff(
+  builder: Builder,
+  resolvedPlantings: readonly ResolvedPlanting[],
+): void {
+  for (const round of hardeningRoundsOf(builder, resolvedPlantings).values())
+    pushHardenOff(builder, round);
 }
 
 function hasNotStartedBefore(
@@ -292,7 +302,7 @@ function hardeningTimingHold(
 
 function hardeningHold(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   facts: HardeningFacts,
 ): HoldWords | null {
   const { step, schedule } = facts;
@@ -301,16 +311,18 @@ function hardeningHold(
       `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`,
     );
   }
-  return hardeningTimingHold(context, facts) ?? weatherHoldUnlessAsking(context, item, facts, step);
+  return (
+    hardeningTimingHold(context, facts) ?? weatherHoldUnlessAsking(context, resolved, facts, step)
+  );
 }
 
 function weatherHoldUnlessAsking(
   context: GenerationContext,
-  item: ResolvedPlanting,
+  resolved: ResolvedPlanting,
   { checkIn }: HardeningFacts,
   step: HardeningStep,
 ): HoldWords | null {
-  return checkIn === null ? hardeningWeatherHold(context, item, step) : null;
+  return checkIn === null ? hardeningWeatherHold(context, resolved, step) : null;
 }
 
 interface HardeningCopy {
@@ -336,13 +348,13 @@ function shortenedNamePhrase(names: readonly string[], maxChars: number): string
 }
 
 function cropNamesOf(round: readonly HardeningDay[]): readonly string[] {
-  return [...new Set(round.map(({ item }) => item.crop.common_name.toLowerCase()))];
+  return [...new Set(round.map(({ resolved }) => resolved.crop.common_name.toLowerCase()))];
 }
 
 function hardeningNames(round: readonly HardeningDay[]): HardeningNames {
   const names = cropNamesOf(round);
   const phrase = namePhrase(names);
-  const plant_count = round.reduce((sum, { item }) => sum + item.planting.quantity, 0);
+  const plant_count = round.reduce((sum, { resolved }) => sum + resolved.planting.quantity, 0);
   const hardening_names =
     names.length <= 2 ? phrase : shortenedNamePhrase(names, HARDENING_NAMES_MAX_CHARS);
   if (hardening_names === phrase) {
@@ -503,7 +515,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
   const { context } = builder;
   const [first] = round;
   if (first === undefined) return;
-  const { crop, planting } = first.item;
+  const { crop, planting } = first.resolved;
   const copy = hardeningCopyFor(context, round, first);
   const asking = hardeningCardSettings(first.facts, first.step, context);
   const bounds = windowFor('harden_off', passDay(context), 1);
@@ -517,7 +529,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
       template_id: copy.templateId,
       slot_values: {
         ...copy.slots,
-        [PLANTING_IDS_SLOT]: round.map(({ item }) => item.planting.id).join(','),
+        [PLANTING_IDS_SLOT]: round.map(({ resolved }) => resolved.planting.id).join(','),
         [HARDENING_RUN_DAYS_SLOT]: first.facts.schedule.length,
         ...hoursShownSlot(first),
       },

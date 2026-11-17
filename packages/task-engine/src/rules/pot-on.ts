@@ -14,10 +14,13 @@ import { warmNightsFromWithin, heldByColdGreenhouseNights } from './cold-night.j
 
 const POT_ON_MINIMUM_LEAD_DAYS = 14;
 
-function plantOutTooSoonToPotOn(context: GenerationContext, item: ResolvedPlanting): string | null {
-  const plantOut = plantOutDate(context, item);
+function plantOutTooSoonToPotOn(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+): string | null {
+  const plantOut = plantOutDate(context, resolved);
   if (plantOut === null) return null;
-  if (heldByColdGreenhouseNights(context, item.crop, item.planting)) {
+  if (heldByColdGreenhouseNights(context, resolved.crop, resolved.planting)) {
     return warmNightsTooSoonToPotOn(context);
   }
   if (differenceInDays(passDay(context), plantOut) >= POT_ON_MINIMUM_LEAD_DAYS) return null;
@@ -30,29 +33,29 @@ function warmNightsTooSoonToPotOn(context: GenerationContext): string | null {
   return `the nights are forecast warm enough to plant out from ${warm}, less than ${String(POT_ON_MINIMUM_LEAD_DAYS)} days away, so a bigger pot would only be moved again`;
 }
 
-function potOnHold(context: GenerationContext, item: ResolvedPlanting): string | null {
-  if (readinessMarkFor(item.planting, 'plant') === 'have_it') {
+function potOnHold(context: GenerationContext, resolved: ResolvedPlanting): string | null {
+  if (readinessMarkFor(resolved.planting, 'plant') === 'have_it') {
     return 'a bought plant comes in a pot sized for it, so a bigger pot would only be moved again';
   }
   if (!keepsAnOutdoorSeason(context.space)) {
     return 'the plants move straight into their own container, so a bigger pot would only be moved again';
   }
-  return plantOutTooSoonToPotOn(context, item);
+  return plantOutTooSoonToPotOn(context, resolved);
 }
 
 /**
  * Raises a pot-on card for a plant raised under cover once its stage calls for one. The stage
  * decides because no extension source publishes a lead time from germination to potting on.
  */
-export function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
+export function rulePotOn(builder: Builder, resolved: ResolvedPlanting): void {
   const { context } = builder;
-  const { crop, planting } = item;
+  const { crop, planting } = resolved;
   if (stageWanting(crop, planting, 'pot_on') === null) return;
   if (!wasRaisedUnderCover(crop, planting)) return;
 
-  const soon = potOnHold(context, item);
+  const soon = potOnHold(context, resolved);
   if (soon !== null) {
-    hold(builder, 'pot_on', item, soon);
+    hold(builder, 'pot_on', resolved, soon);
     return;
   }
 
