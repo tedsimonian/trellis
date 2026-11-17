@@ -5,7 +5,7 @@ import { STATUS_BAR_STRIP } from './status-strip';
 
 // The app targets Android 16, where edge-to-edge is mandatory and the system bars draw over the app
 // whatever the manifest says.
-export function useBottomInset(): number {
+function useBottomInset(): number {
   return useSafeAreaInsets().bottom;
 }
 

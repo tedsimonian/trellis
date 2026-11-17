@@ -4,7 +4,6 @@ import type { Planting } from '@trellis/domain';
 import {
   mintedFor,
   placeFor,
-  NO_ACCOUNT_NAMES,
   type AccountNames,
   type GardenIdentities,
 } from '../../model/identities';
@@ -169,7 +168,7 @@ export function catchUpPlan<S extends SpaceToRecognise>(
   identities: GardenIdentities,
   held: readonly HeldSpace[],
   cellKey: string,
-  names: AccountNames = NO_ACCOUNT_NAMES,
+  names: AccountNames,
 ): CatchUpPlan<S> {
   const counted = fingerprintCounts(outstanding, cellKey, names);
   const pool = unclaimedRows(held, identities);

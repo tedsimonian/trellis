@@ -14,7 +14,7 @@ import { BackIcon, type IconProps } from './icons';
 import { useTextScale } from '../layout/use-width';
 import { Pressable } from './pressable';
 
-export const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
+const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
 const ACTIONS_GAP = BACK_TARGET_INSET * 2;
 

@@ -28,7 +28,7 @@ export const PURPOSE_ANSWERS = [
 ] as const satisfies readonly SpacePurpose[];
 export type PurposeAnswer = (typeof PURPOSE_ANSWERS)[number];
 
-export const DEFAULT_PURPOSE: PurposeAnswer = 'food';
+const DEFAULT_PURPOSE: PurposeAnswer = 'food';
 
 export function purposeOf(answers: OnboardingAnswers): PurposeAnswer {
   return answers.exposure === 'indoor' ? DEFAULT_PURPOSE : (answers.purpose ?? DEFAULT_PURPOSE);

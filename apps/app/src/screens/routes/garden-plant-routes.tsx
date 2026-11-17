@@ -4,7 +4,7 @@ import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { GardenSpace } from '@trellis/domain';
 import { View } from 'react-native';
 
-import type { PlantEnding, Removal } from '../../model/what-goes';
+import type { PlantEnding } from '../../model/what-goes';
 import { useAccount } from '../../account/account';
 import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, heldFromAddingAPlant } from '../../entitlement/caps';
@@ -55,10 +55,6 @@ import { useEndPlant } from './use-end-plant';
 import { useHeldSpace } from './use-held-space';
 import { useOpenRemoval } from './use-open-removal';
 
-function plantRemoval(spaceId: string, plantingId: string): Removal {
-  return { kind: 'planting', spaceId, plantingId };
-}
-
 const SCREEN_OF_ACTION: Readonly<
   Partial<Record<PlantAction, 'ChangeCount' | 'Stage' | 'MovePlant'>>
 > = { count: 'ChangeCount', stage: 'Stage', move: 'MovePlant' };
@@ -93,7 +89,7 @@ function usePlantActions(
     back();
   };
   const remove = (): void => {
-    openRemoval(plantRemoval(spaceId, plantingId));
+    openRemoval({ kind: 'planting', spaceId, plantingId });
   };
   const runs: Partial<Record<PlantAction, () => void>> = {
     'bring-back': bringBack,

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { calendarDay, type SensorRainDay } from '@trellis/domain';
 
 import { SEEDED_SEASON } from '../generated/seeded-season';
-import { reforecastSeason } from './replan';
+import { quietlyRebuilt } from './replan';
 
 const TODAY = calendarDay('2026-08-18');
 const WET_DAY: SensorRainDay = {
@@ -14,7 +14,7 @@ const WET_DAY: SensorRainDay = {
 };
 
 function replannedWith(sensorDays: readonly SensorRainDay[]): typeof SEEDED_SEASON {
-  return reforecastSeason({
+  return quietlyRebuilt({
     wire: SEEDED_SEASON,
     spaces: SEEDED_SEASON.spaces,
     crops: new Map(Object.entries(SEEDED_SEASON.crops)),

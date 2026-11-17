@@ -383,8 +383,8 @@ export function withContainerAdded(
   wire: WireSeededSeason,
   spaceId: string,
   container: Container,
-  growing: readonly Planting[] = [],
-  crops: ReadonlyMap<string, CropRecord> = new Map(),
+  growing: readonly Planting[],
+  crops: ReadonlyMap<string, CropRecord>,
 ): WireSeededSeason {
   const held = wire.spaces.find((one) => one.id === spaceId);
   if (held === undefined) return wire;
@@ -533,7 +533,7 @@ export function withSupplyMarked(
   }
 }
 
-export function withPlantingMoved(
+function withPlantingMoved(
   wire: WireSeededSeason,
   spaceId: string,
   plantingId: string,

@@ -124,7 +124,7 @@ const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
   label: SUN_HOURS_LABEL[value],
 }));
 
-export const SUN_QUESTION: Question = {
+const SUN_QUESTION: Question = {
   id: 'sunHours',
   question: 3,
   title: HOW_MUCH_SUN,
