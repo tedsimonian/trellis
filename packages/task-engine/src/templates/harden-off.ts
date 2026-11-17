@@ -5,6 +5,7 @@ import {
 } from './task-template.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
+import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
 
 export const HARDENING_BODY_NAMES_MAX_CHARS = 64;
 
@@ -17,6 +18,13 @@ const HARDENING_OFF: TaskTechnique = {
     "Nothing looks wrong before you start. That's why it's easy to skip, and costly.",
   ].join(' '),
 };
+
+const HARDENING_RUN = {
+  family: 'harden_off',
+  work_group: 'harden_off.run',
+  technique: HARDENING_OFF,
+  safety_critical: false,
+} as const;
 
 interface HardeningPlace<Suffix extends string = string> {
   readonly suffix: Suffix;
@@ -100,8 +108,7 @@ function hardeningCheckInTemplate<const Suffix extends string>(
 ): IdentifiedTemplate<ReturnType<typeof hardeningCheckInTemplateId<Suffix>>> {
   return {
     id: hardeningCheckInTemplateId(slid, place.suffix),
-    family: 'harden_off',
-    work_group: 'harden_off.run',
+    ...HARDENING_RUN,
     required_slots: [
       'hardening_names',
       'hardening_crops',
@@ -128,8 +135,6 @@ function hardeningCheckInTemplate<const Suffix extends string>(
         : []),
     ].join('\n'),
     success_criterion: 'The next card matches your answer.',
-    technique: HARDENING_OFF,
-    safety_critical: false,
   };
 }
 
@@ -147,8 +152,7 @@ function hardeningTemplates<const Suffix extends string>(
     hardeningCheckInTemplate(place, true),
     {
       id: `harden_off.first_day${place.suffix}`,
-      family: 'harden_off',
-      work_group: 'harden_off.run',
+      ...HARDENING_RUN,
       required_slots: [
         'hardening_names',
         'hardening_crops',
@@ -160,7 +164,7 @@ function hardeningTemplates<const Suffix extends string>(
       card_body: `Put the {hardening_names} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.`,
       instructions: [
         '{hardening_crops}',
-        '{connective_weather_clause}',
+        WEATHER_CLAUSE,
         `Put {plant_count:the plant|the plants} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in.`,
         'Leave {plant_count:it|them} out a little longer each day, for {hardening_days} {hardening_days:day|days} in all.',
         ...settlingLines(place),
@@ -170,23 +174,17 @@ function hardeningTemplates<const Suffix extends string>(
         note: `${HARDENING_FIRST_DAY_HOURS} hour outside, in shade and out of the wind. {hardening_days} {hardening_days:day|days} of this before ${place.goesOut}.`,
       },
       success_criterion: 'The plants look just as they did when they went out.',
-      technique: HARDENING_OFF,
-      clause_slots: ['connective_weather_clause'],
-      safety_critical: false,
-      fallback_clauses: {
-        connective_weather_clause: 'Do this before planting out.',
-      },
+      ...weatherClauseOr('Do this before planting out.'),
     },
     {
       id: `harden_off.sheltered${place.suffix}`,
-      family: 'harden_off',
-      work_group: 'harden_off.run',
+      ...HARDENING_RUN,
       required_slots: dayRequiredSlots(place),
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the ${bodyNamesSlot(place)} in.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
-        '{connective_weather_clause}',
+        WEATHER_CLAUSE,
         'Put {plant_count:the plant|the plants} outside for {outdoor_hours} {outdoor_hours:hour|hours} today, in the same shaded, sheltered spot. Then bring {plant_count:it|them} in.',
         "If you can't get to it today, do this day tomorrow instead. You'll pick up where you left off.",
       ].join('\n'),
@@ -195,23 +193,17 @@ function hardeningTemplates<const Suffix extends string>(
         note: `{outdoor_hours} {outdoor_hours:hour|hours} outside, still in shade and out of the wind.${settlingTail(place)}`,
       },
       success_criterion: 'The leaves stay firm and green through the whole session.',
-      technique: HARDENING_OFF,
-      clause_slots: ['connective_weather_clause'],
-      safety_critical: false,
-      fallback_clauses: {
-        connective_weather_clause: 'Day {hardening_day}, and a little longer than yesterday.',
-      },
+      ...weatherClauseOr('Day {hardening_day}, and a little longer than yesterday.'),
     },
     {
       id: `harden_off.open_sun${place.suffix}`,
-      family: 'harden_off',
-      work_group: 'harden_off.run',
+      ...HARDENING_RUN,
       required_slots: dayRequiredSlots(place),
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the ${bodyNamesSlot(place)} in for the night.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
-        '{connective_weather_clause}',
+        WEATHER_CLAUSE,
         'Put {plant_count:the plant|the plants} outside in full sun today for {outdoor_hours} {outdoor_hours:hour|hours}.',
         'Bring {plant_count:the plant|the plants} in for the night.',
         "Keep the potting mix just damp. {plant_count:It'll|They'll} dry out faster outside than indoors.",
@@ -221,18 +213,13 @@ function hardeningTemplates<const Suffix extends string>(
         note: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun, then in for the night.${settlingTail(place)}`,
       },
       success_criterion: 'The leaves take a full day of sun without bleaching or scorching.',
-      technique: HARDENING_OFF,
-      clause_slots: ['connective_weather_clause'],
-      safety_critical: false,
-      fallback_clauses: {
-        connective_weather_clause:
-          "{plant_count:It's|They've} had enough gradual sun to stand a full day of it now.",
-      },
+      ...weatherClauseOr(
+        "{plant_count:It's|They've} had enough gradual sun to stand a full day of it now.",
+      ),
     },
     {
       id: `harden_off.overnight${place.suffix}`,
-      family: 'harden_off',
-      work_group: 'harden_off.run',
+      ...HARDENING_RUN,
       required_slots: [
         'hardening_names',
         'hardening_names_body',
@@ -245,7 +232,7 @@ function hardeningTemplates<const Suffix extends string>(
       card_body: `Leave the {hardening_names_body} outside tonight.${settlingTail(place)}`,
       instructions: [
         '{hardening_crops}',
-        '{connective_weather_clause}',
+        WEATHER_CLAUSE,
         'Leave {plant_count:the plant|the plants} outside tonight.',
         ...settlingLines(place),
       ].join('\n'),
@@ -254,12 +241,7 @@ function hardeningTemplates<const Suffix extends string>(
         note: `Day {hardening_day}.${settlingTail(place)}`,
       },
       success_criterion: 'The plants look the same in the morning as they did at dusk.',
-      technique: HARDENING_OFF,
-      clause_slots: ['connective_weather_clause'],
-      safety_critical: false,
-      fallback_clauses: {
-        connective_weather_clause: 'Day {hardening_day}, and no frost is forecast tonight.',
-      },
+      ...weatherClauseOr('Day {hardening_day}, and no frost is forecast tonight.'),
     },
   ];
 }

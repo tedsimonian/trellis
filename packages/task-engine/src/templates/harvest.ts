@@ -39,102 +39,75 @@ const ROUND_BODY_AFTER_NAMES = '. Leave the rest to keep growing.';
 export const HARVEST_BODY_NAMES_MAX_CHARS =
   CARD_BODY_MAX_CHARS - ROUND_BODY_BEFORE_NAMES.length - ROUND_BODY_AFTER_NAMES.length;
 
+const HARVEST = { family: 'harvest', work_group: 'harvest', safety_critical: false } as const;
+
+const ONE_CROP_HARVEST = {
+  ...HARVEST,
+  required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+  card_body: '{ripeness_cue}',
+} as const;
+
+const WHAT_TO_LOOK_FOR = [
+  'What to look for in the {plant_name} in {container_label}:',
+  '{ripeness_detail}',
+];
+
+const LEAVE_THE_REST = "Take what's ready and leave the rest to keep growing.";
+
+const FROM_THE_CONTAINER = 'From {container_label}.';
+
+const PICKED_TO_THE_CUES = 'What you picked matches the cues above.';
+
+const CUT_TO_THE_CUES = 'What you cut matches the cues above.';
+
 export const HARVEST_TEMPLATES = [
   {
     id: 'harvest.pick',
-    family: 'harvest',
-    work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    ...ONE_CROP_HARVEST,
     headline: 'Harvest the {plant_name}',
-    card_body: '{ripeness_cue}',
-    instructions: [
-      'What to look for in the {plant_name} in {container_label}:',
-      '{ripeness_detail}',
-      "Take what's ready and leave the rest to keep growing.",
-    ].join('\n'),
-    diary: {
-      headline: 'Picked the {plant_name}',
-      note: 'From {container_label}.',
-    },
-    success_criterion: 'What you picked matches the cues above.',
+    instructions: [...WHAT_TO_LOOK_FOR, LEAVE_THE_REST].join('\n'),
+    diary: { headline: 'Picked the {plant_name}', note: FROM_THE_CONTAINER },
+    success_criterion: PICKED_TO_THE_CUES,
     technique: JUDGING_RIPENESS,
-    safety_critical: false,
   },
   {
     id: 'harvest.lift',
-    family: 'harvest',
-    work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    ...ONE_CROP_HARVEST,
     headline: 'Lift the {plant_name}',
-    card_body: '{ripeness_cue}',
     instructions: [
-      'What to look for in the {plant_name} in {container_label}:',
-      '{ripeness_detail}',
+      ...WHAT_TO_LOOK_FOR,
       "Lift all of them once they're ready. They won't grow back.",
     ].join('\n'),
-    diary: {
-      headline: 'Lifted the {plant_name}',
-      note: 'From {container_label}.',
-    },
+    diary: { headline: 'Lifted the {plant_name}', note: FROM_THE_CONTAINER },
     success_criterion: 'What you lifted matches the cues above.',
-    safety_critical: false,
   },
   {
     id: 'harvest.cut_whole',
-    family: 'harvest',
-    work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    ...ONE_CROP_HARVEST,
     headline: 'Cut the {plant_name}',
-    card_body: '{ripeness_cue}',
-    instructions: [
-      'What to look for in the {plant_name} in {container_label}:',
-      '{ripeness_detail}',
-      "Cut all of them once they're ready.",
-    ].join('\n'),
-    diary: {
-      headline: 'Cut the {plant_name}',
-      note: 'From {container_label}.',
-    },
-    success_criterion: 'What you cut matches the cues above.',
-    safety_critical: false,
+    instructions: [...WHAT_TO_LOOK_FOR, "Cut all of them once they're ready."].join('\n'),
+    diary: { headline: 'Cut the {plant_name}', note: FROM_THE_CONTAINER },
+    success_criterion: CUT_TO_THE_CUES,
   },
   {
     id: 'harvest.cut',
-    family: 'harvest',
-    work_group: 'harvest',
-    required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
+    ...ONE_CROP_HARVEST,
     headline: 'Cut the {plant_name}',
-    card_body: '{ripeness_cue}',
-    instructions: [
-      'What to look for in the {plant_name} in {container_label}:',
-      '{ripeness_detail}',
-      "Cut what's ready and leave anything still in bud.",
-    ].join('\n'),
-    diary: {
-      headline: 'Cut the {plant_name}',
-      note: 'From {container_label}.',
-    },
-    success_criterion: 'What you cut matches the cues above.',
-    safety_critical: false,
+    instructions: [...WHAT_TO_LOOK_FOR, "Cut what's ready and leave anything still in bud."].join(
+      '\n',
+    ),
+    diary: { headline: 'Cut the {plant_name}', note: FROM_THE_CONTAINER },
+    success_criterion: CUT_TO_THE_CUES,
   },
   {
     id: 'harvest.round',
-    family: 'harvest',
-    work_group: 'harvest',
+    ...HARVEST,
     required_slots: ['plant_names', 'plant_names_body', 'planting_ids', 'ripeness_details'],
     headline: 'Harvest the {plant_names}',
     card_body: `${ROUND_BODY_BEFORE_NAMES}{plant_names_body}${ROUND_BODY_AFTER_NAMES}`,
-    instructions: [
-      'What to look for:',
-      '{ripeness_details}',
-      "Take what's ready and leave the rest to keep growing.",
-    ].join('\n'),
-    diary: {
-      headline: 'Harvested the {plant_names}',
-      note: 'What was ready.',
-    },
-    success_criterion: 'What you picked matches the cues above.',
+    instructions: ['What to look for:', '{ripeness_details}', LEAVE_THE_REST].join('\n'),
+    diary: { headline: 'Harvested the {plant_names}', note: 'What was ready.' },
+    success_criterion: PICKED_TO_THE_CUES,
     technique: JUDGING_RIPENESS,
-    safety_critical: false,
   },
 ] as const satisfies readonly TemplateDraft[];
