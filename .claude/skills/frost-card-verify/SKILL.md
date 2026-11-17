@@ -45,8 +45,8 @@ It reports four breaches, each with the shortest path that reaches it:
   replays a short season. Rows after the third day say no frost.
 - Two forecast modes. `--forecasts=any` (the default) allows up to two refreshes a day and any
   row answer.
-  `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,733
-  states and takes about 15 to 17 s. The daily mode exists because the full walk takes several minutes.
+  `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,853
+  states and takes about 15 to 20 s. The daily mode exists because the full walk takes about eight minutes.
 - To share rebuilds, a refresh is computed on the plan cut after today. `rebuilds.ts` reruns the first
   four rebuilds of each day on the whole plan and stops with an error if the two differ.
 - Not covered: the engine's pass in `apps/engine/src/pipeline/pass.ts`, the day list in
