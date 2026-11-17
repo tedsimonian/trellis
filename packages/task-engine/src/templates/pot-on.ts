@@ -7,7 +7,6 @@ export const POT_ON_TEMPLATES = [
     work_group: 'pot_on',
     required_slots: ['plant_name', 'plant_count'],
     measurement_slots: {},
-    // No consulted source publishes the pot size a seedling steps through, so none is stated.
     headline: 'Move the {plant_name} to {plant_count:a bigger pot|bigger pots}',
     card_body:
       'Move the {plant_name} into {plant_count:a bigger pot|bigger pots}, as deep as {plant_count:it was|they were} growing before. Then water {plant_count:it|them} well.',

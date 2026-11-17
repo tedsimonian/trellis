@@ -54,7 +54,6 @@ export const locationSchema = z.strictObject({
 });
 export type Location = z.infer<typeof locationSchema>;
 
-/** Field soil compacts in a container and starves roots of air: NC State Extension handbook 18. */
 export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly GrowingMedium[]>> = {
   plot: ['garden_soil', 'raised_bed_mix'],
   container: ['soilless_potting_mix'],
@@ -299,7 +298,6 @@ export const plantingSchema = z.strictObject({
   stage_entered_on: calendarDaySchema,
   started_on: calendarDaySchema.optional(),
   raised_under_cover: z.boolean().optional(),
-  /** Michigan State Extension on a missed hardening-off day: "continue when you can". */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   last_hardened_off_on: calendarDaySchema.optional(),
   hardening_run_days: z.number().int().positive().optional(),

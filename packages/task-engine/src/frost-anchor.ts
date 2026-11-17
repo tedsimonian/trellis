@@ -29,7 +29,6 @@ import { frostToleranceAtStage, isUnderCover } from './stage.js';
 
 export type FreezeKilledTolerance = Extract<FrostTolerance, 'half_hardy' | 'hardy' | 'very_hardy'>;
 
-// The forecast low that ends an annual of each hardiness: decisions/0054.
 const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
   half_hardy: -2,
   hardy: -4,
@@ -44,10 +43,8 @@ export function killingLowC(tolerance: FreezeKilledTolerance): number {
   return KILLING_LOW_C[tolerance];
 }
 
-// How long after the average first frost a hardy annual is ended when no weather shows its freeze: decisions/0054.
 const DAYS_FROM_FIRST_FROST_TO_HARD_FREEZE = 21;
 
-// How far unheated glass moves the frost dates at each end of the season: decisions/0042.
 export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
@@ -395,7 +392,6 @@ export function usedLateFrostAnchor(
   );
 }
 
-// half_hardy is left out because a plant that survives a light air frost is not over.
 const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
 
 /**

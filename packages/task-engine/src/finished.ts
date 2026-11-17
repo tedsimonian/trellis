@@ -18,9 +18,7 @@ const PICKING_PERIOD_END = 'max' as const;
 
 const CARRIES_OVER_BY_LIFECYCLE: Readonly<Record<Lifecycle, boolean>> = {
   annual: false,
-  // A biennial's crop is its year-one growth, lifted or cut in the season it was sown.
   biennial: false,
-  // A tender perennial is grown as an annual where the winter kills it, so a frost ends it.
   tender_perennial: false,
   herbaceous_perennial: true,
   woody_perennial: true,

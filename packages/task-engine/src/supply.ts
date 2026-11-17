@@ -220,7 +220,6 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
-// decisions/0092: which buy cards the weekly cap may not hold.
 const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
   'acquire.plant',
   'acquire.plant.today',

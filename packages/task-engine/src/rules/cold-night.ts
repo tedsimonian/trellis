@@ -19,11 +19,9 @@ import { frostToleranceAtStage } from '../stage.js';
 import { familyOf, templateIdOf } from '../templates.js';
 import { stated } from './builder.js';
 
-// The forecast low a tender plant is not planted outdoors at, and how many nights from tonight it looks: decisions/0059-outdoors-a-tender-plant-waits-out-a-frost-night.md.
 const OUTDOOR_TENDER_PLANT_OUT_FROST_FLOOR_C = 2;
 const OUTDOOR_TENDER_PLANT_OUT_NIGHTS = 3;
 
-// A frost-hardy plant waits out a night colder than its stage's killing low over the same nights: decisions/0093-a-hardy-plant-waits-out-a-hard-freeze-night.md.
 const OUTDOOR_HARDY_PLANT_OUT_NIGHTS = 3;
 export function isColdTender(crop: CropRecord, planting: Planting): boolean {
   const tolerance = frostToleranceAtStage(crop, planting);

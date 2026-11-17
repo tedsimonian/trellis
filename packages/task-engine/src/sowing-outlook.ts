@@ -39,7 +39,6 @@ export type SowingOutlook =
     }
   | {
       readonly kind: 'soil_warms_too_late';
-      /** Null where the soil never gets warm enough. */
       readonly warms_on: Date | null;
     }
   | { readonly kind: 'needs_outdoors' }
@@ -50,7 +49,6 @@ export interface SowingSpan {
   readonly closes: Date;
 }
 
-/** Empty means no container has been answered yet, which decisions/0016 reads as a space that can hold one. */
 export type SowingContainers = readonly { readonly kind: ContainerKind }[];
 
 export type WayBlocked =
@@ -100,7 +98,6 @@ function indoorWay(
   };
 }
 
-/** When the soil a crop waits for is usually warm enough. `warms_on` is null where it never is. */
 interface SoilWarmth {
   readonly warms_on: Date | null;
   readonly sowing_days_needed: number;

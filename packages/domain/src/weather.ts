@@ -16,11 +16,8 @@ const forecastDayFactsSchema = z.strictObject({
   precipitation_probability: unitIntervalSchema.nullable(),
   soil_temperature_c: z.number().nullable(),
   sunshine_fraction: unitIntervalSchema.nullable().default(null),
-  /** Open-Meteo answers wind in kilometres per hour, so the stored figure is the source's own number. */
   wind_speed_max_kmh: z.number().min(0).nullable().default(null),
-  /** The FAO-56 reference evapotranspiration the source publishes, in millimetres so it reads against the rainfall. */
   reference_evapotranspiration_mm: z.number().min(0).nullable().default(null),
-  /** Open-Meteo's best_match picks a different national model per location, so it is not the median of those models. */
   temperature_min_source: temperatureSourceSchema.nullable().default(null),
   temperature_max_source: temperatureSourceSchema.nullable().default(null),
   frost_probability_resolution: frostProbabilityResolutionSchema,
@@ -52,7 +49,6 @@ const recentRainDaySchema = z.strictObject({
 });
 export type RecentRainDay = z.infer<typeof recentRainDaySchema>;
 
-// Past about a week the ensemble spread stops growing, so the extra days are climatology rather than this year's weather.
 export const forecastSchema = z.strictObject({
   cell_key: z.string().min(1),
   latitude: z.number(),
@@ -61,7 +57,6 @@ export const forecastSchema = z.strictObject({
   issued_at: z.string().min(1),
   provenance: z.string().min(1),
   days: z.array(forecastDaySchema),
-  /** Days before the first forecast day that the source measured. A day it left out is absent, never zero. */
   recent_rain: z.array(recentRainDaySchema).default([]),
 });
 export type Forecast = z.infer<typeof forecastSchema>;

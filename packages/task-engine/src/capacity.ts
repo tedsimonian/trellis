@@ -26,7 +26,6 @@ export function containerFactsOf(container: Container): ContainerFacts {
   };
 }
 
-// What the tolerance rests on: research/crop-bounds.md
 const DEPTH_ROUNDING_CM = 1;
 
 /**
@@ -85,7 +84,6 @@ function roomVerdict(count: number): ConditionVerdict {
   return count > NO_PLANTS ? 'met' : 'unmet';
 }
 
-// Which spacing a plot's width puts it on: decisions/0023.
 const BLOCK_SPACED_UNDER_CM = 122;
 
 function maxCm(range: CuratedRange | undefined): number | undefined {

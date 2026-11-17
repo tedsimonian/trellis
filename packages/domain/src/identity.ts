@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-// Supabase owns auth.users, so removing a sign-in identity needs its admin API and the secret key, which never ships in the app bundle.
-
 export const IDENTITY_ROUTE = '/api/identity';
 
 export const IDENTITY_METHOD = 'DELETE';

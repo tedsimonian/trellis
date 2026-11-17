@@ -1,7 +1,6 @@
 import { type CalendarDay, type ForecastDay, type ForecastDays } from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema/pure';
 
-/** Extension guidance puts tomato flower drop at 50 hour hot spells, which two days and the night between cover. */
 const HEAT_RUN_DAYS = 2;
 
 export const HEAT_RUN_LOOKAHEAD_DAYS = 3;

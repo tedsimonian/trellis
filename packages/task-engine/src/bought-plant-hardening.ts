@@ -18,7 +18,6 @@ import {
 import { hardeningOffOpensOnARunOf } from './dates.js';
 import { frostToleranceAtStage } from './stage.js';
 
-// decisions/0106: why a bought plant gets a short run in settled weather.
 const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
 
 function isTender({ crop, planting }: ResolvedPlanting): boolean {

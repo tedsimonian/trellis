@@ -398,7 +398,6 @@ export function plantOutDay(query: SeasonQuery, year: number): Date | null {
 export interface IndoorSowWindow {
   readonly opens: Date;
   readonly closes: Date;
-  // Whether a plant with no outdoor season waits for a frost date: decisions/0039, decisions/0042.
   readonly plantOut: Date | null;
   readonly leadWeeks: number;
 }

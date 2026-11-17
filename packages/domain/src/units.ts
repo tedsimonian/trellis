@@ -1,7 +1,6 @@
 import { FROST_THRESHOLD_C } from './constants.js';
 import type { TemperatureUnit, UnitSystem } from './generated/enums.js';
 
-/** The inch is exactly 25.4 millimetres by definition. */
 const MM_PER_INCH = 25.4;
 
 const INCHES_PER_FOOT = 12;
@@ -18,20 +17,16 @@ const FAHRENHEIT_PER_CELSIUS = 1.8;
 
 const FREEZING_POINT_FAHRENHEIT = 32;
 
-/** The US liquid gallon is exactly 3.785411784 litres by definition. */
 const LITRES_PER_GALLON = 3.785411784;
 
-/** The US liquid gallon is exactly 231 cubic inches by definition. */
 const CUBIC_INCHES_PER_GALLON = 231;
 
 const SQUARE_INCHES_PER_SQUARE_YARD = 1296;
 
-/** One millimetre of depth over a square metre is exactly one litre, so this is an identity and not a fudge factor. */
 const LITRES_PER_MM_OVER_SQUARE_METRE = 1;
 
 const GALLONS_PER_INCH_OVER_SQUARE_YARD = SQUARE_INCHES_PER_SQUARE_YARD / CUBIC_INCHES_PER_GALLON;
 
-/** Decimal places kept before a rendered figure is trimmed, to absorb float noise. */
 const FLOAT_NOISE_DECIMALS = 4;
 
 export const MEASUREMENT_UNITS = ['mm', 'cm', 'm', 'in', 'ft', 'C', 'F', 'l', 'gal'] as const;
@@ -156,7 +151,6 @@ const AREA_UNIT_NAME: Readonly<Record<UnitSystem, string>> = {
   imperial: 'square yard',
 };
 
-// Canada is officially metric, so CA is on this list deliberately rather than by mistake.
 const IMPERIAL_DEFAULT_COUNTRIES: readonly string[] = ['US', 'CA'];
 
 const METRIC_PREFERENCES: UnitPreferences = { length: 'metric', temperature: 'celsius' };
