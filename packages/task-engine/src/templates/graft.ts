@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 
 export const GRAFT_TEMPLATES = [
   {
@@ -6,7 +6,6 @@ export const GRAFT_TEMPLATES = [
     family: 'graft',
     work_group: 'graft',
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: 'Graft the {plant_name} onto the rootstock',
     card_body:
       'Onto the rootstock in {container_label}, then bind the join and keep it out of direct sun until it takes.',
@@ -21,8 +20,6 @@ export const GRAFT_TEMPLATES = [
       note: 'Onto the rootstock in {container_label}, and the join bound and sealed.',
     },
     success_criterion: 'The scion stays plump and puts out new growth within a few weeks.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

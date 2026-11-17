@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
 export const FROST_PROTECT_TEMPLATES = [
@@ -28,9 +28,7 @@ export const FROST_PROTECT_TEMPLATES = [
       note: 'Covered {container_label} before dark, with a low of about {temperature_min} forecast.',
     },
     success_criterion: 'The plants look the same in the morning as they did at dusk.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'frost.protect.bring_in',
@@ -63,9 +61,7 @@ export const FROST_PROTECT_TEMPLATES = [
       note: 'Covered the {carried_plant_names} before dark, with a low of about {temperature_min} forecast.',
     },
     success_criterion: 'The plants look the same in the morning as they did at dusk.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'frost.protect.last_picking',
@@ -92,9 +88,7 @@ export const FROST_PROTECT_TEMPLATES = [
       note: 'The last picking from {container_label}, with a low of about {temperature_min} forecast.',
     },
     success_criterion: 'Everything worth keeping on the {plant_names} is picked by dark.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'frost.protect.cover_greenhouse',
@@ -123,8 +117,6 @@ export const FROST_PROTECT_TEMPLATES = [
       note: 'Covered in the greenhouse before dark, with a low of about {temperature_min} forecast outside.',
     },
     success_criterion: 'The plants look the same in the morning as they did at dusk.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

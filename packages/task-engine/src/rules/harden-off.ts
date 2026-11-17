@@ -10,7 +10,7 @@ import { hardeningDaysOf } from '../bought-plant-hardening.js';
 import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
 import { plantOutDate } from '../dates.js';
 import { hardeningOffOpens } from '../hardening-opens.js';
-import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
+import { type HardeningCheckInKind, hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import {
   hardeningChain,
   type HardeningChain,
@@ -45,7 +45,7 @@ import type { TemplateId } from '../templates.js';
 import { HARDENING_BODY_NAMES_MAX_CHARS, type HardeningSuffix } from '../templates/harden-off.js';
 
 interface HardeningCheckInFacts {
-  readonly slid: boolean;
+  readonly kind: HardeningCheckInKind;
 }
 
 interface HardeningFacts {
@@ -63,7 +63,7 @@ function checkInFor(
   plantOut: Date,
 ): HardeningCheckInFacts | null {
   if (!hardeningRunNeedsCheckingIn(chain)) return null;
-  return { slid: plantOutHasSlid(plantOut, passDay(context)) };
+  return { kind: plantOutHasSlid(plantOut, passDay(context)) ? 'slid' : 'plain' };
 }
 
 function hardeningScheduleOrHold(
@@ -200,16 +200,41 @@ function hardeningPlantingOut(
   return plantingOutAfterTheForecast(context, resolved, stepsLeft, facts.plantOut);
 }
 
-function hardeningSuffix(
+type HardeningDestination = 'outside' | 'in_the_ground';
+
+type PlantOutDating = 'one_date' | 'mixed_dates';
+
+const HARDENING_SUFFIXES = {
+  outside: { one_date: '', mixed_dates: '_mixed' },
+  in_the_ground: { one_date: '_bed', mixed_dates: '_mixed_bed' },
+} as const satisfies Readonly<
+  Record<HardeningDestination, Readonly<Record<PlantOutDating, HardeningSuffix>>>
+>;
+
+function hardeningDestination(
   context: GenerationContext,
   round: readonly HardeningDay[],
-): HardeningSuffix {
+): HardeningDestination {
   const anyInAPlanter = round.some(({ resolved }) =>
     plantingsHardeningOff(context.space, resolved.crop).some((planting) =>
       growsInAPlanter(context, planting),
     ),
   );
-  return anyInAPlanter ? '' : '_bed';
+  return anyInAPlanter ? 'outside' : 'in_the_ground';
+}
+
+function plantOutDating(
+  context: GenerationContext,
+  round: readonly HardeningDay[],
+): PlantOutDating {
+  return plantOutDaysOf(context, round).size === 1 ? 'one_date' : 'mixed_dates';
+}
+
+function hardeningSuffix(
+  context: GenerationContext,
+  round: readonly HardeningDay[],
+): HardeningSuffix {
+  return HARDENING_SUFFIXES[hardeningDestination(context, round)][plantOutDating(context, round)];
 }
 
 function plantOutDaysOf(
@@ -223,14 +248,9 @@ function plantingOutSlot(suffix: HardeningSuffix, plantOut: Date): Record<string
   return suffix.startsWith('_mixed') ? {} : { planting_out_date: formatIsoDate(plantOut) };
 }
 
-function withDating(suffix: HardeningSuffix, dated: boolean): HardeningSuffix {
-  if (dated) return suffix;
-  return suffix === '' ? '_mixed' : '_mixed_bed';
-}
-
 function hardeningCheckInKey({ checkIn, chain }: HardeningFacts): string {
   if (checkIn === null) return 'step';
-  return `${checkIn.slid ? 'slid' : 'asks'}:${String(chain.missedDays)}`;
+  return `${checkIn.kind}:${String(chain.missedDays)}`;
 }
 
 function isBought({ planting }: ResolvedPlanting): boolean {
@@ -429,19 +449,19 @@ function checkInFace(
 function hardeningCheckInCopy(
   names: HardeningNames,
   cropNames: readonly string[],
-  { slid }: HardeningCheckInFacts,
+  { kind }: HardeningCheckInFacts,
   chain: HardeningChain,
   plantOut: Date,
   suffix: HardeningSuffix,
 ): HardeningCopy {
   return {
-    templateId: hardeningCheckInTemplateId(slid, suffix),
+    templateId: hardeningCheckInTemplateId(kind, suffix),
     slots: {
       ...names,
       hardening_asked: names.hardening_crops === '' ? `the ${names.hardening_names}` : THESE_PLANTS,
       hardening_face: checkInFace(names, cropNames, chain.missedDays),
       missed_days: chain.missedDays,
-      ...(slid ? plantingOutSlot(suffix, plantOut) : {}),
+      ...(kind === 'slid' ? plantingOutSlot(suffix, plantOut) : {}),
     },
     precondition: `${String(chain.missedDays)} days have gone by since the last confirmed day of hardening off, and nothing says whether the plants kept going outside`,
   };
@@ -454,8 +474,7 @@ function hardeningCopyFor(
 ): HardeningCopy {
   const names = hardeningNames(round);
   const { checkIn, chain, schedule } = first.facts;
-  const dated = plantOutDaysOf(context, round).size === 1;
-  const suffix = withDating(hardeningSuffix(context, round), dated);
+  const suffix = hardeningSuffix(context, round);
   if (checkIn !== null) {
     return hardeningCheckInCopy(
       names,
@@ -534,8 +553,7 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
         ...hoursShownSlot(first),
       },
       weather_dependent: asking.weatherDependent,
-      window_start: bounds.start,
-      window_end: bounds.end,
+      window: bounds,
       justification: {
         crop_fields: [
           'sowing.hardening_off_days',
@@ -543,7 +561,6 @@ function pushHardenOff(builder: Builder, round: readonly HardeningDay[]): void {
         ],
         crop_version: crop.version,
         weather_rows: asking.weatherRows,
-        observations: [],
         precondition: copy.precondition,
       },
     },

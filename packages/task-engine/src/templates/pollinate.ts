@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 
 export const POLLINATE_TEMPLATES = [
   {
@@ -6,7 +6,6 @@ export const POLLINATE_TEMPLATES = [
     family: 'pollinate',
     work_group: 'pollinate.by_insects',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: 'Any female {plant_name} flowers yet?',
     card_body:
       'The first flowers are male and fall off. A female flower has a small {plant_name} behind the petals.',
@@ -20,8 +19,6 @@ export const POLLINATE_TEMPLATES = [
       note: 'The first flowers are male and fall off. A female flower has a small {plant_name} already formed behind the petals.',
     },
     success_criterion: 'A small {plant_name} behind a spent flower keeps swelling.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

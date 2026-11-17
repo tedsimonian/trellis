@@ -4,6 +4,7 @@ import {
   type ForecastDay,
   type ForecastSpan,
   type HeldReason,
+  type Justification,
   type MeasurementUnit,
   type RainMeasuredBy,
   type Planting,
@@ -93,25 +94,64 @@ export function containerLabel(context: GenerationContext, containerId: string):
   return container === undefined ? containerId : containerInTheGarden(context, container);
 }
 
-export function push(
-  builder: Builder,
-  candidate: Omit<
-    TaskCandidate,
-    'id' | 'garden_space_id' | 'urgency' | 'subject_task_id' | 'template_id'
-  > & {
-    template_id: TemplateId;
-    urgency?: Urgency;
-    subject_task_id?: string;
-  },
-  variant = '',
-): void {
+export interface CandidateWindow {
+  readonly start: Date;
+  readonly end: Date;
+}
+
+export type DraftJustification = Omit<Justification, 'observations'> & {
+  readonly observations?: readonly string[];
+};
+
+export type CandidateDraft = Omit<
+  TaskCandidate,
+  | 'id'
+  | 'garden_space_id'
+  | 'urgency'
+  | 'subject_task_id'
+  | 'template_id'
+  | 'window_start'
+  | 'window_end'
+  | 'justification'
+> & {
+  readonly template_id: TemplateId;
+  readonly urgency?: Urgency;
+  readonly subject_task_id?: string;
+  readonly window: CandidateWindow;
+  readonly justification: DraftJustification;
+};
+
+function justificationOf({
+  crop_fields,
+  crop_version,
+  weather_rows,
+  observations = [],
+  precondition,
+}: DraftJustification): Justification {
+  return { crop_fields, crop_version, weather_rows, observations, precondition };
+}
+
+function clampFlag(clamped: boolean | undefined): Pick<TaskCandidate, 'window_clamped_to_band'> {
+  return clamped === undefined ? {} : { window_clamped_to_band: clamped };
+}
+
+/**
+ * Adds a candidate to the day's list. The fields keep the order the draft gives them, with the
+ * window's dates where `window` stood, because the seeded season prints candidates in that order.
+ */
+export function push(builder: Builder, draft: CandidateDraft, variant = ''): void {
   const { context } = builder;
+  const { window, window_clamped_to_band, justification, ...fields } = draft;
   builder.candidates.push({
-    ...candidate,
-    id: candidateId(context, candidate.planting_id ?? 'space', candidate.family, variant),
+    ...fields,
+    window_start: window.start,
+    window_end: window.end,
+    ...clampFlag(window_clamped_to_band),
+    justification: justificationOf(justification),
+    id: candidateId(context, draft.planting_id ?? 'space', draft.family, variant),
     garden_space_id: context.space.id,
-    urgency: candidate.urgency ?? BASE_URGENCY_BY_FAMILY[candidate.family],
-    subject_task_id: candidate.subject_task_id ?? null,
+    urgency: draft.urgency ?? BASE_URGENCY_BY_FAMILY[draft.family],
+    subject_task_id: draft.subject_task_id ?? null,
   });
 }
 

@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 
 export const POT_ON_TEMPLATES = [
   {
@@ -6,7 +6,6 @@ export const POT_ON_TEMPLATES = [
     family: 'pot_on',
     work_group: 'pot_on',
     required_slots: ['plant_name', 'plant_count'],
-    measurement_slots: {},
     headline: 'Move the {plant_name} to {plant_count:a bigger pot|bigger pots}',
     card_body:
       'Move the {plant_name} into {plant_count:a bigger pot|bigger pots}, as deep as {plant_count:it was|they were} growing before. Then water {plant_count:it|them} well.',
@@ -20,8 +19,6 @@ export const POT_ON_TEMPLATES = [
       note: 'Into {plant_count:a bigger pot|bigger pots}, as deep as before.',
     },
     success_criterion: 'The {plant_name} keeps growing without a setback.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

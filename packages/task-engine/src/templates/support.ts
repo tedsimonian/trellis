@@ -1,4 +1,4 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type TemplateDraft, type TaskTechnique } from './task-template.js';
 
 const STAKING: TaskTechnique = {
   question: 'How do I tie it in?',
@@ -16,7 +16,6 @@ export const SUPPORT_TEMPLATES = [
     family: 'support',
     work_group: 'support.stake',
     required_slots: ['plant_name', 'container_label', 'support_kind'],
-    measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
     card_body:
       'Set the {support_kind} in {container_label} so it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
@@ -31,16 +30,13 @@ export const SUPPORT_TEMPLATES = [
     },
     success_criterion: 'The {support_kind} stays put when you pull on the top of it.',
     technique: STAKING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'support.tie',
     family: 'support',
     work_group: 'support.stake',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: 'Cage or tie the {plant_name}',
     card_body:
       'Put a cage around the {plant_name}, or tie it to a support that is already in place.',
@@ -55,8 +51,6 @@ export const SUPPORT_TEMPLATES = [
     },
     success_criterion: 'The plant stands upright in wind.',
     technique: STAKING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

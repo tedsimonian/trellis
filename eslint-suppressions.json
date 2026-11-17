@@ -792,11 +792,6 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/hardening-check-in.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "packages/task-engine/src/hardening.ts": {
     "max-params": {
       "count": 2
@@ -858,9 +853,6 @@
   "packages/task-engine/src/rules/harden-off.ts": {
     "max-params": {
       "count": 4
-    },
-    "shape/no-positional-boolean": {
-      "count": 1
     }
   },
   "packages/task-engine/src/rules/hardening-weather.ts": {
@@ -881,9 +873,6 @@
   "packages/task-engine/src/rules/transplant.ts": {
     "max-params": {
       "count": 2
-    },
-    "shape/no-positional-boolean": {
-      "count": 4
     }
   },
   "packages/task-engine/src/rules/water-rounds.ts": {
@@ -930,11 +919,6 @@
   "packages/task-engine/src/synthesise.ts": {
     "max-params": {
       "count": 6
-    }
-  },
-  "packages/task-engine/src/templates/harden-off.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
     }
   },
   "packages/task-engine/src/templates/sow-direct.ts": {

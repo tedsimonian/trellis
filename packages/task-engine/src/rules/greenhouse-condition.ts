@@ -113,13 +113,11 @@ export function ruleGreenhouseCondition(builder: Builder, resolved: ResolvedPlan
     template_id: card.templateId,
     slot_values: card.slotValues,
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [`greenhouse.targets.${planting.current_stage_key}`],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: `the planting is still at the ${planting.current_stage_key} stage`,
     },
   });

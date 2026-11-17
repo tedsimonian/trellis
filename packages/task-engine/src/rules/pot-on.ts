@@ -70,13 +70,11 @@ export function rulePotOn(builder: Builder, resolved: ResolvedPlanting): void {
       plant_count: planting.quantity,
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: ['stages.actions'],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the roots have filled the container the plant was raised in',
     },
   });

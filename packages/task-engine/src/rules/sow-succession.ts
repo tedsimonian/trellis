@@ -281,8 +281,7 @@ function pushSowSuccession(
       days_since_last_sowing: differenceInDays(facts.sownOn, passDay(context)),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: [
@@ -294,7 +293,6 @@ function pushSowSuccession(
       ],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: `the last sowing of this crop went in on ${formatIsoDate(facts.sownOn)} and ${sowingTodayStill(facts)}`,
     },
   });

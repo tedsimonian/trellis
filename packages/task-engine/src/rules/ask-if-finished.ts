@@ -175,13 +175,11 @@ export function ruleAskIfFinished(builder: Builder, resolved: ResolvedPlanting):
     template_id,
     slot_values: finishedSlotValues(crop, triggers),
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: finishedCropFields(triggers),
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the plant is still standing where there is something to pick',
     },
   });

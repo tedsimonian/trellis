@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 import { MILLIMETRES } from './measurement-slots.js';
 
 export const SOW_SUCCESSION_TEMPLATES = [
@@ -20,8 +20,6 @@ export const SOW_SUCCESSION_TEMPLATES = [
       note: 'A few more seeds in {container_label}, about {sow_depth} deep. The last sowing was {days_since_last_sowing} {days_since_last_sowing:day|days} before.',
     },
     success_criterion: 'Young plants come up behind the ones already growing.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

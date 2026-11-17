@@ -117,14 +117,12 @@ function pushSowIndoor(
       ...copy.slots,
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: sowIndoorFields(window),
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: copy.precondition,
     },
   });

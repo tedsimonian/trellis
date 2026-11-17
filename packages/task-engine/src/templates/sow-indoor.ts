@@ -1,4 +1,4 @@
-import { type DiaryPair, type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
+import { type DiaryPair, type IdentifiedTemplate, type TemplateDraft } from './task-template.js';
 import { MILLIMETRES } from './measurement-slots.js';
 
 const SOW_INDOOR_DIARY: DiaryPair = {
@@ -49,7 +49,6 @@ function sowIndoorTemplate<const Id extends string>(
     ].join('\n'),
     diary: SOW_INDOOR_DIARY,
     success_criterion: SOW_INDOOR_SUCCESS,
-    clause_slots: [],
     safety_critical: false,
     fallback_clauses:
       typeof reason === 'object' ? { connective_weather_clause: reason.clause } : {},
@@ -99,4 +98,4 @@ export const SOW_INDOOR_TEMPLATES = [
       "In about {weeks_to_planting_out} {weeks_to_planting_out:week|weeks}, they'll be big enough to move to their spot.",
     reason: 'any_time',
   }),
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

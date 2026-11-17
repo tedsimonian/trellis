@@ -62,13 +62,11 @@ export function ruleThin(builder: Builder, resolved: ResolvedPlanting): void {
       ...spacingSlots(context, resolved, spacing),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [copy.citedField],
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: 'the seedlings are still crowded',
     },
   });

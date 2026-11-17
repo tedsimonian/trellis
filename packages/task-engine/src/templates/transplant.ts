@@ -1,4 +1,5 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type DiaryPair, type TemplateDraft, type TaskTechnique } from './task-template.js';
+import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
 import { CENTIMETRES } from './measurement-slots.js';
 import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost-anchor.js';
 import { DAYS_PER_WEEK } from '@trellis/domain';
@@ -30,231 +31,143 @@ const PLANT_OUT_PLANTER_STEPS = [
   'Water until water runs from the bottom.',
 ];
 
+const PLANT_OUT = {
+  family: 'transplant',
+  work_group: 'transplant.plant_out',
+  headline: 'Transplant the {plant_name}',
+  success_criterion: 'The plants stand up again within a day or two.',
+  safety_critical: false,
+} as const;
+
+const INTO_A_BED = {
+  ...PLANT_OUT,
+  required_slots: ['plant_name', 'container_label', 'spacing'],
+  measurement_slots: { spacing: CENTIMETRES },
+  card_body:
+    'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+} as const;
+
+const INTO_A_PLANTER = {
+  ...PLANT_OUT,
+  required_slots: ['plant_name', 'container_label', 'plants_per_container'],
+  card_body:
+    'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+} as const;
+
+const TRANSPLANTED = 'Transplanted the {plant_name}';
+
+const BED_DIARY: DiaryPair = {
+  headline: TRANSPLANTED,
+  note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
+};
+
+const GREENHOUSE_BED_DIARY: DiaryPair = {
+  headline: TRANSPLANTED,
+  note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
+};
+
+const PLANTER_DIARY: DiaryPair = {
+  headline: TRANSPLANTED,
+  note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
+};
+
+const NO_FROST_INDOORS =
+  "They're big enough to move to their spot now. Indoors there's no frost to wait for.";
+
+const NO_FROST_IN_A_HEATED_GREENHOUSE =
+  "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.";
+
+const UNDER_COVER_PLANTER_STEPS = [
+  'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
+  'Firm the mix around each one and water it well.',
+];
+
+const FROSTS_HAVE_FINISHED = 'The frosts have finished, so these can go in now.';
+
 export const TRANSPLANT_TEMPLATES = [
   {
     id: 'transplant.plant_out',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    ...INTO_A_BED,
     instructions: PLANT_OUT_BED_STEPS.join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    diary: BED_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
+    ...INTO_A_PLANTER,
     instructions: PLANT_OUT_PLANTER_STEPS.join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    diary: PLANTER_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_light_frost',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
-    instructions: ['{connective_weather_clause}', ...PLANT_OUT_BED_STEPS].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    ...INTO_A_BED,
+    instructions: [WEATHER_CLAUSE, ...PLANT_OUT_BED_STEPS].join('\n'),
+    diary: BED_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: { connective_weather_clause: LIGHT_FROST_CLAUSE },
+    ...weatherClauseOr(LIGHT_FROST_CLAUSE),
   },
   {
     id: 'transplant.plant_out_light_frost_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: ['{connective_weather_clause}', ...PLANT_OUT_PLANTER_STEPS].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    ...INTO_A_PLANTER,
+    instructions: [WEATHER_CLAUSE, ...PLANT_OUT_PLANTER_STEPS].join('\n'),
+    diary: PLANTER_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: { connective_weather_clause: LIGHT_FROST_CLAUSE },
+    ...weatherClauseOr(LIGHT_FROST_CLAUSE),
   },
   {
     id: 'transplant.plant_out_greenhouse_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: [
-      '{connective_weather_clause}',
-      UNHEATED_GLASS_EXPLANATION,
-      ...PLANT_OUT_PLANTER_STEPS,
-    ].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    ...INTO_A_PLANTER,
+    instructions: [WEATHER_CLAUSE, UNHEATED_GLASS_EXPLANATION, ...PLANT_OUT_PLANTER_STEPS].join(
+      '\n',
+    ),
+    diary: PLANTER_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'The frosts have finished, so these can go in now.',
-    },
+    ...weatherClauseOr(FROSTS_HAVE_FINISHED),
   },
   {
     id: 'transplant.plant_out_greenhouse',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
-    instructions: [
-      '{connective_weather_clause}',
-      UNHEATED_GLASS_EXPLANATION,
-      ...PLANT_OUT_BED_STEPS,
-    ].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
+    ...INTO_A_BED,
+    instructions: [WEATHER_CLAUSE, UNHEATED_GLASS_EXPLANATION, ...PLANT_OUT_BED_STEPS].join('\n'),
+    diary: GREENHOUSE_BED_DIARY,
     technique: TRANSPLANTING,
-    clause_slots: ['connective_weather_clause'],
-    safety_critical: false,
-    fallback_clauses: {
-      connective_weather_clause: 'The frosts have finished, so these can go in now.',
-    },
+    ...weatherClauseOr(FROSTS_HAVE_FINISHED),
   },
   {
     id: 'transplant.indoors',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    ...INTO_A_BED,
     instructions: [
-      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
+      NO_FROST_INDOORS,
       'Make a hole in the potting mix a little wider than the root ball, and set each plant in as deep as it was growing before.',
       'Space the plants about {spacing} apart.',
       'Firm the mix around each one and water it well.',
     ].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
+    diary: BED_DIARY,
   },
   {
     id: 'transplant.indoors_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: [
-      "They're big enough to move to their spot now. Indoors there's no frost to wait for.",
-      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
-      'Firm the mix around each one and water it well.',
-    ].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
+    ...INTO_A_PLANTER,
+    instructions: [NO_FROST_INDOORS, ...UNDER_COVER_PLANTER_STEPS].join('\n'),
+    diary: PLANTER_DIARY,
   },
   {
     id: 'transplant.heated_greenhouse',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'spacing'],
-    measurement_slots: { spacing: CENTIMETRES },
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Plant the {plant_name} in {container_label}, {spacing} apart and as deep as before. Then water well.',
+    ...INTO_A_BED,
     instructions: [
-      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
+      NO_FROST_IN_A_HEATED_GREENHOUSE,
       'Make a hole a little wider than the root ball, and set each plant in as deep as it was growing before.',
       'Space the plants about {spacing} apart.',
       'Firm the soil around each one and water it well.',
     ].join('\n'),
-    diary: {
-      headline: 'Transplanted the {plant_name}',
-      note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
-    },
-    success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
+    diary: GREENHOUSE_BED_DIARY,
   },
   {
     id: 'transplant.heated_greenhouse_planter',
-    family: 'transplant',
-    work_group: 'transplant.plant_out',
-    required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
-    headline: 'Transplant the {plant_name}',
-    card_body:
-      'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
-    instructions: [
-      "They're big enough to move to their spot now. Your greenhouse is heated, so there's no frost to wait for.",
-      'Fill {container_label} with potting mix and set {plants_per_container} {plants_per_container:plant|plants} in it, as deep as {plants_per_container:it was|they were} growing before.',
-      'Firm the mix around each one and water it well.',
-    ].join('\n'),
+    ...INTO_A_PLANTER,
+    instructions: [NO_FROST_IN_A_HEATED_GREENHOUSE, ...UNDER_COVER_PLANTER_STEPS].join('\n'),
     diary: {
-      headline: 'Transplanted the {plant_name}',
+      headline: TRANSPLANTED,
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label} in the greenhouse, as deep as {plants_per_container:it was|they were} growing before.',
     },
-    success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
-    safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

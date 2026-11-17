@@ -1,4 +1,4 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type TemplateDraft, type TaskTechnique } from './task-template.js';
 import { CENTIMETRES } from './measurement-slots.js';
 
 export const THINNING: TaskTechnique = {
@@ -16,7 +16,6 @@ export const THIN_TEMPLATES = [
     family: 'thin',
     work_group: 'thin.seedlings',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
     card_body:
       'In {container_label}, snip out the smaller seedlings so {plants_per_container} {plants_per_container:seedling|seedlings} {plants_per_container:is|are} left.',
@@ -28,16 +27,13 @@ export const THIN_TEMPLATES = [
     },
     success_criterion: "What's left standing has light and room on every side.",
     technique: THINNING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'thin.seedlings_indoors',
     family: 'thin',
     work_group: 'thin.seedlings',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: 'Thin the {plant_name} seedlings',
     card_body: 'In the pot or tray, snip out the smaller seedlings so each one left has room.',
     instructions:
@@ -48,9 +44,7 @@ export const THIN_TEMPLATES = [
     },
     success_criterion: 'The seedlings left standing have light and room on every side.',
     technique: THINNING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'thin.seedlings',
@@ -69,8 +63,6 @@ export const THIN_TEMPLATES = [
     },
     success_criterion: 'The seedlings left standing have light and room on every side.',
     technique: THINNING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

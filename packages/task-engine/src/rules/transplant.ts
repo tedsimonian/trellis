@@ -87,18 +87,41 @@ function moveWhenGrown(builder: Builder, resolved: ResolvedPlanting, spacing: Cu
   });
 }
 
-const GROWN_MOVE_TEMPLATES = {
-  greenhouse: {
+type PlantOutPlace = 'bed' | 'planter';
+
+const PLANT_OUT_TEMPLATES = {
+  plant_out: { bed: 'transplant.plant_out', planter: 'transplant.plant_out_planter' },
+  plant_out_light_frost: {
+    bed: 'transplant.plant_out_light_frost',
+    planter: 'transplant.plant_out_light_frost_planter',
+  },
+  plant_out_greenhouse: {
+    bed: 'transplant.plant_out_greenhouse',
+    planter: 'transplant.plant_out_greenhouse_planter',
+  },
+  heated_greenhouse: {
     bed: 'transplant.heated_greenhouse',
     planter: 'transplant.heated_greenhouse_planter',
   },
   indoors: { bed: 'transplant.indoors', planter: 'transplant.indoors_planter' },
-} as const;
+} as const satisfies Readonly<Record<string, Readonly<Record<PlantOutPlace, TemplateId>>>>;
+
+function plantOutTemplate(
+  base: keyof typeof PLANT_OUT_TEMPLATES,
+  place: PlantOutPlace,
+): TemplateId {
+  return PLANT_OUT_TEMPLATES[base][place];
+}
+
+function plantOutPlaceOf(context: GenerationContext, planting: Planting): PlantOutPlace {
+  return growsInAPlanter(context, planting) ? 'planter' : 'bed';
+}
 
 function grownMoveTemplate(context: GenerationContext, planting: Planting): TemplateId {
-  const templates =
-    GROWN_MOVE_TEMPLATES[context.space.exposure === 'greenhouse' ? 'greenhouse' : 'indoors'];
-  return growsInAPlanter(context, planting) ? templates.planter : templates.bed;
+  return plantOutTemplate(
+    context.space.exposure === 'greenhouse' ? 'heated_greenhouse' : 'indoors',
+    plantOutPlaceOf(context, planting),
+  );
 }
 
 function stillGrowingOnHold(context: GenerationContext, ready: Date | null): string | null {
@@ -166,7 +189,7 @@ const NO_KILLING_NIGHT_AHEAD = 'no night ahead is forecast colder than this plan
 function hardyCopyFor(
   context: GenerationContext,
   { crop, planting }: ResolvedPlanting,
-  inAPlanter: boolean,
+  place: PlantOutPlace,
   plantOut: Date,
 ): HardyCopy | null {
   if (!killedByAHardFreeze(frostToleranceAtStage(crop, planting))) return null;
@@ -177,22 +200,20 @@ function hardyCopyFor(
     passDay(context).getUTCFullYear(),
   );
   return passDay(context).getTime() < lastFrost.getTime()
-    ? lightFrostCopy(inAPlanter, plantOut, lastFrost)
-    : afterLastFrostCopy(inAPlanter, lastFrost);
+    ? lightFrostCopy(place, plantOut, lastFrost)
+    : afterLastFrostCopy(place, lastFrost);
 }
 
-function lightFrostCopy(inAPlanter: boolean, plantOut: Date, lastFrost: Date): HardyCopy {
+function lightFrostCopy(place: PlantOutPlace, plantOut: Date, lastFrost: Date): HardyCopy {
   return {
-    templateId: inAPlanter
-      ? 'transplant.plant_out_light_frost_planter'
-      : 'transplant.plant_out_light_frost',
+    templateId: plantOutTemplate('plant_out_light_frost', place),
     condition: `the plant-out date ${formatIsoDate(plantOut)} has come before the average last frost on ${formatIsoDate(lastFrost)}, and ${NO_KILLING_NIGHT_AHEAD}`,
   };
 }
 
-function afterLastFrostCopy(inAPlanter: boolean, lastFrost: Date): HardyCopy {
+function afterLastFrostCopy(place: PlantOutPlace, lastFrost: Date): HardyCopy {
   return {
-    templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
+    templateId: plantOutTemplate('plant_out', place),
     condition: `the average last frost on ${formatIsoDate(lastFrost)} has passed, and ${NO_KILLING_NIGHT_AHEAD}`,
   };
 }
@@ -202,10 +223,10 @@ function transplantCopyFor(
   resolved: ResolvedPlanting,
   plantOut: Date,
 ): TransplantCopy {
-  const inAPlanter = growsInAPlanter(context, resolved.planting);
-  const hardy = hardyCopyFor(context, resolved, inAPlanter, plantOut);
+  const place = plantOutPlaceOf(context, resolved.planting);
+  const hardy = hardyCopyFor(context, resolved, place, plantOut);
   return hardy === null
-    ? tenderTransplantCopy(context, inAPlanter, plantOut)
+    ? tenderTransplantCopy(context, place, plantOut)
     : hardyTransplantCopy(context, hardy);
 }
 
@@ -222,21 +243,19 @@ function hardyTransplantCopy(context: GenerationContext, hardy: HardyCopy): Tran
 
 function tenderTransplantCopy(
   context: GenerationContext,
-  inAPlanter: boolean,
+  place: PlantOutPlace,
   plantOut: Date,
 ): TransplantCopy {
   const frostHasPassed = `the last frost has passed on ${formatIsoDate(plantOut)}`;
   if (!hardensOffHere(context)) {
     return {
-      templateId: inAPlanter
-        ? 'transplant.plant_out_greenhouse_planter'
-        : 'transplant.plant_out_greenhouse',
+      templateId: plantOutTemplate('plant_out_greenhouse', place),
       cropFields: plantOutFields(false),
       precondition: frostHasPassed,
     };
   }
   return {
-    templateId: inAPlanter ? 'transplant.plant_out_planter' : 'transplant.plant_out',
+    templateId: plantOutTemplate('plant_out', place),
     cropFields: plantOutFields(true),
     precondition: `the hardening-off run is finished and ${frostHasPassed}`,
   };
@@ -262,13 +281,11 @@ function pushTransplant(
       ...spacingSlots(context, resolved, spacing),
     },
     weather_dependent: false,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: copy.cropFields,
       crop_version: crop.version,
       weather_rows: [],
-      observations: [],
       precondition: copy.precondition,
     },
   });

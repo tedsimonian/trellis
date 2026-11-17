@@ -162,13 +162,11 @@ function pushVentSpell(
       crop_ceiling: ceiling,
     },
     weather_dependent: true,
-    window_start: bounds.start,
-    window_end: bounds.end,
+    window: bounds,
     justification: {
       crop_fields: [`greenhouse.targets.${lowest.target.stage_key}`],
       crop_version: lowest.crop.version,
       weather_rows: spell.map((date) => weatherRowKey(context, date)),
-      observations: [],
       precondition: `the hot spell from ${day.date} to ${last.date} stays bright, with outdoor highs that carry a closed house past ${stated(context, ceiling, 'C')}`,
     },
   });

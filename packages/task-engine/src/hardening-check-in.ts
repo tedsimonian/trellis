@@ -28,9 +28,11 @@ export function hardeningCheckInOffersPlanted(templateId: string): boolean {
   return SLID_CHECK_IN_TEMPLATE_IDS.has(templateId);
 }
 
+export type HardeningCheckInKind = 'plain' | 'slid';
+
 export function hardeningCheckInTemplateId<const Suffix extends string>(
-  slid: boolean,
+  kind: HardeningCheckInKind,
   suffix: Suffix,
 ) {
-  return `harden_off.check_in${slid ? '_slid' : ''}${suffix}` as const;
+  return `harden_off.check_in${kind === 'slid' ? '_slid' : ''}${suffix}` as const;
 }

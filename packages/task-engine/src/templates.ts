@@ -24,8 +24,10 @@ import { SOW_SUCCESSION_TEMPLATES } from './templates/sow-succession.js';
 import { SUPPORT_TEMPLATES } from './templates/support.js';
 import type {
   DiaryPair,
+  IdentifiedTemplate,
   TaskTechnique,
   TaskTemplate,
+  TemplateDraft,
   WorkGroup,
 } from './templates/task-template.js';
 import { THIN_TEMPLATES } from './templates/thin.js';
@@ -72,17 +74,25 @@ const AUTHORED_TEMPLATES = [
   ...HARVEST_TEMPLATES,
   ...OBSERVE_CONFIRM_TEMPLATES,
   ...END_OF_LIFE_TEMPLATES,
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];
 
-export const TEMPLATES = [
+const TEMPLATE_DRAFTS = [
   ...AUTHORED_TEMPLATES,
   ...COVERED_WATERING_TEMPLATES,
   ...LAST_DAY_TEMPLATES,
   ...BUY_TODAY_TEMPLATES,
   ...RETIRED_LAST_DAY_TEMPLATES,
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];
 
-export type TemplateId = (typeof TEMPLATES)[number]['id'];
+export type TemplateId = (typeof TEMPLATE_DRAFTS)[number]['id'];
+
+function withEmptySlots<Id extends string>(
+  draft: IdentifiedTemplate<Id>,
+): TaskTemplate & { readonly id: Id } {
+  return { measurement_slots: {}, clause_slots: [], fallback_clauses: {}, ...draft };
+}
+
+export const TEMPLATES = TEMPLATE_DRAFTS.map(withEmptySlots);
 
 export const TEMPLATES_BY_ID: ReadonlyMap<string, TaskTemplate> = new Map(
   TEMPLATES.map((template) => [template.id, template]),
