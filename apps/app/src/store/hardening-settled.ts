@@ -15,6 +15,7 @@ import {
 } from '@trellis/task-engine';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
+import { mappedOrSame, withPlantingsMapped } from '../model/unchanged';
 import type { StageCorrection } from './corrected';
 import type { BringBack } from './ended';
 
@@ -47,15 +48,12 @@ function closedSpace(
   closed: ReadonlySet<string>,
   on: CalendarDay,
 ): GardenSpace {
-  const plantings = space.plantings.map((planting) => {
+  return withPlantingsMapped(space, (planting) => {
     const crop = crops[planting.crop_slug];
     return crop === undefined || !closed.has(planting.id)
       ? planting
       : plantingHardenedOff(planting, on, runLengthOf(planting, crop));
   });
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 type WireCard = WireSeededDay['released'][number];
@@ -96,7 +94,7 @@ function withoutOpenWork(
   today: CalendarDay,
 ): readonly WireSeededDay[] {
   const open = (card: WireCard): boolean => isOpenWorkOf(card, family, closed, answered, today);
-  const kept = days.map((day) => {
+  return mappedOrSame(days, (day) => {
     if (day.date > today) return day;
     const moved = day.released.filter(open);
     if (moved.length === 0) return day;
@@ -106,7 +104,6 @@ function withoutOpenWork(
       withdrawn: [...day.withdrawn, ...moved],
     };
   });
-  return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
 export function withHardeningSettled(

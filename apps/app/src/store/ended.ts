@@ -8,6 +8,7 @@ import {
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
 import type { PlantEnding } from '../model/what-goes';
+import { mappedOrSame, withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface Ending {
   readonly spaceId: string;
@@ -26,14 +27,11 @@ const STILL_GOING: ReadonlySet<PlantingStatus> = new Set(['planned', 'active']);
 
 function endedSpace(space: GardenSpace, ended: Ending): GardenSpace {
   if (space.id !== ended.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === ended.plantingId && STILL_GOING.has(planting.status)
       ? { ...planting, status: STATUS_OF_ENDING[ended.ending], ended_said_on: ended.on }
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 function withoutOpenWork(
@@ -43,10 +41,9 @@ function withoutOpenWork(
 ): readonly WireSeededDay[] {
   const open = (candidate: { readonly id: string; readonly planting_id: string | null }): boolean =>
     candidate.planting_id === plantingId && !answered.has(candidate.id);
-  const kept = days.map((day) =>
+  return mappedOrSame(days, (day) =>
     day.released.some(open) ? { ...day, released: day.released.filter((one) => !open(one)) } : day,
   );
-  return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
 export interface BringBack {
@@ -66,13 +63,10 @@ function withoutSaidEnding(planting: Planting): Planting {
 
 function backSpace(space: GardenSpace, back: BringBack, today: CalendarDay): GardenSpace {
   if (space.id !== back.spaceId) return space;
-  const plantings = space.plantings.map((planting) => {
+  return withPlantingsMapped(space, (planting) => {
     if (planting.id !== back.plantingId || !endedOn(planting, today)) return planting;
     return { ...withoutSaidEnding(planting), status: 'active' as const };
   });
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 export function withPlantingBroughtBack(
@@ -80,8 +74,7 @@ export function withPlantingBroughtBack(
   back: BringBack,
   today: CalendarDay,
 ): WireSeededSeason {
-  const spaces = wire.spaces.map((space) => backSpace(space, back, today));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => backSpace(space, back, today));
 }
 
 function awaitingAnswer(planting: Planting): boolean {
@@ -105,12 +98,9 @@ function answeredSpace(
   answer: (planting: Planting) => Planting,
 ): GardenSpace {
   if (space.id !== answered.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === answered.plantingId && awaitingAnswer(planting) ? answer(planting) : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 export function withEndingResumed(
@@ -123,8 +113,7 @@ export function withEndingResumed(
     status: 'active',
     kept_growing_on: today,
   });
-  const spaces = wire.spaces.map((space) => answeredSpace(space, resumed, answer));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => answeredSpace(space, resumed, answer));
 }
 
 export function withEndingConfirmed(
@@ -133,8 +122,7 @@ export function withEndingConfirmed(
 ): WireSeededSeason {
   const answer = (planting: Planting): Planting =>
     withoutFields(planting, ['ending_awaits_answer']);
-  const spaces = wire.spaces.map((space) => answeredSpace(space, confirmed, answer));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => answeredSpace(space, confirmed, answer));
 }
 
 export function withPlantingEnded(
@@ -142,7 +130,7 @@ export function withPlantingEnded(
   ended: Ending,
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
-  const spaces = wire.spaces.map((space) => endedSpace(space, ended));
-  if (spaces.every((space, at) => space === wire.spaces[at])) return wire;
+  const spaces = mappedOrSame(wire.spaces, (space) => endedSpace(space, ended));
+  if (spaces === wire.spaces) return wire;
   return { ...wire, spaces, days: withoutOpenWork(wire.days, ended.plantingId, answered) };
 }

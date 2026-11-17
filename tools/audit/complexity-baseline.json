@@ -1060,9 +1060,9 @@
     "lines": 15
   },
   "apps/app/src/store/stocked.ts::stockingBehind": {
-    "cyclomatic": 6,
-    "cognitive": 5,
-    "lines": 16
+    "cyclomatic": 5,
+    "cognitive": 4,
+    "lines": 15
   },
   "apps/app/src/store/taken-back.ts::restoredPlanting": {
     "cyclomatic": 8,

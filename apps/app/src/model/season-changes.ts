@@ -31,6 +31,7 @@ import {
 } from '@trellis/domain';
 import { plantCountFor } from '@trellis/task-engine';
 
+import { withSpacesMapped } from './unchanged';
 import type { WireSeededSeason } from './wire-season';
 
 export interface ContainerRef {
@@ -336,12 +337,7 @@ export function withSpaceResting(
   spaceId: string,
   since: CalendarDay | null,
 ): WireSeededSeason {
-  const space = wire.spaces.find((one) => one.id === spaceId);
-  if (space === undefined) return wire;
-  const rested = withResting(space, since);
-  return rested === space
-    ? wire
-    : { ...wire, spaces: wire.spaces.map((one) => (one.id === spaceId ? rested : one)) };
+  return withSpacesMapped(wire, (one) => (one.id === spaceId ? withResting(one, since) : one));
 }
 
 export function withSpacesRestedWhileAway(
@@ -350,11 +346,9 @@ export function withSpacesRestedWhileAway(
   on: CalendarDay,
 ): WireSeededSeason {
   const resting = new Set(spaceIds);
-  const spaces = wire.spaces.map((one) =>
+  return withSpacesMapped(wire, (one) =>
     resting.has(one.id) ? withRestedWhileAway(one, on) : one,
   );
-  const moved = spaces.some((one, index) => one !== wire.spaces[index]);
-  return moved ? { ...wire, spaces } : wire;
 }
 
 export function withRestOffered(

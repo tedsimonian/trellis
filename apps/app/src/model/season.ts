@@ -10,6 +10,7 @@ import type {
 } from '@trellis/domain';
 import type { SeededDay } from '@trellis/task-engine';
 
+import { completions, type AnswerLog } from './answer-log';
 import { wireCard, type AnsweredCards } from './answered-cards';
 import { calendarDayOfYear } from './calendar';
 import type { WireCandidate, WireReplan, WireSeededDay, WireSeededSeason } from './wire-season';
@@ -57,6 +58,25 @@ export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidat
     for (const candidate of day.released) byId.set(candidate.id, candidate);
   }
   return byId;
+}
+
+/**
+ * Collects what `behind` finds on the card of each standing Done. A Done whose card the season no
+ * longer releases finds nothing.
+ */
+export function fromCompletions<Found>(
+  season: Season,
+  log: AnswerLog,
+  behind: (card: TaskCandidate, doneOn: CalendarDay) => Found | null,
+): readonly Found[] {
+  const byId = candidatesById(season);
+  const found: Found[] = [];
+  for (const completion of completions(log)) {
+    const card = byId.get(completion.taskId);
+    const one = card === undefined ? null : behind(card, completion.effectiveOn);
+    if (one !== null) found.push(one);
+  }
+  return found;
 }
 
 export function cardsOf(season: Season, taskIds: readonly string[]): AnsweredCards {

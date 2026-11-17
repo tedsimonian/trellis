@@ -17,6 +17,7 @@ import {
 import { z } from 'zod';
 
 import type { WireCandidate, WireSeededSeason } from '../model/wire-season';
+import { withContainersMapped, withSpacesMapped } from '../model/unchanged';
 
 const answerBeforeSchema = z.strictObject({
   answeredOn: calendarDaySchema,
@@ -213,10 +214,7 @@ function unfilled(container: Container, fills: AnswerBefore['fills']): Container
 
 function withFillsTakenBack(space: GardenSpace, fills: AnswerBefore['fills']): GardenSpace {
   if (fills.length === 0) return space;
-  const containers = space.containers.map((container) => unfilled(container, fills));
-  return containers.every((container, at) => container === space.containers[at])
-    ? space
-    : { ...space, containers };
+  return withContainersMapped(space, (container) => unfilled(container, fills));
 }
 
 export function withAnswerTakenBack(
@@ -225,8 +223,7 @@ export function withAnswerTakenBack(
 ): WireSeededSeason {
   const plantingsBefore = new Map(before.plantings.map((planting) => [planting.id, planting]));
   const after = new Map(before.after.map((planting) => [planting.id, planting]));
-  const spaces = wire.spaces.map((space) =>
+  return withSpacesMapped(wire, (space) =>
     withFillsTakenBack(takenBackSpace(space, plantingsBefore, after, before.sown), before.fills),
   );
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 }

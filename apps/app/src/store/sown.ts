@@ -12,6 +12,7 @@ import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@tr
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog, type Completion } from '../model/answer-log';
+import { mappedOrSame, withSpacesMapped } from '../model/unchanged';
 import { resowingPositions } from './resown';
 
 export interface Sowing {
@@ -144,15 +145,13 @@ function sownSpace(space: GardenSpace, crops: WireSeededSeason['crops'], sown: S
   const mine = sowingsForSpace(space, sown);
   const plantingIds = new Set(space.plantings.map((planting) => planting.id));
   const fresh = mine.batches.filter((batch) => !plantingIds.has(batch.id));
-  const plantings = space.plantings.map((planting) =>
+  const plantings = mappedOrSame(space.plantings, (planting) =>
     sownPlanting(crops, planting, mine.started.get(planting.id)),
   );
-  const moved = plantings.some((planting, at) => planting !== space.plantings[at]);
-  if (!moved && fresh.length === 0) return space;
+  if (plantings === space.plantings && fresh.length === 0) return space;
   return { ...space, plantings: [...plantings, ...fresh] };
 }
 
 export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeason {
-  const spaces = wire.spaces.map((space) => sownSpace(space, wire.crops, sown));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => sownSpace(space, wire.crops, sown));
 }

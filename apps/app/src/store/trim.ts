@@ -13,6 +13,7 @@ import { seasonEndedOn } from '@trellis/task-engine';
 
 import { addCalendarDays } from '../model/calendar';
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
+import { sameItems } from '../model/unchanged';
 
 const CARRIES_ON_BY_STATUS: Readonly<Record<PlantingStatus, boolean>> = {
   planned: false,
@@ -118,15 +119,11 @@ function trimmedDays(
   return kept;
 }
 
-function sameDays(was: readonly WireSeededDay[], is: readonly WireSeededDay[]): boolean {
-  return was.length === is.length && was.every((day, at) => day === is[at]);
-}
-
 export function trimmedSeason(input: TrimInput): WireSeededSeason {
   const { wire, today } = input;
   const cut = cutFor(wire, today);
   const days = trimmedDays(wire.days, cut, input.answered);
   const rows = wire.forecast.days.filter((day) => day.date >= cut);
-  if (sameDays(wire.days, days) && rows.length === wire.forecast.days.length) return wire;
+  if (sameItems(wire.days, days) && rows.length === wire.forecast.days.length) return wire;
   return { ...wire, forecast: { ...wire.forecast, days: rows }, days };
 }

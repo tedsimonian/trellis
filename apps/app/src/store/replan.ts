@@ -12,6 +12,7 @@ import { replaySeason, type SeededDay, stageLookedAtBy } from '@trellis/task-eng
 import { jobKey } from '../model/job-key';
 import { drawn } from '../model/drawn';
 import { seasonFromWire } from '../model/season';
+import { mappedOrSame } from '../model/unchanged';
 import { trimmedSeason } from './trim';
 import type {
   WireCandidate,
@@ -135,7 +136,7 @@ function withoutWorkForWhatIsGone(
   answered: ReadonlySet<string>,
 ): readonly WireSeededDay[] {
   const inGarden = subjectsInGarden(spaces);
-  const kept = days.map((day) => {
+  return mappedOrSame(days, (day) => {
     if (day.date >= today) return day;
     const stands = (candidate: WireCandidate): boolean =>
       answered.has(candidate.id) || stillInTheGarden(candidate, inGarden);
@@ -145,7 +146,6 @@ function withoutWorkForWhatIsGone(
       ? day
       : { ...day, released, withdrawn };
   });
-  return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
 function standingWeatherCards(

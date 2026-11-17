@@ -15,9 +15,10 @@ import {
   supplyAcquiredBy,
 } from '@trellis/task-engine';
 
-import { candidatesById, type Season } from '../model/season';
+import { fromCompletions, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
-import { completions, type AnswerLog } from '../model/answer-log';
+import type { AnswerLog } from '../model/answer-log';
+import { withContainersMapped, withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface Stocking {
   readonly spaceId: string;
@@ -32,10 +33,9 @@ function stillToSay(planting: Planting, supply: SupplyKind): boolean {
 
 function stockingBehind(
   season: Season,
-  candidate: TaskCandidate | undefined,
+  candidate: TaskCandidate,
   on: CalendarDay,
 ): Stocking | null {
-  if (candidate === undefined) return null;
   if (candidate.planting_id === null) return null;
   const supply = supplyAcquiredBy(candidate);
   if (supply === null) return null;
@@ -48,13 +48,7 @@ function stockingBehind(
 }
 
 export function stockingsFrom(season: Season, log: AnswerLog): readonly Stocking[] {
-  const byId = candidatesById(season);
-  const stocked: Stocking[] = [];
-  for (const completion of completions(log)) {
-    const stocking = stockingBehind(season, byId.get(completion.taskId), completion.effectiveOn);
-    if (stocking !== null) stocked.push(stocking);
-  }
-  return stocked;
+  return fromCompletions(season, log, (candidate, on) => stockingBehind(season, candidate, on));
 }
 
 interface Got {
@@ -96,15 +90,11 @@ function stockedSpace(
   named: ReadonlyMap<string, Got[]>,
   crops: WireSeededSeason['crops'],
 ): GardenSpace {
-  const plantings = space.plantings.map((planting) =>
+  const filled = filledContainerIds(space, named);
+  const stocked = withPlantingsMapped(space, (planting) =>
     stockedPlanting(crops[planting.crop_slug], planting, named.get(planting.id) ?? []),
   );
-  const filled = filledContainerIds(space, named);
-  const containers = space.containers.map((container) => stockedContainer(container, filled));
-  const unchanged =
-    plantings.every((planting, at) => planting === space.plantings[at]) &&
-    containers.every((container, at) => container === space.containers[at]);
-  return unchanged ? space : { ...space, plantings, containers };
+  return withContainersMapped(stocked, (container) => stockedContainer(container, filled));
 }
 
 function suppliesByPlanting(stockings: readonly Stocking[]): ReadonlyMap<string, Got[]> {
@@ -125,6 +115,5 @@ export function withStockings(
 ): WireSeededSeason {
   if (stockings.length === 0) return wire;
   const named = suppliesByPlanting(stockings);
-  const spaces = wire.spaces.map((space) => stockedSpace(space, named, wire.crops));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => stockedSpace(space, named, wire.crops));
 }

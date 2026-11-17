@@ -9,6 +9,7 @@ import {
 import { isAStageQuestion, standingOn } from '@trellis/task-engine';
 
 import type { WireSeededDay, WireSeededSeason } from '../model/wire-season';
+import { mappedOrSame, withPlantingsMapped } from '../model/unchanged';
 
 export interface StageCorrection {
   readonly spaceId: string;
@@ -61,14 +62,11 @@ function correctedSpace(
   correction: StageCorrection,
 ): GardenSpace {
   if (space.id !== correction.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === correction.plantingId
       ? correctedPlanting(planting, crops.get(planting.crop_slug), correction)
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 function openWork(
@@ -123,7 +121,7 @@ function withOpenWorkWithdrawn(
 ): readonly WireSeededDay[] {
   const open = (candidate: WireSeededDay['released'][number]): boolean =>
     withdrawal.isOpen(candidate, plantingId, answered, today);
-  const kept = days.map((day) => {
+  return mappedOrSame(days, (day) => {
     if (untouched(day, today, withdrawal)) return day;
     const moved = day.released.filter(open);
     if (moved.length === 0) return day;
@@ -133,7 +131,6 @@ function withOpenWorkWithdrawn(
       withdrawn: [...day.withdrawn, ...moved],
     };
   });
-  return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
 function movedBack(wire: WireSeededSeason, correction: StageCorrection): boolean {
@@ -153,8 +150,8 @@ export function withStageCorrected(
   answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const crops = new Map(Object.entries(wire.crops));
-  const spaces = wire.spaces.map((space) => correctedSpace(space, crops, correction));
-  if (spaces.every((space, at) => space === wire.spaces[at])) return wire;
+  const spaces = mappedOrSame(wire.spaces, (space) => correctedSpace(space, crops, correction));
+  if (spaces === wire.spaces) return wire;
   const withdrawal = movedBack(wire, correction) ? LATER_WORK : STAGE_QUESTION;
   const days = withOpenWorkWithdrawn(
     wire.days,
