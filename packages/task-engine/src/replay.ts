@@ -142,6 +142,8 @@ interface ForecastOnADay {
 
 const NO_IDS_TAKEN: ReadonlySet<string> = new Set();
 
+const NO_NIGHTS_TAKEN_BACK: ReadonlyMap<string, CalendarDay> = new Map();
+
 const FIRST_DAY_KEPT = calendarDay('0001-01-01');
 
 function daysBefore(forecast: ForecastReading, date: CalendarDay): ForecastDays {
@@ -253,6 +255,7 @@ interface Replay {
   readonly notYet: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
   readonly takenBack: string[];
+  readonly takenBackToday: ReadonlyMap<string, CalendarDay>;
   held: HeldSince;
 }
 
@@ -274,9 +277,26 @@ function saidOf(input: SeasonInput): Pick<Replay, 'answered' | 'notYet'> {
   return { answered: new Set(input.answered ?? []), notYet: new Set(input.notYet ?? []) };
 }
 
+/** Leaves out the cards taken back earlier on `from`, so a remake of one is that card again rather than a new one. */
+function settledBefore(carried: readonly SeededDay[], from: CalendarDay): readonly SeededDay[] {
+  return carried.map((day) => (day.date === from ? { ...day, withdrawn: [] } : day));
+}
+
+function nightsTakenBackOn(
+  carried: readonly SeededDay[],
+  from: CalendarDay,
+): ReadonlyMap<string, CalendarDay> {
+  return new Map(
+    carried
+      .filter((day) => day.date === from)
+      .flatMap((day) => day.withdrawn)
+      .map((candidate) => [candidate.id, lastUsableDate(candidate)] as const),
+  );
+}
+
 function replayOf(input: SeasonInput): Replay {
   const units = unitsFor(input.spaces);
-  const carried = input.carried ?? [];
+  const carried = settledBefore(input.carried ?? [], input.from);
   const draw = input.draw ?? synthesiseMonthFirst;
   return {
     input,
@@ -288,6 +308,7 @@ function replayOf(input: SeasonInput): Replay {
     ...saidOf(input),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
+    takenBackToday: nightsTakenBackOn(input.carried ?? [], input.from),
     held: heldOver(carried),
   };
 }
@@ -327,7 +348,8 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
       heldSince: replay.held,
-      takenIds: new Set(ledger.map((task) => task.id)),
+      takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
+      remakeable: replay.takenBackToday,
     });
     const events = heldEventsOf(outcome.judged);
     replay.held = heldAfter(replay.held, events, date);
@@ -341,7 +363,10 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
     held.push(...speakableHolds(outcome.held));
   }
   const heldByBudget = [...new Set(stillHeld(refused, replay.held))];
-  const takenBackBefore = carriedToday.flatMap((day) => day.withdrawn);
+  const remade = new Set(released.map((candidate) => candidate.id));
+  const takenBackBefore = carriedToday
+    .flatMap((day) => day.withdrawn)
+    .filter((candidate) => !remade.has(candidate.id));
   return { date, released, held, heldByBudget, withdrawn: takenBackBefore };
 }
 
@@ -372,6 +397,7 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
 export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
   readonly takenIds?: ReadonlySet<string>;
+  readonly remakeable?: ReadonlyMap<string, CalendarDay>;
 }
 
 export interface DayOutcome {
@@ -389,22 +415,34 @@ function unsettledIn(input: DayInput): readonly Task[] {
   );
 }
 
-/** Gives a card whose id is already taken the night it is for, then a count, until the id is free. */
-function freeIdFor(candidate: TaskCandidate, taken: ReadonlySet<string>): string {
-  if (!taken.has(candidate.id)) return candidate.id;
-  const nightly = `${candidate.id}:${lastUsableDate(candidate)}`;
+/**
+ * Gives a card whose id is already taken the night it is for, then a count, until the id is free.
+ * An id taken by a card withdrawn earlier today for the same night is free: the card is that one, made again.
+ */
+function freeIdFor(
+  candidate: TaskCandidate,
+  taken: ReadonlySet<string>,
+  remakeable: ReadonlyMap<string, CalendarDay>,
+): string {
+  const night = lastUsableDate(candidate);
+  const isFree = (id: string): boolean => !taken.has(id) || remakeable.get(id) === night;
+  if (isFree(candidate.id)) return candidate.id;
+  const nightly = `${candidate.id}:${night}`;
   let id = nightly;
-  for (let repeat = 1; taken.has(id); repeat += 1) id = `${nightly}:${String(repeat)}`;
+  for (let repeat = 1; !isFree(id); repeat += 1) id = `${nightly}:${String(repeat)}`;
   return id;
 }
 
 function keptApartFromTakenIds(
   candidates: readonly TaskCandidate[],
   takenIds: ReadonlySet<string>,
+  remakeable: ReadonlyMap<string, CalendarDay>,
 ): readonly TaskCandidate[] {
   const taken = new Set(takenIds);
+  const stillRemakeable = new Map(remakeable);
   return candidates.map((candidate) => {
-    const id = freeIdFor(candidate, taken);
+    const id = freeIdFor(candidate, taken, stillRemakeable);
+    stillRemakeable.delete(id);
     taken.add(id);
     return id === candidate.id ? candidate : { ...candidate, id };
   });
@@ -428,7 +466,11 @@ export function runDay(input: DayInput): DayOutcome {
     candidates,
     proposed,
   );
-  const validated = keptApartFromTakenIds(proposedToRelease, input.takenIds ?? NO_IDS_TAKEN);
+  const validated = keptApartFromTakenIds(
+    proposedToRelease,
+    input.takenIds ?? NO_IDS_TAKEN,
+    input.remakeable ?? NO_NIGHTS_TAKEN_BACK,
+  );
   return {
     released: validated,
     tasks: validated.map((candidate) =>
