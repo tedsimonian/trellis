@@ -39,7 +39,10 @@ export function brightness(day: ForecastDay): 'unknown' | 'bright' | 'dull' {
   return day.sunshine_fraction >= GREENHOUSE_SUNNY_DAY_FRACTION ? 'bright' : 'dull';
 }
 
-// Which days call for the vents, and why a warm spell is asked once: decisions/0042.
+/**
+ * Reports whether a vented greenhouse reaches the crop's vent ceiling, adding to the outdoor high
+ * the bottom of the published 10 to 20 F rise a ventilated house runs in extreme heat.
+ */
 function reachesCeiling(outdoorMaxC: number, ceilingC: number): boolean {
   return outdoorMaxC + VENTED_GREENHOUSE_MINIMUM_RISE_C >= ceilingC;
 }

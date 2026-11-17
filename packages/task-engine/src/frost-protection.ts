@@ -52,7 +52,11 @@ function keepsTheNight(climate: ClimateCell, planting: Planting, night: Calendar
   );
 }
 
-// decisions/0099: a bring-in is trusted, and a cover is kept until the gardener says how the plant came through.
+/**
+ * Keeps an active planting through an autumn night the gardener protected it on. A bring-in is
+ * trusted. A cover also leaves the night unchecked until the gardener says how the plant came
+ * through.
+ */
 export function plantingAfterFrostProtection(
   climate: ClimateCell,
   planting: Planting,

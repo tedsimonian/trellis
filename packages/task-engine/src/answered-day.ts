@@ -13,7 +13,10 @@ import { TEMPLATES_BY_ID } from './templates.js';
 
 type AnswerOnTheDay = (day: ForecastDay) => boolean;
 
-// A weather row can carry no sunshine figure, where its temperatures and rainfall are always there.
+/**
+ * Reports whether the row carries a sunshine figure, which a weather row can lack while its
+ * temperatures and rainfall are always there.
+ */
 function sunshineWasAnswered(day: ForecastDay): boolean {
   return brightness(day) !== 'unknown';
 }
@@ -45,7 +48,10 @@ const FORECAST_ANSWER_BY_FAMILY: Readonly<Record<TaskFamily, AnswerOnTheDay | nu
   end_of_life: null,
 };
 
-// The weather source can go quiet about a night it answered yesterday, and silence is not a thaw.
+/**
+ * Reports whether the forecast still answers the task's last usable day. The weather source can go
+ * quiet about a night it answered yesterday, and that silence is not a thaw.
+ */
 export function theCardsDayWasAnswered(task: Task, forecast: ForecastReading): boolean {
   const day = forecast.days.on(lastUsableDate(task));
   if (day === undefined) return false;

@@ -28,7 +28,7 @@ export function lastWateredAcross(plantings: readonly Planting[]): CalendarDay |
 }
 
 // The depth a planter's cadence is a proportion of: decisions/0044.
-const BED_DEPTH_CM = 30;
+const REFERENCE_BED_DEPTH_CM = 30;
 
 function depthFromVolume(container: {
   readonly length_cm?: number | undefined;
@@ -49,10 +49,18 @@ export function mixDepthCm(container: {
   return container.depth_cm ?? depthFromVolume(container);
 }
 
+/**
+ * Gives a planter's watering cadence in days, shorter than a bed's: the stage's cadence in
+ * proportion to its mix depth over the bed depth the stage cadences were written for, at least a
+ * day under the stage's cadence, and never under a day.
+ *
+ * @param depthCm - The mix depth, or null where it is not known. A planter of unknown depth is
+ * watered a day sooner than the stage's cadence, since the depth is not guessed.
+ */
 export function planterCadenceDays(stageCadenceDays: number, depthCm: number | null): number {
   const belowBed = stageCadenceDays - 1;
   const byDepth =
-    depthCm === null ? belowBed : Math.round((stageCadenceDays * depthCm) / BED_DEPTH_CM);
+    depthCm === null ? belowBed : Math.round((stageCadenceDays * depthCm) / REFERENCE_BED_DEPTH_CM);
   return Math.max(1, Math.min(belowBed, byDepth));
 }
 
@@ -63,6 +71,14 @@ function bedDoseCapMm(depthCm: number): number {
   return depthCm * BED_WATER_HELD_MM_PER_CM;
 }
 
+/**
+ * Gives a bed's watering cadence in days, shortened when one watering would give more than its mix
+ * holds, so the week's water goes on in smaller doses. The water held per centimetre of depth is
+ * the usual extension figure for a loam.
+ *
+ * @param depthCm - The mix depth, or null where it is not known, which leaves the stage's cadence
+ * alone.
+ */
 export function bedCadenceDays(
   stageCadenceDays: number,
   weeklyNeedMm: number,

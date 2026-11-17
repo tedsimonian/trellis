@@ -47,7 +47,12 @@ const HARDENING_SHORTEST_RUN_DAYS =
     (HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS) / Math.max(...HARDENING_STEP_HOURS),
   );
 
-// The step rates are published, so the ramp picks one rather than computing a rate of its own.
+/**
+ * Picks the slower published step rate that still reaches a full day within the ramp, rather than
+ * computing a rate of its own.
+ *
+ * @returns null where neither rate does.
+ */
 function rampRateHours(rampDays: number): number | null {
   const climb = HARDENING_FULL_DAY_HOURS.max - HARDENING_FIRST_DAY_HOURS;
   return HARDENING_STEP_HOURS.find((rate) => rate * (rampDays - 1) >= climb) ?? null;
@@ -57,6 +62,14 @@ function daytimePhase(hours: number): HardeningPhase {
   return hours >= HARDENING_FULL_DAY_HOURS.min ? 'open_sun' : 'sheltered';
 }
 
+/**
+ * Draws a hardening run of this many days from published figures: an hour outdoors on the first day
+ * and one or two hours more each day, from Michigan State, up to a full day of 10 to 12 hours, then
+ * two nights out, from Illinois Extension. The plants stay shaded until they can take a full day in
+ * the sun.
+ *
+ * @returns null where the days are too few for the ramp to reach a full day.
+ */
 export function hardeningSchedule(days: number): readonly HardeningStep[] | null {
   const rampDays = days - HARDENING_OVERNIGHT_DAYS;
   if (rampDays < 1) return null;
@@ -69,7 +82,6 @@ export function hardeningSchedule(days: number): readonly HardeningStep[] | null
       HARDENING_FIRST_DAY_HOURS + rate * (day - 1),
       HARDENING_FULL_DAY_HOURS.max,
     );
-    // Michigan State's guidance keeps the plants shaded until they can take a full day in the sun.
     steps.push({ day, hours, phase: daytimePhase(hours) });
   }
   for (let day = rampDays + 1; day <= days; day += 1) {
@@ -88,7 +100,10 @@ function stepHoldingTheHoursShown(
   return { ...step, hours, phase: daytimePhase(hours) };
 }
 
-// decisions/0115: the hours a run asks for never step down.
+/**
+ * Draws the run with the next step raised to the most hours a card in it has shown, so the hours a
+ * run asks for never step down when it lengthens.
+ */
 export function hardeningScheduleHoldingTheHoursShown(
   days: number,
   hoursShown: number | null,
@@ -138,7 +153,10 @@ export function hardeningChain(group: readonly Planting[], today: Date): Hardeni
   };
 }
 
-// decisions/0074: where hardening off resumes after a gap.
+/**
+ * Reports whether a run under way has gone too many days without a confirmed step to resume on its
+ * own, so the next card asks whether the gardener kept going.
+ */
 export function hardeningRunNeedsCheckingIn(chain: HardeningChain): boolean {
   return chain.daysDone > 0 && chain.missedDays > HARDENING_MISSED_DAYS_BEFORE_ASKING;
 }
@@ -186,8 +204,10 @@ export interface HardeningRunShown {
   readonly hoursShown: number | null;
 }
 
-// decisions/0106: a run keeps the length it started with and only lengthens.
-// decisions/0115: the hours a run asks for never step down.
+/**
+ * Records on a planting under way the run length and the hours a card showed. Both only rise: a run
+ * keeps the length it started with and only lengthens, and the hours it asks for never step down.
+ */
 export function plantingOnARunOf(planting: Planting, shown: HardeningRunShown): Planting {
   if (planting.hardening_off_days_done === 0) return planting;
   const lengthened = plantingRaising(planting, 'hardening_run_days', shown.runDays);

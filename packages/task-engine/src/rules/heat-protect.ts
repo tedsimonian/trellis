@@ -32,8 +32,12 @@ const HEAT_URGENCY_IMMINENT: Urgency = 5;
 
 const HEAT_URGENCY_APPROACHING: Urgency = 4;
 
+/**
+ * Reports whether an active planting stands in the heat the outdoor forecast gives. A plant under
+ * cover does not: a closed greenhouse runs hotter by day than the air outside it, by an amount
+ * nothing here knows.
+ */
 export function standsInTheForecast(context: GenerationContext, item: ResolvedPlanting): boolean {
-  // A closed greenhouse runs hotter by day than the air outside it by an amount nothing here knows.
   const { crop, planting } = item;
   return (
     planting.status === 'active' &&

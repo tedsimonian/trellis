@@ -36,6 +36,10 @@ const KILLING_LOW_C: Readonly<Record<FreezeKilledTolerance, number>> = {
   very_hardy: -8,
 };
 
+/**
+ * Gives the forecast low at or below which an annual of this hardiness is ended. The figures sit
+ * near the published extension ranges for each group, and are a plan rather than a measurement.
+ */
 export function killingLowC(tolerance: FreezeKilledTolerance): number {
   return KILLING_LOW_C[tolerance];
 }
@@ -48,6 +52,10 @@ export const UNHEATED_GREENHOUSE_EXTENSION_DAYS = 14;
 
 const TOLERANCES_NEEDING_SAFETY_MARGIN: readonly FrostTolerance[] = ['tender', 'very_tender'];
 
+/**
+ * Gives how far a calendar moves the frost dates at each end of the season. Unheated glass moves
+ * the spring band earlier and the autumn band later; the stored cell itself is never changed.
+ */
 function extensionDays(calendar: Calendar): number {
   return calendar === 'unheated_greenhouse' ? UNHEATED_GREENHOUSE_EXTENSION_DAYS : 0;
 }
@@ -95,7 +103,11 @@ function weeksAfterTheAverage(
   return offset;
 }
 
-// Published week offsets name no anchor: Colorado State's is the average last frost, Maryland's the end of the band.
+/**
+ * Dates a crop's offset in weeks from the last frost. Published offsets name no anchor, Colorado
+ * State counting from the average last frost and Maryland from the end of the band, so a tender
+ * crop's date is never before the end of the band.
+ */
 export function dateFromLastFrost(
   climate: ClimateCell,
   calendar: Calendar,
@@ -109,6 +121,13 @@ export function dateFromLastFrost(
   return offset.getTime() >= late.getTime() ? offset : late;
 }
 
+/**
+ * Gives the day an unheated greenhouse's nights are warm enough for a tender plant: the median day
+ * after the last night under `TENDER_PLANT_OUT_MIN_NIGHT_C` before midsummer.
+ *
+ * @returns null outside an unheated greenhouse, for a hardier plant, or where the cell holds no
+ * such day because that median is midsummer.
+ */
 function dateNightsAreWarm(
   climate: ClimateCell,
   calendar: Calendar,
@@ -121,7 +140,10 @@ function dateNightsAreWarm(
   return holdsTenderPlants && day !== null ? fromDayOfYear(year, day) : null;
 }
 
-// decisions/0105: an unheated greenhouse holds a tender plant until its nights are warm, so that day is its plant-out day when it comes after the frost one.
+/**
+ * Gives a plant's plant-out day. An unheated greenhouse holds a tender plant until its nights are
+ * warm, so that day is its plant-out day when it comes after the frost one.
+ */
 export function dateTenderPlantsGoIntoGlass(
   climate: ClimateCell,
   calendar: Calendar,
@@ -146,7 +168,12 @@ export function dateOfFirstAutumnFrost(
   return fromDayOfYear(year, dayOfYear);
 }
 
-// A place that never reaches the killing low ends no frost-hardy crop, so nothing dates its end: decisions/0054.
+/**
+ * Dates the frost that ends an annual of this tolerance.
+ *
+ * @returns null for a frost-hardy crop in a place that never reaches its killing low, where nothing
+ * ends it.
+ */
 export function frostThatEndsTheCrop(
   climate: ClimateCell,
   calendar: Calendar,
@@ -159,6 +186,10 @@ export function frostThatEndsTheCrop(
   return hardFreezeDate(climate, calendar, year);
 }
 
+/**
+ * Dates the hard freeze that ends a frost-hardy annual when no weather shows its freeze: a fixed
+ * lag after the average first frost.
+ */
 function hardFreezeDate(climate: ClimateCell, calendar: Calendar, year: number): Date {
   return addDays(
     endOfTheGrowingSeason(climate, calendar, year),
@@ -190,7 +221,10 @@ export function isFrostyNight(day: ForecastDay): day is FrostAnsweredDay {
   return frostWasAnswered(day) && PROTECTIVE_FROST_BANDS.includes(day.frost_band);
 }
 
-// Midway through the frost-free months a frost stops being a late spring one and becomes the autumn's.
+/**
+ * Gives the day a frost stops being a late spring one and becomes the autumn's: midway through the
+ * frost-free months.
+ */
 function autumnOpensOn(climate: ClimateCell, year: number): CalendarDay {
   const midway = Math.round(
     (climate.last_spring_frost.p50_day_of_year + climate.first_autumn_frost.p50_day_of_year) / 2,
@@ -294,8 +328,14 @@ export type KeptNights = Pick<ReadonlySet<CalendarDay>, 'has'>;
 
 const NO_KEPT_NIGHTS: KeptNights = new Set();
 
-// decisions/0046: which night ends a tender plant, and what stands in when the weather shows no frost.
-// decisions/0099: a night the gardener protected the plant does not end it.
+/**
+ * Finds the night that ends a tender plant: the first night in the high frost band, or a night
+ * before the current forecast whose last forecast low was at or below freezing. With no such night
+ * it ends after the last answered night, and never before the average first frost.
+ *
+ * @param kept - Nights that do not end the plant: those the gardener protected it through, and
+ * those before they said it was still growing.
+ */
 export function firstAutumnFrostNight(
   season: SeasonWeather,
   calendar: Calendar,
@@ -318,7 +358,14 @@ export function aHardFreezeReaches(
   return climate.mean_annual_extreme_min_c <= KILLING_LOW_C[tolerance];
 }
 
-// decisions/0054: which night ends a frost-tolerant annual, or null where no night is cold enough.
+/**
+ * Finds the night that ends a frost-tolerant annual: the first night at or below its killing low.
+ * With no such night it ends after the last answered night, and never before the hard freeze date.
+ *
+ * @param kept - Nights that do not end the plant: those the gardener protected it through, and
+ * those before they said it was still growing.
+ * @returns null where the place never reaches the killing low.
+ */
 export function firstKillingFreezeNight(
   season: SeasonWeather,
   calendar: Calendar,
@@ -351,12 +398,19 @@ export function usedLateFrostAnchor(
 // half_hardy is left out because a plant that survives a light air frost is not over.
 const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
 
-// An unheated greenhouse sits close to outside air by dawn, so it is no shelter from a frost.
+/**
+ * Reports whether a planting meets the autumn frost. An unheated greenhouse sits close to outside
+ * air by dawn, so it is no shelter from one.
+ */
 function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
   if (isUnderCover(crop, planting)) return false;
   return keepsAnOutdoorSeason(space);
 }
 
+/**
+ * Reports whether an active annual is ended by the first autumn frost. Only a tender one is: a
+ * half-hardy plant survives a light air frost.
+ */
 export function endsAtTheAutumnFrost(
   space: GardenSpace,
   crop: CropRecord,

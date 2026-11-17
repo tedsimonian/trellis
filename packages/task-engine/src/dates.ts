@@ -318,9 +318,12 @@ function lastOverwinteringSowing(query: SeasonQuery, year: number): LateSowingEn
   };
 }
 
+/**
+ * Dates the last overwintering autumn sowing by the germination it needs before the frost, since
+ * such a sowing races the frost to emergence rather than to a harvest.
+ */
 function lastSowingThatEmergesBeforeFrost(query: SeasonQuery, year: number): Date {
   const { crop, climate, place } = query;
-  // An overwintering autumn sowing races the frost to emergence rather than to a harvest, so days to maturity are not what dates it.
   const frost = dateOfFirstAutumnFrost(
     climate,
     calendarOf(place),
@@ -345,8 +348,13 @@ function hasNoHeatToHoldBy(crop: CropRecord): boolean {
   return tolerance === 'very_hardy' || tolerance === 'hardy' || tolerance === 'half_hardy';
 }
 
+/**
+ * Opens a late sowing window at the spring window's close. Only a frost-hardy crop with no heat
+ * limit opens it later, one card's span before the last day, because extension sources publish the
+ * earliest outdoor sowing and the frost cutoff and name no day between them when the crop may not
+ * go in.
+ */
 function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date {
-  // Extension sources publish the earliest outdoor sowing and the frost cutoff, and name no day in between when the crop may not go in.
   if (!hasNoHeatToHoldBy(crop)) return spring.closes;
   const run = addDays(last, -SOW_DIRECT_CARD_MAX_DAYS);
   return run.getTime() > spring.closes.getTime() ? run : spring.closes;
@@ -395,6 +403,12 @@ export interface IndoorSowWindow {
   readonly leadWeeks: number;
 }
 
+/**
+ * Gives the window for sowing indoors. A space with no outdoor season, indoors or under heated
+ * glass, sows all year and waits for no frost date, so its `plantOut` is null.
+ *
+ * @returns null where the record states no indoor lead, or no plant-out day can be dated.
+ */
 export function indoorSowWindow(query: SeasonQuery, year: number): IndoorSowWindow | null {
   const lead = query.crop.sowing.sow_indoor_weeks_before_transplant;
   if (lead === undefined) return null;
@@ -496,7 +510,11 @@ function latestOwnStart(group: readonly BoughtStart[], own: Date): Date {
   );
 }
 
-/** Bought plants whose runs would start within a week of each other on their longest runs start together, on the latest of their own days, decisions/0095 and decisions/0119. */
+/**
+ * Starts bought plants together when their starts on their longest runs fall within a week of each
+ * other. The group starts on the latest day any of them would start on the run it has today, so no
+ * plant starts before its own day.
+ */
 export function sharedHardeningStart(
   context: GenerationContext,
   item: ResolvedPlanting,

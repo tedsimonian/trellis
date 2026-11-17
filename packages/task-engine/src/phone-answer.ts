@@ -44,7 +44,11 @@ function isTheSameCardsJob(ground: JobGround, task: Task, card: AnsweredCard): b
   );
 }
 
-// decisions/0050: which phone card a server task is.
+/**
+ * Reports whether a phone card answers a server task. No table maps one id to the other, and a
+ * card's id ends in the day the phone raised it, so the card is matched on its space, its job and a
+ * window that meets the task's.
+ */
 function isTheTasksCard(ground: JobGround, task: Task, card: AnsweredCard): boolean {
   return (
     TEMPLATES_BY_ID.has(card.template_id) &&
