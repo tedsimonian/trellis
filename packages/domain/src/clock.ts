@@ -29,7 +29,10 @@ export const MILLISECONDS_PER_HOUR = MINUTES_PER_HOUR * MILLISECONDS_PER_MINUTE;
 
 export const MILLISECONDS_PER_DAY = HOURS_PER_DAY * MILLISECONDS_PER_HOUR;
 
-// Every date here sits at UTC midnight, so adding a fixed number of milliseconds never meets a daylight-saving transition.
+/**
+ * Moves a day by whole days. Every date here sits at UTC midnight, so adding a fixed number of
+ * milliseconds never meets a daylight-saving transition.
+ */
 export function addDays(instant: Date, days: number): Date {
   return new Date(instant.getTime() + days * MILLISECONDS_PER_DAY);
 }
@@ -42,12 +45,17 @@ export function endOfLastDay(lastDay: Date): Date {
   return addDays(lastDay, 1);
 }
 
-// Both arguments are days at their own UTC midnight, never wall clock instants, or the answer moves with the caller's offset from UTC.
+/**
+ * Reports whether a last day is over.
+ *
+ * @param lastDay - A day at its own UTC midnight, never a wall-clock instant.
+ * @param at - Also a day at its own UTC midnight, or the answer moves with the caller's offset from
+ * UTC.
+ */
 export function lastDayHasPassed(lastDay: Date, at: Date): boolean {
   return at.getTime() >= endOfLastDay(lastDay).getTime();
 }
 
-// Hermes does not ship Intl on every platform, so the weekday names are written out rather than read from it.
 export const WEEKDAY_NAMES = [
   'Sunday',
   'Monday',
@@ -62,7 +70,6 @@ export function weekdayName(instant: Date): string {
   return WEEKDAY_NAMES[instant.getUTCDay()] ?? WEEKDAY_NAMES[0];
 }
 
-// Hermes does not ship Intl on every platform, so the month names are written out rather than read from it.
 export const MONTH_SHORT_NAMES = [
   'Jan',
   'Feb',
@@ -93,13 +100,16 @@ const PROBE_MONTH = 12;
 const PROBE_DAY = 31;
 const PROBE_HOUR = 13;
 
-// Local time on purpose, so the probe reads back as the same day and hour in any zone without the `timeZone` option.
-const PROBE = new Date(2001, PROBE_MONTH - 1, PROBE_DAY, PROBE_HOUR);
+const LOCAL_TIME_PROBE = new Date(2001, PROBE_MONTH - 1, PROBE_DAY, PROBE_HOUR);
 
+/**
+ * Writes the probe moment through Intl, or nothing where Intl cannot format it, which reads as the
+ * US: month first and a 12-hour clock. The probe is in local time, so it reads back as the same day
+ * and hour in any zone without the `timeZone` option.
+ */
 function probeWritten(locale: string | undefined, options: Intl.DateTimeFormatOptions): string {
-  // Hermes does not ship Intl on every platform, so a runtime without it reads as the US: month first and a 12-hour clock.
   try {
-    return new Intl.DateTimeFormat(locale, options).format(PROBE);
+    return new Intl.DateTimeFormat(locale, options).format(LOCAL_TIME_PROBE);
   } catch {
     return '';
   }

@@ -104,7 +104,6 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, BandTable<LengthBand>>> = {
   ],
 };
 
-/** The imperial boundaries are the whole-inch depths NC State Extension's Table 18-1 publishes. */
 const DEPTH_BANDS: Readonly<Record<UnitSystem, BandTable<DepthBand>>> = {
   metric: [
     { id: 'under-10cm', from: centimetres(NOTHING_AT_ALL), to: centimetres(10) },
@@ -128,6 +127,10 @@ export function lengthBands(system: UnitSystem): BandTable<LengthBand> {
   return LENGTH_BANDS[system];
 }
 
+/**
+ * Gives the depth bands of a unit system. The imperial boundaries are the whole-inch depths NC
+ * State Extension's Table 18-1 publishes.
+ */
 export function depthBands(system: UnitSystem): BandTable<DepthBand> {
   return DEPTH_BANDS[system];
 }

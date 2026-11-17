@@ -39,7 +39,6 @@ export type SowingOutlook =
     }
   | {
       readonly kind: 'soil_warms_too_late';
-      /** Null where the soil never gets warm enough. */
       readonly warms_on: Date | null;
     }
   | { readonly kind: 'needs_outdoors' }
@@ -50,7 +49,6 @@ export interface SowingSpan {
   readonly closes: Date;
 }
 
-/** Empty means no container has been answered yet, which decisions/0016 reads as a space that can hold one. */
 export type SowingContainers = readonly { readonly kind: ContainerKind }[];
 
 export type WayBlocked =
@@ -100,7 +98,6 @@ function indoorWay(
   };
 }
 
-/** When the soil a crop waits for is usually warm enough. `warms_on` is null where it never is. */
 interface SoilWarmth {
   readonly warms_on: Date | null;
   readonly sowing_days_needed: number;
@@ -112,7 +109,13 @@ const WARM_SOIL_SOWING_DAYS = DAYS_PER_WEEK;
 
 const SOIL_NEVER_WARMS: SoilWarmth = { warms_on: null, sowing_days_needed: WARM_SOIL_SOWING_DAYS };
 
-/** A crop that wants soil at the warm line waits for the warm soil day, is held where that soil never warms, and falls back to the ten-degree day only where nobody has worked the warm soil out: decisions/0120. */
+/**
+ * Gives when the soil a crop waits for is usually warm enough, with a null `warms_on` where it
+ * never is. A crop whose germination minimum reaches `WARM_SOIL_TEMPERATURE_C`, the 60 F most
+ * warm-soil crops state, waits for the warm soil day. Any other crop waits for the ten-degree day.
+ *
+ * @returns null where the crop waits for no soil warmth here, or the cell holds no day to wait for.
+ */
 function usualSoilWarmth(
   crop: CropRecord,
   climate: ClimateCell,
@@ -126,6 +129,11 @@ function usualSoilWarmth(
   return warmLineSoilWarmth(climate, year);
 }
 
+/**
+ * Gives when the soil reaches the warm line. The cell's `warm_soil_never` says whether most years'
+ * soil never gets there, and is null where nobody has worked it out, so the ten-degree day stands
+ * in. Only that marker says never: a null warm soil day alone cannot tell never from not yet.
+ */
 function warmLineSoilWarmth(climate: ClimateCell, year: number): SoilWarmth | null {
   if (climate.warm_soil_never === true) return SOIL_NEVER_WARMS;
   if (climate.warm_soil_day_of_year === null) {
@@ -144,6 +152,10 @@ function germinationMinimum(crop: CropRecord): number {
   return crop.sowing.soil_temp_germination_min_c ?? Number.NEGATIVE_INFINITY;
 }
 
+/**
+ * Reports whether an outdoor sowing waits for the soil to warm: its germination minimum is at or
+ * above the ten degrees extension services publish warm-soil guidance against.
+ */
 function needsWarmSoil(crop: CropRecord, place: GrowingPlace): boolean {
   return calendarOf(place) === 'outdoor' && germinationMinimum(crop) >= SOIL_TEMPERATURE_GATE_C;
 }
@@ -239,6 +251,10 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOut
   };
 }
 
+/**
+ * Says when and how a crop can be sown here. A `soil_warms_too_late` outlook carries a null
+ * `warms_on` where the soil never gets warm enough.
+ */
 export function sowingOutlookFor(
   crop: CropRecord,
   climate: ClimateCell,

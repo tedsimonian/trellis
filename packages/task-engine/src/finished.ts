@@ -18,15 +18,18 @@ const PICKING_PERIOD_END = 'max' as const;
 
 const CARRIES_OVER_BY_LIFECYCLE: Readonly<Record<Lifecycle, boolean>> = {
   annual: false,
-  // A biennial's crop is its year-one growth, lifted or cut in the season it was sown.
   biennial: false,
-  // A tender perennial is grown as an annual where the winter kills it, so a frost ends it.
   tender_perennial: false,
   herbaceous_perennial: true,
   woody_perennial: true,
   bulb: true,
 };
 
+/**
+ * Reports whether a crop carries over to the next season. A biennial does not, because its crop is
+ * its year-one growth, lifted or cut in the season it was sown. Nor does a tender perennial, which
+ * is grown as an annual where the winter kills it.
+ */
 export function carriesOverBetweenSeasons(crop: CropRecord): boolean {
   return CARRIES_OVER_BY_LIFECYCLE[crop.lifecycle];
 }
@@ -41,8 +44,11 @@ function pickingPeriodEndsOn(crop: CropRecord, planting: Planting): string {
   return formatIsoDate(addDays(parseIsoDate(planting.stage_entered_on), days));
 }
 
-// No published source states a picking window in days, so most curated records mark the figure low.
-function pickingPeriodIsStated(crop: CropRecord): boolean {
+/**
+ * Reports whether the record's picking window is a sourced figure. No published source states one
+ * in days, so most curated records mark it low.
+ */
+export function pickingPeriodIsStated(crop: CropRecord): boolean {
   return fieldConfidence(crop.harvest, 'harvest_window_days') !== 'low';
 }
 

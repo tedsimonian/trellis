@@ -18,7 +18,6 @@ import {
 import { hardeningOffOpensOnARunOf } from './dates.js';
 import { frostToleranceAtStage } from './stage.js';
 
-// decisions/0106: why a bought plant gets a short run in settled weather.
 const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
 
 function isTender({ crop, planting }: ResolvedPlanting): boolean {
@@ -53,13 +52,17 @@ function everyOneWasBought(context: GenerationContext, item: ResolvedPlanting): 
   return group.every((planting) => planting.source === 'seedling');
 }
 
-// decisions/0115: which nights the short run is read from.
 function shortRunStartsOn(context: GenerationContext, item: ResolvedPlanting): Date {
   const today = passDay(context);
   const start = hardeningOffOpensOnARunOf(context, item, BOUGHT_PLANT_SHORT_HARDENING_DAYS);
   return start !== null && start.getTime() > today.getTime() ? start : today;
 }
 
+/**
+ * Gives the length a run would start with today. Bought plants whose nights ahead are all settled
+ * get the short run, the shortest the published ramp can draw, unless the record states a shorter
+ * one.
+ */
 function startingDaysOf(
   context: GenerationContext,
   item: ResolvedPlanting,
@@ -75,7 +78,10 @@ function reachedTheNights(done: number, kept: number): boolean {
   return done >= kept || hardeningSchedule(kept)?.[done - 1]?.phase === 'overnight';
 }
 
-// decisions/0115: a run that has reached its nights out keeps its length.
+/**
+ * Gives the stored length of a run that has reached its nights out. Such a run keeps its length, so
+ * a cold night that enters the forecast later never sends the plants back to daytime hours.
+ */
 function settledRunDays(planting: Planting): number | undefined {
   const { hardening_off_days_done: done, hardening_run_days: kept } = planting;
   return kept !== undefined && reachedTheNights(done, kept) ? kept : undefined;
@@ -86,7 +92,12 @@ function runDaysUnderWay(planting: Planting, startingDays: number, recordDays: n
   return done === 0 ? startingDays : Math.max(kept ?? recordDays, startingDays);
 }
 
-// decisions/0106: a run keeps the length it started with, lengthens for a cold night, and never shortens.
+/**
+ * Gives a planting's hardening run in days. A run keeps the length it started with, lengthens to
+ * the record's full run for a cold night, and never shortens.
+ *
+ * @returns null where the crop record states no hardening run.
+ */
 export function hardeningDaysOf(context: GenerationContext, item: ResolvedPlanting): number | null {
   const stated = item.crop.sowing.hardening_off_days;
   if (stated === undefined) return null;

@@ -4,7 +4,6 @@ import type { NotificationChannel, NotificationKind } from './generated/enums.js
 
 export type AndroidImportance = 'low' | 'default' | 'high';
 
-// iOS downgrades time-sensitive to active without the Time Sensitive Notifications entitlement.
 export type IosInterruptionLevel = 'passive' | 'active' | 'time-sensitive';
 
 export interface NotificationChannelSpec {
@@ -15,7 +14,6 @@ export interface NotificationChannelSpec {
   readonly heldByQuietHours: boolean;
 }
 
-// Android reads a notification's importance off the channel and ignores what the payload asks for, so both ends must agree on this table.
 export const NOTIFICATION_CHANNELS: Readonly<Record<NotificationChannel, NotificationChannelSpec>> =
   {
     'digest.quiet': {

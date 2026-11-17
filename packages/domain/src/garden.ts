@@ -54,7 +54,6 @@ export const locationSchema = z.strictObject({
 });
 export type Location = z.infer<typeof locationSchema>;
 
-/** Field soil compacts in a container and starves roots of air: NC State Extension handbook 18. */
 export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly GrowingMedium[]>> = {
   plot: ['garden_soil', 'raised_bed_mix'],
   container: ['soilless_potting_mix'],
@@ -84,7 +83,6 @@ export function standsInTheOutdoorForecast(exposure: Exposure): boolean {
   return exposure === 'outdoor';
 }
 
-// By dawn an unheated greenhouse has lost its heat to a clear sky and sits close to outside.
 export function facesTheOutdoorNight(exposure: Exposure): boolean {
   return exposure !== 'indoor';
 }
@@ -96,7 +94,11 @@ export interface GrowingPlace {
 
 export type Calendar = 'outdoor' | 'unheated_greenhouse' | 'all_year';
 
-// Which dates a space keeps, and what a greenhouse's heater changes about them: decisions/0042.
+/**
+ * Names the calendar a space keeps. A heated greenhouse is timed all year, as indoors is, because a
+ * heater is read as keeping the frost out. An unheated one keeps the outdoor frost dates, which the
+ * glass moves.
+ */
 export function calendarOf(place: GrowingPlace): Calendar {
   if (place.exposure === 'greenhouse') return greenhouseCalendarOf(place.greenhouse);
   return place.exposure === 'outdoor' ? 'outdoor' : 'all_year';
@@ -147,6 +149,10 @@ export function uniformContainerKind(
   return containers.every((container) => container.kind === first.kind) ? first.kind : null;
 }
 
+/**
+ * Lists the growing media a container kind takes, among those a crop allows. A planter never takes
+ * garden soil, which compacts in a pot and starves the roots of air.
+ */
 export function mediaForContainer(
   kind: ContainerKind,
   allowed: readonly GrowingMedium[],
@@ -292,7 +298,6 @@ export const plantingSchema = z.strictObject({
   stage_entered_on: calendarDaySchema,
   started_on: calendarDaySchema.optional(),
   raised_under_cover: z.boolean().optional(),
-  /** Michigan State Extension on a missed hardening-off day: "continue when you can". */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   last_hardened_off_on: calendarDaySchema.optional(),
   hardening_run_days: z.number().int().positive().optional(),
@@ -466,7 +471,10 @@ export function withRestedWhileAway<T extends GardenSpace>(space: T, on: Calenda
   return { ...space, resting_since: on, rested_while_away_on: on };
 }
 
-// exactOptionalPropertyTypes: a key set to undefined is not absent, and a strict schema refuses it.
+/**
+ * Drops a key rather than setting it to undefined. Under `exactOptionalPropertyTypes` a key set to
+ * undefined is not absent, and a strict schema refuses it.
+ */
 function withoutTheKey<T extends object>(held: T, key: string): T {
   return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
 }

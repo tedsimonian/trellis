@@ -26,9 +26,13 @@ export function containerFactsOf(container: Container): ContainerFacts {
   };
 }
 
-// What the tolerance rests on: research/crop-bounds.md
 const DEPTH_ROUNDING_CM = 1;
 
+/**
+ * Reports whether a container is deep enough for a crop's minimum. A curated minimum is a whole
+ * number of inches converted to centimetres, and sources round the same depth differently, so the
+ * depth may fall short by the rounding tolerance.
+ */
 export function depthSuffices(minimumCm: number | undefined, depthCm: number): boolean {
   return minimumCm === undefined || depthCm >= minimumCm - DEPTH_ROUNDING_CM;
 }
@@ -80,7 +84,6 @@ function roomVerdict(count: number): ConditionVerdict {
   return count > NO_PLANTS ? 'met' : 'unmet';
 }
 
-// Which spacing a plot's width puts it on: decisions/0023.
 const BLOCK_SPACED_UNDER_CM = 122;
 
 function maxCm(range: CuratedRange | undefined): number | undefined {
@@ -104,6 +107,11 @@ function narrowLadderCm2(sowing: CropRecord['sowing']): readonly (number | null)
   ];
 }
 
+/**
+ * Lists a plot's footprints for a crop, its own spacing first. A narrow plot is reached across and
+ * block-spaced. A wide one is walked between, so its own footprint is the row spacing by the in-row
+ * spacing, with the path inside the number.
+ */
 function ladderCm2(sowing: CropRecord['sowing'], widthCm: number): readonly (number | null)[] {
   if (widthCm < BLOCK_SPACED_UNDER_CM) return narrowLadderCm2(sowing);
   const acrossTheRows = areaCm2Of(maxCm(sowing.row_spacing_cm), maxCm(sowing.spacing_in_row_cm));

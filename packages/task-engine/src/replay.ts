@@ -60,7 +60,6 @@ export interface SeededDay {
   readonly withdrawn: readonly TaskCandidate[];
 }
 
-// decisions/0002: the phone passes a drawing that cannot throw, seeding takes the default that can.
 export type DrawTask = (candidate: TaskCandidate, createdAt: Date, units: UnitPreferences) => Task;
 
 function synthesiseMonthFirst(
@@ -77,7 +76,6 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly sensorRainDays?: readonly CalendarDay[];
-  /** Stated, not read off the first forecast row: Open-Meteo drops a day it answered short for. */
   readonly from: CalendarDay;
   readonly awaySince?: CalendarDay | null;
   readonly timeInvestment?: TimeInvestment | null;
@@ -114,6 +112,10 @@ function cardsInTheWeekBefore(tasks: readonly Task[], spaceId: string, at: Date)
   );
 }
 
+/**
+ * Lists the space's tasks released in the last `RECENT_RELEASE_DAYS` that were never withdrawn or
+ * superseded, answered or not.
+ */
 function releasedRecentlyIn(
   tasks: readonly Task[],
   spaceId: string,
@@ -156,7 +158,12 @@ function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
   return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
 }
 
-// Open-Meteo can leave a day out, so the horizon is a span of days and never a count of rows.
+/**
+ * Gives the forecast as it reads on a day, cut to `FORECAST_HORIZON_DAYS`: the source answers
+ * sixteen days, but past about a week the spread stops growing and the extra days are climatology
+ * rather than this year's weather. A day can be missing from the forecast, so the horizon is a span
+ * of days and never a count of rows.
+ */
 function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
   const reach = reachOn(forecast, date);
   const recent_rain = recentRainAsOf(forecast, date);
@@ -400,6 +407,13 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   };
 }
 
+/**
+ * Replays a season one day at a time.
+ *
+ * @param input - Its `from` is stated rather than read off the first forecast row, because a day
+ * the source answered short for is dropped. Its `draw` defaults to a drawing that throws on prose
+ * it cannot render, so seeding fails loudly, while the phone passes one that cannot throw.
+ */
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const replay = replayOf(input);
   const days = planningDays(input.climate, input.spaces, input.forecast, input.from).map((date) =>

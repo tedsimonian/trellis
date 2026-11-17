@@ -1,7 +1,6 @@
 import { type CalendarDay, type ForecastDay, type ForecastDays } from '@trellis/domain';
 import type { CropHeat } from '@trellis/crop-schema/pure';
 
-/** Extension guidance puts tomato flower drop at 50 hour hot spells, which two days and the night between cover. */
 const HEAT_RUN_DAYS = 2;
 
 export const HEAT_RUN_LOOKAHEAD_DAYS = 3;
@@ -20,6 +19,12 @@ function dayCounts(day: ForecastDay, heat: CropHeat): boolean {
   return night === undefined || day.temperature_min_c >= night.min;
 }
 
+/**
+ * Finds the hot run that starts on a day. It takes at least two days, which with the night between
+ * cover the 50-hour hot spell extension guidance puts tomato flower drop at.
+ *
+ * @returns null where the run is shorter.
+ */
 function runFrom(days: ForecastDays, startsOn: CalendarDay, heat: CropHeat): HeatRun | null {
   let length = 0;
   let peak = Number.NEGATIVE_INFINITY;

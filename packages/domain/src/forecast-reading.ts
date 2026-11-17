@@ -3,7 +3,6 @@ import { RECENT_RAIN_DAYS, SENSOR_DAY_COVERAGE_FLOOR } from './constants.js';
 import { addDays, differenceInDays, formatIsoDate, parseIsoDate } from './clock.js';
 import type { Forecast, ForecastDay, RecentRainDay } from './weather.js';
 
-// The source leaves out a day it has an incomplete reading for, so rows can skip a date and a row's position is never a calendar fact.
 export interface ForecastDays {
   on(date: CalendarDay): ForecastDay | undefined;
   dayAfter(date: CalendarDay): ForecastDay | undefined;
@@ -17,7 +16,6 @@ export interface ForecastSpan {
   readonly daysReached: number;
   readonly datesHeld: readonly CalendarDay[];
   readonly rainfallMm: number;
-  /** The mean over the days that publish one. Null when none does, so a missing figure is never read as a still day. */
   readonly meanEvapotranspirationMm: number | null;
 }
 
@@ -33,6 +31,11 @@ function nextDate(date: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(date), 1));
 }
 
+/**
+ * Indexes forecast rows by date. A day with an incomplete reading is left out, so rows can skip a
+ * date and a row's position is never a calendar fact. A span's mean evaporation is over the days
+ * that publish one, and null when none does, so a missing figure is never read as a still day.
+ */
 export function forecastDays(rows: readonly ForecastDay[]): ForecastDays {
   const byDate = new Map<CalendarDay, ForecastDay>();
   for (const row of [...rows].sort((left, right) => left.date.localeCompare(right.date))) {
@@ -82,6 +85,10 @@ export function rainBefore(forecast: ForecastReading, day: CalendarDay, daysBack
     .reduce((total, row) => total + row.precipitation_mm, 0);
 }
 
+/**
+ * Gives the rain on the days before a day: what the source measured, and the forecast's own figure
+ * for a day it did not measure. A day the source left out is absent, never zero.
+ */
 export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): RecentRainDay[] {
   const from = formatIsoDate(addDays(parseIsoDate(day), -RECENT_RAIN_DAYS));
   const within = (row: { readonly date: CalendarDay }): boolean =>
@@ -108,6 +115,10 @@ export function bestSensorRainDays(days: readonly SensorRainDay[]): readonly Sen
   return [...best.values()].sort((left, right) => left.date.localeCompare(right.date));
 }
 
+/**
+ * Keeps the sensor days that report enough of the garden's local day to count. A day under the
+ * floor is absent, and the forecast's rain stands for it.
+ */
 export function wholeSensorDays(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
   return days.filter(
     (day) =>

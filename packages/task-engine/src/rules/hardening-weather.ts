@@ -30,10 +30,8 @@ function waitingOnWeather(
 }
 import { frostHoldsPlantOutOn, isColdTender } from './cold-night.js';
 
-// decisions/0097: why a measured past day near the hold line counts as held.
 const MEASURED_DAY_MARGIN_C = 3;
 
-/** The ETCCDI index of heavy precipitation days counts a day with 10 mm or more. */
 const HEAVY_RAIN_DAY_MM = 10;
 
 const NOTHING_SAID_ABOUT_TONIGHT = "the forecast didn't say if tonight would be frosty";
@@ -85,10 +83,18 @@ function overnightWeatherHold(
     : null;
 }
 
+/**
+ * Reports whether today stays under the 45 F floor NC State and Maryland both publish for putting
+ * tender seedlings out.
+ */
 function isTooCoolByDay(today: ForecastDay): boolean {
   return today.temperature_max_c < HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C;
 }
 
+/**
+ * Reports whether today is a heavy rain day, as the ETCCDI index of heavy precipitation days counts
+ * one.
+ */
 function isHeavyRainDay(today: ForecastDay): boolean {
   return today.precipitation_mm >= HEAVY_RAIN_DAY_MM;
 }
@@ -155,6 +161,11 @@ function forecastHoldsTheStep(
   return isHeavyRainDay(day) || temperatureHoldsTheStep(item, step, day);
 }
 
+/**
+ * Reports whether a measured past day came within a margin of a line that holds the step. A
+ * measured day can come in just above the line its forecast held at, so a day near the line counts
+ * as held.
+ */
 function measuredNearTheHoldLine(
   item: ResolvedPlanting,
   step: HardeningStep,

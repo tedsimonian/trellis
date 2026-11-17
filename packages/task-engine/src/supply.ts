@@ -220,7 +220,6 @@ function paysForAnExemptJob(card: WeekCard, releasedWith: readonly WeekCard[]): 
   });
 }
 
-// decisions/0092: which buy cards the weekly cap may not hold.
 const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
   'acquire.plant',
   'acquire.plant.today',
@@ -229,6 +228,10 @@ const PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT: ReadonlySet<string> = new Set([
   'acquire.plant.greenhouse',
 ]);
 
+/**
+ * Reports whether a card is a list of plants to buy, which the weekly cap may not hold. A held card
+ * waits longer than its window, so a full week would push back hardening off and the plant-out.
+ */
 export function isOutsideTheWeeklyCap(card: Pick<TaskCandidate, 'template_id'>): boolean {
   return PLANT_LISTS_DUE_ON_THE_FIRST_DAY_OUT.has(card.template_id);
 }

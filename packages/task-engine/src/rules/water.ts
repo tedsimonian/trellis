@@ -37,7 +37,6 @@ import {
   weatherRowKey,
 } from './builder.js';
 
-/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. The sun factor is applied after this range. */
 const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;
@@ -74,6 +73,10 @@ function wateringHorizon(context: GenerationContext, cadence: number): ForecastS
   return rainReaches(context) ? span : { ...span, rainfallMm: 0 };
 }
 
+/**
+ * Gives the rain that fell over a watering cadence, counting back no further than the days of past
+ * rain the forecast feed reports.
+ */
 function rainFellOverCadence(context: GenerationContext, cadence: number): RainFell {
   const days = Math.min(cadence, RECENT_RAIN_DAYS);
   if (!rainReaches(context)) return { mm: 0, days, measuredBy: 'forecast' };
@@ -88,12 +91,22 @@ function gaugeMeasuredAll(context: GenerationContext, days: number): boolean {
   return sensorRainDaysWithin(context, days).length === days;
 }
 
+/**
+ * Scales an outdoor planting's water by the first band whose ceiling the space's sun hours are
+ * under. Full sun is unscaled, and so is a space with no sun answer.
+ */
 function sunScale(context: GenerationContext): number {
   const hours = context.space.sun_hours_estimate;
   if (hours === undefined) return 1;
   return SUN_EVAPORATION_SCALE_BANDS.find((band) => hours < band.underHours)?.scale ?? 1;
 }
 
+/**
+ * Scales an outdoor planting's stated weekly water by the forecast's evaporation against a mild
+ * temperate summer day's, kept within a range so one forecast cannot swing a card far, then by the
+ * space's sun. With no evaporation figure the reference rate stands in, so a part-sun space is
+ * still scaled.
+ */
 function evapotranspirationScale(context: GenerationContext, horizon: ForecastSpan): number {
   if (context.space.exposure !== 'outdoor') return 1;
   const { min, max } = WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE;
@@ -268,6 +281,10 @@ export function ruleWaterOutdoor(builder: Builder, item: ResolvedPlanting): void
   giveWater(builder, item, 'water.outdoor', facts);
 }
 
+/**
+ * Lists the days of the rain window a sensor measured. Their rain is already written into the
+ * forecast's recent rain, so these only say which days a gauge measured.
+ */
 function sensorRainDaysWithin(context: GenerationContext, days: number): readonly string[] {
   if (!rainReaches(context)) return [];
   const from = formatIsoDate(addDays(parseIsoDate(context.today), -days));
