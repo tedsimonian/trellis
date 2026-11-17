@@ -1,4 +1,4 @@
-import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
+import { type TemplateDraft, type MeasurementSlot } from './task-template.js';
 
 export const PUT_IN_WHEN_PLANTING = 'when you plant';
 
@@ -25,7 +25,6 @@ export const ACQUIRE_TEMPLATES = [
     family: 'acquire',
     work_group: 'acquire.seed',
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
-    measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body:
       'Enough for {plant_count} {plant_count:plant|plants}. Order early if they come by mail.',
@@ -39,16 +38,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
     success_criterion: 'You have the seed.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.seed.sowing_open',
     family: 'acquire',
     work_group: 'acquire.seed',
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
-    measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body: 'Enough for {plant_count} {plant_count:plant|plants}. The sowing is on your list.',
     instructions: [
@@ -61,16 +57,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Enough for {plant_count} {plant_count:plant|plants}.',
     },
     success_criterion: 'You have the seed.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.seed.sowing_open_indoors',
     family: 'acquire',
     work_group: 'acquire.seed',
     required_slots: ['plant_name', 'plant_count'],
-    measurement_slots: {},
     headline: 'Get {plant_name} seeds',
     card_body:
       'Enough for {plant_count} {plant_count:plant|plants}. The sowing task is already on your list, and you can sow it any time.',
@@ -84,16 +77,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Enough for {plant_count} {plant_count:plant|plants}, to sow any time.',
     },
     success_criterion: 'You have the seed.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors before you plant {plant_count:it|them}.',
@@ -107,16 +97,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'With {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion: 'You have the {plant_name}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant.run_open',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'hardening_days'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       '{plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.',
@@ -130,16 +117,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'With {hardening_days} {hardening_days:day|days} outside still to come before planting.',
     },
     success_criterion: 'You have the {plant_name}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant.sowing_closed',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       "It's too late to sow seed, but a young plant still fits. {hardening_days} {hardening_days:day|days} outside come first.",
@@ -153,16 +137,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Bought because it was too late to sow seed.',
     },
     success_criterion: 'You have the {plant_name}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant.sowing_closed.run_open',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'hardening_days'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       "It's too late to sow seed, but a young plant still fits. {plant_count:It|They} then {plant_count:needs|need} {hardening_days} {hardening_days:day|days} of getting used to outdoors.",
@@ -176,16 +157,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Bought because it was too late to sow seed.',
     },
     success_criterion: 'You have the {plant_name}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant.indoors',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       "They aren't going outside, so they don't need days outside first. They can go in as soon as you have them.",
@@ -200,16 +178,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Ready to go straight into their spot.',
     },
     success_criterion: 'The {plant_name} is here.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.plant.greenhouse',
     family: 'acquire',
     work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
-    measurement_slots: {},
     headline: 'Buy {plant_count} {plant_name} {plant_count:plant|plants}',
     card_body:
       'Have {plant_count:it|them} by {needed_by}, the day {plant_count:it goes|they go} in.',
@@ -223,9 +198,7 @@ export const ACQUIRE_TEMPLATES = [
       note: 'Ready to go into the greenhouse.',
     },
     success_criterion: 'The {plant_name} is here.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.growing_medium',
@@ -253,9 +226,7 @@ export const ACQUIRE_TEMPLATES = [
       note: 'About {medium_volume} for {container_label}, before sowing.',
     },
     success_criterion: 'Enough {medium_name} to fill {container_label}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.growing_medium.sowing_open',
@@ -282,9 +253,7 @@ export const ACQUIRE_TEMPLATES = [
       note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
     },
     success_criterion: 'Enough {medium_name} to fill {container_label}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.growing_medium.transplant',
@@ -311,9 +280,7 @@ export const ACQUIRE_TEMPLATES = [
       note: 'About {medium_volume} for {container_label}, before the {plant_name} moves in.',
     },
     success_criterion: 'Enough {medium_name} to fill {container_label}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.growing_medium.sowing_open_indoors',
@@ -340,16 +307,13 @@ export const ACQUIRE_TEMPLATES = [
       note: 'About {medium_volume} for {container_label}, with the sowing still to go in.',
     },
     success_criterion: 'Enough {medium_name} to fill {container_label}.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.support',
     family: 'acquire',
     work_group: 'acquire.support',
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by', 'put_in_when'],
-    measurement_slots: {},
     headline: 'Get a {support_kind} for the {plant_name}',
     card_body: 'One per plant. Put it in {put_in_when}, not once the plant leans.',
     instructions: [
@@ -362,16 +326,13 @@ export const ACQUIRE_TEMPLATES = [
       note: '{plant_count} {plant_count:plant|plants} to support, ahead of {needed_by}.',
     },
     success_criterion: 'One support for every plant.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'acquire.support.shared',
     family: 'acquire',
     work_group: 'acquire.support',
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by', 'put_in_when'],
-    measurement_slots: {},
     headline: 'Get a {support_kind} for the {plant_name}',
     card_body: 'One covers a row. Put it in {put_in_when}.',
     instructions: [
@@ -384,11 +345,9 @@ export const ACQUIRE_TEMPLATES = [
       note: 'For {plant_count} {plant_count:plant|plants}, ahead of {needed_by}.',
     },
     success_criterion: 'One support for every row.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];
 
 type AcquireTemplate = (typeof ACQUIRE_TEMPLATES)[number];
 

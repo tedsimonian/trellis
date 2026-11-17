@@ -1,4 +1,4 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type TemplateDraft, type TaskTechnique } from './task-template.js';
 import { CENTIMETRES } from './measurement-slots.js';
 import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost-anchor.js';
 import { DAYS_PER_WEEK } from '@trellis/domain';
@@ -47,16 +47,13 @@ export const TRANSPLANT_TEMPLATES = [
     },
     success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
@@ -67,9 +64,7 @@ export const TRANSPLANT_TEMPLATES = [
     },
     success_criterion: 'The plants stand up again within a day or two.',
     technique: TRANSPLANTING,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.plant_out_light_frost',
@@ -96,7 +91,6 @@ export const TRANSPLANT_TEMPLATES = [
     family: 'transplant',
     work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
@@ -116,7 +110,6 @@ export const TRANSPLANT_TEMPLATES = [
     family: 'transplant',
     work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
@@ -183,16 +176,13 @@ export const TRANSPLANT_TEMPLATES = [
       note: 'Into {container_label}, about {spacing} apart and as deep as they were growing before.',
     },
     success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.indoors_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
@@ -206,9 +196,7 @@ export const TRANSPLANT_TEMPLATES = [
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.heated_greenhouse',
@@ -230,16 +218,13 @@ export const TRANSPLANT_TEMPLATES = [
       note: 'Into {container_label} in the greenhouse, about {spacing} apart and as deep as they were growing before.',
     },
     success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'transplant.heated_greenhouse_planter',
     family: 'transplant',
     work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'plants_per_container'],
-    measurement_slots: {},
     headline: 'Transplant the {plant_name}',
     card_body:
       'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label}, as deep as {plants_per_container:it was|they were} growing before. Then water {plants_per_container:it|them} well.',
@@ -253,8 +238,6 @@ export const TRANSPLANT_TEMPLATES = [
       note: 'Put {plants_per_container} {plants_per_container:plant|plants} in {container_label} in the greenhouse, as deep as {plants_per_container:it was|they were} growing before.',
     },
     success_criterion: 'The plants stand up again within a day or two.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

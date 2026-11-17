@@ -1,4 +1,4 @@
-import { type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
+import { type IdentifiedTemplate, type TemplateDraft } from './task-template.js';
 import { TOO_LATE_TEMPLATE_ID } from '../too-late-notice.js';
 
 interface FinishedWording {
@@ -56,7 +56,6 @@ function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): Identifi
     family: 'end_of_life',
     work_group: 'end_of_life.is_it_finished',
     required_slots: finishedSlots(wording.body),
-    measurement_slots: {},
     headline: wording.headline,
     card_body: wording.body,
     instructions: [
@@ -65,9 +64,7 @@ function finishedTemplate<const Id extends FinishedQuestionId>(id: Id): Identifi
       "If there's more to come, say so. I'll ask again later.",
     ].join('\n'),
     success_criterion: 'The {plant_name} is off your list.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
@@ -77,18 +74,15 @@ function tooLateTemplate(): IdentifiedTemplate<typeof TOO_LATE_TEMPLATE_ID> {
     family: 'end_of_life',
     work_group: 'end_of_life.too_late',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: "It's too late for the {plant_name}",
     card_body: "There's no time left to grow it this year.",
     instructions: "Nothing to do. I'll stop planning the {plant_name}.",
     success_criterion: 'The {plant_name} stays off your list.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
 export const END_OF_LIFE_TEMPLATES = [
   ...FINISHED_QUESTION_IDS.map(finishedTemplate),
   tooLateTemplate(),
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

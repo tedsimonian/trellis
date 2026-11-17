@@ -1,4 +1,4 @@
-import { type TaskTemplate, type MeasurementSlot } from './task-template.js';
+import { type TemplateDraft, type MeasurementSlot } from './task-template.js';
 import { MILLIMETRES } from './measurement-slots.js';
 
 const WATER_OVER_AREA: MeasurementSlot = { unit: 'mm', rendering: 'water_over_area' };
@@ -24,7 +24,7 @@ function swapLine(templateId: string, text: string, [from, to]: LineSwap): strin
   return text.replace(from, to);
 }
 
-function coveredWateringTemplate<const Template extends TaskTemplate>(
+function coveredWateringTemplate<const Template extends TemplateDraft>(
   template: Template,
   swaps: readonly LineSwap[],
 ): Omit<Template, 'id'> & { readonly id: `${Template['id']}.covered` } {
@@ -110,7 +110,6 @@ export const WATER_TEMPLATES = [
     family: 'water.outdoor',
     work_group: 'water.outdoor',
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body: 'Slowly, until water runs from the bottom of {container_label}.',
     instructions: [
@@ -135,7 +134,6 @@ export const WATER_TEMPLATES = [
     family: 'water.outdoor',
     work_group: 'water.outdoor',
     required_slots: ['plant_name', 'container_label', 'fault_names'],
-    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body: 'Water {container_label} until it drains.',
     instructions: [
@@ -160,7 +158,6 @@ export const WATER_TEMPLATES = [
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
       'Water slowly until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.',
@@ -174,16 +171,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of its pot or tray.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.indoor.until_it_drains_before_shoots',
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_name'],
-    measurement_slots: {},
     headline: 'Water the {plant_name}',
     card_body:
       'Water the potting mix until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.',
@@ -197,16 +191,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of the pot or tray.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.indoor.trays',
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water the {plant_names} indoors',
     card_body:
       'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
@@ -220,16 +211,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each pot or tray.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.indoor.trays_before_shoots',
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water the {plant_names} indoors',
     card_body:
       'Water the potting mix until water runs from the bottom of each pot or tray, then tip out what collects in the saucers.',
@@ -243,9 +231,7 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each pot or tray.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.greenhouse.under_cover',
@@ -265,16 +251,13 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
     success_criterion: 'The soil is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.greenhouse.planter',
     family: 'water.greenhouse',
     work_group: 'water.greenhouse',
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: 'Water the {plant_name} in the greenhouse',
     card_body: 'Water {container_label} until water runs from the bottom.',
     instructions: [
@@ -286,9 +269,7 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of {container_label}.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.outdoor.bed_mixed',
@@ -315,9 +296,7 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}, at the base of the plants.',
     },
     success_criterion: 'The soil is damp well below the surface.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.outdoor.bed_mixed_keep_it_even',
@@ -345,9 +324,7 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}. Steady watering helps prevent {fault_names}.',
     },
     success_criterion: 'The soil stays evenly damp between waterings.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.greenhouse.bed_mixed',
@@ -373,16 +350,13 @@ export const WATER_TEMPLATES = [
       note: 'About {water_depth} over {container_label}, at the base rather than the leaves.',
     },
     success_criterion: 'The soil is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.outdoor.planters',
     family: 'water.outdoor',
     work_group: 'water.outdoor',
     required_slots: ['plant_names', 'headline_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water the {headline_names}',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
@@ -395,16 +369,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.indoor.planters',
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water your planters',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
@@ -418,16 +389,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.indoor.planters_before_shoots',
     family: 'water.indoor',
     work_group: 'water.indoor',
     required_slots: ['plant_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water your planters',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
@@ -440,16 +408,13 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'water.greenhouse.planters',
     family: 'water.greenhouse',
     work_group: 'water.greenhouse',
     required_slots: ['plant_names', 'headline_names', 'planting_ids'],
-    measurement_slots: {},
     headline: 'Water the {headline_names}',
     card_body: 'Water the {plant_names} planters until water runs from the bottom.',
     instructions: [
@@ -462,11 +427,9 @@ export const WATER_TEMPLATES = [
       note: 'Until water ran from the bottom of each one: the {plant_names}.',
     },
     success_criterion: 'The mix is damp right through.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];
 
 type WaterTemplate = (typeof WATER_TEMPLATES)[number];
 

@@ -1,5 +1,5 @@
 import type { HeatRelief, HeatStressResponse } from '@trellis/domain';
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
 const HEAT_RELIEF_STEPS: Readonly<Record<HeatRelief, string>> = {
@@ -59,9 +59,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which is what sends this plant to seed.',
     },
     success_criterion: 'No flower stalk comes up through the middle of the plant.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'heat.protect.flower_drop',
@@ -90,9 +88,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which is what makes it drop its open flowers.',
     },
     success_criterion: 'Open flowers stay on the plant instead of falling.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'heat.protect.poor_fruit_set',
@@ -122,9 +118,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       note: "{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which pushes it toward flowers that can't fruit.",
     },
     success_criterion: 'Fruit starts to swell behind the flowers.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'heat.protect.poor_pod_set',
@@ -154,9 +148,7 @@ export const HEAT_PROTECT_TEMPLATES = [
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}, which cuts its pods.',
     },
     success_criterion: 'Pods keep filling through the heat.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'heat.protect.mixed',
@@ -185,8 +177,6 @@ export const HEAT_PROTECT_TEMPLATES = [
       note: '{run_days} {run_days:day|days} reaching {peak_temperature} over {container_label}.',
     },
     success_criterion: 'The plants come through the heat without bolting or dropping flowers.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

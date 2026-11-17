@@ -1,6 +1,6 @@
 import {
   type IdentifiedTemplate,
-  type TaskTemplate,
+  type TemplateDraft,
   type DiaryPair,
   type StageAssumption,
   type StageExit,
@@ -63,7 +63,6 @@ function stageObservationTemplate<const Id extends StageObservation>(
     family: 'observe.confirm',
     work_group: id,
     required_slots: ['plant_name', 'container_label', 'observation'],
-    measurement_slots: {},
     headline: STAGE_OBSERVATION_HEADLINES[id],
     card_body: '{observation}',
     diary: STAGE_OBSERVATION_DIARY[id],
@@ -74,9 +73,7 @@ function stageObservationTemplate<const Id extends StageObservation>(
       "Not yet? I'll ask again in a few days.",
     ].join('\n'),
     success_criterion: STAGE_OBSERVATION_SUCCESS[id],
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
@@ -101,7 +98,6 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
     family: 'observe.confirm',
     work_group: id,
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: STAGE_ASSUMPTION_HEADLINES[id],
     card_body: assumptionBody(id),
     instructions: [
@@ -109,9 +105,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
       "If it isn't, say so here and I'll move it back a stage.",
     ].join('\n'),
     success_criterion: 'The {plant_name} is on the right stage.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
@@ -165,14 +159,11 @@ function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTempla
     family: 'observe.confirm',
     work_group: id,
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: STAGE_EXIT_HEADLINES[id],
     card_body: exitBody(id),
     instructions: exitInstructions(id),
     success_criterion: exitSuccess(id),
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
@@ -182,7 +173,6 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
     family: 'observe.confirm',
     work_group: 'observe.confirm.missed_job',
     required_slots: ['job', 'plant_name', 'container_label', 'closed_on'],
-    measurement_slots: {},
     headline: 'Did you {job}?',
     card_body:
       'The {plant_name} in {container_label}, due by {closed_on}. Tell me either way so your diary is right.',
@@ -193,16 +183,13 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
       'Everything after it depends on the answer: when the {plant_name} is next due, and what I write down about this week.',
     ].join('\n'),
     success_criterion: 'The task leaves your list.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'observe.confirm.frost_check',
     family: 'observe.confirm',
     work_group: 'observe.confirm.frost_check',
     required_slots: ['crop_name', 'container_label', 'covered_on'],
-    measurement_slots: {},
     headline: 'Did the {crop_name} come through the frost?',
     card_body: 'You covered it on {covered_on}.',
     instructions: [
@@ -212,11 +199,9 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
     ].join('\n'),
     success_criterion:
       "The {crop_name} stays on your list if it came through, and leaves it if it didn't.",
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   ...STAGE_ASSUMPTIONS.map(stageAssumptionTemplate),
   ...STAGE_EXITS.map(stageExitTemplate),
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

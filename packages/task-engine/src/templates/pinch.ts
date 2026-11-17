@@ -1,4 +1,4 @@
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type TemplateDraft, type TaskTechnique } from './task-template.js';
 
 const PINCHING_SIDE_SHOOTS: TaskTechnique = {
   question: 'How do I tell a side shoot from a leaf?',
@@ -25,7 +25,6 @@ export const PINCH_TEMPLATES = [
     family: 'prune.pinch',
     work_group: 'prune.pinch.side_shoots',
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: 'Pinch out the {plant_name} side shoots',
     card_body:
       'Snap off the small shoot that grows in the V between each leaf and the main stem. Do it while the shoots are small.',
@@ -41,16 +40,13 @@ export const PINCH_TEMPLATES = [
     success_criterion:
       'The plant keeps one main stem, with nothing growing where each leaf meets it.',
     technique: PINCHING_SIDE_SHOOTS,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'prune.pinch.growing_tip',
     family: 'prune.pinch',
     work_group: 'prune.pinch.growing_tip',
     required_slots: ['plant_name', 'container_label'],
-    measurement_slots: {},
     headline: 'Pinch out the {plant_name} tips',
     card_body: 'Cut the top off each stem just above a pair of leaves.',
     instructions: [
@@ -63,8 +59,6 @@ export const PINCH_TEMPLATES = [
     },
     success_criterion: 'New shoots come away below the cut within a week or two.',
     technique: PINCHING_TIPS,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

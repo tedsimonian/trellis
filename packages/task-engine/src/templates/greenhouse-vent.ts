@@ -1,4 +1,4 @@
-import { type IdentifiedTemplate, type TaskTemplate } from './task-template.js';
+import { type IdentifiedTemplate, type TemplateDraft } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
 interface VentPlace<Suffix extends string = string> {
@@ -56,9 +56,7 @@ function ventTemplate<const Suffix extends string, const Id extends string>(
       note: span.note,
     },
     success_criterion: 'The leaves are flat in the afternoon, not curled or drooping.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   };
 }
 
@@ -75,4 +73,4 @@ export const GREENHOUSE_VENT_TEMPLATES = [
     body: "It'll reach {outdoor_max} outside {when}, with lots of sun. A closed greenhouse gets much hotter.",
     why: 'A closed greenhouse gets much hotter than that, and a hot greenhouse wilts the {plant_name} by the afternoon.',
   }),
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

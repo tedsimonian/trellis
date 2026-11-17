@@ -1,4 +1,4 @@
-import { type TaskTemplate } from './task-template.js';
+import { type TemplateDraft } from './task-template.js';
 import { TEMPERATURE } from './measurement-slots.js';
 
 export const GREENHOUSE_CONDITION_TEMPLATES = [
@@ -34,9 +34,7 @@ export const GREENHOUSE_CONDITION_TEMPLATES = [
       note: '{day_temp_min} to {day_temp_max} by day and {night_temp_min} to {night_temp_max} at night.',
     },
     success_criterion: 'The thermometer stays inside the band, day and night.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
   {
     id: 'greenhouse.condition.vent_above',
@@ -55,8 +53,6 @@ export const GREENHOUSE_CONDITION_TEMPLATES = [
       note: 'Opened above {day_temp_max}, closed before dark.',
     },
     success_criterion: 'The greenhouse stays at or below {day_temp_max} by day.',
-    clause_slots: [],
     safety_critical: true,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];

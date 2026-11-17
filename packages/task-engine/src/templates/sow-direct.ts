@@ -1,7 +1,7 @@
 import {
   type IdentifiedTemplate,
   type MeasurementSlot,
-  type TaskTemplate,
+  type TemplateDraft,
 } from './task-template.js';
 import { MILLIMETRES, CENTIMETRES, TEMPERATURE } from './measurement-slots.js';
 import { THINNING } from './thin.js';
@@ -180,7 +180,7 @@ type SowDirectTemplatesOf<Place extends SowDirectPlace> = Place extends { readon
 function sowDirectTemplates<const Place extends SowDirectPlace>(
   place: Place,
 ): SowDirectTemplatesOf<Place>;
-function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
+function sowDirectTemplates(place: SowDirectPlace): readonly TemplateDraft[] {
   const { id, timing } = place;
   if (timing === null) return [sowDirectTemplate(place, id, NO_SOIL_MINIMUM, NO_WEATHER_CLAUSE)];
   const unread = sowDirectTemplate(
@@ -198,4 +198,4 @@ function sowDirectTemplates(place: SowDirectPlace): readonly TaskTemplate[] {
 
 export const SOW_DIRECT_TEMPLATES = SOW_DIRECT_PLACES.map((place) =>
   sowDirectTemplates(place),
-).flat() satisfies readonly TaskTemplate[];
+).flat() satisfies readonly TemplateDraft[];

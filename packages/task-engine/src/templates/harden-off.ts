@@ -1,4 +1,8 @@
-import { type IdentifiedTemplate, type TaskTechnique, type TaskTemplate } from './task-template.js';
+import {
+  type IdentifiedTemplate,
+  type TaskTechnique,
+  type TemplateDraft,
+} from './task-template.js';
 import { hardeningCheckInTemplateId } from '../hardening-check-in.js';
 import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
 
@@ -107,7 +111,6 @@ function hardeningCheckInTemplate<const Suffix extends string>(
       'missed_days',
       ...(slid ? datedSlots(place) : []),
     ],
-    measurement_slots: {},
     headline: 'Did you harden off {hardening_asked}?',
     card_body: '{hardening_face}',
     instructions: [
@@ -126,9 +129,7 @@ function hardeningCheckInTemplate<const Suffix extends string>(
     ].join('\n'),
     success_criterion: 'The next card matches your answer.',
     technique: HARDENING_OFF,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   };
 }
 
@@ -155,7 +156,6 @@ function hardeningTemplates<const Suffix extends string>(
         'hardening_days',
         ...datedSlots(place),
       ],
-      measurement_slots: {},
       headline: 'Start hardening off the {hardening_names}',
       card_body: `Put the {hardening_names} outside for ${HARDENING_FIRST_DAY_HOURS} hour today, in shade and out of the wind. Then bring {plant_count:it|them} in. Add time each day for {hardening_days} {hardening_days:day|days}.`,
       instructions: [
@@ -182,7 +182,6 @@ function hardeningTemplates<const Suffix extends string>(
       family: 'harden_off',
       work_group: 'harden_off.run',
       required_slots: dayRequiredSlots(place),
-      measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside today, in shade and out of the wind. Then bring the ${bodyNamesSlot(place)} in.${settlingTail(place)}`,
       instructions: [
@@ -208,7 +207,6 @@ function hardeningTemplates<const Suffix extends string>(
       family: 'harden_off',
       work_group: 'harden_off.run',
       required_slots: dayRequiredSlots(place),
-      measurement_slots: {},
       headline: 'Harden off the {hardening_names}, day\u00A0{hardening_day}',
       card_body: `{outdoor_hours} {outdoor_hours:hour|hours} outside in full sun today. Bring the ${bodyNamesSlot(place)} in for the night.${settlingTail(place)}`,
       instructions: [
@@ -243,7 +241,6 @@ function hardeningTemplates<const Suffix extends string>(
         'hardening_day',
         ...datedSlots(place),
       ],
-      measurement_slots: {},
       headline: 'Leave the {hardening_names} out overnight',
       card_body: `Leave the {hardening_names_body} outside tonight.${settlingTail(place)}`,
       instructions: [
@@ -269,4 +266,4 @@ function hardeningTemplates<const Suffix extends string>(
 
 export const HARDEN_OFF_TEMPLATES = HARDENING_PLACES.flatMap(
   hardeningTemplates,
-) satisfies readonly TaskTemplate[];
+) satisfies readonly TemplateDraft[];

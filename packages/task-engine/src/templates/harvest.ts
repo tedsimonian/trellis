@@ -1,5 +1,5 @@
 import { CARD_BODY_MAX_CHARS, type CropCategory } from '@trellis/domain';
-import { type TaskTemplate, type TaskTechnique } from './task-template.js';
+import { type TemplateDraft, type TaskTechnique } from './task-template.js';
 
 const JUDGING_RIPENESS: TaskTechnique = {
   question: 'How do I pick one?',
@@ -45,7 +45,6 @@ export const HARVEST_TEMPLATES = [
     family: 'harvest',
     work_group: 'harvest',
     required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
-    measurement_slots: {},
     headline: 'Harvest the {plant_name}',
     card_body: '{ripeness_cue}',
     instructions: [
@@ -59,16 +58,13 @@ export const HARVEST_TEMPLATES = [
     },
     success_criterion: 'What you picked matches the cues above.',
     technique: JUDGING_RIPENESS,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'harvest.lift',
     family: 'harvest',
     work_group: 'harvest',
     required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
-    measurement_slots: {},
     headline: 'Lift the {plant_name}',
     card_body: '{ripeness_cue}',
     instructions: [
@@ -81,16 +77,13 @@ export const HARVEST_TEMPLATES = [
       note: 'From {container_label}.',
     },
     success_criterion: 'What you lifted matches the cues above.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'harvest.cut_whole',
     family: 'harvest',
     work_group: 'harvest',
     required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
-    measurement_slots: {},
     headline: 'Cut the {plant_name}',
     card_body: '{ripeness_cue}',
     instructions: [
@@ -103,16 +96,13 @@ export const HARVEST_TEMPLATES = [
       note: 'From {container_label}.',
     },
     success_criterion: 'What you cut matches the cues above.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'harvest.cut',
     family: 'harvest',
     work_group: 'harvest',
     required_slots: ['plant_name', 'container_label', 'ripeness_cue', 'ripeness_detail'],
-    measurement_slots: {},
     headline: 'Cut the {plant_name}',
     card_body: '{ripeness_cue}',
     instructions: [
@@ -125,16 +115,13 @@ export const HARVEST_TEMPLATES = [
       note: 'From {container_label}.',
     },
     success_criterion: 'What you cut matches the cues above.',
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
   {
     id: 'harvest.round',
     family: 'harvest',
     work_group: 'harvest',
     required_slots: ['plant_names', 'plant_names_body', 'planting_ids', 'ripeness_details'],
-    measurement_slots: {},
     headline: 'Harvest the {plant_names}',
     card_body: `${ROUND_BODY_BEFORE_NAMES}{plant_names_body}${ROUND_BODY_AFTER_NAMES}`,
     instructions: [
@@ -148,8 +135,6 @@ export const HARVEST_TEMPLATES = [
     },
     success_criterion: 'What you picked matches the cues above.',
     technique: JUDGING_RIPENESS,
-    clause_slots: [],
     safety_critical: false,
-    fallback_clauses: {},
   },
-] as const satisfies readonly TaskTemplate[];
+] as const satisfies readonly TemplateDraft[];
