@@ -15,6 +15,7 @@ import { cardAsAnswered, type AnsweredCards } from '../model/answered-cards';
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog } from '../model/answer-log';
+import { withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface PickingAnswers {
   readonly spaceId: string;
@@ -128,14 +129,11 @@ function pickedSpace(
   crops: ReadonlyMap<string, CropRecord>,
 ): GardenSpace {
   if (space.id !== answers.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === answers.plantingId
       ? answeredPlanting(planting, answers, crops.get(planting.crop_slug))
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 export function withPickingAnswers(
@@ -143,10 +141,8 @@ export function withPickingAnswers(
   answers: readonly PickingAnswers[],
 ): WireSeededSeason {
   const crops = new Map(Object.entries(wire.crops));
-  return answers.reduce<WireSeededSeason>((carried, one) => {
-    const spaces = carried.spaces.map((space) => pickedSpace(space, one, crops));
-    return spaces.every((space, at) => space === carried.spaces[at])
-      ? carried
-      : { ...carried, spaces };
-  }, wire);
+  return answers.reduce<WireSeededSeason>(
+    (carried, one) => withSpacesMapped(carried, (space) => pickedSpace(space, one, crops)),
+    wire,
+  );
 }

@@ -2,9 +2,10 @@ import type { CalendarDay, GardenSpace, TaskCandidate } from '@trellis/domain';
 import { REPEAT_BY_FAMILY } from '@trellis/domain';
 import { plantingAfterOneTimeJob } from '@trellis/task-engine';
 
-import { candidatesById, type Season } from '../model/season';
+import { fromCompletions, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
-import { completions, type AnswerLog } from '../model/answer-log';
+import type { AnswerLog } from '../model/answer-log';
+import { withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface OneTimeJob {
   readonly spaceId: string;
@@ -13,11 +14,7 @@ export interface OneTimeJob {
   readonly on: CalendarDay;
 }
 
-function oneTimeJobBehind(
-  candidate: TaskCandidate | undefined,
-  on: CalendarDay,
-): OneTimeJob | null {
-  if (candidate === undefined) return null;
+function oneTimeJobBehind(candidate: TaskCandidate, on: CalendarDay): OneTimeJob | null {
   const { garden_space_id: spaceId, planting_id: plantingId, template_id: templateId } = candidate;
   if (plantingId === null) return null;
   if (REPEAT_BY_FAMILY[candidate.family] !== 'once_per_planting') return null;
@@ -25,35 +22,24 @@ function oneTimeJobBehind(
 }
 
 export function oneTimeJobsFrom(season: Season, log: AnswerLog): readonly OneTimeJob[] {
-  const byId = candidatesById(season);
-  const done: OneTimeJob[] = [];
-  for (const completion of completions(log)) {
-    const job = oneTimeJobBehind(byId.get(completion.taskId), completion.effectiveOn);
-    if (job !== null) done.push(job);
-  }
-  return done;
+  return fromCompletions(season, log, oneTimeJobBehind);
 }
 
 function withJobDone(space: GardenSpace, job: OneTimeJob): GardenSpace {
   if (space.id !== job.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === job.plantingId
       ? plantingAfterOneTimeJob(planting, job.templateId, job.on)
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 export function withOneTimeJobs(
   wire: WireSeededSeason,
   jobs: readonly OneTimeJob[],
 ): WireSeededSeason {
-  return jobs.reduce<WireSeededSeason>((carried, job) => {
-    const spaces = carried.spaces.map((space) => withJobDone(space, job));
-    return spaces.every((space, at) => space === carried.spaces[at])
-      ? carried
-      : { ...carried, spaces };
-  }, wire);
+  return jobs.reduce<WireSeededSeason>(
+    (carried, job) => withSpacesMapped(carried, (space) => withJobDone(space, job)),
+    wire,
+  );
 }

@@ -3,6 +3,7 @@ import { plantingAfterResowing } from '@trellis/task-engine';
 
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog } from '../model/answer-log';
+import { withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface Resowing {
   readonly spaceId: string;
@@ -27,21 +28,17 @@ export function withResowings(
   wire: WireSeededSeason,
   resowings: readonly Resowing[],
 ): WireSeededSeason {
-  return resowings.reduce<WireSeededSeason>((carried, resowing) => {
-    const spaces = carried.spaces.map((space) => {
-      if (space.id !== resowing.spaceId) return space;
-      const plantings = space.plantings.map((planting) => {
-        const crop = carried.crops[planting.crop_slug];
-        return planting.id === resowing.plantingId && crop !== undefined
-          ? plantingAfterResowing(crop, planting, resowing.on)
-          : planting;
-      });
-      return plantings.every((planting, at) => planting === space.plantings[at])
-        ? space
-        : { ...space, plantings };
-    });
-    return spaces.every((space, at) => space === carried.spaces[at])
-      ? carried
-      : { ...carried, spaces };
-  }, wire);
+  return resowings.reduce<WireSeededSeason>(
+    (carried, resowing) =>
+      withSpacesMapped(carried, (space) => {
+        if (space.id !== resowing.spaceId) return space;
+        return withPlantingsMapped(space, (planting) => {
+          const crop = carried.crops[planting.crop_slug];
+          return planting.id === resowing.plantingId && crop !== undefined
+            ? plantingAfterResowing(crop, planting, resowing.on)
+            : planting;
+        });
+      }),
+    wire,
+  );
 }

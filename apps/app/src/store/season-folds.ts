@@ -4,6 +4,7 @@ import type { CalendarDay, Container, Forecast, GardenSpace, Planting } from '@t
 import type { WireReplanAdded, WireSeededSeason } from '../model/wire-season';
 import { withGardenPlace, type MovedPlace } from '../model/season-changes';
 import type { Reversal } from '../model/reversals';
+import { mappedOrSame } from '../model/unchanged';
 import { withObservations, type Observation } from './observed';
 import { withResowings, type Resowing } from './resown';
 import { withOneTimeJobs, type OneTimeJob } from './once';
@@ -80,12 +81,12 @@ export function withPlantings(
   added: AddedPlantings,
   context: ReplanContext,
 ): WireSeededSeason {
-  const spaces = current.spaces.map((space) =>
+  const spaces = mappedOrSame(current.spaces, (space) =>
     space.id === added.spaceId
       ? { ...space, plantings: [...space.plantings, ...added.plantings] }
       : space,
   );
-  if (spaces.every((space, at) => space === current.spaces[at])) return current;
+  if (spaces === current.spaces) return current;
   return replannedSeason({
     ...context,
     wire: current,

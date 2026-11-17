@@ -9,6 +9,7 @@ import {
 import { candidatesById, type Season } from '../model/season';
 import type { WireSeededSeason } from '../model/wire-season';
 import { standingAnswers, type AnswerLog, type AnswerRecord } from '../model/answer-log';
+import { withPlantingsMapped, withSpacesMapped } from '../model/unchanged';
 
 export interface Observation {
   readonly spaceId: string;
@@ -67,14 +68,11 @@ function observedSpace(
   observation: Observation,
 ): GardenSpace {
   if (space.id !== observation.spaceId) return space;
-  const plantings = space.plantings.map((planting) =>
+  return withPlantingsMapped(space, (planting) =>
     planting.id === observation.plantingId
       ? observedPlanting(planting, crops.get(planting.crop_slug), observation)
       : planting,
   );
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
 
 export function withObservations(
@@ -82,10 +80,9 @@ export function withObservations(
   observations: readonly Observation[],
 ): WireSeededSeason {
   const crops = new Map(Object.entries(wire.crops));
-  return observations.reduce<WireSeededSeason>((carried, observation) => {
-    const spaces = carried.spaces.map((space) => observedSpace(space, crops, observation));
-    return spaces.every((space, at) => space === carried.spaces[at])
-      ? carried
-      : { ...carried, spaces };
-  }, wire);
+  return observations.reduce<WireSeededSeason>(
+    (carried, observation) =>
+      withSpacesMapped(carried, (space) => observedSpace(space, crops, observation)),
+    wire,
+  );
 }

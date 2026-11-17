@@ -2,6 +2,7 @@ import type { GardenSpace } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
 import type { Removal } from '../model/what-goes';
+import { sameItems } from '../model/unchanged';
 
 function withoutContainer(space: GardenSpace, containerId: string): GardenSpace {
   return {
@@ -29,13 +30,9 @@ function withoutOneThing(spaces: readonly GardenSpace[], removal: Removal): read
   });
 }
 
-function sameSpaces(was: readonly GardenSpace[], is: readonly GardenSpace[]): boolean {
-  return was.length === is.length && was.every((space, at) => space === is[at]);
-}
-
 export function withoutRemoved(wire: WireSeededSeason, removal: Removal): WireSeededSeason {
   if (removal.kind === 'account') return wire;
   const spaces = withoutOneThing(wire.spaces, removal);
-  if (sameSpaces(wire.spaces, spaces)) return wire;
+  if (sameItems(wire.spaces, spaces)) return wire;
   return { ...wire, spaces };
 }

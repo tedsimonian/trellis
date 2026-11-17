@@ -2,6 +2,7 @@ import { type CalendarDay, forecastDays } from '@trellis/domain';
 import { settledSpace } from '@trellis/task-engine';
 
 import type { WireSeededSeason } from '../model/wire-season';
+import { withSpacesMapped } from '../model/unchanged';
 
 export function withGrowth(
   wire: WireSeededSeason,
@@ -15,6 +16,5 @@ export function withGrowth(
     forecastFrom: today,
     awaySince,
   };
-  const spaces = wire.spaces.map((space) => settledSpace(space, crops, season, today));
-  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+  return withSpacesMapped(wire, (space) => settledSpace(space, crops, season, today));
 }
