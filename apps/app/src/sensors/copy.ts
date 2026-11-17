@@ -98,6 +98,8 @@ export const COULD_NOT_FIND_STATION = "Couldn't find your station";
 
 export const COULD_NOT_LOAD_SENSORS = "Couldn't load your sensors";
 
+export const COULD_NOT_REMOVE_LEFT_SENSOR = "I couldn't remove your sensor. Try again in Sensors.";
+
 export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 export const COULD_NOT_RENAME_SENSOR = "Couldn't save the name";

@@ -1,3 +1,4 @@
+import { COULD_NOT_REMOVE_LEFT_SENSOR } from '../../sensors/copy';
 import { removeSensors } from '../../sensors/remove-sensors';
 import { useSensors } from '../../sensors/use-sensors';
 import { useSeason, useSeasonStore } from '../../store/season';
@@ -22,7 +23,9 @@ export function ChangeCityRoute({ onLeave }: { readonly onLeave: () => void }): 
     ids.forEach(hide);
     say(movedAndSensorsRemoved(moved.location.label, ids.length), {
       write: () => {
-        removeSensors(ids, unhide, refresh);
+        removeSensors(ids, unhide, refresh, () => {
+          say(COULD_NOT_REMOVE_LEFT_SENSOR);
+        });
       },
       undo: () => {
         ids.forEach(unhide);

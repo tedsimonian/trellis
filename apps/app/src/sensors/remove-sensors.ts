@@ -6,13 +6,22 @@ export function removeSensors(
   sensorIds: readonly string[],
   unhide: (sensorId: string) => void,
   refresh: () => void,
+  failed: () => void = () => undefined,
 ): void {
   void Promise.all(
     sensorIds.map((sensorId) =>
-      removeSensor(sensorId).catch((thrown: unknown) => {
-        logFailure('the sensor was not removed', thrown instanceof Error ? thrown.message : '');
-        unhide(sensorId);
-      }),
+      removeSensor(sensorId).then(
+        () => true,
+        (thrown: unknown) => {
+          logFailure('the sensor was not removed', thrown instanceof Error ? thrown.message : '');
+          unhide(sensorId);
+          return false;
+        },
+      ),
     ),
-  ).finally(refresh);
+  )
+    .then((removed) => {
+      if (removed.includes(false)) failed();
+    })
+    .finally(refresh);
 }
