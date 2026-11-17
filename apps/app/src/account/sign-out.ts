@@ -55,8 +55,8 @@ type EndedSession =
 
 /**
  * Ends the Supabase session and says whether the server and the phone both heard it.
- * Supabase resolves to `{ error }` where the server refuses or cannot be reached, and has already
- * removed the phone's session by then, so `sessionRemoved` decides between `phone-only` and
+ * Supabase resolves to `{ error }` where the server refuses or cannot be reached, and has often
+ * already removed the phone's session by then, so `sessionRemoved` decides between `phone-only` and
  * `failed`, and `unreachable` picks the connection message for a failure. It throws only where it
  * could not run at all.
  */
