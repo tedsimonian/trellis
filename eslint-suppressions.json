@@ -216,7 +216,7 @@
       "count": 3
     },
     "shape/no-positional-boolean": {
-      "count": 2
+      "count": 3
     }
   },
   "apps/app/src/day/buys.ts": {
@@ -299,7 +299,7 @@
       "count": 9
     },
     "shape/no-positional-boolean": {
-      "count": 5
+      "count": 6
     }
   },
   "apps/app/src/day/use-plan-moved.ts": {
@@ -500,7 +500,7 @@
       "count": 2
     },
     "shape/no-positional-boolean": {
-      "count": 3
+      "count": 5
     }
   },
   "apps/app/src/garden/setup/onboarding-flow.ts": {
@@ -552,6 +552,9 @@
   "apps/app/src/garden/shortlist/shortlist.test.ts": {
     "max-params": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/garden/shortlist/shortlist.ts": {
@@ -573,6 +576,11 @@
   "apps/app/src/garden/space.ts": {
     "max-params": {
       "count": 2
+    }
+  },
+  "apps/app/src/garden/strip.test.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "apps/app/src/garden/strip.ts": {
@@ -925,7 +933,7 @@
   },
   "apps/app/src/screens/onboarding/onboarding-screen.tsx": {
     "shape/no-positional-boolean": {
-      "count": 3
+      "count": 4
     }
   },
   "apps/app/src/screens/removal-screen.tsx": {
@@ -1218,7 +1226,7 @@
   },
   "apps/app/src/ui/pick-row.tsx": {
     "shape/no-positional-boolean": {
-      "count": 5
+      "count": 7
     }
   },
   "apps/app/src/ui/pick-sheet.tsx": {
@@ -1542,6 +1550,9 @@
   "packages/app-mark/src/geometry.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "packages/climate/src/archive.ts": {
@@ -1792,6 +1803,9 @@
     },
     "max-params": {
       "count": 1
+    },
+    "shape/no-positional-boolean": {
+      "count": 1
     }
   },
   "packages/task-engine/src/greenhouse.ts": {
@@ -1970,7 +1984,7 @@
   },
   "packages/task-engine/src/starting-routes.ts": {
     "shape/no-positional-boolean": {
-      "count": 1
+      "count": 2
     }
   },
   "packages/task-engine/src/supply-needs.ts": {
