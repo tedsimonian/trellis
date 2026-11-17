@@ -1697,7 +1697,7 @@
   "tools/codegen/src/generate.ts::generateDomainEnums": {
     "cyclomatic": 7,
     "cognitive": 12,
-    "lines": 67
+    "lines": 60
   },
   "tools/codegen/src/prose.ts::wrap": {
     "cyclomatic": 5,
@@ -1723,11 +1723,6 @@
     "cyclomatic": 2,
     "cognitive": 1,
     "lines": 42
-  },
-  "tools/season-seed/src/generate.ts::headerFor": {
-    "cyclomatic": 5,
-    "cognitive": 2,
-    "lines": 16
   },
   "tools/simulate-season/src/behaviour.ts::willDo": {
     "cyclomatic": 5,

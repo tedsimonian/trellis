@@ -1,9 +1,11 @@
-import { formatArtefact, type GeneratedArtefact } from '@trellis/artefacts';
+import { formatArtefact, generatedBanner, type GeneratedArtefact } from '@trellis/artefacts';
 
 import { catchUpSql, planCatchUp, type ShippedEnums } from './catch-up.js';
-import { banner, docBlock, sqlComment } from './prose.js';
+import { ENUMS_MIGRATION_BANNER, sqlComment } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
+
+const TYPESCRIPT_BANNER = generatedBanner('//', 'pnpm generate');
 
 function toPascalCase(name: string): string {
   return name
@@ -27,7 +29,7 @@ function literal(source: EnumSource, value: string | number): string {
 
 function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact {
   const parts: string[] = [
-    banner('//'),
+    TYPESCRIPT_BANNER,
     '',
     "import { z } from 'zod';",
     '',
@@ -41,7 +43,6 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
     const constant = toConstantCase(source.name);
     const values = source.values.map((entry) => literal(source, entry.value));
 
-    parts.push(docBlock(source.summary));
     parts.push(`export const ${constant}_VALUES = [${values.join(', ')}] as const;`);
     parts.push('');
     parts.push(`export type ${pascal} = (typeof ${constant}_VALUES)[number];`);
@@ -55,12 +56,6 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
     parts.push('');
   }
 
-  parts.push('/**');
-  parts.push(' * Every enumeration, keyed by name.');
-  parts.push(' *');
-  parts.push(' * The cross-crop consistency linter reads this to check that every declared');
-  parts.push(' * value is either used by a record or carries a written reserved note.');
-  parts.push(' */');
   parts.push('export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {');
   for (const source of sources) {
     parts.push(`  ${source.name}: {`);
@@ -93,8 +88,12 @@ function generateDomainEnums(sources: readonly EnumSource[]): GeneratedArtefact 
   return { path: 'packages/domain/src/generated/enums.ts', contents: parts.join('\n') };
 }
 
+/**
+ * Writes `0001_enums.sql` with the banner and the per-type summaries it was applied with, because
+ * an applied migration keeps its comments.
+ */
 function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefact {
-  const parts: string[] = [banner('--'), ''];
+  const parts: string[] = [ENUMS_MIGRATION_BANNER, ''];
 
   for (const source of sources) {
     if (source.postgres_type === null) {
@@ -111,16 +110,10 @@ function generatePostgresEnums(sources: readonly EnumSource[]): GeneratedArtefac
 
 function generateShippedEnums(ledger: ShippedEnums): GeneratedArtefact {
   const parts: string[] = [
-    banner('//'),
+    TYPESCRIPT_BANNER,
     '',
     "import type { ShippedEnums } from '../catch-up.js';",
     '',
-    docBlock(
-      `Every Postgres enum label a migration has put in front of a deployed
-       database, in label order. Growing a vocabulary appends here and writes a
-       numbered catch-up migration beside 0001_enums.sql; nothing else may
-       change, because a label that has shipped cannot be removed or moved.`,
-    ),
     'export const SHIPPED_ENUMS: ShippedEnums = {',
   ];
 
