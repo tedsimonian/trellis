@@ -15,10 +15,23 @@ const LOG_ACT = 'measure the product';
 
 const configuration = analyticsConfiguration();
 
+let sharing = true;
+
+const sharingRead = readSharing().then((stored) => {
+  sharing = stored;
+});
+
+/**
+ * Names this handset to the measuring service, or gives no name while the gardener has turned measuring off, so nothing is sent or asked for.
+ */
+async function installationWhileSharing(): Promise<string | null> {
+  await sharingRead;
+  return sharing ? installationName() : null;
+}
+
 const deviceSource: AnalyticsSource = {
   configuration,
-  installation: installationName,
-  sharing: readSharing,
+  installation: installationWhileSharing,
   send: async (batch) =>
     configuration === null ? 'refused' : sendToPostHog(configuration.host, batch),
   readFlags: async (request) =>
@@ -36,7 +49,8 @@ export function recordAnalytics(event: AnalyticsEvent): void {
 }
 
 export function setUsageSharing(on: boolean): void {
-  appAnalytics.setSharing(on);
+  sharing = on;
+  if (on) appAnalytics.refreshFlags();
 }
 
 export function useAnalyticsFlags(): void {

@@ -99,7 +99,7 @@ function deleteAccount(operator: Operator): string {
   ]);
 }
 
-export function licencesPage(licences: readonly Licence[]): string {
+function licencesPage(licences: readonly Licence[]): string {
   const rows = licences.map(
     (entry) =>
       `<tr><td>${escapeHtml(entry.name)}</td><td>${escapeHtml(entry.version)}</td><td>${escapeHtml(entry.licence)}</td></tr>`,
