@@ -56,7 +56,6 @@ export function lastDayHasPassed(lastDay: Date, at: Date): boolean {
   return at.getTime() >= endOfLastDay(lastDay).getTime();
 }
 
-// Hermes does not ship Intl on every platform, so the weekday names are written out rather than read from it.
 export const WEEKDAY_NAMES = [
   'Sunday',
   'Monday',
@@ -71,7 +70,6 @@ export function weekdayName(instant: Date): string {
   return WEEKDAY_NAMES[instant.getUTCDay()] ?? WEEKDAY_NAMES[0];
 }
 
-// Hermes does not ship Intl on every platform, so the month names are written out rather than read from it.
 export const MONTH_SHORT_NAMES = [
   'Jan',
   'Feb',
@@ -102,7 +100,6 @@ const PROBE_MONTH = 12;
 const PROBE_DAY = 31;
 const PROBE_HOUR = 13;
 
-// Local time on purpose, so the probe reads back as the same day and hour in any zone without the `timeZone` option.
 const LOCAL_TIME_PROBE = new Date(2001, PROBE_MONTH - 1, PROBE_DAY, PROBE_HOUR);
 
 /**

@@ -27,7 +27,6 @@ export function lastWateredAcross(plantings: readonly Planting[]): CalendarDay |
   return latest;
 }
 
-// The depth a planter's cadence is a proportion of: decisions/0044.
 const REFERENCE_BED_DEPTH_CM = 30;
 
 function depthFromVolume(container: {
@@ -64,7 +63,6 @@ export function planterCadenceDays(stageCadenceDays: number, depthCm: number | n
   return Math.max(1, Math.min(belowBed, byDepth));
 }
 
-// Millimetres of water a centimetre of bed mix holds for the roots: decisions/0090.
 const BED_WATER_HELD_MM_PER_CM = 1.25;
 
 function bedDoseCapMm(depthCm: number): number {

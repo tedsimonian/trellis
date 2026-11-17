@@ -13,19 +13,14 @@ import type { GenerationContext } from './context.js';
 import { hardensOffIn } from './planting-out.js';
 import { stageWanting } from './stage.js';
 
-/** Michigan State starts transplants with one hour outdoors. https://www.canr.msu.edu/news/hardening-off-vegetable-transplants-is-easy */
 export const HARDENING_FIRST_DAY_HOURS = 1;
 
-/** Michigan State publishes the ramp as 1 to 2 hours more each day, so both rates here are published ones. */
 const HARDENING_STEP_HOURS: readonly number[] = [1, 2];
 
-/** Illinois Extension works the plants up to 10 to 12 hours a day before the nights out. https://extension.illinois.edu/blogs/good-growing/2020-04-06-starting-garden-hardening-indoor-seedlings */
 const HARDENING_FULL_DAY_HOURS = { min: 10, max: 12 } as const;
 
-/** Illinois Extension puts the overnight stretch at a couple of days, the only count either source gives. */
 const HARDENING_OVERNIGHT_DAYS = 2;
 
-/** NC State and Maryland both publish 45 F, which is 7.2 C, as the floor for putting tender seedlings out. https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation */
 export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 
 const HARDENING_MISSED_DAYS_BEFORE_ASKING = 3;

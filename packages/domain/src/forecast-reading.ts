@@ -3,7 +3,6 @@ import { RECENT_RAIN_DAYS, SENSOR_DAY_COVERAGE_FLOOR } from './constants.js';
 import { addDays, differenceInDays, formatIsoDate, parseIsoDate } from './clock.js';
 import type { Forecast, ForecastDay, RecentRainDay } from './weather.js';
 
-// The source leaves out a day it has an incomplete reading for, so rows can skip a date and a row's position is never a calendar fact.
 export interface ForecastDays {
   on(date: CalendarDay): ForecastDay | undefined;
   dayAfter(date: CalendarDay): ForecastDay | undefined;
@@ -17,7 +16,6 @@ export interface ForecastSpan {
   readonly daysReached: number;
   readonly datesHeld: readonly CalendarDay[];
   readonly rainfallMm: number;
-  /** The mean over the days that publish one. Null when none does, so a missing figure is never read as a still day. */
   readonly meanEvapotranspirationMm: number | null;
 }
 

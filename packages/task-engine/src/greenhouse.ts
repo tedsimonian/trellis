@@ -7,7 +7,6 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
 
-/** A lower bound: the bottom of the published 10 to 20 F rise a ventilated greenhouse runs in extreme heat. https://farm-energy.extension.org/greenhouse-ventilation/ */
 const VENTED_GREENHOUSE_MINIMUM_RISE_C = 5.6;
 
 const READABLE_THERMOMETERS: ReadonlySet<GreenhouseProfile['thermometer']> = new Set([

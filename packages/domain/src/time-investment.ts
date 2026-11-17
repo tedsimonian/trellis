@@ -7,7 +7,6 @@ import {
   type WeeklyTimeBudget,
 } from './generated/enums.js';
 
-// The mean Gregorian year: 365 days, a leap day every fourth year, none in a century year, and one again every four hundredth.
 const MEAN_GREGORIAN_YEAR_DAYS = 365.2425;
 
 const MONTHS_IN_A_YEAR = 12;

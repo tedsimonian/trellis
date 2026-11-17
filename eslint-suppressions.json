@@ -1159,100 +1159,19 @@
       "count": 1
     }
   },
-  "packages/domain/src/climate.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "packages/domain/src/clock.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 6
-    }
-  },
-  "packages/domain/src/constants.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 13
-    }
-  },
   "packages/domain/src/container-size.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
   },
-  "packages/domain/src/forecast-reading.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
   "packages/domain/src/garden.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    },
     "shape/no-positional-boolean": {
-      "count": 2
-    }
-  },
-  "packages/domain/src/identity.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/domain/src/notifications.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/domain/src/sensor-connect.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "packages/domain/src/time-investment.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/domain/src/units.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 6
-    }
-  },
-  "packages/domain/src/weather.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "packages/task-engine/src/answered-day.ts": {
-    "comments/only-function-jsdoc": {
       "count": 2
     }
   },
   "packages/task-engine/src/batch.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "packages/task-engine/src/bought-plant-hardening.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "packages/task-engine/src/capacity.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/task-engine/src/context.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "packages/task-engine/src/dates.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
     }
   },
   "packages/task-engine/src/day-order.ts": {
@@ -1271,35 +1190,21 @@
     }
   },
   "packages/task-engine/src/finished.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 1
     }
   },
   "packages/task-engine/src/frost-anchor.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 12
-    },
     "max-params": {
       "count": 9
     }
   },
   "packages/task-engine/src/frost-protection.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "packages/task-engine/src/greenhouse.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "packages/task-engine/src/hardening-check-in.ts": {
@@ -1308,16 +1213,8 @@
     }
   },
   "packages/task-engine/src/hardening.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 11
-    },
     "max-params": {
       "count": 2
-    }
-  },
-  "packages/task-engine/src/heat-run.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "packages/task-engine/src/held.ts": {
@@ -1336,22 +1233,11 @@
     }
   },
   "packages/task-engine/src/phone-answer.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
   },
-  "packages/task-engine/src/planting-out.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "packages/task-engine/src/replay.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 3
     }
@@ -1370,9 +1256,6 @@
     }
   },
   "packages/task-engine/src/rules/cold-night.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 3
     }
@@ -1396,32 +1279,11 @@
     }
   },
   "packages/task-engine/src/rules/hardening-weather.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 6
     }
   },
-  "packages/task-engine/src/rules/harvest.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/task-engine/src/rules/heat-protect.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/task-engine/src/rules/pot-on.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "packages/task-engine/src/rules/sow-direct.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
@@ -1445,9 +1307,6 @@
     }
   },
   "packages/task-engine/src/rules/water.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 6
     },
@@ -1456,9 +1315,6 @@
     }
   },
   "packages/task-engine/src/sowing-outlook.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    },
     "max-params": {
       "count": 7
     }
@@ -1477,17 +1333,11 @@
     }
   },
   "packages/task-engine/src/supply-needs.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    },
     "max-params": {
       "count": 4
     }
   },
   "packages/task-engine/src/supply.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    },
     "max-params": {
       "count": 3
     }
@@ -1502,34 +1352,14 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/templates/heat-protect.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/task-engine/src/templates/pot-on.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "packages/task-engine/src/templates/sow-direct.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "packages/task-engine/src/templates/support.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "packages/task-engine/src/validate.ts": {
     "max-params": {
       "count": 3
-    }
-  },
-  "packages/task-engine/src/watering.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "packages/task-engine/src/weather-supersession.ts": {

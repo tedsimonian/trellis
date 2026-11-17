@@ -16,7 +16,6 @@ export const climateCellSchema = z.strictObject({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   hardiness_zone: z.string().min(1),
-  /** An official zone map beats a derived one: a reanalysis grid cannot see an urban heat island and runs about half a zone cold. */
   zone_source: zoneSourceSchema,
   derived_hardiness_zone: z.string().min(1).optional(),
   mean_annual_extreme_min_c: z.number(),
@@ -24,11 +23,8 @@ export const climateCellSchema = z.strictObject({
   first_autumn_frost: frostDateBandSchema,
   growing_season_days: z.number().int().positive(),
   soil_temp_10c_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable(),
-  /** The median day after the last night under `TENDER_PLANT_OUT_MIN_NIGHT_C` before midsummer. Null where that median is midsummer. */
   warm_nights_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),
-  /** The median day soil reaches `WARM_SOIL_TEMPERATURE_C`, among the years it does. Null where `warm_soil_never` is not false. */
   warm_soil_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),
-  /** True where most years' soil never reaches `WARM_SOIL_TEMPERATURE_C`. Null where nobody has worked it out: decisions/0120. */
   warm_soil_never: z.boolean().nullable().default(null),
   source_note: z.string().min(1),
   computed_at: z.string().min(1),

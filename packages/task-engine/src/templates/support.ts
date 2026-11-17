@@ -21,7 +21,6 @@ export const SUPPORT_TEMPLATES = [
     card_body:
       'Set the {support_kind} in {container_label} so it stands firm, a little clear of the stem, then tie the main stem to it loosely.',
     instructions: [
-      // No consulted source publishes a stake depth for a home garden, so none is stated.
       'Set the {support_kind} in {container_label} until it stands firm when you pull on the top.',
       "Set it a little clear of the stem, so you don't drive it through the roots.",
       "Tie the main stem to it loosely, in a figure eight, so the tie doesn't cut in as the stem thickens.",

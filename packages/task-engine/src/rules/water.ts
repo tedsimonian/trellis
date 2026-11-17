@@ -37,7 +37,6 @@ import {
   weatherRowKey,
 } from './builder.js';
 
-/** Cool, wet weather asks for half the stated water at least and a desert summer for twice at most, so one forecast cannot swing a card far. The sun factor is applied after this range. */
 const WATER_NEED_EVAPOTRANSPIRATION_SCALE_RANGE = { min: 0.5, max: 2 } as const;
 
 const GENERAL_VEGETABLE_WATER_MM_PER_WEEK = 25.4;

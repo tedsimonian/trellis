@@ -34,7 +34,6 @@ export interface NeighbouringSpace {
 
 export interface GenerationContext {
   readonly at: Date;
-  /** Hermes does not ship Intl everywhere, so the garden's own day arrives already answered. */
   readonly today: CalendarDay;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
@@ -43,14 +42,11 @@ export interface GenerationContext {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly forecastReach: ForecastReach;
-  /** The weather rows for the days already gone, where the caller has them. */
   readonly weatherBefore?: WeatherBefore;
-  /** The days a sensor measured, already written into the forecast's recent rain. */
   readonly sensorRainDays?: readonly CalendarDay[];
   readonly minutesAWeek: number | null;
   readonly openTasks: readonly Task[];
   readonly completedInWindow?: readonly Task[];
-  /** Released in the last RECENT_RELEASE_DAYS and never withdrawn or superseded, answered or not. */
   readonly recentlyReleased: readonly Task[];
   readonly answered: ReadonlySet<string>;
   readonly notYet?: ReadonlySet<string>;

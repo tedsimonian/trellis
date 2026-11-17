@@ -59,7 +59,6 @@ export interface SeededDay {
   readonly withdrawn: readonly TaskCandidate[];
 }
 
-// decisions/0002: the phone passes a drawing that cannot throw, seeding takes the default that can.
 export type DrawTask = (candidate: TaskCandidate, createdAt: Date, units: UnitPreferences) => Task;
 
 function synthesiseMonthFirst(
@@ -76,7 +75,6 @@ export interface SeasonInput {
   readonly climate: ClimateCell;
   readonly forecast: ForecastReading;
   readonly sensorRainDays?: readonly CalendarDay[];
-  /** Stated, not read off the first forecast row: Open-Meteo drops a day it answered short for. */
   readonly from: CalendarDay;
   readonly awaySince?: CalendarDay | null;
   readonly timeInvestment?: TimeInvestment | null;
