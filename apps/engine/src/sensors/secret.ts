@@ -30,7 +30,6 @@ function keyFrom(base64: string | undefined): Buffer {
   return key;
 }
 
-// PostgREST returns a bytea column as `\x` and hex.
 function bytesOf(ciphertext: string): Buffer {
   return Buffer.from(ciphertext.startsWith('\\x') ? ciphertext.slice(2) : ciphertext, 'hex');
 }

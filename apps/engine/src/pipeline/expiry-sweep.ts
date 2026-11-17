@@ -26,7 +26,6 @@ function heardAt(task: Task, answer: PhoneAnswer, at: Date): Date {
   return new Date(Math.max(said, task.created_at.getTime()));
 }
 
-// decisions/0050: when and how a phone answer is filed.
 function filingOf(task: Task, answer: PhoneAnswer, at: Date): StatusChange {
   if (answer.answer === 'done') {
     return {

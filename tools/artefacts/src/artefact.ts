@@ -5,7 +5,6 @@ import { REPO_ROOT } from '@trellis/config';
 import { format, getFileInfo, resolveConfig } from 'prettier';
 
 export interface GeneratedArtefact {
-  /** Path relative to the repository root. */
   readonly path: string;
   readonly contents: string;
   readonly verbatim?: boolean;
@@ -15,7 +14,6 @@ export async function formatArtefact(artefact: GeneratedArtefact): Promise<Gener
   if (artefact.verbatim === true) return artefact;
 
   const absolute = path.join(REPO_ROOT, artefact.path);
-  // Prettier ships no SQL parser and throws when asked to format one.
   const { inferredParser } = await getFileInfo(absolute);
   if (inferredParser === null) return artefact;
 

@@ -27,7 +27,6 @@ function shareFor(seed: string, key: string): number {
   return (hash >>> 0) / UINT32_RANGE;
 }
 
-// `Date.getUTCDay` numbers Sunday 0 and Saturday 6.
 const UTC_SUNDAY = 0;
 
 const UTC_SATURDAY = 6;

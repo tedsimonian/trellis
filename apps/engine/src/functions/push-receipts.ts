@@ -4,7 +4,6 @@ import { tokensHashedTo } from '../notify/token-hash.js';
 import { readPushTokens } from '../read/recipients.js';
 import { forgetDeadTokens } from '../write/push-devices.js';
 
-// Expo asks senders to wait about fifteen minutes before asking for receipts: https://docs.expo.dev/push-notifications/sending-notifications/
 const RECEIPT_WAIT = '15m';
 
 export const pushReceipts = inngest.createFunction(

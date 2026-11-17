@@ -37,7 +37,6 @@ const THE_BRAND_IS_UNREACHABLE = 502;
 
 const NOT_SET_UP = 503;
 
-// Two keys of at most 128 characters, the source and a sensor id fit in a fraction of this.
 const BODY_CEILING_BYTES = 4096;
 
 const STATUS_BY_REFUSAL: Record<ConnectRefusal, number> = {
@@ -83,7 +82,6 @@ function refuse(response: ServerResponse, status: number, reason: string): void 
   answer(response, status, { kind: 'refused', reason });
 }
 
-// `null` is a body past the ceiling.
 async function bodyWithinCeiling(request: IncomingMessage): Promise<string | null> {
   const chunks: Buffer[] = [];
   let length = 0;

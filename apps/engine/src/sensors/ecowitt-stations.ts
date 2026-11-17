@@ -13,7 +13,6 @@ export interface EcowittStation {
 
 export type StationRefusal = 'keys_refused' | 'brand_unreachable';
 
-// https://doc.ecowitt.net/web/#/apiv3en?page_id=17
 const DEVICE_LIST_URL = 'https://api.ecowitt.net/api/v3/device/list';
 
 const STATIONS_PER_REQUEST = '50';
@@ -33,7 +32,6 @@ const STATION_NAME_CEILING = 80;
 
 const envelopeSchema = z.object({ code: z.number(), data: z.unknown().optional() });
 
-// A station's coordinates come back in this list, and the schema drops them.
 const stationsSchema = z.object({
   list: z.array(z.object({ mac: z.string().min(1), name: z.string().optional() })),
 });

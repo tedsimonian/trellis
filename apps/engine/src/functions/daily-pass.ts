@@ -132,7 +132,6 @@ export const dailyPass = inngest.createFunction(
       });
     }
     failOnFailedSpaces(failed, due.length);
-    // Why a skipped crop fails the run here and not inside a step: decisions/0001.
     failOnSkippedCrops(passes);
     return { at: at.toISOString(), spaces: due.length, passes };
   },

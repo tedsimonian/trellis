@@ -8,7 +8,6 @@ export interface PastDay {
   readonly window: DayWindow;
 }
 
-// Today's own rain is not whole yet, so only the days before it are asked for.
 export function pastDaysBefore(timeZone: string, at: Date): readonly PastDay[] {
   const days: PastDay[] = [];
   let opening = zonedDayBounds(timeZone, at).start;

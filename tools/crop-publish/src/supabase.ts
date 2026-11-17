@@ -6,7 +6,6 @@ import { z } from 'zod';
 import type { CropChildRow, CropRow } from './rows.js';
 import type { PublishTarget } from './target.js';
 
-// A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
 const POSTGREST_MAX_ROWS = 1000;
 
 export type ChildTableName = Extract<
@@ -16,14 +15,12 @@ export type ChildTableName = Extract<
 
 export type PublishClient = SupabaseClient<Database>;
 
-// The secret key bypasses row level security and carries no user session, so there is nothing to persist or refresh.
 export function createPublishClient(target: PublishTarget): PublishClient {
   return createClient<Database>(target.url, target.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
 
-// Paging a PostgREST query that is not ordered can return one row twice and miss another.
 async function readAll<TRow>(
   client: PublishClient,
   table: TableName,
@@ -103,7 +100,6 @@ export function revisionKey(cropId: string, version: number): string {
   return `${cropId}@${version}`;
 }
 
-// A PostgREST upsert conflicts on a unique constraint, and slug is the one this table has.
 export async function upsertCrop(
   client: PublishClient,
   row: ColumnValues<CropRow>,
@@ -114,7 +110,6 @@ export async function upsertCrop(
   return z.object({ id: z.uuid() }).parse(data).id;
 }
 
-// An upsert leaves behind rows the record no longer has, so the old rows are deleted first.
 export async function replaceChildRows(
   client: PublishClient,
   table: ChildTableName,
@@ -129,7 +124,6 @@ export async function replaceChildRows(
   );
 }
 
-// decisions/0001 asks which gives way when a stored crop record and today's schema disagree, and keeps the revision as an audit trail the database refuses to rewrite, so a repeated write of a version keeps the row already there.
 export async function insertRevision(
   client: PublishClient,
   cropId: string,

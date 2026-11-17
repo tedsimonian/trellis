@@ -24,13 +24,10 @@ const SUCCESS = 0;
 
 const FAILURE = 1;
 
-// A stored cell does not keep the timezone its first gardener's place carried, so the archive is asked to name it from the coordinates.
 const TIMEZONE_FROM_COORDINATES = 'auto';
 
-// Open-Meteo's free plan limits a minute's requests, and a thirty-year read counts for several.
 const PAUSE_BETWEEN_CELLS_MS = 2000;
 
-// A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
 const POSTGREST_MAX_ROWS = 1000;
 
 type Client = SupabaseClient<Database>;
@@ -89,7 +86,6 @@ async function derivedDays(cell: StoredCell, env: TrellisEnv): Promise<CellDays>
   };
 }
 
-// The filter on a null field is what keeps a day another write stored in the meantime.
 async function fillIfStillEmpty(client: Client, cellKey: string, one: DayToFill): Promise<void> {
   const cell = client.from('climate_cells');
   await send('climate_cells', () =>

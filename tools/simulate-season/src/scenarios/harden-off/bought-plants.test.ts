@@ -157,7 +157,6 @@ function nextHoursAfter(progress: object, lowOn: (date: string) => number): unkn
 const mild = () => WARM_NIGHT_C;
 const coldAhead = (date: string) => (date === COLD_NIGHT_AHEAD ? COLD_NIGHT_C : WARM_NIGHT_C);
 
-// Michigan State's ramp starts at 1 hour and adds 2 hours a day on the short run, 1 on the full one.
 const SHORT_RAMP_HOURS = [1, 3, 5, 7, 9, 11, 12];
 const FULL_RAMP_HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const EARLY_DAYS_DONE = 2;

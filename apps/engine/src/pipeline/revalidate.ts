@@ -33,7 +33,6 @@ function knownFamilyOf(templateId: string): string | null {
  * locale data, so two hosts could pick differently.
  */
 function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null {
-  // `localeCompare` reads the machine's own locale data, so two hosts could order these differently.
   return holds.reduce<HeldCandidate | null>(
     (best, one) => (best === null || one.reason < best.reason ? one : best),
     null,

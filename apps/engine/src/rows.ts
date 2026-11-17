@@ -11,8 +11,6 @@ import {
 import type { NoEmbeds, RowAgreeing } from '@trellis/db/row-agreement';
 import { z } from 'zod';
 
-// PostgREST writes a `timestamptz` as an ISO 8601 string and a `date` as `YYYY-MM-DD`.
-// https://postgrest.org/en/stable/references/api/resource_representation.html
 const timestampSchema = z.string().min(1);
 
 export const profileRowSchema = z.object({

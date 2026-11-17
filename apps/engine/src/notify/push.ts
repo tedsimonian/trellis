@@ -3,7 +3,6 @@ import { Expo, type ExpoPushMessage, type ExpoPushTicket } from 'expo-server-sdk
 
 import type { Notification } from './message.js';
 
-// Android takes a notification's loudness from the channel the app created and ignores what the payload asks for, so priority decides only whether the handset is woken: https://developer.android.com/develop/ui/views/notifications/channels
 const WAKE_PRIORITY_BY_IMPORTANCE: Readonly<Record<AndroidImportance, 'default' | 'high'>> = {
   low: 'default',
   default: 'default',
@@ -18,7 +17,6 @@ export interface PushTicket {
 export interface PushOutcome {
   readonly accepted: number;
   readonly tickets: readonly PushTicket[];
-  // Expo answers DeviceNotRegistered when the app was uninstalled or the token rotated, and the sender has to stop sending to that token: https://docs.expo.dev/push-notifications/sending-notifications/
   readonly deadTokens: readonly string[];
   readonly failures: readonly string[];
 }
@@ -39,7 +37,6 @@ function pushPayload(message: Notification, token: string): ExpoPushMessage {
     channelId: message.channel,
     priority: WAKE_PRIORITY_BY_IMPORTANCE[channel.androidImportance],
     interruptionLevel: channel.iosInterruptionLevel,
-    // Expo plays the default tone for 'default' and delivers silently for null: https://docs.expo.dev/push-notifications/sending-notifications/
     sound: channel.sound ? 'default' : null,
   };
 }

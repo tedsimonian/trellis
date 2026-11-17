@@ -1,7 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createCipheriv, randomBytes } from 'node:crypto';
 
-// The column holds this number beside the ciphertext, so a later key can be told from this one.
 export const SENSOR_SECRET_KEY_VERSION = 1;
 
 const CIPHER = 'aes-256-gcm';

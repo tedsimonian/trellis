@@ -3,7 +3,6 @@ import type { SlotValue, TaskCandidate, TaskCandidateStatus, Urgency } from '@tr
 import { taskCandidateRowSchema, type TaskCandidateRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
 
-// PostgREST sends an .in() filter in the GET query string, which servers cap well below a whole pass of keys.
 const CANDIDATE_KEYS_PER_READ = 25;
 
 export function candidateKey(candidate: TaskCandidate, at: Date): string {

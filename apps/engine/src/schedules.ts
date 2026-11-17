@@ -4,9 +4,6 @@ import { CredentialsReadFailed, loadEngineEnv } from './env.js';
 
 export const HOURLY_IN_UTC = 'TZ=UTC 0 * * * *';
 
-// Vercel sets `VERCEL_ENV` to production, preview or development and `VERCEL_TARGET_ENV` to those
-// or a custom environment's name, and scopes environment variable values on the same axis.
-// https://vercel.com/docs/environment-variables/system-environment-variables
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['preview'];
 
 function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefined {
@@ -23,8 +20,6 @@ function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
   return namedIn(source, 'VERCEL_TARGET_ENV') ?? namedIn(source, 'VERCEL_ENV');
 }
 
-// Vercel's "Automatically expose System Environment Variables" setting gates the `VERCEL_*` names
-// and never a project's own values, so a deployment can hold credentials and name itself nothing.
 export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): boolean {
   const environment = deployedEnvironment(source);
   if (environment === undefined) return true;

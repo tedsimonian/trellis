@@ -73,7 +73,6 @@ export const dailyDigest = inngest.createFunction(
 
     const reports = [];
     for (const subscriber of due) {
-      // Inngest retries a failed step on its own, so one refused address costs one gardener.
       reports.push(
         await step.run(`digest-${subscriber.profileId}`, async () =>
           digestFor(client, push, subscriber, at),

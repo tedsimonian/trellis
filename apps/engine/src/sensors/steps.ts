@@ -13,7 +13,6 @@ import { SENSOR_SECRET_KEY_VERSION, sealSensorKeys } from './secret-box.js';
 
 const sensorRowSchema = z.object({ source: z.string(), vendor_ref: z.string().nullable() });
 
-// PostgREST takes a bytea as a hex string behind this prefix.
 const BYTEA_PREFIX = '\\x';
 
 const HEX = 'hex';

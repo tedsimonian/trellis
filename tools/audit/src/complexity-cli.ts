@@ -39,7 +39,6 @@ const measure = (): FunctionComplexity[] => {
     process.stderr.write(`complexity: could not run ${command}: ${run.error.message}\n`);
     process.exit(1);
   }
-  // fallow health exits 1 whenever it reports a finding, which is every function here.
   const report = JSON.parse(run.stdout) as { findings: FunctionComplexity[] };
   return report.findings;
 };

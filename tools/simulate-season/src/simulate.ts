@@ -577,7 +577,6 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
 
 export function weekOf(date: CalendarDay): CalendarDay {
   const at = parseIsoDate(date);
-  // `Date.getUTCDay` counts Sunday as zero.
   const backToMonday = (at.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK;
   return formatIsoDate(addDays(at, -backToMonday));
 }

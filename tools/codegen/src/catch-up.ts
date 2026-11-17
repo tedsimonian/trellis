@@ -2,7 +2,6 @@ import { sqlComment } from './prose.js';
 
 import type { EnumSource } from './enum-source.js';
 
-/** Supabase never re-applies a migration it has already recorded, so a rewritten 0001_enums.sql never reaches a database that has it. */
 export type ShippedEnums = Readonly<Record<string, readonly string[]>>;
 
 export interface EnumAddition {
@@ -14,7 +13,6 @@ export interface EnumAddition {
 export interface EnumCatchUp {
   readonly type: string;
   readonly summary: string;
-  /** Every label, when no migration has created the type yet. Null when it exists. */
   readonly create: readonly string[] | null;
   readonly additions: readonly EnumAddition[];
 }

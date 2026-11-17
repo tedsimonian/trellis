@@ -21,8 +21,6 @@ type InsertableTable = Extract<
 
 export type DevGardenClient = SupabaseClient<Database>;
 
-// Supabase's secret key bypasses row level security, so a terminal run has no session to
-// persist. https://supabase.com/docs/guides/api/api-keys
 export function createDevGardenClient(url: string, secretKey: string): DevGardenClient {
   return createClient<Database>(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },

@@ -8,7 +8,6 @@ import {
   MILLISECONDS_PER_MINUTE,
 } from '@trellis/domain';
 
-// `en-CA` is the locale whose short date format is exactly `YYYY-MM-DD`.
 const ISO_DATE_LOCALE = 'en-CA';
 
 export function calendarDayIn(timeZone: string, at: Date): CalendarDay {
@@ -29,8 +28,6 @@ export function localHourIn(timeZone: string, at: Date): ClockHour {
   return clockHour(Number.parseInt(hour, 10));
 }
 
-// A zone's offset can change between the instant a pass runs and the start of that local day, so
-// the first answer is refined once against the offset at the instant it found.
 const OFFSET_PASSES = 2;
 
 function offsetMinutesAt(timeZone: string, at: Date): number {
@@ -87,7 +84,6 @@ export function weekdayIn(timeZone: string, at: Date): string {
   return new Intl.DateTimeFormat(WEEKDAY_LOCALE, { timeZone, weekday: 'long' }).format(at);
 }
 
-// `sv-SE` is the locale whose short date and time format is exactly `YYYY-MM-DD HH:mm:ss`.
 const TIMESTAMP_LOCALE = 'sv-SE';
 
 /**

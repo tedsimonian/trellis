@@ -186,8 +186,6 @@ function withBrandedValues(json: string): string {
   return wrapped(counted, UNIT_INTERVAL_KEYS, 'unitInterval', '[0-9]+(?:\\.[0-9]+)?(?:e-?[0-9]+)?');
 }
 
-// JSON.stringify writes each window as an ISO string, because that is what
-// Date.prototype.toJSON produces.
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   const { space, crops, forecast, climate, climateWarning, season, catalogue } =
     await buildSeededSeason();
