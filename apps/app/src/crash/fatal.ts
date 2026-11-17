@@ -1,3 +1,4 @@
+import type { Unwatch } from '../device/signals';
 import { crashFrom, type Crash } from './crash';
 
 type GlobalErrorHandler = (thrown: unknown, isFatal?: boolean) => void;
@@ -9,15 +10,13 @@ interface RuntimeErrorUtils {
 
 export type ReportCrash = (crash: Crash) => void;
 
-export type StopWatching = () => void;
-
-const NOTHING_TO_STOP: StopWatching = () => undefined;
+const NOTHING_TO_STOP: Unwatch = () => undefined;
 
 /**
  * Reports a fatal error the runtime's global handler receives, rather than passing it on to React
  * Native's own handler, which hands it to the native reporter and stops a release build.
  */
-export function watchForFatalCrashes(report: ReportCrash): StopWatching {
+export function watchForFatalCrashes(report: ReportCrash): Unwatch {
   const runtime = (globalThis as { ErrorUtils?: RuntimeErrorUtils }).ErrorUtils;
   if (runtime === undefined) return NOTHING_TO_STOP;
 

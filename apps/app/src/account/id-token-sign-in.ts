@@ -16,10 +16,6 @@ export const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
 
 export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
-export function rawTextOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function failed(act: string, raw: string, message: string): SignInOutcome {
   logFailure(act, raw);
   return { kind: 'failed', message };

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 
 import { accountWrites } from '../backend/account-writes';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from '../device/device-keys';
-import { ignoreFailure, logFailure } from '../crash/log';
+import { ignoreFailure, logFailure, reasonOf } from '../crash/log';
 import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
 import {
   deviceUnitPreferences,
@@ -32,10 +32,6 @@ const COPY_NOT_READ = 'this phone was not asked what units it holds';
 
 const KEPT_PRESS_NOT_READ = 'this phone was not asked what unit press it kept';
 
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
-}
-
 const NOTHING_SAID = 'nothing said';
 
 const OUT_OF_REACH = 'out of reach';
@@ -46,7 +42,7 @@ async function readCopy(): Promise<UnitPreferences> {
   try {
     return unitPreferencesFrom(await AsyncStorage.getItem(UNIT_PREFERENCES_KEY));
   } catch (thrown) {
-    logFailure(COPY_NOT_READ, reasonFrom(thrown));
+    logFailure(COPY_NOT_READ, reasonOf(thrown));
     return unitPreferencesFrom(null);
   }
 }
@@ -55,7 +51,7 @@ async function readOwedPress(): Promise<UnitPreferences | null> {
   try {
     return owedPressFrom(await AsyncStorage.getItem(UNIT_PRESS_KEY));
   } catch (thrown) {
-    logFailure(KEPT_PRESS_NOT_READ, reasonFrom(thrown));
+    logFailure(KEPT_PRESS_NOT_READ, reasonOf(thrown));
     return null;
   }
 }
@@ -64,7 +60,7 @@ async function askAccount(): Promise<AccountAnswer> {
   try {
     return (await readUnitPreferences()) ?? NOTHING_SAID;
   } catch (thrown) {
-    logFailure(UNITS_NOT_READ, reasonFrom(thrown));
+    logFailure(UNITS_NOT_READ, reasonOf(thrown));
     return OUT_OF_REACH;
   }
 }
@@ -83,7 +79,7 @@ function keepPress(owed: UnitPreferences | null): void {
       ? AsyncStorage.removeItem(UNIT_PRESS_KEY)
       : AsyncStorage.setItem(UNIT_PRESS_KEY, JSON.stringify(owed));
   void written.catch((thrown: unknown) => {
-    logFailure(PRESS_NOT_KEPT, reasonFrom(thrown));
+    logFailure(PRESS_NOT_KEPT, reasonOf(thrown));
   });
 }
 

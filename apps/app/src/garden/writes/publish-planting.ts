@@ -8,6 +8,7 @@ import {
   plantingTarget,
   withPlantingAccountIds,
 } from '../../model/account-id-ledger';
+import { reasonOf } from '../../crash/log';
 import { mintOneAtATime } from './mint-one-at-a-time';
 import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
@@ -34,10 +35,6 @@ export interface PlantingsToWrite {
 const NO_SPACE_ACCOUNT_ID = 'the database holds no space this one can be recognised as';
 
 const NO_CONTAINER_ACCOUNT_ID = 'the database holds no container this plant can stand in';
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
-}
 
 export function documentFor(
   minted: MintedGarden,
@@ -107,7 +104,7 @@ async function publishing(
     await rememberNamed(steps, garden.space.id, minted, sent);
     return sent.outcome;
   } catch (thrown) {
-    return refused(reasonFrom(thrown), 0);
+    return refused(reasonOf(thrown), 0);
   }
 }
 

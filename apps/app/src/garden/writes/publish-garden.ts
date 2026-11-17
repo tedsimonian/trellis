@@ -9,7 +9,7 @@ import {
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../../model/account-id-ledger';
-import { logFailure } from '../../crash/log';
+import { logFailure, reasonOf } from '../../crash/log';
 
 export type GardenWriteOutcome =
   | {
@@ -52,7 +52,7 @@ export async function writeGarden(
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {
-    return notWritten(reasonFrom(thrown));
+    return notWritten(reasonOf(thrown));
   }
 }
 
@@ -73,7 +73,7 @@ export async function writeSpace(
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {
-    return notWritten(reasonFrom(thrown));
+    return notWritten(reasonOf(thrown));
   }
 }
 
@@ -86,10 +86,6 @@ export function notWritten(reason: string): GardenWriteOutcome {
 
 export function mintedIn(outcome: GardenWriteOutcome): MintedGarden | null {
   return outcome.kind === 'written' ? outcome.minted : null;
-}
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
 }
 
 export interface FinishSteps {
@@ -105,7 +101,7 @@ export async function finishGarden(steps: FinishSteps): Promise<FinishOutcome> {
   try {
     await steps.saveOnPhone();
   } catch (thrown) {
-    return { kind: 'failed', reason: reasonFrom(thrown) };
+    return { kind: 'failed', reason: reasonOf(thrown) };
   }
   return { kind: 'finished', write: await steps.publish() };
 }

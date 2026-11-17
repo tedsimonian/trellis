@@ -1,7 +1,7 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
 import { useRef, useState } from 'react';
 
-import { logFailure } from '../crash/log';
+import { logFailure, reasonOf } from '../crash/log';
 
 import { findStations, storeKeys, type EcowittKeys, type Station } from './connect-call';
 import {
@@ -36,10 +36,6 @@ export interface ConnectEcowittHandle {
   readonly choose: (station: Station) => void;
   readonly connect: () => void;
   readonly back: () => void;
-}
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
 }
 
 function labelFor(station: Station): string {
@@ -227,7 +223,7 @@ function findFailed(sentence: string): Looked {
 
 function notFound(thrown: unknown, cancel: AbortSignal): Looked {
   if (cancel.aborted) return { kind: 'cancelled' };
-  logFailure('the stations were not found', reasonFrom(thrown));
+  logFailure('the stations were not found', reasonOf(thrown));
   return findFailed(THE_ENGINE_DID_NOT_ANSWER);
 }
 
@@ -262,7 +258,7 @@ async function connectStation(
     sensorId = await add();
     return await storeKeysOrRemove(keys, sensorId, isNew);
   } catch (thrown: unknown) {
-    logFailure('the sensor was not connected', reasonFrom(thrown));
+    logFailure('the sensor was not connected', reasonOf(thrown));
     if (isNew) await removeUnconnected(sensorId, add);
     return connectFailed(THE_ENGINE_DID_NOT_ANSWER);
   }
@@ -291,6 +287,6 @@ async function removeUnconnected(
     if (sensorId !== null) await removeSensor(sensorId);
     else if (add !== null) await removeSensor(await add());
   } catch (thrown: unknown) {
-    logFailure('the unconnected sensor was not removed', reasonFrom(thrown));
+    logFailure('the unconnected sensor was not removed', reasonOf(thrown));
   }
 }

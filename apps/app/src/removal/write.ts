@@ -1,6 +1,7 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
+import { reasonOf } from '../crash/log';
 import { plantingAccountIdFor } from '../model/account-id-ledger';
 import { mintedForSpace, type SpaceAccountIdSteps } from '../garden/writes/space-account-ids';
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
@@ -44,8 +45,6 @@ export type RemovalOutcome =
     }
   | { readonly kind: 'failed'; readonly reason: string };
 
-const UNKNOWN_REASON = 'The account answered with something I do not recognise.';
-
 const HANDSET_NOTE_NOT_SAID =
   'The sign-out had a note about this handset, and the sign-in identity was said instead.';
 
@@ -68,15 +67,8 @@ async function answered(call: () => PromiseLike<RemovalCallAnswer>): Promise<Rem
     if (error === null) return { kind: 'removed', unfinished: [] };
     return { kind: 'failed', reason: error.message };
   } catch (error: unknown) {
-    return {
-      kind: 'failed',
-      reason: error instanceof Error ? error.message : UNKNOWN_REASON,
-    };
+    return { kind: 'failed', reason: reasonOf(error) };
   }
-}
-
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : UNKNOWN_REASON;
 }
 
 function reasonsFrom(signedOut: SignOutOutcome, aNoteIsWaiting: boolean): readonly string[] {

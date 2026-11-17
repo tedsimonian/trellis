@@ -1,9 +1,10 @@
 import { Component, type ReactNode } from 'react';
 
+import type { Unwatch } from '../device/signals';
 import { buildOrNothing } from './build';
 import { crashFrom, logCrash, type Crash } from './crash';
 import { CrashScreen } from './crash-screen';
-import { watchForFatalCrashes, type StopWatching } from './fatal';
+import { watchForFatalCrashes } from './fatal';
 
 export interface CrashBoundaryProps {
   readonly children: ReactNode;
@@ -16,7 +17,7 @@ export interface CrashBoundaryState {
 export class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundaryState> {
   override state: CrashBoundaryState = { crash: null };
 
-  private stopWatching: StopWatching | null = null;
+  private stopWatching: Unwatch | null = null;
 
   static getDerivedStateFromError(thrown: unknown): CrashBoundaryState {
     return { crash: crashFrom(thrown) };

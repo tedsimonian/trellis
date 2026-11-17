@@ -18,7 +18,7 @@ import type {
   SupplyKind,
 } from '@trellis/domain';
 
-import { logFailure } from '../../crash/log';
+import { logFailure, reasonOf } from '../../crash/log';
 
 import type { ContainerSize } from '../../model/season';
 import type { GardenEdit } from '../sync/edits';
@@ -289,10 +289,6 @@ const NO_PLANTING_ACCOUNT_ID = 'the database holds no plant this answer can be w
 const NO_MEASURED_CELL = 'the phone holds no measured climate for the place this bed moved to';
 
 const NO_CONTAINER_ACCOUNT_ID = 'the database holds no container this name can be written on';
-
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
-}
 
 type SendOutcome = 'sent' | 'unaddressed' | 'refused';
 
@@ -571,7 +567,7 @@ async function mintOnce(
   try {
     return await mintedForSpace(steps, space, request.cellKey);
   } catch (thrown) {
-    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    logFailure(EDIT_NOT_WRITTEN, reasonOf(thrown));
     return MINT_UNREACHED;
   }
 }
@@ -626,7 +622,7 @@ async function sendOrRefuse(
   try {
     return await sendOne(steps, request, accountIds, edit);
   } catch (thrown) {
-    logFailure(EDIT_NOT_WRITTEN, reasonFrom(thrown));
+    logFailure(EDIT_NOT_WRITTEN, reasonOf(thrown));
     return 'refused';
   }
 }
