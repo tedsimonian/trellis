@@ -3,7 +3,7 @@ import { climateCellFrom, storedCellRowSchema } from '@trellis/db/garden-read';
 import type { ClimateCell } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { MovedPlace } from '../../model/season';
+import type { MovedPlace } from '../../model/season-changes';
 
 import type { ReadAnswer } from './restore';
 

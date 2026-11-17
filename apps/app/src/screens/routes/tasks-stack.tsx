@@ -132,8 +132,7 @@ function MovePlantRoute({
     <MoveScreen
       onAnswer={(containerId) => {
         store.movePlanting(
-          subject.space.id,
-          subject.planting.id,
+          { spaceId: subject.space.id, plantingId: subject.planting.id },
           { spaceId: subject.space.id, containerId },
           day.today,
         );

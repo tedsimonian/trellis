@@ -2,7 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { CalendarDay, Container, Forecast, GardenSpace, Planting } from '@trellis/domain';
 
 import type { WireReplanAdded, WireSeededSeason } from '../model/wire-season';
-import { withGardenPlace, type MovedPlace } from '../model/season';
+import { withGardenPlace, type MovedPlace } from '../model/season-changes';
 import type { Reversal } from '../model/reversals';
 import { withObservations, type Observation } from './observed';
 import { withResowings, type Resowing } from './resown';

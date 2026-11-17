@@ -72,7 +72,7 @@ export function TasksDay({
         onPlanYear: waysOut.onPlanYear,
         onAnswerPlanters: (mark) => {
           for (const unanswered of planters?.unanswered ?? []) {
-            store.setSupplyMark(unanswered.spaceId, unanswered.plantingId, 'container', mark);
+            store.setSupplyMark(unanswered, 'container', mark);
           }
           sayNoted(say, PLANTERS_NOTED[mark]);
         },

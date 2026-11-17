@@ -11,20 +11,20 @@ import type {
 } from '@trellis/domain';
 import { createContext, useContext, useState } from 'react';
 
+import { seasonFromWire, type Season } from '../model/season';
 import {
-  seasonFromWire,
   withContainerAdded,
   withContainerFilled,
   withContainerLabel,
   withContainerQuantity,
-  withWireContainerResting,
+  withContainerRested,
   withContainerSize,
   withContainerType,
   withFitting,
   withPlanMovedSaid,
   withPlantingCount,
-  withPlantingMovedToSpace,
-  withWireRestedWhileAway,
+  withPlantingMoved,
+  withSpacesRestedWhileAway,
   withRestOffered,
   withSpaceName,
   withSpaceResting,
@@ -32,10 +32,11 @@ import {
   withSpacePurpose,
   withStillTending,
   withSupplyMarked,
+  type ContainerRef,
   type ContainerSize,
   type GardenFitting,
-  type Season,
-} from '../model/season';
+  type PlantingRef,
+} from '../model/season-changes';
 import { ANSWER_BEFORE_KEY } from '../device/device-keys';
 import { reversalsBetween, type Reversal } from '../model/reversals';
 import { countsAsAnswered } from '../model/answer-log';
@@ -112,22 +113,13 @@ export interface SeasonHandle {
   readonly storedSensorDays: readonly SensorRainDay[];
   readonly replaceSeason: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
-  readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
-  readonly setCount: (
-    spaceId: string,
-    plantingId: string,
-    next: (count: number) => PositiveInt,
-  ) => void;
+  readonly setContainerLabel: (container: ContainerRef, label: string) => void;
+  readonly setCount: (planting: PlantingRef, next: (count: number) => PositiveInt) => void;
   readonly addSpace: (added: AddedSpace, today: CalendarDay) => void;
   readonly addPlanting: (added: AddedPlantings, today: CalendarDay) => void;
   readonly sow: (sown: Sown, today: CalendarDay) => void;
   readonly stock: (stockings: readonly Stocking[], today: CalendarDay) => void;
-  readonly setSupplyMark: (
-    spaceId: string,
-    plantingId: string,
-    supply: SupplyKind,
-    mark: ReadinessMark,
-  ) => void;
+  readonly setSupplyMark: (planting: PlantingRef, supply: SupplyKind, mark: ReadinessMark) => void;
   readonly observe: (observations: readonly Observation[], today: CalendarDay) => void;
   readonly resow: (resowings: readonly Resowing[], today: CalendarDay) => void;
   readonly work: (work: readonly WorkDone[], today: CalendarDay) => void;
@@ -157,8 +149,7 @@ export interface SeasonHandle {
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
   readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
   readonly restContainer: (
-    spaceId: string,
-    containerId: string,
+    container: ContainerRef,
     since: CalendarDay | null,
     today: CalendarDay,
   ) => void;
@@ -169,34 +160,29 @@ export interface SeasonHandle {
   readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
   readonly setFitting: (spaceId: string, fitted: GardenFitting, today: CalendarDay) => void;
   readonly setContainerSize: (
-    spaceId: string,
-    containerId: string,
+    container: ContainerRef,
     size: ContainerSize,
     today: CalendarDay,
   ) => void;
   readonly setContainerCount: (
-    spaceId: string,
-    containerId: string,
+    container: ContainerRef,
     quantity: PositiveInt,
     today: CalendarDay,
   ) => void;
   readonly setContainerFilled: (
-    spaceId: string,
-    containerId: string,
+    container: ContainerRef,
     filled: boolean,
     today: CalendarDay,
   ) => void;
   readonly setContainerType: (
-    spaceId: string,
-    containerId: string,
+    container: ContainerRef,
     type: ContainerForm,
     today: CalendarDay,
   ) => void;
   readonly addContainer: (added: AddedContainer) => void;
   readonly movePlanting: (
-    spaceId: string,
-    plantingId: string,
-    destination: { readonly spaceId: string; readonly containerId: string },
+    planting: PlantingRef,
+    destination: ContainerRef,
     today: CalendarDay,
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
@@ -217,11 +203,10 @@ type ReplanningFold<Change> = (
   context: ReplanContext,
 ) => WireSeededSeason | null;
 
-type ContainerChange<T> = (
+type ContainerChange<Value> = (
   wire: WireSeededSeason,
-  spaceId: string,
-  containerId: string,
-  value: T,
+  container: ContainerRef,
+  value: Value,
 ) => WireSeededSeason;
 
 export function SeasonProvider({
@@ -278,16 +263,18 @@ export function SeasonProvider({
     update((current) => withSpaceName(current, spaceId, name));
   };
 
-  const setContainerLabel = (spaceId: string, containerId: string, label: string): void => {
-    update((current) => withContainerLabel(current, spaceId, containerId, label));
+  const replanningContainer =
+    <Value,>(change: ContainerChange<Value>) =>
+    (container: ContainerRef, value: Value, today: CalendarDay): void => {
+      updateAndReplan(today, (current) => change(current, container, value));
+    };
+
+  const setContainerLabel = (container: ContainerRef, label: string): void => {
+    update((current) => withContainerLabel(current, container, label));
   };
 
-  const setCount = (
-    spaceId: string,
-    plantingId: string,
-    next: (count: number) => PositiveInt,
-  ): void => {
-    update((current) => withPlantingCount(current, spaceId, plantingId, next));
+  const setCount = (planting: PlantingRef, next: (count: number) => PositiveInt): void => {
+    update((current) => withPlantingCount(current, planting, next));
   };
 
   const bringBack = (back: BringBack, today: CalendarDay): void => {
@@ -363,19 +350,8 @@ export function SeasonProvider({
     updateAndReplan(today, (current) => withSpaceResting(current, spaceId, since));
   };
 
-  const restContainer = (
-    spaceId: string,
-    containerId: string,
-    since: CalendarDay | null,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, (current) =>
-      withWireContainerResting(current, spaceId, containerId, since),
-    );
-  };
-
   const restWhileAway = (spaceIds: readonly string[], today: CalendarDay): void => {
-    updateAndReplan(today, (current) => withWireRestedWhileAway(current, spaceIds, today));
+    updateAndReplan(today, (current) => withSpacesRestedWhileAway(current, spaceIds, today));
   };
 
   const sayRestOffered = (spaceId: string, today: CalendarDay): void => {
@@ -398,29 +374,6 @@ export function SeasonProvider({
     updateAndReplan(today, (current) => withFitting(current, spaceId, fitted));
   };
 
-  const recontain = <T,>(
-    change: ContainerChange<T>,
-    spaceId: string,
-    containerId: string,
-    value: T,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, (current) => change(current, spaceId, containerId, value));
-  };
-
-  const setContainerSize: SeasonHandle['setContainerSize'] = (...args) => {
-    recontain(withContainerSize, ...args);
-  };
-  const setContainerCount: SeasonHandle['setContainerCount'] = (...args) => {
-    recontain(withContainerQuantity, ...args);
-  };
-  const setContainerFilled: SeasonHandle['setContainerFilled'] = (...args) => {
-    recontain(withContainerFilled, ...args);
-  };
-  const setContainerType: SeasonHandle['setContainerType'] = (...args) => {
-    recontain(withContainerType, ...args);
-  };
-
   const addContainer = (added: AddedContainer): void => {
     updateAndReplan(added.today, (current) =>
       withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
@@ -428,30 +381,16 @@ export function SeasonProvider({
   };
 
   const movePlanting = (
-    spaceId: string,
-    plantingId: string,
-    destination: { readonly spaceId: string; readonly containerId: string },
+    planting: PlantingRef,
+    destination: ContainerRef,
     today: CalendarDay,
   ): void => {
-    updateAndReplan(today, (current) =>
-      withPlantingMovedToSpace(
-        current,
-        spaceId,
-        plantingId,
-        destination.spaceId,
-        destination.containerId,
-      ),
-    );
+    updateAndReplan(today, (current) => withPlantingMoved(current, planting, destination));
   };
 
-  const setSupplyMark = (
-    spaceId: string,
-    plantingId: string,
-    supply: SupplyKind,
-    mark: ReadinessMark,
-  ): void => {
-    pinAfter([plantingId]);
-    update((current) => withSupplyMarked(current, spaceId, plantingId, supply, mark));
+  const setSupplyMark = (planting: PlantingRef, supply: SupplyKind, mark: ReadinessMark): void => {
+    pinAfter([planting.plantingId]);
+    update((current) => withSupplyMarked(current, planting, supply, mark));
   };
 
   const [grownOn, setGrownOn] = useState<CalendarDay | null>(null);
@@ -496,17 +435,17 @@ export function SeasonProvider({
         setSpaceName,
         setContainerLabel,
         rest,
-        restContainer,
+        restContainer: replanningContainer(withContainerRested),
         restWhileAway,
         sayRestOffered,
         sayStillTending,
         setSun,
         setPurpose,
         setFitting,
-        setContainerSize,
-        setContainerCount,
-        setContainerFilled,
-        setContainerType,
+        setContainerSize: replanningContainer(withContainerSize),
+        setContainerCount: replanningContainer(withContainerQuantity),
+        setContainerFilled: replanningContainer(withContainerFilled),
+        setContainerType: replanningContainer(withContainerType),
         addContainer,
         movePlanting,
         setCount,

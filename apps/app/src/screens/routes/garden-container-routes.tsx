@@ -50,7 +50,7 @@ import {
 } from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
-import { plantCountChanges, type PlantCountChange } from '../../model/season';
+import { plantCountChanges, type PlantCountChange } from '../../model/season-changes';
 import { containerCountNoun } from '../../garden/space';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore } from '../../store/season';
@@ -200,7 +200,7 @@ export function ContainerRestingRoute({
           return;
         }
         const resting = containerAfterRestAnswer(container, answer, today).resting_since ?? null;
-        store.restContainer(spaceId, containerId, resting, today);
+        store.restContainer({ spaceId, containerId }, resting, today);
         if (resting !== null) say(tasksPausedFor(container.label));
         back();
       }}
@@ -268,7 +268,7 @@ function useContainerAnswers(
       : plantCountChanges(space, container.id, positiveInt(count), season.crops);
   const recount = (container: Container, count: PositiveInt): void => {
     const changes = changesFor(container, count);
-    store.setContainerCount(spaceId, container.id, count, today);
+    store.setContainerCount({ spaceId, containerId: container.id }, count, today);
     say(
       containerCountSaved(
         container.label,
@@ -281,15 +281,15 @@ function useContainerAnswers(
   return {
     consequenceOf: (container, count) => plantCountsWillChange(changesFor(container, count)),
     answer: (container, value) => {
+      const answered = { spaceId, containerId: container.id };
       if (ask === 'count') recount(container, positiveInt(Number(value)));
       else if (ask === 'type')
-        store.setContainerType(spaceId, container.id, containerTypeSchema.parse(value), today);
+        store.setContainerType(answered, containerTypeSchema.parse(value), today);
       else if (ask === 'alreadyFilled')
-        store.setContainerFilled(spaceId, container.id, value === IT_IS_ALREADY_FILLED, today);
+        store.setContainerFilled(answered, value === IT_IS_ALREADY_FILLED, today);
       else
         store.setContainerSize(
-          spaceId,
-          container.id,
+          answered,
           containerSizeAfter(container, ask, value, units.preferences),
           today,
         );

@@ -19,7 +19,7 @@ export function useSetup(spaceId: string, units: UnitPreferences): SetupHandle {
     setup: space === null ? null : setupScreenModel(space, garden.crops, units),
     mark: (plantingIds: readonly string[], mark: ReadinessMark) => {
       for (const plantingId of plantingIds) {
-        store.setSupplyMark(spaceId, plantingId, 'container', mark);
+        store.setSupplyMark({ spaceId, plantingId }, 'container', mark);
       }
     },
   };

@@ -129,7 +129,7 @@ export function NamingRoute({
         const named = target.thing === 'space' ? spaceId : containerId;
         void rememberAccountName(named ?? spaceId, row.label);
         if (target.thing === 'space') store.setSpaceName(spaceId, name);
-        else store.setContainerLabel(spaceId, target.containerId, name);
+        else store.setContainerLabel(target, name);
         back();
       }}
       row={row}
