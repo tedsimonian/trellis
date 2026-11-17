@@ -42,3 +42,13 @@ export const TRY_AGAIN = 'Try again';
 
 export const KEPT_YOUR_GARDEN =
   'You already had a garden, so I opened that one. The garden you just set up was not saved.';
+
+export const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
+
+export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
+
+export const SERVER_NOT_REACHED =
+  "You're signed out on this phone. We couldn't reach the server to finish.";
+
+export const ACCOUNT_STILL_CACHED =
+  "You're signed out. Google may still offer this account next time.";

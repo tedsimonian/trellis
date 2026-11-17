@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  BACK_FROM_PLANT,
   CLOSE_THIS_MENU,
   COMING_UP,
   IF_YOU_HAVENT_ANSWERED,
@@ -36,6 +35,7 @@ import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TaskCard } from '../day/task-card';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -345,7 +345,7 @@ export function PlantScreen({
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <PushedScreen
-      backLabel={BACK_FROM_PLANT}
+      backLabel={BACK}
       listed
       onBack={onBack}
       subtitle={plant.subtitle}

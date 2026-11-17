@@ -3,14 +3,9 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { env } from '../device/env';
-import {
-  CHECK_YOUR_CONNECTION,
-  SOMETHING_WENT_WRONG,
-  exchangeIdToken,
-  failed,
-  type SignInOutcome,
-} from './id-token-sign-in';
+import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in';
 import { ignoreFailure, reasonOf } from '../crash/log';
+import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 const REQUEST_CANCELED = 'ERR_REQUEST_CANCELED';
 

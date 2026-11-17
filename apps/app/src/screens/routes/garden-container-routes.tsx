@@ -39,9 +39,6 @@ import {
 } from '../../garden/containers/container-model';
 import {
   ADD_A_CONTAINER,
-  BACK_FROM_CONTAINER_ANSWER,
-  BACK_FROM_CONTAINER_RESTING,
-  BACK_FROM_CONTAINERS,
   CONTAINERS,
   containerAdded,
   RESTING,
@@ -68,6 +65,7 @@ import { backToSpace } from './back-to-space';
 import type { GardenStackParamList } from './params';
 import { useSpace } from './use-space';
 import { useOpenRemoval } from './use-open-removal';
+import { BACK } from '../../ui/copy';
 
 interface SpaceAndContainer {
   readonly space: GardenSpace | undefined;
@@ -91,12 +89,7 @@ export function ContainerListRoute({
 
   if (space === undefined) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINERS}
-        missing="space"
-        onBack={back}
-        title={CONTAINERS}
-      />
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={CONTAINERS} />
     );
   }
   const list = containerList(space);
@@ -132,7 +125,7 @@ export function ContainerRoute({
   if (space === undefined || container === undefined) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINERS}
+        backLabel={BACK}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={CONTAINERS}
@@ -192,7 +185,7 @@ export function ContainerRestingRoute({
   if (container === undefined || space === undefined) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINER_RESTING}
+        backLabel={BACK}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={RESTING}
@@ -234,7 +227,7 @@ export function ContainerAnswerRoute({
   if (container === undefined || asked === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINER_ANSWER}
+        backLabel={BACK}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={CONTAINERS}
@@ -244,7 +237,7 @@ export function ContainerAnswerRoute({
   return (
     <AskScreen
       ask={{ ...asked, note: null }}
-      backLabel={BACK_FROM_CONTAINER_ANSWER}
+      backLabel={BACK}
       consequenceOf={(count) => answers.consequenceOf(container, count)}
       onAnswer={(value) => {
         answers.answer(container, value);
@@ -339,7 +332,7 @@ function GrowingContainerRoute({
   if (container === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINERS}
+        backLabel={BACK}
         missing="space"
         onBack={onBack}
         title={ADD_A_CONTAINER}
@@ -412,12 +405,7 @@ export function AddContainerRoute({
   }
   if (space === undefined || question === undefined) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_CONTAINERS}
-        missing="space"
-        onBack={back}
-        title={ADD_A_CONTAINER}
-      />
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_CONTAINER} />
     );
   }
   return (

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAppleSignInOffered } from '../account/apple-auth';
 import type { IdTokenProvider } from '../account/id-token-sign-in';
 import type { SignIn } from '../account/sign-in-with';
-import { CONTINUE_WITH_GOOGLE, COULD_NOT_SIGN_YOU_IN, SIGNING_YOU_IN } from '../sign-in/copy';
+import { CONTINUE_WITH_GOOGLE, COULD_NOT_SIGN_YOU_IN, SIGNING_YOU_IN } from '../account/copy';
 import { FailureCard } from '../message/statements';
 import { AppleButton } from '../ui/apple-button';
 import { GoogleButton } from '../ui/google-button';

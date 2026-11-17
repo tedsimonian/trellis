@@ -16,10 +16,9 @@ import { Card } from '../garden/setup/onboarding-frame';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import { PickGroup } from '../ui/pick-row';
-import { CHECK_YOUR_CONNECTION, COULD_NOT_LOAD_SENSORS, TRY_AGAIN } from '../sensors/copy';
+import { COULD_NOT_LOAD_SENSORS, TRY_AGAIN } from '../sensors/copy';
 import type { AccountCity } from '../you/city';
 import {
-  BACK_TO_YOU,
   COMING_WITH_ME,
   COULD_NOT_MOVE_SPACES,
   FROST_DATES_MOVED,
@@ -38,6 +37,8 @@ import {
 import type { ChangeCityHandle } from '../you/use-change-city';
 
 import { PlaceSearch } from './onboarding/place';
+import { CHECK_YOUR_CONNECTION } from '../account/copy';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -194,7 +195,7 @@ export function ChangeCityScreen({
     <View style={styles.page}>
       <ContentBlock style={styles.block}>
         <TitledScroll
-          backLabel={BACK_TO_YOU}
+          backLabel={BACK}
           contentStyle={styles.stage}
           keyboardShouldPersistTaps="handled"
           onBack={cityChange.back}

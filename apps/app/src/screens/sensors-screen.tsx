@@ -4,8 +4,6 @@ import { FailureCard } from '../message/statements';
 import {
   ADD_A_SENSOR,
   ALL_UNDER_COVER,
-  BACK_TO_SENSORS,
-  CHECK_YOUR_CONNECTION,
   COULD_NOT_LOAD_SENSORS,
   NO_SENSORS,
   SENSORS,
@@ -21,6 +19,8 @@ import { PushedScreen } from '../ui/pushed-screen';
 import { useScheme } from '../ui/theme';
 
 import { Purpose, SensorPage } from './sensor-page';
+import { CHECK_YOUR_CONNECTION } from '../account/copy';
+import { BACK } from '../ui/copy';
 
 function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void): PickRowProps {
   return {
@@ -91,7 +91,7 @@ export function SensorsScreen({
   const scheme = useScheme();
   const rows = sensors.map((sensor) => sensorRow(sensor, now, onOpen));
   return (
-    <PushedScreen backLabel={BACK_TO_SENSORS} listed onBack={onBack} title={SENSORS}>
+    <PushedScreen backLabel={BACK} listed onBack={onBack} title={SENSORS}>
       <SensorPage>
         <Note
           empty={sensors.length === 0}

@@ -1,5 +1,11 @@
 import { logFailure } from '../crash/log';
 import { recordLandingNote, type LandingNote } from './landing-note';
+import {
+  ACCOUNT_STILL_CACHED,
+  CHECK_YOUR_CONNECTION,
+  SERVER_NOT_REACHED,
+  SOMETHING_WENT_WRONG,
+} from './copy';
 
 export type SignOutOutcome =
   | {
@@ -25,15 +31,6 @@ export interface SignedOutHere {
   readonly unmark: () => PromiseLike<unknown>;
 }
 
-const SIGN_OUT_REFUSED = 'Something went wrong. Try again.';
-
-const SIGN_OUT_UNREACHABLE = 'Check your connection and try again.';
-
-const SERVER_NOT_REACHED =
-  "You're signed out on this phone. We couldn't reach the server to finish.";
-
-const ACCOUNT_STILL_CACHED = "You're signed out. Google may still offer this account next time.";
-
 async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<string | null> {
   try {
     await forgetAccount();
@@ -44,7 +41,7 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
 }
 
 function failureMessageOf(unreachable: boolean): string {
-  return unreachable ? SIGN_OUT_UNREACHABLE : SIGN_OUT_REFUSED;
+  return unreachable ? CHECK_YOUR_CONNECTION : SOMETHING_WENT_WRONG;
 }
 
 type EndedSession =
@@ -68,7 +65,7 @@ async function endSessionResult(endSession: SupabaseSignOutCall): Promise<EndedS
     return { kind: 'failed', message: failureMessageOf(unreachable) };
   } catch (error: unknown) {
     logFailure('sign-out', String(error));
-    return { kind: 'failed', message: SIGN_OUT_UNREACHABLE };
+    return { kind: 'failed', message: CHECK_YOUR_CONNECTION };
   }
 }
 

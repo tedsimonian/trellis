@@ -117,24 +117,6 @@ export const NO_SPACE_SENTENCE =
 export const ONE_FEWER = 'One fewer';
 export const ONE_MORE = 'One more';
 
-export const BACK_FROM_NAME = 'Back';
-
-export const BACK_FROM_SETTINGS = 'Back';
-
-export const BACK_FROM_RESTING = 'Back';
-
-export const BACK_FROM_CONTAINERS = 'Back';
-
-export const BACK_FROM_SUN = 'Back';
-
-export const BACK_FROM_GOAL = 'Back';
-
-export const BACK_FROM_CONTAINER_ANSWER = 'Back';
-
-export const BACK_FROM_PLANT = 'Back';
-
-export const BACK_FROM_SETUP = 'Back';
-
 export const NEEDS_YOU_THIS_WEEK = 'Needs you this week';
 export const GROWING_QUIETLY = 'No tasks today';
 
@@ -246,13 +228,9 @@ export const HOW_MANY_PLANTS = 'How many plants?';
 
 export const PLANTS_COUNTED = 'plants';
 
-export const BACK_FROM_CHANGE_COUNT = 'Back';
-
 export const THAT_IS_HOW_MANY_NOW = 'Save';
 
 export const HOW_FAR_ALONG = 'How far along is it?';
-
-export const BACK_FROM_STAGE = 'Back';
 
 export const PICK_THE_STAGE = 'Pick the stage it has really reached. I plan its tasks from there.';
 
@@ -584,8 +562,6 @@ export const RESTING = 'Paused';
 
 export const TASKS_ROW = 'Tasks';
 
-export const BACK_FROM_CONTAINER_RESTING = 'Back';
-
 export const STILL_GROWING = 'Growing';
 
 export const HARVESTED = 'Finished';
@@ -617,8 +593,6 @@ export const CHECK_IN_TITLE = "What's still growing";
 export const CHECK_IN_LEFT_ALONE = "Anything you don't answer stays as it is.";
 
 export const CHECK_IN_CHANGE_LATER = "You can change it later from the plant's screen.";
-
-export const BACK_FROM_CHECK_IN = 'Back';
 
 export const CHECK_IN_DONE = 'Done';
 
@@ -652,8 +626,6 @@ export const NOT_SAID_YET = 'Not set';
 export const NOTHING_GROWING_YET = 'Nothing growing yet';
 
 export const NOTHING_GROWING_NOW = 'Nothing growing now';
-
-export const BACK_FROM_MOVE = 'Back';
 
 export function whereIsItStandingLine(plantName: string): string {
   return `Where is the ${plantName} now?`;

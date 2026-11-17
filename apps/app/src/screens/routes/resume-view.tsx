@@ -1,9 +1,10 @@
-import { BACK_FROM_CHECK_IN, CHECK_IN_TITLE, tasksResumedFor } from '../../garden/copy';
+import { CHECK_IN_TITLE, tasksResumedFor } from '../../garden/copy';
 import { useResumeCheckIn } from '../../garden/use-resume';
 import { ResumeCheckInScreen } from '../check-in-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { useSnackbar } from '../../ui/snackbar';
 import { useSpace } from './use-space';
+import { BACK } from '../../ui/copy';
 
 export function ResumeView({
   spaceId,
@@ -18,7 +19,7 @@ export function ResumeView({
   if (space === undefined || asked.checkIn === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CHECK_IN}
+        backLabel={BACK}
         missing="space"
         onBack={onBack}
         title={CHECK_IN_TITLE}

@@ -1,11 +1,11 @@
 import type { ReadinessMark } from '@trellis/domain';
 
-import { BACK_FROM_SETUP } from '../garden/copy';
 import type { SetupScreenModel } from '../garden/space-setup';
 import { ContainerSpecList } from '../garden/containers/container-spec-card';
 import { NothingPlanted } from '../garden/nothing-planted';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
+import { BACK } from '../ui/copy';
 
 export function SpaceSetupScreen({
   setup,
@@ -17,7 +17,7 @@ export function SpaceSetupScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK_FROM_SETUP} listed onBack={onBack} title={setup.name}>
+    <PushedScreen backLabel={BACK} listed onBack={onBack} title={setup.name}>
       <ListedBlock>
         {setup.rows.length === 0 ? (
           <NothingPlanted />

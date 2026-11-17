@@ -1,6 +1,6 @@
-import { BACK_FROM_RESTING } from '../garden/copy';
 import type { RestAnswer, RestingScreenModel } from '../garden/rest/resting-model';
 import { AskedScreen } from '../garden/asked-screen';
+import { BACK } from '../ui/copy';
 
 export function RestingScreen<Answer extends string = RestAnswer>({
   title,
@@ -15,7 +15,7 @@ export function RestingScreen<Answer extends string = RestAnswer>({
 }): React.JSX.Element {
   return (
     <AskedScreen
-      backLabel={BACK_FROM_RESTING}
+      backLabel={BACK}
       body={state.body}
       choices={state.choices.map((choice) => ({
         key: choice.answer,

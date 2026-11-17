@@ -5,7 +5,6 @@ import { FailureCard } from '../message/statements';
 import {
   API_KEY,
   APPLICATION_KEY,
-  BACK_TO_SENSORS,
   CONNECT,
   CONNECT_ECOWITT,
   CONNECTING,
@@ -29,6 +28,7 @@ import { TextField } from '../ui/text-field';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
 import { Purpose, SensorPage } from './sensor-page';
+import { BACK } from '../ui/copy';
 
 function Keys({ connecting }: { readonly connecting: ConnectEcowittHandle }): React.JSX.Element {
   const ready = connecting.applicationKey.trim() !== '' && connecting.apiKey.trim() !== '';
@@ -163,7 +163,7 @@ export function ConnectEcowittScreen({
 }): React.JSX.Element {
   useHardwareBack(connecting.back);
   return (
-    <PushedScreen backLabel={BACK_TO_SENSORS} onBack={connecting.back} title={CONNECT_ECOWITT}>
+    <PushedScreen backLabel={BACK} onBack={connecting.back} title={CONNECT_ECOWITT}>
       <SensorPage>
         <Step alreadyConnected={alreadyConnected} connecting={connecting} />
         <Failure connecting={connecting} />

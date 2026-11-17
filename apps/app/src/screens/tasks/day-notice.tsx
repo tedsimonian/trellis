@@ -2,7 +2,7 @@ import type { DayScreenModel } from '../../day/day-screen-model';
 import type { DayHandle } from '../../day/use-day';
 import { closeKeptGardenNote, useKeptGardenNote } from '../../account/kept-garden-note';
 import { ADD_A_SPACE } from '../../garden/copy';
-import { KEPT_YOUR_GARDEN } from '../../sign-in/copy';
+import { KEPT_YOUR_GARDEN } from '../../account/copy';
 import { Callout } from '../../ui/callout';
 import { RestAskCard } from '../../garden/rest/rest-ask-card';
 import type { RestAskAnswers } from '../../garden/rest/use-rest-ask';

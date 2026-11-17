@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { logFailure } from '../crash/log';
 import { supabase } from '../backend/supabase';
+import { CHECK_YOUR_CONNECTION } from './copy';
 import { ensureProfile } from './profile';
 import { unmarkSignedOutHere } from './signed-out-here';
 
@@ -11,10 +12,6 @@ export type SignInOutcome =
   | { readonly kind: 'failed'; readonly message: string };
 
 export type IdTokenProvider = 'google' | 'apple';
-
-export const SOMETHING_WENT_WRONG = 'Something went wrong. Try again.';
-
-export const CHECK_YOUR_CONNECTION = 'Check your connection and try again.';
 
 export function failed(act: string, raw: string, message: string): SignInOutcome {
   logFailure(act, raw);

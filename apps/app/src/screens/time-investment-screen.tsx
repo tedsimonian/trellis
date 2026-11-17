@@ -7,8 +7,9 @@ import { Note } from '../garden/setup/onboarding-frame';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { textStyle, useThemed } from '../ui/theme';
-import { BACK_TO_YOU, TIME_INVESTMENT } from '../you/copy';
+import { TIME_INVESTMENT } from '../you/copy';
 import { DAY_OR_WEEK, TimeInvestmentControl } from '../you/time-investment-control';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -35,7 +36,7 @@ export function TimeInvestmentScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <PushedScreen backLabel={BACK_TO_YOU} listed onBack={onBack} title={TIME_INVESTMENT}>
+    <PushedScreen backLabel={BACK} listed onBack={onBack} title={TIME_INVESTMENT}>
       <ListedBlock style={styles.page}>
         <Text style={styles.purpose}>{TIME_BODY}</Text>
         <TimeInvestmentControl investment={investment} onChange={onChange} periods={DAY_OR_WEEK} />

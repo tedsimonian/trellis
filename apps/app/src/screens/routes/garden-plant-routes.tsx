@@ -14,10 +14,6 @@ import { gardenOf, spaceNamed } from '../../garden/garden';
 import {
   movedToLine,
   ADD_A_PLANT,
-  BACK_FROM_CHANGE_COUNT,
-  BACK_FROM_MOVE,
-  BACK_FROM_PLANT,
-  BACK_FROM_STAGE,
   broughtBack,
   HOW_FAR_ALONG,
   HOW_MANY_PLANTS,
@@ -121,7 +117,7 @@ export function PlantRoute({
   if (space === undefined) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_PLANT}
+        backLabel={BACK}
         missing="space"
         onBack={back}
         title={TAB_LABELS.garden}
@@ -131,7 +127,7 @@ export function PlantRoute({
   if (plant === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_PLANT}
+        backLabel={BACK}
         missing="named"
         onBack={back}
         title={TAB_LABELS.garden}
@@ -172,7 +168,7 @@ export function ChangeCountRoute({
   if (asked.form === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_CHANGE_COUNT}
+        backLabel={BACK}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={HOW_MANY_PLANTS}
@@ -212,7 +208,7 @@ export function StageRoute({
   if (opened.plant === null) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_STAGE}
+        backLabel={BACK}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={HOW_FAR_ALONG}
@@ -265,7 +261,7 @@ export function MovePlantToSpaceRoute({
   if (from === null || planting === undefined || crop === undefined) {
     return (
       <MissingAnswerScreen
-        backLabel={BACK_FROM_MOVE}
+        backLabel={BACK}
         missing={from === null ? 'space' : 'named'}
         onBack={back}
         title={TAB_LABELS.garden}

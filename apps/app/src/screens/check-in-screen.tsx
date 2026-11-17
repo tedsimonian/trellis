@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { CheckIn } from '../garden/check-in';
 import { CheckInBody } from '../garden/check-in-view';
-import { BACK_FROM_CHECK_IN, CHECK_IN_DONE, CHECK_IN_TITLE } from '../garden/copy';
+import { CHECK_IN_DONE, CHECK_IN_TITLE } from '../garden/copy';
 import { useCheckInAnswers } from '../garden/use-check-in';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton } from '../ui/controls';
@@ -11,6 +11,7 @@ import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { textStyle, useThemed } from '../ui/theme';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -88,7 +89,7 @@ export function ResumeCheckInScreen({
   const handle = useCheckInAnswers(checkIn);
   return (
     <PushedScreen
-      backLabel={BACK_FROM_CHECK_IN}
+      backLabel={BACK}
       foot={
         <PrimaryButton
           label={CHECK_IN_DONE}

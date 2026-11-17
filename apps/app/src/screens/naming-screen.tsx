@@ -3,13 +3,14 @@ import { NAME_MAX_CHARS } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { nameCounter, BACK_FROM_NAME, CALL_IT_THAT } from '../garden/copy';
+import { nameCounter, CALL_IT_THAT } from '../garden/copy';
 import { nameTyped, type NameRow } from '../garden/naming';
 import { textStyle, useThemed } from '../ui/theme';
 import { PrimaryButton } from '../ui/controls';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
+import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -44,7 +45,7 @@ export function NamingScreen({
   };
   return (
     <PushedScreen
-      backLabel={BACK_FROM_NAME}
+      backLabel={BACK}
       foot={
         <>
           <PrimaryButton disabled={given === null} label={CALL_IT_THAT} onPress={call} />

@@ -9,13 +9,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { reasonOf } from '../crash/log';
 import { forgetGardener } from '../device/device-store';
 import { env } from '../device/env';
-import {
-  CHECK_YOUR_CONNECTION,
-  SOMETHING_WENT_WRONG,
-  exchangeIdToken,
-  failed,
-  type SignInOutcome,
-} from './id-token-sign-in';
+import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in';
 import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
 import { markSignedOutHere, unmarkSignedOutHere } from './signed-out-here';
@@ -26,6 +20,7 @@ import {
   type SupabaseSignOutCall,
 } from './sign-out';
 import { supabase } from '../backend/supabase';
+import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 /**
  * Configures Google sign-in with the web client on Android as well as iOS, because Google mints the
