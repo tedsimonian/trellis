@@ -170,14 +170,7 @@ export {
   releasedAgainstTheWeek,
   supplyAcquiredBy,
 } from './supply.js';
-export {
-  coveredDiary,
-  renderedSlots,
-  retell,
-  slotNamesIn,
-  synthesise,
-  widestFill,
-} from './synthesise.js';
+export { coveredDiary, retell, slotNamesIn, synthesise, widestFill } from './synthesise.js';
 export {
   diaryPairOf,
   familyOf,
@@ -207,7 +200,6 @@ export {
   plantingAfterWatering,
   plantingIdsWateredBy,
 } from './watering.js';
-export { establishedWeatherClauses, jobWeather } from './weather-clauses.js';
 export {
   frostNightHasGone,
   supersededWeatherTasks,

@@ -16,6 +16,3 @@ dead. This check covers that gap.
 
 The check is a word match, so a symbol that shares its name with a word in a document passes.
 Change what it reads in `src/cli.ts`.
-
-`src/dormant-model-layer.ts` names the exports kept unused on purpose. The check fails on an entry
-that is no longer unused.

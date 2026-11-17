@@ -21,9 +21,7 @@ wording, which lives one family to a file in `templates/<family>.ts`, and `synth
 `orderForDay` in `day-order.ts` orders the open tasks as the day screen lists them, so the app and
 the daily digest name the same first task.
 
-`establishedWeatherClauses`, `jobWeather` and `renderedSlots` are what a weather clause step would
-read. No model layer reads them today (`decisions/0076`). There is no command; `pnpm simulate:season`
-drives it over a recorded season.
+There is no command; `pnpm simulate:season` drives it over a recorded season.
 
 ## Contributing
 

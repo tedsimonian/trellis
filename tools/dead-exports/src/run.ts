@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { DORMANT_MODEL_LAYER } from './dormant-model-layer.js';
-
 const DECLARATION =
   /^export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|var|function|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/gm;
 
@@ -13,17 +11,11 @@ const READABLE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|sql|ya?ml|html|txt)$/;
 
 const DECLARING = /^(apps|packages|tools)\/[^/]+\/src\//;
 
-const ALLOWANCE_FILE = 'tools/dead-exports/src/dormant-model-layer.ts';
-
 const COMPLEXITY_BASELINE_FILE = 'tools/audit/complexity-baseline.json';
 
 const LINT_SUPPRESSIONS_FILE = 'eslint-suppressions.json';
 
-const NOT_A_USE: ReadonlySet<string> = new Set([
-  ALLOWANCE_FILE,
-  COMPLEXITY_BASELINE_FILE,
-  LINT_SUPPRESSIONS_FILE,
-]);
+const NOT_A_USE: ReadonlySet<string> = new Set([COMPLEXITY_BASELINE_FILE, LINT_SUPPRESSIONS_FILE]);
 
 const README_FILE = /(^|\/)README\.md$/;
 
@@ -120,32 +112,12 @@ function isUnused(name: string, where: ReadonlySet<string>, usage: Usage): boole
   return !usage.namedElsewhere.has(name) && (usage.atHome.get(name) ?? 0) <= where.size;
 }
 
-interface Findings {
-  readonly dead: readonly string[];
-  readonly spared: ReadonlySet<string>;
-}
-
-function findingsOf(homes: ReadonlyMap<string, ReadonlySet<string>>, usage: Usage): Findings {
-  const dead: string[] = [];
-  const spared = new Set<string>();
+function deadExportsOf(
+  homes: ReadonlyMap<string, ReadonlySet<string>>,
+  usage: Usage,
+): readonly string[] {
   const unused = [...homes].filter(([name, where]) => isUnused(name, where, usage));
-  for (const [name, where] of unused) {
-    for (const file of where) {
-      const entry = `${file}: ${name}`;
-      if (DORMANT_MODEL_LAYER.has(entry)) spared.add(entry);
-      else dead.push(`  ${entry}`);
-    }
-  }
-  return { dead: dead.sort(), spared };
-}
-
-function reportStaleAllowances(spared: ReadonlySet<string>): number {
-  const stale = [...DORMANT_MODEL_LAYER].filter((entry) => !spared.has(entry));
-  if (stale.length === 0) return SUCCESS;
-  console.error(
-    `\nAllowed in DORMANT_MODEL_LAYER but no longer exported unused, remove the entry:\n\n${stale.map((entry) => `  ${entry}`).join('\n')}`,
-  );
-  return FAILURE;
+  return unused.flatMap(([name, where]) => [...where].map((file) => `  ${file}: ${name}`)).sort();
 }
 
 function reportDead(dead: readonly string[]): number {
@@ -174,12 +146,11 @@ export function run(): Promise<number> {
   }
 
   const homes = homesOf(root, declaringFiles);
-  const { dead, spared } = findingsOf(homes, usageOf(root, trackedFiles, homes));
-  const stale = reportStaleAllowances(spared);
+  const dead = deadExportsOf(homes, usageOf(root, trackedFiles, homes));
 
   console.log(
     `Checked ${String(homes.size)} exported names from ${String(declaringFiles.length)} files.`,
   );
 
-  return Promise.resolve(Math.max(stale, reportDead(dead)));
+  return Promise.resolve(reportDead(dead));
 }

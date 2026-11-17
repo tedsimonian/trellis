@@ -2005,7 +2005,7 @@
   },
   "packages/task-engine/src/synthesise.ts": {
     "max-params": {
-      "count": 7
+      "count": 6
     }
   },
   "packages/task-engine/src/templates/harden-off.ts": {
@@ -2041,11 +2041,6 @@
   "packages/task-engine/src/watering.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
-    }
-  },
-  "packages/task-engine/src/weather-clauses.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "packages/task-engine/src/weather-supersession.ts": {
@@ -2155,11 +2150,6 @@
   "tools/cycles/src/index.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
-    }
-  },
-  "tools/dead-exports/src/dormant-model-layer.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "tools/dead-exports/src/run.ts": {
