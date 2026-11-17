@@ -43,10 +43,11 @@ It reports four breaches, each with the shortest path that reaches it:
 - One garden: `SEEDED_SEASON` with only `planting-basil`, set to `flowering` so it gets
   `frost.protect.cover` cards. Three days from 2026-10-05, near the cell's season end, so each rebuild
   replays a short season. Rows after the third day say no frost.
-- Two forecast modes. `--forecasts=any` (the default) allows up to two refreshes a day and any
-  row answer.
+- Two forecast modes. `--forecasts=any` (the default) allows at most two refreshes a day and any
+  row answer, so no path with a third refresh in one day is checked. It prints its state count on
+  its first line and takes about eight minutes. A cap of three did not finish in ten minutes.
   `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,853
-  states and takes about 15 to 20 s. The daily mode exists because the full walk takes about eight minutes.
+  states and takes about 15 to 20 s. The daily mode exists because the full walk is slow.
 - To share rebuilds, a refresh is computed on the plan cut after today. `rebuilds.ts` reruns the first
   four rebuilds of each day on the whole plan and stops with an error if the two differ.
 - Not covered: the engine's pass in `apps/engine/src/pipeline/pass.ts`, the day list in
