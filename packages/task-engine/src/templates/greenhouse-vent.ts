@@ -56,7 +56,7 @@ function ventTemplate<const Suffix extends string, const Id extends string>(
       note: span.note,
     },
     success_criterion: 'The leaves are flat in the afternoon, not curled or drooping.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: true,
     fallback_clauses: {},
   };

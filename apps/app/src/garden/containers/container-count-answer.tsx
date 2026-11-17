@@ -1,5 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import type { ContainerKind, ContainerType } from '@trellis/domain';
+import type { ContainerKind, ContainerForm } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -28,7 +28,7 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function noun(kind: ContainerKind | null, type: ContainerType | null, count: number): string {
+function noun(kind: ContainerKind | null, type: ContainerForm | null, count: number): string {
   return kind === null ? containerCountNoun(null, count) : objectNoun(kind, type, count);
 }
 
@@ -42,7 +42,7 @@ function CountAnswer({
   consequence = null,
 }: {
   readonly kind: ContainerKind | null;
-  readonly type?: ContainerType | null;
+  readonly type?: ContainerForm | null;
   readonly count: number | null;
   readonly room: number | null;
   readonly onCount: (count: number) => void;
@@ -94,7 +94,7 @@ export function CountConfirm({
   consequenceOf,
 }: {
   readonly kind: ContainerKind | null;
-  readonly type?: ContainerType | null;
+  readonly type?: ContainerForm | null;
   readonly standing: number | null;
   readonly room: number | null;
   readonly confirm: string;

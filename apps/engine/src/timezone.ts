@@ -41,10 +41,10 @@ function offsetMinutesAt(timeZone: string, at: Date): number {
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(at);
-  const held = new Map(parts.map((part) => [part.type, part.value]));
+  const partValueByType = new Map(parts.map((part) => [part.type, part.value]));
   const asUtc = Date.parse(
-    `${held.get('year') ?? ''}-${held.get('month') ?? ''}-${held.get('day') ?? ''}` +
-      `T${held.get('hour') ?? ''}:${held.get('minute') ?? ''}:${held.get('second') ?? ''}Z`,
+    `${partValueByType.get('year') ?? ''}-${partValueByType.get('month') ?? ''}-${partValueByType.get('day') ?? ''}` +
+      `T${partValueByType.get('hour') ?? ''}:${partValueByType.get('minute') ?? ''}:${partValueByType.get('second') ?? ''}Z`,
   );
   return (asUtc - at.getTime()) / MILLISECONDS_PER_MINUTE;
 }

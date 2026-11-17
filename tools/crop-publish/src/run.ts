@@ -8,7 +8,7 @@ import {
   stepWrites,
   type PublishedCrop,
   type PublishStep,
-} from './plan.js';
+} from './publish-steps.js';
 import { readPublishedCatalogue } from './state.js';
 import { countRows, type PublishClient } from './supabase.js';
 

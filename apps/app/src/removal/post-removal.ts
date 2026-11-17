@@ -5,7 +5,7 @@ import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';
-import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
+import { askToDeleteTheSignInIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
 
 const sendToTheEngine: SendCall = async (request) =>
@@ -15,9 +15,9 @@ const sendToTheEngine: SendCall = async (request) =>
     signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
   });
 
-const postIdentityDeletion = async (): Promise<RemovalCallAnswer> => {
+const postSignInIdentityDeletion = async (): Promise<RemovalCallAnswer> => {
   const { data } = await supabase.auth.getSession();
-  return askToDeleteTheIdentity(
+  return askToDeleteTheSignInIdentity(
     sendToTheEngine,
     env.EXPO_PUBLIC_ENGINE_URL,
     data.session?.access_token,
@@ -42,7 +42,7 @@ export const removalSteps: RemovalSteps = {
   readSpaces: readOwnSpaces,
   remember: rememberSpace,
   purgeAccount: postAccountPurge,
-  deleteIdentity: postIdentityDeletion,
+  deleteSignInIdentity: postSignInIdentityDeletion,
   archiveSpace: async (space: string) => {
     const { error } = await supabase
       .rpc('archive_garden_space', { p_space: space })

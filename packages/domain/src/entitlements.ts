@@ -36,19 +36,23 @@ export function gardenScale(spaces: readonly GardenSpace[]): GardenScale {
   return { spaces: spaces.length, containers, plantings };
 }
 
-export type GardenCap = keyof GardenCeilings;
+export type GardenCeiling = keyof GardenCeilings;
 
-export interface CapState {
-  readonly held: number;
+export interface CeilingState {
+  readonly owned: number;
   readonly ceiling: Ceiling;
   readonly left: number | null;
   readonly reached: boolean;
 }
 
-export function capState(scale: GardenScale, allowances: PlanAllowances, cap: GardenCap): CapState {
-  const held = scale[cap];
+export function ceilingState(
+  scale: GardenScale,
+  allowances: PlanAllowances,
+  cap: GardenCeiling,
+): CeilingState {
+  const owned = scale[cap];
   const ceiling = allowances.garden[cap];
-  if (ceiling === null) return { held, ceiling, left: null, reached: false };
-  const left = Math.max(0, ceiling - held);
-  return { held, ceiling, left, reached: left === 0 };
+  if (ceiling === null) return { owned, ceiling, left: null, reached: false };
+  const left = Math.max(0, ceiling - owned);
+  return { owned, ceiling, left, reached: left === 0 };
 }

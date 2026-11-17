@@ -2,7 +2,7 @@ import {
   hasEnded,
   type CalendarDay,
   type Container,
-  type ContainerType,
+  type ContainerForm,
   type GardenSpace,
   type GreenhouseHeating,
   type GreenhouseThermometer,
@@ -236,7 +236,7 @@ export type GardenEdit =
       readonly kind: 'containerType';
       readonly spaceId: string;
       readonly containerId: string;
-      readonly type: ContainerType;
+      readonly type: ContainerForm;
     }
   | {
       readonly kind: 'containerSize';
@@ -264,7 +264,7 @@ export interface GardenAnswers {
   readonly vents: Readonly<Record<string, GreenhouseVentilation>>;
   readonly growLights: Readonly<Record<string, GrowLight>>;
   readonly purposes: Readonly<Record<string, SpacePurpose | null>>;
-  readonly containerTypes: Readonly<Record<string, ContainerType | null>>;
+  readonly containerTypes: Readonly<Record<string, ContainerForm | null>>;
   readonly containerSizes: Readonly<Record<string, ContainerSize>>;
   readonly containerCounts: Readonly<Record<string, number>>;
 }

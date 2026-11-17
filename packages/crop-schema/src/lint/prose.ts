@@ -106,9 +106,9 @@ function renderFailure(text: string, path: string): ProseRenderFailure | null {
   return null;
 }
 
-export function findProseThatWillNotRender(record: CropRecord): readonly ProseRenderFailure[] {
+export function findProseThatWillNotRender(crop: CropRecord): readonly ProseRenderFailure[] {
   const failures: ProseRenderFailure[] = [];
-  walkProse(cropRecordSchema, record, '', (text, path) => {
+  walkProse(cropRecordSchema, crop, '', (text, path) => {
     const failure = renderFailure(text, path);
     if (failure !== null) failures.push(failure);
   });

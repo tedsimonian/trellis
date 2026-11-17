@@ -14,7 +14,7 @@ import {
 import {
   familyOf,
   frostNightHasGone,
-  frostUrgencyForBand,
+  frostUrgencyForLikelihood,
   retell,
   templateIdOf,
 } from '@trellis/task-engine';
@@ -40,7 +40,7 @@ function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): reado
 
 function bandBreaksThrough(night: ForecastDay): boolean {
   if (!frostWasAnswered(night)) return false;
-  const urgency = frostUrgencyForBand(night.frost_band);
+  const urgency = frostUrgencyForLikelihood(night.frost_band);
   return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }
 

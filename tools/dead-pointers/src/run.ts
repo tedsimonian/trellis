@@ -63,9 +63,11 @@ function alone(tree: Tree, ending: string): boolean {
 }
 
 function ambiguity(tree: Tree, candidate: string): string {
-  const held = Math.max(...endings(candidate).map((ending) => matches(tree, ending)));
-  if (held < 2) return '';
-  return ` — a suffix of ${String(held)} tracked files`;
+  const longestSharedSuffix = Math.max(
+    ...endings(candidate).map((ending) => matches(tree, ending)),
+  );
+  if (longestSharedSuffix < 2) return '';
+  return ` — a suffix of ${String(longestSharedSuffix)} tracked files`;
 }
 
 function points(tree: Tree, candidate: string, from: string): boolean {

@@ -1,7 +1,7 @@
-import type { ContainerKind, ContainerType } from './generated/enums.js';
-import type { Container } from './garden.js';
+import type { ContainerKind } from './generated/enums.js';
+import type { Container, ContainerForm } from './garden.js';
 
-const NAME_BY_TYPE: Readonly<Record<ContainerType, string>> = {
+const NAME_BY_FORM: Readonly<Record<ContainerForm, string>> = {
   pot: 'pot',
   tub: 'tub',
   tray: 'tray',
@@ -18,22 +18,24 @@ const NAME_BY_KIND: Readonly<Record<ContainerKind, string>> = {
 const MADE_BEFORE_PLAIN_NAMES =
   /^(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+) (?:[\d /]+(?:cm|-inch|in) )?(?:planters?|beds?|containers?|plots?)$/;
 
-export function containerBaseName(held: {
+export function containerBaseName(container: {
   readonly kind: ContainerKind;
-  readonly type?: ContainerType | null | undefined;
+  readonly type?: ContainerForm | null | undefined;
 }): string {
-  return held.type === undefined || held.type === null
-    ? NAME_BY_KIND[held.kind]
-    : NAME_BY_TYPE[held.type];
+  return container.type === undefined || container.type === null
+    ? NAME_BY_KIND[container.kind]
+    : NAME_BY_FORM[container.type];
 }
 
 function isBaseOrNumbered(plain: string, base: string): boolean {
   return plain === base || new RegExp(`^${base} \\d+$`).test(plain);
 }
 
-export function containerInASentence(held: Pick<Container, 'kind' | 'type' | 'label'>): string {
-  const base = containerBaseName(held);
-  const label = held.label.trim();
+export function containerInASentence(
+  container: Pick<Container, 'kind' | 'type' | 'label'>,
+): string {
+  const base = containerBaseName(container);
+  const label = container.label.trim();
   const plain = label.toLowerCase();
   if (plain === base) return `your ${plain}`;
   if (isBaseOrNumbered(plain, base)) return label;
@@ -41,19 +43,21 @@ export function containerInASentence(held: Pick<Container, 'kind' | 'type' | 'la
   return label;
 }
 
-export function hasAPlainName(held: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
-  const plain = held.label.trim().toLowerCase();
-  return isBaseOrNumbered(plain, containerBaseName(held)) || MADE_BEFORE_PLAIN_NAMES.test(plain);
+export function hasAPlainName(container: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
+  const plain = container.label.trim().toLowerCase();
+  return (
+    isBaseOrNumbered(plain, containerBaseName(container)) || MADE_BEFORE_PLAIN_NAMES.test(plain)
+  );
 }
 
-export function isNumberedName(held: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
-  const base = containerBaseName(held);
-  const plain = held.label.trim().toLowerCase();
+export function isNumberedName(container: Pick<Container, 'kind' | 'type' | 'label'>): boolean {
+  const base = containerBaseName(container);
+  const plain = container.label.trim().toLowerCase();
   return plain !== base && isBaseOrNumbered(plain, base);
 }
 
-export function nameWithoutYour(held: Pick<Container, 'kind' | 'type' | 'label'>): string {
-  return containerInASentence(held).replace(/^your /, '');
+export function nameWithoutYour(container: Pick<Container, 'kind' | 'type' | 'label'>): string {
+  return containerInASentence(container).replace(/^your /, '');
 }
 
 export function allOfGroup(count: number, base: string): string {

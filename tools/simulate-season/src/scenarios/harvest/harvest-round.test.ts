@@ -12,13 +12,13 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   type Planting,
   readForecast,
   type Task,
-  timeInvestmentForBand,
-  weeklyReleaseCap,
+  timeInvestmentForTimeBudgetChoice,
+  weeklyJobAllowance,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -48,8 +48,8 @@ const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
-const CAP = weeklyReleaseCap(TEN_MINUTES ?? 0);
+const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
+const CAP = weeklyJobAllowance(TEN_MINUTES ?? 0);
 const DAY = calendarDay('2027-07-20');
 
 async function dayOn(
@@ -469,7 +469,7 @@ await test('a rebuild partway through a hold still jumps the job on the same day
     climate,
     forecast: readForecast(recording),
     from,
-    timeInvestment: timeInvestmentForBand('ten_minutes'),
+    timeInvestment: timeInvestmentForTimeBudgetChoice('ten_minutes'),
   };
   const whole = replaySeason(input);
   const jump = firstJump(whole.days);

@@ -1,11 +1,11 @@
 import { tokens } from '@trellis/design-tokens';
 import {
-  CONTAINER_TYPES_BY_KIND,
+  CONTAINER_FORMS_BY_KIND,
   isPlot,
   NAME_MAX_CHARS,
   PLANTER_SIZES,
   type ContainerKind,
-  type ContainerType,
+  type ContainerForm,
   type Exposure,
   type PlanterSize,
   type UnitPreferences,
@@ -114,7 +114,7 @@ const FIELD_HEADING: Readonly<Record<PickedField, string>> = {
 };
 
 const EDIT_BY_FIELD: Readonly<Record<PickedField, (value: string) => ContainerEdit>> = {
-  type: (value) => ({ type: value as ContainerType }),
+  type: (value) => ({ type: value as ContainerForm }),
   depthBandId: (value) => ({ depthBandId: value }),
   lengthBandId: (value) => ({ lengthBandId: value }),
   widthBandId: (value) => ({ widthBandId: value }),
@@ -125,7 +125,7 @@ type Options = (units: UnitPreferences, kind: ContainerKind) => readonly ChoiceO
 
 const OPTIONS_BY_FIELD: Readonly<Record<PickedField, Options>> = {
   type: (_units, kind) =>
-    CONTAINER_TYPES_BY_KIND[kind].map((value) => ({ value, label: CONTAINER_TYPE_LABEL[value] })),
+    CONTAINER_FORMS_BY_KIND[kind].map((value) => ({ value, label: CONTAINER_TYPE_LABEL[value] })),
   alreadyFilled: () =>
     ALREADY_FILLED_ANSWERS.map((value) => ({ value, label: ALREADY_FILLED_LABEL[value] })),
   depthBandId: (units) => bandOptionsFor('depth', units),
@@ -340,7 +340,7 @@ function ContainerSheet({
           onPick={(value) => {
             flow.editContainer(plan.key, EDIT_BY_FIELD[view](value));
             setView(
-              view === 'type' && depthOfferFor(value as ContainerType, units) !== null
+              view === 'type' && depthOfferFor(value as ContainerForm, units) !== null
                 ? 'depthBandId'
                 : null,
             );

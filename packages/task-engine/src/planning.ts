@@ -1,6 +1,6 @@
 import {
   addDays,
-  calendarOf,
+  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   DAYS_PER_WEEK,
@@ -17,7 +17,7 @@ export function planningOpensOn(
   space: GardenSpace,
   year: number,
 ): CalendarDay {
-  const lastFrost = averageLastFrost(climate, calendarOf(space), year);
+  const lastFrost = averageLastFrost(climate, frostRegimeOf(space), year);
   return formatIsoDate(
     addDays(lastFrost, -WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS * DAYS_PER_WEEK),
   );

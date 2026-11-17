@@ -379,9 +379,9 @@ export interface NamedProvenanceGroup {
   readonly group: ProvenanceGroup;
 }
 
-export function provenanceGroupsOf(record: CropRecord): readonly NamedProvenanceGroup[] {
+export function provenanceGroupsOf(crop: CropRecord): readonly NamedProvenanceGroup[] {
   return PROVENANCE_GROUPS.flatMap((key) => {
-    const group = record[key];
+    const group = crop[key];
     return group === null ? [] : [{ key, group }];
   });
 }

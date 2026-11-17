@@ -120,7 +120,9 @@ await test('sowing in a greenhouse never waits on the outdoor soil', () => {
       seed: 'trellis',
       from: FIRST_DAY,
       to: calendarDay('2027-05-01'),
-    }).held.filter((held) => held.family === 'sow.direct' && held.reason.includes('soil')).length;
+    }).held.filter(
+      (candidate) => candidate.family === 'sow.direct' && candidate.reason.includes('soil'),
+    ).length;
   assert.ok(soilHolds(bed) > 0);
   assert.equal(soilHolds(fitted({ heating: 'none' })), 0);
 });

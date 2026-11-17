@@ -16,16 +16,16 @@ function checkNameCase(name: string, path: string, push: Push): void {
   );
 }
 
-function checkCommonNameCase(record: CropRecord, push: Push): void {
-  checkNameCase(record.common_name, 'common_name', push);
-  for (const [country, name] of Object.entries(record.regional_names ?? {})) {
+function checkCommonNameCase(crop: CropRecord, push: Push): void {
+  checkNameCase(crop.common_name, 'common_name', push);
+  for (const [country, name] of Object.entries(crop.regional_names ?? {})) {
     checkNameCase(name, `regional_names.${country}`, push);
   }
 }
 
-function checkRegionalNames(record: CropRecord, push: Push): void {
-  for (const [country, name] of Object.entries(record.regional_names ?? {})) {
-    if (name !== record.common_name) continue;
+function checkRegionalNames(crop: CropRecord, push: Push): void {
+  for (const [country, name] of Object.entries(crop.regional_names ?? {})) {
+    if (name !== crop.common_name) continue;
     push(
       'regional-name-differs',
       `regional_names.${country}`,
@@ -34,8 +34,8 @@ function checkRegionalNames(record: CropRecord, push: Push): void {
   }
 }
 
-function checkFlowerSexes(record: CropRecord, push: Push): void {
-  const sexes = record.flower_sexes;
+function checkFlowerSexes(crop: CropRecord, push: Push): void {
+  const sexes = crop.flower_sexes;
   if (new Set(sexes).size !== sexes.length) {
     push('flower-sexes', 'flower_sexes', 'The same flower sex is listed twice.');
   }
@@ -56,21 +56,21 @@ const ARCHETYPES_BY_CATEGORY: Partial<Record<CropCategory, readonly PlantArchety
   tree_fruit: ['tree'],
 };
 
-function checkAppearance(record: CropRecord, push: Push): void {
-  const allowed = ARCHETYPES_BY_CATEGORY[record.crop_category];
-  if (allowed === undefined || allowed.includes(record.appearance.archetype)) return;
+function checkAppearance(crop: CropRecord, push: Push): void {
+  const allowed = ARCHETYPES_BY_CATEGORY[crop.crop_category];
+  if (allowed === undefined || allowed.includes(crop.appearance.archetype)) return;
   push(
     'appearance-category',
     'appearance.archetype',
-    `A ${record.crop_category} crop is drawn as ${allowed.join(' or ')}, not as ${record.appearance.archetype}.`,
+    `A ${crop.crop_category} crop is drawn as ${allowed.join(' or ')}, not as ${crop.appearance.archetype}.`,
   );
 }
 
-function checkFlowerSexPath(record: CropRecord, push: Push): void {
-  const sexes = new Set(record.flower_sexes);
+function checkFlowerSexPath(crop: CropRecord, push: Push): void {
+  const sexes = new Set(crop.flower_sexes);
   if (!sexes.has('male') || !sexes.has('female')) return;
 
-  const answered = record.problems.some((problem) =>
+  const answered = crop.problems.some((problem) =>
     problem.stages_affected.includes(FLOWER_SEX_WORRY_STAGE),
   );
   if (answered) return;
@@ -82,10 +82,10 @@ function checkFlowerSexPath(record: CropRecord, push: Push): void {
   );
 }
 
-function checkPollinationPath(record: CropRecord, push: Push): void {
-  const sexes = new Set(record.flower_sexes);
+function checkPollinationPath(crop: CropRecord, push: Push): void {
+  const sexes = new Set(crop.flower_sexes);
   const separate = sexes.has('male') && sexes.has('female');
-  const stages = record.stages.filter((stage) => stage.actions.includes('pollinate'));
+  const stages = crop.stages.filter((stage) => stage.actions.includes('pollinate'));
 
   if (separate && stages.length === 0) {
     push(
@@ -103,16 +103,16 @@ function checkPollinationPath(record: CropRecord, push: Push): void {
   }
 }
 
-function checkTrainingPath(record: CropRecord, push: Push): void {
-  const pinched = record.stages.some((stage) => stage.actions.includes('pinch'));
-  if (pinched && record.training === null) {
+function checkTrainingPath(crop: CropRecord, push: Push): void {
+  const pinched = crop.stages.some((stage) => stage.actions.includes('pinch'));
+  if (pinched && crop.training === null) {
     push(
       'training-path',
       'training',
       'A stage carries a pinch action and the record states no training group, so nothing says whether the job is a side shoot or the growing tip.',
     );
   }
-  if (!pinched && record.training !== null) {
+  if (!pinched && crop.training !== null) {
     push(
       'training-path',
       'stages',
@@ -121,8 +121,8 @@ function checkTrainingPath(record: CropRecord, push: Push): void {
   }
 }
 
-function checkMeasurementPlaceholders(record: CropRecord, push: Push): void {
-  walkProse(cropRecordSchema, record, '', (text, path) => {
+function checkMeasurementPlaceholders(crop: CropRecord, push: Push): void {
+  walkProse(cropRecordSchema, crop, '', (text, path) => {
     const found = findUnrenderablePlaceholder(text);
     if (found === null) return;
     push('measurement-placeholder', path, unrenderablePlaceholderMessage(found));

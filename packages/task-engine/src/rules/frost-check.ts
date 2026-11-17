@@ -5,7 +5,7 @@ import {
   FROST_CHECK_DAYS,
   FROST_CHECK_TEMPLATE,
 } from '../frost-protection.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, push } from './builder.js';
 
 function nightToAskAbout(builder: Builder, item: ResolvedPlanting): CalendarDay | null {

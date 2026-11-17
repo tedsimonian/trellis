@@ -14,6 +14,7 @@ import {
   containerBaseName,
   allOfGroup,
   isNumberedName,
+  isPlanter,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
@@ -88,7 +89,7 @@ function candidateId(
 }
 
 export function containerLabel(context: GenerationContext, containerId: string): string {
-  const container = context.space.containers.find((held) => held.id === containerId);
+  const container = context.space.containers.find((container) => container.id === containerId);
   return container === undefined ? containerId : containerInTheGarden(context, container);
 }
 
@@ -179,7 +180,8 @@ export function containerOf(context: GenerationContext, planting: Planting): Con
 }
 
 export function growsInAPlanter(context: GenerationContext, planting: Planting): boolean {
-  return containerOf(context, planting)?.kind === 'container';
+  const container = containerOf(context, planting);
+  return container !== undefined && isPlanter(container.kind);
 }
 
 export function spacingSlots(
@@ -188,7 +190,9 @@ export function spacingSlots(
   spacing: CuratedRange | undefined,
 ): Record<string, SlotValue> {
   const container = containerOf(context, item.planting);
-  if (container?.kind === 'container') return planterSlots(context, item, container);
+  if (container !== undefined && isPlanter(container.kind)) {
+    return planterSlots(context, item, container);
+  }
   return spacing === undefined ? {} : { spacing: spacing.max };
 }
 

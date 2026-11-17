@@ -4,7 +4,7 @@ import { err, ok, type Result, type SensorConnectRequest } from '@trellis/domain
 import { send } from '@trellis/db/postgrest';
 import { z } from 'zod';
 
-import { readCaller, reasonFor } from '../identity/steps.js';
+import { readCaller, reasonFor } from '../sign-in-identity/steps.js';
 import { readOne, type EngineClient } from '../supabase.js';
 
 import type { SensorConnectSteps } from './connect.js';

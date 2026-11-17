@@ -4,7 +4,7 @@ import {
   type CalendarDay,
   facesTheOutdoorNight,
   type ForecastDay,
-  FROST_BAND_LOOKAHEAD_DAYS,
+  FROST_LIKELIHOOD_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   HEADLINE_MAX_CHARS,
   type FrostAnsweredDay,
@@ -38,7 +38,7 @@ import { stageLookedAtBy } from '../observe.js';
 import { isUnderCover, stageFor, stageWanting, frostToleranceAtStage } from '../stage.js';
 import { containerKey } from '../subject.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
-import { type BandedWindow } from '../window-band.js';
+import { type FamilyLimitedWindow } from '../family-window-limits.js';
 import {
   type Builder,
   containerLabel,
@@ -436,7 +436,7 @@ function nightsUntil(context: GenerationContext, day: ForecastDay): number {
 
 const NO_FROST_WINDOW_LEFT = null;
 
-function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
+function frostWindow(start: Date, frostNight: Date): FamilyLimitedWindow | null {
   const end = addDays(frostNight, 1);
   const hours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
   if (hours <= 0) return NO_FROST_WINDOW_LEFT;
@@ -447,7 +447,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
   const { context } = builder;
   const item = frost.speaker;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
-  const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
+  const lookahead = FROST_LIKELIHOOD_LOOKAHEAD_DAYS[band];
   const frostNight = parseIsoDate(day.date);
   const nightsAway = nightsUntil(context, day);
   if (nightsAway > lookahead) {
@@ -480,7 +480,7 @@ interface FrostNight {
   readonly day: FrostAnsweredDay;
   readonly band: 'high' | 'elevated';
   readonly nightsAway: number;
-  readonly bounds: BandedWindow;
+  readonly bounds: FamilyLimitedWindow;
 }
 
 function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
@@ -497,9 +497,10 @@ function rememberLastPicking(
   picking: readonly ResolvedPlanting[],
 ): void {
   if (picking.length === 0) return;
-  const held = frost.lastPickings.get(night.day.date);
-  if (held === undefined) frost.lastPickings.set(night.day.date, { night, picking: [...picking] });
-  else held.picking.push(...picking);
+  const existing = frost.lastPickings.get(night.day.date);
+  if (existing === undefined)
+    frost.lastPickings.set(night.day.date, { night, picking: [...picking] });
+  else existing.picking.push(...picking);
 }
 
 function rememberBringIn(
@@ -508,9 +509,9 @@ function rememberBringIn(
   carried: readonly ResolvedPlanting[],
 ): void {
   if (carried.length === 0) return;
-  const held = frost.bringIns.get(night.day.date);
-  if (held === undefined) frost.bringIns.set(night.day.date, { night, carried: [...carried] });
-  else held.carried.push(...carried);
+  const existing = frost.bringIns.get(night.day.date);
+  if (existing === undefined) frost.bringIns.set(night.day.date, { night, carried: [...carried] });
+  else existing.carried.push(...carried);
 }
 
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {

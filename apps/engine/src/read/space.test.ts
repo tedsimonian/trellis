@@ -116,7 +116,7 @@ const tables: Record<string, readonly unknown[]> = {
   greenhouse_profiles: [],
 };
 
-function clientHolding(held: Record<string, readonly unknown[]>): EngineClient {
+function clientHolding(rowsByTable: Record<string, readonly unknown[]>): EngineClient {
   const builder = (data: readonly unknown[]): unknown =>
     new Proxy(
       {},
@@ -129,7 +129,7 @@ function clientHolding(held: Record<string, readonly unknown[]>): EngineClient {
             : () => builder(data),
       },
     );
-  return { from: (table: string) => builder(held[table] ?? []) } as unknown as EngineClient;
+  return { from: (table: string) => builder(rowsByTable[table] ?? []) } as unknown as EngineClient;
 }
 
 await test('a removed planting in a deleted planter does not stop the read', async () => {

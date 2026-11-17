@@ -30,7 +30,7 @@ import {
   plantingOutAfterTheForecast,
 } from './hardening-weather.js';
 import { PLANTING_IDS_SLOT } from '../watering.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import {
   type Builder,
   forTheLogAlone,

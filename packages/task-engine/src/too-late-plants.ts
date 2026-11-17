@@ -71,8 +71,8 @@ function trayDayThatHoldsIt(context: GenerationContext, item: ResolvedPlanting):
 function heldFromTheTrayDay(context: GenerationContext, item: ResolvedPlanting): Date | null {
   const from = trayDayThatHoldsIt(context, item);
   if (from === null) return null;
-  const held = laterOf(from, plannedOn(item.planting));
-  return held.getTime() > passDay(context).getTime() ? null : held;
+  const startDay = laterOf(from, plannedOn(item.planting));
+  return startDay.getTime() > passDay(context).getTime() ? null : startDay;
 }
 
 function heldFromTheSowingClose(context: GenerationContext, item: ResolvedPlanting): Date | null {

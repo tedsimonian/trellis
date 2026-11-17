@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  calendarOf,
+  frostRegimeOf,
   canHoldAFinalPosition,
   differenceInDays,
   keepsAnOutdoorSeason,
@@ -243,7 +243,7 @@ function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdic
 
 function seasonLengthMet(asked: Asked): Answer {
   if (!keepsAnOutdoorSeason(asked.facts)) return 'met';
-  const season = growingSeasonDays(asked.facts.climate, calendarOf(asked.facts));
+  const season = growingSeasonDays(asked.facts.climate, frostRegimeOf(asked.facts));
   const needs = asked.crop.sowing.days_to_maturity.max;
   if (needs <= season) return 'met';
   return { kind: 'runs_past_your_season', reason: runsPastSeasonLine(needs, season) };

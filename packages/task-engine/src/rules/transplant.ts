@@ -1,6 +1,6 @@
 import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
-  calendarOf,
+  frostRegimeOf,
   DAYS_PER_WEEK,
   formatIsoDate,
   keepsAnOutdoorSeason,
@@ -14,7 +14,7 @@ import { hardensOffHere } from '../hardening.js';
 import { hardeningRunFor } from '../bought-plant-hardening.js';
 import { plantOutFields } from '../planting-out.js';
 import { frostToleranceAtStage, isUnderCover, stageBeforePlantingOut } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { coldNightHold, warmNightsNote } from './cold-night.js';
 import {
   type Builder,
@@ -178,7 +178,7 @@ function hardyCopyFor(
   if (context.space.exposure !== 'outdoor') return null;
   const lastFrost = averageLastFrost(
     context.climate,
-    calendarOf(context.space),
+    frostRegimeOf(context.space),
     passDay(context).getUTCFullYear(),
   );
   return passDay(context).getTime() < lastFrost.getTime()

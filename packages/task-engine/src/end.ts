@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  type Calendar,
-  calendarOf,
+  type FrostRegime,
+  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   formatIsoDate,
@@ -51,12 +51,12 @@ export function seasonYearOf(planting: Planting): number {
 
 export function seasonEndedOn(
   climate: ClimateCell,
-  calendar: Calendar,
+  frostRegime: FrostRegime,
   planting: Planting,
 ): CalendarDay {
   return (
     planting.ended_on ??
-    formatIsoDate(endOfTheGrowingSeason(climate, calendar, seasonYearOf(planting)))
+    formatIsoDate(endOfTheGrowingSeason(climate, frostRegime, seasonYearOf(planting)))
   );
 }
 
@@ -83,7 +83,7 @@ function plantingAfterTheFrost(
 ): Planting {
   const end = firstAutumnFrostNight(
     when.season,
-    calendarOf(space),
+    frostRegimeOf(space),
     seasonYearOf(planting),
     nightsKept(planting),
   );
@@ -107,7 +107,7 @@ function freezeEnding(
   if (tolerance === null) return null;
   const end = firstKillingFreezeNight(
     season,
-    calendarOf(space),
+    frostRegimeOf(space),
     seasonYearOf(planting),
     tolerance,
     nightsKept(planting),

@@ -26,7 +26,7 @@ import {
   templateIdOf,
 } from '../templates.js';
 import { PLANTING_IDS_SLOT, plantingIdsWateredBy } from '../watering.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { stillWorthPickingIsAsked } from './ask-if-finished.js';
 import { containerLabel, push, type Builder } from './builder.js';
 
@@ -152,7 +152,7 @@ function ripensOn(
   enteredOn: string,
 ): string | null {
   const shortest = stage?.typical_duration_days?.min;
-  const next = crop.stages[crop.stages.findIndex((held) => held === stage) + 1];
+  const next = crop.stages[crop.stages.findIndex((candidate) => candidate === stage) + 1];
   if (shortest === undefined || !isHarvestStage(next)) return null;
   return formatIsoDate(addDays(parseIsoDate(enteredOn), shortest));
 }

@@ -7,10 +7,10 @@ import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   forecastSchema,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   readForecast,
-  weeklyReleaseCap,
+  weeklyJobAllowance,
 } from '@trellis/domain';
 import {
   loadGuardedCell,
@@ -23,9 +23,9 @@ import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 const A_WEEK_AFTER_PLANTING_OUT = calendarDay('2027-05-20');
 
-const TEN_MINUTES = minutesAWeekForBand('ten_minutes');
+const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 assert.ok(TEN_MINUTES !== null);
-const WEEKLY_CAP = weeklyReleaseCap(TEN_MINUTES);
+const WEEKLY_CAP = weeklyJobAllowance(TEN_MINUTES);
 
 const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
 assert.ok(alone);

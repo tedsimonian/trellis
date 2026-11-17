@@ -2,7 +2,7 @@ import { formatIsoDate, HOURS_PER_DAY, WINDOW_BOUNDS_BY_FAMILY } from '@trellis/
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { TOO_LATE_TEMPLATE_ID } from '../too-late-notice.js';
 import { heldForGoodFrom } from '../too-late-plants.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, push } from './builder.js';
 
 const NOTICE_DAYS = WINDOW_BOUNDS_BY_FAMILY.end_of_life.minHours / HOURS_PER_DAY;

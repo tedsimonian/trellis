@@ -3,7 +3,7 @@ import { instantFor, type MintedGarden } from '@trellis/db/garden-write';
 import type {
   CalendarDay,
   ClimateCell,
-  ContainerType,
+  ContainerForm,
   GardenSpace,
   GreenhouseHeating,
   GreenhouseThermometer,
@@ -37,7 +37,7 @@ export type SetContainerLabelCall = (
 
 export type SetContainerTypeCall = (
   containerId: string,
-  type: ContainerType,
+  type: ContainerForm,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 export type SetContainerFilledCall = (

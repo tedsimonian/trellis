@@ -1,5 +1,5 @@
 import {
-  calendarOf,
+  frostRegimeOf,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
   addDays,
@@ -44,7 +44,7 @@ function lastDayToBuy(query: BoughtPlantsQuery): Date {
   const year = today.getUTCFullYear();
   const lastPlantingOut =
     lastPlantingOutThatCrops({ climate, space: place }, crop, year) ??
-    endOfTheGrowingSeason(climate, calendarOf(place), year);
+    endOfTheGrowingSeason(climate, frostRegimeOf(place), year);
   const hardening = hardensOffIn(place.exposure) ? crop.sowing.hardening_off_days : undefined;
   return addDays(lastPlantingOut, hardening === undefined ? 0 : -statedRunDays(hardening));
 }

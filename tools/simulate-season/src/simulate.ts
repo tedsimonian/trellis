@@ -11,7 +11,7 @@ import {
   type GardenSpace,
   type JudgedCandidate,
   lastUsableDate,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   positiveInt,
   type PositiveInt,
@@ -76,7 +76,7 @@ export interface Resolution {
   readonly on: string | null;
 }
 
-export interface SeasonRun {
+export interface SeasonSimulation {
   readonly spaces: readonly GardenSpace[];
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly climate: ClimateCell;
@@ -114,7 +114,7 @@ function forecastOn(recording: ForecastReading, date: CalendarDay): ForecastOnAD
   return { forecast: { ...recording, days: recording.days.narrowedTo(date, last) }, reach };
 }
 
-export function datesOf(run: SeasonRun): readonly CalendarDay[] {
+export function datesOf(run: SeasonSimulation): readonly CalendarDay[] {
   const all = run.recording.days.map((day) => day.date);
   const first = all[0];
   const last = all.at(-1);
@@ -191,7 +191,7 @@ function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): 
   );
 }
 
-function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {
+function doesItToday(run: SeasonSimulation, entry: Resolution, at: Date): boolean {
   if (!willDo(run.behaviour, run.seed, entry.task)) return false;
   const offset = dayOffset(run.behaviour, run.seed, entry.task, windowDays(entry.task));
   const chosen = addDays(parseIsoDate(entry.releasedOn), offset);
@@ -200,7 +200,7 @@ function doesItToday(run: SeasonRun, entry: Resolution, at: Date): boolean {
 }
 
 function applyAnswers(
-  run: SeasonRun,
+  run: SeasonSimulation,
   resolutions: Resolution[],
   spaces: readonly GardenSpace[],
   when: { readonly at: Date; readonly date: CalendarDay },
@@ -262,7 +262,7 @@ function onThePlantNamed(
 }
 
 function afterDoingIt(
-  run: SeasonRun,
+  run: SeasonSimulation,
   spaces: readonly GardenSpace[],
   entry: Resolution,
   date: CalendarDay,
@@ -275,7 +275,7 @@ function afterDoingIt(
 }
 
 function cropOfTheTask(
-  run: SeasonRun,
+  run: SeasonSimulation,
   space: GardenSpace,
   entry: Resolution,
 ): CropRecord | undefined {
@@ -284,7 +284,7 @@ function cropOfTheTask(
 }
 
 function workedOn(
-  run: SeasonRun,
+  run: SeasonSimulation,
   space: GardenSpace,
   entry: Resolution,
   date: CalendarDay,
@@ -296,7 +296,7 @@ function workedOn(
 }
 
 function hardenedOver(
-  run: SeasonRun,
+  run: SeasonSimulation,
   space: GardenSpace,
   entry: Resolution,
   date: CalendarDay,
@@ -318,7 +318,7 @@ function hardenedOver(
 }
 
 function pickedOver(
-  run: SeasonRun,
+  run: SeasonSimulation,
   space: GardenSpace,
   entry: Resolution,
   date: CalendarDay,
@@ -378,7 +378,7 @@ function afterFinishingItForGood(
 }
 
 function afterGettingIt(
-  run: SeasonRun,
+  run: SeasonSimulation,
   spaces: readonly GardenSpace[],
   entry: Resolution,
   date: CalendarDay,
@@ -417,7 +417,7 @@ function stocked(
 }
 
 function afterALook(
-  run: SeasonRun,
+  run: SeasonSimulation,
   spaces: readonly GardenSpace[],
   task: Task,
   date: CalendarDay,
@@ -432,7 +432,7 @@ function afterALook(
 }
 
 function grownIn(
-  run: SeasonRun,
+  run: SeasonSimulation,
   planting: GardenSpace['plantings'][number],
   stageKey: StageKey,
   date: CalendarDay,
@@ -513,10 +513,10 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: CalendarD
   }
 }
 
-export function simulateSeason(run: SeasonRun): SeasonResult {
+export function simulateSeason(run: SeasonSimulation): SeasonResult {
   const dates = datesOf(run);
   const recording = readForecast(run.recording);
-  const minutesAWeek = minutesAWeekForBand(run.timeBudget);
+  const minutesAWeek = minutesAWeekForTimeBudgetChoice(run.timeBudget);
   const resolutions: Resolution[] = [];
   const held: HeldCandidate[] = [];
   const rejections: { family: TaskFamily; reason: string }[] = [];

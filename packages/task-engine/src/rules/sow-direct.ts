@@ -6,7 +6,7 @@ import {
   type Planting,
   SOIL_TEMPERATURE_DEPTH_CM,
   SOWING_LOOKAHEAD_DAYS,
-  calendarOf,
+  frostRegimeOf,
   differenceInDays,
   formatIsoDate,
   keepsAnOutdoorSeason,
@@ -19,7 +19,7 @@ import { dateOfFirstAutumnFrost } from '../frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
 import { sowDirectFields } from '../sowing-confidence.js';
 import { cropsThisYearIn } from '../too-late-plants.js';
-import { windowWithinBand } from '../window-band.js';
+import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import { endingWithItsSupply } from './acquire.js';
 import {
   type Builder,
@@ -141,7 +141,7 @@ function sowingIsOverReason(
   }
   const frost = dateOfFirstAutumnFrost(
     context.climate,
-    calendarOf(context.space),
+    frostRegimeOf(context.space),
     year,
     crop.suitability.frost_tolerance,
   );
@@ -173,7 +173,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
   const bounds = endingWithItsSupply(
     context,
     planting.id,
-    windowWithinBand('sow.direct', start, requestedDays, window.closes),
+    windowWithinFamilyLimits('sow.direct', start, requestedDays, window.closes),
   );
   const copy = sowDirectCopy(context, crop, planting);
 

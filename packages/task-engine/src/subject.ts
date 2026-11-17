@@ -1,6 +1,7 @@
 import {
   type Container,
   type GardenSpace,
+  isPlanter,
   lastUsableDate,
   type Planting,
   type SlotValue,
@@ -64,7 +65,8 @@ const KEY_BY_SUBJECT: Readonly<Record<JobSubject, (planting: PlantingOfAJob) => 
 
 function watersAPlanter(space: JobGround, planting: PlantingOfAJob, family: TaskFamily): boolean {
   if (!watersThePlant(family)) return false;
-  return space.containers.find((row) => row.id === planting.container_id)?.kind === 'container';
+  const container = space.containers.find((row) => row.id === planting.container_id);
+  return container !== undefined && isPlanter(container.kind);
 }
 
 function jobSubjectKey(space: JobGround, plantingId: string | null, family: TaskFamily): string {

@@ -94,23 +94,23 @@ export function recentRainAsOf(forecast: ForecastReading, day: CalendarDay): Rec
   const within = (row: { readonly date: CalendarDay }): boolean =>
     row.date >= from && row.date < day;
   const measured = forecast.recent_rain.filter(within);
-  const held = new Set(measured.map((row) => row.date));
+  const measuredDates = new Set(measured.map((row) => row.date));
   const predicted = [...forecast.days.inDateOrder()]
-    .filter((row) => within(row) && !held.has(row.date))
+    .filter((row) => within(row) && !measuredDates.has(row.date))
     .map((row) => ({ date: row.date, precipitation_mm: row.precipitation_mm }));
   return [...measured, ...predicted];
 }
 
-function betterSensorDay(day: SensorRainDay, held: SensorRainDay): boolean {
-  if (day.coverage !== held.coverage) return day.coverage > held.coverage;
-  return day.precipitation_mm > held.precipitation_mm;
+function betterSensorDay(day: SensorRainDay, kept: SensorRainDay): boolean {
+  if (day.coverage !== kept.coverage) return day.coverage > kept.coverage;
+  return day.precipitation_mm > kept.precipitation_mm;
 }
 
 export function bestSensorRainDays(days: readonly SensorRainDay[]): readonly SensorRainDay[] {
   const best = new Map<CalendarDay, SensorRainDay>();
   for (const day of days) {
-    const held = best.get(day.date);
-    if (held === undefined || betterSensorDay(day, held)) best.set(day.date, day);
+    const kept = best.get(day.date);
+    if (kept === undefined || betterSensorDay(day, kept)) best.set(day.date, day);
   }
   return [...best.values()].sort((left, right) => left.date.localeCompare(right.date));
 }

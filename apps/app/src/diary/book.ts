@@ -1,5 +1,5 @@
 import {
-  calendarOf,
+  frostRegimeOf,
   type CalendarDay,
   type MonthKey,
   formatIsoDate,
@@ -190,7 +190,7 @@ function momentOf(completion: Completion, candidate: TaskCandidate, season: Seas
 const ENDING_KEY = ':came-to-nothing';
 
 function seasonEndsOn(season: Season, space: GardenSpace, planting: Planting): CalendarDay {
-  return planting.last_clear_night ?? seasonEndedOn(season.climate, calendarOf(space), planting);
+  return planting.last_clear_night ?? seasonEndedOn(season.climate, frostRegimeOf(space), planting);
 }
 
 function endingNote(planting: Planting): string {

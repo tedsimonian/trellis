@@ -18,7 +18,7 @@ import { send } from '@trellis/db/postgrest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import { daysToFill, lacksADay, type CellDays, type DayToFill } from './plan.js';
+import { daysToFill, lacksADay, type CellDays, type DayToFill } from './backfill-steps.js';
 
 const SUCCESS = 0;
 

@@ -4,12 +4,12 @@ import { zoneSourceSchema } from './generated/enums.js';
 
 export const MAX_DAY_OF_YEAR = 366;
 
-export const frostDateBandSchema = z.strictObject({
+export const frostDateSpreadSchema = z.strictObject({
   p10_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR),
   p50_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR),
   p90_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR),
 });
-export type FrostDateBand = z.infer<typeof frostDateBandSchema>;
+export type FrostDateSpread = z.infer<typeof frostDateSpreadSchema>;
 
 export const climateCellSchema = z.strictObject({
   cell_key: z.string().min(1),
@@ -19,8 +19,8 @@ export const climateCellSchema = z.strictObject({
   zone_source: zoneSourceSchema,
   derived_hardiness_zone: z.string().min(1).optional(),
   mean_annual_extreme_min_c: z.number(),
-  last_spring_frost: frostDateBandSchema,
-  first_autumn_frost: frostDateBandSchema,
+  last_spring_frost: frostDateSpreadSchema,
+  first_autumn_frost: frostDateSpreadSchema,
   growing_season_days: z.number().int().positive(),
   soil_temp_10c_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable(),
   warm_nights_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR).nullable().default(null),

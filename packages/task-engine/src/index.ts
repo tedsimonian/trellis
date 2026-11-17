@@ -59,7 +59,7 @@ export {
   endOfTheGrowingSeason,
   firstAutumnFrostNight,
   firstKillingFreezeNight,
-  frostUrgencyForBand,
+  frostUrgencyForLikelihood,
   growingSeasonDays,
   latestSeasonEnd,
 } from './frost-anchor.js';

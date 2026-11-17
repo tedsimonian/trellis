@@ -9,7 +9,7 @@ import { writeSite } from './src/site/write-site.js';
 
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
-  { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
+  { entry: 'apps/engine/src/sign-in-identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
   {
     entry: 'apps/engine/src/sensors/handler.ts',
     outfile: 'apps/engine/dist/sensors-connect.js',

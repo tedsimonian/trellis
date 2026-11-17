@@ -43,7 +43,7 @@ import {
   type TemplateId,
   templateIdOf,
 } from '../templates.js';
-import { type BandedWindow, windowWithinBand } from '../window-band.js';
+import { type FamilyLimitedWindow, windowWithinFamilyLimits } from '../family-window-limits.js';
 import { type Builder, type HoldDecision, hold, push, todaysForecast } from './builder.js';
 import { coldNightHold } from './cold-night.js';
 import { sowingHeatHoldFrom } from './sowing-heat.js';
@@ -441,7 +441,7 @@ function acquireIsHeld(
 
 function acquireTemplateFor(
   templateId: TemplateId,
-  bounds: BandedWindow,
+  bounds: FamilyLimitedWindow,
   inHandBy: Date,
 ): TemplateId {
   const lastDay = lastDayTemplateOf(templateId);
@@ -484,8 +484,8 @@ const DATED_BY_THE_SOWING: ReadonlySet<string> = new Set(
 export function endingWithItsSupply(
   context: GenerationContext,
   plantingId: string,
-  bounds: BandedWindow,
-): BandedWindow {
+  bounds: FamilyLimitedWindow,
+): FamilyLimitedWindow {
   const supplyCard = openUnanswered(context, plantingId).find((task) =>
     DATED_BY_THE_SOWING.has(task.template_id),
   );
@@ -515,7 +515,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
   const copy = acquisitionCopy(need, dates, context.space, start);
-  const bounds = windowWithinBand(
+  const bounds = windowWithinFamilyLimits(
     'acquire',
     start,
     differenceInDays(start, inHandBy) + 1,

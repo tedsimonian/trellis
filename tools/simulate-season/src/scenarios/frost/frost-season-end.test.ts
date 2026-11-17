@@ -138,11 +138,11 @@ function without(days: readonly ForecastDay[], from: string, to: string): readon
 
 await test('a tender plant ends after the last clear night when the unanswered nights run past the average', async () => {
   const { climate, days } = await minneapolisAutumn();
-  const endOf = (held: readonly ForecastDay[], forecastFrom: string, awaySince: string | null) =>
+  const endOf = (days: readonly ForecastDay[], forecastFrom: string, awaySince: string | null) =>
     firstAutumnFrostNight(
       {
         climate,
-        weather: forecastDays(held),
+        weather: forecastDays(days),
         forecastFrom: calendarDay(forecastFrom),
         awaySince: awaySince === null ? null : calendarDay(awaySince),
       },

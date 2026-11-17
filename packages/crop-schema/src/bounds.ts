@@ -153,7 +153,7 @@ export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
 };
 
-export const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
+export const CROP_FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
   brassica: 10.2,
   solanaceae: 30.5,
   lamiaceae: 10.2,

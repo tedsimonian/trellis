@@ -1,5 +1,5 @@
 import {
-  calendarOf,
+  frostRegimeOf,
   type CalendarDay,
   type ClimateCell,
   formatIsoDate,
@@ -21,7 +21,7 @@ export interface PlanYearCall {
 }
 
 function planningClosesOn(climate: ClimateCell, space: GardenSpace, year: number): CalendarDay {
-  return formatIsoDate(endOfTheGrowingSeason(climate, calendarOf(space), year));
+  return formatIsoDate(endOfTheGrowingSeason(climate, frostRegimeOf(space), year));
 }
 
 function endedInAnEarlierYear(planting: Planting, year: number): boolean {

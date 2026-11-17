@@ -1,4 +1,4 @@
-import { MAX_DAY_OF_YEAR, type ClimateCell, type FrostDateBand } from '@trellis/domain';
+import { MAX_DAY_OF_YEAR, type ClimateCell, type FrostDateSpread } from '@trellis/domain';
 
 import { halfZoneIndex } from './zone.js';
 
@@ -38,7 +38,7 @@ export interface GuardedClimate {
   readonly warning: string | null;
 }
 
-function shiftBand(band: FrostDateBand, days: number): FrostDateBand {
+function shiftBand(band: FrostDateSpread, days: number): FrostDateSpread {
   const shift = (day: number): number => Math.min(MAX_DAY_OF_YEAR, Math.max(1, day + days));
   return {
     p10_day_of_year: shift(band.p10_day_of_year),

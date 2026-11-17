@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { readOne, type EngineClient } from '../supabase.js';
 
-import type { IdentityRemovalSteps } from './remove.js';
+import type { SignInIdentityRemovalSteps } from './remove.js';
 
 const UNKNOWN_REASON = 'The platform answered with something I do not recognise.';
 
@@ -49,7 +49,7 @@ async function accountIsStillHere(
 /**
  * Hard-deletes the gardener's sign-in identity, because Supabase can bring a soft-deleted one back.
  */
-async function deleteIdentity(
+async function deleteSignInIdentity(
   client: EngineClient,
   profileId: string,
 ): Promise<Result<void, string>> {
@@ -62,10 +62,10 @@ async function deleteIdentity(
   }
 }
 
-export function identitySteps(client: EngineClient): IdentityRemovalSteps {
+export function signInIdentitySteps(client: EngineClient): SignInIdentityRemovalSteps {
   return {
     readCaller: async (token: string) => readCaller(client, token),
     accountIsStillHere: async (profileId: string) => accountIsStillHere(client, profileId),
-    deleteIdentity: async (profileId: string) => deleteIdentity(client, profileId),
+    deleteSignInIdentity: async (profileId: string) => deleteSignInIdentity(client, profileId),
   };
 }

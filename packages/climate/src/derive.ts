@@ -5,7 +5,7 @@ import {
   TENDER_PLANT_OUT_MIN_NIGHT_C,
   WARM_SOIL_TEMPERATURE_C,
   type ClimateCell,
-  type FrostDateBand,
+  type FrostDateSpread,
 } from '@trellis/domain';
 
 import { climateCellKey } from './cell.js';
@@ -43,7 +43,7 @@ export function percentile(sortedAscending: readonly number[], fraction: number)
   return value;
 }
 
-function toBand(daysOfYear: readonly number[]): FrostDateBand {
+function toBand(daysOfYear: readonly number[]): FrostDateSpread {
   const sorted = [...daysOfYear].sort((left, right) => left - right);
   return {
     p10_day_of_year: percentile(sorted, BAND_PERCENTILES.p10),

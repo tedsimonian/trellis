@@ -74,7 +74,7 @@ export function alongTheCurve(curve: Curve, minutesAWeek: number): number {
   return Math.max(curve.floor, Math.round(rawFigureAt(curve.anchors, minutesAWeek)));
 }
 
-const WEEKLY_RELEASE_CAP_CURVE: Curve = {
+const WEEKLY_JOB_ALLOWANCE_CURVE: Curve = {
   anchors: [
     { minutesAWeek: 10, figure: 2 },
     { minutesAWeek: 30, figure: 5 },
@@ -85,8 +85,8 @@ const WEEKLY_RELEASE_CAP_CURVE: Curve = {
   floor: 1,
 };
 
-export function weeklyReleaseCap(minutesAWeek: number): number {
-  return alongTheCurve(WEEKLY_RELEASE_CAP_CURVE, minutesAWeek);
+export function weeklyJobAllowance(minutesAWeek: number): number {
+  return alongTheCurve(WEEKLY_JOB_ALLOWANCE_CURVE, minutesAWeek);
 }
 
 export interface AmountBounds {
@@ -123,7 +123,9 @@ export function withUnit(investment: TimeInvestment, unit: TimeUnit): TimeInvest
   };
 }
 
-export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, TimeInvestment>> = {
+export const TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE: Readonly<
+  Record<WeeklyTimeBudget, TimeInvestment>
+> = {
   ten_minutes: { amount: positiveInt(10), unit: 'minute', period: 'week' },
   thirty_minutes: { amount: positiveInt(30), unit: 'minute', period: 'week' },
   one_hour: { amount: positiveInt(1), unit: 'hour', period: 'week' },
@@ -132,17 +134,19 @@ export const TIME_INVESTMENT_BY_WEEKLY_BAND: Readonly<Record<WeeklyTimeBudget, T
 };
 
 export const TIME_INVESTMENT_UNTIL_ASKED: TimeInvestment =
-  TIME_INVESTMENT_BY_WEEKLY_BAND[WEEKLY_TIME_BUDGET_VALUES[0]];
+  TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[WEEKLY_TIME_BUDGET_VALUES[0]];
 
-export function timeInvestmentForBand(band: WeeklyTimeBudget | null): TimeInvestment | null {
-  return band === null ? null : TIME_INVESTMENT_BY_WEEKLY_BAND[band];
+export function timeInvestmentForTimeBudgetChoice(
+  band: WeeklyTimeBudget | null,
+): TimeInvestment | null {
+  return band === null ? null : TIME_INVESTMENT_BY_TIME_BUDGET_CHOICE[band];
 }
 
 export function sameInvestment(one: TimeInvestment, other: TimeInvestment): boolean {
   return one.amount === other.amount && one.unit === other.unit && one.period === other.period;
 }
 
-export function minutesAWeekForBand(band: WeeklyTimeBudget | null): number | null {
-  const investment = timeInvestmentForBand(band);
+export function minutesAWeekForTimeBudgetChoice(band: WeeklyTimeBudget | null): number | null {
+  const investment = timeInvestmentForTimeBudgetChoice(band);
   return investment === null ? null : minutesAWeekOf(investment);
 }

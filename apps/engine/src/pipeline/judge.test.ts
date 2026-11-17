@@ -18,7 +18,7 @@ import {
   gardenSpaceSchema,
   parseIsoDate,
   readForecast,
-  TASK_VOLUME_CAPS,
+  PASS_SAFETY_LIMITS,
   type Task,
 } from '@trellis/domain';
 import { runDay, settlingAnswer, synthesise, type PhoneAnswer } from '@trellis/task-engine';
@@ -267,7 +267,7 @@ await test('a phone answer settles only a task for the same job', () => {
 });
 
 await test('answered tasks do not count toward the open task cap', () => {
-  const filler = Array.from({ length: TASK_VOLUME_CAPS.maxOpenPerSpace }, (_, index) => ({
+  const filler = Array.from({ length: PASS_SAFETY_LIMITS.maxOpenPerSpace }, (_, index) => ({
     ...aTaskOf('acquire.seed'),
     id: `filler-${String(index)}`,
   }));
@@ -302,7 +302,7 @@ await test('answered tasks do not count toward the open task cap', () => {
 await test('tasks answered on the phone do not count toward the server open task cap', () => {
   const seed = aTaskOf('acquire.seed');
   const fillerOn = (date: CalendarDay): readonly Task[] =>
-    Array.from({ length: TASK_VOLUME_CAPS.maxOpenPerSpace }, (_, index) => ({
+    Array.from({ length: PASS_SAFETY_LIMITS.maxOpenPerSpace }, (_, index) => ({
       ...seed,
       id: `filler-${String(index)}`,
       window_start: parseIsoDate(date),

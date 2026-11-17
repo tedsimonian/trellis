@@ -1,21 +1,21 @@
-import type { GardenCap } from '@trellis/domain';
+import type { GardenCeiling } from '@trellis/domain';
 
-const CAP_NOUN: Readonly<Record<GardenCap, { readonly one: string; readonly many: string }>> = {
+const CAP_NOUN: Readonly<Record<GardenCeiling, { readonly one: string; readonly many: string }>> = {
   spaces: { one: 'space', many: 'spaces' },
   containers: { one: 'container', many: 'containers' },
   plantings: { one: 'plant', many: 'plants' },
 };
 
-function counted(cap: GardenCap, count: number): string {
+function counted(cap: GardenCeiling, count: number): string {
   const noun = CAP_NOUN[cap];
   return `${String(count)} ${count === 1 ? noun.one : noun.many}`;
 }
 
-export function capHeading(cap: GardenCap, ceiling: number): string {
+export function capHeading(cap: GardenCeiling, ceiling: number): string {
   return `Your plan allows ${counted(cap, ceiling)}`;
 }
 
-export function roomHeading(cap: GardenCap, left: number): string {
+export function roomHeading(cap: GardenCeiling, left: number): string {
   const noun = CAP_NOUN[cap];
   return `You can add ${String(left)} more ${left === 1 ? noun.one : noun.many} on your plan`;
 }

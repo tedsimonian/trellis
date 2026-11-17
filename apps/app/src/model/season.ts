@@ -5,7 +5,7 @@ import {
   type Container,
   type ContainerDepthBand,
   type ContainerLengthBand,
-  type ContainerType,
+  type ContainerForm,
   bedVolumeLitres,
   type Forecast,
   type ForecastDay,
@@ -30,7 +30,7 @@ import {
   type SupplyKind,
   type TaskCandidate,
   type TimeInvestment,
-  timeInvestmentForBand,
+  timeInvestmentForTimeBudgetChoice,
   weeklyTimeBudgetSchema,
   withContainer,
   withContainerResting,
@@ -314,7 +314,7 @@ export function withContainerQuantity(
   );
 }
 
-function planterRedrawnFor(container: Container, type: ContainerType): Partial<Container> {
+function planterRedrawnFor(container: Container, type: ContainerForm): Partial<Container> {
   const size = planterSizeOf(container);
   if (size === null) return {};
   const { length_cm, width_cm } = planterSides(size, type);
@@ -331,7 +331,7 @@ export function withContainerType(
   wire: WireSeededSeason,
   spaceId: string,
   containerId: string,
-  type: ContainerType,
+  type: ContainerForm,
 ): WireSeededSeason {
   const before = wire.spaces
     .find((one) => one.id === spaceId)
@@ -613,7 +613,7 @@ function liftedInvestment(stored: Readonly<Record<string, unknown>>): TimeInvest
 
 function investmentForStoredBand(band: unknown): TimeInvestment | null {
   const said = weeklyTimeBudgetSchema.safeParse(band);
-  return said.success ? timeInvestmentForBand(said.data) : null;
+  return said.success ? timeInvestmentForTimeBudgetChoice(said.data) : null;
 }
 
 function liftedForecast(stored: unknown): unknown {

@@ -4,7 +4,7 @@ import {
   HEADLINE_MAX_CHARS,
   SOWING_LOOKAHEAD_DAYS,
   addDays,
-  calendarOf,
+  frostRegimeOf,
   differenceInDays,
   keepsAnOutdoorSeason,
   lastDayHasPassed,
@@ -54,7 +54,7 @@ import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import type { SeedRoute } from './starting-routes.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
-import { windowFor, windowWithinBand } from './window-band.js';
+import { windowFor, windowWithinFamilyLimits } from './family-window-limits.js';
 
 export const CONTAINER_NAME_MAX_CHARS = 23;
 
@@ -390,7 +390,7 @@ function lastPlantingOutOfTheSeason(context: GenerationContext, item: ResolvedPl
   const year = plantingSeasonYearIn(context, item);
   return (
     lastPlantingOutThatCrops(context, item.crop, year) ??
-    endOfTheGrowingSeason(context.climate, calendarOf(context.space), year)
+    endOfTheGrowingSeason(context.climate, frostRegimeOf(context.space), year)
   );
 }
 
@@ -789,6 +789,6 @@ function openJobLastDay(need: SupplyNeed, at: Date): Date {
   if (need.supply !== 'seed' && need.supply !== 'growing_medium') return need.usableUntil;
   const start = new Date(Math.max(at.getTime(), need.neededOn.getTime()));
   const requestedDays = Math.max(1, differenceInDays(start, need.usableUntil));
-  const job = windowWithinBand(need.sowing, start, requestedDays, need.usableUntil);
+  const job = windowWithinFamilyLimits(need.sowing, start, requestedDays, need.usableUntil);
   return addDays(job.end, -1);
 }

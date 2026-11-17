@@ -1,4 +1,4 @@
-import type { GardenCap } from '@trellis/domain';
+import type { GardenCeiling } from '@trellis/domain';
 
 import { BACK } from '../ui/copy';
 import { capHeading } from '../entitlement/copy';
@@ -14,7 +14,7 @@ export function PlanHeldScreen({
 }: {
   readonly title: string;
   readonly body: string;
-  readonly cap: GardenCap;
+  readonly cap: GardenCeiling;
   readonly ceiling: number;
   readonly onBack: () => void;
 }): React.JSX.Element {

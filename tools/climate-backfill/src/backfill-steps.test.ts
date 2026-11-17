@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { daysToFill } from './plan.js';
+import { daysToFill } from './backfill-steps.js';
 
 const UNKNOWN = { warm_nights_doy: null, warm_soil_doy: null, warm_soil_never: null };
 const DERIVED = { warm_nights_doy: 140, warm_soil_doy: 120, warm_soil_never: false };

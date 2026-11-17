@@ -3,7 +3,7 @@ import {
   isPlot,
   type Container,
   type ContainerKind,
-  type ContainerType,
+  type ContainerForm,
   type GardenSpace,
   PLANTER_SIZES,
   planterSides,
@@ -31,7 +31,7 @@ import { defaultContainerName, filledAnswered } from './space';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;
-  readonly containerType: ContainerType | null;
+  readonly containerType: ContainerForm | null;
   readonly count: number | null;
   readonly planterSize: PlanterSize | null;
   readonly lengthBandId: string | null;
@@ -187,7 +187,7 @@ export function containerFrom(
 
 function planterOf(
   kind: ContainerKind,
-  type: ContainerType | null,
+  type: ContainerForm | null,
   size: PlanterSize | null,
   depthCm: number | null,
 ): Readonly<Record<string, number>> {
@@ -198,7 +198,7 @@ function planterOf(
     : { ...sides, volume_l: bedVolumeLitres(sides.length_cm, sides.width_cm, depthCm) };
 }
 
-function typeOf(type: ContainerType | null): { readonly type?: ContainerType } {
+function typeOf(type: ContainerForm | null): { readonly type?: ContainerForm } {
   return type === null ? {} : { type };
 }
 

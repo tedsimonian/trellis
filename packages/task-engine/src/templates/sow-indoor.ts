@@ -49,7 +49,7 @@ function sowIndoorTemplate<const Id extends string>(
     ].join('\n'),
     diary: SOW_INDOOR_DIARY,
     success_criterion: SOW_INDOOR_SUCCESS,
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses:
       typeof reason === 'object' ? { connective_weather_clause: reason.clause } : {},

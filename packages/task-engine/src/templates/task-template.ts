@@ -59,7 +59,7 @@ export interface TaskTemplate {
   readonly diary_when_covered?: DiaryPair;
   readonly success_criterion: string;
   readonly technique?: TaskTechnique;
-  readonly model_writable_slots: readonly string[];
+  readonly clause_slots: readonly string[];
   readonly safety_critical: boolean;
   readonly fallback_clauses: Readonly<Record<string, string>>;
 }

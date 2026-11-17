@@ -19,7 +19,7 @@ import { sowIndoorFields } from '../sowing-confidence.js';
 import { daysFromSowingToAStageWanting } from '../stage.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, latePlantsOf } from '../too-late-plants.js';
-import { windowWithinBand } from '../window-band.js';
+import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import { endingWithItsSupply } from './acquire.js';
 import { plantingOutAfterTheForecast } from './hardening-weather.js';
 import { type Builder, type HoldDecision, hold, push } from './builder.js';
@@ -95,10 +95,11 @@ function pushSowIndoor(builder: Builder, item: ResolvedPlanting, window: IndoorS
   const { opens, closes } = window;
   const day = passDay(context);
   const start = day.getTime() > opens.getTime() ? day : opens;
+  const requestedDays = Math.max(1, differenceInDays(start, closes));
   const bounds = endingWithItsSupply(
     context,
     planting.id,
-    windowWithinBand('sow.indoor', start, Math.max(1, differenceInDays(start, closes)), closes),
+    windowWithinFamilyLimits('sow.indoor', start, requestedDays, closes),
   );
   const copy = sowIndoorCopy(context, item, window, start);
 

@@ -13,7 +13,7 @@ function sameName(one: Container, other: Container): boolean {
 export function nameRepeatsInTheGarden(context: GenerationContext, container: Container): boolean {
   if (!hasItsOwnName(container)) return false;
   return (context.otherSpaces ?? []).some((other) =>
-    other.space.containers.some((held) => sameName(held, container)),
+    other.space.containers.some((existing) => sameName(existing, container)),
   );
 }
 

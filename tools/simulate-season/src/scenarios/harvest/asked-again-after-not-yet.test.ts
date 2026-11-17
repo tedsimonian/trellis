@@ -12,7 +12,7 @@ import {
   forecastSchema,
   formatIsoDate,
   type GardenSpace,
-  minutesAWeekForBand,
+  minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   readForecast,
 } from '@trellis/domain';
@@ -29,7 +29,7 @@ const recording = forecastSchema.parse(
   JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
 );
 const crops = indexCropsBySlug(await loadValidatedCrops());
-const ENOUGH_TIME = minutesAWeekForBand('hour_plus');
+const ENOUGH_TIME = minutesAWeekForTimeBudgetChoice('hour_plus');
 const PICKING_SINCE = calendarDay('2027-05-20');
 const SAID_NOT_YET = calendarDay('2027-06-17');
 const SAID_NOT_YET_IN_WINTER = calendarDay('2027-12-20');

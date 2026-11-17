@@ -1,7 +1,7 @@
 import { type CropRecord, type CuratedRange } from '@trellis/crop-schema/pure';
 import {
   addDays,
-  calendarOf,
+  frostRegimeOf,
   differenceInDays,
   formatIsoDate,
   lastDayHasPassed,
@@ -21,7 +21,7 @@ import {
   sowingQueryIn,
 } from '../dates.js';
 import { frostThatEndsTheCrop } from '../frost-anchor.js';
-import { windowWithinBand } from '../window-band.js';
+import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import {
   type Builder,
   type HoldDecision,
@@ -109,7 +109,7 @@ function successionFacts(
   const windowCloses = lastOutdoorSowingWindow(sowingQueryIn(context, crop, weeks), year).closes;
   const frost = frostThatEndsTheCrop(
     context.climate,
-    calendarOf(context.space),
+    frostRegimeOf(context.space),
     year,
     crop.suitability.frost_tolerance,
   );
@@ -262,7 +262,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   const { context } = builder;
   const { crop, planting } = item;
 
-  const bounds = windowWithinBand(
+  const bounds = windowWithinFamilyLimits(
     'sow.succession',
     passDay(context),
     facts.intervalDays,

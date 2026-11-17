@@ -74,7 +74,7 @@ function stageObservationTemplate<const Id extends StageObservation>(
       "Not yet? I'll ask again in a few days.",
     ].join('\n'),
     success_criterion: STAGE_OBSERVATION_SUCCESS[id],
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };
@@ -109,7 +109,7 @@ function stageAssumptionTemplate<const Id extends StageAssumption>(id: Id): Iden
       "If it isn't, say so here and I'll move it back a stage.",
     ].join('\n'),
     success_criterion: 'The {plant_name} is on the right stage.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };
@@ -170,7 +170,7 @@ function stageExitTemplate<const Id extends StageExit>(id: Id): IdentifiedTempla
     card_body: exitBody(id),
     instructions: exitInstructions(id),
     success_criterion: exitSuccess(id),
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   };
@@ -193,7 +193,7 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
       'Everything after it depends on the answer: when the {plant_name} is next due, and what I write down about this week.',
     ].join('\n'),
     success_criterion: 'The task leaves your list.',
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },
@@ -212,7 +212,7 @@ export const OBSERVE_CONFIRM_TEMPLATES = [
     ].join('\n'),
     success_criterion:
       "The {crop_name} stays on your list if it came through, and leaves it if it didn't.",
-    model_writable_slots: [],
+    clause_slots: [],
     safety_critical: false,
     fallback_clauses: {},
   },

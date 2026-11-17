@@ -13,7 +13,7 @@ import { shadeStandingUntil } from '../shade.js';
 import { isUnderCover } from '../stage.js';
 import { containerKey, cropInContainerKey } from '../subject.js';
 import { HEAT_TEMPLATE_BY_RESPONSE, heatReliefSteps, type TemplateId } from '../templates.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import {
   type Builder,
   containerLabel,

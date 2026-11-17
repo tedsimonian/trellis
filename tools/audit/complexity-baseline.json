@@ -1304,7 +1304,7 @@
     "cognitive": 13,
     "lines": 50
   },
-  "packages/climate/src/frost-confidence.ts::hardinessGapHalfZones": {
+  "packages/climate/src/frost-date-guard.ts::hardinessGapHalfZones": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 7
@@ -1699,12 +1699,12 @@
     "cognitive": 12,
     "lines": 60
   },
-  "tools/crop-publish/src/plan.ts::describeAction": {
+  "tools/crop-publish/src/publish-steps.ts::describeAction": {
     "cyclomatic": 6,
     "cognitive": 1,
     "lines": 15
   },
-  "tools/crop-publish/src/plan.ts::planCrop": {
+  "tools/crop-publish/src/publish-steps.ts::planCrop": {
     "cyclomatic": 6,
     "cognitive": 5,
     "lines": 29

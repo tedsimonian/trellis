@@ -85,12 +85,12 @@ const RECORD_RULES: readonly RecordRule[] = [
   checkIndoorLightPath,
 ];
 
-function lintRecordConsistency(record: CropRecord): LintIssue[] {
+function lintRecordConsistency(crop: CropRecord): LintIssue[] {
   const issues: LintIssue[] = [];
   const push: Push = (rule, path, message) => {
-    issues.push({ rule, crop: record.slug, path, message });
+    issues.push({ rule, crop: crop.slug, path, message });
   };
-  for (const rule of RECORD_RULES) rule(record, push);
+  for (const rule of RECORD_RULES) rule(crop, push);
   return issues;
 }
 
@@ -99,11 +99,11 @@ export function lintCropSet(records: readonly CropRecord[]): LintIssue[] {
   const usage = new Map<string, Set<string>>();
   const registry = emptyRegistry();
 
-  for (const record of records) {
-    issues.push(...lintBounds(record));
-    issues.push(...lintRecordConsistency(record));
-    collectEnumUsage(record, usage);
-    issues.push(...checkCrossSetRecord(record, registry));
+  for (const crop of records) {
+    issues.push(...lintBounds(crop));
+    issues.push(...lintRecordConsistency(crop));
+    collectEnumUsage(crop, usage);
+    issues.push(...checkCrossSetRecord(crop, registry));
   }
 
   issues.push(...checkFamilySpread(registry));

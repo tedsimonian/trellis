@@ -7,7 +7,7 @@ import type {
   ContainerKind,
   ContainerLengthBand,
   ContainerMaterial,
-  ContainerType,
+  ContainerForm,
   Exposure,
   GardenSpace,
   GreenhouseHeating,
@@ -82,7 +82,7 @@ export function climateCellColumns(cell: ClimateCell): ClimateCellColumns {
 
 export interface ContainerColumns {
   readonly kind: ContainerKind;
-  readonly type: ContainerType | null;
+  readonly type: ContainerForm | null;
   readonly material: ContainerMaterial | null;
   readonly label: string;
   readonly depth_cm: number | null;

@@ -40,12 +40,12 @@ function neverFalls(slots: readonly RainTotalSlot[]): boolean {
 
 function coverageOf(slots: readonly RainTotalSlot[], window: DayWindow): number {
   const expected = Math.round((window.end.getTime() - window.start.getTime()) / SLOT_MS);
-  const held = new Set(
+  const daysWithRain = new Set(
     slots
       .filter((slot) => slot.at.getTime() > window.start.getTime())
       .map((slot) => Math.ceil((slot.at.getTime() - window.start.getTime()) / SLOT_MS)),
   );
-  return Math.min(1, held.size / expected);
+  return Math.min(1, daysWithRain.size / expected);
 }
 
 function midnightsOf(

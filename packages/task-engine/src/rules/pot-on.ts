@@ -8,7 +8,7 @@ import {
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate } from '../dates.js';
 import { wasRaisedUnderCover, stageWanting } from '../stage.js';
-import { windowFor } from '../window-band.js';
+import { windowFor } from '../family-window-limits.js';
 import { type Builder, hold, push } from './builder.js';
 import { warmNightsFromWithin, heldByColdGreenhouseNights } from './cold-night.js';
 
