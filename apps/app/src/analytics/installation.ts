@@ -21,6 +21,10 @@ function mintedAt(at: Date): string {
   return usable.toString(ID_ALPHABET.length);
 }
 
+/**
+ * Mints an installation id from the instant it is minted and a run of drawn characters. The instant
+ * is there because the runtime makes no promise about how it seeded `Math.random`.
+ */
 export function mintInstallationId(draw: () => number, at: Date): string {
   const minted = mintedAt(at);
   const drawn = Array.from({ length: DRAWN_CHARACTERS }, () => drawCharacter(draw)).join('');

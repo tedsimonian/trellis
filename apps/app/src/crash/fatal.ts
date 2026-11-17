@@ -13,6 +13,10 @@ export type StopWatching = () => void;
 
 const NOTHING_TO_STOP: StopWatching = () => undefined;
 
+/**
+ * Reports a fatal error the runtime's global handler receives, rather than passing it on to React
+ * Native's own handler, which hands it to the native reporter and stops a release build.
+ */
 export function watchForFatalCrashes(report: ReportCrash): StopWatching {
   // `ErrorUtils` comes from React Native's own polyfills, so a runtime loaded without them has none.
   const runtime = (globalThis as { ErrorUtils?: RuntimeErrorUtils }).ErrorUtils;

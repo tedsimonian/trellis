@@ -47,7 +47,10 @@ function labelFor(station: Station): string {
   return named === '' ? station.vendor_ref : named;
 }
 
-// The engine names a station by its MAC address when the gardener never named it.
+/**
+ * Answers the name the field starts with: empty when the station carries only the name the engine
+ * gives an unnamed station, its MAC address.
+ */
 function startingName(station: Station): string {
   return station.name === station.vendor_ref ? '' : station.name.trim().slice(0, NAME_MAX_CHARS);
 }
@@ -239,7 +242,12 @@ async function lookUpStations(keys: EcowittKeys, cancel: AbortSignal): Promise<L
   }
 }
 
-// A sensor is added first, so the engine has a row to store the keys against. When the keys are not stored a row this connect made goes again, because a sensor with no keys would wait for a first reading for good. `add_sensor` hands back an existing row for the same station, so a row that may already have been there is kept.
+/**
+ * Adds the sensor first, so the engine has a row to store the keys against. When the keys are not
+ * stored, a row this connect made is removed again, since a sensor with no keys would wait for a
+ * first reading for good. A row that was there before is kept: `add_sensor` answers the existing
+ * row for the same station.
+ */
 async function connectStation(
   station: Station,
   label: string,

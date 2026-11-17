@@ -25,6 +25,11 @@ export interface CaptureBatch {
   readonly batch: readonly CaptureItem[];
 }
 
+/**
+ * Shapes one event for PostHog, marked so it builds no person and works out no place. PostHog
+ * still records the address a request came from; only a setting on its own side stops that.
+ * Answers null when the event carries a value its declaration does not allow.
+ */
 export function captureItem(
   event: AnalyticsEvent,
   at: Date,

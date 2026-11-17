@@ -88,6 +88,10 @@ const GARDENER_KEYS: readonly string[] = DEVICE_KEYS.filter(
 
 export type EraseKeyCall = (key: string) => PromiseLike<unknown>;
 
+/**
+ * Erases every key this phone holds for the gardener. The signed-in session is not one of them:
+ * `supabase.auth` names its key, and `supabase.auth.signOut` removes it.
+ */
 export async function forgetGardenerState(erase: EraseKeyCall): Promise<void> {
   await Promise.allSettled(GARDENER_KEYS.map(async (key) => erase(key)));
 }

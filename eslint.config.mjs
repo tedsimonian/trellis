@@ -113,7 +113,9 @@ const WORKSPACE_PACKAGES = new Map(
     }),
 );
 
-// An `exports` entry is either the path itself or a condition map holding it.
+/**
+ * Reads the path an `exports` entry names: the entry itself, or the path in its condition map.
+ */
 const exportTarget = (entry) =>
   [entry, entry?.default, entry?.import].find((target) => typeof target === 'string');
 
@@ -219,7 +221,7 @@ const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/ap
 // A pattern and not a name list: decisions/0070.
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
-  message: 'No model SDK is imported anywhere: decisions/0076.',
+  message: 'No model SDK is imported anywhere.',
 };
 
 const NO_HARDCODED_UNITS = [

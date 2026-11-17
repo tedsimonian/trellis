@@ -16,8 +16,10 @@ export function watchLandingNote(onLeft: () => void): () => void {
   };
 }
 
-// `supabase.auth.signOut` tells its subscribers before it resolves, so a sentence has to be left in
-// front of that call rather than after it.
+/**
+ * Opens a note for the sign-in screen to read as it mounts. Leave the sentence before calling
+ * `supabase.auth.signOut`, which tells its subscribers before it resolves.
+ */
 export function openLandingNote(): LandingNote {
   const run = Symbol('one act on the way out');
   return {

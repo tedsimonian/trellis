@@ -62,8 +62,10 @@ export const registrationCalls: RegistrationCalls = {
   store: storePushToken,
 };
 
-// Android reads a notification's importance off the channel rather than the payload, and a channel's importance cannot be raised once it exists.
-// iOS has no channels at all; there the importance travels with each message, as `interruptionLevel`.
+/**
+ * Creates the Android notification channels. Android reads a notification's importance off its
+ * channel, and never raises a channel's importance once the channel exists.
+ */
 export async function createNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
   for (const channel of channelsToCreate()) {

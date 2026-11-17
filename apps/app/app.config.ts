@@ -8,7 +8,7 @@ import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity.ts';
 import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract.ts';
 
 // Permanent: the Android keystore and the Google OAuth client both name it (decisions/0068).
-const APP_ID = 'com.tedsimonian.trellis';
+const KEYSTORE_BOUND_APP_ID = 'com.tedsimonian.trellis';
 
 const SLUG = 'trellis';
 
@@ -16,18 +16,18 @@ const SLUG = 'trellis';
 const EXPO_ACCOUNT = 'tedsimoniandev';
 
 // Permanent, and written by hand because `eas init` cannot write a dynamic config: decisions/0068.
-const EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
+const KEYSTORE_BOUND_EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
 
 const SCHEME = 'trellis';
 
 const BRAND_DIRECTORY = 'assets/brand';
 
 // Android fits a splash icon inside a 192 dp circle: decisions/0068.
-const SPLASH_MARK_DP = 192;
+const ANDROID_SPLASH_CIRCLE_DP = 192;
 
 const APP_VERSION = '0.1.0';
 
-const EAS_UPDATE_URL = `https://u.expo.dev/${EAS_PROJECT_ID}`;
+const EAS_UPDATE_URL = `https://u.expo.dev/${KEYSTORE_BOUND_EAS_PROJECT_ID}`;
 
 export default ({ projectRoot }: ConfigContext): ExpoConfig => {
   // The schema strips undeclared keys, so only declared public values reach `extra`.
@@ -52,7 +52,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // Each brand file is described in `assets/brand/README.md`.
     icon: `./${BRAND_DIRECTORY}/icon.png`,
     android: {
-      package: APP_ID,
+      package: KEYSTORE_BOUND_APP_ID,
       // Three layers, and `backgroundColor` as well as `backgroundImage`: decisions/0068.
       adaptiveIcon: {
         foregroundImage: `./${BRAND_DIRECTORY}/adaptive-foreground.png`,
@@ -62,7 +62,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       },
     },
     ios: {
-      bundleIdentifier: APP_ID,
+      bundleIdentifier: KEYSTORE_BOUND_APP_ID,
       supportsTablet: false,
       usesAppleSignIn: true,
     },
@@ -79,7 +79,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
         'expo-splash-screen',
         {
           image: `./${BRAND_DIRECTORY}/splash-mark.png`,
-          imageWidth: SPLASH_MARK_DP,
+          imageWidth: ANDROID_SPLASH_CIRCLE_DP,
           resizeMode: 'contain',
           backgroundColor: color('bg.canvas', 'light'),
           dark: {
@@ -94,7 +94,7 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
       reactCompiler: true,
     },
     extra: {
-      eas: { projectId: EAS_PROJECT_ID },
+      eas: { projectId: KEYSTORE_BOUND_EAS_PROJECT_ID },
       [PUBLIC_ENV_EXTRA_KEY]: publicEnv,
       // The one field `fingerprint.config.js` takes out of the runtime version: decisions/0068.
       [BUILD_COMMIT_EXTRA_KEY]: resolveBuildCommit(),

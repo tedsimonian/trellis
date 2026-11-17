@@ -53,7 +53,10 @@ async function credentials(): Promise<Credentials | string> {
   return token === undefined ? NOT_SIGNED_IN : { engine, token };
 }
 
-// `AbortSignal.any` is not in every runtime this app ships on.
+/**
+ * Joins the write timeout and a cancel into one signal by hand, because `AbortSignal.any` is not in
+ * every runtime this app ships on.
+ */
 function stopsOnTimeoutOrCancel(cancel: AbortSignal | undefined): AbortSignal {
   const stop = new AbortController();
   const abort = (): void => {

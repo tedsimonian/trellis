@@ -7,6 +7,10 @@ const APP_NOTIFICATION_SETTINGS = 'android.settings.APP_NOTIFICATION_SETTINGS';
 // `android.provider.Settings.EXTRA_APP_PACKAGE`, without which the intent resolves to nothing.
 const EXTRA_APP_PACKAGE = 'android.provider.extra.APP_PACKAGE';
 
+/**
+ * Opens this app's notification settings, or the app's settings page off Android and on the
+ * manufacturers' builds that carry no activity for that intent.
+ */
 export async function openNotificationSettings(): Promise<void> {
   if (Platform.OS !== 'android' || applicationId === null) {
     await Linking.openSettings();

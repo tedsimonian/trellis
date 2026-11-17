@@ -6,7 +6,11 @@ import { createNotificationChannels, readPermission, registrationCalls } from '.
 import { registerThisPhone } from './register';
 import { refreshNotificationPermission } from './use-permission';
 
-// Android shows a channel in its settings only once the app may notify at all, so creating the channels before the ask costs nothing.
+/**
+ * Registers this phone for pushes once the gardener has a garden. The permission is read again
+ * after the ask, because the system dialog is answered without the app leaving the foreground, so
+ * no foreground signal reports it.
+ */
 export function usePushRegistration(): void {
   const hasGarden = useSeasonStore().season !== null;
   const [permission, setPermission] = useState<PermissionState | null>(null);

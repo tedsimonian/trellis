@@ -3,8 +3,11 @@ import Constants from 'expo-constants';
 
 import { buildCommitIn, type BuildIdentity } from './build-identity';
 
-// `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and `app.config.ts` never carries one.
-// `expo-application` reads the installed binary, which the web bundle and the development server have none of, so `Constants.expoConfig` answers there.
+/**
+ * Reads the installed binary's version, version code and commit. With no binary, as on the web or
+ * the development server, the version comes from the app config and the version code stays null,
+ * because EAS owns the version code and the config never carries one.
+ */
 export function readBuildIdentity(): BuildIdentity {
   return {
     version: nativeApplicationVersion ?? Constants.expoConfig?.version ?? null,

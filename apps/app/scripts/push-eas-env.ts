@@ -64,7 +64,10 @@ function fillEnvironment(
   }
 }
 
-// Refuses before anything is pushed, because a dead project's address overwrites a working one: decisions/0069.
+/**
+ * Throws when either file names a Supabase project that is gone. It runs before anything is
+ * pushed, because a dead project's address would overwrite a working environment.
+ */
 async function refuseAProjectThatIsNotThere(
   halves: readonly (readonly [string, PartialPublicEnv])[],
 ): Promise<void> {

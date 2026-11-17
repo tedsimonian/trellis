@@ -27,7 +27,10 @@ import {
 } from './sign-out';
 import { supabase } from '../backend/supabase';
 
-// Google mints the ID token for the web client as its audience and Supabase accepts a token only for that audience, so the web client is configured on Android as well as iOS. https://supabase.com/docs/guides/auth/social-login/auth-google
+/**
+ * Configures Google sign-in with the web client on Android as well as iOS, because Google mints the
+ * ID token for the web client and Supabase accepts a token only for that audience.
+ */
 export function configureGoogleSignIn(): void {
   GoogleSignin.configure({ webClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID });
 }
@@ -37,7 +40,7 @@ export function hasSignedInBefore(): boolean {
 }
 
 // Google's CommonStatusCodes.NETWORK_ERROR. https://developers.google.com/android/reference/com/google/android/gms/common/api/CommonStatusCodes#NETWORK_ERROR
-const NETWORK_ERROR_CODE = '7';
+const PLAY_SERVICES_NETWORK_ERROR_CODE = '7';
 
 const COULD_NOT_REACH_GOOGLE =
   "Couldn't reach Google. Check your connection and try again. Your answers are saved on this phone.";
@@ -47,7 +50,7 @@ const PLAY_SERVICES_OUT_OF_DATE = 'Update Google Play services, then try again.'
 const MESSAGE_BY_NATIVE_CODE: Readonly<Record<string, string>> = {
   [statusCodes.IN_PROGRESS]: 'Sign-in is already open. Finish it, or wait a moment.',
   [statusCodes.PLAY_SERVICES_NOT_AVAILABLE]: PLAY_SERVICES_OUT_OF_DATE,
-  [NETWORK_ERROR_CODE]: COULD_NOT_REACH_GOOGLE,
+  [PLAY_SERVICES_NETWORK_ERROR_CODE]: COULD_NOT_REACH_GOOGLE,
 };
 
 function describeFailure(error: unknown): SignInOutcome {
@@ -64,6 +67,10 @@ function describeFailure(error: unknown): SignInOutcome {
   );
 }
 
+/**
+ * Signs in through Google's own sheet. A success that carries no ID token means the configured web
+ * client is not one Google will mint a token for.
+ */
 export async function signInWithGoogle(): Promise<SignInOutcome> {
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });

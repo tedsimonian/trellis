@@ -34,6 +34,11 @@ export async function sendToPostHog(host: string, batch: CaptureBatch): Promise<
   return response.status >= LEAST_SERVER_STATUS ? 'unreachable' : 'refused';
 }
 
+/**
+ * Asks PostHog for the flags at version 2 of the endpoint, which answers an object per flag
+ * carrying an experiment's arm where version 1 answers a flat map. Answers null when nothing usable
+ * came back.
+ */
 export async function readPostHogFlags(host: string, request: FlagsRequest): Promise<unknown> {
   const response = await post(`${host}${FLAGS_PATH}`, request);
   if (response?.ok !== true) return null;

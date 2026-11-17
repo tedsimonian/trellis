@@ -39,6 +39,11 @@ export const PUBLIC_ENV_KEYS: readonly (keyof PublicEnv)[] = Object.keys(
 
 export const PUBLIC_ENV_EXTRA_KEY = 'publicEnv';
 
+/**
+ * Parses the values that may ship inside the app. The schema drops every key it does not declare,
+ * and its prefixes refuse a Supabase secret key and a PostHog personal or secret key, which differ
+ * from the keys a client may carry only by their prefix.
+ */
 function parseEnvironment<T>(schema: z.ZodType<T>, source: unknown, origin: string): T {
   const parsed = schema.safeParse(source);
   if (!parsed.success) {

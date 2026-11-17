@@ -77,6 +77,11 @@ function serverNoteOf(ended: EndedSession): string | null {
   return ended.kind === 'phone-only' ? SERVER_NOT_REACHED : null;
 }
 
+/**
+ * Signs the gardener out of Google and Supabase and forgets them on this phone. The landing note
+ * and the signed-out mark are written before the session ends, because `supabase.auth.signOut`
+ * tells its subscribers before it resolves, and the signed-out tree reads both as it mounts.
+ */
 export async function performSignOut(
   endSession: SupabaseSignOutCall,
   forgetAccount: ForgetAccountCall,

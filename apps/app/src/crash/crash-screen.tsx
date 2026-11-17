@@ -66,7 +66,12 @@ export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Eleme
   );
 }
 
-// An unregistered font family substitutes silently, so nothing here asks for a display step.
+/**
+ * Builds the crash screen's styles. They ask for no display type, because the crash can come
+ * before the fonts are registered and an unregistered family substitutes silently. They pad by the
+ * status bar strip, because the screen draws outside the `SafeAreaProvider` that
+ * `useSafeAreaInsets` needs.
+ */
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     card: {

@@ -25,7 +25,12 @@ function refusalText(command: string, present: readonly string[]): string {
   ].join('\n');
 }
 
-// Pure, so the rule runs without a filesystem or EAS. Nothing is deleted for the person.
+/**
+ * Refuses `eas build` and `eas update` while a generated native project is on disk. `ios` counts
+ * though iOS is deferred, because `expo prebuild` writes both.
+ *
+ * @returns The refusal to print, or null when the command may run.
+ */
 export function easRefusal(easArgs: readonly string[], present: readonly string[]): string | null {
   if (present.length === 0) {
     return null;

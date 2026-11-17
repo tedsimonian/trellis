@@ -18,6 +18,11 @@ export interface Clock {
   readonly read: () => Date;
 }
 
+/**
+ * Holds the instant the app reads, refreshed at each device midnight and each return to the
+ * foreground. The midnight timer is armed again on the foreground, because a JavaScript timer does
+ * not run while the app is in the background.
+ */
 export function createClock(source: ClockSource): Clock {
   let instant = source.read();
   let unwatchForeground: Unwatch | null = null;
