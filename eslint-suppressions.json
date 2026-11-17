@@ -1,0 +1,1287 @@
+{
+  "apps/app/app.config.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 14
+    }
+  },
+  "apps/app/babel-caller.d.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 7
+    }
+  },
+  "apps/app/build-env.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "apps/app/fingerprint.config.js": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/fonts.d.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/images.d.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/index.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/metro.config.js": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/scripts/eas.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/scripts/generated-native-projects.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/scripts/push-eas-env.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "apps/app/src/account/budget.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/account/google-auth.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/account/id-token-sign-in.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/account/landing-note.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/account/profile.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/account/sign-out.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/app/src/account/unit-preferences-account.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/account/unit-preferences.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 8
+    }
+  },
+  "apps/app/src/account/use-session.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/account/use-unit-preferences.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/analytics/analytics.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/analytics/flags.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/analytics/installation.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/analytics/payload.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/app/src/analytics/posthog.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/app.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/backend/chunked.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/app/src/backend/contract.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/backend/session-store.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/backend/supabase.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/boot.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/crash/boundary.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/crash/build.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/crash/crash-screen.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/crash/crash.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/crash/fatal.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/day/date-header.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/day-picker.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/frost-text.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/day/use-answering.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/day/weather.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/day/window-bar.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 8
+    }
+  },
+  "apps/app/src/device/ambient-light.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/device/ambient-reading.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/build-identity.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/clock.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/device-keys.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/device-signals.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/env-contract.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/device/probe-host.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/device/read-build-identity.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/add-container.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/containers/offered-depth.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/naming.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/questions.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/read-own-spaces.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/setup/geocode.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/garden/setup/onboarding-flow.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/setup/onboarding-frame.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/setup/place-finder.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/setup/starting-route.test.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/shortlist/conditions.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/garden/shortlist/recommend.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/shortlist/shortlist-from.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/shortlist/shortlist.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/garden/sync/link-space.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/sync/read-garden.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/sync/restore.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 10
+    }
+  },
+  "apps/app/src/garden/sync/stored-cell.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/timeline/season-span.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/use-add-planting.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/garden/writes/post-edit.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/writes/post-garden.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/writes/post-planting.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/garden/writes/publish-edit.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/layout/text-advance.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/layout/use-width.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/message/dismiss.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/message/statements.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/model/answer-log.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/model/calendar.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/app/src/model/drawn.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/model/identities.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/model/season.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/model/wire-season.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 19
+    }
+  },
+  "apps/app/src/notify/asking.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/notify/copy.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/notify/platform.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/notify/settings-link.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/notify/use-push.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/record/arrivals.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/record/outbox.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/record/post-answer.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/record/read-answers.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/record/read-cursor.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/removal/identity-call.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/removal/post-removal.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/removal/typed-name.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/removal/write.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/screens/attribution-copy.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/removal-screen.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/routes/garden-space-routes.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/screens/routes/params.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/root-stack.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/route-themes.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/tab-bar.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/routes/tasks-stack.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/sign-in-button.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/screens/sign-in-screen.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/season/refresh.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/season/season-for.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/season/season-sheet.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/sensors/connect-call.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/sensors/sensors-account.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/sensors/use-connect-ecowitt.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/store/answer-record.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/store/use-stored-season.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/ui/app-mark.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/band.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/ui/bundled-fonts.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/controls.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/app/src/ui/counted-field.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/ui/elevation.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/figures-table.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/google-button.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 16
+    }
+  },
+  "apps/app/src/ui/icons.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/ui/keyboard-clear.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/app/src/ui/pick-sheet.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/ui/pressable.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 9
+    }
+  },
+  "apps/app/src/ui/safe-area.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/ui/screen-edges.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/sheet.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/system-bars.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/app/src/ui/text-field.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/theme.tsx": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/type.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/ui/use-reduced-motion.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/you/reach-account.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/app/src/you/reach.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/app/src/you/time-investment-account.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/api/identity.js": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/api/inngest.js": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/api/sensors/connect.js": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/build.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "apps/engine/src/clock.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/engine/src/env.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "apps/engine/src/functions/daily-digest.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/functions/daily-pass.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/functions/push-receipts.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/handler.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/identity/steps.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/engine/src/index.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/notify/announce-tickets.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/notify/push.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/engine/src/notify/receipts.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/pipeline/assemble.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/pipeline/expiry-sweep.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/pipeline/judge.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/pipeline/revalidate.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/read/answers.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/read/candidates.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/read/tasks.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/rows.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/schedules.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 11
+    }
+  },
+  "apps/engine/src/sensors/ecowitt-stations.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/engine/src/sensors/ecowitt.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/sensors/handler.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/sensors/pull.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/sensors/rain-days.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "apps/engine/src/sensors/secret-box.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/sensors/secret.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "apps/engine/src/sensors/steps.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "apps/engine/src/timezone.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "apps/engine/src/write/status.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "eslint.config.mjs": {
+    "comments/only-function-jsdoc": {
+      "count": 31
+    }
+  },
+  "packages/app-mark/src/geometry.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/climate/src/archive.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/climate/src/cell.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/climate/src/derive.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/climate/src/frost-confidence.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/climate/src/pure.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/climate/src/zone.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/config/src/env.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/config/src/hosted-project.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/config/src/paths.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/crop-schema/src/bounds.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/crop-schema/src/lint/record-rules/names-and-looks.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/crop-schema/src/pure.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/crop-schema/src/schema.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "packages/db/src/database.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/db/src/garden-write.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/db/src/postgrest.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/domain/src/climate.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/domain/src/clock.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "packages/domain/src/constants.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 13
+    }
+  },
+  "packages/domain/src/container-size.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/domain/src/forecast-reading.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/domain/src/garden.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/domain/src/identity.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/domain/src/notifications.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/domain/src/sensor-connect.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/domain/src/time-investment.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/domain/src/units.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "packages/domain/src/weather.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/open-meteo/src/daily-variables.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/open-meteo/src/read.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/task-engine/src/answered-day.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/bought-plant-hardening.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/task-engine/src/capacity.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/context.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/task-engine/src/dates.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/finished.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/frost-anchor.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 12
+    }
+  },
+  "packages/task-engine/src/frost-protection.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/greenhouse.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/hardening.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 11
+    }
+  },
+  "packages/task-engine/src/heat-run.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/phone-answer.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/planting-out.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/replay.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/rules/cold-night.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/rules/hardening-weather.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/rules/harvest.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/rules/heat-protect.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/rules/pot-on.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/rules/sow-direct.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/rules/water.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/sowing-outlook.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "packages/task-engine/src/supply-needs.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/supply.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/templates/heat-protect.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/templates/pot-on.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/templates/support.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/watering.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/weather-clauses.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "packages/weather/src/frost.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "packages/weather/src/observed.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "packages/weather/src/open-meteo.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 5
+    }
+  },
+  "packages/weather/src/pure.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "prettier.config.mjs": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "tools/artefacts/src/artefact.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/audit/src/complexity-cli.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/audit/src/run.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 3
+    }
+  },
+  "tools/climate-backfill/src/run.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 4
+    }
+  },
+  "tools/codegen/src/catch-up.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/crop-publish/src/apply.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/crop-publish/src/document.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/crop-publish/src/supabase.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 6
+    }
+  },
+  "tools/cycles/src/index.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/dead-exports/src/dormant-model-layer.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/dead-pointers/src/run.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/dev-garden/src/apply.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/season-seed/src/generate.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 2
+    }
+  },
+  "tools/simulate-season/src/behaviour.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/scenarios/harden-off/bought-plants.test.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  },
+  "tools/simulate-season/src/simulate.ts": {
+    "comments/only-function-jsdoc": {
+      "count": 1
+    }
+  }
+}

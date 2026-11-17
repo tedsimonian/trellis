@@ -17,7 +17,13 @@ const ALLOWANCE_FILE = 'tools/dead-exports/src/dormant-model-layer.ts';
 
 const COMPLEXITY_BASELINE_FILE = 'tools/audit/complexity-baseline.json';
 
-const NOT_A_USE: ReadonlySet<string> = new Set([ALLOWANCE_FILE, COMPLEXITY_BASELINE_FILE]);
+const LINT_SUPPRESSIONS_FILE = 'eslint-suppressions.json';
+
+const NOT_A_USE: ReadonlySet<string> = new Set([
+  ALLOWANCE_FILE,
+  COMPLEXITY_BASELINE_FILE,
+  LINT_SUPPRESSIONS_FILE,
+]);
 
 const README_FILE = /(^|\/)README\.md$/;
 

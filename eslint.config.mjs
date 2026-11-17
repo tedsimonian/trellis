@@ -2,12 +2,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import importX from 'eslint-plugin-import-x';
+import { jsdoc } from 'eslint-plugin-jsdoc';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+
+import { onlyFunctionJsdoc } from './tools/strip-comments/src/only-function-jsdoc.mjs';
 
 // Why each ban exists: decisions/0070.
 
@@ -253,8 +257,6 @@ const ATTRIBUTION_IN_COMMENT = new RegExp(
   'iu',
 );
 
-const DOC_TAG_IN_COMMENT = /@(?:param|arg|argument|returns?)\b/u;
-
 const COMMENT_LINE_WRAP = /\s*(?:\r?\n\s*\*?)\s*/g;
 
 const TOKEN_WITH_A_WEB_ADDRESS = /\S*https?:\/\/\S*/gu;
@@ -319,15 +321,17 @@ const COMMENT_BANS = {
     'no-attributed-comment': commentBanRule(
       ATTRIBUTION_IN_COMMENT,
       'attributed',
-      'A comment may not attribute a decision to a person. State what is true, and put a choice that needed making into a decision record.',
+      'A comment may not attribute a decision to a person. State what is true, and put the reason for a choice in the PR body.',
     ),
-    'no-doc-tag-comment': commentBanRule(
-      DOC_TAG_IN_COMMENT,
-      'docTag',
-      'A comment may not carry a @param, @arg or @returns tag. The parameter list and the return type are the documentation.',
-    ),
+    'only-function-jsdoc': onlyFunctionJsdoc,
   },
 };
+
+const SOURCE_TREES = ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'];
+
+const ONLY_PARAM_AND_RETURNS = 'JsdocBlock:has(JsdocTag[tag!=/^(?:param|returns)$/])';
+
+const WARNING_TERMS = ['todo', 'fixme', 'xxx', 'hack'];
 
 export default tseslint.config(
   {
@@ -556,13 +560,62 @@ export default tseslint.config(
   },
   {
     // Every tree; `generated` is ignored: decisions/0070.
-    files: ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'],
+    files: SOURCE_TREES,
     ignores: ['**/generated/**'],
     rules: {
       'comments/no-dated-comment': 'error',
       'comments/no-attributed-comment': 'error',
-      'comments/no-doc-tag-comment': 'error',
+      'comments/only-function-jsdoc': 'error',
+      'no-warning-comments': ['error', { terms: WARNING_TERMS, location: 'anywhere' }],
     },
   },
+  { linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' } },
+  eslintComments.recommended,
+  {
+    rules: {
+      '@eslint-community/eslint-comments/require-description': ['error', { ignore: [] }],
+      '@eslint-community/eslint-comments/disable-enable-pair': ['error', { allowWholeFile: false }],
+      '@eslint-community/eslint-comments/no-restricted-disable': ['error', 'comments/*', 'jsdoc/*'],
+    },
+  },
+  jsdoc({
+    files: SOURCE_TREES,
+    ignores: ['**/generated/**'],
+    settings: { mode: 'typescript' },
+    rules: {
+      'jsdoc/no-restricted-syntax': [
+        'error',
+        {
+          contexts: [
+            {
+              comment: ONLY_PARAM_AND_RETURNS,
+              context: 'any',
+              message: 'A JSDoc block holds a description, @param and @returns only.',
+            },
+          ],
+        },
+      ],
+      'jsdoc/check-tag-names': ['error', { typed: true }],
+      'jsdoc/require-description': ['error', { contexts: ['any'] }],
+      'jsdoc/require-param-description': ['error', { contexts: ['any'] }],
+      'jsdoc/require-returns-description': 'error',
+      'jsdoc/no-types': 'error',
+      'jsdoc/check-param-names': [
+        'error',
+        { checkDestructured: false, disableMissingParamChecks: true },
+      ],
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-returns': 'off',
+      'jsdoc/require-returns-check': 'error',
+      'jsdoc/no-bad-blocks': 'error',
+      'jsdoc/no-blank-blocks': 'error',
+      'jsdoc/no-blank-block-descriptions': 'error',
+      'jsdoc/require-hyphen-before-param-description': ['error', 'always'],
+      'jsdoc/tag-lines': ['error', 'never', { startLines: 1 }],
+      'jsdoc/check-alignment': 'error',
+      'jsdoc/no-multi-asterisks': 'error',
+      'jsdoc/require-jsdoc': 'off',
+    },
+  }),
   prettier,
 );

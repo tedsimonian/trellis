@@ -1,0 +1,12 @@
+{
+  "name": "@trellis/strip-comments",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@trellis/artefacts": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "eslint": "^9.39.1",
+    "typescript": "^5.9.3"
+  }
+}

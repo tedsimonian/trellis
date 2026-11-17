@@ -22,8 +22,8 @@ workspace README before the workspace.
 writes.
 
 `decisions/` holds the numbered decision records: what was chosen, and what it
-rules out. A record is a snapshot of what was true when it was written, so the
-file paths in one are never updated when a file moves.
+rules out. It takes no new record. A record is a snapshot of what was true when
+it was written, so the file paths in one are never updated when a file moves.
 
 `research/` holds the evidence a curated figure rests on. A file there is
 written for a research ticket and kept because a decision record points at it.
@@ -55,24 +55,48 @@ Keep the intent short; a long one fails the `pr` step.
 
 ## Comments
 
-Names and types are the documentation, so the default number of comments is
-none. Two exceptions. A one-line fact about the world outside this repository,
-written only where a reader tidying the code would otherwise break it. A pointer
-to a decision record, giving the question it answers and the record's number,
-never its reasoning. Never a date, an attribution, what the code used to do, a
-measurement, a `@param`, a `@returns`, or a pointer to anything that no longer
-exists: `pointers:check` fails on a document or a source file a tracked file
-names and the repository does not hold, and `decisions/0009` says which shapes
-it reads. An invariant a type can hold goes in the type.
+Names and types are the documentation. The only comment is a `/** */` block
+directly above a module-level function: a function declaration, a `const`
+holding an arrow or function expression, so components and hooks count, a class
+method, constructor or accessor, or an interface or type method signature. Not
+a type, a property, a constant, an object literal, a statement or JSX.
+`comments/only-function-jsdoc` enforces it.
+
+A block holds a description, a third-person verb phrase ("Widens…"), then any
+`@param name - text` lines, then an optional `@returns text`. No other tag and
+no `{type}`; an inline `{@link x}` is fine. A block is never required. Write one
+only for a fact the name and the types cannot carry: a unit, what `null` means,
+an outside constraint, a "never retry". Document only the parameters that need
+it. Never a date, an attribution, a TODO, FIXME, XXX or HACK, or a pointer to
+a file the repository does not hold, which `pointers:check` fails. Never
+`@deprecated`: delete deprecated code instead.
+
+When a comment goes, its fact moves. A why for a line: extract the line into a
+function named for what it does, and put the why in that function's JSDoc. A
+fact about a constant: the unit or meaning goes in its name, the constraint in
+the JSDoc of the function that reads it. An assumption becomes a check or a
+type. An invariant no type can hold goes in this file. The trade-off behind a
+choice goes in the PR body, never in a new decision record.
+
+Tool directives are the only other comments, and each gives a reason:
+`// eslint-disable-next-line rule -- reason`, `// @ts-expect-error reason`,
+`// prettier-ignore`, `/// <reference … />`, and a licence header at byte 0.
+Never `@ts-ignore`, `@ts-nocheck`, a disable that names no rule, or a disable of
+a `comments/*` or `jsdoc/*` rule.
+
+`eslint-suppressions.json` holds the comments that predate the rule. It can only
+shrink: lint fails on a suppression with nothing left to suppress.
+`pnpm comments:strip <paths>` deletes what the rule reports and prunes the file.
+After deleting a comment by hand, or after a rebase conflict in the file where
+you keep the higher count for each file, run `pnpm lint --prune-suppressions`.
 
 ## How code is written
 
 Name things so a reader gets them at a glance. No bare numbers: use a named
-constant, or put the value in `data/` or a decision record. Keep a function
-small and single-purpose. Keep pure logic apart from I/O so it runs in plain
-Node. Name and place a file so a new developer finds it: follow the layout
-beside it and the workspace README. Use current best practice for the tools
-already in use.
+constant, or put the value in `data/`. Keep a function small and single-purpose.
+Keep pure logic apart from I/O so it runs in plain Node. Name and place a file
+so a new developer finds it: follow the layout beside it and the workspace
+README. Use current best practice for the tools already in use.
 
 ## What gets a test
 
@@ -87,9 +111,9 @@ Anything needing a database is a documented command, not a test.
 
 The root README says what Trellis is and how to run it. A workspace README says
 how to run that workspace and never why a number is what it is, because that
-belongs in a decision record. The shape is a title, two or three lines of what
-it is, `## What it does`, `## Contributing`, and a named procedure section only
-where one exists. The first three sections are capped at forty lines; a
+belongs in the PR body. The shape is a title, two or three lines of what it is,
+`## What it does`, `## Contributing`, and a named procedure section only where
+one exists. The first three sections are capped at forty lines; a
 procedure may run past it. A README naming an export does not keep it alive:
 `dead:check` counts only a use in code.
 
