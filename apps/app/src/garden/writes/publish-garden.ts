@@ -64,11 +64,11 @@ export interface SpaceToWrite {
 
 export async function writeSpace(
   call: AddSpaceCall,
-  bed: SpaceToWrite,
+  toWrite: SpaceToWrite,
 ): Promise<GardenWriteOutcome> {
   try {
     const { data, error } = await call(
-      newSpace({ location_id: bed.location, space: bed.space, crops: bed.crops }),
+      newSpace({ location_id: toWrite.location, space: toWrite.space, crops: toWrite.crops }),
     );
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };

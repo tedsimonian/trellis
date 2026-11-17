@@ -732,7 +732,7 @@ export interface MovedPlace {
   readonly forecast: Forecast;
 }
 
-export function withBedsPlace(wire: WireSeededSeason, place: MovedPlace): WireSeededSeason {
+export function withGardenPlace(wire: WireSeededSeason, place: MovedPlace): WireSeededSeason {
   return {
     ...wire,
     spaces: wire.spaces.map((space) => ({ ...space, location: place.location })),

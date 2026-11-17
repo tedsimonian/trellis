@@ -9,7 +9,7 @@ import type {
 } from '@trellis/domain';
 
 import type { WireSeededSeason } from '../model/wire-season';
-import { withBedsPlace, type MovedPlace } from '../model/season';
+import { withGardenPlace, type MovedPlace } from '../model/season';
 import type { Reversal } from '../model/reversals';
 import { withObservations, type Observation } from './observed';
 import { withResowings, type Resowing } from './resown';
@@ -34,7 +34,7 @@ export interface RefreshedForecast {
   readonly awaySince: CalendarDay | null;
 }
 
-export interface MovedBeds extends MovedPlace {
+export interface MovedGarden extends MovedPlace {
   readonly today: CalendarDay;
 }
 
@@ -283,13 +283,13 @@ export function withShaded(
   });
 }
 
-export function withBedsMoved(
+export function withGardenMoved(
   current: WireSeededSeason,
-  moved: MovedBeds,
+  moved: MovedGarden,
   answered: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
 ): WireSeededSeason {
-  const relocated = withBedsPlace(current, moved);
+  const relocated = withGardenPlace(current, moved);
   return relocatedSeason({
     wire: relocated,
     spaces: relocated.spaces,

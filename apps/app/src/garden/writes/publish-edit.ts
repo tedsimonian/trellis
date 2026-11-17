@@ -504,7 +504,7 @@ async function sendAboutAContainer(
   return outcome;
 }
 
-type BedEdit = Extract<
+type SpaceSettingEdit = Extract<
   GardenEdit,
   {
     kind:
@@ -521,13 +521,15 @@ type BedEdit = Extract<
   }
 >;
 
-type CarriedBed<K extends BedEdit['kind']> = (
+type CarriedSpaceSetting<K extends SpaceSettingEdit['kind']> = (
   steps: EditWriteSteps,
   space: string,
   edit: Extract<GardenEdit, { kind: K }>,
 ) => CallAnswer;
 
-const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
+const CARRIED_BY_SPACE_SETTING_KIND: {
+  readonly [K in SpaceSettingEdit['kind']]: CarriedSpaceSetting<K>;
+} = {
   sun: (steps, space, edit) => steps.setSun(space, edit.hours ?? null, edit.shade),
   heating: (steps, space, edit) => steps.setHeating(space, edit.heating),
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
@@ -540,16 +542,18 @@ const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = 
   stillTending: (steps, space, edit) => steps.setStillTending(space, edit.on),
 };
 
-function isAboutTheBed(edit: GardenEdit): edit is BedEdit {
-  return edit.kind in CARRIED_BY_BED_KIND;
+function isAboutASpaceSetting(edit: GardenEdit): edit is SpaceSettingEdit {
+  return edit.kind in CARRIED_BY_SPACE_SETTING_KIND;
 }
 
-async function sendAboutTheBed(
+async function sendAboutASpaceSetting(
   steps: EditWriteSteps,
   minted: MintedGarden,
-  edit: BedEdit,
+  edit: SpaceSettingEdit,
 ): Promise<SendOutcome> {
-  const carry = CARRIED_BY_BED_KIND[edit.kind] as CarriedBed<BedEdit['kind']>;
+  const carry = CARRIED_BY_SPACE_SETTING_KIND[edit.kind] as CarriedSpaceSetting<
+    SpaceSettingEdit['kind']
+  >;
   return landed(await carry(steps, minted.space, edit));
 }
 
@@ -604,7 +608,7 @@ async function sendNamed(
 ): Promise<SendOutcome> {
   if (isAboutTheSpaceItself(edit)) return await sendAboutTheSpaceItself(steps, minted, edit);
   if (isAboutAContainer(edit)) return await sendAboutAContainer(steps, minted, edit);
-  if (isAboutTheBed(edit)) return await sendAboutTheBed(steps, minted, edit);
+  if (isAboutASpaceSetting(edit)) return await sendAboutASpaceSetting(steps, minted, edit);
   return await sendAboutAPlant(steps, minted, edit);
 }
 

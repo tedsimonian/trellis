@@ -71,7 +71,7 @@ import {
   answeredWith,
   beforesKept,
   rebuiltAround,
-  withBedsMoved,
+  withGardenMoved,
   withBroughtBack,
   withCheckedIn,
   withCorrected,
@@ -93,7 +93,7 @@ import {
   type AddedContainer,
   type AddedPlantings,
   type AddedSpace,
-  type MovedBeds,
+  type MovedGarden,
   type RefreshedForecast,
 } from './season-folds';
 import { useHeldRemovals } from './use-held-removals';
@@ -199,9 +199,9 @@ export interface SeasonHandle {
     today: CalendarDay,
   ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
-  readonly moveBeds: (moved: MovedBeds) => void;
+  readonly moveGarden: (moved: MovedGarden) => void;
   readonly adoptClimate: (
-    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    adopted: Pick<MovedGarden, 'climate' | 'climateWarning'>,
     today: CalendarDay,
   ) => void;
   readonly setTimeInvestment: (investment: TimeInvestment, today: CalendarDay) => void;
@@ -501,13 +501,13 @@ export function SeasonProvider({
     update((current) => withPlanMovedSaid(current, today));
   };
 
-  const moveBeds = (moved: MovedBeds): void => {
+  const moveGarden = (moved: MovedGarden): void => {
     forgetSensorDays(moved.today);
-    update((current) => withBedsMoved(current, moved, answered.current, NO_SENSOR_DAYS));
+    update((current) => withGardenMoved(current, moved, answered.current, NO_SENSOR_DAYS));
   };
 
   const adoptClimate = (
-    adopted: Pick<MovedBeds, 'climate' | 'climateWarning'>,
+    adopted: Pick<MovedGarden, 'climate' | 'climateWarning'>,
     today: CalendarDay,
   ): void => {
     updateAndReplan(today, quietlyRebuilt, (current) => ({ ...current, ...adopted }));
@@ -574,7 +574,7 @@ export function SeasonProvider({
         refreshForecast,
         receiveSensorDays,
         sayPlanMoved,
-        moveBeds,
+        moveGarden,
         adoptClimate,
         setTimeInvestment,
         saveFailed,

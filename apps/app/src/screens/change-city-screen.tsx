@@ -165,7 +165,7 @@ function MoveFoot({
       <PrimaryButton
         disabled={!cityChange.sensorsRead}
         label={working ? MOVING_YOUR_SPACES : MOVE}
-        onPress={cityChange.moveBeds}
+        onPress={cityChange.moveGarden}
         working={working}
       />
       <QuietButton
