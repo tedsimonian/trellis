@@ -48,6 +48,12 @@ function checkRootResolution(outfile: string): void {
   );
 }
 
+/**
+ * Bundles one route into a self-contained ES module that its committed `api/` entry re-exports.
+ * Vercel matches `api/` before any build runs, and its Node builder compiles only the entry it is
+ * given, never TypeScript reached through `node_modules`. The banner defines `require`, which an ES
+ * module lacks and esbuild leaves in the calls it cannot rewrite.
+ */
 async function bundleRoute(route: (typeof ROUTES)[number]): Promise<void> {
   const entry = path.join(REPO_ROOT, route.entry);
   const outfile = path.join(REPO_ROOT, route.outfile);

@@ -24,6 +24,10 @@ const SCORE_EVERY_FUNCTION = [
 ];
 const REPORT_BUFFER_BYTES = 256 * 1024 * 1024;
 
+/**
+ * Scores every function with `fallow health` and reads its report whatever its exit status, because
+ * it exits 1 whenever it reports a finding, and here every function is one.
+ */
 const measure = (): FunctionComplexity[] => {
   const [command = 'fallow', ...fixed] = FALLOW.split(' ').filter(Boolean);
   const run = spawnSync(

@@ -53,6 +53,10 @@ async function readKeyBatch(
   ]);
 }
 
+/**
+ * Reads the candidates in small batches, because PostgREST sends an `.in()` filter in the GET query
+ * string and servers cap its length well below a whole pass of keys.
+ */
 export async function readDecidedCandidates(
   client: EngineClient,
   candidateKeys: readonly string[],

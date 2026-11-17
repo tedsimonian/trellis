@@ -48,7 +48,9 @@ async function accountIsStillHere(
   }
 }
 
-// Supabase deletes a sign-in identity only for a caller holding the project's secret key.
+/**
+ * Hard-deletes the gardener's sign-in identity, because Supabase can bring a soft-deleted one back.
+ */
 async function deleteIdentity(
   client: EngineClient,
   profileId: string,

@@ -72,8 +72,10 @@ async function bodyOf(keys: EcowittKeys, timeoutMs: number): Promise<unknown> {
   return response.json();
 }
 
-// The keys sit in the request address, so nothing thrown on the way out is passed on: an error from
-// `fetch` can carry that address.
+/**
+ * Lists the stations the keys reach, and reads anything thrown as the brand being unreachable. The
+ * keys sit in the request address and an error from `fetch` can carry it, so none is passed on.
+ */
 export async function listEcowittStations(
   keys: EcowittKeys,
   timeoutMs: number,

@@ -1112,11 +1112,6 @@
       "count": 6
     }
   },
-  "apps/engine/src/clock.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
   "apps/engine/src/env.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
@@ -1152,17 +1147,12 @@
   },
   "apps/engine/src/identity/steps.ts": {
     "comments/only-function-jsdoc": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/engine/src/index.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
-    }
-  },
-  "apps/engine/src/notify/announce-tickets.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "apps/engine/src/notify/deliver.ts": {
@@ -1177,12 +1167,7 @@
   },
   "apps/engine/src/notify/push.ts": {
     "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "apps/engine/src/notify/receipts.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
+      "count": 3
     }
   },
   "apps/engine/src/pipeline/assemble.ts": {
@@ -1220,7 +1205,7 @@
   },
   "apps/engine/src/pipeline/revalidate.ts": {
     "comments/only-function-jsdoc": {
-      "count": 2
+      "count": 1
     },
     "max-params": {
       "count": 1
@@ -1251,7 +1236,7 @@
   },
   "apps/engine/src/schedules.ts": {
     "comments/only-function-jsdoc": {
-      "count": 11
+      "count": 5
     }
   },
   "apps/engine/src/sensors/connect.ts": {
@@ -1261,7 +1246,7 @@
   },
   "apps/engine/src/sensors/ecowitt-stations.ts": {
     "comments/only-function-jsdoc": {
-      "count": 4
+      "count": 2
     }
   },
   "apps/engine/src/sensors/ecowitt.ts": {
@@ -1286,12 +1271,12 @@
   },
   "apps/engine/src/sensors/secret-box.ts": {
     "comments/only-function-jsdoc": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/engine/src/sensors/secret.ts": {
     "comments/only-function-jsdoc": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/engine/src/sensors/steps.ts": {
@@ -1892,16 +1877,6 @@
   "tools/codegen/src/catch-up.ts": {
     "comments/only-function-jsdoc": {
       "count": 2
-    }
-  },
-  "tools/crop-publish/src/apply.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "tools/crop-publish/src/document.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
     }
   },
   "tools/crop-publish/src/rebuild.ts": {

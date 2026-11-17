@@ -21,6 +21,11 @@ export type EngineEnv = z.infer<typeof engineEnvSchema>;
 
 export class CredentialsReadFailed extends Error {}
 
+/**
+ * Reads the engine's credentials and refuses any Supabase key but a secret one. A publishable key
+ * reads under row level security and holds no INSERT, so an engine holding one would run a whole
+ * pass and write nothing.
+ */
 export function loadEngineEnv(
   source: Readonly<Record<string, string | undefined>> = {
     ...readRepositoryEnvFile(),

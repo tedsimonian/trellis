@@ -57,6 +57,11 @@ export interface DayBounds {
   readonly end: Date;
 }
 
+/**
+ * Finds the instant a local day starts. A zone's offset can change between the instant a pass runs
+ * and the start of that local day, so the first answer is refined against the offset at the
+ * instant it found.
+ */
 function startOfLocalDay(timeZone: string, day: CalendarDay): Date {
   const midnightUtc = Date.parse(`${day}T00:00:00Z`);
   const midnightAtOffsetOf = (probe: Date): Date =>
@@ -85,6 +90,11 @@ export function weekdayIn(timeZone: string, at: Date): string {
 // `sv-SE` is the locale whose short date and time format is exactly `YYYY-MM-DD HH:mm:ss`.
 const TIMESTAMP_LOCALE = 'sv-SE';
 
+/**
+ * Writes an instant as the local time in a zone, in the form Ecowitt's history request takes.
+ *
+ * @returns the local time as `YYYY-MM-DD HH:mm:ss`
+ */
 export function localTimestampIn(timeZone: string, at: Date): string {
   return at.toLocaleString(TIMESTAMP_LOCALE, { timeZone });
 }

@@ -33,6 +33,10 @@ interface Tree {
 const SUCCESS = 0;
 const FAILURE = 1;
 
+/**
+ * Matches a source path with an ending some tracked file carries. It always matches a `.js` path,
+ * which earns its place by resolving to a `.ts` or `.tsx` file rather than to a tracked `.js` one.
+ */
 function sourcePattern(tracked: readonly string[]): RegExp {
   const carried = new Set(tracked.map((entry) => path.posix.extname(entry).slice(1)));
   // A .js pointer earns its place by expanding to .ts and .tsx, not by a tracked .js file.

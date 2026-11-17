@@ -28,6 +28,10 @@ function knownFamilyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
 }
 
+/**
+ * Picks the hold whose reason sorts first by code unit. `localeCompare` would read the host's own
+ * locale data, so two hosts could pick differently.
+ */
 function firstBySentence(holds: readonly HeldCandidate[]): HeldCandidate | null {
   // `localeCompare` reads the machine's own locale data, so two hosts could order these differently.
   return holds.reduce<HeldCandidate | null>(
@@ -59,6 +63,14 @@ function wordsFor(
   };
 }
 
+/**
+ * Holds a task open until its window ends, unless its frost night has already gone. East of UTC+5
+ * the window's UTC end is still ahead at five in the garden's morning, after the frosty night.
+ */
+function isOpenAt(task: Task, at: Date, today: CalendarDay): boolean {
+  return task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today);
+}
+
 export function revalidate(
   space: GardenSpace,
   openTasks: readonly Task[],
@@ -68,10 +80,7 @@ export function revalidate(
   at: Date,
   today: CalendarDay,
 ): readonly Cancellation[] {
-  // East of UTC+5 the UTC end of the frosty day is still ahead at five in the garden's morning.
-  const stillOpen = openTasks.filter(
-    (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
-  );
+  const stillOpen = openTasks.filter((task) => isOpenAt(task, at, today));
   const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, forecast, today);
   const known = stillOpen.filter((task) => knownFamilyOf(task.template_id) !== null);
   const superseded = supersededWeatherTasks(space, known, candidates, forecast);

@@ -10,7 +10,11 @@ const NONCE_BYTES = 12;
 
 const TEXT_ENCODING = 'utf8';
 
-// nonce, then tag, then the encrypted text.
+/**
+ * Seals a gardener's sensor keys with AES-256-GCM, in the layout `openEcowittKeys` reads.
+ *
+ * @returns the nonce, then the GCM tag, then the encrypted text
+ */
 export function sealSensorKeys(plain: string, key: Uint8Array): Uint8Array {
   const nonce = randomBytes(NONCE_BYTES);
   const cipher = createCipheriv(CIPHER, key, nonce);

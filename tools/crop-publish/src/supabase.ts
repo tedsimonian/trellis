@@ -7,7 +7,7 @@ import type { CropChildRow, CropRow } from './rows.js';
 import type { PublishTarget } from './target.js';
 
 // A thousand rows is PostgREST's ceiling on a Supabase project, so a request for more silently returns a thousand.
-const PAGE_SIZE = 1000;
+const POSTGREST_MAX_ROWS = 1000;
 
 export type ChildTableName = Extract<
   TableName,
@@ -32,17 +32,17 @@ async function readAll<TRow>(
   rowSchema: z.ZodType<TRow>,
 ): Promise<TRow[]> {
   const rows: TRow[] = [];
-  for (let first = 0; ; first += PAGE_SIZE) {
+  for (let first = 0; ; first += POSTGREST_MAX_ROWS) {
     const { data } = await send(table, () =>
       client
         .from(table)
         .select(columns)
         .order(orderBy)
-        .range(first, first + PAGE_SIZE - 1),
+        .range(first, first + POSTGREST_MAX_ROWS - 1),
     );
     const page = z.array(rowSchema).parse(data);
     rows.push(...page);
-    if (page.length < PAGE_SIZE) return rows;
+    if (page.length < POSTGREST_MAX_ROWS) return rows;
   }
 }
 

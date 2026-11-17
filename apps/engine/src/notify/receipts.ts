@@ -13,7 +13,10 @@ function isDeadDevice(receipt: ExpoPushReceipt): boolean {
   return receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered';
 }
 
-// Expo keeps a receipt for a day and has none yet for a ticket it is still working on, so an absent receipt is silence rather than failure: https://docs.expo.dev/push-notifications/sending-notifications/
+/**
+ * Reads an absent receipt as silence rather than failure, because Expo has none yet for a ticket it
+ * is still working on and keeps a receipt for only a day.
+ */
 function readReceipts(
   receipts: Readonly<Record<string, ExpoPushReceipt>>,
   tickets: readonly AnnouncedTicket[],

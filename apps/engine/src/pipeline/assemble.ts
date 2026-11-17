@@ -80,6 +80,10 @@ async function neighbouringSpaces(
   );
 }
 
+/**
+ * Gathers what one space's pass judges. A live forecast always carries the day it was issued for,
+ * so the pass reads it as reaching today.
+ */
 export async function assemblePass(
   client: EngineClient,
   settings: TrellisEnv,
