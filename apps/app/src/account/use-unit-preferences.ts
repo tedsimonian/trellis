@@ -89,10 +89,10 @@ function keepPress(owed: UnitPreferences | null): void {
 
 function queueWithout(
   current: { readonly press: UnitPreferences | null },
-  held: UnitPreferences,
+  accountUnits: UnitPreferences,
 ): { readonly press: UnitPreferences | null } {
   const kept = current.press;
-  return { press: kept !== null && sameUnits(kept, held) ? null : kept };
+  return { press: kept !== null && sameUnits(kept, accountUnits) ? null : kept };
 }
 
 let regionDefault: UnitPreferences | null = null;
@@ -153,7 +153,7 @@ interface DeviceUnits {
  * a `PressQueue` box, because React skips a render whose state ends where it started: a press read
  * at launch and cleared by the account's answer in the same batch would otherwise reach no effect.
  */
-function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
+function useDeviceUnits(accountUnits: UnitPreferences | null): DeviceUnits {
   const [opened, setOpened] = useState<OnThisPhone | null>(null);
   const [queue, setQueue] = useState<PressQueue>(NOTHING_OWED);
   const copied = useRef<UnitPreferences | null | undefined>(undefined);
@@ -178,13 +178,12 @@ function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
   }, []);
 
   const owed = queue.press;
-  const settled = held;
 
   useEffect(() => {
-    if (settled === null || !hasMoved(copied.current, settled)) return;
-    copied.current = settled;
-    rememberOnDevice(settled);
-  }, [settled]);
+    if (accountUnits === null || !hasMoved(copied.current, accountUnits)) return;
+    copied.current = accountUnits;
+    rememberOnDevice(accountUnits);
+  }, [accountUnits]);
 
   useEffect(() => {
     if (!hasMoved(keptPress.current, owed)) return;
@@ -196,7 +195,7 @@ function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
 }
 
 export function useUnitPreferences(): UnitPreferencesHandle {
-  const [held, setHeld] = useState<UnitPreferences | null>(null);
+  const [accountUnits, setAccountUnits] = useState<UnitPreferences | null>(null);
   const [answer, setAnswer] = useState<AccountAnswer>(null);
   const reachability = useReachability();
   const clock = useClock();
@@ -205,9 +204,9 @@ export function useUnitPreferences(): UnitPreferencesHandle {
   const [refusedByAccount, setRefusedByAccount] = useState(false);
   const writes = useRef(accountWrites<UnitPreferences>('units'));
 
-  const { opened, queue, setQueue } = useDeviceUnits(held);
+  const { opened, queue, setQueue } = useDeviceUnits(accountUnits);
   const owed = queue.press;
-  const stood = held ?? opened?.copy ?? defaultForThisRegion();
+  const stood = accountUnits ?? opened?.copy ?? defaultForThisRegion();
   const ready = opened !== null;
 
   useEffect(() => {
@@ -221,7 +220,7 @@ export function useUnitPreferences(): UnitPreferencesHandle {
       setAnswer(said);
       const drawable = drawableIn(said);
       if (drawable === null) return;
-      setHeld(drawable);
+      setAccountUnits(drawable);
       setQueue((current) => queueWithout(current, drawable));
     })();
 
@@ -241,7 +240,7 @@ export function useUnitPreferences(): UnitPreferencesHandle {
       write: (value) => sendUnits(value, sayRefused),
       landed: (sent) => {
         setAnswer(sent);
-        setHeld(sent);
+        setAccountUnits(sent);
         setQueue((current) => queueWithout(current, sent));
         setRefusedByAccount(false);
         setSpentOn(null);

@@ -65,7 +65,7 @@ function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
   return removal.kind !== 'account' && ask.typedName === null;
 }
 
-interface HeldRemoval {
+interface RemovalWrite {
   readonly steps: RemovalSteps;
   readonly removal: Removal;
   readonly garden: RemovalGarden;
@@ -77,14 +77,14 @@ interface HeldRemoval {
 async function removeAfterUndo(
   store: SeasonHandle,
   say: SaySnackbar,
-  held: HeldRemoval,
+  toWrite: RemovalWrite,
 ): Promise<void> {
-  const { steps, removal, garden, clock, provider } = held;
+  const { steps, removal, garden, clock, provider } = toWrite;
   const outcome = await performRemoval(steps, removal, garden, clock.toISOString(), provider);
   store.releaseRemoval(removal);
   if (outcome.kind === 'failed') {
     logFailure('removal', outcome.reason);
-    say(held.failure);
+    say(toWrite.failure);
     return;
   }
   for (const reason of outcome.unfinished) logFailure('removal', reason);
@@ -136,17 +136,17 @@ export function useRemoval(
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [held, setHeld] = useState<RemovalAsk | null>(null);
+  const [pendingAsk, setPendingAsk] = useState<RemovalAsk | null>(null);
   const today = deviceDateOf(clock);
   const log = answerLog.shown;
 
   const shownAsk = useShownAsk(removal, shown, answerLog, today, units.preferences);
-  const ask = held ?? shownAsk;
+  const ask = pendingAsk ?? shownAsk;
   const typed = useTypedName(ask === null ? null : ask.typedName);
   const armed = ask !== null && typed.armed;
 
   const holdForUndo = (asked: RemovalAsk): void => {
-    const held: HeldRemoval = {
+    const toWrite: RemovalWrite = {
       steps,
       removal,
       garden: { spaces: season.spaces, cellKey: season.climate.cell_key },
@@ -154,11 +154,11 @@ export function useRemoval(
       failure: asked.failure.sentence,
       provider,
     };
-    setHeld(asked);
+    setPendingAsk(asked);
     store.holdRemoval(removal, today);
     say(asked.done, {
       write: () => {
-        void removeAfterUndo(store, say, held);
+        void removeAfterUndo(store, say, toWrite);
       },
       undo: () => {
         store.releaseRemoval(removal);
@@ -203,7 +203,7 @@ export function useRemoval(
     type: typed.type,
     typing,
     begin: () => {
-      if (working || held !== null || ask === null) return;
+      if (working || pendingAsk !== null || ask === null) return;
       if (ask.typedName === null) {
         void run();
         return;

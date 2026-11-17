@@ -45,15 +45,15 @@ function routesFor(crop: CropRecord, judgement: RouteJudgement): StartingRoutes 
 }
 
 export function routesAfterPicks(input: {
-  readonly held: readonly StartingAnswer[];
+  readonly current: readonly StartingAnswer[];
   readonly picks: readonly string[];
   readonly catalogue: readonly CropRecord[];
   readonly judgement: RouteJudgement | null;
 }): readonly StartingAnswer[] {
-  const { held, picks, catalogue, judgement } = input;
+  const { current, picks, catalogue, judgement } = input;
   const answers: StartingAnswer[] = [];
   for (const slug of picks) {
-    const already = held.find((answer) => answer.slug === slug);
+    const already = current.find((answer) => answer.slug === slug);
     if (already !== undefined) {
       answers.push(already);
       continue;

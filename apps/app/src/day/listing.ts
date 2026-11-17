@@ -111,10 +111,10 @@ function withWeather(
   ordered: readonly Task[],
   answers: Answers,
 ): readonly ListedTask[] {
-  const held = new Set(kept.map((entry) => entry.id));
+  const keptIds = new Set(kept.map((entry) => entry.id));
   const arrived = ordered
     .filter(
-      (task) => task.weather_dependent && !held.has(task.id) && answers[task.id] === undefined,
+      (task) => task.weather_dependent && !keptIds.has(task.id) && answers[task.id] === undefined,
     )
     .map(listedOf);
   const at = firstOpen(kept, answers);
@@ -140,8 +140,10 @@ function withSplitBuys(
   answers: Answers,
 ): readonly ListedTask[] {
   const byId = new Map(ordered.map((task) => [task.id, task]));
-  const held = new Set(kept.map((entry) => entry.id));
-  const arriving = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  const keptIds = new Set(kept.map((entry) => entry.id));
+  const arriving = ordered.filter(
+    (task) => !keptIds.has(task.id) && answers[task.id] === undefined,
+  );
   const placed = new Set<string>();
   return kept.flatMap((entry) => {
     const answered = answers[entry.id] === undefined ? undefined : byId.get(entry.id);
@@ -155,8 +157,10 @@ function withSupplies(
   ordered: readonly Task[],
   answers: Answers,
 ): readonly ListedTask[] {
-  const held = new Set(kept.map((entry) => entry.id));
-  const arriving = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  const keptIds = new Set(kept.map((entry) => entry.id));
+  const arriving = ordered.filter(
+    (task) => !keptIds.has(task.id) && answers[task.id] === undefined,
+  );
   return kept.flatMap((entry) => {
     const supplies = arriving
       .filter((task) => sowingServedBy(task, ordered)?.id === entry.id)
@@ -170,9 +174,13 @@ function waitingAfter(
   listed: readonly ListedTask[],
   answers: Answers,
 ): readonly Task[] {
-  const held = new Set(listed.map((entry) => entry.id));
-  const unwritableListed = ordered.some((task) => held.has(task.id) && couldNotBeWritten(task));
-  const waiting = ordered.filter((task) => !held.has(task.id) && answers[task.id] === undefined);
+  const listedIds = new Set(listed.map((entry) => entry.id));
+  const unwritableListed = ordered.some(
+    (task) => listedIds.has(task.id) && couldNotBeWritten(task),
+  );
+  const waiting = ordered.filter(
+    (task) => !listedIds.has(task.id) && answers[task.id] === undefined,
+  );
   const allowed = unwritableListed ? waiting.filter((task) => !couldNotBeWritten(task)) : waiting;
   return atMostOneUnwritable(allowed);
 }

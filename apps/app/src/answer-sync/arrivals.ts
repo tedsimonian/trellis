@@ -11,7 +11,7 @@ import type { WireCandidate } from '../model/wire-season';
 import { mappedCard, mappedSowAgain, mappedTaskId, type AccountIdMap } from './account-ids';
 import type { Outbox } from './outbox';
 
-const heldAnswerSchema = z.object({
+const answerRowSchema = z.object({
   task_key: z.string().min(1),
   occurred_at: z.string().min(1),
   answer: z.string().min(1),
@@ -24,7 +24,7 @@ const heldAnswerSchema = z.object({
   sow_again: sowAgainSchema.nullable(),
 });
 
-type HeldAnswer = z.infer<typeof heldAnswerSchema>;
+type AnswerRow = z.infer<typeof answerRowSchema>;
 
 export interface Arrivals {
   readonly answers: readonly AnswerRecord[];
@@ -41,30 +41,30 @@ function sameInstant(said: string): string | null {
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
 }
 
-function doneFieldsOf(held: HeldAnswer): object {
+function doneFieldsOf(row: AnswerRow): object {
   return {
-    effectiveOn: held.effective_on,
-    source: held.source,
-    ...(held.last_of_it === null ? {} : { lastOfIt: held.last_of_it }),
-    ...(held.every_day === null ? {} : { everyDay: held.every_day }),
+    effectiveOn: row.effective_on,
+    source: row.source,
+    ...(row.last_of_it === null ? {} : { lastOfIt: row.last_of_it }),
+    ...(row.every_day === null ? {} : { everyDay: row.every_day }),
   };
 }
 
-function answerFieldsOf(held: HeldAnswer, ids: AccountIdMap): object {
-  if (held.answer === 'done') return doneFieldsOf(held);
-  if (held.sow_again === null) return {};
-  return { sowAgain: mappedSowAgain(held.sow_again, ids) };
+function answerFieldsOf(row: AnswerRow, ids: AccountIdMap): object {
+  if (row.answer === 'done') return doneFieldsOf(row);
+  if (row.sow_again === null) return {};
+  return { sowAgain: mappedSowAgain(row.sow_again, ids) };
 }
 
-function recordOf(held: HeldAnswer, ids: AccountIdMap): AnswerRecord | null {
-  const occurredAt = sameInstant(held.occurred_at);
+function recordOf(row: AnswerRow, ids: AccountIdMap): AnswerRecord | null {
+  const occurredAt = sameInstant(row.occurred_at);
   if (occurredAt === null) return null;
   return answerRecordFrom({
-    answer: held.answer,
-    taskId: mappedTaskId(held.task_key, ids),
-    answeredOn: held.answered_on,
+    answer: row.answer,
+    taskId: mappedTaskId(row.task_key, ids),
+    answeredOn: row.answered_on,
     occurredAt,
-    ...answerFieldsOf(held, ids),
+    ...answerFieldsOf(row, ids),
   });
 }
 
@@ -80,11 +80,11 @@ function keptCard(record: AnswerRecord, said: unknown, ids: AccountIdMap): WireC
 }
 
 function arrivalOf(row: unknown, ids: AccountIdMap): Arrival | null {
-  const held = heldAnswerSchema.safeParse(row);
-  if (!held.success) return null;
-  const record = recordOf(held.data, ids);
+  const parsed = answerRowSchema.safeParse(row);
+  if (!parsed.success) return null;
+  const record = recordOf(parsed.data, ids);
   if (record === null) return null;
-  return { record, card: keptCard(record, held.data.card, ids) };
+  return { record, card: keptCard(record, parsed.data.card, ids) };
 }
 
 export function arrivalsFrom(rows: readonly unknown[], ids: AccountIdMap): Arrivals {

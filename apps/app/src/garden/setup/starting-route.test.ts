@@ -22,7 +22,12 @@ async function judgementOn(at: Date): Promise<RouteJudgement> {
 }
 
 function storedRoute(slug: string, judgement: RouteJudgement): string | null {
-  const [answer] = routesAfterPicks({ held: [], picks: [slug], catalogue: CATALOGUE, judgement });
+  const [answer] = routesAfterPicks({
+    current: [],
+    picks: [slug],
+    catalogue: CATALOGUE,
+    judgement,
+  });
   return answer?.route ?? null;
 }
 

@@ -44,14 +44,14 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
 
   const change = (taskId: string, to: ChangedTo): void => {
     const card = candidatesById(SEASON).get(taskId);
-    const held = answerLog.hold([{ answer: to, taskId, answeredOn: today }]);
+    const pending = answerLog.hold([{ answer: to, taskId, answeredOn: today }]);
     say(ANSWER_CHANGED, {
       write: () => {
         if (card !== undefined) answerLog.keepCards({ [taskId]: wireCard(card) });
         store.takeBack(taskId, to, today);
-        held.write();
+        pending.write();
       },
-      undo: held.undo,
+      undo: pending.undo,
     });
   };
 

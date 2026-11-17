@@ -344,7 +344,7 @@ function withoutKey<TValue>(
   record: Readonly<Record<string, TValue>>,
   key: string,
 ): Readonly<Record<string, TValue>> {
-  return Object.fromEntries(Object.entries(record).filter(([held]) => held !== key));
+  return Object.fromEntries(Object.entries(record).filter(([entryKey]) => entryKey !== key));
 }
 
 export const NOTHING_PUBLISHED: PublishedFields = {
@@ -471,8 +471,8 @@ function isKnownPlanting(known: PublishedFields, plantingId: string): boolean {
 }
 
 function nameOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
-  const held = known.names[space.id];
-  if (held === undefined || held === space.name) return null;
+  const published = known.names[space.id];
+  if (published === undefined || published === space.name) return null;
   return { kind: 'name', spaceId: space.id, name: space.name };
 }
 
@@ -486,8 +486,8 @@ function sameLocation(one: Location, other: Location): boolean {
 }
 
 function placeOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
-  const held = known.places[space.id];
-  if (held === undefined || sameLocation(held, space.location)) return null;
+  const published = known.places[space.id];
+  if (published === undefined || sameLocation(published, space.location)) return null;
   return { kind: 'place', spaceId: space.id, location: space.location };
 }
 
@@ -496,8 +496,8 @@ function labelOwed(
   container: Container,
   known: PublishedFields,
 ): GardenEdit | null {
-  const held = known.names[container.id];
-  if (held === undefined || held === container.label) return null;
+  const published = known.names[container.id];
+  if (published === undefined || published === container.label) return null;
   return { kind: 'label', spaceId: space.id, containerId: container.id, label: container.label };
 }
 
@@ -508,8 +508,8 @@ function filledOwed(
 ): GardenEdit | null {
   const answer = container.already_filled;
   if (answer === undefined) return null;
-  const held = known.filled[container.id];
-  if (held === answer) return null;
+  const published = known.filled[container.id];
+  if (published === answer) return null;
   if (known.names[container.id] === undefined) return null;
   return { kind: 'filled', spaceId: space.id, containerId: container.id, filled: answer };
 }
@@ -519,8 +519,8 @@ function countOwed(
   planting: Planting,
   known: PublishedFields,
 ): GardenEdit | null {
-  const held = known.counts[planting.id];
-  if (held === undefined || held === planting.quantity) return null;
+  const published = known.counts[planting.id];
+  if (published === undefined || published === planting.quantity) return null;
   return {
     kind: 'count',
     spaceId: space.id,
@@ -534,8 +534,8 @@ function movedOwed(
   planting: Planting,
   known: PublishedFields,
 ): GardenEdit | null {
-  const held = known.containers[planting.id];
-  if (held === undefined || held === planting.container_id) return null;
+  const published = known.containers[planting.id];
+  if (published === undefined || published === planting.container_id) return null;
   return {
     kind: 'moved',
     spaceId: space.id,
@@ -674,8 +674,8 @@ function emptyHandedOwed(
   known: PublishedFields,
 ): GardenEdit | null {
   const run = planting.empty_handed_pickings;
-  const held = known.emptyHanded[planting.id];
-  if (held === undefined ? run === 0 : held === run) return null;
+  const published = known.emptyHanded[planting.id];
+  if (published === undefined ? run === 0 : published === run) return null;
   return { kind: 'emptyHanded', spaceId: space.id, plantingId: planting.id, run };
 }
 
@@ -755,9 +755,10 @@ function plantOwes(
 }
 
 function sunOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
-  const held = known.sun[space.id];
-  if (held === undefined) return null;
-  if (held.hours === space.sun_hours_estimate && held.shade === space.shade_level) return null;
+  const published = known.sun[space.id];
+  if (published === undefined) return null;
+  if (published.hours === space.sun_hours_estimate && published.shade === space.shade_level)
+    return null;
   return {
     kind: 'sun',
     spaceId: space.id,
@@ -798,14 +799,15 @@ function fittingsOwed(space: GardenSpace, known: PublishedFields): readonly (Gar
 
 function growLightOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
   if (space.exposure !== 'indoor') return null;
-  const held = known.growLights[space.id];
-  if (held === undefined || held === space.grow_light) return null;
+  const published = known.growLights[space.id];
+  if (published === undefined || published === space.grow_light) return null;
   return { kind: 'growLight', spaceId: space.id, growLight: space.grow_light };
 }
 
 function purposeOwed(space: GardenSpace, known: PublishedFields): GardenEdit | null {
-  const held = known.purposes[space.id];
-  if (held === undefined || space.purpose === undefined || held === space.purpose) return null;
+  const published = known.purposes[space.id];
+  if (published === undefined || space.purpose === undefined || published === space.purpose)
+    return null;
   return { kind: 'purpose', spaceId: space.id, purpose: space.purpose };
 }
 
@@ -814,8 +816,9 @@ function typeOwed(
   container: Container,
   known: PublishedFields,
 ): GardenEdit | null {
-  const held = known.containerTypes[container.id];
-  if (held === undefined || container.type === undefined || held === container.type) return null;
+  const published = known.containerTypes[container.id];
+  if (published === undefined || container.type === undefined || published === container.type)
+    return null;
   return {
     kind: 'containerType',
     spaceId: space.id,
@@ -856,8 +859,8 @@ function restingAnswerOf(space: GardenSpace): RestingAnswer {
 
 const ACCOUNT_HOLDS_IT_TENDED: RestingAnswer = { since: null, whileAway: null };
 
-function restingIsPublished(held: RestingAnswer | undefined, answer: RestingAnswer): boolean {
-  const account = held ?? ACCOUNT_HOLDS_IT_TENDED;
+function restingIsPublished(published: RestingAnswer | undefined, answer: RestingAnswer): boolean {
+  const account = published ?? ACCOUNT_HOLDS_IT_TENDED;
   return account.since === answer.since && account.whileAway === answer.whileAway;
 }
 
@@ -875,8 +878,8 @@ function containerRestingOwed(
   known: PublishedFields,
 ): GardenEdit | null {
   const since = container.resting_since ?? null;
-  const held = known.containerResting[container.id] ?? null;
-  if (held === since) return null;
+  const published = known.containerResting[container.id] ?? null;
+  if (published === since) return null;
   return { kind: 'containerResting', spaceId: space.id, containerId: container.id, since };
 }
 
@@ -886,13 +889,13 @@ function offerDatesOwed(
 ): readonly (GardenEdit | null)[] {
   const offered = space.rest_offered_on;
   const tending = space.still_tending_said_on;
-  const heldOffer = known.restOffered[space.id];
-  const heldTending = known.stillTending[space.id];
+  const publishedOffer = known.restOffered[space.id];
+  const publishedTending = known.stillTending[space.id];
   return [
-    offered === undefined || (heldOffer !== undefined && heldOffer >= offered)
+    offered === undefined || (publishedOffer !== undefined && publishedOffer >= offered)
       ? null
       : { kind: 'restOffered', spaceId: space.id, on: offered },
-    tending === undefined || (heldTending !== undefined && heldTending >= tending)
+    tending === undefined || (publishedTending !== undefined && publishedTending >= tending)
       ? null
       : { kind: 'stillTending', spaceId: space.id, on: tending },
   ];

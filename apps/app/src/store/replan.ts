@@ -108,21 +108,21 @@ function withoutTheCardsTakenBack(
   });
 }
 
-interface HeldSubjects {
+interface SubjectsInGarden {
   readonly spaces: ReadonlySet<string>;
   readonly plantings: ReadonlySet<string>;
 }
 
-function heldSubjects(spaces: readonly GardenSpace[]): HeldSubjects {
+function subjectsInGarden(spaces: readonly GardenSpace[]): SubjectsInGarden {
   return {
     spaces: new Set(spaces.map((space) => space.id)),
     plantings: new Set(spaces.flatMap((space) => space.plantings.map((planting) => planting.id))),
   };
 }
 
-function stillInTheGarden(candidate: WireCandidate, held: HeldSubjects): boolean {
-  if (!held.spaces.has(candidate.garden_space_id)) return false;
-  return candidate.planting_id === null || held.plantings.has(candidate.planting_id);
+function stillInTheGarden(candidate: WireCandidate, inGarden: SubjectsInGarden): boolean {
+  if (!inGarden.spaces.has(candidate.garden_space_id)) return false;
+  return candidate.planting_id === null || inGarden.plantings.has(candidate.planting_id);
 }
 
 function withoutWorkForWhatIsGone(
@@ -131,11 +131,11 @@ function withoutWorkForWhatIsGone(
   today: CalendarDay,
   answered: ReadonlySet<string>,
 ): readonly WireSeededDay[] {
-  const held = heldSubjects(spaces);
+  const inGarden = subjectsInGarden(spaces);
   const kept = days.map((day) => {
     if (day.date >= today) return day;
     const stands = (candidate: WireCandidate): boolean =>
-      answered.has(candidate.id) || stillInTheGarden(candidate, held);
+      answered.has(candidate.id) || stillInTheGarden(candidate, inGarden);
     const released = day.released.filter(stands);
     const withdrawn = day.withdrawn.filter(stands);
     return released.length === day.released.length && withdrawn.length === day.withdrawn.length
@@ -150,9 +150,9 @@ function standingWeatherCards(
   spaces: readonly GardenSpace[],
   today: CalendarDay,
 ): readonly SeededDay[] {
-  const held = heldSubjects(spaces);
+  const inGarden = subjectsInGarden(spaces);
   const stands = (candidate: TaskCandidate): boolean =>
-    candidate.weather_dependent && stillInTheGarden(toWire(candidate), held);
+    candidate.weather_dependent && stillInTheGarden(toWire(candidate), inGarden);
   return days
     .filter((day) => day.date === today)
     .map((day) => ({

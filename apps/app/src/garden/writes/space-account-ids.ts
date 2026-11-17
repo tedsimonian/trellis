@@ -2,7 +2,7 @@ import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
 import { type AccountNames, type AccountIds, mintedFor } from '../../model/account-id-ledger';
-import { heldSpacesFrom, linkSpace } from '../sync/link-space';
+import { accountSpaceRowsFrom, linkSpace } from '../sync/link-space';
 
 export type ReadSpacesCall = () => PromiseLike<{
   readonly data: unknown;
@@ -27,12 +27,12 @@ export async function mintedForSpace(
   space: GardenSpace,
   cellKey: string,
 ): Promise<MintedGarden | null> {
-  const held = mintedFor(await steps.readAccountIds(), space.id);
-  if (held !== null) return held;
+  const minted = mintedFor(await steps.readAccountIds(), space.id);
+  if (minted !== null) return minted;
   const linked = linkSpace(
     space,
     cellKey,
-    heldSpacesFrom(await answered(steps.readSpaces)),
+    accountSpaceRowsFrom(await answered(steps.readSpaces)),
     await steps.readAccountNames(),
   );
   if (linked === null) return null;

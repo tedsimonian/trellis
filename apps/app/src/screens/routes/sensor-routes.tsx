@@ -92,8 +92,8 @@ export function SensorRoute({ navigation, route }: YouProps<'Sensor'>): React.JS
   const say = useSnackbar();
   const now = useClock();
   const { units } = useAccount();
-  const rainDays = useSeasonStoreIfAny()?.heldSensorDays ?? NO_SENSOR_DAYS;
-  const sensor = sensors.find((held) => held.id === route.params.sensorId);
+  const rainDays = useSeasonStoreIfAny()?.storedSensorDays ?? NO_SENSOR_DAYS;
+  const sensor = sensors.find((one) => one.id === route.params.sensorId);
   const leave = useCallback(() => {
     navigation.popTo('Sensors');
   }, [navigation]);

@@ -62,21 +62,21 @@ import { AddContainerGrowingScreen, AddContainerScreen } from '../add-container-
 import { AskScreen } from '../ask-screen';
 import { ContainerListScreen, ContainerScreen } from '../containers-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
-import { PlanHeldScreen } from '../plan-held-screen';
+import { CapReachedScreen } from '../cap-reached-screen';
 import { RestingScreen } from '../resting-screen';
 import { backToSpace } from './back-to-space';
 import type { GardenStackParamList } from './params';
-import { useHeldSpace } from './use-held-space';
+import { useSpace } from './use-space';
 import { useOpenRemoval } from './use-open-removal';
 
-interface HeldContainer {
+interface SpaceAndContainer {
   readonly space: GardenSpace | undefined;
   readonly container: Container | undefined;
 }
 
-function useHeldContainer(spaceId: string, containerId: string): HeldContainer {
-  const space = useHeldSpace(spaceId);
-  return { space, container: space?.containers.find((held) => held.id === containerId) };
+function useSpaceAndContainer(spaceId: string, containerId: string): SpaceAndContainer {
+  const space = useSpace(spaceId);
+  return { space, container: space?.containers.find((container) => container.id === containerId) };
 }
 
 export function ContainerListRoute({
@@ -84,7 +84,7 @@ export function ContainerListRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Containers'>): React.JSX.Element {
   const { spaceId } = route.params;
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -124,7 +124,7 @@ export function ContainerRoute({
   const season = useSeason();
   const openRemoval = useOpenRemoval();
   const { spaceId, containerId } = route.params;
-  const { space, container } = useHeldContainer(spaceId, containerId);
+  const { space, container } = useSpaceAndContainer(spaceId, containerId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -184,7 +184,7 @@ export function ContainerRestingRoute({
   const say = useSnackbar();
   const today = deviceDateOf(useClock());
   const { spaceId, containerId } = route.params;
-  const { space, container } = useHeldContainer(spaceId, containerId);
+  const { space, container } = useSpaceAndContainer(spaceId, containerId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -224,7 +224,7 @@ export function ContainerAnswerRoute({
 }: NativeStackScreenProps<GardenStackParamList, 'ContainerAnswer'>): React.JSX.Element {
   const { units } = useAccount();
   const { spaceId, containerId, ask } = route.params;
-  const { space, container } = useHeldContainer(spaceId, containerId);
+  const { space, container } = useSpaceAndContainer(spaceId, containerId);
   const asked = container === undefined ? null : containerAsk(container, ask, units.preferences);
   const answers = useContainerAnswers(spaceId, space, ask);
   const back = (): void => {
@@ -391,20 +391,20 @@ export function AddContainerRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
   const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
-  const space = useHeldSpace(spaceId);
-  const { held, room, add } = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
+  const space = useSpace(spaceId);
+  const { capReached, room, add } = useAddContainer(space, useLeaveForSpace(navigation, spaceId));
   const questions = questionsIn(space, said);
   const question = questions[at];
   const back = (): void => {
     navigation.goBack();
   };
 
-  if (held !== null) {
+  if (capReached !== null) {
     return (
-      <PlanHeldScreen
+      <CapReachedScreen
         body={ADDING_A_CONTAINER_IS_PAID}
-        cap={held.cap}
-        ceiling={held.ceiling}
+        cap={capReached.cap}
+        ceiling={capReached.ceiling}
         onBack={back}
         title={ADD_A_CONTAINER}
       />

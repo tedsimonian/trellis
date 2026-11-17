@@ -114,8 +114,8 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
   );
 }
 
-function isBack(held: (() => void) | null | undefined): held is () => void {
-  return typeof held === 'function';
+function isBack(candidate: (() => void) | null | undefined): candidate is () => void {
+  return typeof candidate === 'function';
 }
 
 function backOf(adding: AddPlantingHandle): (() => void) | null {

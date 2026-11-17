@@ -175,7 +175,7 @@ function WhatGoes({ ask }: { readonly ask: RemovalAsk }): React.JSX.Element {
   );
 }
 
-function useFootClearOfHeldUndo(): {
+function useFootClearOfUndo(): {
   readonly page: React.RefObject<View | null>;
   readonly onPageLayout: () => void;
   readonly footPadding: number;
@@ -194,7 +194,7 @@ function useFootClearOfHeldUndo(): {
 export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const pageStyle = [styles.page, { paddingTop: useHeadPadding() }];
-  const { page, onPageLayout, footPadding } = useFootClearOfHeldUndo();
+  const { page, onPageLayout, footPadding } = useFootClearOfUndo();
   useHardwareBack(removal.keep);
   const { ask } = removal;
 

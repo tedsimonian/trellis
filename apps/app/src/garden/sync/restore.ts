@@ -60,10 +60,10 @@ export interface GardenRestoreRequest {
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 
-const heldSpacesSchema = z.array(storedSpaceRowSchema);
-const heldGreenhousesSchema = z.array(storedGreenhouseRowSchema);
-const heldCellsSchema = z.array(storedCellRowSchema);
-const heldProfilesSchema = z.array(storedProfileRowSchema);
+const storedSpaceRowsSchema = z.array(storedSpaceRowSchema);
+const storedGreenhouseRowsSchema = z.array(storedGreenhouseRowSchema);
+const storedCellRowsSchema = z.array(storedCellRowSchema);
+const storedProfileRowsSchema = z.array(storedProfileRowSchema);
 
 const NO_CELL = 'the place this garden sits in names no climate cell';
 
@@ -158,12 +158,12 @@ function byCreation(left: StoredSpaceRow, right: StoredSpaceRow): number {
 }
 
 function spacesFrom(
-  held: readonly StoredSpaceRow[],
+  rows: readonly StoredSpaceRow[],
   greenhouses: readonly StoredGreenhouseRow[],
   grown: ReadonlyMap<string, CropRecord>,
 ): readonly GardenSpace[] {
   const glass = new Map(greenhouses.map((row) => [row.garden_space_id, row]));
-  return [...held]
+  return [...rows]
     .sort(byCreation)
     .map((space) => gardenSpaceFrom(withKnownCrops(space, grown), glass.get(space.id) ?? null));
 }
@@ -181,7 +181,7 @@ function accountIdsFor(spaces: readonly StoredSpaceRow[]): readonly RestoredAcco
 }
 
 function investmentFrom(rows: unknown): TimeInvestment {
-  const [profile]: readonly (StoredProfileRow | undefined)[] = heldProfilesSchema.parse(rows);
+  const [profile]: readonly (StoredProfileRow | undefined)[] = storedProfileRowsSchema.parse(rows);
   if (profile === undefined) throw new GardenReadFailed('nothing_there', NO_PROFILE);
   return {
     amount: profile.time_investment_amount,
@@ -191,12 +191,12 @@ function investmentFrom(rows: unknown): TimeInvestment {
 }
 
 function onlyCell(rows: unknown): ClimateCell {
-  const [cell] = heldCellsSchema.parse(rows);
+  const [cell] = storedCellRowsSchema.parse(rows);
   if (cell === undefined) throw new GardenReadFailed('nothing_there', NO_CELL);
   return climateCellFrom(cell);
 }
 
-interface HeldGarden {
+interface AccountGarden {
   readonly spaces: readonly StoredSpaceRow[];
   readonly greenhouses: readonly StoredGreenhouseRow[];
   readonly place: PlaceRequest;
@@ -204,11 +204,11 @@ interface HeldGarden {
   readonly cell: ClimateCell;
 }
 
-async function heldGardenFrom(
+async function accountGardenFrom(
   steps: GardenReadSteps,
-  held: readonly StoredSpaceRow[],
-): Promise<HeldGarden> {
-  const [first] = held;
+  rows: readonly StoredSpaceRow[],
+): Promise<AccountGarden> {
+  const [first] = rows;
   const cellKey = first === undefined ? null : first.locations.climate_cell_key;
   if (first === undefined || cellKey === null) throw new GardenReadFailed('nothing_there', NO_CELL);
   const [greenhouses, profile, cell] = await Promise.all([
@@ -217,8 +217,8 @@ async function heldGardenFrom(
     answered(() => steps.readCell(cellKey)),
   ]);
   return {
-    spaces: held,
-    greenhouses: heldGreenhousesSchema.parse(greenhouses),
+    spaces: rows,
+    greenhouses: storedGreenhouseRowsSchema.parse(greenhouses),
     place: {
       latitude: first.locations.latitude,
       longitude: first.locations.longitude,
@@ -230,7 +230,7 @@ async function heldGardenFrom(
 }
 
 async function forecastOf(
-  garden: HeldGarden,
+  garden: AccountGarden,
   request: GardenRestoreRequest,
   steps: GardenReadSteps,
 ): Promise<Forecast> {
@@ -242,13 +242,13 @@ async function forecastOf(
 }
 
 async function plannedFrom(
-  garden: HeldGarden,
+  garden: AccountGarden,
   request: GardenRestoreRequest,
   steps: GardenReadSteps,
 ): Promise<GardenRestoreOutcome> {
-  const held = garden.spaces.map(withoutWhatIsGone);
-  const grown = grownCrops(held, request.catalogue);
-  const spaces = spacesFrom(held, garden.greenhouses, grown);
+  const spaceRows = garden.spaces.map(withoutWhatIsGone);
+  const grown = grownCrops(spaceRows, request.catalogue);
+  const spaces = spacesFrom(spaceRows, garden.greenhouses, grown);
   const forecast = await forecastOf(garden, request, steps);
   const planned = plannedSeason({
     spaces,
@@ -261,7 +261,7 @@ async function plannedFrom(
   return {
     kind: 'restored',
     wire: wireOf({ spaces, crops: grown, planned }),
-    accountIds: accountIdsFor(held),
+    accountIds: accountIdsFor(spaceRows),
     measured: garden.cell,
   };
 }
@@ -276,9 +276,9 @@ export async function restoreGarden(
 ): Promise<GardenRestoreOutcome> {
   try {
     const rows = await answered(steps.readSpaces);
-    const held = heldSpacesSchema.parse(rows);
-    if (held.length === 0) return { kind: 'no-garden' };
-    return await plannedFrom(await heldGardenFrom(steps, held), request, steps);
+    const spaceRows = storedSpaceRowsSchema.parse(rows);
+    if (spaceRows.length === 0) return { kind: 'no-garden' };
+    return await plannedFrom(await accountGardenFrom(steps, spaceRows), request, steps);
   } catch (thrown) {
     return { kind: 'out-of-reach', ...faultOf(thrown) };
   }

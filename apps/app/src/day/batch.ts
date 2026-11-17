@@ -10,7 +10,7 @@ import { batchOrdinals } from '../model/batches';
 import { batchRowLabel } from './copy';
 import type { Season } from '../model/season';
 
-interface Held {
+interface PlantingInSpace {
   readonly space: GardenSpace;
   readonly planting: Planting;
 }
@@ -20,19 +20,19 @@ interface Planted {
   readonly crops: Season['crops'];
 }
 
-function plantingHeld(season: Planted, plantingId: string): Held | null {
+function findPlanting(season: Planted, plantingId: string): PlantingInSpace | null {
   for (const space of season.spaces) {
-    const planting = space.plantings.find((held) => held.id === plantingId);
+    const planting = space.plantings.find((one) => one.id === plantingId);
     if (planting !== undefined) return { space, planting };
   }
   return null;
 }
 
-function labelOf(held: Held, crops: Season['crops']): string | null {
-  const ordinal = batchOrdinals(held.space).get(held.planting.id);
-  const crop = crops.get(held.planting.crop_slug);
+function labelOf(found: PlantingInSpace, crops: Season['crops']): string | null {
+  const ordinal = batchOrdinals(found.space).get(found.planting.id);
+  const crop = crops.get(found.planting.crop_slug);
   if (ordinal === undefined || crop === undefined) return null;
-  return batchRowLabel(crop.common_name, held.planting.started_on, ordinal);
+  return batchRowLabel(crop.common_name, found.planting.started_on, ordinal);
 }
 
 const ONE_SOWING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
@@ -62,6 +62,6 @@ function namesOneSowing(task: Task): boolean {
 
 export function batchLine(task: Task, season: Planted): string | null {
   if (task.planting_id === null || !namesOneSowing(task)) return null;
-  const held = plantingHeld(season, task.planting_id);
-  return held === null ? null : labelOf(held, season.crops);
+  const found = findPlanting(season, task.planting_id);
+  return found === null ? null : labelOf(found, season.crops);
 }

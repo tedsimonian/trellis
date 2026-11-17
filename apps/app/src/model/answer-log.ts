@@ -96,8 +96,8 @@ export function answerKey(record: AnswerRecord): string {
 }
 
 export function withAnswersArrived(log: AnswerLog, arrived: readonly AnswerRecord[]): AnswerLog {
-  const held = new Set(log.map(answerKey));
-  const fresh = arrived.filter((record) => !held.has(answerKey(record)));
+  const logged = new Set(log.map(answerKey));
+  const fresh = arrived.filter((record) => !logged.has(answerKey(record)));
   if (fresh.length === 0) return log;
   return [...log, ...fresh].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt));
 }

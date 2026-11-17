@@ -28,20 +28,20 @@ export function withCheckInApplied(
   on: CalendarDay,
 ): WireSeededSeason {
   const ended = changes.endings.reduce(
-    (held, ending) => withPlantingEnded(held, ending, answered),
+    (carried, ending) => withPlantingEnded(carried, ending, answered),
     wire,
   );
   const corrected = changes.corrections.reduce(
-    (held, correction) => withStageCorrected(held, correction, answered),
+    (carried, correction) => withStageCorrected(carried, correction, answered),
     ended,
   );
   const plantedOut = withPlantedOutSettled(corrected, changes.corrections, answered, on);
   const settled = withHardeningSettled(plantedOut, changes.settled, answered, on);
   const resumed = changes.resumed.reduce(
-    (held, back) => withEndingResumed(held, back, on),
+    (carried, back) => withEndingResumed(carried, back, on),
     settled,
   );
-  return changes.confirmed.reduce((held, back) => withEndingConfirmed(held, back), resumed);
+  return changes.confirmed.reduce((carried, back) => withEndingConfirmed(carried, back), resumed);
 }
 
 export function withCheckInSpoken(
@@ -49,5 +49,5 @@ export function withCheckInSpoken(
   changes: CheckInChanges,
   on: CalendarDay,
 ): WireSeededSeason {
-  return changes.spoken.reduce((held, spaceId) => withStillTending(held, spaceId, on), wire);
+  return changes.spoken.reduce((carried, spaceId) => withStillTending(carried, spaceId, on), wire);
 }

@@ -31,9 +31,9 @@ export function readFromOf(cursor: string | null): string | null {
 export function cursorAfter(cursor: string | null, rows: readonly unknown[]): string | null {
   let latest = cursor === null ? null : instantOf(cursor);
   for (const row of rows) {
-    const held = receivedSchema.safeParse(row);
-    if (!held.success) continue;
-    const time = instantOf(held.data.received_at);
+    const parsed = receivedSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const time = instantOf(parsed.data.received_at);
     if (time !== null && (latest === null || time > latest)) latest = time;
   }
   return latest === null ? null : new Date(latest).toISOString();

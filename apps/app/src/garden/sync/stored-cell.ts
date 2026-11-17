@@ -14,7 +14,7 @@ type StoredCellRow = z.infer<typeof storedCellRowSchema>;
 export type StoredCellAnswer =
   | { readonly kind: 'unread' }
   | {
-      readonly kind: 'held';
+      readonly kind: 'read';
       readonly adopt: Pick<MovedPlace, 'climate' | 'climateWarning'> | null;
     };
 
@@ -42,11 +42,16 @@ function storedRowOf(answer: ReadAnswer | null): StoredCellRow | undefined {
  * place. Cells are shared rows a client never rewrites, so the stored one can differ from the cell
  * this phone measured, and planning against it dates a sowing from the day the engine does.
  */
-export function storedCellAnswer(held: ClimateCell, answer: ReadAnswer | null): StoredCellAnswer {
+export function storedCellAnswer(
+  phoneCell: ClimateCell,
+  answer: ReadAnswer | null,
+): StoredCellAnswer {
   const stored = storedRowOf(answer);
   if (stored === undefined) return { kind: 'unread' };
   const { cell, warning } = guardFrostDates(climateCellFrom(stored));
   const adopt =
-    plannedFrom(cell) === plannedFrom(held) ? null : { climate: cell, climateWarning: warning };
-  return { kind: 'held', adopt };
+    plannedFrom(cell) === plannedFrom(phoneCell)
+      ? null
+      : { climate: cell, climateWarning: warning };
+  return { kind: 'read', adopt };
 }

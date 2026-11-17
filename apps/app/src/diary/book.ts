@@ -408,9 +408,9 @@ function answeredCandidates(
   season: Season,
   cards: AnsweredCards,
 ): ReadonlyMap<string, TaskCandidate> {
-  const held = new Map(Object.entries(cards).map(([id, card]) => [id, revivedCard(card)]));
-  for (const [id, candidate] of candidatesById(season)) held.set(id, candidate);
-  return held;
+  const byId = new Map(Object.entries(cards).map(([id, card]) => [id, revivedCard(card)]));
+  for (const [id, candidate] of candidatesById(season)) byId.set(id, candidate);
+  return byId;
 }
 
 function changeOffered(

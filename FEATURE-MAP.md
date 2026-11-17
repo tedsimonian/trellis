@@ -110,7 +110,7 @@ flowchart LR
     GardenStack_AddPlanting["Add a plant<br/>✓ add-planting.test.ts<br/>✓ already-growing.test.ts"]
     GardenStack_AddContainer["Add a container<br/>✗ unproven"]:::unproven
     GardenStack_AddSpace["Add a space<br/>✓ unused-space-id.test.ts"]
-    plan_held["More than the free plan holds: adding waits<br/>✗ unproven"]:::unproven
+    cap_reached["More than the free plan holds: adding waits<br/>✗ unproven"]:::unproven
     GardenStack_Settings["Settings for this space<br/>✓ goal.test.ts"]
     GardenStack_Sun["Sun<br/>✓ light-warnings.test.ts"]
     GardenStack_Goal["Growing for<br/>✓ goal.test.ts<br/>✓ edits.test.ts"]
@@ -137,7 +137,7 @@ flowchart LR
   GardenStack_Space -->|Add a plant| GardenStack_AddPlanting
   GardenStack_Space -->|Add a container| GardenStack_AddContainer
   GardenStack_Garden -->|Add a space| GardenStack_AddSpace
-  GardenStack_AddSpace -->|past the free plan| plan_held
+  GardenStack_AddSpace -->|past the free plan| cap_reached
   GardenStack_Space -->|Settings for this space| GardenStack_Settings
   GardenStack_Settings -->|Sun| GardenStack_Sun
   GardenStack_Settings -->|Growing for| GardenStack_Goal
@@ -232,7 +232,7 @@ flowchart LR
   click GardenStack_Stage "apps/app/src/screens/stage-screen.tsx"
   click GardenStack_AddPlanting "apps/app/src/screens/add-planting-screen.tsx"
   click GardenStack_AddContainer "apps/app/src/screens/add-container-screen.tsx"
-  click plan_held "apps/app/src/screens/plan-held-screen.tsx"
+  click cap_reached "apps/app/src/screens/cap-reached-screen.tsx"
   click GardenStack_Settings "apps/app/src/screens/space-settings-screen.tsx"
   click GardenStack_Sun "apps/app/src/screens/ask-screen.tsx"
   click GardenStack_City "apps/app/src/screens/change-city-screen.tsx"

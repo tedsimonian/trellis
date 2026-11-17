@@ -51,8 +51,8 @@ function useSensorQuestion(): SensorQuestion {
     readSensorsAgain: refresh,
     coming,
     toggleSensor: (sensorId) => {
-      setComing((held) => {
-        const next = new Set(held);
+      setComing((current) => {
+        const next = new Set(current);
         if (!next.delete(sensorId)) next.add(sensorId);
         return next;
       });

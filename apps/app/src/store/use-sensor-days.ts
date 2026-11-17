@@ -6,7 +6,7 @@ import { useStoredOnPhone } from '../device/use-stored-on-phone';
 import type { WireSeededSeason } from '../model/wire-season';
 import { withSensorDaysPlanned } from './season-folds';
 import {
-  NO_HELD_SENSOR_DAYS,
+  NO_STORED_SENSOR_DAYS,
   newerSensorDays,
   sameSensorDays,
   sensorDaysFrom,
@@ -17,8 +17,8 @@ import {
 
 type Update = (fold: (current: WireSeededSeason) => WireSeededSeason | null) => void;
 
-export interface SensorDaysHeld {
-  readonly heldSensorDays: readonly SensorRainDay[];
+export interface SensorDaysHandle {
+  readonly storedSensorDays: readonly SensorRainDay[];
   readonly sensorDays: RefObject<readonly SensorRainDay[]>;
   readonly forgetSensorDays: (today: CalendarDay) => void;
   readonly receiveSensorDays: (
@@ -31,28 +31,28 @@ export interface SensorDaysHeld {
 export function useSensorDays(
   update: Update,
   answered: RefObject<ReadonlySet<string>>,
-): SensorDaysHeld {
-  const [held, changeHeld] = useStoredOnPhone(
+): SensorDaysHandle {
+  const [stored, changeStored] = useStoredOnPhone(
     SENSOR_DAYS_KEY,
     sensorDaysFrom,
-    NO_HELD_SENSOR_DAYS,
+    NO_STORED_SENSOR_DAYS,
     newerSensorDays,
   );
-  const heldNow = useRef(held);
-  const sensorDays = useRef(held.days);
+  const latestStored = useRef(stored);
+  const sensorDays = useRef(stored.days);
   useEffect(() => {
-    heldNow.current = held;
-    sensorDays.current = held.days;
-  }, [held]);
+    latestStored.current = stored;
+    sensorDays.current = stored.days;
+  }, [stored]);
 
-  const receiveSensorDays: SensorDaysHeld['receiveSensorDays'] = (read, today, awaySince) => {
-    const days = sensorDaysAfterMove(heldNow.current, read);
+  const receiveSensorDays: SensorDaysHandle['receiveSensorDays'] = (read, today, awaySince) => {
+    const days = sensorDaysAfterMove(latestStored.current, read);
     const movesPlan = sensorDaysMovePlan(sensorDays.current, days);
     if (!sameSensorDays(sensorDays.current, days)) {
-      const next = { movedOn: heldNow.current.movedOn, days };
-      heldNow.current = next;
+      const next = { movedOn: latestStored.current.movedOn, days };
+      latestStored.current = next;
       sensorDays.current = days;
-      changeHeld(() => next);
+      changeStored(() => next);
     }
     if (!movesPlan) return;
     update((current) => withSensorDaysPlanned(current, today, awaySince, answered.current, days));
@@ -60,10 +60,10 @@ export function useSensorDays(
 
   const forgetSensorDays = (today: CalendarDay): void => {
     const moved = sensorDaysMovedOn(today);
-    heldNow.current = moved;
+    latestStored.current = moved;
     sensorDays.current = moved.days;
-    changeHeld(() => moved);
+    changeStored(() => moved);
   };
 
-  return { heldSensorDays: held.days, sensorDays, forgetSensorDays, receiveSensorDays };
+  return { storedSensorDays: stored.days, sensorDays, forgetSensorDays, receiveSensorDays };
 }

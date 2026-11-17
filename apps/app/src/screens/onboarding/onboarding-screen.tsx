@@ -347,9 +347,9 @@ function useSaveStep(
 ): SaveStepState {
   const [askedToSave, setAskedToSave] = useState(() => handoff.kind !== 'none');
   const [left, setLeft] = useState(false);
-  const held = handoff.kind !== 'none' && handoff.kind !== 'refused';
+  const handingOff = handoff.kind !== 'none' && handoff.kind !== 'refused';
   return {
-    atSave: signedOut ? askedToSave : held && !left,
+    atSave: signedOut ? askedToSave : handingOff && !left,
     toTheSave: () => {
       if (onboarding.complete) setAskedToSave(true);
     },

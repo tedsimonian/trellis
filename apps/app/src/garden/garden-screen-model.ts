@@ -134,10 +134,10 @@ const MANY_CONTAINERS_FROM = 2;
 
 function captionFor(
   container: GardenSpace['containers'][number],
-  held: number,
+  plantingCount: number,
   count: number,
 ): string {
-  if (count === 0) return held === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
+  if (count === 0) return plantingCount === 0 ? NOTHING_GROWING_YET : NOTHING_GROWING_NOW;
   const plants = plantCountLabel(count);
   if (container.quantity < MANY_CONTAINERS_FROM) return plants;
   return groupCaption(
@@ -155,14 +155,14 @@ function containerSections(
   rows: readonly PlantRow[],
 ): readonly ContainerSection[] {
   return space.containers.map((container) => {
-    const held = space.plantings.filter((planting) => planting.container_id === container.id);
-    const heldIds = new Set(held.map((planting) => planting.id));
-    const plants = endedLast(rows.filter((row) => heldIds.has(row.plantingId)));
-    const count = plantCount(held);
+    const plantings = space.plantings.filter((planting) => planting.container_id === container.id);
+    const plantingIds = new Set(plantings.map((planting) => planting.id));
+    const plants = endedLast(rows.filter((row) => plantingIds.has(row.plantingId)));
+    const count = plantCount(plantings);
     return {
       containerId: container.id,
       label: container.label,
-      caption: captionFor(container, held.length, count),
+      caption: captionFor(container, plantings.length, count),
       plants,
     };
   });

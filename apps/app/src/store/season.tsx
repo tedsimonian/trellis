@@ -96,7 +96,7 @@ import {
   type MovedGarden,
   type RefreshedForecast,
 } from './season-folds';
-import { useHeldRemovals } from './use-held-removals';
+import { usePendingRemovals } from './use-pending-removals';
 import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
 import { NO_SENSOR_DAYS } from './sensor-days';
@@ -108,7 +108,7 @@ export interface SeasonHandle {
   readonly season: Season | null;
   readonly shown: Season | null;
   readonly reading: boolean;
-  readonly heldSensorDays: readonly SensorRainDay[];
+  readonly storedSensorDays: readonly SensorRainDay[];
   readonly replaceSeason: (season: WireSeededSeason) => void;
   readonly setSpaceName: (spaceId: string, name: string) => void;
   readonly setContainerLabel: (spaceId: string, containerId: string, label: string) => void;
@@ -238,15 +238,15 @@ export function SeasonProvider({
     setWire((current) => (current === null ? current : fold(current)));
   };
   const {
-    heldSensorDays,
+    storedSensorDays,
     sensorDays: rain,
     forgetSensorDays,
     receiveSensorDays,
   } = useSensorDays(update, answered);
-  const { shownWire, holdRemoval, releaseRemoval } = useHeldRemovals(
+  const { shownWire, holdRemoval, releaseRemoval } = usePendingRemovals(
     wire,
     answeredTaskIds,
-    heldSensorDays,
+    storedSensorDays,
   );
 
   const updateAndReplan = (
@@ -530,7 +530,7 @@ export function SeasonProvider({
         season,
         shown,
         reading,
-        heldSensorDays,
+        storedSensorDays,
         replaceSeason,
         setSpaceName,
         setContainerLabel,

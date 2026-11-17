@@ -72,10 +72,10 @@ function roomNotes(
   readonly room: ReadonlyMap<string, string>;
   readonly noRoom: boolean;
 } {
-  const noRoom = rooms.size > 0 && [...rooms.values()].every((held) => held.count === 0);
-  const lines = [...rooms].map(([slug, held]): [string, string] => [
+  const noRoom = rooms.size > 0 && [...rooms.values()].every((room) => room.count === 0);
+  const lines = [...rooms].map(([slug, room]): [string, string] => [
     slug,
-    roomOnTheRowLine(held.count, held.basis),
+    roomOnTheRowLine(room.count, room.basis),
   ]);
   const fullLines = fullRows.map((slug): [string, string] => [slug, FULL_ON_THE_ROW]);
   return { room: new Map([...(noRoom ? [] : lines), ...fullLines]), noRoom };
@@ -150,7 +150,7 @@ function placedInFor(input: PlacementInput, askingWhere: boolean, chosen: WhereC
   const { space, container } = input;
   if (container !== null) return container;
   if (!askingWhere) return null;
-  return space.containers.find((held) => held.id === chosen?.containerId) ?? null;
+  return space.containers.find((one) => one.id === chosen?.containerId) ?? null;
 }
 
 function isFull(input: PlacementInput): boolean {
@@ -310,7 +310,7 @@ function answersForAddAgain(
 ): readonly StartingAnswer[] {
   if (again === undefined) return [];
   const [fresh] = routesAfterPicks({
-    held: [],
+    current: [],
     picks: [again.cropSlug],
     catalogue: CATALOGUE,
     judgement,
@@ -410,7 +410,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     setPicks(next);
     counting.forget();
     setPhase({ kind: 'asking' });
-    setRoutes(routesAfterPicks({ held: routes, picks: next, catalogue: CATALOGUE, judgement }));
+    setRoutes(routesAfterPicks({ current: routes, picks: next, catalogue: CATALOGUE, judgement }));
   };
 
   const afterCounts = (counted: ReadonlyMap<string, number>): void => {
@@ -507,7 +507,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       else afterCounts(counting.counts);
     },
     failureGone: () => {
-      setPhase((held) => (held.kind === 'failed' ? { kind: 'asking' } : held));
+      setPhase((current) => (current.kind === 'failed' ? { kind: 'asking' } : current));
     },
   };
 }

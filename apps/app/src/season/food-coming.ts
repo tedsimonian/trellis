@@ -167,8 +167,8 @@ function pickOf(input: FoodComingInput, planting: Planting): FoodComing | null {
 function soonestPerCrop(picks: readonly FoodComing[]): readonly FoodComing[] {
   const byCrop = new Map<string, FoodComing>();
   for (const pick of picks) {
-    const held = byCrop.get(pick.id);
-    byCrop.set(pick.id, held === undefined || pick.on < held.on ? pick : held);
+    const soonest = byCrop.get(pick.id);
+    byCrop.set(pick.id, soonest === undefined || pick.on < soonest.on ? pick : soonest);
   }
   return [...byCrop.values()];
 }

@@ -68,9 +68,9 @@ export function withAccountName(
 }
 
 export function withoutAccountName(ledger: AccountIdLedger, id: string): AccountIdLedger {
-  const held = ledger.names;
-  if (held?.[id] === undefined) return ledger;
-  const names = Object.fromEntries(Object.entries(held).filter(([known]) => known !== id));
+  const namesBefore = ledger.names;
+  if (namesBefore?.[id] === undefined) return ledger;
+  const names = Object.fromEntries(Object.entries(namesBefore).filter(([known]) => known !== id));
   return { ...ledger, names };
 }
 

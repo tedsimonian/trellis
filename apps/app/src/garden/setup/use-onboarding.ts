@@ -142,7 +142,7 @@ type Action =
   | { readonly type: 'pickOnly'; readonly slugs: readonly string[]; readonly at: Date }
   | {
       readonly type: 'routes';
-      readonly change: (held: readonly StartingAnswer[]) => readonly StartingAnswer[];
+      readonly change: (current: readonly StartingAnswer[]) => readonly StartingAnswer[];
     };
 
 function frozen(state: OnboardingState, action: Action): boolean {
@@ -219,7 +219,7 @@ function picked(answers: OnboardingAnswers, picks: readonly string[], at: Date):
     ...answers,
     picks,
     routes: routesAfterPicks({
-      held: answers.routes,
+      current: answers.routes,
       picks,
       catalogue: CATALOGUE,
       judgement: judgementFrom(answers, at),
@@ -605,10 +605,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     routesAsked: askedNow(state, clock),
     routeEndsTheFlow: endsTheFlow(state),
     chooseRoute: (slug, route) => {
-      dispatch({ type: 'routes', change: (held) => routeChosen(held, slug, route) });
+      dispatch({ type: 'routes', change: (current) => routeChosen(current, slug, route) });
     },
     chooseAlong: (slug, along) => {
-      dispatch({ type: 'routes', change: (held) => alongChosen(held, slug, along) });
+      dispatch({ type: 'routes', change: (current) => alongChosen(current, slug, along) });
     },
     complete: isComplete(state.answers, plans),
     finish: () => {

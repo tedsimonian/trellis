@@ -167,8 +167,8 @@ function withContainerAnswer(
   containerId: string,
   answer: Partial<Container>,
 ): WireSeededSeason {
-  const held = wire.spaces.find((one) => one.id === spaceId);
-  if (held?.containers.some((one) => one.id === containerId) !== true) return wire;
+  const space = wire.spaces.find((one) => one.id === spaceId);
+  if (space?.containers.some((one) => one.id === containerId) !== true) return wire;
   return {
     ...wire,
     spaces: wire.spaces.map((one) =>
@@ -361,8 +361,8 @@ export function withWireContainerResting(
   containerId: string,
   since: CalendarDay | null,
 ): WireSeededSeason {
-  const held = wire.spaces.find((one) => one.id === spaceId);
-  const container = held?.containers.find((one) => one.id === containerId);
+  const space = wire.spaces.find((one) => one.id === spaceId);
+  const container = space?.containers.find((one) => one.id === containerId);
   if (container === undefined) return wire;
   const rested = withContainerResting(container, since);
   if (rested === container) return wire;
@@ -386,11 +386,11 @@ export function withContainerAdded(
   growing: readonly Planting[],
   crops: ReadonlyMap<string, CropRecord>,
 ): WireSeededSeason {
-  const held = wire.spaces.find((one) => one.id === spaceId);
-  if (held === undefined) return wire;
+  const space = wire.spaces.find((one) => one.id === spaceId);
+  if (space === undefined) return wire;
   const added = withSpaceAnswer(wire, spaceId, {
-    containers: [...held.containers, container],
-    plantings: [...held.plantings, ...growing],
+    containers: [...space.containers, container],
+    plantings: [...space.plantings, ...growing],
   });
   return { ...added, crops: { ...Object.fromEntries(crops), ...added.crops } };
 }
@@ -400,10 +400,10 @@ export function withSpaceResting(
   spaceId: string,
   since: CalendarDay | null,
 ): WireSeededSeason {
-  const held = wire.spaces.find((one) => one.id === spaceId);
-  if (held === undefined) return wire;
-  const rested = withResting(held, since);
-  return rested === held
+  const space = wire.spaces.find((one) => one.id === spaceId);
+  if (space === undefined) return wire;
+  const rested = withResting(space, since);
+  return rested === space
     ? wire
     : { ...wire, spaces: wire.spaces.map((one) => (one.id === spaceId ? rested : one)) };
 }
@@ -500,21 +500,21 @@ export function withPlantingCount(
   plantingId: string,
   next: (count: number) => PositiveInt,
 ): WireSeededSeason {
-  const space = wire.spaces.find((held) => held.id === spaceId);
+  const space = wire.spaces.find((one) => one.id === spaceId);
   if (space?.plantings.some((planting) => planting.id === plantingId) !== true) return wire;
   return {
     ...wire,
-    spaces: wire.spaces.map((held) =>
-      held.id === spaceId
+    spaces: wire.spaces.map((one) =>
+      one.id === spaceId
         ? {
-            ...held,
-            plantings: held.plantings.map((planting) =>
+            ...one,
+            plantings: one.plantings.map((planting) =>
               planting.id === plantingId
                 ? { ...planting, quantity: next(planting.quantity) }
                 : planting,
             ),
           }
-        : held,
+        : one,
     ),
   };
 }
@@ -526,8 +526,8 @@ export function withSupplyMarked(
   supply: SupplyKind,
   mark: ReadinessMark,
 ): WireSeededSeason {
-  const spaces = wire.spaces.map((held) =>
-    held.id === spaceId ? { ...held, plantings: held.plantings.map(marked) } : held,
+  const spaces = wire.spaces.map((one) =>
+    one.id === spaceId ? { ...one, plantings: one.plantings.map(marked) } : one,
   );
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 
@@ -542,8 +542,8 @@ function withPlantingMoved(
   plantingId: string,
   containerId: string,
 ): WireSeededSeason {
-  const spaces = wire.spaces.map((held) =>
-    held.id === spaceId ? { ...held, plantings: held.plantings.map(moved) } : held,
+  const spaces = wire.spaces.map((one) =>
+    one.id === spaceId ? { ...one, plantings: one.plantings.map(moved) } : one,
   );
   return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
 
@@ -562,23 +562,23 @@ export function withPlantingMovedToSpace(
   if (fromSpaceId === toSpaceId)
     return withPlantingMoved(wire, fromSpaceId, plantingId, containerId);
   const planting = wire.spaces
-    .find((held) => held.id === fromSpaceId)
-    ?.plantings.find((held) => held.id === plantingId);
-  const destination = wire.spaces.find((held) => held.id === toSpaceId);
+    .find((one) => one.id === fromSpaceId)
+    ?.plantings.find((one) => one.id === plantingId);
+  const destination = wire.spaces.find((one) => one.id === toSpaceId);
   if (planting === undefined) return wire;
   if (destination?.containers.some((container) => container.id === containerId) !== true) {
     return wire;
   }
   return {
     ...wire,
-    spaces: wire.spaces.map((held) => {
-      if (held.id === fromSpaceId) {
-        return { ...held, plantings: held.plantings.filter((one) => one.id !== plantingId) };
+    spaces: wire.spaces.map((one) => {
+      if (one.id === fromSpaceId) {
+        return { ...one, plantings: one.plantings.filter((one) => one.id !== plantingId) };
       }
-      if (held.id === toSpaceId) {
-        return { ...held, plantings: [...held.plantings, withContainer(planting, containerId)] };
+      if (one.id === toSpaceId) {
+        return { ...one, plantings: [...one.plantings, withContainer(planting, containerId)] };
       }
-      return held;
+      return one;
     }),
   };
 }
@@ -711,16 +711,16 @@ function storedJobs(planting: Planting): Planting['jobs_done'] {
 
 function liftedReplan(stored: unknown): WireReplan | null {
   if (typeof stored !== 'object' || stored === null) return null;
-  const held = stored as Readonly<Record<string, unknown>>;
+  const fields = stored as Readonly<Record<string, unknown>>;
   return {
-    saidOn: liftedSaidOn(held),
-    movedJobs: held['movedJobs'] as number,
-    added: (held['added'] ?? ONE_SPACE) as WireReplanAdded,
+    saidOn: liftedSaidOn(fields),
+    movedJobs: fields['movedJobs'] as number,
+    added: (fields['added'] ?? ONE_SPACE) as WireReplanAdded,
   };
 }
 
-function liftedSaidOn(held: Readonly<Record<string, unknown>>): CalendarDay | null {
-  return (held['saidOn'] ?? held['on'] ?? null) as CalendarDay | null;
+function liftedSaidOn(fields: Readonly<Record<string, unknown>>): CalendarDay | null {
+  return (fields['saidOn'] ?? fields['on'] ?? null) as CalendarDay | null;
 }
 
 const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };

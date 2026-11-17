@@ -209,22 +209,23 @@ export function containerRowFor(
   containerId: string,
   units: UnitPreferences,
 ): ContainerListRow | null {
-  const container = space.containers.find((held) => held.id === containerId);
+  const container = space.containers.find((one) => one.id === containerId);
   return container === undefined ? null : rowFor(space, container, units);
 }
 
 function countCaptionFor(space: GardenSpace, container: Container): string {
   const noun = objectNoun(container.kind, container.type ?? null, container.quantity);
   const what = `${String(container.quantity)} ${noun}`;
-  return [what, heldClauseFor(space, container)].join(CAPTION_JOINER);
+  return [what, contentsClauseFor(space, container)].join(CAPTION_JOINER);
 }
 
-function heldClauseFor(space: GardenSpace, container: Container): string {
+function contentsClauseFor(space: GardenSpace, container: Container): string {
   const since = container.resting_since;
   if (since !== undefined) return containerRestingClause(since);
-  const held = plantingsIn(space, container);
+  const plantings = plantingsIn(space, container);
   return (
-    plantsStandingLabel(plantsStanding(held)) ?? (held.length === 0 ? NOTHING_YET : NOTHING_NOW)
+    plantsStandingLabel(plantsStanding(plantings)) ??
+    (plantings.length === 0 ? NOTHING_YET : NOTHING_NOW)
   );
 }
 
@@ -232,9 +233,9 @@ function listCaptionFor(space: GardenSpace, container: Container, units: UnitPre
   const size = sentenceCase(containerSizeClause(sizeFiguresOf(container, units)));
   const since = container.resting_since;
   if (since !== undefined) return `${size}, ${containerRestingClause(since)}`;
-  const held = plantingsIn(space, container);
-  if (plantCount(held) > 0) return size;
-  return `${size}, ${held.length === 0 ? NOTHING_IN_THEM_YET : NOTHING_IN_THEM_NOW}`;
+  const plantings = plantingsIn(space, container);
+  if (plantCount(plantings) > 0) return size;
+  return `${size}, ${plantings.length === 0 ? NOTHING_IN_THEM_YET : NOTHING_IN_THEM_NOW}`;
 }
 
 function fillValue(filled: boolean | undefined): string {
@@ -587,26 +588,26 @@ export function containerSizeAfter(
   bandId: string,
   units: UnitPreferences,
 ): ContainerSize {
-  const held = sizeOfContainer(container);
-  if (question === 'planterSize') return planterSizeAfter(container, held, bandId as PlanterSize);
-  if (question === 'depth') return depthAfter(held, bandId, units);
+  const size = sizeOfContainer(container);
+  if (question === 'planterSize') return planterSizeAfter(container, size, bandId as PlanterSize);
+  if (question === 'depth') return depthAfter(size, bandId, units);
   const band = bandById(lengthBands(units.length), bandId);
   const cm = figureOf(band);
   return withVolume(
     question === 'length'
-      ? { ...held, lengthCm: cm, lengthBand: band.id }
-      : { ...held, widthCm: cm, widthBand: band.id },
+      ? { ...size, lengthCm: cm, lengthBand: band.id }
+      : { ...size, widthCm: cm, widthBand: band.id },
   );
 }
 
 function planterSizeAfter(
   container: Container,
-  held: ContainerSize,
+  current: ContainerSize,
   size: PlanterSize,
 ): ContainerSize {
   const { length_cm, width_cm } = planterSides(size, container.type);
   return withVolume({
-    ...held,
+    ...current,
     lengthCm: length_cm,
     lengthBand: null,
     widthCm: width_cm,
@@ -614,9 +615,9 @@ function planterSizeAfter(
   });
 }
 
-function depthAfter(held: ContainerSize, bandId: string, units: UnitPreferences): ContainerSize {
+function depthAfter(current: ContainerSize, bandId: string, units: UnitPreferences): ContainerSize {
   const band = bandById(depthBands(units.length), bandId);
-  const deeper = { ...held, depthCm: figureOf(band), depthBand: band.id };
+  const deeper = { ...current, depthCm: figureOf(band), depthBand: band.id };
   return withVolume(deeper);
 }
 

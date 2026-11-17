@@ -3,7 +3,7 @@ import { useResumeCheckIn } from '../../garden/use-resume';
 import { ResumeCheckInScreen } from '../check-in-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
 import { useSnackbar } from '../../ui/snackbar';
-import { useHeldSpace } from './use-held-space';
+import { useSpace } from './use-space';
 
 export function ResumeView({
   spaceId,
@@ -12,7 +12,7 @@ export function ResumeView({
   readonly spaceId: string;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const space = useHeldSpace(spaceId);
+  const space = useSpace(spaceId);
   const say = useSnackbar();
   const asked = useResumeCheckIn(spaceId);
   if (space === undefined || asked.checkIn === null) {

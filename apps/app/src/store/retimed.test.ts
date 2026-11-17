@@ -29,8 +29,8 @@ void test('a new time investment is what the season holds afterwards', () => {
 });
 
 void test('the same time investment leaves the season as it was', () => {
-  const held = withInvestment(SEEDED_SEASON, TEN_MINUTES);
-  assert.equal(withInvestment(held, { ...TEN_MINUTES }), held);
+  const retimed = withInvestment(SEEDED_SEASON, TEN_MINUTES);
+  assert.equal(withInvestment(retimed, { ...TEN_MINUTES }), retimed);
 });
 
 void test('a different time investment plans the days afresh', () => {

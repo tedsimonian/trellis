@@ -582,8 +582,8 @@ async function cachedAccountIds(
   accountIds: Map<string, SpaceAccountIds>,
   spaceId: string,
 ): Promise<SpaceAccountIds> {
-  const held = accountIds.get(spaceId);
-  if (held !== undefined) return held;
+  const cached = accountIds.get(spaceId);
+  if (cached !== undefined) return cached;
   const minted = await mintOnce(steps, request, spaceId);
   accountIds.set(spaceId, minted);
   return minted;

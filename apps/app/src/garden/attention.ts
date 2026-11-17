@@ -33,8 +33,8 @@ export function pressureRank(role: StatusRole): number {
   return PRESSURE_ORDER.indexOf(role);
 }
 
-export function outranks(candidate: Need, held: Need): boolean {
-  return pressureRank(candidate.role) < pressureRank(held.role);
+export function outranks(candidate: Need, current: Need): boolean {
+  return pressureRank(candidate.role) < pressureRank(current.role);
 }
 
 export function needsByPlanting(tasks: readonly Task[], at: Date): ReadonlyMap<string, Need> {
@@ -43,8 +43,8 @@ export function needsByPlanting(tasks: readonly Task[], at: Date): ReadonlyMap<s
     const plantingId = task.planting_id;
     if (plantingId === null) continue;
     const need = needOf(task, at);
-    const held = needs.get(plantingId);
-    if (held === undefined || outranks(need, held)) needs.set(plantingId, need);
+    const current = needs.get(plantingId);
+    if (current === undefined || outranks(need, current)) needs.set(plantingId, need);
   }
   return needs;
 }

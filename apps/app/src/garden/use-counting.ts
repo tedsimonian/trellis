@@ -57,9 +57,9 @@ export function stepBack(at: number): number | null {
 }
 
 function askFor(step: CountStep): CountAsk | null {
-  const held = pickAt(step.toCount, step.at);
-  if (held === null) return null;
-  const { pick, at } = held;
+  const picked = pickAt(step.toCount, step.at);
+  if (picked === null) return null;
+  const { pick, at } = picked;
   const slug = pick.crop.slug;
   const form = countFormFor(step.space, pick, step.counts.get(slug));
   return {

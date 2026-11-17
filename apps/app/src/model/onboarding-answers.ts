@@ -232,8 +232,8 @@ export function sunHoursAnswerFor(hours: number | undefined): SunHoursAnswer {
   if (hours === undefined) return 'not_sure';
   const exact = SUN_HOURS_ANSWERS.find((answer) => SUN_HOURS[answer] === hours);
   if (exact !== undefined) return exact;
-  const held = SUN_BAND_CEILINGS.find(([, ceiling]) => hours < ceiling);
-  return held?.[0] ?? 'over_8h';
+  const band = SUN_BAND_CEILINGS.find(([, ceiling]) => hours < ceiling);
+  return band?.[0] ?? 'over_8h';
 }
 
 function systemOf(answers: OnboardingAnswers): UnitPreferences['length'] | null {
@@ -252,7 +252,7 @@ export function answersAfter(
 }
 
 export function togglePick(picks: readonly string[], slug: string): readonly string[] {
-  return picks.includes(slug) ? picks.filter((held) => held !== slug) : [...picks, slug];
+  return picks.includes(slug) ? picks.filter((picked) => picked !== slug) : [...picks, slug];
 }
 
 export function withPick(picks: readonly string[], slug: string): readonly string[] {

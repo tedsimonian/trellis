@@ -278,7 +278,7 @@ export function useAnswering(
     saying?: string,
   ): void => {
     const [first] = drafts;
-    const held = answerLog.hold(settlingEveryBuy(drafts, task));
+    const pending = answerLog.hold(settlingEveryBuy(drafts, task));
     const kept = settlingEveryBuy(drafts, task)
       .filter((draft) => draft.answer === 'done' || startingAgain)
       .map((draft) => draft.taskId);
@@ -288,10 +288,10 @@ export function useAnswering(
       write: () => {
         answerLog.answerCards(cardsOf(season, kept));
         seasonStore.keepBefore(kept, today);
-        held.write();
+        pending.write();
         afterWrite?.();
       },
-      undo: held.undo,
+      undo: pending.undo,
     });
   };
   const [asking, setAsking] = useState(false);

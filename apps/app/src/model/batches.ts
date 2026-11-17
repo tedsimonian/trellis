@@ -1,14 +1,14 @@
 import type { GardenSpace } from '@trellis/domain';
 
 function plantingsByCropAndContainer(space: GardenSpace): ReadonlyMap<string, readonly string[]> {
-  const held = new Map<string, string[]>();
+  const idsByKey = new Map<string, string[]>();
   for (const planting of space.plantings) {
     const key = `${planting.container_id}\u0000${planting.crop_slug}`;
-    const ids = held.get(key) ?? [];
+    const ids = idsByKey.get(key) ?? [];
     ids.push(planting.id);
-    held.set(key, ids);
+    idsByKey.set(key, ids);
   }
-  return held;
+  return idsByKey;
 }
 
 export function batchOrdinals(space: GardenSpace): ReadonlyMap<string, number> {

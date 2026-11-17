@@ -61,7 +61,7 @@ export function useGardenRestore(): GardenRestoreState {
           return;
         }
         await Promise.all([
-          ...outcome.accountIds.map((held) => rememberSpace(held.spaceId, held.minted)),
+          ...outcome.accountIds.map((restored) => rememberSpace(restored.spaceId, restored.minted)),
           rememberMeasuredCell(outcome.measured),
         ]);
         if (alive) plant.current(outcome.wire);

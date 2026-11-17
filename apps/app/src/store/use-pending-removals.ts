@@ -3,31 +3,31 @@ import { useMemo, useState } from 'react';
 
 import type { Removal } from '../model/what-goes';
 import type { WireSeededSeason } from '../model/wire-season';
-import { withHeldRemovals, type HeldRemoval } from './season-folds';
+import { withPendingRemovals, type PendingRemoval } from './season-folds';
 
-export interface RemovalsHeld {
+export interface PendingRemovalsHandle {
   readonly shownWire: WireSeededSeason | null;
   readonly holdRemoval: (removal: Removal, today: CalendarDay) => void;
   readonly releaseRemoval: (removal: Removal) => void;
 }
 
-export function useHeldRemovals(
+export function usePendingRemovals(
   wire: WireSeededSeason | null,
   answeredTaskIds: ReadonlySet<string>,
   sensorDays: readonly SensorRainDay[],
-): RemovalsHeld {
-  const [held, setHeld] = useState<readonly HeldRemoval[]>([]);
+): PendingRemovalsHandle {
+  const [pending, setPending] = useState<readonly PendingRemoval[]>([]);
   const shownWire = useMemo(
-    () => withHeldRemovals(wire, held, answeredTaskIds, sensorDays),
-    [wire, held, answeredTaskIds, sensorDays],
+    () => withPendingRemovals(wire, pending, answeredTaskIds, sensorDays),
+    [wire, pending, answeredTaskIds, sensorDays],
   );
   return {
     shownWire,
     holdRemoval: (removal, today) => {
-      setHeld((current) => [...current, { removal, today }]);
+      setPending((current) => [...current, { removal, today }]);
     },
     releaseRemoval: (removal) => {
-      setHeld((current) => current.filter((one) => one.removal !== removal));
+      setPending((current) => current.filter((one) => one.removal !== removal));
     },
   };
 }

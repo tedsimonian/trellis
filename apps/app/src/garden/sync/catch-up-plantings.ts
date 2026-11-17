@@ -9,7 +9,7 @@ import {
   withPlantingAccountIds,
   type AccountIds,
 } from '../../model/account-id-ledger';
-import type { HeldSpace } from './link-space';
+import type { AccountSpaceRow } from './link-space';
 import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
 import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
 
@@ -20,7 +20,7 @@ export interface PlantingCatchUpSteps {
 }
 
 export interface PlantingGround {
-  readonly held: readonly HeldSpace[];
+  readonly accountRows: readonly AccountSpaceRow[];
   readonly crops: ReadonlyMap<string, CropRecord>;
 }
 
@@ -51,7 +51,7 @@ async function accountIdFor(
   ground: PlantingGround,
   claimed: ReadonlySet<string>,
 ): Promise<string | null> {
-  const naming = namingFor(minted, owed.planting, ground.held, claimed);
+  const naming = namingFor(minted, owed.planting, ground.accountRows, claimed);
   if (naming.kind === 'linked') return naming.id;
   if (naming.kind === 'absent') {
     return await writePlanting(steps.addPlanting, minted, owed.planting, ground.crops);

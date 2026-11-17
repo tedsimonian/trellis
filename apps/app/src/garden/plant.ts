@@ -224,7 +224,7 @@ export function plantDetail(
 ): PlantDetail | null {
   const groups = plantGroups(space, garden.crops, garden.climate, context.shown);
   const group = groupNamed(groups, plantingId);
-  const planting = space.plantings.find((held) => held.id === plantingId);
+  const planting = space.plantings.find((one) => one.id === plantingId);
   if (group === null || planting === undefined) return null;
   const stages = stagesOf(garden, planting, context.shown);
   const crop = garden.crops.get(planting.crop_slug);

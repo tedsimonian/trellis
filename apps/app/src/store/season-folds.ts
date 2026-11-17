@@ -359,18 +359,18 @@ export function withRemoved(
   });
 }
 
-export interface HeldRemoval {
+export interface PendingRemoval {
   readonly removal: Removal;
   readonly today: CalendarDay;
 }
 
-export function withHeldRemovals(
+export function withPendingRemovals(
   wire: WireSeededSeason | null,
-  held: readonly HeldRemoval[],
+  pending: readonly PendingRemoval[],
   answered: ReadonlySet<string>,
   days: readonly SensorRainDay[],
 ): WireSeededSeason | null {
-  return held.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
+  return pending.reduce<WireSeededSeason | null>((shown, { removal, today }) => {
     if (shown === null) return shown;
     if (removal.kind === 'planting' && removal.ending !== undefined) {
       const { spaceId, plantingId, ending } = removal;
@@ -468,15 +468,15 @@ export function answeredWith(
   return next;
 }
 
-export function beforesKept(read: AnswersBefore, held: AnswersBefore): AnswersBefore {
-  return { ...read, ...held };
+export function beforesKept(read: AnswersBefore, current: AnswersBefore): AnswersBefore {
+  return { ...read, ...current };
 }
 
 export function reversalsKept(
   read: readonly Reversal[],
-  held: readonly Reversal[],
+  current: readonly Reversal[],
 ): readonly Reversal[] {
-  return [...read, ...held];
+  return [...read, ...current];
 }
 
 export function withCheckedIn(

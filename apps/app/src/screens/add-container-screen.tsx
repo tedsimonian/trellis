@@ -183,7 +183,7 @@ export function AddContainerGrowingScreen({
           list={list}
           named={named}
           onAlong={(slug, along) => {
-            setNamed((held) => held.map((one) => (one.slug === slug ? { ...one, along } : one)));
+            setNamed((named) => named.map((one) => (one.slug === slug ? { ...one, along } : one)));
           }}
         />
       ) : (
@@ -191,10 +191,10 @@ export function AddContainerGrowingScreen({
           list={list}
           named={named.map((one) => one.slug)}
           onName={(slug) => {
-            setNamed((held) =>
-              held.some((one) => one.slug === slug)
-                ? held.filter((one) => one.slug !== slug)
-                : [...held, { slug, along: JUST_STARTED }],
+            setNamed((named) =>
+              named.some((one) => one.slug === slug)
+                ? named.filter((one) => one.slug !== slug)
+                : [...named, { slug, along: JUST_STARTED }],
             );
           }}
         />

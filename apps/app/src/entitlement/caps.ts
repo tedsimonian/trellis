@@ -35,29 +35,29 @@ export function roomForAnotherSpace(caps: GardenCaps): FlowRoom {
   return { containers: caps.containers.left, plantings: caps.plantings.left };
 }
 
-export interface HeldBy {
+export interface CapReached {
   readonly cap: GardenCeiling;
   readonly ceiling: number;
 }
 
-function heldAt(cap: GardenCeiling, state: CeilingState): HeldBy | null {
+function capReachedAt(cap: GardenCeiling, state: CeilingState): CapReached | null {
   return state.reached && state.ceiling !== null ? { cap, ceiling: state.ceiling } : null;
 }
 
-export function heldFromAddingASpace(caps: GardenCaps): HeldBy | null {
+export function capStopsAddingASpace(caps: GardenCaps): CapReached | null {
   return (
-    heldAt('spaces', caps.spaces) ??
-    heldAt('containers', caps.containers) ??
-    heldAt('plantings', caps.plantings)
+    capReachedAt('spaces', caps.spaces) ??
+    capReachedAt('containers', caps.containers) ??
+    capReachedAt('plantings', caps.plantings)
   );
 }
 
-export function heldFromAddingAPlant(caps: GardenCaps): HeldBy | null {
-  return heldAt('plantings', caps.plantings);
+export function capStopsAddingAPlant(caps: GardenCaps): CapReached | null {
+  return capReachedAt('plantings', caps.plantings);
 }
 
-export function heldFromAddingAContainer(caps: GardenCaps): HeldBy | null {
-  return heldAt('containers', caps.containers);
+export function capStopsAddingAContainer(caps: GardenCaps): CapReached | null {
+  return capReachedAt('containers', caps.containers);
 }
 
 export function roomForAContainer(caps: GardenCaps): FlowRoom {

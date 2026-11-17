@@ -9,7 +9,7 @@ import { useReducedMotion } from '../ui/use-reduced-motion';
 
 const TRAVEL_OFF_SHARE = 1;
 
-const OPACITY_HELD = 1;
+const OPACITY_SHOWN = 1;
 const OPACITY_GONE = 0;
 
 const AT_REST = 0;
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
 
 function useTravel(): { readonly travel: Animated.Value; readonly opacity: Animated.Value } {
   const [travel] = useState(() => new Animated.Value(AT_REST));
-  const [opacity] = useState(() => new Animated.Value(OPACITY_HELD));
+  const [opacity] = useState(() => new Animated.Value(OPACITY_SHOWN));
   return { travel, opacity };
 }
 

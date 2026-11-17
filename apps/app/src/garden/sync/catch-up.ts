@@ -14,7 +14,7 @@ import {
 
 import type { AccountNames, AccountIds } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
-import { heldSpacesFrom, type HeldSpace } from './link-space';
+import { accountSpaceRowsFrom, type AccountSpaceRow } from './link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
   catchUpBatch,
@@ -148,13 +148,13 @@ async function catchUpSpaces(
   garden: MeasuredGarden,
   outstanding: readonly GardenSpace[],
   accountIds: AccountIds,
-  held: readonly HeldSpace[],
+  accountRows: readonly AccountSpaceRow[],
 ): Promise<CatchUpOutcome> {
   if (outstanding.length === 0) return NOTHING;
   const batch = catchUpBatch(
     outstanding,
     accountIds,
-    held,
+    accountRows,
     garden.cell.cell_key,
     await steps.readAccountNames(),
   );
@@ -162,10 +162,10 @@ async function catchUpSpaces(
   return await settleEach(steps, garden, batch);
 }
 
-async function heldNow(steps: CatchUpSteps): Promise<readonly HeldSpace[]> {
+async function readAccountSpaceRows(steps: CatchUpSteps): Promise<readonly AccountSpaceRow[]> {
   const { data, error } = await steps.readSpaces();
   if (error !== null) throw new Error(error.message);
-  return heldSpacesFrom(data);
+  return accountSpaceRowsFrom(data);
 }
 
 async function runCatchUp(
@@ -177,10 +177,10 @@ async function runCatchUp(
   if (outstanding.length === 0 && owedPlantings(garden.spaces, accountIds).length === 0) {
     return NOTHING;
   }
-  const held = await heldNow(steps);
-  const measured = { ...garden, firstGarden: held.length === 0 };
-  const filed = await catchUpSpaces(steps, measured, outstanding, accountIds, held);
-  await catchUpPlantings(steps, garden.spaces, { held, crops: garden.crops });
+  const accountRows = await readAccountSpaceRows(steps);
+  const measured = { ...garden, firstGarden: accountRows.length === 0 };
+  const filed = await catchUpSpaces(steps, measured, outstanding, accountIds, accountRows);
+  await catchUpPlantings(steps, garden.spaces, { accountRows, crops: garden.crops });
   return filed;
 }
 

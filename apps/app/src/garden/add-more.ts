@@ -85,9 +85,9 @@ export function addMoreForm(
   plantingId: string,
   adding: number,
 ): AddMoreForm | null {
-  const planting = space.plantings.find((held) => held.id === plantingId);
+  const planting = space.plantings.find((one) => one.id === plantingId);
   if (planting === undefined) return null;
-  const container = space.containers.find((held) => held.id === planting.container_id);
+  const container = space.containers.find((one) => one.id === planting.container_id);
   if (container === undefined) return null;
   const crop = garden.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
