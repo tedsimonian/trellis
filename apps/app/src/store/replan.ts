@@ -160,35 +160,8 @@ function standingWeatherCards(
       released: day.released.filter(stands),
       held: [],
       heldByBudget: [],
-      withdrawn: [],
+      withdrawn: day.withdrawn.filter(stands),
     }));
-}
-
-function withTheCardsTakenBackToday(
-  days: readonly WireSeededDay[],
-  before: readonly WireSeededDay[],
-  spaces: readonly GardenSpace[],
-  today: CalendarDay,
-): readonly WireSeededDay[] {
-  const held = heldSubjects(spaces);
-  const remade = new Set(
-    days
-      .filter((day) => day.date === today)
-      .flatMap((day) => [...day.released, ...day.withdrawn].map((candidate) => candidate.id)),
-  );
-  const kept = before
-    .filter((day) => day.date === today)
-    .flatMap((day) => day.withdrawn)
-    .filter(
-      (candidate) =>
-        candidate.weather_dependent &&
-        !remade.has(candidate.id) &&
-        stillInTheGarden(candidate, held),
-    );
-  if (kept.length === 0) return days;
-  return days.map((day) =>
-    day.date === today ? { ...day, withdrawn: [...day.withdrawn, ...kept] } : day,
-  );
 }
 
 function toWire(candidate: TaskCandidate): WireCandidate {
@@ -268,7 +241,7 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     draw: drawn,
   });
 
-  const rebuilt: readonly WireSeededDay[] = withoutTheCardsTakenBack(
+  const days: readonly WireSeededDay[] = withoutTheCardsTakenBack(
     [
       ...before,
       ...replayed.days.map((day) => ({
@@ -282,7 +255,6 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     replayed.withdrawn,
     input.answered,
   );
-  const days = withTheCardsTakenBackToday(rebuilt, kept, input.spaces, today);
 
   return {
     wire: trimmedSeason({

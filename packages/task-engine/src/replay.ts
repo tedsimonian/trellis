@@ -300,7 +300,8 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
   const { input, ledger, withdrawn } = replay;
   const at = parseIsoDate(date);
   const weather = forecastFrom(input.forecast, date);
-  const released: TaskCandidate[] = carriedOn(replay, date).flatMap((day) => day.released);
+  const carriedToday = carriedOn(replay, date);
+  const released: TaskCandidate[] = carriedToday.flatMap((day) => day.released);
   const held: HeldNote[] = [];
   const refused: HeldEvent[] = [];
   for (const space of input.spaces) {
@@ -340,7 +341,8 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
     held.push(...speakableHolds(outcome.held));
   }
   const heldByBudget = [...new Set(stillHeld(refused, replay.held))];
-  return { date, released, held, heldByBudget, withdrawn: [] };
+  const takenBackBefore = carriedToday.flatMap((day) => day.withdrawn);
+  return { date, released, held, heldByBudget, withdrawn: takenBackBefore };
 }
 
 export function replaySeason(input: SeasonInput): ReplayedSeason {
@@ -360,7 +362,10 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
   return {
     ...day,
     released: day.released.filter((candidate) => !withdrawn.has(candidate.id)),
-    withdrawn: day.released.filter((candidate) => withdrawn.has(candidate.id)),
+    withdrawn: [
+      ...day.withdrawn,
+      ...day.released.filter((candidate) => withdrawn.has(candidate.id)),
+    ],
   };
 }
 
@@ -384,16 +389,25 @@ function unsettledIn(input: DayInput): readonly Task[] {
   );
 }
 
-/** A card built for another night than the one holding its id takes the night on its id. */
+/** Gives a card whose id is already taken the night it is for, then a count, until the id is free. */
+function freeIdFor(candidate: TaskCandidate, taken: ReadonlySet<string>): string {
+  if (!taken.has(candidate.id)) return candidate.id;
+  const nightly = `${candidate.id}:${lastUsableDate(candidate)}`;
+  let id = nightly;
+  for (let repeat = 1; taken.has(id); repeat += 1) id = `${nightly}:${String(repeat)}`;
+  return id;
+}
+
 function keptApartFromTakenIds(
   candidates: readonly TaskCandidate[],
   takenIds: ReadonlySet<string>,
 ): readonly TaskCandidate[] {
-  return candidates.map((candidate) =>
-    takenIds.has(candidate.id)
-      ? { ...candidate, id: `${candidate.id}:${lastUsableDate(candidate)}` }
-      : candidate,
-  );
+  const taken = new Set(takenIds);
+  return candidates.map((candidate) => {
+    const id = freeIdFor(candidate, taken);
+    taken.add(id);
+    return id === candidate.id ? candidate : { ...candidate, id };
+  });
 }
 
 export function runDay(input: DayInput): DayOutcome {
