@@ -1,5 +1,6 @@
 import { guardFrostDates } from '@trellis/climate/pure';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import type { CalendarDay } from '@trellis/domain';
+import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { MovedBeds } from '../store/season-folds';
 
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
@@ -29,22 +30,74 @@ export interface ChangeCityHandle extends PlaceSearchHandle {
   readonly toggleSensor: (sensorId: string) => void;
 }
 
-export function useChangeCity(
-  moveBeds: (moved: MovedBeds, left: readonly Sensor[]) => void,
-  onLeave: () => void,
-): ChangeCityHandle {
-  const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
-  const clock = useClock();
+interface SensorQuestion {
+  readonly sensors: readonly Sensor[];
+  readonly sensorsRead: boolean;
+  readonly sensorsFailed: boolean;
+  readonly readSensorsAgain: () => void;
+  readonly coming: ReadonlySet<string>;
+  readonly toggleSensor: (sensorId: string) => void;
+  readonly left: () => readonly Sensor[];
+}
+
+function useSensorQuestion(): SensorQuestion {
   const { sensors, ready, loadFailed, refresh } = useSensors();
   const [coming, setComing] = useState<ReadonlySet<string>>(new Set());
-  const move = useRef<object | null>(null);
   useEffect(refresh, [refresh]);
+  return {
+    sensors,
+    sensorsRead: ready,
+    sensorsFailed: loadFailed && !ready,
+    readSensorsAgain: refresh,
+    coming,
+    toggleSensor: (sensorId) => {
+      setComing((held) => {
+        const next = new Set(held);
+        if (!next.delete(sensorId)) next.add(sensorId);
+        return next;
+      });
+    },
+    left: () => sensors.filter((sensor) => !coming.has(sensor.id)),
+  };
+}
+
+function movable(found: AccountCity | null, sensorsRead: boolean): AccountCity | null {
+  return sensorsRead ? found : null;
+}
+
+function movedTo(
+  place: AccountCity,
+  forecast: MovedBeds['forecast'],
+  today: CalendarDay,
+): MovedBeds {
+  return {
+    location: place.location,
+    climate: place.climate,
+    climateWarning: place.climateWarning,
+    forecast,
+    today,
+  };
+}
+
+function useMoveAttempt(): RefObject<object | null> {
+  const move = useRef<object | null>(null);
   useEffect(
     () => () => {
       move.current = null;
     },
     [],
   );
+  return move;
+}
+
+export function useChangeCity(
+  moveBeds: (moved: MovedBeds, left: readonly Sensor[]) => void,
+  onLeave: () => void,
+): ChangeCityHandle {
+  const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
+  const clock = useClock();
+  const { left, ...question } = useSensorQuestion();
+  const move = useMoveAttempt();
 
   const finder = placeFinder(
     {
@@ -78,18 +131,7 @@ export function useChangeCity(
       unmatched: state.unmatched,
     },
     step: state.step,
-    sensors,
-    sensorsRead: ready,
-    sensorsFailed: loadFailed && !ready,
-    readSensorsAgain: refresh,
-    coming,
-    toggleSensor: (sensorId) => {
-      setComing((held) => {
-        const next = new Set(held);
-        if (!next.delete(sensorId)) next.add(sensorId);
-        return next;
-      });
-    },
+    ...question,
     found: state.found,
     useMyLocation: () => {
       cancelSuggestion();
@@ -122,8 +164,8 @@ export function useChangeCity(
       onLeave();
     },
     moveBeds: () => {
-      const place = state.found;
-      if (place === null || !ready) return;
+      const place = movable(state.found, question.sensorsRead);
+      if (place === null) return;
       const attempt = {};
       move.current = attempt;
       dispatch({ type: 'working', on: { kind: 'other' } });
@@ -131,16 +173,7 @@ export function useChangeCity(
         (forecast) => {
           if (move.current !== attempt) return;
           move.current = null;
-          moveBeds(
-            {
-              location: place.location,
-              climate: place.climate,
-              climateWarning: place.climateWarning,
-              forecast,
-              today: deviceDateOf(clock),
-            },
-            sensors.filter((sensor) => !coming.has(sensor.id)),
-          );
+          moveBeds(movedTo(place, forecast, deviceDateOf(clock)), left());
           onLeave();
         },
         () => {

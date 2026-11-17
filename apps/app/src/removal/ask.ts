@@ -204,10 +204,13 @@ function askFor(kind: RemovalKind, over: boolean, name: string): string {
   return over ? START_OVER_ASK : ASK_BY_KIND[kind](name);
 }
 
+function startOverClosing(sensors: number): string {
+  return sensors === 0 ? START_OVER_CLOSING : `${START_OVER_CLOSING} ${START_OVER_SENSORS}`;
+}
+
 function closingFor(kind: RemovalKind, over: boolean, sensors: number): string {
   if (kind === 'account') return ACCOUNT_CLOSING;
-  if (over)
-    return sensors === 0 ? START_OVER_CLOSING : `${START_OVER_CLOSING} ${START_OVER_SENSORS}`;
+  if (over) return startOverClosing(sensors);
   return kind === 'planting' ? PLANT_CLOSING : PLACE_CLOSING;
 }
 
