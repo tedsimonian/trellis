@@ -83,7 +83,7 @@ import { stepOf, totalSteps } from '../../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
-export type Phase =
+export type WritePhase =
   | { readonly kind: 'asking' }
   | { readonly kind: 'working' }
   | { readonly kind: 'failed'; readonly message: string };

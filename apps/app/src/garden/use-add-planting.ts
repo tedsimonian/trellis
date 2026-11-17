@@ -42,7 +42,7 @@ import {
 import { whereChoicesFor, type WhereChoice } from './where';
 import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist/shortlist';
-import type { Phase } from './setup/use-onboarding';
+import type { WritePhase } from './setup/use-onboarding';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import {
@@ -254,7 +254,7 @@ export interface AddPlantingHandle {
   readonly plantsOpen: boolean;
   readonly where: WhereAsk | null;
   readonly count: CountAsk | null;
-  readonly phase: Phase;
+  readonly phase: WritePhase;
   readonly today: CalendarDay;
   readonly toggle: (slug: string) => void;
   readonly grow: (asked: GrowRequest) => GrowOutcome;
@@ -339,7 +339,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const judgement = judgementOf(options, today);
   const [picks, setPicks] = useState(() => picksForAddAgain(options.again));
   const [plantsOpen, setPlantsOpen] = useState(false);
-  const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
+  const [phase, setPhase] = useState<WritePhase>({ kind: 'asking' });
   const [routes, setRoutes] = useState<readonly StartingAnswer[]>(() =>
     answersForAddAgain(options.again, judgement),
   );
