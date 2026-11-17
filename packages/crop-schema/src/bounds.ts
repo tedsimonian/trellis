@@ -30,7 +30,6 @@ export const DAYS_TO_MATURITY_BOUND: Bound = {
   hint: 'Nothing in the annual set matures faster than a fortnight, and past a year the crop is a perennial.',
 };
 
-// What the floor rests on: research/crop-bounds.md
 export const SUCCESSION_INTERVAL_DAYS_BOUND: Bound = {
   min: 3,
   max: 60,
@@ -51,7 +50,6 @@ export const HARVEST_WINDOW_DAYS_BOUND: Bound = {
 
 export const WATER_MM_PER_WEEK_BOUND: Bound = {
   min: 0,
-  // What the ceiling rests on: research/crop-bounds.md
   max: 140,
   hint: 'One inch a week is 25.4 mm. A value under 5 is usually inches recorded without converting.',
 };
@@ -62,7 +60,6 @@ export const FROST_RELATIVE_WEEKS_BOUND: Bound = {
   hint: 'Offsets beyond a season either way mean the anchor is wrong, not the number.',
 };
 
-// What the bounds rest on: research/crop-bounds.md
 export const SPACING_CM_BOUND: Bound = {
   min: 1,
   max: 300,
@@ -132,7 +129,6 @@ export const SUN_HOURS_BY_REQUIREMENT: Readonly<Record<SunRequirement, Bound>> =
   full_shade: { min: 0, max: 4, hint: 'Full shade means under four hours of direct sun.' },
 };
 
-// What the fruit, legume and annual flower ceilings rest on: research/crop-bounds.md
 export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   vegetable_leaf: { min: 0, max: 20, hint: 'Leaf crop seed is small and sits near the surface.' },
   vegetable_root: {
@@ -157,7 +153,6 @@ export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {
   ornamental: { min: 0, max: 30, hint: 'Ornamental seed varies; this is a sanity bound only.' },
 };
 
-// What each floor rests on: research/crop-bounds.md
 export const FAMILY_MIN_ROOTING_DEPTH_CM: Partial<Readonly<Record<CropFamily, number>>> = {
   brassica: 10.2,
   solanaceae: 30.5,

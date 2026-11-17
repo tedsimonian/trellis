@@ -9,7 +9,6 @@ import {
   type UnitInterval,
 } from '@trellis/domain';
 
-/** Four models quantise the probability to 0, 0.25, 0.5, 0.75 and 1, so the watch band is unreachable on this path. */
 export const MULTI_MODEL_MEMBERS: readonly string[] = [
   'gfs_seamless',
   'ecmwf_ifs025',
@@ -56,7 +55,6 @@ function frostFrom(
   };
 }
 
-/** Open-Meteo's free tier is non-commercial use only. https://open-meteo.com/en/terms */
 export const multiModelProvider: FrostProbabilityProvider = {
   resolution: 'multi_model',
   compute(memberMinimaC) {

@@ -1323,61 +1323,8 @@
     }
   },
   "packages/app-mark/src/geometry.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "packages/climate/src/archive.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "packages/climate/src/cell.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/climate/src/derive.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "packages/climate/src/frost-confidence.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 3
-    }
-  },
-  "packages/climate/src/pure.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/climate/src/zone.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "packages/config/src/env.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/config/src/hosted-project.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/config/src/paths.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/crop-schema/src/bounds.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
     }
   },
   "packages/crop-schema/src/lint/bounds.ts": {
@@ -1390,44 +1337,14 @@
       "count": 5
     }
   },
-  "packages/crop-schema/src/lint/record-rules/names-and-looks.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
   "packages/crop-schema/src/lint/record-rules/stages.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "packages/crop-schema/src/pure.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/crop-schema/src/schema.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 6
-    }
-  },
-  "packages/db/src/database.ts": {
-    "comments/only-function-jsdoc": {
       "count": 1
     }
   },
   "packages/db/src/garden-read.ts": {
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "packages/db/src/garden-write.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/db/src/postgrest.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
     }
   },
   "packages/domain/src/climate.ts": {
@@ -1494,16 +1411,6 @@
   "packages/domain/src/weather.ts": {
     "comments/only-function-jsdoc": {
       "count": 5
-    }
-  },
-  "packages/open-meteo/src/daily-variables.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 1
-    }
-  },
-  "packages/open-meteo/src/read.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
     }
   },
   "packages/task-engine/src/answered-day.ts": {
@@ -1826,26 +1733,6 @@
   "packages/task-engine/src/withdrawal.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "packages/weather/src/frost.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
-    }
-  },
-  "packages/weather/src/observed.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 4
-    }
-  },
-  "packages/weather/src/open-meteo.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 5
-    }
-  },
-  "packages/weather/src/pure.ts": {
-    "comments/only-function-jsdoc": {
-      "count": 2
     }
   },
   "packages/weather/src/run.ts": {

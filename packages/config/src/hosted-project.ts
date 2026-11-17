@@ -31,7 +31,6 @@ const LOOKUP_TIMEOUT_MS = 2_000;
 
 const LOOKUP_TRIES = 1;
 
-// c-ares reports NXDOMAIN under this name, and `supabase.co` carries no wildcard, so an absent name is proof.
 const NAME_DOES_NOT_EXIST = 'ENOTFOUND';
 
 export type ProjectExistence =
@@ -47,6 +46,11 @@ function codeOf(error: unknown): string | undefined {
   return typeof code === 'string' ? code : undefined;
 }
 
+/**
+ * Reads a failed lookup as proof the project is gone only when the name does not exist. c-ares
+ * reports NXDOMAIN as `ENOTFOUND`, and `supabase.co` has no wildcard record, so an absent name
+ * means no project.
+ */
 export function existenceFromLookupFailure(error: unknown): ProjectExistence {
   if (codeOf(error) === NAME_DOES_NOT_EXIST) return { kind: 'gone' };
   const reason = error instanceof Error ? error.message : String(error);

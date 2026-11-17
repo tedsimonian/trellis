@@ -1,22 +1,19 @@
 import { color, tokens } from '@trellis/design-tokens';
 
-/** Android requires both adaptive icon layers to be 108x108 dp. https://developer.android.com/develop/ui/views/launch/icon_design_adaptive */
-export const BOX_UNITS = 108;
+export const ADAPTIVE_ICON_LAYER_UNITS = 108;
 
-export const CENTRE_UNITS = BOX_UNITS / 2;
+export const CENTRE_UNITS = ADAPTIVE_ICON_LAYER_UNITS / 2;
 
-/** Android keeps the inner 66x66 dp of a layer within the masked viewport, so no mask may clip it. */
 export const SAFE_DIAMETER_UNITS = 66;
 
 export const SAFE_RADIUS_UNITS = SAFE_DIAMETER_UNITS / 2;
 
-export const SAFE_CROP_ORIGIN_UNITS = (BOX_UNITS - SAFE_DIAMETER_UNITS) / 2;
+export const SAFE_CROP_ORIGIN_UNITS = (ADAPTIVE_ICON_LAYER_UNITS - SAFE_DIAMETER_UNITS) / 2;
 
 export const SAFE_MARGIN_UNITS = 1;
 
 export const LEAF_TILT_DEGREES = -25;
 
-/** An SVG luminance mask reads brightness, so white passes the pixel under it and black stops it. */
 export const MASK_SHOWS = '#FFFFFF';
 export const MASK_HIDES = '#000000';
 
@@ -57,7 +54,6 @@ export const LEAF_BLADE_PATH = pathOf(LEAF_BLADE_CUBICS, true);
 
 export const LEAF_MIDRIB_PATH = pathOf([LEAF_MIDRIB_CUBIC]);
 
-/** An SVG round linecap puts ink half a stroke past each end of the path. */
 const MIDRIB_CAP_GLYPH_UNITS = LEAF_MIDRIB_STROKE_GLYPH_UNITS / 2;
 
 const BLADE_SAMPLES = 400;
@@ -123,11 +119,14 @@ export function inkRadius(): number {
   return Math.max(bladeRadius(), reachFromCentre(midribPoints()) + MIDRIB_CAP_GLYPH_UNITS);
 }
 
+/**
+ * Scales the leaf so its ink, plus a margin, fits the 66 dp circle at the centre of an adaptive
+ * icon layer, which Android keeps clear of every mask.
+ */
 export function leafScale(): number {
   return (SAFE_RADIUS_UNITS - SAFE_MARGIN_UNITS) / inkRadius();
 }
 
-// SVG applies a transform list left to right, so the order here is outermost first.
 export function leafTransform(): string {
   const scale = leafScale();
   const centre = bladeCentre();

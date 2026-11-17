@@ -65,7 +65,6 @@ export const rangeSchema = z
   .refine((range) => range.min <= range.max, { message: 'min must not exceed max' });
 export type CuratedRange = z.infer<typeof rangeSchema>;
 
-// Facts are not copyrightable and expression is, so a source is a locator and never a quotation.
 export const sourceSchema = z.strictObject({
   tier: sourceTierSchema,
   publisher: z.string().min(1),
@@ -92,7 +91,10 @@ const PROVENANCE_SHAPE = {
 
 type Provenance = z.output<z.ZodObject<typeof PROVENANCE_SHAPE>>;
 
-// Zod leaves the output type unresolved while T is a type parameter, so the narrowing sits here.
+/**
+ * Narrows a field group to its provenance, which Zod cannot resolve while the group's shape is
+ * still a type parameter.
+ */
 function provenanceOf(group: object): Provenance {
   return group as Provenance;
 }
@@ -139,7 +141,6 @@ export function fieldConfidence(
   return group.field_confidence[field] ?? group.confidence;
 }
 
-// React Native supports neither color-mix nor oklch, so the design system publishes plain hex.
 const HEX_COLOUR = /^#[0-9A-F]{6}$/;
 
 export const appearanceSchema = z.strictObject({
@@ -183,10 +184,8 @@ export const sowingSchema = withProvenance({
   hardening_off_days: rangeSchema.optional(),
   days_to_maturity: rangeSchema,
   days_to_maturity_basis: daysToMaturityBasisSchema,
-  // Several extension services publish a seeding rate rather than a distance.
   sow_spacing_cm: rangeSchema.optional(),
   spacing_in_row_cm: rangeSchema.optional(),
-  // Which of the two a plot spaces by is decided by its width: decisions/0023.
   row_spacing_cm: rangeSchema.optional(),
   block_spacing_cm: rangeSchema.optional(),
 }).superRefine((sowing, ctx) => {
@@ -337,7 +336,6 @@ export const cropRecordSchema = z.strictObject({
   common_name: z.string().min(1),
   regional_names: z.record(z.string().regex(/^[A-Z]{2}$/), z.string().min(1)).optional(),
   scientific_name: z.string().min(1),
-  /** GBIF owns this vocabulary, so there is no local list for the key to be checked against. */
   gbif_usage_key: z.number().int().positive().optional(),
   crop_family: cropFamilySchema,
   crop_category: cropCategorySchema,

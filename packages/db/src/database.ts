@@ -4,7 +4,6 @@ export type { Json } from './generated/database.types.js';
 
 type GeneratedFunctions = GeneratedDatabase['public']['Functions'];
 
-// `supabase gen types` types every function argument as non-null, because Postgres keeps no record of which ones accept null.
 type AcceptingNull<
   TFunction extends { Args: object },
   TArguments extends keyof TFunction['Args'],

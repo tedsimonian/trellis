@@ -14,5 +14,4 @@ export const WIND_VARIABLE = 'wind_speed_10m_max';
 
 export const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
 
-/** Open-Meteo publishes fixed soil bands, and 0 to 7 cm is the one holding the 6 cm reference depth. */
 export const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';

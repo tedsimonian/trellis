@@ -33,7 +33,6 @@ const MEMBER_VARIABLES = [TEMPERATURE_MIN_VARIABLE, TEMPERATURE_MAX_VARIABLE] as
 
 export const WIND_SPEED_UNIT_PARAMETER = 'wind_speed_unit';
 
-/** Open-Meteo defaults to kilometres per hour, and the request names the unit so a stored figure cannot change meaning. */
 export const WIND_SPEED_UNIT = 'kmh';
 
 export interface ForecastRequest {
@@ -44,7 +43,6 @@ export interface ForecastRequest {
   readonly cellKey: string;
   readonly timeoutMs: number;
   readonly provider: FrostProbabilityProvider;
-  /** Present only on a paid plan, and never required on the free tier. */
   readonly apiKey?: string | undefined;
 }
 
@@ -68,19 +66,21 @@ const forecastResponseSchema = z.object({
   daily: dailySchema,
 });
 
-/** One per-model minimum series, keyed by the suffix Open-Meteo appends. */
 const memberResponseSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
+/**
+ * Builds a forecast URL for the days ahead and the days just past. Open-Meteo serves at most 16
+ * days ahead and 92 past days at no charge, and puts the past days first in every series:
+ * https://open-meteo.com/en/docs
+ */
 function buildUrl(request: ForecastRequest, path: string, params: Record<string, string>): URL {
   const url = new URL(path, request.host);
   url.searchParams.set('latitude', String(request.latitude));
   url.searchParams.set('longitude', String(request.longitude));
   url.searchParams.set('timezone', request.timezone);
-  // Open-Meteo's forecast endpoint serves up to 16 days, so the horizon is truncated at the source. https://open-meteo.com/en/docs
   url.searchParams.set('forecast_days', String(FORECAST_HORIZON_DAYS));
-  // Open-Meteo's forecast endpoint takes up to 92 past days at no charge, and they come first in every series. https://open-meteo.com/en/docs
   url.searchParams.set('past_days', String(RECENT_RAIN_DAYS));
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   if (request.apiKey !== undefined) url.searchParams.set('apikey', request.apiKey);

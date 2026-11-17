@@ -2,10 +2,6 @@ import { MAX_DAY_OF_YEAR, type ClimateCell, type FrostDateBand } from '@trellis/
 
 import { halfZoneIndex } from './zone.js';
 
-// A roughly 9 km reanalysis grid cannot reproduce nocturnal radiative cooling in high, dry, calm terrain.
-
-// How far the derived hardiness may disagree with the published one, and the margin that follows: decisions/0005.
-/** One half-zone, 5 F, is the finest distinction the published USDA map makes, so the gap must exceed it to fire. */
 const TRUSTED_HARDINESS_GAP_HALF_ZONES = 1;
 
 export const UNTRUSTED_TERRAIN_MARGIN_DAYS = 34;
@@ -18,6 +14,11 @@ export function hardinessGapHalfZones(cell: ClimateCell): number | null {
   return Math.abs(official - derived);
 }
 
+/**
+ * Says whether the derived and the published hardiness differ by more than a half-zone, the
+ * finest step the USDA map makes. A 9 km reanalysis grid cannot reproduce the night cooling of
+ * high, dry, calm ground, and that gap is where its frost dates were measured to be wrong.
+ */
 export function frostDatesAreUntrustworthy(cell: ClimateCell): boolean {
   const gap = hardinessGapHalfZones(cell);
   return gap !== null && gap > TRUSTED_HARDINESS_GAP_HALF_ZONES;
@@ -46,6 +47,10 @@ function shiftBand(band: FrostDateBand, days: number): FrostDateBand {
   };
 }
 
+/**
+ * Pulls both whole frost bands in by the terrain margin where the frost dates are untrustworthy.
+ * It runs on every read, so never store what it returns: a stored cell would be pulled in twice.
+ */
 export function guardFrostDates(cell: ClimateCell): GuardedClimate {
   if (!frostDatesAreUntrustworthy(cell)) return { cell, warning: null };
 
@@ -63,7 +68,7 @@ export function guardFrostDates(cell: ClimateCell): GuardedClimate {
       source_note:
         `${cell.source_note} Frost dates pulled in by ${String(UNTRUSTED_TERRAIN_MARGIN_DAYS)} ` +
         'days at each end: the derived and official hardiness figures disagree by more than a ' +
-        'half-zone, which is where the dates were measured to be wrong. See decisions/0005.',
+        'half-zone, which is where the dates were measured to be wrong.',
     },
     warning: UNTRUSTED_TERRAIN_WARNING,
   };

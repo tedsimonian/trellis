@@ -4,7 +4,6 @@ import { findUnrenderablePlaceholder, unrenderablePlaceholderMessage } from '../
 import { walkProse } from '../prose.js';
 import type { Push } from './record-rule.js';
 
-// The opening flush on a cucurbit is male and drops, which reads as failure to a beginner.
 const FLOWER_SEX_WORRY_STAGE: StageKey = 'flowering';
 
 function checkNameCase(name: string, path: string, push: Push): void {

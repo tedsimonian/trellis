@@ -13,5 +13,4 @@ export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather')
 
 export const DATA_DIR = path.join(REPO_ROOT, 'data');
 
-// The Supabase CLI applies these in version order, the leading digits, so `00325_` is later than `0032_`.
 export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');

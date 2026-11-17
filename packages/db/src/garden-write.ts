@@ -171,7 +171,6 @@ export interface PlantingColumns {
   readonly hardening_hours_shown: number | null;
 }
 
-// Noon UTC is inside the same calendar day everywhere between UTC-11 and UTC+12, and midnight is not.
 const MIDDAY_UTC = 'T12:00:00Z';
 
 export function instantFor(day: CalendarDay): string {
