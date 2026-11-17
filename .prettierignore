@@ -1,6 +1,7 @@
 node_modules
 dist
 pnpm-lock.yaml
+eslint-suppressions.json
 supabase/migrations/0001_enums.sql
 
 data/fixtures/weather

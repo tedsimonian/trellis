@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@11.18.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || >=24.15.0"
   },
   "scripts": {
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
@@ -28,6 +28,7 @@
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
     "copy:check": "tsx tools/copy-fit/src/cli.ts",
     "cycles:check": "tsx tools/cycles/src/cli.ts",
+    "comments:strip": "tsx tools/strip-comments/src/cli.ts",
     "crops:publish": "tsx tools/crop-publish/src/cli.ts",
     "crops:rebuild": "tsx tools/crop-publish/src/rebuild-cli.ts",
     "dev:garden": "tsx tools/dev-garden/src/cli.ts",
@@ -42,12 +43,14 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "^9.39.1",
     "@react-native/babel-preset": "^0.86.2",
     "@types/node": "^24.9.2",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import-x": "^4.16.1",
+    "eslint-plugin-jsdoc": "65.4.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.5.0",
     "prettier": "^3.6.2",
