@@ -13,8 +13,10 @@ export function whereLines(space: GardenSpace, planting: Planting): readonly str
  * other stored night, including every one written before the app kept the difference, is the usual
  * date standing in for it.
  */
-function endedNightLine(night: CalendarDay, frostSeen: boolean): string {
-  return frostSeen ? endedOnFrostLine(night) : endedAroundUsualFrostLine(night);
+function endedNightLine(planting: Planting, night: CalendarDay): string {
+  return planting.ended_on_seen === true
+    ? endedOnFrostLine(night)
+    : endedAroundUsualFrostLine(night);
 }
 
 export function endedUnseenLines(space: GardenSpace, planting: Planting): readonly string[] {
@@ -22,5 +24,5 @@ export function endedUnseenLines(space: GardenSpace, planting: Planting): readon
   if (planting.last_clear_night !== undefined)
     return [...where, endedAfterLine(planting.last_clear_night)];
   if (planting.ended_on === undefined) return where;
-  return [...where, endedNightLine(planting.ended_on, planting.ended_on_seen === true)];
+  return [...where, endedNightLine(planting, planting.ended_on)];
 }
