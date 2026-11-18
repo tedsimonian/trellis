@@ -1,11 +1,13 @@
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
+
 import type { PublishStep } from './publish-steps.js';
-import { insertRevision, replaceChildRows, upsertCrop, type PublishClient } from './supabase.js';
+import { insertRevision, replaceChildRows, upsertCrop } from './supabase.js';
 
 /**
  * Writes one crop's rows. PostgREST has no transaction to wrap these statements in, so a failure
  * part way through leaves the crop half written.
  */
-export async function applyStep(client: PublishClient, step: PublishStep): Promise<void> {
+export async function applyStep(client: SecretKeyClient, step: PublishStep): Promise<void> {
   const { rows } = step;
   const cropId = await upsertCrop(client, rows.crop);
 

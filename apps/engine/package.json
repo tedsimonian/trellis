@@ -10,7 +10,6 @@
     "vercel-build": "tsx build.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.112.2",
     "@trellis/climate": "workspace:*",
     "@trellis/config": "workspace:*",
     "@trellis/crop-schema": "workspace:*",

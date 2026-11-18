@@ -1,12 +1,16 @@
 import { parseArgs } from 'node:util';
 
 import { climateCellKey, loadClimateCells } from '@trellis/climate';
-import { refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
-import { resolvePublishTarget } from '@trellis/crop-publish';
+import {
+  refuseAProjectThatIsGone,
+  REPOSITORY_ENV_FILE_NAMES,
+  resolveHostedProject,
+} from '@trellis/config';
+import { createSecretKeyClient } from '@trellis/db/secret-key-client';
 import { formatIsoDate } from '@trellis/domain';
 import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 
-import { createDevGardenClient, loadGarden } from './apply.js';
+import { loadGarden } from './apply.js';
 
 const SUCCESS = 0;
 
@@ -24,9 +28,9 @@ export async function run(argv: readonly string[]): Promise<number> {
     );
   }
 
-  const target = resolvePublishTarget();
+  const project = resolveHostedProject();
   await refuseAProjectThatIsGone(
-    target.projectRef,
+    project.projectRef,
     `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
   );
 
@@ -37,11 +41,11 @@ export async function run(argv: readonly string[]): Promise<number> {
   if (measured === undefined) throw new Error(`No climate cell for ${key}.`);
 
   const records = new Map((await loadValidatedCrops()).map((record) => [record.slug, record]));
-  const client = createDevGardenClient(target.url, target.secretKey);
+  const client = createSecretKeyClient(project.url, project.secretKey);
   const loaded = await loadGarden(client, values.profile, space, measured, records);
 
   console.log(
-    `Loaded ${space.name} into ${target.projectRef} as ${loaded.spaceId}: ` +
+    `Loaded ${space.name} into ${project.projectRef} as ${loaded.spaceId}: ` +
       `${String(loaded.containers)} containers, ${String(loaded.plantings)} plantings.`,
   );
   return SUCCESS;

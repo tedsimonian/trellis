@@ -7,25 +7,17 @@ import {
   spaceColumns,
   type ClimateCellColumns,
 } from '@trellis/db/garden-write';
-import type { Database, TableName } from '@trellis/db/database';
+import type { TableName } from '@trellis/db/database';
 import { send, type ColumnValues, type Responded } from '@trellis/db/postgrest';
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace } from '@trellis/domain';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 type InsertableTable = Extract<
   TableName,
   'locations' | 'garden_spaces' | 'containers' | 'plantings'
 >;
-
-export type DevGardenClient = SupabaseClient<Database>;
-
-export function createDevGardenClient(url: string, secretKey: string): DevGardenClient {
-  return createClient<Database>(url, secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 const identitySchema = z.object({ id: z.uuid() });
 
@@ -41,7 +33,7 @@ export interface LoadedGarden {
   readonly plantings: number;
 }
 
-async function writeClimateCell(client: DevGardenClient, cell: ClimateCell): Promise<void> {
+async function writeClimateCell(client: SecretKeyClient, cell: ClimateCell): Promise<void> {
   await send('climate_cells', () =>
     client
       .from('climate_cells')
@@ -52,7 +44,7 @@ async function writeClimateCell(client: DevGardenClient, cell: ClimateCell): Pro
 }
 
 async function readCrops(
-  client: DevGardenClient,
+  client: SecretKeyClient,
   slugs: readonly string[],
 ): Promise<ReadonlyMap<string, z.infer<typeof publishedCropSchema>>> {
   const { data } = await send('crops', () =>
@@ -81,7 +73,7 @@ async function idOf(
 }
 
 async function writeGreenhouse(
-  client: DevGardenClient,
+  client: SecretKeyClient,
   spaceId: string,
   space: GardenSpace,
 ): Promise<void> {
@@ -95,7 +87,7 @@ async function writeGreenhouse(
 }
 
 async function writeContainers(
-  client: DevGardenClient,
+  client: SecretKeyClient,
   spaceId: string,
   space: GardenSpace,
 ): Promise<ReadonlyMap<string, string>> {
@@ -124,7 +116,7 @@ interface PlantingContext {
 }
 
 async function writePlanting(
-  client: DevGardenClient,
+  client: SecretKeyClient,
   planting: GardenSpace['plantings'][number],
   context: PlantingContext,
 ): Promise<void> {
@@ -150,7 +142,7 @@ async function writePlanting(
 }
 
 export async function loadGarden(
-  client: DevGardenClient,
+  client: SecretKeyClient,
   profileId: string,
   space: GardenSpace,
   cell: ClimateCell,

@@ -16,15 +16,16 @@ export {
   type TrellisEnv,
 } from './env.js';
 export {
-  PROJECT_REF_PATTERN,
   askWhetherProjectAnswers,
   cannotTellWarning,
   existenceFromLookupFailure,
   goneRefusal,
-  projectAddress,
   projectHostname,
   projectRefIn,
   refuseAProjectThatIsGone,
+  resolveHostedProject,
+  resolveProjectRef,
+  type HostedProject,
   type LookUpHost,
   type ProjectExistence,
 } from './hosted-project.js';

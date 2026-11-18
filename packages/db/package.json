@@ -8,7 +8,8 @@
     "./garden-read": "./src/garden-read.ts",
     "./garden-write": "./src/garden-write.ts",
     "./postgrest": "./src/postgrest.ts",
-    "./row-agreement": "./src/row-agreement.ts"
+    "./row-agreement": "./src/row-agreement.ts",
+    "./secret-key-client": "./src/secret-key-client.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",

@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema';
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
 
 import { applyStep } from './apply.js';
 import { openCatalogue, publishFlagsFrom } from './catalogue.js';
@@ -10,7 +11,7 @@ import {
   type PublishStep,
 } from './publish-steps.js';
 import { readPublishedCatalogue } from './state.js';
-import { countRows, type PublishClient } from './supabase.js';
+import { countRows } from './supabase.js';
 
 const CROP_TABLES = [
   'crops',
@@ -30,7 +31,7 @@ const SLUG_COLUMN_WIDTH = 24;
 
 const TABLE_COLUMN_WIDTH = 26;
 
-async function countEveryTable(client: PublishClient): Promise<ReadonlyMap<string, number>> {
+async function countEveryTable(client: SecretKeyClient): Promise<ReadonlyMap<string, number>> {
   const counts = await Promise.all(CROP_TABLES.map((table) => countRows(client, table)));
   return new Map(CROP_TABLES.map((table, index) => [table, counts[index] ?? 0]));
 }
@@ -102,7 +103,10 @@ function reportOrphans(publishedSlugs: readonly string[], records: readonly Crop
   }
 }
 
-async function applyEveryStep(client: PublishClient, steps: readonly PublishStep[]): Promise<void> {
+async function applyEveryStep(
+  client: SecretKeyClient,
+  steps: readonly PublishStep[],
+): Promise<void> {
   const writing = steps.filter(stepWrites);
   console.log(`\nWriting ${writing.length} crop(s).`);
   for (const step of writing) {
@@ -112,7 +116,7 @@ async function applyEveryStep(client: PublishClient, steps: readonly PublishStep
 }
 
 async function verify(
-  client: PublishClient,
+  client: SecretKeyClient,
   records: readonly CropRecord[],
   before: ReadonlyMap<string, number>,
 ): Promise<number> {

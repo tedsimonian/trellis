@@ -1,1 +1,1 @@
-export { createDevGardenClient, loadGarden, type LoadedGarden } from './apply.js';
+export { loadGarden, type LoadedGarden } from './apply.js';

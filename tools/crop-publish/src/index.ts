@@ -5,5 +5,3 @@ export type { PublishAction, PublishStep, PublishedCrop, ChildRowCounts } from '
 export { rowsForCrop } from './rows.js';
 export type { CropRowSet } from './rows.js';
 export { canonicalJson } from './document.js';
-export { resolvePublishTarget } from './target.js';
-export type { PublishTarget } from './target.js';

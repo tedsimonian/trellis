@@ -1539,11 +1539,6 @@
     "cognitive": 5,
     "lines": 29
   },
-  "tools/crop-publish/src/target.ts::checkPublishTarget": {
-    "cyclomatic": 8,
-    "cognitive": 7,
-    "lines": 33
-  },
   "tools/dev-garden/src/apply.ts::loadGarden": {
     "cyclomatic": 2,
     "cognitive": 1,
