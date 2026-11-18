@@ -473,8 +473,6 @@ const BANS_A_RULE_TAKES_FROM_A_GROUP = {
   'no-restricted-imports': (group) => [...group.paths, ...group.patterns],
 };
 
-const GLOB_CHARACTER = /[*?[\]{}]/u;
-
 /**
  * Tells whether two path segments without `**` can name the same file, by matching a sample of
  * each against the other.
@@ -495,65 +493,64 @@ const globsOverlap = (one, other) => {
   return segmentsMayMatch(one[0], other[0]) && globsOverlap(one.slice(1), other.slice(1));
 };
 
-const literalSegmentsOf = (segments) => {
-  const firstGlob = segments.findIndex((segment) => GLOB_CHARACTER.test(segment));
-  return firstGlob === -1 ? segments : segments.slice(0, firstGlob);
-};
+const patternsOverlap = (one, other) => globsOverlap(one.split('/'), other.split('/'));
 
 /**
- * Tells whether a block's file pattern sits inside a group's pattern: it starts at or below the
- * group's literal directory, and the two can match a common file.
+ * Tells whether a later config block sets the rule extending the group for every file the group's
+ * pattern names, which wins over an earlier block because flat config applies the last match.
  */
-const fallsUnder = (blockPattern, groupPattern) => {
-  const block = blockPattern.split('/');
-  const group = groupPattern.split('/');
-  const blockRoot = literalSegmentsOf(block);
-  const groupRoot = literalSegmentsOf(group);
-  return (
-    groupRoot.every((segment, index) => blockRoot[index] === segment) && globsOverlap(block, group)
-  );
-};
-
-/**
- * Lists the groups whose bans for a rule a config block must extend, because its files fall under
- * them.
- */
-const groupsCoveringBlock = (block, rule, groups) =>
-  groups.filter(
-    (group) =>
-      BANS_A_RULE_TAKES_FROM_A_GROUP[rule](group).length > 0 &&
-      (block.files ?? []).some((blockPattern) =>
-        group.files.some((groupPattern) => fallsUnder(blockPattern, groupPattern)),
+const restoredLater = ({ laterBlocks, rule, group, groupPattern }) =>
+  laterBlocks.some(
+    (block) =>
+      GROUPS_EXTENDED_BY_ENTRY.get(block.rules?.[rule])?.includes(group) === true &&
+      (block.files ?? []).some(
+        (pattern) => pattern === groupPattern || matchesGlob(groupPattern, pattern),
       ),
   );
 
 /**
+ * Lists the groups whose bans for a rule a config block switches off: groups it does not extend,
+ * holding a file the block can match that no later block gives back to the group.
+ */
+const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
+  const extended = GROUPS_EXTENDED_BY_ENTRY.get(block.rules[rule]);
+  return groups.filter(
+    (group) =>
+      !extended.includes(group) &&
+      BANS_A_RULE_TAKES_FROM_A_GROUP[rule](group).length > 0 &&
+      group.files.some(
+        (groupPattern) =>
+          (block.files ?? []).some((pattern) => patternsOverlap(pattern, groupPattern)) &&
+          !restoredLater({ laterBlocks, rule, group, groupPattern }),
+      ),
+  );
+};
+
+/**
  * Throws when a config block sets a restricted-syntax or restricted-imports list that
- * `restrictSyntax` or `restrictImports` did not build, or that does not extend the group of every
- * file it covers, and returns the blocks otherwise. A block with no `files` is the base and covers
- * no group.
+ * `restrictSyntax` or `restrictImports` did not build, or that switches off a group's bans for a
+ * file it can match, and returns the blocks otherwise. A block with no `files` is the base and
+ * covers no group.
  */
 const withBansBuiltByPresets = (blocks, groups) => {
-  for (const block of blocks) {
+  blocks.forEach((block, index) => {
     for (const rule of Object.keys(BANS_A_RULE_TAKES_FROM_A_GROUP)) {
       const entry = block.rules?.[rule];
       if (!Array.isArray(entry)) continue;
-      const extended = GROUPS_EXTENDED_BY_ENTRY.get(entry);
-      if (extended === undefined) {
+      if (!GROUPS_EXTENDED_BY_ENTRY.has(entry)) {
         throw new Error(
           `${rule} is set by hand in a block for ${String(block.files)}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
         );
       }
-      const missing = groupsCoveringBlock(block, rule, groups).filter(
-        (group) => !extended.includes(group),
-      );
+      const laterBlocks = blocks.slice(index + 1);
+      const missing = groupsLeftWithoutTheirBans({ block, laterBlocks, rule, groups });
       if (missing.length > 0) {
         throw new Error(
           `${rule} in a block for ${String(block.files)} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
         );
       }
     }
-  }
+  });
   return blocks;
 };
 
