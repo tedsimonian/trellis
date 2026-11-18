@@ -528,10 +528,6 @@ const restoredLater = ({ laterBlocks, rule, group, groupPattern }) =>
   );
 
 /**
- * Lists the groups whose bans for a rule a config block switches off: groups it does not extend,
- * holding a file the block can match that no later block gives back to the group.
- */
-/**
  * Tells whether a config block can match a file of the group that no later block gives back to it.
  */
 const leavesAGroupFileWithoutItsBans = ({ block, laterBlocks, rule, group }) =>
@@ -541,6 +537,10 @@ const leavesAGroupFileWithoutItsBans = ({ block, laterBlocks, rule, group }) =>
       !restoredLater({ laterBlocks, rule, group, groupPattern }),
   );
 
+/**
+ * Lists the groups whose bans for a rule a config block switches off: groups it does not extend,
+ * holding a file the block can match that no later block gives back to the group.
+ */
 const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
   const extended = GROUPS_EXTENDED_BY_ENTRY.get(block.rules[rule]);
   return groups.filter(
