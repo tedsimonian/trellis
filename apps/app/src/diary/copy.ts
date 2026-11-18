@@ -63,6 +63,10 @@ export function saidEndingNote(status: PlantingStatus, placeName: string): strin
   return 'You told me it was finished.';
 }
 
+export function saidEndingChange(status: PlantingStatus): string | null {
+  return status === 'harvested' ? null : STOPPED_ASKING_FOR_TASKS;
+}
+
 export function endedUnseenNote(lastClearNight: string): string {
   return `It ended some time after ${calendarDayAndShortMonth(lastClearNight)}. That's the last clear night I knew of.`;
 }

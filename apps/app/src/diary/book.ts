@@ -55,6 +55,7 @@ import {
   endedUnseenNote,
   nothingCameOf,
   nothingCameOfNote,
+  saidEndingChange,
   saidEndingHeadline,
   saidEndingNote,
   sowingTimeRanOut,
@@ -110,6 +111,19 @@ export interface StripMonth {
 export interface DiaryChrome {
   readonly strip: readonly StripMonth[];
   readonly daysLeft: number;
+}
+
+export interface Written {
+  readonly log: AnswerLog;
+  readonly cards: AnsweredCards;
+  readonly changeable: ReadonlySet<string>;
+}
+
+export interface BookSource {
+  readonly season: Season;
+  readonly written: Written;
+  readonly today: CalendarDay;
+  readonly units: UnitPreferences;
 }
 
 function diaryLines(task: Task): { readonly headline: string; readonly note: string } | null {
@@ -187,6 +201,53 @@ function momentOf(completion: Completion, candidate: TaskCandidate, season: Seas
   };
 }
 
+interface PlantingInSpace {
+  readonly planting: Planting;
+  readonly space: GardenSpace;
+}
+
+interface PlantingEntryParts extends PlantingInSpace {
+  readonly key: string;
+  readonly date: CalendarDay;
+  readonly headline: string;
+  readonly note: string;
+  readonly changed: string | null;
+}
+
+function plantingEntry({
+  planting,
+  space,
+  key,
+  date,
+  headline,
+  note,
+  changed,
+}: PlantingEntryParts): BookEntry {
+  return {
+    entry: {
+      id: `${planting.id}${key}`,
+      date,
+      headline,
+      note,
+      freezing: [],
+      place: space.name,
+      badge: null,
+      taskToChange: null,
+    },
+    changed,
+  };
+}
+
+type PlantingEntryOf = (planted: PlantingInSpace, source: BookSource) => BookEntry | null;
+
+function plantingEntries(source: BookSource, entryOf: PlantingEntryOf): readonly BookEntry[] {
+  return source.season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => entryOf({ planting, space }, source))
+      .filter((book): book is BookEntry => book !== null),
+  );
+}
+
 const ENDING_KEY = ':came-to-nothing';
 
 function seasonEndsOn(season: Season, space: GardenSpace, planting: Planting): CalendarDay {
@@ -199,96 +260,69 @@ function endingNote(planting: Planting): string {
     : endedUnseenNote(planting.last_clear_night);
 }
 
+function cameToNothingUnsaid(planting: Planting): boolean {
+  return planting.status === 'failed' && planting.ended_said_on === undefined;
+}
+
 function endingOf(
-  planting: Planting,
-  space: GardenSpace,
-  season: Season,
-  today: CalendarDay,
+  { planting, space }: PlantingInSpace,
+  { season, today }: BookSource,
 ): BookEntry | null {
+  if (!cameToNothingUnsaid(planting)) return null;
   const crop = season.crops.get(planting.crop_slug);
   const on = seasonEndsOn(season, space, planting);
   if (crop === undefined || on > today) return null;
-  return {
-    entry: {
-      id: `${planting.id}${ENDING_KEY}`,
-      date: on,
-      headline: nothingCameOf(crop.common_name.toLowerCase()),
-      note: endingNote(planting),
-      freezing: [],
-      place: space.name,
-      badge: null,
-      taskToChange: null,
-    },
+  return plantingEntry({
+    planting,
+    space,
+    key: ENDING_KEY,
+    date: on,
+    headline: nothingCameOf(crop.common_name.toLowerCase()),
+    note: endingNote(planting),
     changed: STOPPED_ASKING_FOR_TASKS,
-  };
-}
-
-function endingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
-  return season.spaces.flatMap((space) => endingsIn(space, season, today));
-}
-
-function endingsIn(space: GardenSpace, season: Season, today: CalendarDay): readonly BookEntry[] {
-  return space.plantings
-    .filter((planting) => planting.status === 'failed' && planting.ended_said_on === undefined)
-    .map((planting) => endingOf(planting, space, season, today))
-    .filter((book): book is BookEntry => book !== null);
+  });
 }
 
 const SAID_ENDING_KEY = ':said-ending';
 
-function saidEndingOf(planting: Planting, space: GardenSpace, season: Season): BookEntry | null {
+function saidEndingOf(
+  { planting, space }: PlantingInSpace,
+  { season }: BookSource,
+): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const on = planting.ended_said_on;
   if (crop === undefined || on === undefined) return null;
   const headline = saidEndingHeadline(planting.status, crop.common_name.toLowerCase());
   if (headline === null) return null;
-  return {
-    entry: {
-      id: `${planting.id}${SAID_ENDING_KEY}`,
-      date: on,
-      headline,
-      note: saidEndingNote(planting.status, space.name),
-      freezing: [],
-      place: space.name,
-      badge: null,
-      taskToChange: null,
-    },
-    changed: planting.status === 'harvested' ? null : STOPPED_ASKING_FOR_TASKS,
-  };
-}
-
-function saidEndingsOf(season: Season): readonly BookEntry[] {
-  return season.spaces.flatMap((space) =>
-    space.plantings
-      .map((planting) => saidEndingOf(planting, space, season))
-      .filter((book): book is BookEntry => book !== null),
-  );
+  return plantingEntry({
+    planting,
+    space,
+    key: SAID_ENDING_KEY,
+    date: on,
+    headline,
+    note: saidEndingNote(planting.status, space.name),
+    changed: saidEndingChange(planting.status),
+  });
 }
 
 const CLOSED_SOWING_KEY = ':sowing-time-ran-out';
 
 function closingOf(
-  planting: Planting,
-  space: GardenSpace,
-  season: Season,
-  today: CalendarDay,
+  { planting, space }: PlantingInSpace,
+  { season, today }: BookSource,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const on = sowingClosedOn(planting, crop, season.climate, space, space.containers, today);
   if (crop === undefined || on === null) return null;
-  return {
-    entry: {
-      id: `${planting.id}${CLOSED_SOWING_KEY}`,
-      date: on,
-      headline: sowingTimeRanOut(crop.common_name.toLowerCase()),
-      note: sowingTimeRanOutNote(on),
-      freezing: [],
-      place: space.name,
-      badge: null,
-      taskToChange: null,
-    },
+  return plantingEntry({
+    planting,
+    space,
+    key: CLOSED_SOWING_KEY,
+    date: on,
+    headline: sowingTimeRanOut(crop.common_name.toLowerCase()),
+    note: sowingTimeRanOutNote(on),
     changed: STOPPED_PLANNING_A_SOWING,
-  };
+  });
 }
 
 const CHOSEN_ANYWAY_KEY = ':chosen-anyway';
@@ -309,47 +343,19 @@ function chosenAnywayWords(
 }
 
 function chosenAnywayOf(
-  planting: Planting,
-  space: GardenSpace,
-  season: Season,
-  units: UnitPreferences,
+  { planting, space }: PlantingInSpace,
+  { season, units }: BookSource,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
   const struggle = chosenAnyway(planting, crop, space, season.climate, units);
   if (crop === undefined || struggle === null) return null;
-  const { changed, ...words } = chosenAnywayWords(
+  return plantingEntry({
     planting,
-    crop.common_name.toLowerCase(),
-    struggle,
-  );
-  return {
-    entry: {
-      id: `${planting.id}${CHOSEN_ANYWAY_KEY}`,
-      date: planting.stage_entered_on,
-      ...words,
-      freezing: [],
-      place: space.name,
-      badge: null,
-      taskToChange: null,
-    },
-    changed,
-  };
-}
-
-function chosenAnywaysOf(season: Season, units: UnitPreferences): readonly BookEntry[] {
-  return season.spaces.flatMap((space) =>
-    space.plantings
-      .map((planting) => chosenAnywayOf(planting, space, season, units))
-      .filter((book): book is BookEntry => book !== null),
-  );
-}
-
-function closingsOf(season: Season, today: CalendarDay): readonly BookEntry[] {
-  return season.spaces.flatMap((space) =>
-    space.plantings
-      .map((planting) => closingOf(planting, space, season, today))
-      .filter((book): book is BookEntry => book !== null),
-  );
+    space,
+    key: CHOSEN_ANYWAY_KEY,
+    date: planting.stage_entered_on,
+    ...chosenAnywayWords(planting, crop.common_name.toLowerCase(), struggle),
+  });
 }
 
 interface BookEntry {
@@ -398,12 +404,6 @@ function groupsOf(books: readonly BookEntry[]): readonly DiaryRow[] {
   );
 }
 
-export interface Written {
-  readonly log: AnswerLog;
-  readonly cards: AnsweredCards;
-  readonly changeable: ReadonlySet<string>;
-}
-
 function answeredCandidates(
   season: Season,
   cards: AnsweredCards,
@@ -416,8 +416,7 @@ function answeredCandidates(
 function changeOffered(
   completion: Completion,
   standing: ReadonlySet<string>,
-  { changeable }: Written,
-  today: CalendarDay,
+  { written: { changeable }, today }: BookSource,
 ): string | null {
   const offered =
     completion.answeredOn === today &&
@@ -444,12 +443,10 @@ function correctionFor(change: ChangedAnswer, answered: Answered): BookEntry | n
 }
 
 function answeredEntriesOf(
-  season: Season,
-  written: Written,
+  source: BookSource,
   standing: ReadonlySet<string>,
-  today: CalendarDay,
-  units: UnitPreferences,
 ): readonly BookEntry[] {
+  const { season, written, units } = source;
   const answered = { candidates: answeredCandidates(season, written.cards), season, units };
   const changes = new Map(changedAnswers(written.log).map((change) => [change.now, change]));
   return written.log.flatMap((record) => {
@@ -457,26 +454,21 @@ function answeredEntriesOf(
     const books = [
       change === undefined ? null : correctionFor(change, answered),
       record.answer === 'done'
-        ? entryFor(record, answered, changeOffered(record, standing, written, today))
+        ? entryFor(record, answered, changeOffered(record, standing, source))
         : null,
     ];
     return books.filter((book): book is BookEntry => book !== null);
   });
 }
 
-function entriesOf(
-  season: Season,
-  written: Written,
-  today: CalendarDay,
-  units: UnitPreferences,
-): readonly BookEntry[] {
-  const standing = new Set(completions(written.log).map(answerKey));
-  const answered = answeredEntriesOf(season, written, standing, today, units);
+function entriesOf(source: BookSource): readonly BookEntry[] {
+  const standing = new Set(completions(source.written.log).map(answerKey));
+  const answered = answeredEntriesOf(source, standing);
   const unasked = [
-    ...endingsOf(season, today),
-    ...saidEndingsOf(season),
-    ...closingsOf(season, today),
-    ...chosenAnywaysOf(season, units),
+    ...plantingEntries(source, endingOf),
+    ...plantingEntries(source, saidEndingOf),
+    ...plantingEntries(source, closingOf),
+    ...plantingEntries(source, chosenAnywayOf),
   ];
   const dated = [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
@@ -590,13 +582,9 @@ export function bookChrome(season: Season, today: CalendarDay): DiaryChrome {
   return { strip: stripOf(season, today), daysLeft: seasonPosition(season, today).daysLeft };
 }
 
-export function bookRows(
-  season: Season,
-  written: Written,
-  today: CalendarDay,
-  units: UnitPreferences,
-): readonly DiaryRow[] {
-  const entries = entriesOf(season, written, today, units);
+export function bookRows(source: BookSource): readonly DiaryRow[] {
+  const { season, today } = source;
+  const entries = entriesOf(source);
   const bookEmpty = entries.length === 0;
   const strip = stripOf(season, today).map((month) => month.key);
   return chapterKeys(entries, today, strip).flatMap((key) =>

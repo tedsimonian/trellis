@@ -33,14 +33,14 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const answerLog = useAnswerLog();
   const store = useSeasonStore();
   const say = useSnackbar();
-  const log = answerLog.shown;
+  const { shown: log, cards } = answerLog;
 
   const chrome = bookChrome(SEASON, today);
   const changeable = store.changeable(today);
   const rows =
     log === null
       ? null
-      : bookRows(SEASON, { log, cards: answerLog.cards, changeable }, today, units);
+      : bookRows({ season: SEASON, written: { log, cards, changeable }, today, units });
 
   const change = (taskId: string, to: ChangedTo): void => {
     const card = candidatesById(SEASON).get(taskId);
