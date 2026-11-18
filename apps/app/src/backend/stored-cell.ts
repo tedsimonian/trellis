@@ -3,13 +3,24 @@ import { climateCellFrom, storedCellRowSchema } from '@trellis/db/garden-read';
 import type { ClimateCell } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { MovedPlace } from '../../model/season-changes';
-
-import type { ReadAnswer } from './restore';
+import type { MovedPlace } from '../model/season-changes';
+import type { ReadAnswer } from './replies';
 
 const storedCellsSchema = z.array(storedCellRowSchema);
 
 type StoredCellRow = z.infer<typeof storedCellRowSchema>;
+
+export function reusableCell(cellKey: string, rows: unknown): ClimateCell | null {
+  const parsed = storedCellsSchema.safeParse(rows);
+  if (!parsed.success) return null;
+  const row = parsed.data.find((stored) => stored.cell_key === cellKey);
+  if (row === undefined) return null;
+  try {
+    return climateCellFrom(row);
+  } catch {
+    return null;
+  }
+}
 
 export type StoredCellAnswer =
   | { readonly kind: 'unread' }

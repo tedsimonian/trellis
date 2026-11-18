@@ -29,11 +29,8 @@ import {
   hourBoundLine,
   hourLabel,
 } from '../you/copy';
-import {
-  CHOOSABLE_HOURS,
-  wants,
-  type NotificationPreferences,
-} from '../account/notification-preferences';
+import { CHOOSABLE_HOURS, wants } from '../account/notification-preferences';
+import type { NotificationPreferences } from '../backend/profile';
 import type { NotificationPreferencesHandle } from '../account/use-notification-preferences';
 import { BACK } from '../ui/copy';
 

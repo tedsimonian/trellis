@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { NewGarden } from '@trellis/db/garden-write';
 import { positiveInt, type TimeInvestment } from '@trellis/domain';
 
+import type { CreateGardenCall, GardenToCreate } from '../../backend/garden';
 import { SEEDED_SEASON } from '../../generated/seeded-season';
-import { writeGarden, type CreateGardenCall } from './publish-garden';
+import { writeGarden } from './publish-garden';
 
 const THREE_HOURS: TimeInvestment = { amount: positiveInt(3), unit: 'hour', period: 'week' };
 
-async function sentWeek(firstGarden: boolean): Promise<NewGarden['time_investment']> {
-  let sent: NewGarden | null = null;
+async function sentWeek(firstGarden: boolean): Promise<GardenToCreate['timeInvestment']> {
+  let sent: GardenToCreate | null = null;
   const call: CreateGardenCall = (garden) => {
     sent = garden;
     return Promise.resolve({ data: null, error: null });
@@ -25,7 +25,7 @@ async function sentWeek(firstGarden: boolean): Promise<NewGarden['time_investmen
     firstGarden,
   });
   assert.ok(sent);
-  return (sent as NewGarden).time_investment;
+  return (sent as GardenToCreate).timeInvestment;
 }
 
 void test('setting up the first garden writes the time the gardener gave', async () => {
@@ -33,5 +33,5 @@ void test('setting up the first garden writes the time the gardener gave', async
 });
 
 void test('a garden added beside one the account holds leaves the time alone', async () => {
-  assert.equal(await sentWeek(false), null);
+  assert.equal(await sentWeek(false), undefined);
 });

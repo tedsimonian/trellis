@@ -1,62 +1,12 @@
-import type { MintedGarden } from '@trellis/db/garden-write';
-import { storedSpaceIdentityRowSchema } from '@trellis/db/garden-read';
 import type { Container, GardenSpace } from '@trellis/domain';
+
+import { accountNameFor, type AccountNames, type MintedGarden } from '../model/account-id-ledger';
+import type { AccountContainerRow, AccountSpaceRow } from '../backend/stored-garden';
 
 export type SpaceToRecognise = Pick<
   GardenSpace,
   'id' | 'name' | 'exposure' | 'placement' | 'containers'
 >;
-import { z } from 'zod';
-
-import { accountNameFor, type AccountNames } from '../model/account-id-ledger';
-
-const accountContainerRowSchema = z.object({
-  id: z.string().min(1),
-  device_id: z.string().nullable(),
-  kind: z.string().min(1),
-  label: z.string(),
-});
-
-const accountPlantingRowSchema = z.object({
-  id: z.string().min(1),
-  container_id: z.string().min(1),
-  device_id: z.string().nullable(),
-});
-
-export type AccountPlantingRow = z.infer<typeof accountPlantingRowSchema>;
-
-const accountSpaceRowSchema = storedSpaceIdentityRowSchema.extend({
-  device_id: z.string().nullable(),
-  locations: z.object({ id: z.string().min(1), climate_cell_key: z.string().nullable() }),
-  containers: z.array(accountContainerRowSchema),
-  plantings: z.array(accountPlantingRowSchema).default([]),
-});
-
-const accountSpaceRowsSchema = z.array(accountSpaceRowSchema);
-
-type AccountContainerRow = z.infer<typeof accountContainerRowSchema>;
-
-export type AccountSpaceRow = z.infer<typeof accountSpaceRowSchema>;
-
-export type ReadSpacesCall = () => PromiseLike<{
-  readonly data: unknown;
-  readonly error: { readonly message: string } | null;
-}>;
-
-export function accountSpaceRowsFrom(rows: unknown): readonly AccountSpaceRow[] {
-  const parsed = accountSpaceRowsSchema.safeParse(rows);
-  return parsed.success ? parsed.data : [];
-}
-
-/**
- * Reads the account's spaces, and throws when the read fails, so a failed read never passes for
- * an account that holds none.
- */
-export async function readAccountSpaces(read: ReadSpacesCall): Promise<readonly AccountSpaceRow[]> {
-  const { data, error } = await read();
-  if (error !== null) throw new Error(error.message);
-  return accountSpaceRowsFrom(data);
-}
 
 const FIELD_SEPARATOR = '\u0000';
 

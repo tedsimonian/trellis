@@ -298,13 +298,6 @@ export interface NewSpace extends NewSpaceContents {
   readonly location_id: string;
 }
 
-export interface MintedGarden {
-  readonly space: string;
-  readonly location?: string | undefined;
-  readonly containers: Readonly<Record<string, string>>;
-  readonly plantings?: Readonly<Record<string, string>> | undefined;
-}
-
 export interface NewGardenInput {
   readonly space: GardenSpace;
   readonly cell: ClimateCell;

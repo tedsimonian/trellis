@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 
-import { supabase } from '../backend/supabase';
+import { registerPushDevice } from '../backend/profile';
 import type { PermissionState } from './asking';
 import { channelsToCreate, type ChannelSpec, type RegistrationCalls } from './register';
 
@@ -48,17 +48,10 @@ async function readPushToken(): Promise<string> {
   return data;
 }
 
-async function storePushToken(
-  token: string,
-): Promise<{ readonly error: { readonly message: string } | null }> {
-  const { error } = await supabase.rpc('register_push_device', { p_token: token });
-  return { error };
-}
-
 export const registrationCalls: RegistrationCalls = {
   ask: askPermission,
   token: readPushToken,
-  store: storePushToken,
+  store: registerPushDevice,
 };
 
 /**

@@ -10,7 +10,8 @@ import {
   stationOf,
   TRY_AGAIN,
 } from '../sensors/copy';
-import { heardLine, isQuiet, type Sensor } from '../sensors/sensor';
+import type { Sensor } from '../backend/sensors';
+import { heardLine, isQuiet } from '../sensors/sensor';
 import { ChoiceButton, QuietButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
 import { ListedBlock } from '../ui/listed-block';

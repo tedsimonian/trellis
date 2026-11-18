@@ -1,20 +1,13 @@
-import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden-write';
 import type { Container, GardenSpace } from '@trellis/domain';
 
 import { reasonOf } from '../../model/log';
-import { withContainerAccountId } from '../../model/account-id-ledger';
-import type { MintingRpcAnswer } from './rpc-answer';
+import { withContainerAccountId, type MintedGarden } from '../../model/account-id-ledger';
+import type { AddContainerCall } from '../../backend/garden';
 import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type ContainerWriteOutcome =
   | { readonly kind: 'written'; readonly containerId: string }
   | { readonly kind: 'not-written'; readonly reason: string };
-
-export interface NewContainerInSpace extends NewContainer {
-  readonly garden_space_id: string;
-}
-
-export type AddContainerCall = (container: NewContainerInSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface ContainerWriteSteps extends SpaceAccountIdSteps {
   readonly addContainer: AddContainerCall;
@@ -39,11 +32,7 @@ async function sendOne(
   minted: MintedGarden,
   { space, container }: ContainerToWrite,
 ): Promise<ContainerWriteOutcome> {
-  const answer = await steps.addContainer({
-    garden_space_id: minted.space,
-    key: container.id,
-    ...containerColumns(container),
-  });
+  const answer = await steps.addContainer({ garden_space_id: minted.space, container });
   if (answer.error !== null) return refused(answer.error.message);
   const accountId = accountIdFrom(answer.data);
   if (accountId === null) return refused(NO_CONTAINER_ACCOUNT_ID);

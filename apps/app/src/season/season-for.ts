@@ -15,7 +15,7 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
 
 import { drawn } from '../model/drawn';
 
-import { readStoredCell } from './read-stored-cell';
+import { readStoredCell } from '../backend/climate-cells';
 
 const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
 

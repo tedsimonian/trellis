@@ -17,7 +17,7 @@ import type {
 
 import type { ContainerSize } from '../../model/season-changes';
 import type { SunAnswer } from '../shortlist/sun';
-import type { GardenEdit } from './garden-edit';
+import type { GardenEdit } from '../../model/garden-edit';
 
 interface GardenFields {
   readonly names: Readonly<Record<string, string>>;

@@ -1,4 +1,3 @@
-import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { useState } from 'react';
@@ -29,6 +28,7 @@ import { sensorsCaptionOf } from '../sensors/sensor';
 import { useSensors } from '../sensors/use-sensors';
 import { useClock } from '../device/use-clock';
 import type { UnitPreferencesHandle } from '../account/use-unit-preferences';
+import type { Session } from '../backend/session';
 import type { AccountCity } from '../you/city';
 import {
   ABOUT,

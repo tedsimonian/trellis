@@ -1,6 +1,5 @@
 import { SPACE_ACCOUNT_ID_STEPS } from '../../account/account-id-store';
-import { postContainer } from './post-container';
-import { postPlanting } from './post-planting';
+import { postContainer, postPlanting } from '../../backend/garden';
 import { publishContainer, type ContainerToWrite } from './publish-container';
 import { publishPlantings, type PlantingsToWrite } from './publish-planting';
 

@@ -1,10 +1,10 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { TimeInvestment, UnitPreferences } from '@trellis/domain';
-import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account/account';
+import type { Session } from './backend/session';
 import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
 import { BlankPage } from './ui/blank-page';
 import { BundledFontGate } from './ui/bundled-fonts';

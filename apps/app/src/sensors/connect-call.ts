@@ -5,7 +5,7 @@ import {
   type SensorConnectAnswer,
 } from '@trellis/domain';
 
-import { supabase } from '../backend/supabase';
+import { readSession } from '../backend/session';
 import { WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { env } from '../device/env';
 
@@ -47,8 +47,7 @@ interface Credentials {
 async function credentials(): Promise<Credentials | string> {
   const engine = env.EXPO_PUBLIC_ENGINE_URL;
   if (engine === undefined) return NO_ENGINE_ADDRESS;
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  const token = (await readSession())?.access_token;
   return token === undefined ? NOT_SIGNED_IN : { engine, token };
 }
 

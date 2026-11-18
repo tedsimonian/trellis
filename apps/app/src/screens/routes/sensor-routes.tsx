@@ -9,7 +9,7 @@ import { useSeasonStoreIfAny } from '../../store/season';
 import { useClock } from '../../device/use-clock';
 import { CONNECTED_FIRST_READINGS, SENSOR_REMOVED } from '../../sensors/copy';
 import { removeSensors } from '../../sensors/remove-sensors';
-import { renameSensor } from '../../sensors/sensors-account';
+import { renameSensor } from '../../backend/sensors';
 import { useConnectEcowitt } from '../../sensors/use-connect-ecowitt';
 import { useSensors } from '../../sensors/use-sensors';
 import { useSeason } from '../../store/season';

@@ -11,7 +11,7 @@ import { containerStoodIn } from './naming';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
 import { SPACE_ACCOUNT_ID_STEPS } from '../account/account-id-store';
 import type { WritePhase } from './write-phase';
-import { postPlanting } from './writes/post-planting';
+import { postPlanting } from '../backend/garden';
 import { publishPlantings } from './writes/publish-planting';
 
 export interface SaveChosenInput {

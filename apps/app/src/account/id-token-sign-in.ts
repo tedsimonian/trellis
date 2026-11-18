@@ -1,7 +1,6 @@
-import type { Session } from '@supabase/supabase-js';
-
 import { logFailure } from '../model/log';
-import { supabase } from '../backend/supabase';
+import { postEnsureProfile } from '../backend/profile';
+import { signInWithIdToken, signOut, type Session } from '../backend/session';
 import { CHECK_YOUR_CONNECTION } from './copy';
 import { ensureProfile } from './profile';
 import { unmarkSignedOutHere } from './signed-out-here';
@@ -19,13 +18,13 @@ export function failed(act: string, raw: string, message: string): SignInOutcome
 }
 
 async function claimProfile(session: Session): Promise<SignInOutcome> {
-  const outcome = await ensureProfile((args) => supabase.rpc('ensure_profile', args), session);
+  const outcome = await ensureProfile(postEnsureProfile, session);
   if (outcome.kind === 'ready') {
     await unmarkSignedOutHere();
     return { kind: 'signed-in' };
   }
 
-  await supabase.auth.signOut();
+  await signOut();
   return { kind: 'failed', message: outcome.message };
 }
 
@@ -33,10 +32,7 @@ export async function exchangeIdToken(
   provider: IdTokenProvider,
   idToken: string,
 ): Promise<SignInOutcome> {
-  const { data, error } = await supabase.auth.signInWithIdToken({
-    provider,
-    token: idToken,
-  });
+  const { data, error } = await signInWithIdToken(provider, idToken);
 
   if (error) {
     return failed('Supabase token exchange', error.message, CHECK_YOUR_CONNECTION);

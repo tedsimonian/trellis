@@ -1,19 +1,16 @@
 import {
   RECENT_RAIN_DAYS,
   addDays,
-  calendarDaySchema,
   formatIsoDate,
   formatMeasurement,
   parseIsoDate,
-  sensorSourceSchema,
   wholeSensorDays,
   type CalendarDay,
   type SensorRainDay,
-  type SensorSource,
   type UnitPreferences,
 } from '@trellis/domain';
-import { z } from 'zod';
 
+import type { Sensor } from '../backend/sensors';
 import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
 import { sentenceCase } from '../model/words';
 
@@ -33,42 +30,6 @@ const MILLISECONDS_PER_HOUR = 3_600_000;
 const FIRST_READINGS_HOURS = 36;
 
 const QUIET_AFTER_DAYS = 2;
-
-export interface Sensor {
-  readonly id: string;
-  readonly label: string;
-  readonly source: SensorSource;
-  readonly vendorRef: string | null;
-  readonly createdAt: Date;
-  readonly newestDay: CalendarDay | null;
-}
-
-export const SENSOR_COLUMNS = 'id,label,source,vendor_ref,created_at,sensor_days(local_date)';
-
-const sensorRowSchema = z.object({
-  id: z.string().min(1),
-  label: z.string(),
-  source: sensorSourceSchema,
-  vendor_ref: z.string().nullable(),
-  created_at: z.iso.datetime({ offset: true }),
-  sensor_days: z.array(z.object({ local_date: calendarDaySchema })),
-});
-
-export function sensorsFrom(data: unknown): readonly Sensor[] {
-  const rows = z.array(sensorRowSchema).parse(data);
-  return rows.map((row) => ({
-    id: row.id,
-    label: row.label,
-    source: row.source,
-    vendorRef: row.vendor_ref,
-    createdAt: new Date(row.created_at),
-    newestDay:
-      row.sensor_days
-        .map((day) => day.local_date)
-        .sort()
-        .at(-1) ?? null,
-  }));
-}
 
 interface SensorLine {
   readonly line: string;

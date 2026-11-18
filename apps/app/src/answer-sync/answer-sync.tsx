@@ -11,10 +11,11 @@ import { useAnswerLog } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
 import { useLatest } from '../store/use-latest';
 import { readAccountNames, readAccountIds } from '../account/account-id-store';
-import { accountSpaceRowsFrom } from '../account/link-space';
 import { nameablePlantings, nameableSpaces, type AccountView } from '../account/account-naming';
 import { readMeasuredCell } from '../store/measured-cell-store';
-import { readOwnSpaces } from '../account/read-own-spaces';
+import { postAnswer, readAccountAnswers } from '../backend/answers';
+import { readOwnSpaces } from '../backend/garden';
+import { accountSpaceRowsFrom } from '../backend/stored-garden';
 
 import { backFromTheAccount, towardTheAccount, type AccountIdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';
@@ -26,8 +27,6 @@ import {
   type Outbox,
   type SendingGround,
 } from './outbox';
-import { postAnswer } from './post-answer';
-import { readAccountAnswers } from './read-answers';
 import { cursorAfter, cursorFrom, readFromOf } from './read-cursor';
 import { drain } from './send';
 import { ignoreFailure } from '../model/log';

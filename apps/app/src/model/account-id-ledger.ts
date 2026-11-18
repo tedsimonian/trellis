@@ -1,6 +1,12 @@
-import type { MintedGarden, NewPlantingInSpace } from '@trellis/db/garden-write';
 import type { Planting } from '@trellis/domain';
 import { z } from 'zod';
+
+export interface MintedGarden {
+  readonly space: string;
+  readonly location?: string | undefined;
+  readonly containers: Readonly<Record<string, string>>;
+  readonly plantings?: Readonly<Record<string, string>> | undefined;
+}
 
 const mintedGardenSchema = z.strictObject({
   space: z.string().min(1),
@@ -112,7 +118,10 @@ export function withContainerAccountId(
   return { ...minted, containers: { ...minted.containers, [key]: containerId } };
 }
 
-export type PlantingTarget = Pick<NewPlantingInSpace, 'garden_space_id' | 'container_id'>;
+export interface PlantingTarget {
+  readonly garden_space_id: string;
+  readonly container_id: string;
+}
 
 export function plantingTarget(minted: MintedGarden, planting: Planting): PlantingTarget | null {
   const container = minted.containers[planting.container_id];

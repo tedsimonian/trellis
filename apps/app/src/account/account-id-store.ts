@@ -1,5 +1,3 @@
-import type { MintedGarden } from '@trellis/db/garden-write';
-
 import { ACCOUNT_ID_LEDGER_KEY } from '../device/device-keys';
 import { readStoredJson, writeStoredJson } from '../device/stored-json';
 
@@ -14,8 +12,9 @@ import {
   type AccountNames,
   type AccountIds,
   type AccountIdLedger,
+  type MintedGarden,
 } from '../model/account-id-ledger';
-import { readOwnSpaces } from './read-own-spaces';
+import { readOwnSpaces } from '../backend/garden';
 import type { SpaceAccountIdSteps } from './space-account-ids';
 
 export async function readLedger(): Promise<AccountIdLedger> {

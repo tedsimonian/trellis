@@ -1,13 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { logFailure, reasonOf } from '../../model/log';
 import { mintedIn, writeSpaceOrGarden, type SpaceOrGardenSteps } from '../writes/publish-garden';
 
-import type { AccountIds } from '../../model/account-id-ledger';
+import type { AccountIds, MintedGarden } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
-import { readAccountSpaces } from '../../account/link-space';
+import { readAccountSpaces } from '../../backend/stored-garden';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
   catchUpBatch,

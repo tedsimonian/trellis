@@ -1,5 +1,6 @@
 import type { FailureHue } from '../../ui/failure-card';
 import { logFailure } from '../../model/log';
+import type { GardenReadFault } from '../../backend/stored-garden';
 
 import {
   COULD_NOT_CHECK_YOUR_WEATHER,
@@ -11,9 +12,6 @@ import {
   YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN,
   YOUR_GARDEN_IS_UNTOUCHED,
 } from '../copy';
-
-export type GardenReadFault =
-  'never_delivered' | 'refused' | 'not_ready' | 'unreadable' | 'nothing_there' | 'no_forecast';
 
 export type GardenReadCase = 'unreachable' | 'not_yet' | 'disagrees' | 'no_weather';
 

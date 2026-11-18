@@ -1,25 +1,5 @@
-import { SENSOR_DAY_COVERAGE_FLOOR } from '@trellis/domain';
-
-import { supabase } from '../backend/supabase';
-import { READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { readAccountIds } from '../account/account-id-store';
-import { readSpaceLocation } from './read-sensor-days';
-
-import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
-
-export async function readSensors(): Promise<readonly Sensor[]> {
-  const { data, error } = await supabase
-    .from('sensors')
-    .select(SENSOR_COLUMNS)
-    .eq('sensor_days.quantity', 'rain_mm')
-    .gte('sensor_days.coverage', SENSOR_DAY_COVERAGE_FLOOR)
-    .order('created_at', { ascending: true })
-    .order('local_date', { referencedTable: 'sensor_days', ascending: false })
-    .limit(1, { referencedTable: 'sensor_days' })
-    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  if (error !== null) throw new Error(error.message);
-  return sensorsFrom(data);
-}
+import { readSpaceLocation } from '../backend/sensors';
 
 /**
  * Reads the account's place from any one of its spaces, since every space of an account stands at
@@ -28,41 +8,4 @@ export async function readSensors(): Promise<readonly Sensor[]> {
 export async function readPlace(): Promise<string | null> {
   const [minted] = Object.values(await readAccountIds());
   return minted === undefined ? null : readSpaceLocation(minted.space);
-}
-
-/**
- * Adds a sensor and answers its id. `add_sensor` answers the same row for the same `clientKey`, so
- * a retry never makes two.
- */
-export async function addSensor(
-  clientKey: string,
-  label: string,
-  vendorRef: string,
-  placeId: string,
-): Promise<string> {
-  const { data, error } = await supabase
-    .rpc('add_sensor', {
-      p_client_key: clientKey,
-      p_label: label,
-      p_source: 'ecowitt',
-      p_vendor_ref: vendorRef,
-      p_location_id: placeId,
-    })
-    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  if (error !== null) throw new Error(error.message);
-  return data;
-}
-
-export async function renameSensor(sensorId: string, label: string): Promise<void> {
-  const { error } = await supabase
-    .rpc('rename_sensor', { p_sensor: sensorId, p_label: label })
-    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  if (error !== null) throw new Error(error.message);
-}
-
-export async function removeSensor(sensorId: string): Promise<void> {
-  const { error } = await supabase
-    .rpc('remove_sensor', { p_sensor: sensorId })
-    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  if (error !== null) throw new Error(error.message);
 }

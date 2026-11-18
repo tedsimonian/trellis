@@ -11,7 +11,7 @@ import {
   type AccountView,
   type SpaceOfPlantings,
 } from './account-naming';
-import type { AccountPlantingRow, AccountSpaceRow } from './link-space';
+import type { AccountPlantingRow, AccountSpaceRow } from '../backend/stored-garden';
 
 const lettuce = (id: string) => ({ id, container_id: 'phone-bed' });
 
