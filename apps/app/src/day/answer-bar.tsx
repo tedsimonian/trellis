@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Task } from '@trellis/domain';
 import { BRING_IN_TEMPLATE } from '@trellis/task-engine';
 
 import type { Confirmation, ConfirmationDegree } from './confirmation';
@@ -11,8 +10,6 @@ import { asksIfFinished, endsThePlanting, takingOutAfter } from './finished';
 import { offersTheLastOfIt } from './last-of-it';
 import { watchesFlowers } from './flower-watch';
 import { moveOfferedBy } from './moving';
-import type { Season } from '../model/season';
-import type { Removal } from '../model/what-goes';
 import {
   BROUGHT_IN,
   COVERED,
@@ -26,6 +23,7 @@ import {
   PUT_IT_SOMEWHERE_ELSE,
   SOW_AGAIN,
 } from './copy';
+import type { TaskOnTheDay, TaskWaysOut } from './task-on-the-day';
 import type { Answering } from './use-answering';
 import { WhenQuestion } from './when-question';
 import { textStyle, useThemed } from '../ui/theme';
@@ -48,21 +46,17 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export interface AnswerBarProps {
-  readonly task: Task;
-  readonly season: Season;
+  readonly onTheDay: TaskOnTheDay;
   readonly answering: Answering;
   readonly confirmation: Confirmation | null;
-  readonly onMovePlant: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
+  readonly waysOut: TaskWaysOut;
 }
 
 export function AnswerBar({
-  task,
-  season,
+  onTheDay: { task, season },
   answering,
   confirmation,
-  onMovePlant,
-  onTakeOut,
+  waysOut,
 }: AnswerBarProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -81,10 +75,10 @@ export function AnswerBar({
         onFinished={() => {
           answering.sayFinished();
           const takingOut = takingOutAfter(task);
-          if (takingOut !== null) onTakeOut(takingOut);
+          if (takingOut !== null) waysOut.onTakeOut(takingOut);
         }}
         onMove={() => {
-          onMovePlant(task.id);
+          waysOut.onMovePlant(task.id);
         }}
       />
     </View>
@@ -114,10 +108,10 @@ function Answers({ answering, confirmation, ...rest }: AnswersProps): React.JSX.
   if (confirmation !== null) {
     return <ConfirmationAnswers degrees={confirmation.degrees} onAnswer={answering.answerDegree} />;
   }
-  return <TaskAnswers answering={answering} {...rest} />;
+  return <JobAnswers answering={answering} {...rest} />;
 }
 
-function TaskAnswers({
+function JobAnswers({
   answering,
   asksIfFinished: finishing,
   checkIn,

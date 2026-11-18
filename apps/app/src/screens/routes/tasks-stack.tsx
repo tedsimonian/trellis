@@ -2,6 +2,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
+  type NativeStackNavigationProp,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 
@@ -9,6 +10,7 @@ import { useAccount } from '../../account/account';
 import { moveOfferedBy } from '../../day/moving';
 import { theDayStillCarries } from '../../day/still-carries';
 import { TAB_LABELS } from '../../day/copy';
+import type { TaskWaysOut } from '../../day/task-on-the-day';
 import { useDay } from '../../day/use-day';
 import { moveScreenModel } from '../../garden/move';
 import { useRestNotice } from '../../garden/rest/use-rest-notice';
@@ -26,6 +28,19 @@ import { useOpenRemoval } from './use-open-removal';
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
+function useTaskWaysOut(navigation: NativeStackNavigationProp<TasksStackParamList>): TaskWaysOut {
+  const onTakeOut = useOpenRemoval();
+  return {
+    onOpenTask: (taskId) => {
+      navigation.navigate('Task', { taskId });
+    },
+    onMovePlant: (taskId) => {
+      navigation.navigate('Move', { taskId });
+    },
+    onTakeOut,
+  };
+}
+
 /**
  * Shows the day screen in the tasks tab. React Navigation keeps a tab mounted behind the one the gardener moved to, so `useIsFocused` is what says this screen is the one on the glass.
  */
@@ -35,7 +50,7 @@ function DayScreenRoute({
   const { units } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const showing = useIsFocused();
-  const openRemoval = useOpenRemoval();
+  const waysOut = useTaskWaysOut(navigation);
   const resume = useResume((spaceId) => {
     navigation.navigate('Resume', { spaceId });
   });
@@ -53,13 +68,7 @@ function DayScreenRoute({
       onPlanYear={(spaceId) => {
         tabs.navigate('Garden', { screen: 'AddPlanting', params: { spaceId }, initial: false });
       }}
-      onMovePlant={(taskId) => {
-        navigation.navigate('Move', { taskId });
-      }}
       onResume={resume}
-      onOpenTask={(taskId) => {
-        navigation.navigate('Task', { taskId });
-      }}
       onOpenPlant={(spaceId, plantingId) => {
         tabs.navigate('Garden', {
           screen: 'Plant',
@@ -67,9 +76,9 @@ function DayScreenRoute({
           initial: false,
         });
       }}
-      onTakeOut={openRemoval}
       showing={showing}
       units={units.preferences}
+      waysOut={waysOut}
     />
   );
 }
@@ -79,18 +88,15 @@ function TaskDetailRoute({
   route,
 }: NativeStackScreenProps<TasksStackParamList, 'Task'>): React.JSX.Element {
   const { units } = useAccount();
-  const openRemoval = useOpenRemoval();
+  const waysOut = useTaskWaysOut(navigation);
   return (
     <TaskDetailScreen
       onClose={() => {
         navigation.popTo('Tasks');
       }}
-      onMovePlant={(taskId) => {
-        navigation.navigate('Move', { taskId });
-      }}
-      onTakeOut={openRemoval}
       taskId={route.params.taskId}
       units={units.preferences}
+      waysOut={waysOut}
     />
   );
 }

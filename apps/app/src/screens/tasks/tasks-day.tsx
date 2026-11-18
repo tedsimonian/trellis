@@ -2,6 +2,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { View } from 'react-native';
 
 import { askOn, noticeOn } from '../../day/day-screen-model';
+import type { TaskWaysOut } from '../../day/task-on-the-day';
 import type { DayHandle } from '../../day/use-day';
 import { usePlanMoved } from '../../day/use-plan-moved';
 import { useRestOffered } from '../../day/use-rest-offered';
@@ -14,7 +15,6 @@ import { useSeasonSheet } from '../../season/use-sheet';
 import { PLANTERS_NOTED } from '../../garden/containers/copy';
 import { useSeasonStore } from '../../store/season';
 import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
-import type { Removal } from '../../model/what-goes';
 import { useThemed } from '../../ui/theme';
 import { DayView } from './day-view';
 import { TASKS_THEMES } from './styles';
@@ -25,11 +25,9 @@ export interface TasksScreenProps {
   readonly onAddSpace: () => void;
   readonly onOpenSetup: (spaceId: string) => void;
   readonly onPlanYear: (spaceId: string) => void;
-  readonly onOpenTask: (taskId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
   readonly onResume: (spaceId: string) => void;
-  readonly onMovePlant: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
+  readonly waysOut: TaskWaysOut;
   readonly showing: boolean;
 }
 
@@ -42,7 +40,7 @@ export function TasksDay({
   units,
   onResume,
   showing,
-  ...waysOut
+  ...dayView
 }: TasksScreenProps & { readonly day: DayHandle }): React.JSX.Element {
   const styles = useThemed(TASKS_THEMES);
   const sheet = useSeasonSheet(units);
@@ -59,7 +57,7 @@ export function TasksDay({
 
   return (
     <DayView
-      {...waysOut}
+      {...dayView}
       askAnswers={askAnswers}
       onResume={onResume}
       day={day}
@@ -68,8 +66,8 @@ export function TasksDay({
         planters: setupCard.onTasks ? planters : null,
         settledPlanters: setupCard.settled ? planterLine(gardenOf(day.season), units) : null,
         planYear: planYearCall(gardenOf(day.season), day.today),
-        onOpenSetup: waysOut.onOpenSetup,
-        onPlanYear: waysOut.onPlanYear,
+        onOpenSetup: dayView.onOpenSetup,
+        onPlanYear: dayView.onPlanYear,
         onAnswerPlanters: (mark) => {
           for (const unanswered of planters?.unanswered ?? []) {
             store.setSupplyMark(unanswered, 'container', mark);

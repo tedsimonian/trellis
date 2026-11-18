@@ -25,6 +25,7 @@ import {
 } from './copy';
 import { drawn } from '../model/drawn';
 import { plantSubjectOf } from './moving';
+import type { TaskOnTheDay } from './task-on-the-day';
 import { candidatesById, type Season } from '../model/season';
 
 export interface ConfirmationDegree {
@@ -135,12 +136,12 @@ function plantConfirmation(task: Task, season: Season, today: CalendarDay): Conf
   };
 }
 
-export function confirmationOf(
-  task: Task,
-  season: Season,
-  units: UnitPreferences,
-  today: CalendarDay,
-): Confirmation | null {
+export function confirmationOf({
+  task,
+  season,
+  units,
+  today,
+}: Omit<TaskOnTheDay, 'at'>): Confirmation | null {
   const asks = questionAbout(task);
   if (asks === null) return null;
   if (asks === 'plant') return plantConfirmation(task, season, today);
