@@ -654,11 +654,6 @@
     "cognitive": 5,
     "lines": 55
   },
-  "apps/app/src/screens/onboarding/containers.tsx::MainView": {
-    "cyclomatic": 4,
-    "cognitive": 8,
-    "lines": 102
-  },
   "apps/app/src/screens/onboarding/crops.tsx::EmptyNarrowing": {
     "cyclomatic": 5,
     "cognitive": 4,

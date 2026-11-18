@@ -356,6 +356,126 @@ function ContainerSheet({
   );
 }
 
+const PLANTER_SIZE_CHOICES = PLANTER_SIZES.map((size) => ({
+  value: size,
+  label: PLANTER_SIZE_NAME[size],
+}));
+
+interface FieldRowsInput {
+  readonly onboarding: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly units: UnitPreferences;
+  readonly onOpen: (view: SheetView) => void;
+}
+
+function fieldRows({ onboarding, plan, units, onOpen }: FieldRowsInput): readonly PickRowProps[] {
+  return [
+    ...fieldsOf(plan).map((field) => ({
+      label: CONTAINER_ROW_LABEL[field],
+      value: valueOf(plan, field, optionsFor(field, units, plan.kind)),
+      onOpen: () => {
+        onOpen(field);
+      },
+    })),
+    {
+      label: NAME_ROW_LABEL,
+      value: nameOfPlan(plan, onboarding),
+      onOpen: () => {
+        onOpen('name');
+      },
+    },
+  ];
+}
+
+function KindChoice({
+  onboarding,
+  plan,
+  exposure,
+}: {
+  readonly onboarding: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly exposure: Exposure;
+}): React.JSX.Element | null {
+  const kinds = KINDS_BY_EXPOSURE[exposure].map((kind) => ({
+    value: kind,
+    label: KIND_CHOICE_LABEL[kind],
+  }));
+  if (kinds.length <= 1) return null;
+  return (
+    <View style={styles.group}>
+      <Note>{WHAT_IS_IT}</Note>
+      <Choices
+        onPick={(kind) => {
+          onboarding.editContainer(plan.key, { kind });
+        }}
+        options={kinds}
+        standing={plan.kind}
+      />
+    </View>
+  );
+}
+
+function PlanterSizeChoice({
+  onboarding,
+  plan,
+  units,
+}: {
+  readonly onboarding: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly units: UnitPreferences;
+}): React.JSX.Element | null {
+  if (isPlot(plan.kind)) return null;
+  return (
+    <View style={styles.group}>
+      <Note>{HOW_BIG_IS_EACH_ONE}</Note>
+      <Choices
+        onPick={(size: PlanterSize) => {
+          onboarding.editContainer(plan.key, { planterSize: size });
+        }}
+        options={PLANTER_SIZE_CHOICES}
+        standing={plan.planterSize}
+      />
+      {plan.planterSize === null ? null : <Note>{planterAcrossNote(plan.planterSize, units)}</Note>}
+    </View>
+  );
+}
+
+function ContainerCountField({
+  onboarding,
+  plan,
+  onBlank,
+}: {
+  readonly onboarding: OnboardingHandle;
+  readonly plan: ContainerPlan;
+  readonly onBlank: (blank: boolean) => void;
+}): React.JSX.Element {
+  const room = roomLeftFor(onboarding.plans, plan.key, onboarding.room.containers);
+  const setCount = (count: number): void => {
+    onboarding.editContainer(plan.key, { count: countWithin(count, room) });
+  };
+  return (
+    <View style={styles.count}>
+      <Note>{HOW_MANY_CONTAINERS}</Note>
+      <CountedField
+        fewerDisabled={plan.count <= COUNT_OPENS_AT}
+        fewerLabel={ONE_FEWER}
+        moreDisabled={countIsCapped(plan.count, room)}
+        moreLabel={ONE_MORE}
+        noun={objectNoun(plan.kind, plan.type, plan.count)}
+        onBlank={onBlank}
+        onFewer={() => {
+          setCount(plan.count - 1);
+        }}
+        onMore={() => {
+          setCount(plan.count + 1);
+        }}
+        onType={setCount}
+        value={plan.count}
+      />
+    </View>
+  );
+}
+
 function MainView({
   onboarding,
   plan,
@@ -374,83 +494,14 @@ function MainView({
   readonly onDismiss: () => void;
 }): React.JSX.Element {
   const [countBlank, setCountBlank] = useState(false);
-  const room = roomLeftFor(onboarding.plans, plan.key, onboarding.room.containers);
-  const kinds = KINDS_BY_EXPOSURE[exposure].map((kind) => ({
-    value: kind,
-    label: KIND_CHOICE_LABEL[kind],
-  }));
-  const rows: readonly PickRowProps[] = [
-    ...fieldsOf(plan).map((field) => ({
-      label: CONTAINER_ROW_LABEL[field],
-      value: valueOf(plan, field, optionsFor(field, units, plan.kind)),
-      onOpen: () => {
-        onOpen(field);
-      },
-    })),
-    {
-      label: NAME_ROW_LABEL,
-      value: nameOfPlan(plan, onboarding),
-      onOpen: () => {
-        onOpen('name');
-      },
-    },
-  ];
   return (
     <>
       <SheetHead heading={heading} />
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
-        {kinds.length > 1 ? (
-          <View style={styles.group}>
-            <Note>{WHAT_IS_IT}</Note>
-            <Choices
-              onPick={(kind) => {
-                onboarding.editContainer(plan.key, { kind });
-              }}
-              options={kinds}
-              standing={plan.kind}
-            />
-          </View>
-        ) : null}
-        {isPlot(plan.kind) ? null : (
-          <View style={styles.group}>
-            <Note>{HOW_BIG_IS_EACH_ONE}</Note>
-            <Choices
-              onPick={(size: PlanterSize) => {
-                onboarding.editContainer(plan.key, { planterSize: size });
-              }}
-              options={PLANTER_SIZES.map((size) => ({
-                value: size,
-                label: PLANTER_SIZE_NAME[size],
-              }))}
-              standing={plan.planterSize}
-            />
-            {plan.planterSize === null ? null : (
-              <Note>{planterAcrossNote(plan.planterSize, units)}</Note>
-            )}
-          </View>
-        )}
-        <View style={styles.count}>
-          <Note>{HOW_MANY_CONTAINERS}</Note>
-          <CountedField
-            fewerDisabled={plan.count <= COUNT_OPENS_AT}
-            fewerLabel={ONE_FEWER}
-            moreDisabled={countIsCapped(plan.count, room)}
-            moreLabel={ONE_MORE}
-            noun={objectNoun(plan.kind, plan.type, plan.count)}
-            onBlank={setCountBlank}
-            onFewer={() => {
-              onboarding.editContainer(plan.key, { count: countWithin(plan.count - 1, room) });
-            }}
-            onMore={() => {
-              onboarding.editContainer(plan.key, { count: countWithin(plan.count + 1, room) });
-            }}
-            onType={(typed) => {
-              onboarding.editContainer(plan.key, { count: countWithin(typed, room) });
-            }}
-            value={plan.count}
-          />
-        </View>
-        <PickGroup rows={rows} />
+        <KindChoice exposure={exposure} onboarding={onboarding} plan={plan} />
+        <PlanterSizeChoice onboarding={onboarding} plan={plan} units={units} />
+        <ContainerCountField onBlank={setCountBlank} onboarding={onboarding} plan={plan} />
+        <PickGroup rows={fieldRows({ onboarding, plan, units, onOpen })} />
       </ScrollView>
       <View style={styles.foot}>
         <PrimaryButton disabled={countBlank} label={DONE_WITH_IT} onPress={onDismiss} />
