@@ -594,20 +594,10 @@
     "cognitive": 3,
     "lines": 17
   },
-  "apps/app/src/removal/use-removal.ts::begin": {
-    "cyclomatic": 5,
-    "cognitive": 3,
-    "lines": 8
-  },
-  "apps/app/src/removal/use-removal.ts::run": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 26
-  },
   "apps/app/src/removal/use-removal.ts::useRemoval": {
-    "cyclomatic": 6,
-    "cognitive": 16,
-    "lines": 107
+    "cyclomatic": 4,
+    "cognitive": 15,
+    "lines": 86
   },
   "apps/app/src/screens/add-container-screen.tsx::AddContainerGrowingScreen": {
     "cyclomatic": 3,

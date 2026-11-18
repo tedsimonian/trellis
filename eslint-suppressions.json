@@ -409,13 +409,10 @@
   },
   "apps/app/src/removal/use-removal.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/app/src/removal/write.ts": {
-    "max-params": {
-      "count": 3
-    },
     "shape/no-positional-boolean": {
       "count": 2
     }

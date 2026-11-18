@@ -9,15 +9,20 @@ import { logFailure } from '../crash/log';
 import { useAnswerLog, type AnswerLogHandle } from '../store/answer-log';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
-import { useSnackbar, type SaySnackbar } from '../ui/snackbar';
+import { useSnackbar } from '../ui/snackbar';
 
 import { useSensors } from '../sensors/use-sensors';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
 import { signInProviderName } from '../you/provider';
-import { typedNameMatches, type TypedName } from './typed-name';
+import { typedNameMatches } from './typed-name';
 import type { Removal } from '../model/what-goes';
-import { performRemoval, type RemovalGarden, type RemovalSteps } from './write';
+import {
+  performRemoval,
+  type RemovalOutcome,
+  type RemovalRequest,
+  type RemovalSteps,
+} from './write';
 
 export type RemovalEnd = 'removed' | 'kept';
 
@@ -36,59 +41,91 @@ export interface RemovalHandle {
   readonly keep: () => void;
 }
 
-function useTypedName(asked: TypedName | null): {
+function useTypedName(ask: RemovalAsk | null): {
   readonly value: string;
   readonly type: (next: string) => void;
   readonly armed: boolean;
 } {
   const [value, setValue] = useState('');
-  return { value, type: setValue, armed: typedNameMatches(asked, value) };
+  return {
+    value,
+    type: setValue,
+    armed: ask !== null && typedNameMatches(ask.typedName, value),
+  };
 }
 
 function entriesIn(rows: readonly DiaryRow[]): number {
   return rows.reduce((total, row) => total + (row.kind === 'day' ? row.items.length : 0), 0);
 }
 
-function leaveTheGarden(
-  store: SeasonHandle,
-  removal: Removal,
-  today: CalendarDay,
-  say: SaySnackbar,
-  done: string,
-): void {
-  if (removal.kind === 'account') return;
-  store.remove(removal, today);
-  say(done);
-}
-
 function waitsForUndo(removal: Removal, ask: RemovalAsk): boolean {
   return removal.kind !== 'account' && ask.typedName === null;
 }
 
-interface RemovalWrite {
-  readonly steps: RemovalSteps;
+interface RemovalOnThePhone {
+  readonly store: SeasonHandle;
   readonly removal: Removal;
-  readonly garden: RemovalGarden;
-  readonly clock: Date;
-  readonly failure: string;
-  readonly provider: string;
+  readonly today: CalendarDay;
+  readonly onTakenOut?: () => void;
 }
 
-async function removeAfterUndo(
-  store: SeasonHandle,
-  say: SaySnackbar,
-  toWrite: RemovalWrite,
-): Promise<void> {
-  const { steps, removal, garden, clock, provider } = toWrite;
-  const outcome = await performRemoval(steps, removal, garden, clock.toISOString(), provider);
-  store.releaseRemoval(removal);
+function takeOutOfTheSeason({ store, removal, today, onTakenOut }: RemovalOnThePhone): void {
+  if (removal.kind === 'account') return;
+  store.remove(removal, today);
+  onTakenOut?.();
+}
+
+/**
+ * Logs why the account refused the removal, or what it left unfinished, and takes a removed space, container or planting out of the season on the phone.
+ *
+ * @returns whether the account removed it
+ */
+function finishRemoval(outcome: RemovalOutcome, onThePhone: RemovalOnThePhone): boolean {
   if (outcome.kind === 'failed') {
     logFailure('removal', outcome.reason);
-    say(toWrite.failure);
-    return;
+    return false;
   }
   for (const reason of outcome.unfinished) logFailure('removal', reason);
-  store.remove(removal, deviceDateOf(clock));
+  takeOutOfTheSeason(onThePhone);
+  return true;
+}
+
+interface HoldForUndo {
+  readonly pendingAsk: RemovalAsk | null;
+  readonly holdForUndo: (asked: RemovalAsk) => void;
+}
+
+function useHoldForUndo(
+  request: RemovalRequest,
+  today: CalendarDay,
+  onHeld: () => void,
+): HoldForUndo {
+  const store = useSeasonStore();
+  const say = useSnackbar();
+  const [pendingAsk, setPendingAsk] = useState<RemovalAsk | null>(null);
+  const { removal } = request;
+
+  const removeAfterUndo = async (failure: string): Promise<void> => {
+    const outcome = await performRemoval(request);
+    store.releaseRemoval(removal);
+    if (!finishRemoval(outcome, { store, removal, today })) say(failure);
+  };
+
+  const holdForUndo = (asked: RemovalAsk): void => {
+    setPendingAsk(asked);
+    store.holdRemoval(removal, today);
+    say(asked.done, {
+      write: () => {
+        void removeAfterUndo(asked.failure.sentence);
+      },
+      undo: () => {
+        store.releaseRemoval(removal);
+      },
+    });
+    onHeld();
+  };
+
+  return { pendingAsk, holdForUndo };
 }
 
 function accountEntries(
@@ -130,43 +167,29 @@ export function useRemoval(
   const answerLog = useAnswerLog();
   const clock = useClock();
   const { units, session } = useAccount();
-  const provider = signInProviderName(session.user.app_metadata.provider);
   const say = useSnackbar();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [typing, setTyping] = useState(false);
-  const [pendingAsk, setPendingAsk] = useState<RemovalAsk | null>(null);
   const today = deviceDateOf(clock);
-  const log = answerLog.shown;
+  const request: RemovalRequest = {
+    steps,
+    removal,
+    garden: { spaces: season.spaces, cellKey: season.climate.cell_key },
+    on: clock.toISOString(),
+    provider: signInProviderName(session.user.app_metadata.provider),
+  };
+  const { pendingAsk, holdForUndo } = useHoldForUndo(request, today, () => {
+    onDone('removed');
+  });
 
   const shownAsk = useShownAsk(removal, shown, answerLog, today, units.preferences);
   const ask = pendingAsk ?? shownAsk;
-  const typed = useTypedName(ask === null ? null : ask.typedName);
-  const armed = ask !== null && typed.armed;
+  const typed = useTypedName(ask);
+  const { armed } = typed;
+  const underway = working || pendingAsk !== null;
 
-  const holdForUndo = (asked: RemovalAsk): void => {
-    const toWrite: RemovalWrite = {
-      steps,
-      removal,
-      garden: { spaces: season.spaces, cellKey: season.climate.cell_key },
-      clock,
-      failure: asked.failure.sentence,
-      provider,
-    };
-    setPendingAsk(asked);
-    store.holdRemoval(removal, today);
-    say(asked.done, {
-      write: () => {
-        void removeAfterUndo(store, say, toWrite);
-      },
-      undo: () => {
-        store.releaseRemoval(removal);
-      },
-    });
-    onDone('removed');
-  };
-
-  const run = async (): Promise<void> => {
+  const removeNow = async (): Promise<void> => {
     if (ask === null) return;
     if (waitsForUndo(removal, ask)) {
       holdForUndo(ask);
@@ -174,22 +197,19 @@ export function useRemoval(
     }
     setWorking(true);
     setFailed(false);
-    const outcome = await performRemoval(
-      steps,
+    const removed = finishRemoval(await performRemoval(request), {
+      store,
       removal,
-      { spaces: season.spaces, cellKey: season.climate.cell_key },
-      clock.toISOString(),
-      provider,
-    );
-    if (outcome.kind === 'failed') {
-      logFailure('removal', outcome.reason);
-      setWorking(false);
+      today,
+      onTakenOut: () => {
+        say(ask.done);
+      },
+    });
+    setWorking(false);
+    if (!removed) {
       setFailed(true);
       return;
     }
-    for (const reason of outcome.unfinished) logFailure('removal', reason);
-    leaveTheGarden(store, removal, today, say, ask.done);
-    setWorking(false);
     onDone('removed');
   };
 
@@ -197,14 +217,14 @@ export function useRemoval(
     ask,
     working,
     failed,
-    reading: log === null,
+    reading: answerLog.shown === null,
     typed: typed.value,
     type: typed.type,
     typing,
     begin: () => {
-      if (working || pendingAsk !== null || ask === null) return;
+      if (underway || ask === null) return;
       if (ask.typedName === null) {
-        void run();
+        void removeNow();
         return;
       }
       setTyping(true);
@@ -215,7 +235,7 @@ export function useRemoval(
     armed,
     act: () => {
       if (!armed || working) return;
-      void run();
+      void removeNow();
     },
     keep: () => {
       if (!working) onDone('kept');

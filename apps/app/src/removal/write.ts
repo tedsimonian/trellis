@@ -59,7 +59,19 @@ export interface RemovalGarden {
   readonly cellKey: string;
 }
 
+export interface RemovalRequest {
+  readonly steps: RemovalSteps;
+  readonly removal: Removal;
+  readonly garden: RemovalGarden;
+  readonly on: string;
+  readonly provider: string;
+}
+
 type OneThing = Exclude<Removal, { readonly kind: 'account' }>;
+
+type OneThingRequest = Omit<RemovalRequest, 'removal' | 'provider'> & {
+  readonly removal: OneThing;
+};
 
 async function answered(call: () => PromiseLike<RemovalCallAnswer>): Promise<RemovalOutcome> {
   try {
@@ -127,36 +139,30 @@ function accountIdentifierFor(minted: MintedGarden, removal: OneThing): string |
 }
 
 function removalCall(
-  steps: RemovalSteps,
-  removal: OneThing,
+  { steps, removal, on }: OneThingRequest,
   id: string,
-  on: string,
 ): () => PromiseLike<RemovalCallAnswer> {
   if (removal.kind === 'space') return () => steps.archiveSpace(id);
   if (removal.kind === 'container') return () => steps.archiveContainer(id, on);
   return () => steps.removePlanting(id, on);
 }
 
-async function takeOneThingOut(
-  steps: RemovalSteps,
-  removal: OneThing,
-  garden: RemovalGarden,
-  on: string,
-): Promise<RemovalOutcome> {
+async function takeOneThingOut(request: OneThingRequest): Promise<RemovalOutcome> {
+  const { steps, removal, garden } = request;
   const minted = await namedSpace(steps, garden, removal.spaceId);
   if (minted === null) return { kind: 'failed', reason: THE_BED_IS_NOT_NAMED };
   const id = accountIdentifierFor(minted, removal);
   if (id === null) return { kind: 'failed', reason: THE_THING_IN_THE_BED_IS_NOT_NAMED };
-  return await answered(removalCall(steps, removal, id, on));
+  return await answered(removalCall(request, id));
 }
 
-export async function performRemoval(
-  steps: RemovalSteps,
-  removal: Removal,
-  garden: RemovalGarden,
-  on: string,
-  provider: string,
-): Promise<RemovalOutcome> {
+export async function performRemoval({
+  steps,
+  removal,
+  garden,
+  on,
+  provider,
+}: RemovalRequest): Promise<RemovalOutcome> {
   if (removal.kind === 'account') return await deleteAccount(steps, provider);
-  return await guarded(() => takeOneThingOut(steps, removal, garden, on));
+  return await guarded(() => takeOneThingOut({ steps, removal, garden, on }));
 }
