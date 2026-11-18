@@ -314,6 +314,7 @@ export const plantingSchema = z.strictObject({
   still_picking_said_on: calendarDaySchema.optional(),
   ended_said_on: calendarDaySchema.optional(),
   ended_on: calendarDaySchema.optional(),
+  ended_on_seen: z.literal(true).optional(),
   last_clear_night: calendarDaySchema.optional(),
   ending_awaits_answer: z.literal(true).optional(),
   kept_growing_on: calendarDaySchema.optional(),

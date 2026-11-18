@@ -240,6 +240,7 @@ function endedOwed(planting: Planting, known: PublishedFields): EditWithinSpace 
     on: planting.ended_said_on ?? planting.stage_entered_on,
     said: planting.ended_said_on !== undefined,
     frostNight: orNull(planting.ended_on),
+    frostSeen: planting.ended_on_seen === true,
     lastClearNight: orNull(planting.last_clear_night),
   };
 }

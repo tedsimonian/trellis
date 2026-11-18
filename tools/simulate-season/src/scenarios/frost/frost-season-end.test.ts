@@ -150,11 +150,13 @@ await test('a tender plant ends after the last clear night when the unanswered n
   assert.deepEqual(endOf(silent, '2027-10-15', null), {
     night: RECORDED_FROST_NIGHT,
     lastClearNight: null,
+    frostSeen: true,
   });
 
   assert.deepEqual(endOf(without(days, '2027-09-20', '2027-10-05'), '2027-10-06', '2027-09-13'), {
     night: RECORDED_FROST_NIGHT,
     lastClearNight: null,
+    frostSeen: true,
   });
 });
 
@@ -170,7 +172,11 @@ await test('a row missing from the current forecast is silence, not a night the 
     regime: 'outdoor',
     year: 2027,
   });
-  assert.deepEqual(end, { night: RECORDED_FROST_NIGHT, lastClearNight: null });
+  assert.deepEqual(end, {
+    night: RECORDED_FROST_NIGHT,
+    lastClearNight: null,
+    frostSeen: true,
+  });
 });
 
 await test('a dropped night the gardener opened the app through is still silence once it is past', async () => {
@@ -187,10 +193,15 @@ await test('a dropped night the gardener opened the app through is still silence
       year: 2027,
     });
 
-  assert.deepEqual(endOn18October(null), { night: RECORDED_FROST_NIGHT, lastClearNight: null });
+  assert.deepEqual(endOn18October(null), {
+    night: RECORDED_FROST_NIGHT,
+    lastClearNight: null,
+    frostSeen: true,
+  });
   assert.deepEqual(endOn18October('2027-10-08'), {
     night: '2027-10-17',
     lastClearNight: '2027-10-16',
+    frostSeen: false,
   });
 });
 
@@ -301,4 +312,70 @@ await test('a forecast that stops short ends a tender plant after the last answe
   assert.equal(end.lastClearNight, '2027-10-09');
   assert.ok(end.night > '2027-10-09');
   assert.ok(end.night < RECORDED_FROST_NIGHT);
+});
+
+await test('a frost the forecast showed is a seen ending, and a night the average stood in for is not', async () => {
+  const { climate, days } = await minneapolisAutumn();
+  const endWith = (weather: readonly ForecastDay[]) =>
+    firstAutumnFrostNight({
+      season: {
+        climate,
+        weather: forecastDays(weather),
+        forecastFrom: calendarDay('2027-09-25'),
+        awaySince: null,
+      },
+      regime: 'outdoor',
+      year: 2027,
+    });
+
+  const seen = endWith(days);
+  assert.equal(seen.night, RECORDED_FROST_NIGHT);
+  assert.equal(seen.frostSeen, true);
+
+  const standIn = endWith([]);
+  assert.equal(standIn.lastClearNight, null);
+  assert.equal(standIn.frostSeen, false);
+
+  const afterLastClear = endWith(without(days, '2027-10-10', '2027-12-31'));
+  assert.equal(afterLastClear.lastClearNight, '2027-10-09');
+  assert.equal(afterLastClear.frostSeen, false);
+});
+
+await test('a planting stores that its frost was seen only when the forecast showed one', async () => {
+  const { climate, days } = await minneapolisAutumn();
+  const bed = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const fruiting = {
+    ...bed,
+    plantings: bed.plantings.map((planting) => ({
+      ...planting,
+      status: 'active' as const,
+      current_stage_key: 'fruiting' as const,
+      stage_entered_on: calendarDay('2027-06-20'),
+      started_on: calendarDay('2027-05-25'),
+    })),
+  };
+  const crops = await loadCropIndex();
+  const settledWith = (weather: readonly ForecastDay[]) =>
+    settledSpace(
+      fruiting,
+      crops,
+      {
+        climate,
+        weather: forecastDays(weather),
+        forecastFrom: calendarDay('2027-09-25'),
+        awaySince: null,
+      },
+      calendarDay('2027-11-05'),
+    ).plantings[0];
+
+  const seen = settledWith(days);
+  assert.ok(seen);
+  assert.equal(seen.ended_on, RECORDED_FROST_NIGHT);
+  assert.equal(seen.ended_on_seen, true);
+
+  const standIn = settledWith([]);
+  assert.ok(standIn);
+  assert.equal(standIn.ending_awaits_answer, true);
+  assert.notEqual(standIn.ended_on, undefined);
+  assert.equal(standIn.ended_on_seen, undefined);
 });

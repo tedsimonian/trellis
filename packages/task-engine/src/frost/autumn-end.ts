@@ -55,6 +55,7 @@ function laterOf(one: CalendarDay, other: CalendarDay): CalendarDay {
 export interface AutumnEnd {
   readonly night: CalendarDay;
   readonly lastClearNight: CalendarDay | null;
+  readonly frostSeen: boolean;
 }
 
 export interface SeasonWeather {
@@ -141,10 +142,15 @@ function autumnEnd(season: SeasonWeather, year: number, ending: Ending): AutumnE
   const at = endsTheWait(forecastDays, wait);
   const stop = forecastDays[at];
   if (stop !== undefined && endsTheSeason(stop, wait))
-    return { night: stop.date, lastClearNight: null };
+    return { night: stop.date, lastClearNight: null, frostSeen: true };
   const lastClearNight = lastClearBefore(forecastDays, at, wait);
-  if (lastClearNight === null) return { night: ending.average, lastClearNight: null };
-  return { night: laterOf(nightAfter(lastClearNight), ending.average), lastClearNight };
+  if (lastClearNight === null)
+    return { night: ending.average, lastClearNight: null, frostSeen: false };
+  return {
+    night: laterOf(nightAfter(lastClearNight), ending.average),
+    lastClearNight,
+    frostSeen: false,
+  };
 }
 
 /**
