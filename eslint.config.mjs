@@ -480,18 +480,32 @@ const BANS_A_RULE_TAKES_FROM_A_GROUP = {
 const segmentsMayMatch = (one, other) =>
   matchesGlob(one.replaceAll('*', 'x'), other) || matchesGlob(other.replaceAll('*', 'x'), one);
 
+const isGlobstar = (segment) => segment === '**';
+
+/**
+ * Tells whether a glob that starts with `**` can match a file the other glob matches, letting
+ * the `**` take no segment or one more of the other glob.
+ */
+const globstarOverlaps = (startingWithGlobstar, other) =>
+  globsOverlap(startingWithGlobstar.slice(1), other) ||
+  globsOverlap(startingWithGlobstar, other.slice(1));
+
+/**
+ * Tells whether two globs that each still hold a segment can match a common file.
+ */
+const remainingGlobsOverlap = (one, other) => {
+  if (isGlobstar(one[0])) return globstarOverlaps(one, other);
+  if (isGlobstar(other[0])) return globstarOverlaps(other, one);
+  return segmentsMayMatch(one[0], other[0]) && globsOverlap(one.slice(1), other.slice(1));
+};
+
 /**
  * Tells whether two globs, split into path segments, can match a common file.
  */
-const globsOverlap = (one, other) => {
-  if (one.length === 0 || other.length === 0) {
-    return [...one, ...other].every((segment) => segment === '**');
-  }
-  if (one[0] === '**')
-    return globsOverlap(one.slice(1), other) || globsOverlap(one, other.slice(1));
-  if (other[0] === '**') return globsOverlap(other, one);
-  return segmentsMayMatch(one[0], other[0]) && globsOverlap(one.slice(1), other.slice(1));
-};
+const globsOverlap = (one, other) =>
+  one.length === 0 || other.length === 0
+    ? [...one, ...other].every(isGlobstar)
+    : remainingGlobsOverlap(one, other);
 
 /**
  * Lists the file patterns a config block applies to: a block with no `files` applies to every file.
@@ -517,18 +531,51 @@ const restoredLater = ({ laterBlocks, rule, group, groupPattern }) =>
  * Lists the groups whose bans for a rule a config block switches off: groups it does not extend,
  * holding a file the block can match that no later block gives back to the group.
  */
+/**
+ * Tells whether a config block can match a file of the group that no later block gives back to it.
+ */
+const leavesAGroupFileWithoutItsBans = ({ block, laterBlocks, rule, group }) =>
+  group.files.some(
+    (groupPattern) =>
+      filesOf(block).some((pattern) => patternsOverlap(pattern, groupPattern)) &&
+      !restoredLater({ laterBlocks, rule, group, groupPattern }),
+  );
+
 const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
   const extended = GROUPS_EXTENDED_BY_ENTRY.get(block.rules[rule]);
   return groups.filter(
     (group) =>
       !extended.includes(group) &&
       BANS_A_RULE_TAKES_FROM_A_GROUP[rule](group).length > 0 &&
-      group.files.some(
-        (groupPattern) =>
-          filesOf(block).some((pattern) => patternsOverlap(pattern, groupPattern)) &&
-          !restoredLater({ laterBlocks, rule, group, groupPattern }),
-      ),
+      leavesAGroupFileWithoutItsBans({ block, laterBlocks, rule, group }),
   );
+};
+
+/**
+ * Throws when a config block's list for a rule was not built by `restrictSyntax` or
+ * `restrictImports`.
+ */
+const assertBuiltByAPreset = (block, rule) => {
+  if (!GROUPS_EXTENDED_BY_ENTRY.has(block.rules[rule])) {
+    throw new Error(
+      `${rule} is set by hand in a block for ${String(filesOf(block))}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
+    );
+  }
+};
+
+/**
+ * Throws when a config block sets one rule's list by hand, or sets it so that it switches off a
+ * group's bans for a file it can match. A block that leaves the rule unset or off passes.
+ */
+const assertBansBuiltByPresets = ({ block, laterBlocks, rule, groups }) => {
+  if (!Array.isArray(block.rules?.[rule])) return;
+  assertBuiltByAPreset(block, rule);
+  const missing = groupsLeftWithoutTheirBans({ block, laterBlocks, rule, groups });
+  if (missing.length > 0) {
+    throw new Error(
+      `${rule} in a block for ${String(filesOf(block))} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
+    );
+  }
 };
 
 /**
@@ -538,21 +585,9 @@ const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
  */
 const withBansBuiltByPresets = (blocks, groups) => {
   blocks.forEach((block, index) => {
+    const laterBlocks = blocks.slice(index + 1);
     for (const rule of Object.keys(BANS_A_RULE_TAKES_FROM_A_GROUP)) {
-      const entry = block.rules?.[rule];
-      if (!Array.isArray(entry)) continue;
-      if (!GROUPS_EXTENDED_BY_ENTRY.has(entry)) {
-        throw new Error(
-          `${rule} is set by hand in a block for ${String(filesOf(block))}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
-        );
-      }
-      const laterBlocks = blocks.slice(index + 1);
-      const missing = groupsLeftWithoutTheirBans({ block, laterBlocks, rule, groups });
-      if (missing.length > 0) {
-        throw new Error(
-          `${rule} in a block for ${String(filesOf(block))} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
-        );
-      }
+      assertBansBuiltByPresets({ block, laterBlocks, rule, groups });
     }
   });
   return blocks;
