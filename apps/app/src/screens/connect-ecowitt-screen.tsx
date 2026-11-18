@@ -1,7 +1,7 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
 
 import { openLink } from '../device/open-link';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import {
   API_KEY,
   APPLICATION_KEY,

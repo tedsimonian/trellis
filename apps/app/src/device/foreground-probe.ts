@@ -1,4 +1,4 @@
-import { createBroadcast, type Unwatch } from './signals';
+import { createBroadcast, type Unwatch } from './broadcast';
 
 export interface ProbeRetry<T> {
   readonly whenAnswer: (answer: T) => boolean;

@@ -31,7 +31,7 @@ import { MoreIcon } from '../ui/icons';
 import { Callout } from '../ui/callout';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
-import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
+import { PICK_ROW_HEADING_INSET } from '../ui/insets';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TaskCard } from '../day/task-card';

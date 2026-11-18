@@ -97,15 +97,11 @@ import { textStyle, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/onboarding-answers';
-import {
-  Card,
-  MissingAnswer,
-  Note,
-  QuestionHeading,
-  useTitleUnlessUnderScreenTitle,
-  type CardRule,
-} from '../../garden/setup/onboarding-frame';
-import { StandingFailure } from '../../message/statements';
+import { MissingAnswer } from '../../garden/setup/onboarding-frame';
+import { Card, type CardRule } from '../../ui/card';
+import { Note } from '../../ui/note';
+import { QuestionHeading, useTitleUnlessUnderScreenTitle } from '../../ui/question-heading';
+import { StandingFailure } from '../../ui/failure-card';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

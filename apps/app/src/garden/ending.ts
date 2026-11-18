@@ -18,7 +18,7 @@ import {
   pickedAnd,
   plantLabel,
 } from './setup/onboarding-copy';
-import type { FailureHue } from '../message/statements';
+import type { FailureHue } from '../ui/failure-card';
 import type { FlowKind } from '../model/steps';
 import type { WritePhase } from './write-phase';
 

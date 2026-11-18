@@ -1,7 +1,7 @@
 import { BACK } from '../ui/copy';
 import type { CapReached } from '../entitlement/caps';
 import { capHeading } from '../entitlement/copy';
-import { Card } from '../garden/setup/onboarding-frame';
+import { Card } from '../ui/card';
 import { PushedScreen } from '../ui/pushed-screen';
 
 export function CapReachedScreen({

@@ -19,7 +19,7 @@ import { ActionSheet } from '../ui/action-sheet';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
 import { useFootPadding } from '../ui/screen-edges';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

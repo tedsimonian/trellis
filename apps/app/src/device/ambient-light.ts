@@ -3,7 +3,7 @@ import { LightSensor } from 'expo-sensors';
 import { Platform } from 'react-native';
 
 import { ambientFromBrightness, type AmbientReading } from './ambient-reading';
-import type { Unwatch } from './signals';
+import type { Unwatch } from './broadcast';
 
 const AMBIENT_SAMPLE_INTERVAL_MS = 1_000;
 

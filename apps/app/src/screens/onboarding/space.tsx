@@ -25,7 +25,7 @@ import { useScheme } from '../../ui/theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton } from '../../ui/controls';
 import { AnswerStack, ChoiceList } from '../../ui/answer-choices';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { QuestionHeading } from '../../garden/setup/onboarding-frame';
+import { QuestionHeading } from '../../ui/question-heading';
 
 const GROW_CHOICES = [
   { value: 'indoor', label: INDOORS, glyph: PotIcon },

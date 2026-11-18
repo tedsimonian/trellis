@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { forgetGardener } from '../../device/device-store';
+import { forgetGardener } from '../../device/forget-gardener';
 
 import { handHandsetTo } from './claim';
 import { claimHandset, readLedger } from './account-id-store';

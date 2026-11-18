@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { StandingFailure } from '../message/statements';
+import { StandingFailure } from '../ui/failure-card';
 import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { StepTarget } from '../ui/counted-field';
 import { CrossIcon, ChevronIcon, MinusIcon, PlusIcon } from '../ui/icons';
@@ -14,7 +14,7 @@ import {
 } from './shortlist/condition-appearance';
 import type { Problem } from './shortlist/conditions';
 import { CropIcon, type CropLook } from './crop-icon';
-import { share } from './setup/onboarding-frame';
+import { share } from '../ui/share';
 import {
   addPlantLabel,
   CANNOT_PLAN_THIS_ONE,

@@ -23,7 +23,8 @@ import type { CatalogueRow } from '../../garden/shortlist/shortlist';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { CATALOGUE_FILTERS, type CatalogueFilter } from '../../garden/shortlist/verdicts';
 import { ChoiceButton } from '../../ui/controls';
-import { Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
+import { Note } from '../../ui/note';
+import { QuestionHeading } from '../../ui/question-heading';
 import { TextField } from '../../ui/text-field';
 import {
   NoRoom,

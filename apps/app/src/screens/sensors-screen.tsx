@@ -1,6 +1,6 @@
 import { color, tokens } from '@trellis/design-tokens';
 
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import {
   ADD_A_SENSOR,
   ALL_UNDER_COVER,

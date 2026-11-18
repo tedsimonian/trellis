@@ -11,7 +11,7 @@ import {
 import { useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
-import { StandingFailure } from '../message/statements';
+import { StandingFailure } from '../ui/failure-card';
 import { StandingScreen, type EndTheSession } from './way-out';
 
 function createStyles(scheme: ColorScheme) {

@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 
-import type { Unwatch } from '../device/signals';
+import type { Unwatch } from '../device/broadcast';
 import { buildOrNothing } from './build';
 import { crashFrom, logCrash, type Crash } from './crash';
 import { CrashScreen } from './crash-screen';

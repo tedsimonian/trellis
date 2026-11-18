@@ -8,7 +8,7 @@ import {
   NO_WEEK_SENTENCE,
 } from './copy';
 import { logFailure } from '../crash/log';
-import type { FailureHue } from '../message/statements';
+import type { FailureHue } from '../ui/failure-card';
 
 export type MissingAnswerCase = 'week' | 'space' | 'named' | 'job';
 

@@ -1,5 +1,5 @@
 import { millisecondsUntilNextDeviceDay } from '../model/calendar';
-import { createBroadcast, type Unwatch } from './signals';
+import { createBroadcast, type Unwatch } from './broadcast';
 
 const PAST_MIDNIGHT_MS = 1_000;
 

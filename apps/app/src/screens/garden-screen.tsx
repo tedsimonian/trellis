@@ -33,7 +33,7 @@ import { SpaceIndex } from '../garden/space-index';
 import { SpaceViewBody } from '../garden/space-view';
 import { ScrollToShownProvider, type ShownKey } from '../garden/scroll-to-shown';
 import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
-import { StandingFailure } from '../message/statements';
+import { StandingFailure } from '../ui/failure-card';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { useMeasuredSnackbarClearance } from '../ui/snackbar';

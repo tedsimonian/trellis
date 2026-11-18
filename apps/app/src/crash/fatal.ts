@@ -1,4 +1,4 @@
-import type { Unwatch } from '../device/signals';
+import type { Unwatch } from '../device/broadcast';
 import { crashFrom, type Crash } from './crash';
 
 type GlobalErrorHandler = (thrown: unknown, isFatal?: boolean) => void;

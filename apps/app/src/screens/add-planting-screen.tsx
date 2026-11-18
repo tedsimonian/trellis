@@ -12,7 +12,7 @@ import type {
 import { BACK } from '../ui/copy';
 import { ChoiceButton, PrimaryButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
-import { QuestionHeading, UnderScreenTitleContext } from '../garden/setup/onboarding-frame';
+import { QuestionHeading, UnderScreenTitleContext } from '../ui/question-heading';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import {
   ADD_A_PLANT,

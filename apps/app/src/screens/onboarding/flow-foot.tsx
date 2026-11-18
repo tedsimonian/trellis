@@ -1,6 +1,6 @@
 import { endingControl, type EndingProblem, type EndingState } from '../../garden/ending';
 import { PrimaryButton } from '../../ui/controls';
-import { FailureCard, StandingFailure } from '../../message/statements';
+import { FailureCard, StandingFailure } from '../../ui/failure-card';
 import { StepFoot } from './step-foot';
 
 export function FlowFoot({

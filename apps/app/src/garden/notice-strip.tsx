@@ -15,7 +15,7 @@ import {
   offlineLine,
   staleWeatherLine,
 } from '../day/copy';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import type { Notice } from '../model/notice';
 import { planMovedLine } from './setup/onboarding-copy';
 import { Callout } from '../ui/callout';

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { now } from '../device/clock';
-import { schedule, watchForeground } from '../device/device-signals';
+import { watchForeground } from '../device/app-state';
+import { schedule } from '../device/schedule';
 import { logFailure } from '../crash/log';
 import { useClock } from '../device/use-clock';
 import { createAnalytics, type Analytics, type AnalyticsSource } from './analytics';

@@ -43,7 +43,9 @@ import {
   WHAT_IS_IT_MOST_LIKE,
   WHAT_WILL_THEY_GROW_IN,
 } from '../../garden/setup/onboarding-copy';
-import { Card, Note, QuestionHeading } from '../../garden/setup/onboarding-frame';
+import { Card } from '../../ui/card';
+import { Note } from '../../ui/note';
+import { QuestionHeading } from '../../ui/question-heading';
 import { depthOfferFor } from '../../garden/containers/offered-depth';
 import { ContainerRoom } from '../../garden/containers/container-room';
 import {

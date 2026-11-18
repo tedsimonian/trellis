@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 import { createClock, now, type Clock, type ClockSource } from './clock';
-import { schedule, watchForeground } from './device-signals';
+import { watchForeground } from './app-state';
+import { schedule } from './schedule';
 
 const deviceSource: ClockSource = { read: now, watchForeground, schedule };
 

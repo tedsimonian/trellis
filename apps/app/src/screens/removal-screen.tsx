@@ -14,7 +14,8 @@ import { ChoiceButton, DangerButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { KeyboardClear } from '../ui/keyboard-clear';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
-import { FailureCard, RuledCard, RuledSentence } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
+import { RuledCard, RuledSentence } from '../ui/ruled-card';
 import { TextField } from '../ui/text-field';
 import { useBackPress } from '../ui/use-hardware-back';
 

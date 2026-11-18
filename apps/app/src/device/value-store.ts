@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { createBroadcast, type Unwatch } from './signals';
+import { createBroadcast, type Unwatch } from './broadcast';
 
 export interface ValueStore<T> {
   readonly read: () => T;
