@@ -50,7 +50,7 @@ function shallowRowsOf(container: Container): readonly string[] {
     containers: [container],
     plantings: [planting],
   } as unknown as GardenSpace;
-  return containerScreenModel(space, container, METRIC, CROPS)
+  return containerScreenModel({ space, container }, CROPS, METRIC)
     .flatMap((group) => group.rows)
     .filter((row) => row.label.startsWith('Too shallow'))
     .map((row) => row.label);

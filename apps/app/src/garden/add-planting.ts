@@ -35,7 +35,7 @@ import {
 } from './shortlist/shortlist';
 import { alongFor, routeFor } from './setup/starting-route';
 import { plantsInsteadIn } from './shortlist/conditions';
-import { beginningOf } from './space';
+import { beginningOf } from './setup/space-from-answers';
 import { inContainerCaption } from './copy';
 import { containerStoodIn } from './naming';
 

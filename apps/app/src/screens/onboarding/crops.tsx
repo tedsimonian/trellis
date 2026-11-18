@@ -440,9 +440,7 @@ function PickList(props: PickListProps): React.JSX.Element | null {
   if (props.rows.length === 0) return null;
   const axis = seasonAxisOf(
     props.rows.map((row) => row.crop),
-    props.climate,
-    props.at,
-    props.place,
+    { climate: props.climate, at: props.at, place: props.place },
   );
   return (
     <View>
@@ -530,9 +528,7 @@ function shortlistSaid(
   const at = dayStartOf(today);
   const opens = shortlistOpensOn(
     offered.map((row) => row.crop),
-    climate,
-    at,
-    place,
+    { climate, at, place },
   );
   const title = forSpring ? PLAN_FOR_SPRING : GOOD_TO_GROW_HERE;
   if (opens === 'any_time') return { title, line: anyTimeBodyFor(place) };
@@ -611,7 +607,7 @@ function Pick({
       problems={problems}
       refusal={null}
       room={room?.get(row.crop.slug) ?? null}
-      span={seasonSpanFor(row.crop, climate, at, place, axis)}
+      span={seasonSpanFor(row.crop, { climate, at, place }, axis)}
       starts={startsFor(row, climate, at, place)}
       verdict={pickVerdict(row, problems, struggleSaid === true)}
     />

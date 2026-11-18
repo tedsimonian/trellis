@@ -12,7 +12,6 @@ import {
   type ContainerDepthBand,
   type ContainerKind,
   type ContainerLengthBand,
-  type ContainerForm,
   isPlot,
   type Exposure,
   type GardenSpace,
@@ -26,7 +25,6 @@ import {
   type SpacePlacement,
   type UnitPreferences,
   bandById,
-  bandLabel,
   bedVolumeLitres,
   depthBands,
   figureOf,
@@ -44,25 +42,15 @@ import {
   type HowFarAlong,
   type OnboardingAnswers,
   type SunHoursAnswer,
-} from '../model/onboarding-answers';
-import {
-  CONTAINER_PLURAL,
-  CONTAINER_SINGULAR,
-  CONTAINER_TYPE_NOUN,
-  GREENHOUSE,
-  INDOORS,
-  BAND_JOINER,
-  DEEPER_THAN,
-  UNDER,
-  EITHER_KIND,
-  ofSoil,
-} from './setup/onboarding-copy';
-import { DEFAULT_SPACE_NAME, sentenceCase } from '../model/words';
-import { struggleFrom } from './shortlist/shortlist-from';
-import { indoorLightAnswered } from './shortlist/light';
-import { alongFor, routeFor } from './setup/starting-route';
-import { alreadyGrowingFields } from './already-growing';
-import type { Struggle, StruggleKind } from './shortlist/shortlist';
+} from '../../model/onboarding-answers';
+import { GREENHOUSE, INDOORS } from './onboarding-copy';
+import { DEFAULT_SPACE_NAME, sentenceCase } from '../../model/words';
+import { struggleFrom } from '../shortlist/shortlist-from';
+import { indoorLightAnswered } from '../shortlist/light';
+import { alongFor, routeFor } from './starting-route';
+import { alreadyGrowingFields } from '../already-growing';
+import type { Struggle, StruggleKind } from '../shortlist/shortlist';
+import { defaultNamesFor } from '../containers/container-names';
 
 export interface CompletedAnswers extends OnboardingAnswers {
   readonly place: FoundPlace;
@@ -183,24 +171,6 @@ export function spaceLabelForPlans(
   return freeName(PLACE_NAME[exposure ?? 'outdoor'], taken);
 }
 
-export function containerCountNoun(kind: ContainerKind | null, count: number): string {
-  if (kind === null) return count === 1 ? EITHER_KIND.one : EITHER_KIND.many;
-  return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
-}
-
-export function objectNoun(kind: ContainerKind, type: ContainerForm | null, count: number): string {
-  if (type === null) return containerCountNoun(kind, count);
-  const noun = CONTAINER_TYPE_NOUN[type];
-  return count === 1 ? noun.one : noun.many;
-}
-
-export function containerDepthLine(plan: ContainerPlan, units: UnitPreferences): string | null {
-  if (plan.depthBandId === null) return null;
-  const band = bandById(depthBands(units.length), plan.depthBandId);
-  const label = bandLabel(band, units, UNDER, DEEPER_THAN, BAND_JOINER);
-  return band.to === null ? label : ofSoil(label);
-}
-
 function spaceName(answers: CompletedAnswers, label: string): string {
   const given = answers.name?.trim() ?? '';
   return given === '' ? label : given;
@@ -253,18 +223,7 @@ function sourceWhenSowingMayBeShut(
   return sowingRouteIsShut(struggle) && canBeBoughtAsPlants(crop, exposure) ? 'seedling' : 'seed';
 }
 
-function sourceForPick(
-  crop: CropRecord | undefined,
-  struggle: Struggle | null,
-  exposure: Exposure,
-  route: StartingRoute | null = null,
-): Planting['source'] {
-  if (route !== null) return beginningFor(route).source;
-  if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
-  return sourceWhenSowingMayBeShut(crop, struggle, exposure);
-}
-
-export function beginningOf(input: {
+interface BeginningInput {
   readonly crop: CropRecord | undefined;
   readonly struggle: Struggle | null;
   readonly exposure: Exposure;
@@ -272,7 +231,17 @@ export function beginningOf(input: {
   readonly along: HowFarAlong | null;
   readonly kind: ContainerKind;
   readonly today: CalendarDay;
-}): Pick<
+}
+
+function sourceForPick({ crop, struggle, exposure, route }: BeginningInput): Planting['source'] {
+  if (route !== null) return beginningFor(route).source;
+  if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
+  return sourceWhenSowingMayBeShut(crop, struggle, exposure);
+}
+
+export function beginningOf(
+  input: BeginningInput,
+): Pick<
   Planting,
   | 'source'
   | 'status'
@@ -281,11 +250,11 @@ export function beginningOf(input: {
   | 'started_on'
   | 'raised_under_cover'
 > {
-  const { crop, struggle, exposure, route, along, kind, today } = input;
+  const { crop, route, along, kind, today } = input;
   if (crop !== undefined && along !== null) {
     return alreadyGrowingFields({ crop, along, kind, today });
   }
-  const source = sourceForPick(crop, struggle, exposure, route);
+  const source = sourceForPick(input);
   return {
     source,
     status: 'planned',
@@ -341,56 +310,20 @@ function depthFigures(depth: Depth | null): Readonly<Record<string, number | str
   return depth === null ? {} : { depth_cm: depth.cm, depth_band: depth.band };
 }
 
-export function defaultContainerName(
-  container: { readonly kind: ContainerKind; readonly type?: ContainerForm | null | undefined },
-  taken: readonly string[],
-): string {
-  const base = sentenceCase(containerBaseName(container));
-  const numbered = (name: string): boolean =>
-    name.startsWith(`${base} `) && /^\d+$/.test(name.slice(base.length + 1));
-  if (!taken.includes(base) && !taken.some(numbered)) return base;
-  let ordinal = 1;
-  while (taken.includes(`${base} ${String(ordinal)}`)) ordinal += 1;
-  return `${base} ${String(ordinal)}`;
-}
-
-function defaultNamesFor(plans: readonly ContainerPlan[]): readonly string[] {
-  const bases = plans.map((plan) => sentenceCase(containerBaseName(plan)));
-  return bases.map((base, at) => {
-    if (bases.filter((other) => other === base).length === 1) return base;
-    return `${base} ${String(bases.slice(0, at + 1).filter((other) => other === base).length)}`;
-  });
-}
-
-export function savedContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
-  return defaultNamesFor(plans)[plans.indexOf(plan)] ?? sentenceCase(containerBaseName(plan));
-}
-
-export function shownContainerName(plan: ContainerPlan, plans: readonly ContainerPlan[]): string {
-  const saved = savedContainerName(plan, plans);
-  if (plan.count === 1) return saved;
-  return sentenceCase(objectNoun(plan.kind, plan.type, plan.count));
-}
-
-export function numberedContainerName(
-  plan: ContainerPlan,
-  plans: readonly ContainerPlan[],
-): string | null {
-  const given = plan.name?.trim() ?? '';
-  const name = given === '' ? savedContainerName(plan, plans) : given;
-  return /^\D.* \d+$/.test(name) ? name : null;
-}
-
 function containerName(plan: ContainerPlan, derived: string): string {
   const given = plan.name?.trim() ?? '';
   return given === '' ? derived : given;
 }
 
+interface ContainerNaming {
+  readonly id: string;
+  readonly derivedName: string;
+}
+
 function containerFrom(
   plan: ContainerPlan,
-  id: string,
   units: UnitPreferences,
-  derived: string,
+  { id, derivedName }: ContainerNaming,
 ): PlannedContainer {
   const depth = depthOf(plan, units);
   return {
@@ -398,7 +331,7 @@ function containerFrom(
     kind: plan.kind,
     ...(plan.type === null ? {} : { type: plan.type }),
     ...(isPlot(plan.kind) ? filledAnswered(plan.alreadyFilled) : {}),
-    label: containerName(plan, derived),
+    label: containerName(plan, derivedName),
     ...depthFigures(depth),
     ...bedFigures(sidesOf(plan, units), depth),
     ...planterFigures(plan, depth),
@@ -412,7 +345,10 @@ export function plantCountIn(
   units: UnitPreferences,
 ): PositiveInt {
   return plantCountFor({
-    container: containerFrom(plan, plan.key, units, sentenceCase(containerBaseName(plan))),
+    container: containerFrom(plan, units, {
+      id: plan.key,
+      derivedName: sentenceCase(containerBaseName(plan)),
+    }),
     crop,
     sharing: plan.slugs.length,
   });
@@ -424,7 +360,10 @@ export function plantCountKnownIn(
   units: UnitPreferences,
 ): PositiveInt | null {
   const { basis } = capacityFor({
-    container: containerFrom(plan, plan.key, units, sentenceCase(containerBaseName(plan))),
+    container: containerFrom(plan, units, {
+      id: plan.key,
+      derivedName: sentenceCase(containerBaseName(plan)),
+    }),
     crop,
     sharing: plan.slugs.length,
   });
@@ -436,7 +375,10 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, plans, units } = input;
   const derived = defaultNamesFor(plans);
   const containers = plans.map((plan, at) =>
-    containerFrom(plan, `${id}-container-${String(at)}`, units, derived[at] ?? ''),
+    containerFrom(plan, units, {
+      id: `${id}-container-${String(at)}`,
+      derivedName: derived[at] ?? '',
+    }),
   );
   const name = spaceName(answers, spaceLabelForPlans(plans, input.takenNames, answers.exposure));
   const purpose = purposeOf(answers);

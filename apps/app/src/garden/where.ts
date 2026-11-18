@@ -19,19 +19,17 @@ export function whereChoicesFor(
 ): readonly WhereChoice[] {
   const fitting = containersFitting(space, crops);
   if (crops.length === 0 || fitting.length < FEWEST_CHOICES_TO_ASK) return [];
-  return fitting.map((container, index) => ({
-    containerId: container.id,
-    label: labelFor(space, container, units, index === 0),
-  }));
+  return fitting.map((container, index) => {
+    const label = labelFor(space, container, units);
+    return {
+      containerId: container.id,
+      label: index === 0 ? [label, BEST_FIT].join(CAPTION_JOINER) : label,
+    };
+  });
 }
 
-function labelFor(
-  space: GardenSpace,
-  container: Container,
-  units: UnitPreferences,
-  bestFit: boolean,
-): string {
+function labelFor(space: GardenSpace, container: Container, units: UnitPreferences): string {
   const row = containerRowFor(space, container.id, units);
   const parts = row === null ? [container.label] : [row.label, row.caption];
-  return (bestFit ? [...parts, BEST_FIT] : parts).join(CAPTION_JOINER);
+  return parts.join(CAPTION_JOINER);
 }

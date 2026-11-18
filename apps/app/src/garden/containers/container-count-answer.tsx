@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from '../copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../questions';
-import { containerCountNoun, objectNoun } from '../space';
+import { containerCountNoun, objectNoun } from './container-names';
 import { ContainerRoom } from './container-room';
 import { AnswerStack } from '../../ui/answer-choices';
 import { PrimaryButton } from '../../ui/controls';

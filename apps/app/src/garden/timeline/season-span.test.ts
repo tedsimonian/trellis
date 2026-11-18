@@ -28,7 +28,7 @@ void test('the spring month is the earliest start among the crops, indoor starts
   assert.ok(indoorLead !== undefined && plantOut !== undefined);
   const lastFrost = averageLastFrost(frostCalendarAt(climate, OUTDOOR), 2028);
   const latestIndoorSowing = addDays(lastFrost, (plantOut.max - indoorLead.min) * DAYS_PER_WEEK);
-  const opens = shortlistOpensOn(CATALOGUE, climate, at, OUTDOOR);
+  const opens = shortlistOpensOn(CATALOGUE, { climate, at, place: OUTDOOR });
   assert.ok(opens instanceof Date);
   assert.ok(opens.getTime() > at.getTime());
   assert.ok(opens.getTime() <= latestIndoorSowing.getTime());
@@ -52,9 +52,9 @@ void test('a crop that goes in before the last frost is not clamped to it', asyn
   assert.ok(sowOutdoors !== undefined && sowOutdoors.min < 0);
   const lastFrost = averageLastFrost(frostCalendarAt(climate, OUTDOOR), 2027);
   const firstSowing = addDays(lastFrost, sowOutdoors.min * DAYS_PER_WEEK);
-  const axis = seasonAxisOf([pea, cropNamed('kale')], climate, at, OUTDOOR);
+  const axis = seasonAxisOf([pea, cropNamed('kale')], { climate, at, place: OUTDOOR });
   assert.ok(axis !== null && axis.start.getTime() < firstSowing.getTime());
-  const span = seasonSpanFor(pea, climate, at, OUTDOOR, axis);
+  const span = seasonSpanFor(pea, { climate, at, place: OUTDOOR }, axis);
   assert.ok(span !== null);
   const expected = differenceInDays(axis.start, firstSowing);
   assert.ok(Math.abs(dayOnAxis(axis, span.start) - expected) <= 1);
@@ -73,9 +73,9 @@ void test('a crop raised indoors is picked until its harvest window closes after
       pepper.sowing.days_to_maturity.max +
       pepper.harvest.harvest_window_days.max,
   );
-  const axis = seasonAxisOf([pepper], climate, at, OUTDOOR);
+  const axis = seasonAxisOf([pepper], { climate, at, place: OUTDOOR });
   assert.ok(axis !== null);
-  const span = seasonSpanFor(pepper, climate, at, OUTDOOR, axis);
+  const span = seasonSpanFor(pepper, { climate, at, place: OUTDOOR }, axis);
   assert.ok(span !== null);
   const reaches = addDays(axis.start, dayOnAxis(axis, span.start + span.length));
   assert.ok(reaches.getTime() >= addDays(earliestLastPick, -1).getTime());

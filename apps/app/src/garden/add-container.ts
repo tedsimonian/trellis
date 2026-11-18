@@ -27,7 +27,8 @@ import {
   SKIP_ANY_YOU_DONT_KNOW,
 } from './setup/onboarding-copy';
 import { questionsFor, typeQuestion, type Question } from './questions';
-import { defaultContainerName, filledAnswered } from './space';
+import { defaultContainerName } from './containers/container-names';
+import { filledAnswered } from './setup/space-from-answers';
 
 export interface AddContainerAnswers {
   readonly containerKind: ContainerKind | null;

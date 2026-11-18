@@ -2,9 +2,8 @@ import { calendarDaySchema, type CalendarDay, type SensorRainDay } from '@trelli
 import { z } from 'zod';
 
 import { supabase } from '../../backend/supabase';
+import { READ_TIMEOUT_MS } from '../../backend/timeouts';
 import { rainDaysFrom } from '../../store/sensor-days';
-
-const READ_TIMEOUT_MS = 10_000;
 
 const spacePlaceRowSchema = z.object({
   location_id: z.string().min(1),

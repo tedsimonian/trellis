@@ -414,6 +414,11 @@
     "cognitive": 2,
     "lines": 7
   },
+  "apps/app/src/garden/setup/space-from-answers.ts::raisedUnderCoverFor": {
+    "cyclomatic": 5,
+    "cognitive": 4,
+    "lines": 12
+  },
   "apps/app/src/garden/setup/starting-route.ts::onlyWayOpening": {
     "cyclomatic": 5,
     "cognitive": 3,
@@ -453,11 +458,6 @@
     "cyclomatic": 1,
     "cognitive": 5,
     "lines": 56
-  },
-  "apps/app/src/garden/space.ts::raisedUnderCoverFor": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 12
   },
   "apps/app/src/garden/stage/growth-stage.ts::drawnStateOf": {
     "cyclomatic": 8,

@@ -130,6 +130,7 @@ costs a gardener something and nothing goes red.
    `add_planting` — must never be retried. They call Supabase directly rather
    than through `send()`, which tries three times, and a retried timeout gives
    the gardener two beds. `apps/app/src/garden/writes/post-garden.ts`,
+   `apps/app/src/garden/writes/post-container.ts`,
    `apps/app/src/garden/writes/post-planting.ts`, `packages/db/src/postgrest.ts`
 5. An ESLint block that sets `no-restricted-syntax` or `no-restricted-imports`
    replaces the whole option array for those files; flat config does not merge.

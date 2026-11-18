@@ -14,7 +14,7 @@ import { readAccountNames, readAccountIds } from '../garden/sync/account-id-stor
 import { accountSpaceRowsFrom } from '../garden/sync/link-space';
 import { nameablePlantings, nameableSpaces, type AccountView } from '../garden/sync/account-naming';
 import { readMeasuredCell } from '../garden/sync/measured-cell-store';
-import { readOwnSpaces } from '../garden/read-own-spaces';
+import { readOwnSpaces } from '../garden/sync/read-own-spaces';
 
 import { backFromTheAccount, towardTheAccount, type AccountIdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';

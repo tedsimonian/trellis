@@ -6,10 +6,9 @@ import {
 
 import { forecastFor } from '../../season/season-for';
 import { supabase } from '../../backend/supabase';
+import { READ_TIMEOUT_MS } from '../../backend/timeouts';
 
 import type { GardenReadSteps, ReadAnswer } from './restore';
-
-const READ_TIMEOUT_MS = 10_000;
 
 const PROFILE_COLUMNS = 'time_investment_amount,time_investment_unit,time_investment_period';
 

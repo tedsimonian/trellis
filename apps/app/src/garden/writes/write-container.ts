@@ -1,28 +1,14 @@
-import type { Container, GardenSpace, Planting } from '@trellis/domain';
-
-import type { GrowingAnswer } from '../../model/onboarding-answers';
-import { catalogueCropsFor } from '../shortlist/catalogue';
 import { SPACE_ACCOUNT_ID_STEPS } from '../sync/account-id-store';
-import { postContainer, postPlanting } from './post-planting';
-import { publishContainer } from './publish-container';
-import { publishPlantings } from './publish-planting';
+import { postContainer } from './post-container';
+import { postPlanting } from './post-planting';
+import { publishContainer, type ContainerToWrite } from './publish-container';
+import { publishPlantings, type PlantingsToWrite } from './publish-planting';
 
-export async function writeContainer(
-  space: GardenSpace,
-  cellKey: string,
-  container: Container,
-  growing: readonly Planting[],
-  named: readonly GrowingAnswer[],
-): Promise<void> {
-  const written = await publishContainer(
+export async function writeContainer(written: ContainerToWrite & PlantingsToWrite): Promise<void> {
+  const outcome = await publishContainer(
     { ...SPACE_ACCOUNT_ID_STEPS, addContainer: postContainer },
-    space,
-    cellKey,
-    container,
+    written,
   );
-  if (written.kind !== 'written' || growing.length === 0) return;
-  await publishPlantings(
-    { ...SPACE_ACCOUNT_ID_STEPS, addPlanting: postPlanting },
-    { space, cellKey, plantings: growing, crops: catalogueCropsFor(named.map(({ slug }) => slug)) },
-  );
+  if (outcome.kind !== 'written' || written.plantings.length === 0) return;
+  await publishPlantings({ ...SPACE_ACCOUNT_ID_STEPS, addPlanting: postPlanting }, written);
 }

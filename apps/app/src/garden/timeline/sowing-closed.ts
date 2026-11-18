@@ -1,7 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
-  type ClimateCell,
   formatIsoDate,
   type GrowingPlace,
   parseIsoDate,
@@ -9,9 +8,14 @@ import {
 } from '@trellis/domain';
 import { type SowingContainers, type SowingOutlook, sowingOutlookFor } from '@trellis/task-engine';
 
+import type { SeasonFrame } from '../setup/starting-route';
 import { PLANNED } from '../stage/growth-stage';
 
 const FROM_SEED = 'seed';
+
+interface SowingFrame extends SeasonFrame {
+  readonly place: GrowingPlace & { readonly containers: SowingContainers };
+}
 
 function isWaitingOnASowing(planting: Planting): boolean {
   return planting.status === PLANNED && planting.source === FROM_SEED;
@@ -20,15 +24,12 @@ function isWaitingOnASowing(planting: Planting): boolean {
 export function sowingClosedOn(
   planting: Planting,
   crop: CropRecord | undefined,
-  climate: ClimateCell,
-  place: GrowingPlace,
-  containers: SowingContainers,
-  today: CalendarDay,
+  { climate, place, at }: SowingFrame,
 ): CalendarDay | null {
   if (crop === undefined || !isWaitingOnASowing(planting)) return null;
   return shutBeforeItWasChosen(
     planting,
-    sowingOutlookFor({ crop, climate, place }, parseIsoDate(today), containers),
+    sowingOutlookFor({ crop, climate, place }, at, place.containers),
   );
 }
 

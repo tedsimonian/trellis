@@ -3,6 +3,7 @@ import {
   type CalendarDay,
   type ClimateCell,
   type GardenSpace,
+  parseIsoDate,
   type Planting,
   type PlantingStatus,
   type PositiveInt,
@@ -115,12 +116,13 @@ export function plantGroups(
   today: CalendarDay,
 ): readonly PlantGroup[] {
   const ordinals = batchOrdinals(space);
+  const frame = { climate, place: space, at: parseIsoDate(today) };
   const groups: PlantGroup[] = [];
   for (const planting of space.plantings) {
     const crop = crops.get(planting.crop_slug);
     const group = groupOf(planting, crop, {
       ordinal: ordinals.get(planting.id) ?? NOT_A_BATCH,
-      closedOn: sowingClosedOn(planting, crop, climate, space, space.containers, today),
+      closedOn: sowingClosedOn(planting, crop, frame),
     });
     if (group !== null) groups.push(group);
   }

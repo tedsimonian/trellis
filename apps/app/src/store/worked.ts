@@ -77,13 +77,12 @@ function daysCountedBy(candidate: TaskCandidate): number | null {
   return isHardeningCheckIn(candidate.template_id) && typeof counted === 'number' ? counted : null;
 }
 
+type WorkAnswered = Pick<WorkDone, 'on' | 'answer' | 'everyDay' | 'startsAgain'>;
+
 function workBehind(
   candidate: TaskCandidate | undefined,
   firstHardening: ReadonlyMap<string, Date>,
-  on: CalendarDay,
-  answer: HarvestAnswer,
-  everyDay: boolean,
-  startsAgain: boolean,
+  { on, answer, everyDay, startsAgain }: WorkAnswered,
 ): readonly WorkDone[] {
   if (candidate === undefined) return [];
   const { garden_space_id: spaceId, family } = candidate;
@@ -121,8 +120,12 @@ function workBehindDone(
   firstHardening: ReadonlyMap<string, Date>,
 ): readonly WorkDone[] {
   const answer: HarvestAnswer = record.lastOfIt === true ? 'that_was_the_last_of_it' : 'the_usual';
-  const { effectiveOn, everyDay } = record;
-  const done = workBehind(candidate, firstHardening, effectiveOn, answer, everyDay === true, false);
+  const done = workBehind(candidate, firstHardening, {
+    on: record.effectiveOn,
+    answer,
+    everyDay: record.everyDay === true,
+    startsAgain: false,
+  });
   return record.covered === true ? done.map((work) => ({ ...work, saidCovered: true })) : done;
 }
 
@@ -133,7 +136,12 @@ function workBehindAnswer(
 ): readonly WorkDone[] {
   if (record.answer === 'done') return workBehindDone(record, candidate, firstHardening);
   if (record.answer !== 'declined' || !isHardeningCheckInCard(candidate)) return [];
-  return workBehind(candidate, firstHardening, record.answeredOn, 'the_usual', false, true);
+  return workBehind(candidate, firstHardening, {
+    on: record.answeredOn,
+    answer: 'the_usual',
+    everyDay: false,
+    startsAgain: true,
+  });
 }
 
 export function workDoneFrom(

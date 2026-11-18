@@ -26,7 +26,12 @@ import { containerStoodIn } from './naming';
 import { plantActionsFor, type PlantAction } from './plant-actions';
 import { waitingToSow, type WaitingToSow } from './timeline/sowing-opens';
 import type { DoneJob } from '../model/planting-jobs';
-import { plantTimeline, type StageSetting, type Timeline } from './timeline/plant-timeline';
+import {
+  plantTimeline,
+  type PlantingStart,
+  type StageSetting,
+  type Timeline,
+} from './timeline/plant-timeline';
 
 export interface PlantContainer {
   readonly containerId: string;
@@ -155,11 +160,7 @@ function timelineOf(
   });
 }
 
-function startOf(planting: Planting): {
-  readonly source: Planting['source'];
-  readonly alreadyGrowing: boolean;
-  readonly startedOn: CalendarDay | null;
-} {
+function startOf(planting: Planting): PlantingStart {
   return {
     source: planting.source,
     alreadyGrowing: wasAlreadyGrowing(planting),
@@ -179,12 +180,12 @@ function actionsOf(
   planting: Planting,
   stages: readonly { readonly current: boolean }[],
   shown: CalendarDay,
-  canAddAgain: boolean,
+  addAgain: AddAgain | null,
 ): readonly PlantAction[] {
   const actions = plantActionsFor(planting.status, stages.filter((stage) => !stage.current).length);
   if (!hasEnded(planting.status)) return actions;
   if (planting.ended_said_on === shown) return [BRING_BACK, ...actions];
-  return canAddAgain ? [ADD_AGAIN, ...actions] : actions;
+  return addAgain === null ? actions : [ADD_AGAIN, ...actions];
 }
 
 function addAgainFor(
@@ -205,7 +206,7 @@ function endedChoicesOf(
   where: { readonly crop: CropRecord | undefined; readonly container: PlantContainer | null },
 ): Pick<PlantDetail, 'actions' | 'addAgain'> {
   const addAgain = addAgainFor(planting, where);
-  return { actions: actionsOf(planting, stages, shown, addAgain !== null), addAgain };
+  return { actions: actionsOf(planting, stages, shown, addAgain), addAgain };
 }
 
 export function plantDetail(

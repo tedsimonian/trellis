@@ -52,7 +52,7 @@ import {
   numberedContainerName,
   savedContainerName,
   shownContainerName,
-} from '../../garden/space';
+} from '../../garden/containers/container-names';
 import { plantAmountsIn, roomLeftFor } from '../../garden/shortlist/recommend';
 import {
   countIsCapped,
