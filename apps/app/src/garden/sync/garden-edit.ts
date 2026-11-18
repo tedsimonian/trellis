@@ -245,3 +245,5 @@ export type GardenEdit =
       readonly containerId: string;
       readonly quantity: number;
     };
+
+export type EditOf<Kind extends GardenEdit['kind']> = Extract<GardenEdit, { kind: Kind }>;

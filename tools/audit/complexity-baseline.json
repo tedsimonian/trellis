@@ -544,11 +544,6 @@
     "cognitive": 7,
     "lines": 42
   },
-  "apps/app/src/garden/writes/publish-edit.ts::sendMove": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 18
-  },
   "apps/app/src/held/spoken.ts::sowingWindowLine": {
     "cyclomatic": 6,
     "cognitive": 5,
