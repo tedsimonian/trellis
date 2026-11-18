@@ -24,6 +24,7 @@ import { PROSE_MEASURE } from '../ui/prose';
 import { theDayStillCarries } from '../day/still-carries';
 
 import { MissingAnswerScreen } from './missing-answer-screen';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -33,10 +34,6 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
-    },
-    batch: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     headline: {
       ...textStyle('displayStage'),
@@ -72,11 +69,6 @@ function createStyles(scheme: ColorScheme) {
     },
     scroll: {
       paddingHorizontal: tokens.layout.screenGutter,
-    },
-    success: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
     },
     window: {
       marginTop: tokens.space.sm,
@@ -137,7 +129,7 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
         role={detail.kicker.role}
       />
       <Text style={styles.headline}>{task.headline}</Text>
-      {detail.batch === null ? null : <Text style={styles.batch}>{detail.batch}</Text>}
+      {detail.batch === null ? null : <BodyText>{detail.batch}</BodyText>}
       {detail.bar === null ? null : (
         <View style={styles.window}>
           <WindowBar bar={detail.bar} />
@@ -149,7 +141,7 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       {isGetTask(task) ? null : (
         <>
           <Text style={styles.panelTitle}>{KNOW_IT_WORKED}</Text>
-          <Text style={styles.success}>{task.success_criterion}</Text>
+          <BodyText style={PROSE_MEASURE}>{task.success_criterion}</BodyText>
         </>
       )}
     </>

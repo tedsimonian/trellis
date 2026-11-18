@@ -11,6 +11,7 @@ import { textStyle, useThemed } from '../ui/theme';
 import { FrostSentence } from './frost-text';
 import { SeasonIcon } from '../ui/icons';
 import { UpPill } from '../ui/app-bar';
+import { BodyText } from '../ui/body-text';
 
 const DAY_BAR_MIN_HEIGHT = 42;
 
@@ -66,10 +67,6 @@ function createStyles(scheme: ColorScheme) {
     weatherStacked: {
       alignItems: 'flex-start',
     },
-    weatherText: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
   });
 }
 
@@ -104,10 +101,9 @@ function useBarWidths(): readonly [
 }
 
 function WeatherContent({ line }: { readonly line: WeatherLine | null }): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
   if (line === null) return null;
   if (line.frost) return <FrostSentence sentence={line.sentence} />;
-  return <Text style={styles.weatherText}>{line.sentence}</Text>;
+  return <BodyText>{line.sentence}</BodyText>;
 }
 
 function BarMeasurer({

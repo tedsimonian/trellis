@@ -6,6 +6,7 @@ import { textStyle, useThemed } from '../ui/theme';
 import { ChoiceList } from '../ui/answer-choices';
 import { CountConfirm } from '../garden/containers/container-count-answer';
 import { PushedScreen } from '../ui/pushed-screen';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -19,8 +20,6 @@ function createStyles(scheme: ColorScheme) {
       paddingTop: tokens.space.sm,
     },
     note: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       paddingTop: tokens.space.md,
     },
   });
@@ -50,7 +49,11 @@ export function AskScreen({
         <Text style={styles.ask}>{ask.title}</Text>
         {ask.body === null ? null : <Text style={styles.body}>{ask.body}</Text>}
         <Answers answered={ask.answered} consequenceOf={consequenceOf} onAnswer={onAnswer} />
-        {ask.note === null ? null : <Text style={styles.note}>{ask.note}</Text>}
+        {ask.note === null ? null : (
+          <BodyText style={styles.note} tone="muted">
+            {ask.note}
+          </BodyText>
+        )}
       </View>
     </PushedScreen>
   );

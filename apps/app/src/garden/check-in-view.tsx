@@ -28,6 +28,7 @@ import { ChoiceButton, ChoiceRow, DisclosureButton, QuietButton } from '../ui/co
 import { PROSE_MEASURE } from '../ui/prose';
 import { RaisedCard } from '../ui/raised-card';
 import { textStyle, useThemed } from '../ui/theme';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -38,11 +39,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
       color: color('text.primary', scheme),
-    },
-    note: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
     },
     space: {
       gap: tokens.space.sm,
@@ -208,9 +204,9 @@ export function CheckInBody({
           ))}
         </View>
       ))}
-      <Text style={styles.note}>
+      <BodyText style={PROSE_MEASURE}>
         {changeableLater ? `${CHECK_IN_LEFT_ALONE} ${CHECK_IN_CHANGE_LATER}` : CHECK_IN_LEFT_ALONE}
-      </Text>
+      </BodyText>
     </View>
   );
 }

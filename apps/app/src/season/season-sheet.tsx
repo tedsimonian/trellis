@@ -25,6 +25,7 @@ import { elevation } from '../ui/elevation';
 import { useFootPadding } from '../ui/screen-edges';
 import { Pressable } from '../ui/pressable';
 import { SheetGrab } from '../ui/sheet';
+import { BodyText } from '../ui/body-text';
 
 const SEASON_SHEET_ID = 'season-sheet';
 
@@ -87,8 +88,6 @@ function createStyles(scheme: ColorScheme) {
       width: tokens.space.xs,
     },
     meta: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
     },
     month: {
@@ -451,7 +450,7 @@ export function SeasonSheetView({
               <Text accessibilityRole="header" style={styles.title}>
                 {sheet.title}
               </Text>
-              <Text style={styles.meta}>{sheet.meta}</Text>
+              <BodyText style={styles.meta}>{sheet.meta}</BodyText>
             </View>
             <ScrollView
               contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}

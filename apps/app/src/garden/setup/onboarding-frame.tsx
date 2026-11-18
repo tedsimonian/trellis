@@ -18,6 +18,7 @@ import { StandingFailure } from '../../message/statements';
 import { PROSE_MEASURE } from '../../ui/prose';
 import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
 import { useKeyboardShown } from '../../ui/use-keyboard-shown';
+import { BodyText } from '../../ui/body-text';
 
 const SCROLLING_STRIP_TEXT_SCALE = 1.3;
 
@@ -61,11 +62,6 @@ function createStyles(scheme: ColorScheme) {
       borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
     },
-    cardBody: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-    },
     cardHeading: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
@@ -81,8 +77,6 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: WIZARD_GUTTER,
     },
     note: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       marginTop: tokens.space.md,
     },
     block: {
@@ -403,7 +397,11 @@ export function MissingAnswer({
 
 export function Note({ children }: { readonly children: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  return <Text style={styles.note}>{children}</Text>;
+  return (
+    <BodyText style={styles.note} tone="muted">
+      {children}
+    </BodyText>
+  );
 }
 
 export type CardRule = 'growth' | 'due' | 'late';
@@ -460,7 +458,7 @@ function CardTitle({
       <Text accessibilityRole={asHeader ? 'header' : undefined} style={styles.cardHeading}>
         {heading}
       </Text>
-      <Text style={styles.cardBody}>{body}</Text>
+      <BodyText style={PROSE_MEASURE}>{body}</BodyText>
     </>
   );
 }

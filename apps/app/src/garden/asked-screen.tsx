@@ -8,6 +8,7 @@ import { ChoiceButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PlusIcon } from '../ui/icons';
 import { PushedScreen } from '../ui/pushed-screen';
+import { BodyText } from '../ui/body-text';
 
 export interface AskedChoice<Key extends string> {
   readonly key: Key;
@@ -15,11 +16,6 @@ export interface AskedChoice<Key extends string> {
   readonly caption?: string;
   readonly selected?: boolean;
   readonly disabled?: boolean;
-}
-
-interface AddedChoice {
-  readonly label: string;
-  readonly onPress: () => void;
 }
 
 function createStyles(scheme: ColorScheme) {
@@ -34,8 +30,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
     },
     quiet: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       paddingTop: tokens.space.md,
     },
   });
@@ -43,15 +37,48 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-function AddChoice({ add }: { readonly add: AddedChoice }): React.JSX.Element {
+function AddChoice({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
   const scheme = useScheme();
   return (
     <ChoiceButton
       icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
-      label={add.label}
+      label={label}
       leading
-      onPress={add.onPress}
+      onPress={onPress}
     />
+  );
+}
+
+function AskedChoices<Key extends string>({
+  choices,
+  add,
+  onAnswer,
+}: {
+  readonly choices: readonly AskedChoice<Key>[];
+  readonly add: Parameters<typeof AddChoice>[0] | null;
+  readonly onAnswer: (key: Key) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.answers}>
+      {choices.map(({ key, ...look }) => (
+        <ChoiceButton
+          key={key}
+          leading
+          onPress={() => {
+            onAnswer(key);
+          }}
+          {...look}
+        />
+      ))}
+      {add === null ? null : <AddChoice {...add} />}
+    </View>
   );
 }
 
@@ -74,7 +101,7 @@ export function AskedScreen<Key extends string>({
   readonly reason: string | null;
   readonly choices: readonly AskedChoice<Key>[];
   readonly promise: string | null;
-  readonly add?: AddedChoice | null;
+  readonly add?: Parameters<typeof AddChoice>[0] | null;
   readonly onAnswer: (key: Key) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
@@ -89,24 +116,17 @@ export function AskedScreen<Key extends string>({
     >
       <ListedBlock>
         <Text style={styles.body}>{body}</Text>
-        {reason === null ? null : <Text style={styles.quiet}>{reason}</Text>}
-        <View style={styles.answers}>
-          {choices.map((choice) => (
-            <ChoiceButton
-              key={choice.key}
-              label={choice.label}
-              leading
-              onPress={() => {
-                onAnswer(choice.key);
-              }}
-              {...(choice.caption === undefined ? {} : { caption: choice.caption })}
-              {...(choice.selected === undefined ? {} : { selected: choice.selected })}
-              {...(choice.disabled === undefined ? {} : { disabled: choice.disabled })}
-            />
-          ))}
-          {add === null ? null : <AddChoice add={add} />}
-        </View>
-        {promise === null ? null : <Text style={styles.quiet}>{promise}</Text>}
+        {reason === null ? null : (
+          <BodyText style={styles.quiet} tone="muted">
+            {reason}
+          </BodyText>
+        )}
+        <AskedChoices add={add} choices={choices} onAnswer={onAnswer} />
+        {promise === null ? null : (
+          <BodyText style={styles.quiet} tone="muted">
+            {promise}
+          </BodyText>
+        )}
       </ListedBlock>
     </PushedScreen>
   );

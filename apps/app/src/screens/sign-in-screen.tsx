@@ -24,6 +24,7 @@ import { Callout } from '../ui/callout';
 import { useBackPress } from '../ui/use-hardware-back';
 import { SignInButton } from './sign-in-button';
 import { StandingScreen } from './way-out';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -40,8 +41,6 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.sm,
     },
     note: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       textAlign: 'center',
     },
     page: {
@@ -104,7 +103,9 @@ function StartNewGarden({ onStart }: { readonly onStart: () => void }): React.JS
   return (
     <>
       <QuietButton label={START_A_NEW_GARDEN} onPress={onStart} />
-      <Text style={styles.note}>{START_NEW_KEEPS_YOUR_GARDEN}</Text>
+      <BodyText style={styles.note} tone="muted">
+        {START_NEW_KEEPS_YOUR_GARDEN}
+      </BodyText>
     </>
   );
 }

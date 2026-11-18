@@ -27,14 +27,15 @@ import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
-import { Purpose, SensorPage } from './sensor-page';
+import { SensorPage } from './sensor-page';
+import { BodyText } from '../ui/body-text';
 import { BACK } from '../ui/copy';
 
 function Keys({ connecting }: { readonly connecting: ConnectEcowittHandle }): React.JSX.Element {
   const ready = connecting.applicationKey.trim() !== '' && connecting.apiKey.trim() !== '';
   return (
     <>
-      <Purpose>{ECOWITT_KEYS_BODY}</Purpose>
+      <BodyText>{ECOWITT_KEYS_BODY}</BodyText>
       <PickGroup
         rows={[
           {
@@ -85,7 +86,7 @@ function Stations({
 }): React.JSX.Element {
   return (
     <>
-      <Purpose>{PICK_YOUR_STATION}</Purpose>
+      <BodyText>{PICK_YOUR_STATION}</BodyText>
       <PickGroup
         rows={connecting.stations.map((station) => {
           const taken = alreadyConnected.has(station.vendor_ref);
@@ -109,7 +110,7 @@ function Name({ connecting }: { readonly connecting: ConnectEcowittHandle }): Re
   const ready = connecting.name.trim() !== '';
   return (
     <>
-      <Purpose>{FOUND_YOUR_STATION}</Purpose>
+      <BodyText>{FOUND_YOUR_STATION}</BodyText>
       <TextField
         cap={NAME_MAX_CHARS}
         label={NAME_YOUR_SENSOR}

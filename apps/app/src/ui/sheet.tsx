@@ -7,14 +7,13 @@ import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
 import { useReducedMotion } from './use-reduced-motion';
 import { Pressable } from './pressable';
+import { BodyText } from './body-text';
 
 const SHEET_MAX_HEIGHT = '85%';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     boundary: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       paddingBottom: tokens.space.xs,
     },
     grab: {
@@ -96,7 +95,7 @@ export function SheetHead({
       >
         {heading}
       </Text>
-      {boundary === undefined ? null : <Text style={styles.boundary}>{boundary}</Text>}
+      {boundary === undefined ? null : <BodyText style={styles.boundary}>{boundary}</BodyText>}
     </>
   );
 }

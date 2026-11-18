@@ -6,6 +6,7 @@ import { COUNT_NEEDS_ONE } from './copy';
 import { textStyle, useScheme, useThemed } from './theme';
 import { MinusIcon, PlusIcon } from './icons';
 import { Pressable } from './pressable';
+import { BodyText } from './body-text';
 
 const TARGET_SIZE = tokens.touch.control;
 
@@ -26,13 +27,9 @@ function createStyles(scheme: ColorScheme) {
       alignItems: 'flex-start',
     },
     hint: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       textAlign: 'center',
     },
     noun: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       paddingTop: tokens.space.xs,
       textAlign: 'center',
     },
@@ -211,16 +208,16 @@ export function CountedField({
           style={styles.value}
         >
           <Text style={styles.valueNumber}>{String(value)}</Text>
-          <Text style={styles.noun}>{noun}</Text>
+          <BodyText style={styles.noun}>{noun}</BodyText>
         </View>
       ) : (
         <View style={styles.value}>
           <NumberEntry draft={draft} label={noun} onDraft={draftAs} onType={onType} value={value} />
-          <Text style={styles.noun}>{noun}</Text>
+          <BodyText style={styles.noun}>{noun}</BodyText>
           {draft === null ? null : (
-            <Text accessibilityLiveRegion="polite" style={styles.hint}>
+            <BodyText accessibilityLiveRegion="polite" style={styles.hint}>
               {COUNT_NEEDS_ONE}
-            </Text>
+            </BodyText>
           )}
         </View>
       )}

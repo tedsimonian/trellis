@@ -18,7 +18,8 @@ import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 import { useScheme } from '../ui/theme';
 
-import { Purpose, SensorPage } from './sensor-page';
+import { SensorPage } from './sensor-page';
+import { BodyText } from '../ui/body-text';
 import { CHECK_YOUR_CONNECTION } from '../account/copy';
 import { BACK } from '../ui/copy';
 
@@ -36,8 +37,8 @@ function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void):
 function EmptyNote({ underCover }: { readonly underCover: boolean }): React.JSX.Element {
   return (
     <ListedBlock>
-      <Purpose>{NO_SENSORS}</Purpose>
-      {underCover ? <Purpose>{ALL_UNDER_COVER}</Purpose> : null}
+      <BodyText>{NO_SENSORS}</BodyText>
+      {underCover ? <BodyText>{ALL_UNDER_COVER}</BodyText> : null}
     </ListedBlock>
   );
 }

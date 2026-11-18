@@ -1,31 +1,22 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { tokens } from '@trellis/design-tokens';
 import type { StageKey } from '@trellis/domain';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HOW_FAR_ALONG, IT_HAS_REACHED, PICK_THE_STAGE, plantAndPlace } from '../garden/copy';
 import type { PlantDetail } from '../garden/plant';
-import { textStyle, useThemed } from '../ui/theme';
 import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PROSE_MEASURE } from '../ui/prose';
 import { PushedScreen } from '../ui/pushed-screen';
 import { BACK } from '../ui/copy';
+import { BodyText } from '../ui/body-text';
 
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    body: {
-      gap: tokens.space.lg,
-      paddingBottom: tokens.layout.screenGutter,
-    },
-    sentence: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-    },
-  });
-}
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const styles = StyleSheet.create({
+  body: {
+    gap: tokens.space.lg,
+    paddingBottom: tokens.layout.screenGutter,
+  },
+});
 
 export function StageScreen({
   plant,
@@ -36,7 +27,6 @@ export function StageScreen({
   readonly onPick: (stage: StageKey) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <PushedScreen
       backLabel={BACK}
@@ -47,7 +37,7 @@ export function StageScreen({
     >
       <View style={styles.body}>
         <ListedBlock>
-          <Text style={styles.sentence}>{PICK_THE_STAGE}</Text>
+          <BodyText style={PROSE_MEASURE}>{PICK_THE_STAGE}</BodyText>
         </ListedBlock>
         <PickGroup
           label={IT_HAS_REACHED}

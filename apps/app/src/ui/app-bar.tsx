@@ -13,6 +13,7 @@ import { textStyle, useScheme, useThemed } from './theme';
 import { BackIcon, type IconProps } from './icons';
 import { useTextScale } from '../layout/use-width';
 import { Pressable } from './pressable';
+import { BodyText } from './body-text';
 
 const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
@@ -75,10 +76,6 @@ function createStyles(scheme: ColorScheme) {
     scrollTitle: {
       paddingBottom: tokens.space.sm,
       paddingHorizontal: tokens.layout.screenGutter,
-    },
-    meta: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
     },
     titles: {
       flexGrow: 1,
@@ -177,7 +174,7 @@ function TitleBlock({
         </Text>
         {titleControl}
       </View>
-      {meta === null || meta === undefined ? null : <Text style={styles.meta}>{meta}</Text>}
+      {meta === null || meta === undefined ? null : <BodyText tone="muted">{meta}</BodyText>}
     </View>
   );
 }

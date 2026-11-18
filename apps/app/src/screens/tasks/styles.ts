@@ -1,16 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet } from 'react-native';
 
-import { textStyle } from '../../ui/theme';
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     block: {
       flex: 1,
-    },
-    closedSowing: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     closedSowings: {
       alignSelf: 'stretch',

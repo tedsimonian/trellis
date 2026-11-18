@@ -5,6 +5,7 @@ import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-na
 import { textStyle, useScheme, useThemed } from './theme';
 import { CrossIcon, SearchIcon } from './icons';
 import { Pressable } from './pressable';
+import { BodyText } from './body-text';
 
 const SEARCH_ICON_SIZE = tokens.icon.size.md;
 
@@ -27,8 +28,6 @@ const WORDS_INPUT = { autoCapitalize: 'words' } as const satisfies TextInputProp
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     counter: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
       textAlign: COUNTER_ALIGN,
     },
@@ -244,7 +243,7 @@ export function TextField({
           />
         )}
       </View>
-      {counted === null ? null : <Text style={styles.counter}>{counted}</Text>}
+      {counted === null ? null : <BodyText style={styles.counter}>{counted}</BodyText>}
     </View>
   );
 }

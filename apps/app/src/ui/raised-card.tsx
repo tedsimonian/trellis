@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PROSE_MEASURE } from './prose';
 import { textStyle, useThemed } from './theme';
+import { BodyText } from './body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -14,11 +15,6 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.hairline,
       gap: tokens.space.sm,
       padding: tokens.space.md,
-    },
-    caption: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
     },
     heading: {
       ...textStyle('titleMedium'),
@@ -43,9 +39,9 @@ export function RaisedCard({
     <View style={styles.card}>
       <Text style={styles.heading}>{heading}</Text>
       {lines.map((line) => (
-        <Text key={line} style={styles.caption}>
+        <BodyText key={line} style={PROSE_MEASURE}>
           {line}
-        </Text>
+        </BodyText>
       ))}
       {children}
     </View>

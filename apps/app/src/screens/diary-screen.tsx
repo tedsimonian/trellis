@@ -24,6 +24,7 @@ import { useTabBottomInset } from '../ui/screen-edges';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { DiarySkeleton } from '../diary/skeleton';
 import { NoticeStrip } from '../garden/notice-strip';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -38,10 +39,6 @@ function createStyles(scheme: ColorScheme) {
     lane: {
       paddingBottom: tokens.space.xl,
       paddingHorizontal: tokens.layout.screenGutter,
-    },
-    meta: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     notice: {
       paddingBottom: tokens.space.sm,
@@ -268,7 +265,7 @@ function BookView({
           <Text accessibilityRole="header" style={styles.title}>
             {DIARY_TITLE}
           </Text>
-          <Text style={styles.meta}>{seasonProgressLine(chrome.daysLeft)}</Text>
+          <BodyText>{seasonProgressLine(chrome.daysLeft)}</BodyText>
         </View>
         <MonthStrip months={chrome.strip} onOpen={openMonth} />
         {notice === null ? null : (

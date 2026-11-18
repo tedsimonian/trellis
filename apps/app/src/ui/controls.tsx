@@ -12,6 +12,7 @@ import {
 import { textStyle, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
+import { BodyText } from './body-text';
 
 export interface ControlProps {
   readonly label: string;
@@ -85,10 +86,6 @@ function createStyles(scheme: ColorScheme) {
     },
     choiceWords: {
       flexShrink: 1,
-    },
-    choiceCaption: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     choiceWordsStart: {
       textAlign: 'left',
@@ -196,10 +193,6 @@ function createStyles(scheme: ColorScheme) {
       borderLeftWidth: tokens.border.meaningful,
       marginTop: tokens.space['2xs'],
       paddingLeft: tokens.space.sm,
-    },
-    disclosedText: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     outline: {
       alignItems: 'center',
@@ -493,7 +486,7 @@ function ChoiceFace({
       ) : (
         <View style={styles.choiceWords}>
           {words}
-          <Text style={styles.choiceCaption}>{caption}</Text>
+          <BodyText>{caption}</BodyText>
         </View>
       )}
       {drawing.wide ? tick : null}
@@ -568,7 +561,7 @@ function DisclosedRegion({ text }: { readonly text: string }): React.JSX.Element
   const styles = useThemed(THEMES);
   return (
     <View style={styles.disclosed}>
-      <Text style={styles.disclosedText}>{text}</Text>
+      <BodyText>{text}</BodyText>
     </View>
   );
 }
