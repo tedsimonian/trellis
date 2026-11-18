@@ -1,11 +1,11 @@
 import { type CuratedRange } from '@trellis/crop-schema/pure';
 import { DAYS_PER_WEEK, formatIsoDate, keepsAnOutdoorSeason, type Planting } from '@trellis/domain';
-import { standsInAFinalPosition } from '../closed-sowing.js';
+import { standsInAFinalPosition } from '../sowing/closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { plantOutDate, readyToMoveIndoorsOn } from '../dates.js';
-import { averageLastFrost, frostCalendarAt, killedByAHardFreeze } from '../frost-anchor.js';
-import { hardensOffHere } from '../hardening.js';
-import { hardeningRunFor } from '../bought-plant-hardening.js';
+import { averageLastFrost, frostCalendarAt, killedByAHardFreeze } from '../frost/frost-anchor.js';
+import { hardensOffHere } from '../hardening/hardening.js';
+import { hardeningRunFor } from '../hardening/bought-plant-hardening.js';
 import { plantOutFields } from '../planting-out.js';
 import { frostToleranceAtStage, isUnderCover, stageBeforePlantingOut } from '../stage.js';
 import { windowFor } from '../family-window-limits.js';

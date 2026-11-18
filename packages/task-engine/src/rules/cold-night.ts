@@ -12,7 +12,7 @@ import {
   TENDER_PLANT_OUT_MIN_NIGHT_C,
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting } from '../context.js';
-import { killedByAHardFreeze, killingLowC } from '../frost-anchor.js';
+import { killedByAHardFreeze, killingLowC } from '../frost/frost-anchor.js';
 import { isUnheated } from '../greenhouse.js';
 import { frostToleranceAtStage } from '../stage.js';
 import { familyOf, templateIdOf } from '../templates.js';

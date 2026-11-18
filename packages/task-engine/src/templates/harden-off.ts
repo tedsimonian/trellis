@@ -3,8 +3,11 @@ import {
   type TaskTechnique,
   type TemplateDraft,
 } from './task-template.js';
-import { type HardeningCheckInKind, hardeningCheckInTemplateId } from '../hardening-check-in.js';
-import { HARDENING_FIRST_DAY_HOURS } from '../hardening.js';
+import {
+  type HardeningCheckInKind,
+  hardeningCheckInTemplateId,
+} from '../hardening/hardening-check-in.js';
+import { HARDENING_FIRST_DAY_HOURS } from '../hardening/hardening.js';
 import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
 
 export const HARDENING_BODY_NAMES_MAX_CHARS = 64;

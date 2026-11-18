@@ -444,8 +444,8 @@ export default tseslint.config(
   {
     files: [
       'packages/task-engine/src/container-places.ts',
-      'packages/task-engine/src/frost-night.ts',
-      'packages/task-engine/src/generate.ts',
+      'packages/task-engine/src/frost/frost-night.ts',
+      'packages/task-engine/src/pipeline/generate.ts',
       'packages/task-engine/src/rules/*.ts',
       'packages/task-engine/src/templates.ts',
       'packages/task-engine/src/templates/*.ts',

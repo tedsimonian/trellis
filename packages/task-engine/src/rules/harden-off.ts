@@ -6,11 +6,14 @@ import {
 } from '@trellis/domain';
 import { HARDENING_NAMES_MAX_CHARS } from '../supply-needs.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
-import { hardeningDaysOf } from '../bought-plant-hardening.js';
+import { hardeningDaysOf } from '../hardening/bought-plant-hardening.js';
 import { namePhrase, namesWithOthers, shortNamePhrase } from '../crop-copy.js';
 import { plantOutDate } from '../dates.js';
-import { hardeningOffOpens } from '../hardening-opens.js';
-import { type HardeningCheckInKind, hardeningCheckInTemplateId } from '../hardening-check-in.js';
+import { hardeningOffOpens } from '../hardening/hardening-opens.js';
+import {
+  type HardeningCheckInKind,
+  hardeningCheckInTemplateId,
+} from '../hardening/hardening-check-in.js';
 import {
   hardeningChain,
   type HardeningChain,
@@ -22,7 +25,7 @@ import {
   hardensOffHere,
   plantingsHardeningOff,
   plantOutHasSlid,
-} from '../hardening.js';
+} from '../hardening/hardening.js';
 import { wasRaisedUnderCover, stageWanting } from '../stage.js';
 import {
   daysHeldForWeather,

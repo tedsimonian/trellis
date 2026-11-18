@@ -9,7 +9,7 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
-import { plantingIdsWateredBy } from './watering.js';
+import { plantingIdsWateredBy } from '../watering.js';
 
 export type HeldSince = ReadonlyMap<string, CalendarDay>;
 

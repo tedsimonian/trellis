@@ -1334,7 +1334,7 @@
     "cognitive": 3,
     "lines": 4
   },
-  "packages/task-engine/src/answered-day.ts::theCardsDayWasAnswered": {
+  "packages/task-engine/src/pipeline/answered-day.ts::theCardsDayWasAnswered": {
     "cyclomatic": 5,
     "cognitive": 3,
     "lines": 7
@@ -1359,17 +1359,17 @@
     "cognitive": 13,
     "lines": 36
   },
-  "packages/task-engine/src/generate.ts::generateCandidates": {
+  "packages/task-engine/src/pipeline/generate.ts::generateCandidates": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 19
   },
-  "packages/task-engine/src/hardening.ts::hardeningSchedule": {
+  "packages/task-engine/src/hardening/hardening.ts::hardeningSchedule": {
     "cyclomatic": 6,
     "cognitive": 6,
     "lines": 24
   },
-  "packages/task-engine/src/hardening.ts::plantingAfterHardeningDays": {
+  "packages/task-engine/src/hardening/hardening.ts::plantingAfterHardeningDays": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 16
@@ -1399,17 +1399,17 @@
     "cognitive": 5,
     "lines": 8
   },
-  "packages/task-engine/src/starting-routes.ts::adviseOn": {
+  "packages/task-engine/src/sowing/starting-routes.ts::adviseOn": {
     "cyclomatic": 7,
     "cognitive": 6,
     "lines": 26
   },
-  "packages/task-engine/src/starting-routes.ts::betweenTheSeedRoutes": {
+  "packages/task-engine/src/sowing/starting-routes.ts::betweenTheSeedRoutes": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 20
   },
-  "packages/task-engine/src/starting-routes.ts::windowsOf": {
+  "packages/task-engine/src/sowing/starting-routes.ts::windowsOf": {
     "cyclomatic": 8,
     "cognitive": 6,
     "lines": 32
@@ -1439,17 +1439,17 @@
     "cognitive": 3,
     "lines": 18
   },
-  "packages/task-engine/src/synthesise.ts::<arrow>": {
+  "packages/task-engine/src/pipeline/synthesise.ts::<arrow>": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 10
   },
-  "packages/task-engine/src/synthesise.ts::clauseSlots": {
+  "packages/task-engine/src/pipeline/synthesise.ts::clauseSlots": {
     "cyclomatic": 5,
     "cognitive": 7,
     "lines": 22
   },
-  "packages/task-engine/src/synthesise.ts::writeMeasurement": {
+  "packages/task-engine/src/pipeline/synthesise.ts::writeMeasurement": {
     "cyclomatic": 5,
     "cognitive": 2,
     "lines": 13
@@ -1464,27 +1464,27 @@
     "cognitive": 0,
     "lines": 146
   },
-  "packages/task-engine/src/validate.ts::rejectForEntity": {
+  "packages/task-engine/src/pipeline/validate.ts::rejectForEntity": {
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 12
   },
-  "packages/task-engine/src/validate.ts::rejectForEnumSlots": {
+  "packages/task-engine/src/pipeline/validate.ts::rejectForEnumSlots": {
     "cyclomatic": 5,
     "cognitive": 7,
     "lines": 13
   },
-  "packages/task-engine/src/validate.ts::rejectForGreenhouseProvenance": {
+  "packages/task-engine/src/pipeline/validate.ts::rejectForGreenhouseProvenance": {
     "cyclomatic": 6,
     "cognitive": 5,
     "lines": 17
   },
-  "packages/task-engine/src/validate.ts::rejectForHeatProvenance": {
+  "packages/task-engine/src/pipeline/validate.ts::rejectForHeatProvenance": {
     "cyclomatic": 6,
     "cognitive": 5,
     "lines": 15
   },
-  "packages/task-engine/src/validate.ts::rejectForRangeSlots": {
+  "packages/task-engine/src/pipeline/validate.ts::rejectForRangeSlots": {
     "cyclomatic": 6,
     "cognitive": 7,
     "lines": 11

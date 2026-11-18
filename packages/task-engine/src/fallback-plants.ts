@@ -2,7 +2,7 @@ import { addDays, type HeldReason, lastDayHasPassed, readinessMarkFor } from '@t
 
 import { acquisitionDates, plantNeedFor, seedNeeds, type SupplyNeed } from './supply-needs.js';
 import { canBeBoughtAsPlants } from './bought-plants.js';
-import { sowingShutNoteFor, sowingShutOn } from './closed-sowing.js';
+import { sowingShutNoteFor, sowingShutOn } from './sowing/closed-sowing.js';
 import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { seasonQueryIn } from './dates.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';

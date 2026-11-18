@@ -20,8 +20,8 @@ import {
   type DiaryPair,
   type MeasurementSlot,
   type TaskTemplate,
-} from './templates.js';
-import { PUT_IN_WHEN_PLANTING } from './templates/acquire.js';
+} from '../templates.js';
+import { PUT_IN_WHEN_PLANTING } from '../templates/acquire.js';
 
 const SLOT_PATTERN = /\{([a-z_]+)(?::([^{}|]*)\|([^{}|]*))?\}/g;
 

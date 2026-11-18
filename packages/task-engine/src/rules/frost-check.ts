@@ -4,7 +4,7 @@ import {
   coveredNightToCheck,
   FROST_CHECK_DAYS,
   FROST_CHECK_TEMPLATE,
-} from '../frost-protection.js';
+} from '../frost/frost-protection.js';
 import { windowFor } from '../family-window-limits.js';
 import { type Builder, containerLabel, push } from './builder.js';
 

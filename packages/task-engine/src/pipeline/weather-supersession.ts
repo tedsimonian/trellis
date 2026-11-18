@@ -8,9 +8,9 @@ import {
 } from '@trellis/domain';
 
 import { theCardsDayWasAnswered } from './answered-day.js';
-import type { WeatherReview } from './context.js';
-import { isTheSameJob, type JobIdentity } from './subject.js';
-import { TEMPLATES, familyOf, templateIdOf } from './templates.js';
+import type { WeatherReview } from '../context.js';
+import { isTheSameJob, type JobIdentity } from '../subject.js';
+import { TEMPLATES, familyOf, templateIdOf } from '../templates.js';
 
 const SUPERSEDING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
   'frost.protect',

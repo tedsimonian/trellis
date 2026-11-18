@@ -708,11 +708,6 @@
       "count": 2
     }
   },
-  "packages/task-engine/src/batch.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "packages/task-engine/src/day-order.ts": {
     "max-params": {
       "count": 1
@@ -733,7 +728,7 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/frost-protection.ts": {
+  "packages/task-engine/src/frost/frost-protection.ts": {
     "max-params": {
       "count": 1
     },
@@ -741,19 +736,9 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/hardening.ts": {
+  "packages/task-engine/src/hardening/hardening.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "packages/task-engine/src/held.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
-  "packages/task-engine/src/insisted-sow-window.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "packages/task-engine/src/observe.ts": {
@@ -764,6 +749,21 @@
   "packages/task-engine/src/phone-answer.ts": {
     "max-params": {
       "count": 1
+    }
+  },
+  "packages/task-engine/src/pipeline/held.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/pipeline/synthesise.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "packages/task-engine/src/pipeline/validate.ts": {
+    "max-params": {
+      "count": 3
     }
   },
   "packages/task-engine/src/rules/acquire.ts": {
@@ -832,14 +832,24 @@
       "count": 1
     }
   },
+  "packages/task-engine/src/sowing/batch.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/sowing/insisted-sow-window.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "packages/task-engine/src/sowing/starting-routes.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "packages/task-engine/src/stage.ts": {
     "max-params": {
       "count": 4
-    }
-  },
-  "packages/task-engine/src/starting-routes.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
     }
   },
   "packages/task-engine/src/supply-needs.ts": {
@@ -852,19 +862,9 @@
       "count": 3
     }
   },
-  "packages/task-engine/src/synthesise.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "packages/task-engine/src/templates/sow-direct.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "packages/task-engine/src/validate.ts": {
-    "max-params": {
-      "count": 3
     }
   },
   "packages/weather/src/run.ts": {

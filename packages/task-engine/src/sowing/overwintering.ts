@@ -1,9 +1,9 @@
 import { hardinessZoneNumber, type ClimateCell } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { silencingField } from './confidence.js';
-import { carriesOverBetweenSeasons } from './finished.js';
-import { aHardFreezeReaches, killedByAHardFreeze } from './frost-anchor.js';
+import { silencingField } from '../confidence.js';
+import { carriesOverBetweenSeasons } from '../finished.js';
+import { aHardFreezeReaches, killedByAHardFreeze } from '../frost/frost-anchor.js';
 import { OVERWINTERING_SOW_FIELDS } from './late-sow-fields.js';
 
 function itsCardCanBeBuilt(crop: CropRecord): boolean {

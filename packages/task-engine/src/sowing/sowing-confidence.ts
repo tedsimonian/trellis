@@ -1,6 +1,6 @@
 import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
 
-import type { IndoorSowWindow, SowWindow, SowWindowDating } from './dates.js';
+import type { IndoorSowWindow, SowWindow, SowWindowDating } from '../dates.js';
 import { LATE_SOW_FIELDS, OVERWINTERING_SOW_FIELDS } from './late-sow-fields.js';
 
 const MATURITY_SPAN_KEY = 'days_to_maturity';

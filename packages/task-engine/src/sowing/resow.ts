@@ -9,7 +9,7 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { sowingOutlookFor, type SowingContainers } from './sowing-outlook.js';
-import { isStillBeingTold, standingOn } from './stage.js';
+import { isStillBeingTold, standingOn } from '../stage.js';
 
 const GERMINATED = 'germinated';
 

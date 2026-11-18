@@ -19,9 +19,9 @@ import {
   type SeasonWeather,
   endsAtTheAutumnFrost,
   hardFreezeToleranceOf,
-} from './autumn-end.js';
-import { endOfTheGrowingSeason } from './frost-anchor.js';
-import { nightsKept } from './frost-protection.js';
+} from './frost/autumn-end.js';
+import { endOfTheGrowingSeason } from './frost/frost-anchor.js';
+import { nightsKept } from './frost/frost-protection.js';
 import { advancedPlanting, grownPlanting, harvestTakesTheWholePlant } from './stage.js';
 
 export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';

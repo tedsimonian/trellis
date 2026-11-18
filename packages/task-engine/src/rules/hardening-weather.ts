@@ -17,8 +17,11 @@ import {
   type ResolvedPlanting,
   type WeatherBefore,
 } from '../context.js';
-import { isFrostyNight, PROTECTIVE_FROST_LIKELIHOODS } from '../frost-anchor.js';
-import { HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C, type HardeningStep } from '../hardening.js';
+import { isFrostyNight, PROTECTIVE_FROST_LIKELIHOODS } from '../frost/frost-anchor.js';
+import {
+  HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
+  type HardeningStep,
+} from '../hardening/hardening.js';
 import { type HoldWords, stated, todaysForecast } from './builder.js';
 
 function waitingOnWeather(

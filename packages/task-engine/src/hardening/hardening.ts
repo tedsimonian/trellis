@@ -9,9 +9,9 @@ import {
   type Planting,
   type SlotValue,
 } from '@trellis/domain';
-import type { GenerationContext } from './context.js';
-import { hardensOffIn } from './planting-out.js';
-import { stageWanting } from './stage.js';
+import type { GenerationContext } from '../context.js';
+import { hardensOffIn } from '../planting-out.js';
+import { stageWanting } from '../stage.js';
 
 export const HARDENING_FIRST_DAY_HOURS = 1;
 

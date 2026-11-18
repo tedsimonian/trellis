@@ -8,8 +8,8 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
-import { brightness } from './greenhouse.js';
-import { TEMPLATES_BY_ID } from './templates.js';
+import { brightness } from '../greenhouse.js';
+import { TEMPLATES_BY_ID } from '../templates.js';
 
 type AnswerOnTheDay = (day: ForecastDay) => boolean;
 

@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 import { type GenerationContext, passDay } from '../context.js';
 import { seasonQueryIn } from '../dates.js';
-import { sowingOutlookFor, type SowingSpan } from '../sowing-outlook.js';
+import { sowingOutlookFor, type SowingSpan } from '../sowing/sowing-outlook.js';
 
 export type SowingRanges = Pick<SowingOpensReason, 'indoors' | 'outdoors'>;
 

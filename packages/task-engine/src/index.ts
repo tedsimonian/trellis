@@ -3,7 +3,11 @@ export {
   HARDENING_NAMES_MAX_CHARS,
   IN_HAND_LEAD_DAYS,
 } from './supply-needs.js';
-export { batchPlantingId, batchSownBySuccession, spaceAfterSuccessionSowing } from './batch.js';
+export {
+  batchPlantingId,
+  batchSownBySuccession,
+  spaceAfterSuccessionSowing,
+} from './sowing/batch.js';
 export { boughtPlantsStillFit, canBeBoughtAsPlants } from './bought-plants.js';
 export {
   type Capacity,
@@ -53,8 +57,8 @@ export {
   plantingAfterMorePickingToCome,
   plantingAfterPickings,
 } from './finished.js';
-export { firstAutumnFrostNight, firstKillingFreezeNight } from './autumn-end.js';
-export { forecastOnADay, type ForecastOnADay } from './forecast-on-a-day.js';
+export { firstAutumnFrostNight, firstKillingFreezeNight } from './frost/autumn-end.js';
+export { forecastOnADay, type ForecastOnADay } from './pipeline/forecast-on-a-day.js';
 export {
   averageLastFrost,
   dateOfFirstAutumnFrost,
@@ -63,19 +67,22 @@ export {
   frostUrgencyForLikelihood,
   growingSeasonDays,
   latestSeasonEnd,
-} from './frost-anchor.js';
-export { frostNightPhrase } from './frost-night.js';
+} from './frost/frost-anchor.js';
+export { frostNightPhrase } from './frost/frost-night.js';
 export {
   BRING_IN_TEMPLATE,
   frostProtectionOf,
   isFrostCheck,
   plantingAfterFrostCheck,
   plantingAfterFrostProtection,
-} from './frost-protection.js';
+} from './frost/frost-protection.js';
 export { daysFromPlantingOutToHarvest } from './late-planting.js';
-export { generateCandidates } from './generate.js';
+export { generateCandidates } from './pipeline/generate.js';
 export { planningOpensOn } from './planning.js';
-export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
+export {
+  hardeningCheckInOffersPlanted,
+  isHardeningCheckIn,
+} from './hardening/hardening-check-in.js';
 export {
   type HardeningRunShown,
   hardeningRunLength,
@@ -87,7 +94,7 @@ export {
   plantingOnARunOf,
   plantingsHardeningOff,
   plantingStartingHardeningAgain,
-} from './hardening.js';
+} from './hardening/hardening.js';
 export {
   DAYS_HELD_BEFORE_JUMPING,
   heldAfter,
@@ -98,8 +105,8 @@ export {
   NOTHING_HELD,
   WEEKLY_BUDGET_REFUSAL,
   weeklyBudgetRefusal,
-} from './held.js';
-export { contextFromLedger, type LedgerCard, type LedgerStanding } from './ledger.js';
+} from './pipeline/held.js';
+export { contextFromLedger, type LedgerCard, type LedgerStanding } from './pipeline/ledger.js';
 export {
   HARVEST_OBSERVATION_TEMPLATE,
   isAStageQuestion,
@@ -135,15 +142,15 @@ export {
   runDay,
   type SeasonInput,
   type SeededDay,
-} from './replay.js';
-export { plantingAfterResowing, sowAgainOffered } from './resow.js';
+} from './pipeline/replay.js';
+export { plantingAfterResowing, sowAgainOffered } from './sowing/resow.js';
 export { plantingAfterShading } from './shade.js';
 export {
   type SowingContainers,
   type SowingOutlook,
   sowingOutlookFor,
   type SowingSpan,
-} from './sowing-outlook.js';
+} from './sowing/sowing-outlook.js';
 export {
   harvestTakesTheWholePlant,
   isUnderCover,
@@ -160,7 +167,7 @@ export {
   type StartingRoute,
   type StartingRoutes,
   startingRoutesFor,
-} from './starting-routes.js';
+} from './sowing/starting-routes.js';
 export { type JobGround } from './subject.js';
 export {
   acquireRuleId,
@@ -174,7 +181,13 @@ export {
   releasedAgainstTheWeek,
   supplyAcquiredBy,
 } from './supply.js';
-export { coveredDiary, retell, slotNamesIn, synthesise, widestFill } from './synthesise.js';
+export {
+  coveredDiary,
+  retell,
+  slotNamesIn,
+  synthesise,
+  widestFill,
+} from './pipeline/synthesise.js';
 export {
   diaryPairOf,
   familyOf,
@@ -196,7 +209,7 @@ export {
   type TaskTemplate,
 } from './templates/task-template.js';
 export { plantingsToldTooLate, TOO_LATE_TEMPLATE_ID } from './too-late-notice.js';
-export { validateCandidates } from './validate.js';
+export { validateCandidates } from './pipeline/validate.js';
 export { completionWordsFor } from './verbs.js';
 export {
   mixDepthCm,
@@ -204,4 +217,4 @@ export {
   plantingAfterWatering,
   plantingIdsWateredBy,
 } from './watering.js';
-export { frostNightHasGone, supersessionsHonoured } from './weather-supersession.js';
+export { frostNightHasGone, supersessionsHonoured } from './pipeline/weather-supersession.js';

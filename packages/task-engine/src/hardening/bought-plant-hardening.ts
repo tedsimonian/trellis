@@ -6,8 +6,8 @@ import {
   frostWasAnswered,
   type Planting,
 } from '@trellis/domain';
-import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
-import { PROTECTIVE_FROST_LIKELIHOODS } from './frost-anchor.js';
+import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
+import { PROTECTIVE_FROST_LIKELIHOODS } from '../frost/frost-anchor.js';
 import {
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
   hardeningSchedule,
@@ -15,8 +15,8 @@ import {
   plantingsHardeningOff,
   statedRunDays,
 } from './hardening.js';
-import { hardeningOffOpensOnARunOf } from './dates.js';
-import { frostToleranceAtStage } from './stage.js';
+import { hardeningOffOpensOnARunOf } from '../dates.js';
+import { frostToleranceAtStage } from '../stage.js';
 
 const BOUGHT_PLANT_SHORT_HARDENING_DAYS = 9;
 

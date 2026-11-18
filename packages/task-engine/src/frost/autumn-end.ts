@@ -17,7 +17,7 @@ import {
   type Planting,
 } from '@trellis/domain';
 
-import { carriesOverBetweenSeasons } from './finished.js';
+import { carriesOverBetweenSeasons } from '../finished.js';
 import {
   aHardFreezeReaches,
   endOfTheGrowingSeason,
@@ -27,7 +27,7 @@ import {
   killedByALightFrost,
   killingLowC,
 } from './frost-anchor.js';
-import { frostToleranceAtStage, isUnderCover } from './stage.js';
+import { frostToleranceAtStage, isUnderCover } from '../stage.js';
 
 /**
  * Gives the day a frost stops being a late spring one and becomes the autumn's: midway through the

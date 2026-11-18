@@ -83,8 +83,8 @@ withdrawal and supersession guards it watches were all holding at the sync commi
 At the sync commit, each of these scratch breaks made the daily mode fail with a new breach:
 
 - Dropping `theCardsDayWasAnswered` from `unjustifiedWeatherTasks` in
-  `packages/task-engine/src/withdrawal.ts` gave `frost-card-taken-back-unjustly`.
-- Dropping `!input.answered.has(task.id)` from `unsettledIn` in `packages/task-engine/src/replay.ts`
+  `packages/task-engine/src/pipeline/withdrawal.ts` gave `frost-card-taken-back-unjustly`.
+- Dropping `!input.answered.has(task.id)` from `unsettledIn` in `packages/task-engine/src/pipeline/replay.ts`
   gave `answered-card-asked-again`.
 
 ## Coverage record
@@ -101,25 +101,25 @@ Last confirmed to describe the code at `f4bd51790d8936ffe2b808e07fa42555209fdd7e
 | `apps/app/src/store/picking.ts`                 | `pickingAnswersFrom`                                                       |
 | `apps/app/src/season/use-forecast-refresh.ts`   | the order of the refresh folds the check copies                            |
 | `apps/app/src/season/use-answers-into-season.ts`| the order of the answer folds the check copies                             |
-| `packages/task-engine/src/replay.ts`            | `replaySeason`, `runDay`, `unsettledIn`                                    |
-| `packages/task-engine/src/forecast-on-a-day.ts` | `forecastOnADay`                                                           |
-| `packages/task-engine/src/ledger.ts`            | `contextFromLedger`                                                        |
-| `packages/task-engine/src/withdrawal.ts`        | `unjustifiedWeatherTasks`, `theDayCanBeJudged`                             |
-| `packages/task-engine/src/weather-supersession.ts` | `supersededWeatherTasks`, `frostNightHasGone`                           |
-| `packages/task-engine/src/answered-day.ts`      | `theCardsDayWasAnswered`                                                   |
+| `packages/task-engine/src/pipeline/replay.ts`            | `replaySeason`, `runDay`, `unsettledIn`                                    |
+| `packages/task-engine/src/pipeline/forecast-on-a-day.ts` | `forecastOnADay`                                                           |
+| `packages/task-engine/src/pipeline/ledger.ts`            | `contextFromLedger`                                                        |
+| `packages/task-engine/src/pipeline/withdrawal.ts`        | `unjustifiedWeatherTasks`, `theDayCanBeJudged`                             |
+| `packages/task-engine/src/pipeline/weather-supersession.ts` | `supersededWeatherTasks`, `frostNightHasGone`                           |
+| `packages/task-engine/src/pipeline/answered-day.ts`      | `theCardsDayWasAnswered`                                                   |
 | `packages/task-engine/src/rules/frost-protect.ts` | the frost rule that raises the cards                                     |
-| `packages/task-engine/src/frost-protection.ts`  | `plantingAfterFrostProtection`                                             |
+| `packages/task-engine/src/frost/frost-protection.ts`  | `plantingAfterFrostProtection`                                             |
 | `apps/app/src/generated/seeded-season.ts`       | the garden, crops, climate and forecast rows the walk starts from          |
 
 To see whether the check needs another look, diff these files from the sync commit:
 
 ```
 git diff f4bd51790d8936ffe2b808e07fa42555209fdd7e -- apps/app/src/store apps/app/src/season \
-  apps/app/src/generated/seeded-season.ts packages/task-engine/src/replay.ts \
-  packages/task-engine/src/forecast-on-a-day.ts packages/task-engine/src/ledger.ts \
-  packages/task-engine/src/withdrawal.ts packages/task-engine/src/weather-supersession.ts \
-  packages/task-engine/src/answered-day.ts packages/task-engine/src/rules/frost-protect.ts \
-  packages/task-engine/src/frost-protection.ts
+  apps/app/src/generated/seeded-season.ts packages/task-engine/src/pipeline/replay.ts \
+  packages/task-engine/src/pipeline/forecast-on-a-day.ts packages/task-engine/src/pipeline/ledger.ts \
+  packages/task-engine/src/pipeline/withdrawal.ts packages/task-engine/src/pipeline/weather-supersession.ts \
+  packages/task-engine/src/pipeline/answered-day.ts packages/task-engine/src/rules/frost-protect.ts \
+  packages/task-engine/src/frost/frost-protection.ts
 ```
 
 That is wider than the table on purpose: a new fold in `apps/app/src/store` or a new hook in
