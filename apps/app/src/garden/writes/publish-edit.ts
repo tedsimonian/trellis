@@ -21,7 +21,7 @@ import type {
 import { logFailure, reasonOf } from '../../crash/log';
 
 import type { ContainerSize } from '../../model/season-changes';
-import type { GardenEdit } from '../sync/edits';
+import type { GardenEdit } from '../sync/garden-edit';
 import { plantingAccountIdFor, withPlantingAccountIds } from '../../model/account-id-ledger';
 import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 

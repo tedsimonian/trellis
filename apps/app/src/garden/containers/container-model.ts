@@ -81,7 +81,7 @@ import { plantCount, plantsStanding } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
 import { objectNoun } from '../space';
 import type { ContainerSize } from '../../model/season-changes';
-import { sizeOfContainer } from '../sync/edits';
+import { sizeOfContainer } from '../sync/published-fields';
 import type { AskAnswers } from '../ask';
 import { containerRestingRowValue } from '../rest/resting-model';
 
