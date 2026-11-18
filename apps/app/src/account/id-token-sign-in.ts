@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { supabase } from '../backend/supabase';
 import { CHECK_YOUR_CONNECTION } from './copy';
 import { ensureProfile } from './profile';

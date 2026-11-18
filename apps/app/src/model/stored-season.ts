@@ -13,7 +13,7 @@ import {
 } from '@trellis/domain';
 import { TEMPLATES_BY_ID } from '@trellis/task-engine';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from './log';
 import { seasonFromWire } from './season';
 import {
   type WireCandidate,

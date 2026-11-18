@@ -1,4 +1,4 @@
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { recordLandingNote, type LandingNote } from './landing-note';
 import {
   ACCOUNT_STILL_CACHED,

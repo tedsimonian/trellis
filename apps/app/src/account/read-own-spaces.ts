@@ -1,5 +1,5 @@
-import { supabase } from '../../backend/supabase';
-import { READ_TIMEOUT_MS } from '../../backend/timeouts';
+import { supabase } from '../backend/supabase';
+import { READ_TIMEOUT_MS } from '../backend/timeouts';
 
 import type { ReadSpacesCall } from './link-space';
 

@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { type AuthProvider, authProviderSchema } from '@trellis/domain';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 export type ProfileOutcome =

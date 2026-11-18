@@ -1,7 +1,7 @@
 import type { CalendarDay } from '@trellis/domain';
 import { useEffect, useState } from 'react';
 
-import { checkedIn, checkInShown, openingRecord, type AwayRecord } from './away';
+import { checkedIn, checkInShown, openingRecord, type AwayRecord } from './away-record';
 import { readAwayRecord, writeAwayRecord } from './away-store';
 
 export interface AwayHandle {

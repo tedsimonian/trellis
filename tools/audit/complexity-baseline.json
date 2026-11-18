@@ -69,7 +69,7 @@
     "cognitive": 3,
     "lines": 41
   },
-  "apps/app/src/crash/crash.ts::crashFrom": {
+  "apps/app/src/model/crash.ts::crashFrom": {
     "cyclomatic": 6,
     "cognitive": 6,
     "lines": 10
@@ -84,12 +84,12 @@
     "cognitive": 0,
     "lines": 42
   },
-  "apps/app/src/day/away.ts::cropsInManySpaces": {
+  "apps/app/src/store/away-record.ts::cropsInManySpaces": {
     "cyclomatic": 6,
     "cognitive": 10,
     "lines": 14
   },
-  "apps/app/src/day/away.ts::passedIn": {
+  "apps/app/src/store/away-record.ts::passedIn": {
     "cyclomatic": 10,
     "cognitive": 11,
     "lines": 18

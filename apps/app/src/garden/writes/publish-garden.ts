@@ -10,9 +10,9 @@ import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
-import { logFailure, reasonOf } from '../../crash/log';
+import { logFailure, reasonOf } from '../../model/log';
 import type { MintingRpcAnswer } from './rpc-answer';
-import type { SpaceAccountIdSteps } from './space-account-ids';
+import type { SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type GardenWriteOutcome =
   | {

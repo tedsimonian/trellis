@@ -1,4 +1,4 @@
-import { SPACE_ACCOUNT_ID_STEPS } from '../sync/account-id-store';
+import { SPACE_ACCOUNT_ID_STEPS } from '../../account/account-id-store';
 import { postContainer } from './post-container';
 import { postPlanting } from './post-planting';
 import { publishContainer, type ContainerToWrite } from './publish-container';

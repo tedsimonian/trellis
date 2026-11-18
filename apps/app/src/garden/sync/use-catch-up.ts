@@ -5,8 +5,8 @@ import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
 import { catchUpGarden, type CatchUpSteps } from './catch-up';
-import { SPACE_ACCOUNT_ID_STEPS } from './account-id-store';
-import { readMeasuredCell } from './measured-cell-store';
+import { SPACE_ACCOUNT_ID_STEPS } from '../../account/account-id-store';
+import { readMeasuredCell } from '../../store/measured-cell-store';
 import { postPlanting } from '../writes/post-planting';
 
 const CATCH_UP_STEPS: CatchUpSteps = {

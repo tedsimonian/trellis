@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { forgetGardener } from '../../device/forget-gardener';
 
 import { handHandsetTo } from './claim';
-import { claimHandset, readLedger } from './account-id-store';
+import { claimHandset, readLedger } from '../../account/account-id-store';
 
 export function useHandsetClaimed(profile: string): boolean {
   const [claimed, setClaimed] = useState(false);

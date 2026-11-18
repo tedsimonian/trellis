@@ -5,8 +5,8 @@ import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-prefe
 import {
   useNotificationPreferences,
   type NotificationPreferencesHandle,
-} from '../you/use-notification-preferences';
-import { useTimeInvestment, type TimeInvestmentHandle } from '../you/use-time-investment';
+} from './use-notification-preferences';
+import { useTimeInvestment, type TimeInvestmentHandle } from './use-time-investment';
 
 export interface Account {
   readonly session: Session;

@@ -10,11 +10,11 @@ import { candidatesById, type Season } from '../model/season';
 import { useAnswerLog } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
 import { useLatest } from '../store/use-latest';
-import { readAccountNames, readAccountIds } from '../garden/sync/account-id-store';
-import { accountSpaceRowsFrom } from '../garden/sync/link-space';
-import { nameablePlantings, nameableSpaces, type AccountView } from '../garden/sync/account-naming';
-import { readMeasuredCell } from '../garden/sync/measured-cell-store';
-import { readOwnSpaces } from '../garden/sync/read-own-spaces';
+import { readAccountNames, readAccountIds } from '../account/account-id-store';
+import { accountSpaceRowsFrom } from '../account/link-space';
+import { nameablePlantings, nameableSpaces, type AccountView } from '../account/account-naming';
+import { readMeasuredCell } from '../store/measured-cell-store';
+import { readOwnSpaces } from '../account/read-own-spaces';
 
 import { backFromTheAccount, towardTheAccount, type AccountIdMap } from './account-ids';
 import { arrivalsFrom } from './arrivals';
@@ -30,7 +30,7 @@ import { postAnswer } from './post-answer';
 import { readAccountAnswers } from './read-answers';
 import { cursorAfter, cursorFrom, readFromOf } from './read-cursor';
 import { drain } from './send';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure } from '../model/log';
 
 export interface AnswerSyncHandle {
   readonly refused: ReturnType<typeof refusals>;

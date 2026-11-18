@@ -2,12 +2,12 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { logFailure, reasonOf } from '../../crash/log';
+import { logFailure, reasonOf } from '../../model/log';
 import { mintedIn, writeSpaceOrGarden, type SpaceOrGardenSteps } from '../writes/publish-garden';
 
 import type { AccountIds } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
-import { readAccountSpaces } from './link-space';
+import { readAccountSpaces } from '../../account/link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
   catchUpBatch,
@@ -16,9 +16,9 @@ import {
   spaceNamingFor,
   type AccountView,
   type CatchUpBatch,
-} from './account-naming';
+} from '../../account/account-naming';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
+import type { SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type CatchUpSteps = SpaceAccountIdSteps & PlantingCatchUpSteps & SpaceOrGardenSteps;
 

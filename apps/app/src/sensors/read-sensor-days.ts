@@ -1,9 +1,9 @@
 import { calendarDaySchema, type CalendarDay, type SensorRainDay } from '@trellis/domain';
 import { z } from 'zod';
 
-import { supabase } from '../../backend/supabase';
-import { READ_TIMEOUT_MS } from '../../backend/timeouts';
-import { rainDaysFrom } from '../../store/sensor-days';
+import { supabase } from '../backend/supabase';
+import { READ_TIMEOUT_MS } from '../backend/timeouts';
+import { rainDaysFrom } from '../store/sensor-days';
 
 const spacePlaceRowSchema = z.object({
   location_id: z.string().min(1),

@@ -1,7 +1,7 @@
 import { createElement, type ComponentType } from 'react';
 
 import { buildOrNothing } from './crash/build';
-import { crashFrom, logCrash } from './crash/crash';
+import { crashFrom, logCrash } from './model/crash';
 import { CrashScreen } from './crash/crash-screen';
 
 export type LoadApp = () => ComponentType;

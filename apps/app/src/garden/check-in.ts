@@ -8,7 +8,7 @@ import {
   type StageKey,
 } from '@trellis/domain';
 
-import { AWAY_FROM_DAYS } from '../day/away';
+import { AWAY_FROM_DAYS } from '../store/away-record';
 import { checkInLead } from '../day/copy';
 import type { AwayCheckIn } from '../model/away';
 import { daysBetween } from '../model/calendar';

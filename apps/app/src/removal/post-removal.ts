@@ -1,5 +1,5 @@
 import { env } from '../device/env';
-import { SPACE_ACCOUNT_ID_STEPS } from '../garden/sync/account-id-store';
+import { SPACE_ACCOUNT_ID_STEPS } from '../account/account-id-store';
 import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';

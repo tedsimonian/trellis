@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { logFailure, reasonOf } from '../crash/log';
+import { logFailure, reasonOf } from '../model/log';
 
 import type { Sensor } from './sensor';
 import { readSensors } from './sensors-account';

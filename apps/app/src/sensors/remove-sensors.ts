@@ -1,4 +1,4 @@
-import { logFailure, reasonOf } from '../crash/log';
+import { logFailure, reasonOf } from '../model/log';
 
 import { removeSensor } from './sensors-account';
 

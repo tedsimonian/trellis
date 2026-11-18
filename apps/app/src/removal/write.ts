@@ -1,9 +1,9 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
-import { reasonOf } from '../crash/log';
+import { reasonOf } from '../model/log';
 import { plantingAccountIdFor } from '../model/account-id-ledger';
-import { mintedForSpace, type SpaceAccountIdSteps } from '../garden/writes/space-account-ids';
+import { mintedForSpace, type SpaceAccountIdSteps } from '../account/space-account-ids';
 import type { EndSessionCall, SignOutOutcome } from '../account/sign-out';
 
 import { signInStayed } from './copy';

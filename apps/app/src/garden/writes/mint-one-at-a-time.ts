@@ -1,5 +1,5 @@
 let queue: Promise<void> = Promise.resolve();
-import { ignoreFailure } from '../../crash/log';
+import { ignoreFailure } from '../../model/log';
 
 export function mintOneAtATime<T>(act: () => Promise<T>): Promise<T> {
   const turn = queue.then(act, act);

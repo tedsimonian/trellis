@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
-import { awayFor } from '../../day/away';
+import { awayFor } from '../../store/away-record';
 import { deviceDateOf } from '../../model/calendar';
-import { useAway } from '../../day/use-away';
+import { useAway } from '../../store/use-away';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 

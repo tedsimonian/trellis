@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { env } from '../device/env';
 import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in';
-import { ignoreFailure, reasonOf } from '../crash/log';
+import { ignoreFailure, reasonOf } from '../model/log';
 import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 const REQUEST_CANCELED = 'ERR_REQUEST_CANCELED';

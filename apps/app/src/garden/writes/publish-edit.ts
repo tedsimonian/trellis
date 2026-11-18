@@ -2,12 +2,12 @@ import { climateCellKey } from '@trellis/climate/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, Location } from '@trellis/domain';
 
-import { logFailure, reasonOf } from '../../crash/log';
+import { logFailure, reasonOf } from '../../model/log';
 
 import type { EditOf, GardenEdit } from '../sync/garden-edit';
 import { plantingAccountIdFor, withPlantingAccountIds } from '../../model/account-id-ledger';
 import type { RpcAnswer } from './rpc-answer';
-import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
+import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type SingleIdKind = Exclude<GardenEdit['kind'], 'moved' | 'place'>;
 

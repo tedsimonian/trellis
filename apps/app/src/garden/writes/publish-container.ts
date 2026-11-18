@@ -1,10 +1,10 @@
 import { containerColumns, type MintedGarden, type NewContainer } from '@trellis/db/garden-write';
 import type { Container, GardenSpace } from '@trellis/domain';
 
-import { reasonOf } from '../../crash/log';
+import { reasonOf } from '../../model/log';
 import { withContainerAccountId } from '../../model/account-id-ledger';
 import type { MintingRpcAnswer } from './rpc-answer';
-import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
+import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type ContainerWriteOutcome =
   | { readonly kind: 'written'; readonly containerId: string }

@@ -1,7 +1,7 @@
 import { NAME_MAX_CHARS } from '@trellis/domain';
 import { useRef, useState } from 'react';
 
-import { logFailure, reasonOf } from '../crash/log';
+import { logFailure, reasonOf } from '../model/log';
 
 import { findStations, storeKeys, type EcowittKeys, type Station } from './connect-call';
 import {

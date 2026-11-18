@@ -1,5 +1,5 @@
 import type { Unwatch } from '../device/broadcast';
-import { crashFrom, type Crash } from './crash';
+import { crashFrom, type Crash } from '../model/crash';
 
 type GlobalErrorHandler = (thrown: unknown, isFatal?: boolean) => void;
 

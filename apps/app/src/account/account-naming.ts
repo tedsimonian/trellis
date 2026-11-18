@@ -6,7 +6,7 @@ import {
   placeFor,
   type AccountNames,
   type AccountIds,
-} from '../../model/account-id-ledger';
+} from '../model/account-id-ledger';
 import {
   deviceSpaceFingerprint,
   rowsExactlyFor,

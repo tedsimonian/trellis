@@ -9,7 +9,7 @@ import {
 import { useRef, type Dispatch } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
-import { logFailure } from '../../crash/log';
+import { logFailure } from '../../model/log';
 import { now } from '../../device/clock';
 import { useClock } from '../../device/use-clock';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
@@ -22,8 +22,8 @@ import { wireOf } from '../../season/wire';
 import { useSeasonStoreIfAny, type SeasonHandle } from '../../store/season';
 import { catalogueCropsFor } from '../shortlist/catalogue';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space-from-answers';
-import { readAccountIds, rememberSpace } from '../sync/account-id-store';
-import { readMeasuredCell } from '../sync/measured-cell-store';
+import { readAccountIds, rememberSpace } from '../../account/account-id-store';
+import { readMeasuredCell } from '../../store/measured-cell-store';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
 import { postGarden, postSpace } from '../writes/post-garden';
 import {

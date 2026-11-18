@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { setUsageSharing } from './use-analytics';
 import { readSharing, writeSharing } from './sharing-store';
 

@@ -4,8 +4,8 @@ import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore, type SeasonHandle } from '../../store/season';
 
-import { rememberSpace } from './account-id-store';
-import { rememberMeasuredCell } from './measured-cell-store';
+import { rememberSpace } from '../../account/account-id-store';
+import { rememberMeasuredCell } from '../../store/measured-cell-store';
 import { gardenReadSteps } from './read-garden';
 import { noteGardenNotRead, readFailureCaseOf, type GardenReadCase } from './read-failure';
 import { restoreGarden, type GardenRestoreOutcome } from './restore';

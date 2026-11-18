@@ -19,6 +19,21 @@
       "count": 2
     }
   },
+  "apps/app/src/account/account-naming.ts": {
+    "max-params": {
+      "count": 2
+    }
+  },
+  "apps/app/src/account/link-space.ts": {
+    "max-params": {
+      "count": 4
+    }
+  },
+  "apps/app/src/account/notification-preferences.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/account/sign-out.ts": {
     "max-params": {
       "count": 1
@@ -42,14 +57,6 @@
   "apps/app/src/crash/fatal.ts": {
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/day/away.ts": {
-    "max-params": {
-      "count": 3
-    },
-    "shape/no-positional-boolean": {
-      "count": 3
     }
   },
   "apps/app/src/day/buys.ts": {
@@ -269,19 +276,9 @@
       "count": 1
     }
   },
-  "apps/app/src/garden/sync/account-naming.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/app/src/garden/sync/catch-up-plantings.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/garden/sync/link-space.ts": {
-    "max-params": {
-      "count": 4
     }
   },
   "apps/app/src/garden/sync/use-edits.ts": {
@@ -435,6 +432,14 @@
       "count": 1
     }
   },
+  "apps/app/src/store/away-record.ts": {
+    "max-params": {
+      "count": 3
+    },
+    "shape/no-positional-boolean": {
+      "count": 3
+    }
+  },
   "apps/app/src/store/checked-in.ts": {
     "max-params": {
       "count": 1
@@ -511,11 +516,6 @@
     }
   },
   "apps/app/src/you/copy.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/you/notification-preferences.ts": {
     "shape/no-positional-boolean": {
       "count": 1
     }

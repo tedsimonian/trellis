@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 
 import { accountWrites } from '../backend/account-writes';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from '../device/device-keys';
-import { ignoreFailure, logFailure, reasonOf } from '../crash/log';
+import { ignoreFailure, logFailure, reasonOf } from '../model/log';
 import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
 import {
   deviceUnitPreferences,

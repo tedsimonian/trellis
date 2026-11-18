@@ -1,6 +1,6 @@
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from '@trellis/domain';
 
-import { reasonOf } from '../crash/log';
+import { reasonOf } from '../model/log';
 import type { PermissionState } from './asking';
 import { CHANNEL_COPY } from './copy';
 

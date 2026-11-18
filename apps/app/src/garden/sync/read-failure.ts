@@ -1,5 +1,5 @@
 import type { FailureHue } from '../../ui/failure-card';
-import { logFailure } from '../../crash/log';
+import { logFailure } from '../../model/log';
 
 import {
   COULD_NOT_CHECK_YOUR_WEATHER,

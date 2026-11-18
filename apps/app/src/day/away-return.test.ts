@@ -4,7 +4,13 @@ import { test } from 'node:test';
 import { calendarDay } from '@trellis/domain';
 
 import type { Season } from '../model/season';
-import { awayCheckIn, awayFor, checkInOwed, checkInShown, openingRecord } from './away';
+import {
+  awayCheckIn,
+  awayFor,
+  checkInOwed,
+  checkInShown,
+  openingRecord,
+} from '../store/away-record';
 import { awayLine } from './copy';
 
 const during = (grew: readonly string[], passed: number) => ({ grew, passed });

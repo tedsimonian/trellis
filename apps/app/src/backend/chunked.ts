@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { EntryStore, SessionStore } from './contract';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure } from '../model/log';
 
 const KEYCHAIN_VALUE_LIMIT_BYTES = 2_048;
 
