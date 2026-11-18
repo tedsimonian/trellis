@@ -5,7 +5,7 @@
 # ones extremely hardy, which is a different claim from surviving a light frost.
 
 slug: kale
-version: 7
+version: 8
 common_name: Kale
 scientific_name: Brassica oleracea var. acephala
 crop_family: brassica
@@ -25,11 +25,11 @@ appearance:
   crop_part: '#2C5F4A'
 
 suitability:
-  sun_requirement: full_sun
-  # Utah State: kale "prefers a sunny location". No source publishes an hour
-  # count, so the record takes six hours, the bottom of the band the enumeration
-  # defines for full sun.
-  sun_hours_min: 6
+  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day)." Oregon
+  # State, Illinois and Iowa State's guide say the same. Only Iowa State's FAQ gives
+  # 3 to 4, so the record stops at 4.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   # Utah State: young plants withstand "temperatures down to 25°F" and mature
   # plants are "extremely hardy". Twenty five Fahrenheit is a hard freeze rather
   # than a frosty nip, which is what separates this value from `hardy`.
@@ -85,7 +85,36 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Leafy Greens in a Home Garden
+      url: https://extension.umd.edu/resource/leafy-greens
+      read_on: 2026-11-19
+      curator: ted
+      locator: Collards, kale, mustard, turnips and pac choi, sun
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: An educator's guide to vegetable gardening (EM 9032)
+      url: https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EM9032.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 7, crops that do well with 4 to 6 hours of sun
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Use the whole garden and grow a salad in the shade
+      url: https://extension.illinois.edu/blogs/flowers-fruits-and-frass/2022-06-24-use-whole-garden-and-grow-salad-shade
+      read_on: 2026-11-19
+      curator: ted
+      locator: The crops that grow well with about 4 hours of sun, and the ones that prefer 5 to 6
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Iowa State's FAQ gives 3 to 4 hours, but no second publisher names kale at 3.
+        Maryland, Oregon State, Illinois and Iowa State's guide give 4 to 6. NC State's
+        light field lists full sun only, Virginia Tech says 6, and Colorado State's
+        container table says 8. The record takes 4, the figure the four publishers
+        share.
     - field: indoor_viable
       resolution: unresolved
       note: >-

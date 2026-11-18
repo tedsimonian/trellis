@@ -4,7 +4,7 @@
 # takes it from seed to a full-sized leaf in as little as forty days.
 
 slug: mustard
-version: 6
+version: 7
 common_name: Mustard
 scientific_name: Brassica juncea
 crop_family: brassica
@@ -22,11 +22,11 @@ appearance:
   crop_part: '#7FA83C'
 
 suitability:
-  sun_requirement: full_sun
-  # Utah State: mustard "prefers a sunny location". No source publishes an hour
-  # count, so the record takes six hours, the bottom of the band the enumeration
-  # defines for full sun.
-  sun_hours_min: 6
+  # Iowa State lists mustard greens in its moderate shade column, 2 to 4 hours, and
+  # Maryland's container guide gives 3 to 5 hours for Asian greens. Maryland's
+  # leafy greens page says mustard tolerates 4 to 6.
+  sun_requirement: partial_shade
+  sun_hours_min: 3
   # Utah State: "temperatures down to 32ºF do not seriously damage young plants".
   frost_tolerance: hardy
   container_suitable: true
@@ -73,7 +73,36 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Vegetables for Part Shade table, light shade and moderate shade columns
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Leafy Greens in a Home Garden
+      url: https://extension.umd.edu/resource/leafy-greens
+      read_on: 2026-11-19
+      curator: ted
+      locator: Collards, kale, mustard, turnips and pac choi, sun
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Vegetables in Containers and Salad Tables
+      url: https://extension.umd.edu/resource/growing-vegetables-containers-and-salad-tables
+      read_on: 2026-11-19
+      curator: ted
+      locator: Sunlight, 3 to 5 hours of direct sun for cool-season crops
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Iowa State's guide gives 2 to 4 hours and Maryland's container guide gives 3 to
+        5 for Asian greens. Maryland's leafy greens page, Oregon State and Iowa State's
+        light shade column give 4 to 6. Virginia Tech says 6. The record takes 3, the
+        lowest figure two publishers give. Utah State, which the record used before,
+        says only that mustard "prefers a sunny location" and gives no hours.
     - field: indoor_viable
       resolution: unresolved
       note: >-

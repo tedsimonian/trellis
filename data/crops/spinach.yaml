@@ -5,7 +5,7 @@
 # frost date.
 
 slug: spinach
-version: 5
+version: 6
 common_name: Spinach
 scientific_name: Spinacia oleracea
 crop_family: amaranthaceae
@@ -28,14 +28,11 @@ appearance:
   crop_part: '#2F6B37'
 
 suitability:
-  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day) but grows
-  # well with full sun in spring and fall." The band that carries a leafy crop
-  # taking the cooler end of four to six hours is `partial_shade`, and its
-  # rationale in the enumeration is this exact case.
+  # Iowa State lists spinach in its moderate shade column, 2 to 4 hours. Cornell, NC
+  # State and Iowa State's FAQ say 3 to 4 hours, and Maryland's container guide says
+  # 3 to 5.
   sun_requirement: partial_shade
-  # The bottom of Maryland's published four to six hours, which is the figure
-  # this band's floor is set from.
-  sun_hours_min: 4
+  sun_hours_min: 3
   # Maryland: "Hardy annual; can withstand heavy frosts in spring and fall."
   # Utah State: "Temperatures down to 32ºF do not seriously damage young
   # plants." Colorado State lists spinach among its Hardy vegetables.
@@ -97,17 +94,43 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: 'Which vegetables will grow in partial shade?'
+      url: https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade
+      read_on: 2026-11-19
+      curator: ted
+      locator: The answer, leafy vegetables in areas that receive 3 to 4 hours of sun
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Vegetables for Part Shade table, light shade and moderate shade columns
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Sunlight: The Key to Great Vegetables'
+      url: https://cals.cornell.edu/school-integrative-plant-science/school-sections/horticulture-section/outreach-and-extension/pandemic-vegetable-gardening/pandemic-vegetable-gardening-2020-archive/sunlight-key-great-vegetables
+      read_on: 2026-11-19
+      curator: ted
+      locator: The 3 to 4 hours, 5 to 6 hours and 7 to 8 hours of sun paragraphs
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Plant Toolbox: Spinach'
+      url: https://plants.ces.ncsu.edu/plants/spinacia-oleracea/
+      read_on: 2026-11-19
+      curator: ted
+      locator: Light
   conflicts:
-    - field: sun_requirement
-      resolution: unresolved
+    - field: sun_hours_min
+      resolution: widened_range
       note: >-
-        Maryland publishes a figure in hours and Utah State publishes a word.
-        Maryland says four to six hours of direct light with the note that the
-        crop still grows well in full sun in spring and autumn; Utah State says
-        only "sunny locations". The record takes the figure, because a band with
-        hours behind it is what the recommendation gate compares a space
-        against, and it takes the cooler-end band because the same crop bolts out
-        of a summer bed. The group is medium partly for this reason.
+        Iowa State's guide gives 2 to 4 hours, and its FAQ, Cornell, NC State and
+        Maryland's container guide give 3 to 4 or 3 to 5. Maryland's crop page, Oregon
+        State and Illinois give 4 to 6. Colorado State and Virginia Tech say 6. The
+        record takes 3, the lowest figure two or more publishers give, and keeps the
+        partial shade band because the same crop bolts out of a hot summer bed.
     - field: indoor_viable
       resolution: unresolved
       note: >-

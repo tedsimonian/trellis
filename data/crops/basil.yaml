@@ -6,7 +6,7 @@
 # date than the average last frost, and the difference is the whole plant.
 
 slug: basil
-version: 8
+version: 9
 common_name: Basil
 scientific_name: Ocimum basilicum
 gbif_usage_key: 2927096
@@ -95,6 +95,13 @@ suitability:
       curator: ted
       locator: Best Herbs for Indoors, and Providing More Light
   conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Iowa State lists basil for light shade, 4 to 6 hours, and New Hampshire says all
+        basil "can be grown in full or partial sun". Maryland says 6 or more hours in
+        summer, and Georgia and NC State say full sun. The record keeps 6, because
+        Maryland is the one other publisher with hours, and it says 6 or more.
     - field: container_depth_min_cm
       resolution: widened_range
       note: >-

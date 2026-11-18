@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: lettuce
-version: 4
+version: 5
 common_name: Lettuce
 scientific_name: Lactuca sativa
 crop_family: asteraceae
@@ -24,10 +24,12 @@ appearance:
   crop_part: '#A7CE7A'
 
 suitability:
-  # Maryland: "Tolerates partial shade (4-6 hours of direct light/day)".
-  sun_requirement: partial_sun
-  # The bottom of Maryland's published band.
-  sun_hours_min: 4
+  # Iowa State: leaf lettuce "can be successfully grown in areas that receive 3 to 4
+  # hours of sun". Cornell calls 3 to 4 hours "the minimum", and NC State says to give
+  # it "3 to 4 hours of sun daily" when grown in summer. Maryland publishes the same
+  # shade as "4-6 hours" for its crop page and 3 to 5 hours for a salad table.
+  sun_requirement: partial_shade
+  sun_hours_min: 3
   # Maryland: "Lettuce is a semi-hardy annual plant. It can withstand light
   # frosts but needs protection against heavy frosts or freezing." See the
   # conflict note for Colorado State's harder classification.
@@ -114,7 +116,37 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: 'Which vegetables will grow in partial shade?'
+      url: https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade
+      read_on: 2026-11-19
+      curator: ted
+      locator: The answer, leafy vegetables in areas that receive 3 to 4 hours of sun
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Sunlight: The Key to Great Vegetables'
+      url: https://cals.cornell.edu/school-integrative-plant-science/school-sections/horticulture-section/outreach-and-extension/pandemic-vegetable-gardening/pandemic-vegetable-gardening-2020-archive/sunlight-key-great-vegetables
+      read_on: 2026-11-19
+      curator: ted
+      locator: The 3 to 4 hours, 5 to 6 hours and 7 to 8 hours of sun paragraphs
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Plant Toolbox: Lettuce'
+      url: https://plants.ces.ncsu.edu/plants/lactuca-sativa/
+      read_on: 2026-11-19
+      curator: ted
+      locator: Light, summer sun
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Iowa State's FAQ, Cornell, NC State and Maryland's container guide give 3 to 4
+        (or 3 to 5) hours. Maryland's crop page, Oregon State, Illinois and Iowa State's
+        longer guide give 4 to 6. Colorado State's container table says 6 and Virginia
+        Tech says 6. The record takes 3, the lowest figure two or more publishers give.
+        Maryland's own note that lettuce "grows well with full sun in spring and
+        autumn" is a reason to read 3 as a floor and not a target.
     - field: frost_tolerance
       resolution: unresolved
       note: >-

@@ -8,7 +8,7 @@
 # the comment above `heat` at the bottom of this file.
 
 slug: broccoli
-version: 6
+version: 7
 common_name: Broccoli
 scientific_name: Brassica oleracea var. italica
 crop_family: brassica
@@ -91,6 +91,14 @@ suitability:
       curator: ted
       locator: Watering, on wetting the soil to a depth of six inches
   conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Iowa State's FAQ and guide, Oregon State, Illinois and the RHS allow part shade
+        for broccoli, and Illinois puts it at about 5 to 6 hours. Maryland, NC State
+        and Colorado State's guide say full sun, and Virginia Tech and Colorado State's
+        container table say 8. The record keeps 6, because the flower head is the crop,
+        and Iowa State allows shade only for the hot summer months.
     - field: container_depth_min_cm
       resolution: unresolved
       note: >-

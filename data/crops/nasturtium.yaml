@@ -21,7 +21,7 @@
 # sowing and is not used. See the conflict note in `sowing`.
 
 slug: nasturtium
-version: 6
+version: 7
 common_name: Nasturtium
 scientific_name: Tropaeolum majus
 # Tropaeolaceae is a family of its own and the enumeration does not carry it, so
@@ -114,6 +114,15 @@ suitability:
       curator: ted
       locator: Selecting a container, the minimum potting mix depth for shallow-rooted annual plants
   conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Wisconsin says nasturtiums will grow in partial shade "but will not bloom well
+        under those conditions", and Maryland's herb page says they "will grow in full
+        sun but seem to do better in semi-shade". Illinois lists full sun or partial
+        sun and NC State allows partial shade. Clemson does not carry nasturtium on its
+        shade list. The record keeps 6, because the product recommends this crop as a
+        flower and the sources split evenly, so the flower rule decides.
     - field: container_depth_min_cm
       resolution: unresolved
       note: >-
@@ -124,16 +133,6 @@ suitability:
         inches both of them name, which is a figure published for the class
         rather than for this species, and the field is marked low for that
         reason.
-    - field: sun_requirement
-      resolution: unresolved
-      note: >-
-        Wisconsin says nasturtiums will grow in partial shade "but will not
-        bloom well under those conditions", and Maryland's herb page says they
-        "will grow in full sun but seem to do better in semi-shade". The two are
-        reading different halves of the plant: Maryland's page is about the
-        flavour of the leaves and Wisconsin's is about the flowers. The record
-        takes full sun, because the product recommends this crop as a flower,
-        and Clemson does not carry nasturtium on its shade list.
 
 medium:
   # The fill, not the container. Which of the three a given planting gets is
