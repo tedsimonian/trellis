@@ -1,15 +1,14 @@
 import type { GardenSpace, JudgedCandidate, Task, TaskCandidate } from '@trellis/domain';
 import {
-  generateCandidates,
+  judgeDay,
   saidNotYetOnThePhone,
   settledOnThePhone,
-  validateCandidates,
   type GenerationContext,
   type PhoneAnswer,
 } from '@trellis/task-engine';
 
 import type { CropFault } from '../read/space.js';
-import { revalidate, supersededTasks, type Cancellation } from './revalidate.js';
+import { cancellationsOf, type Cancellation } from './cancellations.js';
 
 export interface DayJudgment {
   readonly candidates: readonly TaskCandidate[];
@@ -18,16 +17,20 @@ export interface DayJudgment {
   readonly validated: readonly TaskCandidate[];
 }
 
-function tasksOfSoundCrops(
+function tasksOfUnreadCrops(
   space: GardenSpace,
   openTasks: readonly Task[],
   skipped: readonly CropFault[],
-): readonly Task[] {
+): ReadonlySet<string> {
   const lost = new Set(skipped.map((fault) => fault.slug));
   const unread = new Set(
     space.plantings.filter((row) => lost.has(row.crop_slug)).map((row) => row.id),
   );
-  return openTasks.filter((task) => task.planting_id === null || !unread.has(task.planting_id));
+  return new Set(
+    openTasks
+      .filter((task) => task.planting_id !== null && unread.has(task.planting_id))
+      .map((task) => task.id),
+  );
 }
 
 export function isStillOpen(cancelled: readonly Cancellation[]): (task: Task) => boolean {
@@ -40,26 +43,16 @@ export function judgeTheDay(
   answers: readonly PhoneAnswer[],
   skipped: readonly CropFault[],
 ): DayJudgment {
-  const settled = settledOnThePhone(context.space, context.openTasks, answers);
-  const notYet = saidNotYetOnThePhone(context.space, context.openTasks, answers);
-  const generated = generateCandidates({ ...context, answered: settled, notYet });
-  const unsettled = context.openTasks.filter((task) => !settled.has(task.id));
-
-  const proposed = revalidate(
-    context,
-    tasksOfSoundCrops(context.space, unsettled, skipped),
-    generated,
-  );
-
-  const { judged, validated } = validateCandidates(
-    {
-      ...context,
-      answered: settled,
-      notYet,
-      openTasks: context.openTasks.filter(isStillOpen(proposed)),
-    },
-    generated.candidates,
-    supersededTasks(proposed),
-  );
-  return { candidates: generated.candidates, proposed, judged, validated };
+  const day = judgeDay({
+    ...context,
+    answered: settledOnThePhone(context.space, context.openTasks, answers),
+    notYet: saidNotYetOnThePhone(context.space, context.openTasks, answers),
+    leftAlone: tasksOfUnreadCrops(context.space, context.openTasks, skipped),
+  });
+  return {
+    candidates: day.candidates,
+    proposed: cancellationsOf(day),
+    judged: day.judged,
+    validated: day.validated,
+  };
 }

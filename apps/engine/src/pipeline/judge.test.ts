@@ -25,7 +25,7 @@ import { runDay, settlingAnswer, synthesise, type PhoneAnswer } from '@trellis/t
 import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { judgeTheDay } from './judge.js';
-import { cancellationsToFile } from './revalidate.js';
+import { cancellationsToFile } from './cancellations.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
@@ -270,6 +270,7 @@ await test('answered tasks do not count toward the open task cap', () => {
   const filler = Array.from({ length: PASS_SAFETY_LIMITS.maxOpenPerSpace }, (_, index) => ({
     ...aTaskOf('acquire.seed'),
     id: `filler-${String(index)}`,
+    weather_dependent: false,
   }));
   const dayWith = (date: CalendarDay, answered: ReadonlySet<string>) =>
     runDay({
@@ -305,6 +306,7 @@ await test('tasks answered on the phone do not count toward the server open task
     Array.from({ length: PASS_SAFETY_LIMITS.maxOpenPerSpace }, (_, index) => ({
       ...seed,
       id: `filler-${String(index)}`,
+      weather_dependent: false,
       window_start: parseIsoDate(date),
       window_end: addDays(parseIsoDate(date), 30),
     }));

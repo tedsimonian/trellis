@@ -1179,7 +1179,7 @@
     "cognitive": 2,
     "lines": 55
   },
-  "apps/engine/src/pipeline/revalidate.ts::wordsFor": {
+  "apps/engine/src/pipeline/cancellations.ts::wordsFor": {
     "cyclomatic": 5,
     "cognitive": 2,
     "lines": 10

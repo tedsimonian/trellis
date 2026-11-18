@@ -23,7 +23,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, HeldCandidate, WeatherReview } from './context.js';
 import { forecastOnADay, type ForecastOnADay } from './forecast-on-a-day.js';
-import { generateCandidates } from './generate.js';
+import { generateCandidates, type GenerationResult } from './generate.js';
 import { settledSpace } from './end.js';
 import {
   heldAfter,
@@ -43,7 +43,8 @@ import {
 import { theDayCanBeJudged, unjustifiedWeatherTasks } from './withdrawal.js';
 import { latestSeasonEnd } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
-import { validateCandidates } from './validate.js';
+import { isTemplateId } from './templates.js';
+import { validateCandidates, type ValidationResult } from './validate.js';
 
 export interface SeededDay {
   readonly date: CalendarDay;
@@ -287,7 +288,7 @@ function dayInputFor(replay: Replay, space: GardenSpace, day: DayOfTheReplay): D
     heldSince: replay.held,
     takenIds: new Set([...replay.drawn.map((task) => task.id), ...replay.takenBackToday.keys()]),
     remakeable: replay.takenBackToday,
-    shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
+    leftAlone: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
   };
 }
 
@@ -360,10 +361,18 @@ function partitioned(day: SeededDay, withdrawn: ReadonlySet<string>): SeededDay 
   };
 }
 
-export interface DayInput extends Omit<GenerationContext, 'otherSpaces' | 'releasedToday'> {
+export interface DayToJudge extends GenerationContext {
+  readonly leftAlone?: ReadonlySet<string>;
+}
+
+export interface JudgedDay extends GenerationResult, ValidationResult {
+  readonly superseded: readonly Task[];
+  readonly withdrawn: readonly Task[];
+}
+
+export interface DayInput extends Omit<DayToJudge, 'otherSpaces' | 'releasedToday'> {
   readonly draw?: DrawTask;
   readonly takenIds?: ReadonlySet<string>;
-  readonly shownToday?: ReadonlySet<string>;
   readonly remakeable?: ReadonlyMap<string, CalendarDay>;
 }
 
@@ -376,14 +385,53 @@ export interface DayOutcome {
   readonly withdrawn: readonly Task[];
 }
 
-/** Lists the open cards a later day's replay may still swap or take off, which leaves out answered cards and cards already shown on the day the replay starts. */
-function unsettledIn(input: DayInput): readonly Task[] {
-  return input.openTasks.filter(
+/**
+ * Lists the open cards the day may still swap or take back. It leaves out answered cards, the cards
+ * it is told to leave alone, and any card whose window has closed or whose frost night has gone:
+ * east of UTC+5 a frost card's UTC window end is still ahead at five in the garden's morning, after
+ * the frosty night.
+ */
+function unsettledIn(day: DayToJudge): readonly Task[] {
+  const settled = new Set([...day.answered, ...(day.leftAlone ?? NO_IDS_TAKEN)]);
+  return day.openTasks.filter(
     (task) =>
-      !input.answered.has(task.id) &&
-      !(input.shownToday ?? NO_IDS_TAKEN).has(task.id) &&
-      !frostNightHasGone(task, input.today),
+      !settled.has(task.id) &&
+      task.window_end.getTime() >= day.at.getTime() &&
+      !frostNightHasGone(task, day.today),
   );
+}
+
+function isInTheCatalogue(task: Task): boolean {
+  return isTemplateId(task.template_id);
+}
+
+/**
+ * Judges one space's day: it generates the candidates, swaps or takes back the weather cards the
+ * forecast no longer bears out, and validates the candidates against the cards that stay open.
+ */
+export function judgeDay(day: DayToJudge): JudgedDay {
+  const { candidates, held } = generateCandidates(day);
+  const review: WeatherReview = {
+    space: day.space,
+    forecast: day.forecast,
+    today: day.today,
+    openTasks: unsettledIn(day),
+    candidates,
+  };
+  const superseded = supersededWeatherTasks({
+    ...review,
+    openTasks: review.openTasks.filter(isInTheCatalogue),
+  });
+  const withdrawn = theDayCanBeJudged(day.forecast, day.today)
+    ? unjustifiedWeatherTasks(review)
+    : [];
+  const retired = new Set([...superseded, ...withdrawn].map((task) => task.id));
+  const { judged, validated } = validateCandidates(
+    { ...day, openTasks: day.openTasks.filter((task) => !retired.has(task.id)) },
+    candidates,
+    superseded,
+  );
+  return { candidates, held, superseded, withdrawn, judged, validated };
 }
 
 /**
@@ -420,31 +468,9 @@ function keptApartFromTakenIds(
 }
 
 export function runDay(input: DayInput): DayOutcome {
-  const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
-  const review: WeatherReview = {
-    space: input.space,
-    forecast: input.forecast,
-    today: input.today,
-    openTasks: unsettledIn(input),
-    candidates,
-  };
-  const proposed = supersededWeatherTasks(review);
-  const withdrawn = theDayCanBeJudged(input.forecast, input.today)
-    ? unjustifiedWeatherTasks(review)
-    : [];
-  const retired = new Set(proposed.map((task) => task.id));
-  const context = {
-    ...input,
-    releasedToday: 0,
-    openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
-  };
-  const { validated: proposedToRelease, judged } = validateCandidates(
-    context,
-    candidates,
-    proposed,
-  );
+  const day = judgeDay({ ...input, releasedToday: 0 });
   const validated = keptApartFromTakenIds(
-    proposedToRelease,
+    day.validated,
     input.takenIds ?? NO_IDS_TAKEN,
     input.remakeable ?? NO_NIGHTS_TAKEN_BACK,
   );
@@ -453,9 +479,9 @@ export function runDay(input: DayInput): DayOutcome {
     tasks: validated.map((candidate) =>
       (input.draw ?? synthesiseMonthFirst)(candidate, input.at, input.units),
     ),
-    held,
-    judged,
-    superseded: supersessionsHonoured(input.space, proposed, proposedToRelease),
-    withdrawn,
+    held: day.held,
+    judged: day.judged,
+    superseded: supersessionsHonoured(input.space, day.superseded, day.validated),
+    withdrawn: day.withdrawn,
   };
 }
