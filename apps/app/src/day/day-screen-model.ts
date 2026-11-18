@@ -11,7 +11,7 @@ import {
 } from '../model/notice';
 import { answersOn, type AnswerLog } from '../model/answer-log';
 import type { Away } from '../model/away';
-import { instantOn } from '../model/calendar';
+import { instantOn, type DeviceInstant } from '../model/calendar';
 import { dayCountLine } from './copy';
 import { buildDay, pausedSpacesIn, type DayStack, type NextThing, type PausedSpaces } from './day';
 import {
@@ -59,7 +59,7 @@ export interface DayScreenModel {
 export interface DayInput {
   readonly season: Season;
   readonly today: CalendarDay;
-  readonly clock: Date;
+  readonly clock: DeviceInstant;
   readonly units: UnitPreferences;
   readonly log: AnswerLog;
   readonly reachability: Reachability;
