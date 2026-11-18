@@ -149,8 +149,16 @@ const PURE_REACHABLE_FILES = (() => {
   return [...reached].map((file) => relative(import.meta.dirname, file));
 })();
 
+/**
+ * Matches every Node builtin as a whole specifier. A `group` pattern would also refuse
+ * `@trellis/domain`, because `domain` is a builtin and a group pattern matches a trailing path
+ * segment.
+ */
+const nodeBuiltinSpecifierPattern = () =>
+  `^(node:.+|${builtinModules.filter((name) => !name.includes(':')).join('|')})$`;
+
 const NO_PHONE_BUNDLE_IO = {
-  regex: `^(node:.+|${builtinModules.filter((name) => !name.includes(':')).join('|')})$`,
+  regex: nodeBuiltinSpecifierPattern(),
   message:
     'This file is reachable from a /pure entry point, which Metro bundles into the phone app, and Metro has no Node builtins. Either keep the I/O behind the package root entry and pass the value in, or stop importing this package root from a file the bundle reaches.',
 };
@@ -192,19 +200,76 @@ const REACT_NATIVE_GLOBALS = {
   XMLHttpRequest: 'readonly',
 };
 
-const NO_UNRINGED_PRESSABLE = {
+const bansReactNativeImport = (importName, message) => ({
   name: 'react-native',
-  importNames: ['Pressable'],
-  message:
-    "Import Pressable from the app's own `ui/pressable`, which carries the design system's focus ring. React Native's own Pressable draws no focus treatment, and a control without one cannot be reached by a hardware keyboard, by switch access or by voice control.",
-};
+  importNames: [importName],
+  message,
+});
 
-const NO_LOOSE_WINDOW_WIDTH = {
-  name: 'react-native',
-  importNames: ['useWindowDimensions'],
-  message:
-    'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once.',
-};
+const WRAPPED_PRIMITIVES = [
+  {
+    ban: bansReactNativeImport(
+      'Pressable',
+      "Import Pressable from the app's own `ui/pressable`, which carries the design system's focus ring. React Native's own Pressable draws no focus treatment, and a control without one cannot be reached by a hardware keyboard, by switch access or by voice control.",
+    ),
+    allowedIn: ['apps/app/src/ui/pressable.tsx'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'useWindowDimensions',
+      'Ask `layout/use-width` for the reading a surface actually needs: useNavigationRail, useReadingMeasure or useRailInset. A surface that reads the window itself decides what its own width means, and the design system settles that once.',
+    ),
+    allowedIn: ['apps/app/src/layout/use-width.ts'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'TextInput',
+      "Use `TextField` from `ui/text-field`, which carries the design system's label and focus treatment. A bare TextInput draws neither.",
+    ),
+    allowedIn: ['apps/app/src/ui/text-field.tsx', 'apps/app/src/ui/counted-field.tsx'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'KeyboardAvoidingView',
+      'Use `KeyboardClear` from `ui/keyboard-clear`, which settles once how a surface lifts clear of the keyboard on an edge-to-edge window.',
+    ),
+    allowedIn: ['apps/app/src/ui/keyboard-clear.tsx'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'BackHandler',
+      'Use `useHardwareBack` or `useBackPress` from `ui/use-hardware-back`, which removes the listener when the screen goes and leaves Back to the system when there is nothing to go back to.',
+    ),
+    allowedIn: ['apps/app/src/ui/use-hardware-back.ts'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'AppState',
+      'Use `watchForeground` from `device/app-state`, so the app holds one subscription to the phone coming to the foreground.',
+    ),
+    allowedIn: ['apps/app/src/device/app-state.ts'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'Linking',
+      "Use `openLink` from `device/open-link` to open a page, or `openNotificationSettings` from `notify/settings-link` to open this app's settings.",
+    ),
+    allowedIn: ['apps/app/src/device/open-link.ts', 'apps/app/src/notify/settings-link.ts'],
+  },
+  {
+    ban: bansReactNativeImport(
+      'useColorScheme',
+      "Use `useTheme` from `ui/use-theme`, which resolves the gardener's own choice of light, dark or the phone's. The phone's scheme alone ignores that choice.",
+    ),
+    allowedIn: ['apps/app/src/ui/use-theme.ts', 'apps/app/src/crash/crash-screen.tsx'],
+  },
+];
+
+const NO_PRIMITIVES_WITH_A_WRAPPER = WRAPPED_PRIMITIVES.map(({ ban }) => ban);
+
+const FILES_THAT_MAY_USE_A_PRIMITIVE = [
+  ...new Set(WRAPPED_PRIMITIVES.flatMap(({ allowedIn }) => allowedIn)),
+];
 
 const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
 
@@ -362,13 +427,110 @@ const SHAPE = {
   },
 };
 
+const BUILT_BANS = new WeakSet();
+
+const RESTRICTING_RULES = ['no-restricted-syntax', 'no-restricted-imports'];
+
+const unique = (items) => [...new Set(items)];
+
+const except = (items, exempt) => items.filter((item) => !exempt.includes(item));
+
+/**
+ * Builds the `no-restricted-syntax` entry for a group of files: the selectors every file carries,
+ * the group's own, and none the group is exempt from. A config block that sets this rule replaces
+ * the whole list of every block before it, so a block names what its group adds or is exempt from
+ * and never writes the list itself.
+ */
+const restrictSyntax = ({ add = [], exempt = [] } = {}) => {
+  const entry = ['error', ...except(unique([...NO_WALL_CLOCK, ...add]), exempt)];
+  BUILT_BANS.add(entry);
+  return entry;
+};
+
+/**
+ * Builds the `no-restricted-imports` entry for a group of files: the specifiers every file carries,
+ * the group's own, and none the group is exempt from. A config block that sets this rule replaces
+ * the whole option of every block before it, so a block names what its group adds or is exempt from
+ * and never writes the option itself.
+ */
+const restrictImports = ({ paths = [], patterns = [], exempt = [] } = {}) => {
+  const entry = [
+    'error',
+    {
+      paths: except(unique(paths), exempt),
+      patterns: except(unique([...patterns, NO_PROVIDER_SDK]), exempt),
+    },
+  ];
+  BUILT_BANS.add(entry);
+  return entry;
+};
+
+/**
+ * Throws when a config block sets a restricted-syntax or restricted-imports list that
+ * `restrictSyntax` or `restrictImports` did not build, and returns the blocks otherwise.
+ */
+const withBansBuiltByPresets = (blocks) => {
+  for (const block of blocks) {
+    for (const rule of RESTRICTING_RULES) {
+      const entry = block.rules?.[rule];
+      if (Array.isArray(entry) && !BUILT_BANS.has(entry)) {
+        throw new Error(
+          `${rule} is set by hand in a block for ${String(block.files)}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
+        );
+      }
+    }
+  }
+  return blocks;
+};
+
+const GARDENER_COPY_BANS = [...NO_FOLK_MEASURES, ...NO_HARDCODED_UNITS];
+
+const APP_TSX_BANS = [...NO_HARDCODED_DESIGN_VALUES, ...GARDENER_COPY_BANS];
+
+const TASK_ENGINE_FILES = ['packages/task-engine/**/*.ts'];
+
+const TASK_ENGINE_SYNTAX_BANS = [...NO_HARDCODED_UNITS];
+
+const TASK_ENGINE_IMPORT_BANS = { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO] };
+
+const PURE_REACHABLE_IMPORT_BANS = {
+  paths: [NO_UNBUNDLABLE_CROP_SCHEMA],
+  patterns: [NO_PHONE_BUNDLE_IO],
+};
+
+const APP_IMPORT_BANS = { paths: NO_PRIMITIVES_WITH_A_WRAPPER };
+
+const GARDENER_COPY_FILES = [
+  'packages/task-engine/src/container-places.ts',
+  'packages/task-engine/src/frost/frost-night.ts',
+  'packages/task-engine/src/pipeline/generate.ts',
+  'packages/task-engine/src/rules/*.ts',
+  'packages/task-engine/src/templates.ts',
+  'packages/task-engine/src/templates/*.ts',
+  'packages/task-engine/src/verbs.ts',
+  'packages/climate/src/frost-date-guard.ts',
+  'apps/engine/src/copy.ts',
+  'apps/engine/src/notify/copy.ts',
+];
+
+/**
+ * Wraps a rule set in a config block, or in none when no file is left for it: flat config refuses
+ * a block with an empty `files` list.
+ */
+const blocksFor = (files, rules) => (files.length === 0 ? [] : [{ files, rules }]);
+
+const isInTaskEngine = (file) => file.startsWith('packages/task-engine/');
+
+const bansAppliedToTheFilesAFileMayUse = (file) =>
+  WRAPPED_PRIMITIVES.filter(({ allowedIn }) => allowedIn.includes(file)).map(({ ban }) => ban);
+
 const SOURCE_TREES = ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'];
 
 const ONLY_PARAM_AND_RETURNS = 'JsdocBlock:has(JsdocTag[tag!=/^(?:param|returns)$/])';
 
 const WARNING_TERMS = ['todo', 'fixme', 'xxx', 'hack'];
 
-export default tseslint.config(
+const CONFIG_BLOCKS = tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
@@ -404,8 +566,8 @@ export default tseslint.config(
         'error',
         { allowNumber: true, allowBoolean: true },
       ],
-      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK],
-      'no-restricted-imports': ['error', { patterns: [NO_PROVIDER_SDK] }],
+      'no-restricted-syntax': restrictSyntax(),
+      'no-restricted-imports': restrictImports(),
       eqeqeq: ['error', 'always'],
     },
   },
@@ -417,14 +579,19 @@ export default tseslint.config(
     files: APP_RUNTIME_FILES,
     languageOptions: { globals: REACT_NATIVE_GLOBALS },
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_UNRINGED_PRESSABLE, NO_LOOSE_WINDOW_WIDTH], patterns: [NO_PROVIDER_SDK] },
-      ],
-
+      'no-restricted-imports': restrictImports(APP_IMPORT_BANS),
       'no-undef': 'error',
     },
   },
+  ...FILES_THAT_MAY_USE_A_PRIMITIVE.map((file) => ({
+    files: [file],
+    rules: {
+      'no-restricted-imports': restrictImports({
+        ...APP_IMPORT_BANS,
+        exempt: bansAppliedToTheFilesAFileMayUse(file),
+      }),
+    },
+  })),
   {
     files: APP_RUNTIME_FILES,
     ignores: ['apps/app/src/backend/**'],
@@ -451,45 +618,35 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/task-engine/**/*.ts'],
+    files: TASK_ENGINE_FILES,
     rules: {
-      'no-restricted-syntax': ['error', ...NO_WALL_CLOCK, ...NO_HARDCODED_UNITS],
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO, NO_PROVIDER_SDK] },
-      ],
+      'no-restricted-syntax': restrictSyntax({ add: TASK_ENGINE_SYNTAX_BANS }),
+      'no-restricted-imports': restrictImports(TASK_ENGINE_IMPORT_BANS),
+    },
+  },
+  ...blocksFor(
+    PURE_REACHABLE_FILES.filter((file) => !isInTaskEngine(file)),
+    {
+      'no-restricted-imports': restrictImports(PURE_REACHABLE_IMPORT_BANS),
+    },
+  ),
+  ...blocksFor(PURE_REACHABLE_FILES.filter(isInTaskEngine), {
+    'no-restricted-imports': restrictImports({
+      paths: [...TASK_ENGINE_IMPORT_BANS.paths, ...PURE_REACHABLE_IMPORT_BANS.paths],
+      patterns: [...TASK_ENGINE_IMPORT_BANS.patterns, ...PURE_REACHABLE_IMPORT_BANS.patterns],
+    }),
+  }),
+  {
+    files: GARDENER_COPY_FILES.filter(isInTaskEngine),
+    rules: {
+      'no-restricted-syntax': restrictSyntax({
+        add: [...TASK_ENGINE_SYNTAX_BANS, ...GARDENER_COPY_BANS],
+      }),
     },
   },
   {
-    files: PURE_REACHABLE_FILES,
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_PHONE_BUNDLE_IO, NO_PROVIDER_SDK] },
-      ],
-    },
-  },
-  {
-    files: [
-      'packages/task-engine/src/container-places.ts',
-      'packages/task-engine/src/frost/frost-night.ts',
-      'packages/task-engine/src/pipeline/generate.ts',
-      'packages/task-engine/src/rules/*.ts',
-      'packages/task-engine/src/templates.ts',
-      'packages/task-engine/src/templates/*.ts',
-      'packages/task-engine/src/verbs.ts',
-      'packages/climate/src/frost-date-guard.ts',
-      'apps/engine/src/copy.ts',
-      'apps/engine/src/notify/copy.ts',
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...NO_WALL_CLOCK,
-        ...NO_FOLK_MEASURES,
-        ...NO_HARDCODED_UNITS,
-      ],
-    },
+    files: GARDENER_COPY_FILES.filter((file) => !isInTaskEngine(file)),
+    rules: { 'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS }) },
   },
   {
     files: ['tools/**/*.ts', 'packages/*/src/cli.ts', 'packages/db/**/*.ts'],
@@ -519,61 +676,26 @@ export default tseslint.config(
   },
   {
     files: ['apps/app/**/*.tsx'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...NO_WALL_CLOCK,
-        ...NO_HARDCODED_DESIGN_VALUES,
-        ...NO_FOLK_MEASURES,
-        ...NO_HARDCODED_UNITS,
-      ],
-    },
+    rules: { 'no-restricted-syntax': restrictSyntax({ add: APP_TSX_BANS }) },
+  },
+  {
+    files: ['apps/app/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/generated/**'],
+    rules: { 'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS }) },
   },
   {
     files: ['apps/app/src/ui/google-button.tsx'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...NO_WALL_CLOCK,
-        ...NO_FOLK_MEASURES,
-        ...NO_HARDCODED_UNITS,
-      ],
+      'no-restricted-syntax': restrictSyntax({
+        add: APP_TSX_BANS,
+        exempt: NO_HARDCODED_DESIGN_VALUES,
+      }),
     },
   },
   {
     files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...NO_FOLK_MEASURES, ...NO_HARDCODED_UNITS],
-    },
-  },
-  {
-    files: ['apps/app/src/ui/pressable.tsx'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_LOOSE_WINDOW_WIDTH], patterns: [NO_PROVIDER_SDK] },
-      ],
-    },
-  },
-  {
-    files: ['apps/app/src/layout/use-width.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [NO_UNRINGED_PRESSABLE], patterns: [NO_PROVIDER_SDK] },
-      ],
-    },
-  },
-  {
-    files: ['apps/app/src/**/*.ts'],
-    ignores: ['**/*.test.ts', '**/generated/**', 'apps/app/src/device/clock.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...NO_WALL_CLOCK,
-        ...NO_FOLK_MEASURES,
-        ...NO_HARDCODED_UNITS,
-      ],
+      'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS, exempt: NO_WALL_CLOCK }),
     },
   },
   {
@@ -611,7 +733,9 @@ export default tseslint.config(
       'shape/no-positional-boolean': 'error',
     },
   },
-  { linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' } },
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error', reportUnusedInlineConfigs: 'error' },
+  },
   eslintComments.recommended,
   {
     rules: {
@@ -661,3 +785,5 @@ export default tseslint.config(
   }),
   prettier,
 );
+
+export default withBansBuiltByPresets(CONFIG_BLOCKS);
