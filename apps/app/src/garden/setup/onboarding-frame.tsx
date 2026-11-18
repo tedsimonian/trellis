@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useShortWindow, useTextScale } from '../../layout/use-width';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -8,17 +8,14 @@ import { GlyphControl } from '../../ui/app-bar';
 import { BackIcon } from '../../ui/icons';
 import { BACK } from '../../ui/copy';
 import { textStyle, useThemed } from '../../ui/theme';
-import { cardSurface } from '../../ui/card-surface';
-import { elevation } from '../../ui/elevation';
 import { useFootPadding } from '../../ui/screen-edges';
 import { ContentBlock } from '../../ui/block';
 import { ChoiceButton } from '../../ui/controls';
 import { KeyboardClear } from '../../ui/keyboard-clear';
 import { StandingFailure } from '../../ui/failure-card';
-import { PROSE_MEASURE } from '../../ui/prose';
+import { share } from '../../ui/share';
 import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
 import { useKeyboardShown } from '../../ui/use-keyboard-shown';
-import { BodyText } from '../../ui/body-text';
 
 const SCROLLING_STRIP_TEXT_SCALE = 1.3;
 
@@ -28,56 +25,16 @@ const SEGMENT_WEIGHT = 1;
 
 export const WIZARD_GUTTER = tokens.layout.screenGutter;
 
-const AS_PERCENT = 100;
-
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     backSlot: {
       height: tokens.icon.size.md,
       width: tokens.icon.size.md,
     },
-    body: {
-      ...textStyle('bodyLarge'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space.sm,
-    },
-    card: {
-      ...cardSurface(scheme),
-      ...elevation('raised'),
-    },
-    cardTaken: {
-      ...elevation('flat'),
-      backgroundColor: color('bg.sunken', scheme),
-    },
-    cardGrowth: {
-      borderLeftColor: color('status.growth.base', scheme),
-      borderLeftWidth: tokens.border.heavy,
-    },
-    cardDue: {
-      borderLeftColor: color('status.due.base', scheme),
-      borderLeftWidth: tokens.border.heavy,
-    },
-    cardLate: {
-      borderLeftColor: color('status.late.base', scheme),
-      borderLeftWidth: tokens.border.heavy,
-    },
-    cardHeading: {
-      ...textStyle('titleMedium'),
-      color: color('text.primary', scheme),
-    },
-    cardAnswer: {
-      ...textStyle('titleLarge'),
-      color: color('text.primary', scheme),
-    },
-
     foot: {
       gap: tokens.space.sm,
       paddingTop: tokens.space.sm,
       paddingHorizontal: WIZARD_GUTTER,
-    },
-    note: {
-      marginTop: tokens.space.md,
     },
     block: {
       flex: 1,
@@ -150,14 +107,6 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space['2xs'],
     },
-    title: {
-      ...textStyle('actionTitle'),
-      color: color('text.primary', scheme),
-    },
-    titleUnderScreenTitle: {
-      ...textStyle('titleLarge'),
-      color: color('text.primary', scheme),
-    },
     track: {
       backgroundColor: color('border.strong', scheme),
       borderRadius: tokens.radius.pill,
@@ -173,10 +122,6 @@ function createStyles(scheme: ColorScheme) {
 }
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-export function share(fraction: number): `${number}%` {
-  return `${fraction * AS_PERCENT}%`;
-}
 
 function Segments({ steps }: { readonly steps: StepProgress }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -334,49 +279,6 @@ export function OnboardingFrame({
   );
 }
 
-export const UnderScreenTitleContext = createContext(false);
-
-export function useTitleUnlessUnderScreenTitle(title: string): string | null {
-  return useContext(UnderScreenTitleContext) ? null : title;
-}
-
-export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
-
-const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
-  nothing: 0,
-  glyph: tokens.space.sm,
-  label: tokens.space.xs,
-};
-
-export function QuestionHeading({
-  title,
-  body = null,
-  above = 'nothing',
-}: {
-  readonly title: string | null;
-  readonly body?: React.ReactNode;
-  readonly above?: QuestionLeadIn;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const underScreenTitle = useContext(UnderScreenTitleContext);
-  return (
-    <>
-      {title === null ? null : (
-        <Text
-          accessibilityRole="header"
-          style={[
-            underScreenTitle ? styles.titleUnderScreenTitle : styles.title,
-            { marginTop: TITLE_GAP_ABOVE[above] },
-          ]}
-        >
-          {title}
-        </Text>
-      )}
-      {body === null ? null : <Text style={styles.body}>{body}</Text>}
-    </>
-  );
-}
-
 export function MissingAnswer({
   heading,
   sentence,
@@ -392,73 +294,5 @@ export function MissingAnswer({
     <StandingFailure heading={heading} sentence={sentence}>
       <ChoiceButton label={action} onPress={onAction} />
     </StandingFailure>
-  );
-}
-
-export function Note({ children }: { readonly children: string }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <BodyText style={styles.note} tone="muted">
-      {children}
-    </BodyText>
-  );
-}
-
-export type CardRule = 'growth' | 'due' | 'late';
-
-const RULE_STYLE: Readonly<Record<CardRule, 'cardGrowth' | 'cardDue' | 'cardLate'>> = {
-  growth: 'cardGrowth',
-  due: 'cardDue',
-  late: 'cardLate',
-};
-
-export function Card({
-  heading,
-  body = null,
-  rule = null,
-  taken = false,
-  asHeader = false,
-  children = null,
-}: {
-  readonly heading: string;
-  readonly body?: string | null;
-  readonly rule?: CardRule | null;
-  readonly taken?: boolean;
-  readonly asHeader?: boolean;
-  readonly children?: React.ReactNode;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  return (
-    <View
-      style={[
-        styles.card,
-        rule === null ? null : styles[RULE_STYLE[rule]],
-        taken && styles.cardTaken,
-      ]}
-    >
-      <CardTitle asHeader={asHeader} body={body} heading={heading} />
-      {children}
-    </View>
-  );
-}
-
-function CardTitle({
-  heading,
-  body,
-  asHeader,
-}: {
-  readonly heading: string;
-  readonly body: string | null;
-  readonly asHeader: boolean;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  if (body === null) return <Text style={styles.cardAnswer}>{heading}</Text>;
-  return (
-    <>
-      <Text accessibilityRole={asHeader ? 'header' : undefined} style={styles.cardHeading}>
-        {heading}
-      </Text>
-      <BodyText style={PROSE_MEASURE}>{body}</BodyText>
-    </>
   );
 }

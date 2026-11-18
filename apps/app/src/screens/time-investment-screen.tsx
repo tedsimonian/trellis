@@ -3,7 +3,7 @@ import { minutesAWeekOf, type TimeInvestment } from '@trellis/domain';
 import { StyleSheet } from 'react-native';
 
 import { TIME_BODY, timeNote } from '../garden/setup/onboarding-copy';
-import { Note } from '../garden/setup/onboarding-frame';
+import { Note } from '../ui/note';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TIME_INVESTMENT } from '../you/copy';

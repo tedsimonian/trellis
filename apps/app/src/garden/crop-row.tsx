@@ -14,7 +14,7 @@ import {
 } from './shortlist/condition-appearance';
 import type { Problem } from './shortlist/conditions';
 import { CropIcon, type CropLook } from './crop-icon';
-import { share } from './setup/onboarding-frame';
+import { share } from '../ui/share';
 import {
   addPlantLabel,
   CANNOT_PLAN_THIS_ONE,

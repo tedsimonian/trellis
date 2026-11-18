@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { SignIn } from '../../account/sign-in-with';
 import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/setup/onboarding-copy';
-import { QuestionHeading } from '../../garden/setup/onboarding-frame';
+import { QuestionHeading } from '../../ui/question-heading';
 import { savedFactsOf } from '../../garden/garden-sketch';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import type { WritePhase } from '../../garden/write-phase';

@@ -12,7 +12,7 @@ import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
 import { FailureCard } from '../ui/failure-card';
-import { Card } from '../garden/setup/onboarding-frame';
+import { Card } from '../ui/card';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';
 import { PickGroup } from '../ui/pick-row';

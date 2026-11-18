@@ -28,7 +28,9 @@ import { PickRow } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton } from '../../ui/controls';
-import { Card, MissingAnswer, QuestionHeading } from '../../garden/setup/onboarding-frame';
+import { MissingAnswer } from '../../garden/setup/onboarding-frame';
+import { Card } from '../../ui/card';
+import { QuestionHeading } from '../../ui/question-heading';
 
 const styles = StyleSheet.create({
   answers: {
