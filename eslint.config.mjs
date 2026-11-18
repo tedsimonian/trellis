@@ -493,6 +493,11 @@ const globsOverlap = (one, other) => {
   return segmentsMayMatch(one[0], other[0]) && globsOverlap(one.slice(1), other.slice(1));
 };
 
+/**
+ * Lists the file patterns a config block applies to: a block with no `files` applies to every file.
+ */
+const filesOf = (block) => block.files ?? ['**'];
+
 const patternsOverlap = (one, other) => globsOverlap(one.split('/'), other.split('/'));
 
 /**
@@ -503,7 +508,7 @@ const restoredLater = ({ laterBlocks, rule, group, groupPattern }) =>
   laterBlocks.some(
     (block) =>
       GROUPS_EXTENDED_BY_ENTRY.get(block.rules?.[rule])?.includes(group) === true &&
-      (block.files ?? []).some(
+      filesOf(block).some(
         (pattern) => pattern === groupPattern || matchesGlob(groupPattern, pattern),
       ),
   );
@@ -520,7 +525,7 @@ const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
       BANS_A_RULE_TAKES_FROM_A_GROUP[rule](group).length > 0 &&
       group.files.some(
         (groupPattern) =>
-          (block.files ?? []).some((pattern) => patternsOverlap(pattern, groupPattern)) &&
+          filesOf(block).some((pattern) => patternsOverlap(pattern, groupPattern)) &&
           !restoredLater({ laterBlocks, rule, group, groupPattern }),
       ),
   );
@@ -529,8 +534,7 @@ const groupsLeftWithoutTheirBans = ({ block, laterBlocks, rule, groups }) => {
 /**
  * Throws when a config block sets a restricted-syntax or restricted-imports list that
  * `restrictSyntax` or `restrictImports` did not build, or that switches off a group's bans for a
- * file it can match, and returns the blocks otherwise. A block with no `files` is the base and
- * covers no group.
+ * file it can match, and returns the blocks otherwise.
  */
 const withBansBuiltByPresets = (blocks, groups) => {
   blocks.forEach((block, index) => {
@@ -539,14 +543,14 @@ const withBansBuiltByPresets = (blocks, groups) => {
       if (!Array.isArray(entry)) continue;
       if (!GROUPS_EXTENDED_BY_ENTRY.has(entry)) {
         throw new Error(
-          `${rule} is set by hand in a block for ${String(block.files)}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
+          `${rule} is set by hand in a block for ${String(filesOf(block))}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
         );
       }
       const laterBlocks = blocks.slice(index + 1);
       const missing = groupsLeftWithoutTheirBans({ block, laterBlocks, rule, groups });
       if (missing.length > 0) {
         throw new Error(
-          `${rule} in a block for ${String(block.files)} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
+          `${rule} in a block for ${String(filesOf(block))} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
         );
       }
     }
