@@ -21,7 +21,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext, HeldCandidate } from './context.js';
+import type { GenerationContext, HeldCandidate, WeatherReview } from './context.js';
 import { forecastOnADay, type ForecastOnADay } from './forecast-on-a-day.js';
 import { generateCandidates } from './generate.js';
 import { settledSpace } from './end.js';
@@ -421,10 +421,16 @@ function keptApartFromTakenIds(
 
 export function runDay(input: DayInput): DayOutcome {
   const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
-  const unsettled = unsettledIn(input);
-  const proposed = supersededWeatherTasks(input.space, unsettled, candidates, input.forecast);
+  const review: WeatherReview = {
+    space: input.space,
+    forecast: input.forecast,
+    today: input.today,
+    openTasks: unsettledIn(input),
+    candidates,
+  };
+  const proposed = supersededWeatherTasks(review);
   const withdrawn = theDayCanBeJudged(input.forecast, input.today)
-    ? unjustifiedWeatherTasks(input.space, unsettled, candidates, input.forecast, input.today)
+    ? unjustifiedWeatherTasks(review)
     : [];
   const retired = new Set(proposed.map((task) => task.id));
   const context = {

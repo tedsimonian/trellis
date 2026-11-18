@@ -42,17 +42,13 @@ export function judgeTheDay(
 ): DayJudgment {
   const settled = settledOnThePhone(context.space, context.openTasks, answers);
   const notYet = saidNotYetOnThePhone(context.space, context.openTasks, answers);
-  const { candidates, held } = generateCandidates({ ...context, answered: settled, notYet });
+  const generated = generateCandidates({ ...context, answered: settled, notYet });
   const unsettled = context.openTasks.filter((task) => !settled.has(task.id));
 
   const proposed = revalidate(
-    context.space,
+    context,
     tasksOfSoundCrops(context.space, unsettled, skipped),
-    candidates,
-    held,
-    context.forecast,
-    context.at,
-    context.today,
+    generated,
   );
 
   const { judged, validated } = validateCandidates(
@@ -62,8 +58,8 @@ export function judgeTheDay(
       notYet,
       openTasks: context.openTasks.filter(isStillOpen(proposed)),
     },
-    candidates,
+    generated.candidates,
     supersededTasks(proposed),
   );
-  return { candidates, proposed, judged, validated };
+  return { candidates: generated.candidates, proposed, judged, validated };
 }

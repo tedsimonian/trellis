@@ -23,6 +23,7 @@ export {
   type NeighbouringSpace,
   RECENT_RELEASE_DAYS,
   type WeatherBefore,
+  type WeatherReview,
 } from './context.js';
 export {
   daysFromSowingToHarvest,
@@ -73,7 +74,7 @@ export {
   plantingAfterFrostProtection,
 } from './frost-protection.js';
 export { daysFromPlantingOutToHarvest } from './late-planting.js';
-export { generateCandidates } from './generate.js';
+export { generateCandidates, type GenerationResult } from './generate.js';
 export { planningOpensOn } from './planning.js';
 export { hardeningCheckInOffersPlanted, isHardeningCheckIn } from './hardening-check-in.js';
 export {

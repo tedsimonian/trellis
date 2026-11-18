@@ -8,6 +8,7 @@ import {
 } from '@trellis/domain';
 
 import { theCardsDayWasAnswered } from './answered-day.js';
+import type { WeatherReview } from './context.js';
 import { isTheSameJob } from './subject.js';
 
 function stillProposed(
@@ -18,13 +19,8 @@ function stillProposed(
   return candidates.some((candidate) => isTheSameJob(space, candidate, task));
 }
 
-export function unjustifiedWeatherTasks(
-  space: GardenSpace,
-  openTasks: readonly Task[],
-  candidates: readonly TaskCandidate[],
-  forecast: ForecastReading,
-  today: CalendarDay,
-): readonly Task[] {
+export function unjustifiedWeatherTasks(review: WeatherReview): readonly Task[] {
+  const { space, openTasks, candidates, forecast, today } = review;
   return openTasks.filter(
     (task) =>
       task.weather_dependent &&
