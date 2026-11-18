@@ -100,9 +100,8 @@ function accountEntries(
 ): number {
   const log = answerLog.shown;
   if (removal.kind !== 'account' || log === null) return 0;
-  return entriesIn(
-    bookRows(season, { log, cards: answerLog.cards, changeable: new Set() }, today, units),
-  );
+  const written = { log, cards: answerLog.cards, changeable: new Set<string>() };
+  return entriesIn(bookRows({ season, written, today, units }));
 }
 
 function useShownAsk(

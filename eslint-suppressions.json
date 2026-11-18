@@ -139,7 +139,7 @@
   },
   "apps/app/src/diary/book.ts": {
     "max-params": {
-      "count": 8
+      "count": 1
     },
     "shape/no-positional-boolean": {
       "count": 1

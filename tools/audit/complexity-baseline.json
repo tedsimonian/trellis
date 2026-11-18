@@ -219,11 +219,6 @@
     "cognitive": 4,
     "lines": 26
   },
-  "apps/app/src/diary/book.ts::saidEndingOf": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 20
-  },
   "apps/app/src/diary/copy.ts::chapterCount": {
     "cyclomatic": 5,
     "cognitive": 5,
