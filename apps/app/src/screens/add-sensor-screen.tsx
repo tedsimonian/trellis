@@ -3,7 +3,8 @@ import { ListedBlock } from '../ui/listed-block';
 import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
-import { Purpose, SensorPage } from './sensor-page';
+import { SensorPage } from './sensor-page';
+import { BodyText } from '../ui/body-text';
 import { BACK } from '../ui/copy';
 
 export function AddSensorScreen({
@@ -14,14 +15,14 @@ export function AddSensorScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK} listed onBack={onBack} title={ADD_A_SENSOR}>
+    <PushedScreen backLabel={BACK} body="listed" onBack={onBack} title={ADD_A_SENSOR}>
       <SensorPage>
         <ListedBlock>
-          <Purpose>{ONLY_ECOWITT_FOR_NOW}</Purpose>
+          <BodyText>{ONLY_ECOWITT_FOR_NOW}</BodyText>
         </ListedBlock>
         <PickGroup rows={[{ label: SOURCE_LABEL.ecowitt, onOpen: onEcowitt }]} />
         <ListedBlock>
-          <Purpose>{KEYS_ARE_KEPT}</Purpose>
+          <BodyText>{KEYS_ARE_KEPT}</BodyText>
         </ListedBlock>
       </SensorPage>
     </PushedScreen>

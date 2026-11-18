@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 import type { ContainerKind, ContainerForm } from '@trellis/domain';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ONE_FEWER, ONE_MORE } from '../copy';
 import { countIsCapped, countWithin, COUNT_OPENS_AT } from '../questions';
@@ -10,23 +10,16 @@ import { ContainerRoom } from './container-room';
 import { AnswerStack } from '../../ui/answer-choices';
 import { PrimaryButton } from '../../ui/controls';
 import { CountedField } from '../../ui/counted-field';
-import { color, type ColorScheme } from '@trellis/design-tokens';
-import { textStyle, useThemed } from '../../ui/theme';
+import { BodyText } from '../../ui/body-text';
 
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    panel: {
-      marginTop: tokens.space.md,
-    },
-    consequence: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
-      paddingTop: tokens.space.md,
-    },
-  });
-}
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const styles = StyleSheet.create({
+  panel: {
+    marginTop: tokens.space.md,
+  },
+  consequence: {
+    paddingTop: tokens.space.md,
+  },
+});
 
 function noun(kind: ContainerKind | null, type: ContainerForm | null, count: number): string {
   return kind === null ? containerCountNoun(null, count) : objectNoun(kind, type, count);
@@ -49,7 +42,6 @@ function CountAnswer({
   readonly onBlank: (blank: boolean) => void;
   readonly consequence?: string | null;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const value = countWithin(count ?? COUNT_OPENS_AT, room);
   const capped = countIsCapped(value, room);
   return (
@@ -75,9 +67,9 @@ function CountAnswer({
           value={value}
         />
         {consequence === null ? null : (
-          <Text accessibilityLiveRegion="polite" style={styles.consequence}>
+          <BodyText accessibilityLiveRegion="polite" style={styles.consequence} tone="muted">
             {consequence}
-          </Text>
+          </BodyText>
         )}
       </View>
     </>

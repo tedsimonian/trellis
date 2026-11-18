@@ -16,13 +16,10 @@ import { WHAT_YOU_NEED_TO_GET } from '../copy';
 import { unansweredRowCount, type ContainerRow, type ContainerSpec } from './container-spec';
 import { textStyle, useThemed } from '../../ui/theme';
 import { ChoiceButton, DisclosureButton, OutlineButton } from '../../ui/controls';
+import { BodyText } from '../../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    blockBody: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
     blockHeading: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
@@ -48,8 +45,6 @@ function createStyles(scheme: ColorScheme) {
       paddingTop: tokens.space.sm,
     },
     footNote: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       textAlign: 'center',
     },
     head: {
@@ -86,10 +81,6 @@ function createStyles(scheme: ColorScheme) {
     name: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
-    },
-    summary: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
   });
 }
@@ -137,13 +128,13 @@ function PlantNeeds({ spec }: { readonly spec: ContainerSpec }): React.JSX.Eleme
   return (
     <View style={styles.plant}>
       <Text style={styles.plantName}>{spec.cropName}</Text>
-      {spec.need === null ? null : <Text style={styles.blockBody}>{spec.need}</Text>}
+      {spec.need === null ? null : <BodyText>{spec.need}</BodyText>}
       {spec.blocks.map((block) => (
         <View key={block.heading}>
           <Text accessibilityRole="header" style={styles.blockHeading}>
             {block.heading}
           </Text>
-          <Text style={styles.blockBody}>{block.body}</Text>
+          <BodyText>{block.body}</BodyText>
         </View>
       ))}
     </View>
@@ -166,7 +157,7 @@ function ContainerCard({
       <View style={styles.head}>
         <View style={styles.headBody}>
           <Text style={styles.name}>{row.label}</Text>
-          <Text style={styles.summary}>{row.summary}</Text>
+          <BodyText>{row.summary}</BodyText>
         </View>
       </View>
       <Marks onMark={onMark} row={row} />
@@ -228,9 +219,9 @@ export function ContainerSpecList({
             }}
           />
         )}
-        <Text style={styles.footNote}>
+        <BodyText style={styles.footNote} tone="muted">
           {outstanding === 0 ? NOTHING_OUTSTANDING : MARK_THEM_OFF}
-        </Text>
+        </BodyText>
       </View>
     </View>
   );

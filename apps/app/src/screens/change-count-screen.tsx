@@ -26,7 +26,7 @@ export function ChangeCountScreen({
     <PushedScreen
       backLabel={BACK}
       foot={<PrimaryButton disabled={blank} label={THAT_IS_HOW_MANY_NOW} onPress={onSave} />}
-      listed
+      body="listed"
       onBack={onBack}
       title={form.question}
     >

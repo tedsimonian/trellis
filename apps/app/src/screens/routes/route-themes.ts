@@ -9,10 +9,6 @@ function createStyles(scheme: ColorScheme) {
     scene: {
       backgroundColor: color('bg.canvas', scheme),
     },
-    page: {
-      backgroundColor: color('bg.canvas', scheme),
-      flex: 1,
-    },
   });
 }
 

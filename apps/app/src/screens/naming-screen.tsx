@@ -11,6 +11,7 @@ import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 import { BACK } from '../ui/copy';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -18,10 +19,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('actionTitle'),
       color: color('text.primary', scheme),
       marginBottom: tokens.space.md,
-    },
-    shut: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
     },
   });
 }
@@ -49,10 +46,10 @@ export function NamingScreen({
       foot={
         <>
           <PrimaryButton disabled={given === null} label={CALL_IT_THAT} onPress={call} />
-          {shut === null ? null : <Text style={styles.shut}>{shut}</Text>}
+          {shut === null ? null : <BodyText tone="muted">{shut}</BodyText>}
         </>
       }
-      listed
+      body="listed"
       onBack={onBack}
       title={row.label}
     >

@@ -6,6 +6,7 @@ import { textStyle, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
 import { Pressable } from '../ui/pressable';
 import { QUIET_NAME_WEIGHT, TrailingWord } from './trailing-word';
+import { BodyText } from '../ui/body-text';
 
 const META_LINES = 1;
 
@@ -26,10 +27,6 @@ function createStyles(scheme: ColorScheme) {
       columnGap: tokens.space.sm,
       flexDirection: 'row',
       flexWrap: 'wrap',
-    },
-    meta: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     nameBox: {
       flexGrow: 1,
@@ -68,11 +65,7 @@ export function SpaceCardView({
         </View>
         <TrailingWord need={need} next={next} />
       </View>
-      {meta === null ? null : (
-        <Text numberOfLines={META_LINES} style={styles.meta}>
-          {meta}
-        </Text>
-      )}
+      {meta === null ? null : <BodyText numberOfLines={META_LINES}>{meta}</BodyText>}
     </Pressable>
   );
 }

@@ -35,6 +35,7 @@ import { Pressable } from '../../ui/pressable';
 import { Card, QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { TextField } from '../../ui/text-field';
 import { FailureCard, type FailureHue } from '../../message/statements';
+import { BodyText } from '../../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -43,8 +44,6 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.md,
     },
     hint: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       marginTop: tokens.space.sm,
     },
     welcome: {
@@ -66,8 +65,6 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space.xs,
     },
     promise: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       marginTop: tokens.space.sm,
     },
     results: {
@@ -126,9 +123,9 @@ function SlowLookupNote({ shown }: { readonly shown: boolean }): React.JSX.Eleme
   const styles = useThemed(THEMES);
   if (!shown) return null;
   return (
-    <Text accessibilityLiveRegion="polite" style={styles.hint}>
+    <BodyText accessibilityLiveRegion="polite" style={styles.hint} tone="muted">
       {FINDING_YOUR_FROST_DATES}
-    </Text>
+    </BodyText>
   );
 }
 
@@ -177,9 +174,9 @@ function Unmatched({
   const { phase, unmatched } = placeSearch.state;
   if (unmatched === null || phase.kind === 'failed') return null;
   return (
-    <Text accessibilityLiveRegion="polite" style={styles.hint}>
+    <BodyText accessibilityLiveRegion="polite" style={styles.hint} tone="muted">
       {`${noTownCalled(unmatched)}. ${tryAnotherSearch(unmatched)}`}
-    </Text>
+    </BodyText>
   );
 }
 
@@ -249,6 +246,32 @@ function TownResults({
   );
 }
 
+function UseMyLocation({
+  placeSearch,
+  slow,
+}: {
+  readonly placeSearch: PlaceSearchHandle;
+  readonly slow: boolean;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  const working = workingKind(placeSearch) === 'location';
+  return (
+    <View style={styles.wrong}>
+      <ChoiceButton
+        icon={<PinIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+        label={working ? FINDING_YOU : USE_MY_LOCATION}
+        onPress={placeSearch.useMyLocation}
+        working={working}
+      />
+      <SlowLookupNote shown={working && slow} />
+      <BodyText style={styles.promise} tone="muted">
+        {LOCATION_PROMISE}
+      </BodyText>
+    </View>
+  );
+}
+
 export function PlaceSearch({
   placeSearch,
   title = WHERE_IS_YOUR_GARDEN,
@@ -257,11 +280,9 @@ export function PlaceSearch({
   readonly title?: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
   const { town } = placeSearch.state;
   const on = workingKind(placeSearch);
   const slow = useSlowLookup(on !== null);
-  const working = on === 'location';
   return (
     <>
       <QuestionHeading body={WHY_PLACE} title={title} />
@@ -281,16 +302,7 @@ export function PlaceSearch({
         <Aside placeSearch={placeSearch} />
       </View>
       <TownResults placeSearch={placeSearch} slow={slow} />
-      <View style={styles.wrong}>
-        <ChoiceButton
-          icon={<PinIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
-          label={working ? FINDING_YOU : USE_MY_LOCATION}
-          onPress={placeSearch.useMyLocation}
-          working={working}
-        />
-        <SlowLookupNote shown={working && slow} />
-        <Text style={styles.promise}>{LOCATION_PROMISE}</Text>
-      </View>
+      <UseMyLocation placeSearch={placeSearch} slow={slow} />
     </>
   );
 }

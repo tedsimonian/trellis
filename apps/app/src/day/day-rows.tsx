@@ -9,6 +9,7 @@ import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { CheckIcon, ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
 import { StatusLine } from './status-line';
+import { BodyText } from '../ui/body-text';
 
 const ROW_GLYPH_SIZE = tokens.icon.size.sm;
 
@@ -28,8 +29,6 @@ function createStyles(scheme: ColorScheme) {
       paddingVertical: tokens.space.xs,
     },
     answeredHeadline: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       flexGrow: 1,
       flexShrink: 1,
     },
@@ -46,10 +45,6 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: 1,
       flexShrink: 1,
       flexWrap: 'wrap',
-    },
-    stageDetail: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     stageLine: {
       gap: tokens.space['2xs'],
@@ -71,10 +66,6 @@ function createStyles(scheme: ColorScheme) {
       minHeight: tokens.touch.control,
       paddingHorizontal: tokens.space.md,
       paddingVertical: tokens.space.sm,
-    },
-    batch: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     closedPressed: {
       backgroundColor: color('bg.sunken', scheme),
@@ -121,7 +112,7 @@ export function ClosedTaskRow({
       <View style={styles.closedText}>
         <StatusLine mark={kicker.mark} phrase={kicker.phrase} role={kicker.role} />
         <Text style={styles.headline}>{task.headline}</Text>
-        {batch === null ? null : <Text style={styles.batch}>{batch}</Text>}
+        {batch === null ? null : <BodyText>{batch}</BodyText>}
       </View>
       <View style={POINTS_DOWN}>
         <ChevronIcon color={color('text.muted', scheme)} size={ROW_GLYPH_SIZE} />
@@ -152,14 +143,16 @@ export function AnsweredTaskRow({
           ) : null}
         </View>
         <View style={styles.pair}>
-          <Text style={styles.answeredHeadline}>{headline}</Text>
+          <BodyText style={styles.answeredHeadline} tone="muted">
+            {headline}
+          </BodyText>
           <Text style={styles.answeredLabel}>{labels[answer]}</Text>
         </View>
       </View>
       {stage === null ? null : (
         <View style={styles.stageLine}>
           <Text style={styles.stageTitle}>{stage.title}</Text>
-          {stage.detail === '' ? null : <Text style={styles.stageDetail}>{stage.detail}</Text>}
+          {stage.detail === '' ? null : <BodyText>{stage.detail}</BodyText>}
         </View>
       )}
     </View>

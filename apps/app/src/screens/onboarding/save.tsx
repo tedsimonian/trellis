@@ -22,6 +22,7 @@ import { PrimaryButton } from '../../ui/controls';
 import { textStyle, useThemed } from '../../ui/theme';
 import { SignInButton } from '../sign-in-button';
 import { StepFoot } from './step-foot';
+import { BodyText } from '../../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -37,8 +38,6 @@ function createStyles(scheme: ColorScheme) {
       padding: tokens.space.md,
     },
     note: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
       textAlign: 'center',
     },
   });
@@ -87,8 +86,12 @@ export function SignInFoot({
   return (
     <StepFoot>
       <SignInButton onProblemGone={onProblemGone} onSignIn={onSignIn} problem={problem} />
-      <Text style={styles.note}>{SAVE_NOTE}</Text>
-      <Text style={styles.note}>{SAVE_NOTIFICATIONS_NOTE}</Text>
+      <BodyText style={styles.note} tone="muted">
+        {SAVE_NOTE}
+      </BodyText>
+      <BodyText style={styles.note} tone="muted">
+        {SAVE_NOTIFICATIONS_NOTE}
+      </BodyText>
     </StepFoot>
   );
 }

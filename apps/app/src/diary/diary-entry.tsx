@@ -13,6 +13,7 @@ import { FrostMarkedText, FrostTag } from '../day/frost-text';
 import { QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
+import { BodyText } from '../ui/body-text';
 
 const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
 
@@ -56,10 +57,6 @@ function createStyles(scheme: ColorScheme) {
     changedLabel: {
       ...textStyle('labelSmall'),
       color: color('status.late.ink', scheme),
-    },
-    changedRule: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     entry: {
       borderBottomColor: color('border.hairline', scheme),
@@ -126,10 +123,6 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.sm,
       paddingTop: tokens.space.lg,
     },
-    todayDate: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
     todayLabel: {
       ...textStyle('label'),
       color: color('text.primary', scheme),
@@ -141,9 +134,7 @@ function createStyles(scheme: ColorScheme) {
       height: tokens.border.meaningful,
     },
     quiet: {
-      ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
-      color: color('text.muted', scheme),
       paddingTop: tokens.space.sm,
     },
   });
@@ -201,7 +192,7 @@ function ItemView({
       {changed === null ? null : (
         <View style={styles.changed}>
           <Text style={styles.changedLabel}>{CHANGED_LABEL}</Text>
-          <Text style={styles.changedRule}>{changed}</Text>
+          <BodyText>{changed}</BodyText>
         </View>
       )}
       {taskToChange === null ? null : (
@@ -265,12 +256,16 @@ export function DiaryTodayMark({
     <View onLayout={onLayout} style={styles.today}>
       <Text style={styles.todayLabel}>{TODAY_LABEL}</Text>
       <View style={styles.todayRule} />
-      <Text style={styles.todayDate}>{longDate(date)}</Text>
+      <BodyText>{longDate(date)}</BodyText>
     </View>
   );
 }
 
 export function DiaryQuietLine({ sentence }: { readonly sentence: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  return <Text style={styles.quiet}>{sentence}</Text>;
+  return (
+    <BodyText style={styles.quiet} tone="muted">
+      {sentence}
+    </BodyText>
+  );
 }

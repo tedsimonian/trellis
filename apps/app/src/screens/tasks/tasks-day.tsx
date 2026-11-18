@@ -1,5 +1,4 @@
 import type { UnitPreferences } from '@trellis/domain';
-import { View } from 'react-native';
 
 import { askOn, noticeOn } from '../../day/day-screen-model';
 import type { TaskWaysOut } from '../../day/task-on-the-day';
@@ -15,9 +14,8 @@ import { useSeasonSheet } from '../../season/use-sheet';
 import { PLANTERS_NOTED } from '../../garden/containers/copy';
 import { useSeasonStore } from '../../store/season';
 import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
-import { useThemed } from '../../ui/theme';
+import { BlankPage } from '../../ui/blank-page';
 import { DayView } from './day-view';
-import { TASKS_THEMES } from './styles';
 
 export interface TasksScreenProps {
   readonly units: UnitPreferences;
@@ -42,7 +40,6 @@ export function TasksDay({
   showing,
   ...dayView
 }: TasksScreenProps & { readonly day: DayHandle }): React.JSX.Element {
-  const styles = useThemed(TASKS_THEMES);
   const sheet = useSeasonSheet(units);
   const screen = day.screen;
   const askAnswers = useRestAskAnswers(onResume);
@@ -53,7 +50,7 @@ export function TasksDay({
   usePlanMoved(noticeOn(screen), day.today, showing);
   useRestOffered(askOn(screen), day.today, showing);
 
-  if (screen === null) return <View style={styles.page} />;
+  if (screen === null) return <BlankPage />;
 
   return (
     <DayView

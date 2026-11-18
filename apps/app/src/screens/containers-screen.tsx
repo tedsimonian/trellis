@@ -1,5 +1,4 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import type {
   ContainerGroup,
@@ -7,35 +6,11 @@ import type {
   ContainerRow,
 } from '../garden/containers/container-model';
 import { ADD_A_PLANT } from '../garden/copy';
-import { useThemed } from '../ui/theme';
 import { GlyphControl } from '../ui/app-bar';
 import { PlusIcon } from '../ui/icons';
 import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
-import { ContentBlock } from '../ui/block';
 import { PushedScreen } from '../ui/pushed-screen';
-import { useFootPadding } from '../ui/screen-edges';
-import { TitledScroll } from '../ui/titled-scroll';
-import { SETTINGS_LIST_INSET } from '../ui/settings-list-inset';
 import { BACK } from '../ui/copy';
-
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    block: {
-      flex: 1,
-    },
-    list: {
-      gap: tokens.space.md,
-      paddingHorizontal: SETTINGS_LIST_INSET,
-      paddingTop: tokens.space.xs,
-    },
-    page: {
-      backgroundColor: color('bg.canvas', scheme),
-      flex: 1,
-    },
-  });
-}
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 export interface ContainerWaysOut {
   readonly onCount: () => void;
@@ -94,7 +69,7 @@ export function ContainerListScreen({
   return (
     <PushedScreen
       backLabel={BACK}
-      listed
+      body="listed"
       onBack={onBack}
       subtitle={subtitle}
       title={title}
@@ -132,28 +107,22 @@ export function ContainerScreen({
   readonly onAddPlant: () => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const footPadding = useFootPadding(tokens.space.lg);
   return (
-    <View style={styles.page}>
-      <ContentBlock style={styles.block}>
-        <TitledScroll
-          backLabel={BACK}
-          contentStyle={[styles.list, { paddingBottom: footPadding }]}
-          onBack={onBack}
-          subtitle={subtitle}
-          title={title}
-          trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
-        >
-          {groups.map((group) => (
-            <PickGroup
-              key={group.heading}
-              label={group.heading}
-              rows={group.rows.map((row) => rowFor(row, waysOut))}
-            />
-          ))}
-        </TitledScroll>
-      </ContentBlock>
-    </View>
+    <PushedScreen
+      backLabel={BACK}
+      body="settings"
+      onBack={onBack}
+      subtitle={subtitle}
+      title={title}
+      trailing={<GlyphControl glyph={PlusIcon} label={ADD_A_PLANT} onPress={onAddPlant} />}
+    >
+      {groups.map((group) => (
+        <PickGroup
+          key={group.heading}
+          label={group.heading}
+          rows={group.rows.map((row) => rowFor(row, waysOut))}
+        />
+      ))}
+    </PushedScreen>
   );
 }

@@ -99,7 +99,7 @@ export function ResumeCheckInScreen({
           }}
         />
       }
-      listed
+      body="listed"
       onBack={onBack}
       title={title}
     >

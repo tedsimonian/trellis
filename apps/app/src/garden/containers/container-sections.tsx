@@ -9,14 +9,13 @@ import { Pressable } from '../../ui/pressable';
 import { textStyle, useScheme, useThemed } from '../../ui/theme';
 import { PlantCards } from '../plants-list';
 import { ShownAnchor } from '../scroll-to-shown';
+import { BodyText } from '../../ui/body-text';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     caption: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       flexShrink: 1,
       textAlign: 'right',
     },
@@ -68,7 +67,7 @@ function SectionHead({
     <>
       <View style={styles.pair}>
         <Text style={styles.label}>{section.label}</Text>
-        <Text style={styles.caption}>{section.caption}</Text>
+        <BodyText style={styles.caption}>{section.caption}</BodyText>
       </View>
       {onOpen === null ? null : (
         <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />

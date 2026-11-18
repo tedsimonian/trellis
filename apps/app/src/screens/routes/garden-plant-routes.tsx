@@ -6,7 +6,6 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Container, GardenSpace, Planting } from '@trellis/domain';
-import { View } from 'react-native';
 
 import type { PlantEnding } from '../../model/what-goes';
 import { useAccount } from '../../account/account';
@@ -40,7 +39,7 @@ import { weatherOf } from '../../model/season';
 import { useSeason, useSeasonStore } from '../../store/season';
 import { BACK } from '../../ui/copy';
 import { useSnackbar } from '../../ui/snackbar';
-import { useThemed } from '../../ui/theme';
+import { BlankPage } from '../../ui/blank-page';
 import { AddPlantingScreen } from '../add-planting-screen';
 import { ChangeCountScreen } from '../change-count-screen';
 import { MissingAnswerScreen } from '../missing-answer-screen';
@@ -50,7 +49,6 @@ import { PlantScreen } from '../plant-screen';
 import { StageScreen } from '../stage-screen';
 import { backAfterAdding, backToSpace } from './back-to-space';
 import type { GardenStackParamList, TabParamList } from './params';
-import { THEMES } from './route-themes';
 import { useEndPlant } from './use-end-plant';
 import { useSpace } from './use-space';
 import { useOpenRemoval } from './use-open-removal';
@@ -109,7 +107,6 @@ export function PlantRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Plant'>): React.JSX.Element {
   const { units } = useAccount();
-  const styles = useThemed(THEMES);
   const { spaceId, plantingId } = route.params;
   const space = useSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
@@ -117,7 +114,7 @@ export function PlantRoute({
   const plant = opened.plant;
   const { back, choose } = usePlantActions(navigation, { spaceId, plantingId }, plant);
 
-  if (opened.reading) return <View style={styles.page} />;
+  if (opened.reading) return <BlankPage />;
   if (space === undefined) {
     return (
       <MissingAnswerScreen
@@ -203,12 +200,11 @@ export function StageRoute({
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const correct = useStageCorrection(spaceId, plantingId);
   const say = useSnackbar();
-  const styles = useThemed(THEMES);
   const back = (): void => {
     navigation.goBack();
   };
 
-  if (opened.reading) return <View style={styles.page} />;
+  if (opened.reading) return <BlankPage />;
   if (opened.plant === null) {
     return (
       <MissingAnswerScreen

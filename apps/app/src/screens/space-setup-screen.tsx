@@ -17,7 +17,7 @@ export function SpaceSetupScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK} listed onBack={onBack} title={setup.name}>
+    <PushedScreen backLabel={BACK} body="listed" onBack={onBack} title={setup.name}>
       <ListedBlock>
         {setup.rows.length === 0 ? (
           <NothingPlanted />

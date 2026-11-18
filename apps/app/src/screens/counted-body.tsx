@@ -1,28 +1,19 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { tokens } from '@trellis/design-tokens';
+import { StyleSheet, View } from 'react-native';
 
 import type { AddMoreNote } from '../garden/add-more';
 import { ONE_FEWER, ONE_MORE, PLANTS_COUNTED, plantStandsIn } from '../garden/copy';
 import { GROUP_STEP, stepIsSpent } from '../garden/group';
-import { textStyle, useThemed } from '../ui/theme';
 import { Callout } from '../ui/callout';
 import { CountedField } from '../ui/counted-field';
 import { PROSE_MEASURE } from '../ui/prose';
+import { BodyText } from '../ui/body-text';
 
-function createStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    body: {
-      gap: tokens.space.lg,
-    },
-    stands: {
-      ...textStyle('bodyMedium'),
-      ...PROSE_MEASURE,
-      color: color('text.secondary', scheme),
-    },
-  });
-}
-
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const styles = StyleSheet.create({
+  body: {
+    gap: tokens.space.lg,
+  },
+});
 
 export interface CountedBodyFields {
   readonly spaceName: string;
@@ -44,10 +35,11 @@ export function CountedBody({
   readonly onType: (count: number) => void;
   readonly onBlank: (blank: boolean) => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <View style={styles.body}>
-      <Text style={styles.stands}>{plantStandsIn(fields.spaceName, fields.containerLabel)}</Text>
+      <BodyText style={PROSE_MEASURE}>
+        {plantStandsIn(fields.spaceName, fields.containerLabel)}
+      </BodyText>
       <CountedField
         fewerDisabled={stepIsSpent(value, -GROUP_STEP)}
         fewerLabel={ONE_FEWER}

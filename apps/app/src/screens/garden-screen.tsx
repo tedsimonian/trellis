@@ -1,6 +1,6 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -17,6 +17,7 @@ import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
 import type { GardenScreenModel, SpaceView } from '../garden/garden-screen-model';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
+import { BlankPage } from '../ui/blank-page';
 import { useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import {
@@ -35,7 +36,7 @@ import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
-import { useSnackbarClearance } from '../ui/snackbar';
+import { useMeasuredSnackbarClearance } from '../ui/snackbar';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
 export interface GardenWaysOut {
@@ -133,14 +134,10 @@ function OpenSpace({
   const refused = useEditRefused();
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
-  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
-  const clearance = useSnackbarClearance(edgeInWindow);
+  const { clearance, measureEdge } = useMeasuredSnackbarClearance(() =>
+    scroll.current?.getNativeScrollRef(),
+  );
   const { collapsed, onScroll, onTitleLayout } = useTitleCollapse();
-  const onViewport = useCallback(() => {
-    scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
-      setEdgeInWindow(y + height);
-    });
-  }, []);
   const scrollTarget = useMemo(
     () => (show === null ? null : { scroll, content, shown: show, clearance }),
     [show, clearance],
@@ -170,7 +167,7 @@ function OpenSpace({
           {...edges.scrollProps}
           onLayout={(event) => {
             edges.scrollProps.onLayout(event);
-            onViewport();
+            measureEdge();
           }}
           onScroll={(event) => {
             edges.scrollProps.onScroll(event);
@@ -240,7 +237,6 @@ function Shown({
   readonly waysOut: GardenWaysOut;
   readonly show: ShownKey | null;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   if (screen.index !== null) {
     return (
       <SpaceIndex
@@ -253,7 +249,7 @@ function Shown({
       />
     );
   }
-  if (screen.space === null) return <View style={styles.page} />;
+  if (screen.space === null) return <BlankPage />;
   return (
     <OpenSpace
       onUp={onLeave ?? garden.openIndex}
@@ -276,12 +272,11 @@ export function GardenScreen({
   readonly show?: ShownKey | null;
   readonly onLeave: (() => void) | null;
 } & GardenWaysOut): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const garden = useGarden(units, openSpaceId);
   const screen: GardenScreenModel | null = garden.screen;
   const showsSpace = screen !== null && screen.index === null && screen.space !== null;
   useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
 
-  if (screen === null) return <View style={styles.page} />;
+  if (screen === null) return <BlankPage />;
   return <Shown garden={garden} onLeave={onLeave} screen={screen} show={show} waysOut={waysOut} />;
 }

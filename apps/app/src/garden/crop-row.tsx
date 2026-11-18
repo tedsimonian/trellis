@@ -23,6 +23,7 @@ import {
   SPAN_END_LEGEND,
 } from './setup/onboarding-copy';
 import type { SeasonSpan } from './timeline/season-span';
+import { BodyText } from '../ui/body-text';
 
 const CHEVRON_SIZE = tokens.icon.size.sm;
 
@@ -68,10 +69,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
     },
-    verdict: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
     details: {
       gap: tokens.space.xs,
       paddingBottom: tokens.space.xs,
@@ -82,17 +79,11 @@ function createStyles(scheme: ColorScheme) {
       gap: CONDITION_SHAPE_TO_WORD_GAP,
     },
     sentence: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       flexShrink: 1,
     },
     problemLead: {
       color: color('status.late.ink', scheme),
       fontWeight: tokens.type.scale.titleSmall.weight,
-    },
-    room: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
     },
     caption: {
       ...textStyle('legend'),
@@ -171,9 +162,9 @@ function ProblemLine({ problem }: { readonly problem: Problem }): React.JSX.Elem
   return (
     <View style={styles.problem}>
       <CrossIcon color={color('status.late.ink', scheme)} size={CONDITION_SHAPE_SIZE} />
-      <Text style={styles.sentence}>
+      <BodyText style={styles.sentence}>
         <Text style={styles.problemLead}>{problem.label}.</Text> {problem.reason}
-      </Text>
+      </BodyText>
     </View>
   );
 }
@@ -208,8 +199,8 @@ function Words({
   return (
     <View style={styles.words}>
       <Text style={styles.name}>{name}</Text>
-      {verdict === '' ? null : <Text style={styles.verdict}>{verdict}</Text>}
-      {starts === null ? null : <Text style={styles.verdict}>{starts}</Text>}
+      {verdict === '' ? null : <BodyText>{verdict}</BodyText>}
+      {starts === null ? null : <BodyText>{starts}</BodyText>}
       {here === null ? null : <Text style={styles.caption}>{here}</Text>}
     </View>
   );
@@ -272,7 +263,7 @@ function Details({
       {problems.map((problem) => (
         <ProblemLine key={problem.label} problem={problem} />
       ))}
-      {room === null ? null : <Text style={styles.room}>{room}</Text>}
+      {room === null ? null : <BodyText>{room}</BodyText>}
       {span === null ? null : <SeasonSpanBar span={span} />}
     </View>
   );

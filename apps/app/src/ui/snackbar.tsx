@@ -1,6 +1,14 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AccessibilityInfo, StyleSheet, Text, View, type NativeMethods } from 'react-native';
 
 import { watchLeaving } from '../device/device-signals';
 import { useRailInset } from '../layout/use-width';
@@ -73,10 +81,30 @@ const SnackbarContext = createContext<SaySnackbar | null>(null);
 
 const SnackbarTopContext = createContext<number | null>(null);
 
-export function useSnackbarClearance(edgeInWindow: number | null): number {
+function useSnackbarClearance(edgeInWindow: number | null): number {
   const top = useContext(SnackbarTopContext);
   if (top === null || edgeInWindow === null) return 0;
   return Math.max(0, edgeInWindow + tokens.space.md - top);
+}
+
+/**
+ * Measures where a view's bottom edge sits in the window, and answers how far a showing snackbar reaches above that edge.
+ *
+ * @param measured - the view whose bottom edge is measured, read each time `measureEdge` runs.
+ * @returns the clearance in pixels, 0 while no snackbar shows or before the first measure, and `measureEdge` to run whenever the view is laid out.
+ */
+export function useMeasuredSnackbarClearance(
+  measured: () => Pick<NativeMethods, 'measureInWindow'> | null | undefined,
+): { readonly clearance: number; readonly measureEdge: () => void } {
+  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
+  const clearance = useSnackbarClearance(edgeInWindow);
+  const measureEdge = useCallback(() => {
+    // eslint-disable-next-line max-params -- measureInWindow answers with four numbers, and the edge needs the second and the fourth
+    measured()?.measureInWindow((_x, y, _width, height) => {
+      setEdgeInWindow(y + height);
+    });
+  }, [measured]);
+  return { clearance, measureEdge };
 }
 
 export function useSnackbar(): SaySnackbar {

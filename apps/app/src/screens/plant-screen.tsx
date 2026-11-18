@@ -346,7 +346,7 @@ export function PlantScreen({
   return (
     <PushedScreen
       backLabel={BACK}
-      listed
+      body="listed"
       onBack={onBack}
       subtitle={plant.subtitle}
       title={plant.title}

@@ -10,15 +10,20 @@ import { TitledScroll } from './titled-scroll';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    body: {
+    gutter: {
       flexGrow: 1,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space.md,
     },
-    bodyListed: {
+    listed: {
       flexGrow: 1,
       paddingHorizontal: SETTINGS_LIST_INSET,
       paddingTop: tokens.space.md,
+    },
+    settings: {
+      gap: tokens.space.md,
+      paddingHorizontal: SETTINGS_LIST_INSET,
+      paddingTop: tokens.space.xs,
     },
     foot: {
       gap: tokens.space.xs,
@@ -40,6 +45,11 @@ const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 
 const PUSHED_SCREEN_COLUMN_ID = 'pushed-screen-column';
 
+/**
+ * Draws a screen pushed over a tab, with a back control, a title and a scrolling body.
+ *
+ * @param body - `gutter` insets the body by the screen gutter; `listed` insets it less, for rows that pad themselves; `settings` stacks groups of rows a gap apart.
+ */
 export function PushedScreen({
   title,
   subtitle,
@@ -47,7 +57,7 @@ export function PushedScreen({
   onBack,
   children,
   foot = null,
-  listed = false,
+  body = 'gutter',
   trailing,
 }: {
   readonly title: string;
@@ -56,7 +66,7 @@ export function PushedScreen({
   readonly onBack: () => void;
   readonly children: React.ReactNode;
   readonly foot?: React.ReactNode;
-  readonly listed?: boolean;
+  readonly body?: 'gutter' | 'listed' | 'settings';
   readonly trailing?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -72,10 +82,7 @@ export function PushedScreen({
               <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
             )
           }
-          contentStyle={[
-            listed ? styles.bodyListed : styles.body,
-            foot === null && { paddingBottom: footPadding },
-          ]}
+          contentStyle={[styles[body], foot === null && { paddingBottom: footPadding }]}
           keyboardShouldPersistTaps="handled"
           onBack={onBack}
           subtitle={subtitle}

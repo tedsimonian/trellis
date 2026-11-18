@@ -1,7 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useThemed } from '../../ui/theme';
 import { TASKS_THEMES } from './styles';
+import { BodyText } from '../../ui/body-text';
 
 export function ClosedSowings({
   lines,
@@ -13,9 +14,7 @@ export function ClosedSowings({
   return (
     <View style={styles.closedSowings}>
       {lines.map((line) => (
-        <Text key={line} style={styles.closedSowing}>
-          {line}
-        </Text>
+        <BodyText key={line}>{line}</BodyText>
       ))}
     </View>
   );

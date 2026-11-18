@@ -1,10 +1,10 @@
-import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { tokens } from '@trellis/design-tokens';
+import { StyleSheet, View } from 'react-native';
 
 import { DONE, NEXT, pickedAnd } from '../../garden/setup/onboarding-copy';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { PrimaryButton } from '../../ui/controls';
-import { textStyle, useThemed } from '../../ui/theme';
+import { BodyText } from '../../ui/body-text';
 
 const styles = StyleSheet.create({
   main: {
@@ -16,19 +16,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: tokens.space.xs,
   },
+  hint: {
+    textAlign: 'center',
+  },
 });
-
-function createHintStyles(scheme: ColorScheme) {
-  return StyleSheet.create({
-    hint: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
-      textAlign: 'center',
-    },
-  });
-}
-
-const HINT_THEMES = { light: createHintStyles('light'), dark: createHintStyles('dark') } as const;
 
 export function StepFoot({ children }: { readonly children: React.ReactNode }): React.JSX.Element {
   return (
@@ -51,11 +42,12 @@ export function NextFoot({
   readonly picked?: number;
   readonly unansweredHint?: string | null;
 }): React.JSX.Element {
-  const styles = useThemed(HINT_THEMES);
   return (
     <StepFoot>
       {onboarding.answered || unansweredHint === null ? null : (
-        <Text style={styles.hint}>{unansweredHint}</Text>
+        <BodyText style={styles.hint} tone="muted">
+          {unansweredHint}
+        </BodyText>
       )}
       <PrimaryButton
         disabled={!onboarding.answered}

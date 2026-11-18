@@ -19,6 +19,7 @@ import { Pressable } from '../ui/pressable';
 import { StatusLine } from './status-line';
 import { WindowBar } from './window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
+import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -44,8 +45,6 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.primary', scheme),
     },
     batch: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
     },
     headlineOnTheDay: {
@@ -168,7 +167,7 @@ function CardContent({
     <>
       <CardKicker at={at} onTheDay={onTheDay} task={task} />
       <Text style={onTheDay ? styles.headlineOnTheDay : styles.headline}>{task.headline}</Text>
-      {batch === null ? null : <Text style={styles.batch}>{batch}</Text>}
+      {batch === null ? null : <BodyText style={styles.batch}>{batch}</BodyText>}
       {task.card_body === '' ? null : (
         <FrostMarkedText
           runs={markFreezing(task.card_body, freezingFigures(task, units))}

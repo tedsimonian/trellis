@@ -100,7 +100,7 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     <PushedScreen
       backLabel={BACK}
       foot={footOf(adding, blank)}
-      listed
+      body="listed"
       onBack={onBack}
       subtitle={props.space.name}
       title={ADD_A_PLANT}

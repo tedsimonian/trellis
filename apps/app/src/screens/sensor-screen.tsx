@@ -21,7 +21,8 @@ import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 import { TextField } from '../ui/text-field';
 
-import { Purpose, SensorPage } from './sensor-page';
+import { SensorPage } from './sensor-page';
+import { BodyText } from '../ui/body-text';
 import { CHECK_YOUR_CONNECTION } from '../account/copy';
 import { BACK } from '../ui/copy';
 
@@ -74,7 +75,7 @@ function SensorRain({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const measures = { label: MEASURES, value: RAIN_GAUGE };
-  const heard = <Purpose>{heardLine(sensor, now)}</Purpose>;
+  const heard = <BodyText>{heardLine(sensor, now)}</BodyText>;
   if (sensor.newestDay === null) {
     return (
       <>
