@@ -6,6 +6,7 @@ import {
   type CalendarDay,
   type ClimateCell,
   calendarDay,
+  closingDate,
   differenceInDays,
   forecastSchema,
   type GardenSpace,
@@ -278,7 +279,7 @@ await test('a vent card quotes the hottest outdoor high of its spell', () => {
   assert.ok(vents.length > 0);
   for (const vent of vents) {
     const highs = recording.days
-      .filter((day) => day.date >= vent.on && day.date < formatIsoDate(vent.window_end))
+      .filter((day) => day.date >= vent.on && day.date < closingDate(vent))
       .map((day) => day.temperature_max_c);
     assert.equal(vent.slot_values['outdoor_max'], Math.max(...highs));
     assert.equal(vent.template_id.startsWith('greenhouse.vent.hot_spell'), highs.length > 1);
@@ -319,7 +320,7 @@ function ventsAskedWithin(
   card: TaskCandidate,
 ): readonly TaskCandidate[] {
   return season.days
-    .filter((day) => day.date < formatIsoDate(card.window_end))
+    .filter((day) => day.date < closingDate(card))
     .flatMap((day) => day.released)
     .filter((candidate) => candidate.family === 'greenhouse.vent');
 }

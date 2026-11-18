@@ -5,6 +5,7 @@ import {
   addDays,
   calendarDay,
   climateCellSchema,
+  closingDate,
   defaultUnitPreferences,
   formatIsoDate,
   parseIsoDate,
@@ -128,7 +129,7 @@ void test('the next seed card is dated off the next opening and never says it is
   assert.ok(first);
   assert.equal(first.day, '2028-01-27');
   assert.equal(first.task.template_id, 'acquire.seed');
-  assert.equal(formatIsoDate(first.task.window_end), '2028-02-25');
+  assert.equal(closingDate(first.task), '2028-02-25');
   assert.equal(
     cards.some(({ task }) => /last_day|sowing_open/.test(task.template_id)),
     false,

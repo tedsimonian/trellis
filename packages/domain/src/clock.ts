@@ -1,4 +1,4 @@
-import { isCalendarDay, type CalendarDay } from './brands.js';
+import { isCalendarDay, type CalendarDay, type UnbrandedInstant } from './brands.js';
 
 export function parseIsoDate(value: string): Date {
   if (!isCalendarDay(value)) {
@@ -13,7 +13,12 @@ export function parseIsoDate(value: string): Date {
 
 const CALENDAR_DAY_LENGTH = 10;
 
-export function formatIsoDate(instant: Date): CalendarDay {
+/**
+ * Reads the UTC day an instant falls on. A window's exclusive end and a phone clock reading are
+ * refused by type: read the first through `lastUsableDate` and the second through the app's
+ * `deviceDateOf`.
+ */
+export function formatIsoDate(instant: UnbrandedInstant): CalendarDay {
   return instant.toISOString().slice(0, CALENDAR_DAY_LENGTH) as CalendarDay;
 }
 

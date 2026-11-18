@@ -14,7 +14,7 @@ import { now } from '../../device/clock';
 import { useClock } from '../../device/use-clock';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { placeFor } from '../../model/account-id-ledger';
-import { deviceDateOf } from '../../model/calendar';
+import { deviceDateOf, type DeviceInstant } from '../../model/calendar';
 import type { ContainerPlan, OnboardingAnswers } from '../../model/onboarding-answers';
 import type { FlowKind } from '../../model/steps';
 import { forecastFor, plannedSeason } from '../../season/season-for';
@@ -70,7 +70,7 @@ interface SpaceToSave {
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly answers: CompletedAnswers;
-  readonly at: Date;
+  readonly at: DeviceInstant;
 }
 
 function builtSpace(input: SpaceToBuild): GardenSpace | null {

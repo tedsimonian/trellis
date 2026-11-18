@@ -1,4 +1,10 @@
-import type { SlotValue, TaskCandidate, TaskCandidateStatus, Urgency } from '@trellis/domain';
+import type {
+  ExclusiveEnd,
+  SlotValue,
+  TaskCandidate,
+  TaskCandidateStatus,
+  Urgency,
+} from '@trellis/domain';
 
 import { taskCandidateRowSchema, type TaskCandidateRow } from '../rows.js';
 import { readRows, type EngineClient } from '../supabase.js';
@@ -18,7 +24,7 @@ export interface DecidedCandidate {
   readonly urgency: Urgency;
   readonly weatherDependent: boolean;
   readonly windowStart: Date;
-  readonly windowEnd: Date;
+  readonly windowEnd: ExclusiveEnd;
 }
 
 async function readKeyBatch(

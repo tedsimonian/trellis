@@ -28,4 +28,4 @@ When all three exist, set `TRELLIS_VERIFY_SUPABASE_URL`, `TRELLIS_VERIFY_PUBLISH
 ## Gotchas
 
 - Never fill the gaps by pointing a command at the hosted project. A refused `trellis-verify.sh up` on a non-local address is the guard working.
-- Invariants 3 and 7 in `AGENTS.md` (the phone's day against the UTC day, and an answered card never replaced) are visible only on these screens. A change that touches them is not verified by `first-setup.md`.
+- The phone's day against the UTC day, and invariant 7 in `AGENTS.md` (an answered card never replaced), are visible only on these screens. A change that touches them is not verified by `first-setup.md`.

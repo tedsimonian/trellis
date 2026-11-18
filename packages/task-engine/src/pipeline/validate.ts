@@ -4,6 +4,7 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   WITHHOLDING_COST_BY_FAMILY,
   countsTowardTheWeeklyBudget,
+  type ExclusiveEnd,
   isWatering,
   weeklyJobAllowance,
   type JudgedCandidate,
@@ -274,7 +275,7 @@ function rejectForDuplicate(
 }
 
 function windowsOverlap(
-  open: { readonly window_start: Date; readonly window_end: Date },
+  open: { readonly window_start: Date; readonly window_end: ExclusiveEnd },
   candidate: TaskCandidate,
 ): boolean {
   return (

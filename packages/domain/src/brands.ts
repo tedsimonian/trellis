@@ -19,6 +19,10 @@ export function calendarDay(value: string): CalendarDay {
 
 export type MonthKey = string & z.$brand<'MonthKey'>;
 
+export type ExclusiveEnd = Date & Partial<z.$brand<'ExclusiveEnd'>>;
+
+export type UnbrandedInstant = Date & Partial<Record<typeof z.$brand, never>>;
+
 export const positiveIntSchema = z.number().int().positive().brand<'PositiveInt'>();
 
 export type PositiveInt = z.infer<typeof positiveIntSchema>;

@@ -1,7 +1,7 @@
 import { NAME_MAX_CHARS, type SensorRainDay, type UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
-import { deviceDateOf } from '../model/calendar';
+import { deviceDateOf, type DeviceInstant } from '../model/calendar';
 import { FailureCard } from '../ui/failure-card';
 import {
   COULD_NOT_RENAME_SENSOR,
@@ -71,7 +71,7 @@ function SensorRain({
   units,
 }: {
   readonly sensor: Sensor;
-  readonly now: Date;
+  readonly now: DeviceInstant;
   readonly rainDays: readonly SensorRainDay[];
   readonly units: UnitPreferences;
 }): React.JSX.Element {
@@ -105,7 +105,7 @@ export function SensorScreen({
   onBack,
 }: {
   readonly sensor: Sensor;
-  readonly now: Date;
+  readonly now: DeviceInstant;
   readonly rainDays: readonly SensorRainDay[];
   readonly units: UnitPreferences;
   readonly onRename: (label: string) => Promise<void>;

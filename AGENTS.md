@@ -119,13 +119,16 @@ costs a gardener something and nothing goes red.
    runs on every read, so a stored guarded cell is guarded twice and a Flagstaff
    gardener's frost dates move 68 days instead of 34.
    `packages/climate/src/frost-date-guard.ts`
-2. `Task.window_end` is exclusive. The last day a gardener may act is what
-   `lastUsableDate` returns; format `window_end` on a card and the frost cover
-   goes up the morning after the frost. `packages/domain/src/task.ts`
-3. `deviceDateOf` is the phone's local day and `windowDateOf` is the UTC day.
-   Both return a `CalendarDay`, so the brand will not stop you swapping them,
-   and a gardener in Seoul then reads yesterday's day screen.
-   `apps/app/src/model/calendar.ts`
+2. A crop record is stored whole and read back through the schema that
+   validates its source, so a tightening of that schema ships behind
+   `crops:rebuild`, which reports the stored records today's rules would refuse
+   and rebuilds them from the files. Run it before the tightening ships,
+   because no gate step can: it needs the secret key.
+   `packages/crop-schema/src/schema.ts`
+3. A weather card is never withdrawn on its own last day, and a day missing
+   from the forecast is silence rather than grounds to withdraw. Drop either
+   guard and the frost card vanishes on the night of the frost, with no later
+   pass able to put it back. `packages/task-engine/src/pipeline/withdrawal.ts`
 4. The four garden-write RPCs — `create_garden`, `add_space`, `add_container`,
    `add_planting` — must never be retried. They go through `postOnce`, which
    calls Supabase once, rather than through `send()`, which tries three times,
@@ -157,20 +160,6 @@ costs a gardener something and nothing goes red.
     almost the whole catalogue, for exactly the gardener who said they did not
     know. `packages/domain/src/garden.ts`, `packages/domain/src/units.ts`,
     `supabase/migrations/0035`
-11. A crop record is stored whole and read back through the schema that
-    validates its source, so a tightening of that schema ships behind
-    `crops:rebuild`, which reports the stored records today's rules would refuse
-    and rebuilds them from the files. Run it before the tightening ships,
-    because no gate step can: it needs the secret key.
-    `packages/crop-schema/src/schema.ts`
-12. A weather card is never withdrawn on its own last day, and a day missing
-    from the forecast is silence rather than grounds to withdraw. Drop either
-    guard and the frost card vanishes on the night of the frost, with no later
-    pass able to put it back. `packages/task-engine/src/pipeline/withdrawal.ts`
-13. The device season store reads any parse failure as "this phone has no
-    garden", so a change to the stored wire shape needs a new `SEASON_KEY`
-    version. Without one, every returning gardener is offered setup again.
-    `apps/app/src/store/use-stored-season.ts`, `apps/app/src/device/device-keys.ts`
 
 ## Adding one
 

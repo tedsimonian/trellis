@@ -9,10 +9,14 @@ import {
   type ClockStyle,
   type DateOrder,
   type MonthKey,
+  type UnbrandedInstant,
   MILLISECONDS_PER_DAY,
   DAYS_PER_WEEK,
   NO_BREAK_SPACE,
 } from '@trellis/domain';
+import type { z } from 'zod';
+
+export type DeviceInstant = Date & z.$brand<'DeviceInstant'>;
 
 export const DEVICE_DATE_ORDER: DateOrder = dateOrderOf();
 
@@ -63,7 +67,11 @@ export function dayStartOf(date: CalendarDay): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
-export function deviceDateOf(instant: Date): CalendarDay {
+/**
+ * Reads the day the gardener is on from a reading of the phone's clock, in the phone's own zone. A
+ * window's instant is refused by type: its day read here would move with the phone's offset.
+ */
+export function deviceDateOf(instant: DeviceInstant): CalendarDay {
   const month = String(instant.getMonth() + 1).padStart(ISO_FIELD_WIDTH, '0');
   const day = String(instant.getDate()).padStart(ISO_FIELD_WIDTH, '0');
   return `${String(instant.getFullYear())}-${month}-${day}` as CalendarDay;
@@ -78,7 +86,12 @@ export function millisecondsUntilNextDeviceDay(instant: Date): number {
   return nextDay.getTime() - instant.getTime();
 }
 
-export function windowDateOf(instant: Date): CalendarDay {
+/**
+ * Reads the UTC day of a window instant. A reading of the phone's clock is refused by type, since its
+ * UTC day is yesterday on a Seoul morning, and so is a window's exclusive end, whose day to act by is
+ * `lastUsableDate`.
+ */
+export function windowDateOf(instant: UnbrandedInstant): CalendarDay {
   return instant.toISOString().slice(0, 'YYYY-MM-DD'.length) as CalendarDay;
 }
 

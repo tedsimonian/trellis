@@ -13,7 +13,7 @@ the plant is on the list, or the plant is no longer growing. A card the gardener
 taken back and never asked again.
 
 The harm when it breaks: the cover is not on the night of the frost, and the plant dies. Or the
-gardener who covered is told to cover again. AGENTS.md invariants 7 and 12 are the two halves.
+gardener who covered is told to cover again. AGENTS.md invariants 7 and 3 are the two halves.
 
 ## What it checks
 

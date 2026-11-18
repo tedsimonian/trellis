@@ -11,6 +11,7 @@ import {
   TRY_AGAIN,
 } from '../sensors/copy';
 import type { Sensor } from '../backend/sensors';
+import type { DeviceInstant } from '../model/calendar';
 import { heardLine, isQuiet } from '../sensors/sensor';
 import { ChoiceButton, QuietButton } from '../ui/controls';
 import { PlusIcon } from '../ui/icons';
@@ -24,7 +25,11 @@ import { BodyText } from '../ui/body-text';
 import { CHECK_YOUR_CONNECTION } from '../account/copy';
 import { BACK } from '../ui/copy';
 
-function sensorRow(sensor: Sensor, now: Date, onOpen: (sensor: Sensor) => void): PickRowProps {
+function sensorRow(
+  sensor: Sensor,
+  now: DeviceInstant,
+  onOpen: (sensor: Sensor) => void,
+): PickRowProps {
   return {
     label: sensor.label,
     caption: `${stationOf(sensor.source)}\n${heardLine(sensor, now)}`,
@@ -83,7 +88,7 @@ export function SensorsScreen({
   readonly sensors: readonly Sensor[];
   readonly ready: boolean;
   readonly loadFailed: boolean;
-  readonly now: Date;
+  readonly now: DeviceInstant;
   readonly underCover: boolean;
   readonly onAdd: () => void;
   readonly onOpen: (sensor: Sensor) => void;

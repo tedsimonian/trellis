@@ -87,6 +87,9 @@ jobs:
       - name: Check for import cycles
         run: pnpm run cycles:check
 
+      - name: Check the stored season keeps its key's shape
+        run: pnpm run season-key:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

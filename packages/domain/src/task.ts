@@ -1,4 +1,4 @@
-import type { CalendarDay } from './brands.js';
+import type { CalendarDay, ExclusiveEnd } from './brands.js';
 import { formatIsoDate, MILLISECONDS_PER_HOUR } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
 import type {
@@ -39,7 +39,7 @@ export interface TaskCandidate {
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;
   readonly window_start: Date;
-  readonly window_end: Date;
+  readonly window_end: ExclusiveEnd;
   readonly window_clamped_to_band?: boolean;
   readonly justification: Justification;
 }
@@ -85,13 +85,13 @@ export type Task = TaskCopy &
     readonly urgency: Urgency;
     readonly weather_dependent: boolean;
     readonly window_start: Date;
-    readonly window_end: Date;
+    readonly window_end: ExclusiveEnd;
     readonly status: TaskStatus;
     readonly created_at: Date;
   };
 
 export interface WindowClosing {
-  readonly window_end: Date;
+  readonly window_end: ExclusiveEnd;
 }
 
 export interface WindowBearing extends WindowClosing {
@@ -101,8 +101,20 @@ export interface WindowBearing extends WindowClosing {
 
 const LAST_INSTANT_STEP_MS = 1;
 
+/**
+ * Reads the last day a gardener may act on a window. This is the day to show on a card: the window's
+ * end is exclusive, so its own day is the morning after.
+ */
 export function lastUsableDate(window: WindowClosing): CalendarDay {
   return formatIsoDate(new Date(window.window_end.getTime() - LAST_INSTANT_STEP_MS));
+}
+
+/**
+ * Reads the day a window's exclusive end falls on, the day after its last usable day for a window
+ * that ends at midnight. Never show it as the day to act by: that is {@link lastUsableDate}.
+ */
+export function closingDate(window: WindowClosing): CalendarDay {
+  return formatIsoDate(new Date(window.window_end.getTime()));
 }
 
 export function taskWindowState(task: WindowBearing, at: Date): TaskWindowState {

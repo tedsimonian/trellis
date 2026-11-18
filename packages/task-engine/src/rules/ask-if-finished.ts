@@ -1,8 +1,8 @@
 import { type CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
+  closingDate,
   differenceInDays,
-  formatIsoDate,
   lastUsableDate,
   parseIsoDate,
   type SlotValue,
@@ -68,7 +68,7 @@ function isHeatCardIn(context: GenerationContext, task: Task, containerId: strin
 function heatCardEndedOn(context: GenerationContext, containerId: string): CalendarDay | null {
   const ended = context.recentlyReleased
     .filter((task) => isHeatCardIn(context, task, containerId))
-    .map((task) => formatIsoDate(task.window_end))
+    .map(closingDate)
     .filter((day) => day <= context.today);
   return ended.length === 0 ? null : ended.reduce((a, b) => (b > a ? b : a));
 }
