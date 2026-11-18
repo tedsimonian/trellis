@@ -12,6 +12,7 @@ import type {
   GardenSpace,
   Planting,
   Task,
+  TaskCandidate,
   UnitPreferences,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
@@ -56,6 +57,13 @@ export interface GenerationContext {
   readonly releasedThisWeek: number;
   readonly cardsThisWeek?: readonly Task[];
   readonly heldSince?: HeldSince;
+}
+
+export interface WeatherReview extends Pick<
+  GenerationContext,
+  'space' | 'forecast' | 'today' | 'openTasks'
+> {
+  readonly candidates: readonly TaskCandidate[];
 }
 
 export function passDay(context: GenerationContext): Date {

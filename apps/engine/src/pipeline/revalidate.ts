@@ -1,11 +1,9 @@
 import {
   type CalendarDay,
-  type ForecastReading,
   type GardenSpace,
   lastUsableDate,
   type StatusReason,
   type Task,
-  type TaskCandidate,
 } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
@@ -13,7 +11,10 @@ import {
   supersededWeatherTasks,
   supersessionsHonoured,
   unjustifiedWeatherTasks,
+  type GenerationContext,
+  type GenerationResult,
   type HeldCandidate,
+  type WeatherReview,
 } from '@trellis/task-engine';
 import { SUPERSEDED_REASON, UNSTATED_REASON } from '../copy.js';
 
@@ -71,22 +72,26 @@ function isOpenAt(task: Task, at: Date, today: CalendarDay): boolean {
 }
 
 export function revalidate(
-  space: GardenSpace,
+  day: Pick<GenerationContext, 'space' | 'forecast' | 'at' | 'today'>,
   openTasks: readonly Task[],
-  candidates: readonly TaskCandidate[],
-  held: readonly HeldCandidate[],
-  forecast: ForecastReading,
-  at: Date,
-  today: CalendarDay,
+  generated: GenerationResult,
 ): readonly Cancellation[] {
-  const stillOpen = openTasks.filter((task) => isOpenAt(task, at, today));
-  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, forecast, today);
-  const known = stillOpen.filter((task) => knownFamilyOf(task.template_id) !== null);
-  const superseded = supersededWeatherTasks(space, known, candidates, forecast);
+  const review: WeatherReview = {
+    space: day.space,
+    forecast: day.forecast,
+    today: day.today,
+    openTasks: openTasks.filter((task) => isOpenAt(task, day.at, day.today)),
+    candidates: generated.candidates,
+  };
+  const lost = unjustifiedWeatherTasks(review);
+  const superseded = supersededWeatherTasks({
+    ...review,
+    openTasks: review.openTasks.filter((task) => knownFamilyOf(task.template_id) !== null),
+  });
   return [
     ...lost.map((task) => ({
       task,
-      ...wordsFor(task, held),
+      ...wordsFor(task, generated.held),
       statusReason: 'precondition_false' as const,
     })),
     ...superseded.map((task) => ({

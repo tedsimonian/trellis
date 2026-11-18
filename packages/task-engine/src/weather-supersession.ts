@@ -1,6 +1,5 @@
 import {
   type CalendarDay,
-  type ForecastReading,
   type GardenSpace,
   lastUsableDate,
   type Task,
@@ -9,6 +8,7 @@ import {
 } from '@trellis/domain';
 
 import { theCardsDayWasAnswered } from './answered-day.js';
+import type { WeatherReview } from './context.js';
 import { isTheSameJob, type JobIdentity } from './subject.js';
 import { TEMPLATES, familyOf, templateIdOf } from './templates.js';
 
@@ -45,12 +45,8 @@ function proposalFor(
   return candidates.find((candidate) => isTheSameJob(space, candidate, task));
 }
 
-export function supersededWeatherTasks(
-  space: GardenSpace,
-  openTasks: readonly Task[],
-  candidates: readonly TaskCandidate[],
-  forecast: ForecastReading,
-): readonly Task[] {
+export function supersededWeatherTasks(review: WeatherReview): readonly Task[] {
+  const { space, openTasks, candidates, forecast } = review;
   return openTasks.filter((task) => {
     const family = familyOf(templateIdOf(task));
     if (!SUPERSEDING_FAMILIES.has(family)) return false;

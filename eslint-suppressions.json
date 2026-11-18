@@ -684,11 +684,6 @@
       "count": 4
     }
   },
-  "apps/engine/src/pipeline/revalidate.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/engine/src/read/tasks.ts": {
     "max-params": {
       "count": 2
@@ -901,16 +896,6 @@
   "packages/task-engine/src/validate.ts": {
     "max-params": {
       "count": 3
-    }
-  },
-  "packages/task-engine/src/weather-supersession.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "packages/task-engine/src/withdrawal.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "packages/weather/src/run.ts": {
