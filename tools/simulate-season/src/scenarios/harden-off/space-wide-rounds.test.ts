@@ -109,12 +109,10 @@ await test('a shared hardening card too long to name in its headline names its c
   const [first] = cards;
   assert.ok(first);
   assert.equal(first.slot_values['hardening_names'], 'basil and 2 more');
-  const task = synthesise(
-    first,
-    new Date(`${first.on}T08:00:00Z`),
-    defaultUnitPreferences('US'),
-    'month_first',
-  );
+  const task = synthesise(first, new Date(`${first.on}T08:00:00Z`), {
+    units: defaultUnitPreferences('US'),
+    dateOrder: 'month_first',
+  });
   assert.match(task.headline, /the basil and 2 more/);
   assert.equal(
     task.instructions.split('\n')[0],
@@ -138,12 +136,10 @@ await test('a shared hardening card names up to four crops in its body, then how
   ).filter((card) => card.family === 'harden_off');
   const overnight = cards.find((card) => card.template_id.startsWith('harden_off.overnight'));
   assert.ok(overnight);
-  const task = synthesise(
-    overnight,
-    new Date(`${overnight.on}T08:00:00Z`),
-    defaultUnitPreferences('US'),
-    'month_first',
-  );
+  const task = synthesise(overnight, new Date(`${overnight.on}T08:00:00Z`), {
+    units: defaultUnitPreferences('US'),
+    dateOrder: 'month_first',
+  });
   assert.match(task.card_body, /^Leave the ([a-z ]+, ){3}[a-z ]+ and 1 more outside tonight\./);
 });
 
@@ -162,8 +158,7 @@ await test('a hardening card saved before its body had its own names still shows
   const task = synthesise(
     { ...overnight, slot_values: stored },
     new Date(`${overnight.on}T08:00:00Z`),
-    defaultUnitPreferences('US'),
-    'month_first',
+    { units: defaultUnitPreferences('US'), dateOrder: 'month_first' },
   );
   assert.match(task.card_body, /^Leave the basil and cherry tomato outside tonight\./);
 });
@@ -178,12 +173,10 @@ await test('a shared hardening card for two crops names both once, however long 
   ).filter((card) => card.family === 'harden_off');
   assert.ok(first);
   assert.equal(first.slot_values['hardening_names'], 'cherry tomato and cucumber');
-  const task = synthesise(
-    first,
-    new Date(`${first.on}T08:00:00Z`),
-    defaultUnitPreferences('US'),
-    'month_first',
-  );
+  const task = synthesise(first, new Date(`${first.on}T08:00:00Z`), {
+    units: defaultUnitPreferences('US'),
+    dateOrder: 'month_first',
+  });
   assert.match(task.headline, /the cherry tomato and cucumber/);
   assert.doesNotMatch(task.instructions, /These plants/);
 });

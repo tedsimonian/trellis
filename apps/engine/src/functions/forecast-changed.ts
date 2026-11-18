@@ -15,7 +15,7 @@ export const forecastChanged = inngest.createFunction(
     const spaceId = event.data.garden_space_id;
 
     return step.run(`pass-${spaceId}`, async () => {
-      const result = await runSpacePass(client, push, settings, spaceId, at);
+      const result = await runSpacePass({ client, push, settings, spaceId, at });
       if (result === null) return { spaceId, found: false };
       return {
         spaceId,

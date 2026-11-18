@@ -510,12 +510,10 @@ await test('a harvest card saved before its body named the crops still shows', a
   const stored = Object.fromEntries(
     Object.entries(card.slot_values).filter(([name]) => name !== 'plant_names_body'),
   );
-  const task = synthesise(
-    { ...card, slot_values: stored },
-    parseIsoDate(DAY),
-    unitPreferencesFrom(space),
-    'month_first',
-  );
+  const task = synthesise({ ...card, slot_values: stored }, parseIsoDate(DAY), {
+    units: unitPreferencesFrom(space),
+    dateOrder: 'month_first',
+  });
   assert.equal(
     task.card_body,
     "Take what's ready from the cherry tomato, lettuce and kale. Leave the rest to keep growing.",

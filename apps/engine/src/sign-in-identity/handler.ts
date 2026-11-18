@@ -2,14 +2,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { SIGN_IN_IDENTITY_METHOD, type SignInIdentityAnswer } from '@trellis/domain';
 
+import { reasonOf } from '../caller.js';
 import { engineDependencies } from '../dependencies.js';
+import { answerJson, tokenIn, type JsonAnswer } from '../http.js';
 
 import {
   removeSignInIdentity,
   type SignInIdentityRefusal,
   type SignInIdentityRemoval,
 } from './remove.js';
-import { signInIdentitySteps, reasonFor } from './steps.js';
+import { signInIdentitySteps } from './steps.js';
 
 const steps = signInIdentitySteps(engineDependencies().client);
 
@@ -36,16 +38,7 @@ const NO_TOKEN = 'That request carried no session.';
 
 const NOT_A_DELETION = `This route answers ${SIGN_IN_IDENTITY_METHOD} and nothing else.`;
 
-const BEARER = /^Bearer (.+)$/i;
-
-function tokenIn(header: string | undefined): string | null {
-  return BEARER.exec(header ?? '')?.[1] ?? null;
-}
-
-function answer(response: ServerResponse, status: number, body: SignInIdentityAnswer): void {
-  response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(body));
-}
+const answer: JsonAnswer<SignInIdentityAnswer> = answerJson;
 
 async function removeOrRefuse(token: string): Promise<SignInIdentityRemoval> {
   try {
@@ -54,7 +47,7 @@ async function removeOrRefuse(token: string): Promise<SignInIdentityRemoval> {
     return {
       kind: 'refused',
       because: 'the_product_could_not_be_asked',
-      reason: reasonFor(thrown),
+      reason: reasonOf(thrown),
     };
   }
 }

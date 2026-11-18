@@ -160,12 +160,10 @@ await test('the question after a heat run gives the reason for asking', async ()
   const heat = await heatCardsOn(space, HOT_DAY);
   const [card] = await questionsOn(space, DAY_AFTER_THE_RUN, {}, { recentlyReleased: heat });
   assert.ok(card);
-  const task = synthesise(
-    card,
-    parseIsoDate(DAY_AFTER_THE_RUN),
-    unitPreferencesFrom(space),
-    'month_first',
-  );
+  const task = synthesise(card, parseIsoDate(DAY_AFTER_THE_RUN), {
+    units: unitPreferencesFrom(space),
+    dateOrder: 'month_first',
+  });
   assert.equal(task.headline, 'Is the lettuce still worth picking?');
   assert.equal(task.card_body, 'Hot weather can end the picking. Taste one first.');
 });
@@ -228,12 +226,10 @@ await test('an answered long-range card does not hold back the question after a 
   const [longRange] = await questionsOn(space, answeredOn);
   assert.ok(longRange);
   assert.equal(longRange.template_id, 'end_of_life.is_it_finished.long_picking');
-  const card = synthesise(
-    longRange,
-    parseIsoDate(answeredOn),
-    unitPreferencesFrom(space),
-    'month_first',
-  );
+  const card = synthesise(longRange, parseIsoDate(answeredOn), {
+    units: unitPreferencesFrom(space),
+    dateOrder: 'month_first',
+  });
   const heat = await heatCardsOn(space, HOT_DAY);
   const [afterHeat] = await questionsOn(
     space,
@@ -254,7 +250,10 @@ function harvestTakesIn(day: Awaited<ReturnType<typeof passOn>>, planting: Plant
 async function longRangeCardOn(space: GardenSpace, date: CalendarDay): Promise<Task> {
   const [question] = await questionsOn(space, date);
   assert.ok(question);
-  return synthesise(question, parseIsoDate(date), unitPreferencesFrom(space), 'month_first');
+  return synthesise(question, parseIsoDate(date), {
+    units: unitPreferencesFrom(space),
+    dateOrder: 'month_first',
+  });
 }
 
 await test('the long-range question goes out ahead of the harvest round', async () => {

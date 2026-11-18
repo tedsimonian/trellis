@@ -69,7 +69,7 @@ function unwritten(candidate: TaskCandidate, createdAt: Date): Task {
  */
 export function drawn(candidate: TaskCandidate, createdAt: Date, units: UnitPreferences): Task {
   try {
-    return synthesise(candidate, createdAt, units, DEVICE_DATE_ORDER);
+    return synthesise(candidate, createdAt, { units, dateOrder: DEVICE_DATE_ORDER });
   } catch (thrown) {
     if (!ALREADY_REPORTED.has(candidate.template_id)) {
       ALREADY_REPORTED.add(candidate.template_id);

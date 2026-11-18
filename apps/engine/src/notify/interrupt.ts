@@ -1,6 +1,5 @@
 import {
   type CalendarDay,
-  type DateOrder,
   differenceInDays,
   type ForecastDay,
   type ForecastReading,
@@ -8,6 +7,7 @@ import {
   lastUsableDate,
   NOTIFICATION_POLICY,
   parseIsoDate,
+  type Reading,
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -24,12 +24,10 @@ import { bodyIfItFits, frostTitle, nightLow } from './copy.js';
 import type { Notification } from './message.js';
 import { firstBy } from './order.js';
 
-export interface InterruptInput {
+export interface InterruptInput extends Reading {
   readonly tasks: readonly Task[];
   readonly forecast: ForecastReading;
   readonly at: Date;
-  readonly units: UnitPreferences;
-  readonly dateOrder: DateOrder;
 }
 
 function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): readonly Task[] {
@@ -87,7 +85,7 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
   return {
     channel: 'frost.interrupt',
     title,
-    body: bodyIfItFits(title, retell(named, input.units, input.dateOrder).headline),
+    body: bodyIfItFits(title, retell(named, input).headline),
     taskIds: open.filter((task) => lastUsableDate(task) === night).map((task) => task.id),
     gardenSpaceId: named.garden_space_id,
   };

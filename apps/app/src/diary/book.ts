@@ -136,7 +136,10 @@ function coveredLines(
   units: UnitPreferences,
 ): { readonly headline: string; readonly note: string } | null {
   if (couldNotBeWritten(task)) return diaryLines(task);
-  const covered = coveredDiary(task.template_id, task.slot_values, units, DEVICE_DATE_ORDER);
+  const covered = coveredDiary(task.template_id, task.slot_values, {
+    units,
+    dateOrder: DEVICE_DATE_ORDER,
+  });
   return covered ?? diaryLines(task);
 }
 

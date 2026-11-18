@@ -5,11 +5,11 @@ import {
   formatMeasurement,
   formatWaterPerArea,
   renderMeasurementProse,
+  type Reading,
   type SlotValue,
   type Task,
   type TaskCandidate,
   type TaskCopy,
-  type DateOrder,
   type TaskFigures,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -62,17 +62,12 @@ export function widestFill(text: string, budgets: Readonly<Record<string, number
   );
 }
 
-export function synthesise(
-  candidate: TaskCandidate,
-  createdAt: Date,
-  units: UnitPreferences,
-  order: DateOrder,
-): Task {
+export function synthesise(candidate: TaskCandidate, createdAt: Date, reading: Reading): Task {
   const template = TEMPLATES_BY_ID.get(candidate.template_id);
   if (template === undefined) {
     throw new Error(`Template ${candidate.template_id} is not in the catalogue.`);
   }
-  const written = writeCopy(template, candidate.slot_values, units, order);
+  const written = writeCopy(template, candidate.slot_values, reading);
   return {
     ...written.copy,
     id: candidate.id,
@@ -92,15 +87,11 @@ export function synthesise(
   };
 }
 
-export function retell(
-  task: TaskFigures & TaskCopy,
-  units: UnitPreferences,
-  order: DateOrder,
-): TaskCopy {
+export function retell(task: TaskFigures & TaskCopy, reading: Reading): TaskCopy {
   const template = TEMPLATES_BY_ID.get(task.template_id);
   if (template === undefined) return frozenCopy(task);
   try {
-    return writeCopy(template, task.slot_values, units, order).copy;
+    return writeCopy(template, task.slot_values, reading).copy;
   } catch {
     return frozenCopy(task);
   }
@@ -124,10 +115,9 @@ interface Written {
 function writeCopy(
   template: TaskTemplate,
   values: Readonly<Record<string, SlotValue>>,
-  units: UnitPreferences,
-  order: DateOrder,
+  reading: Reading,
 ): Written {
-  const written = writtenSlots(template, withSlotsAddedSinceStored(values), units, order);
+  const written = writtenSlots(template, withSlotsAddedSinceStored(values), reading);
   const clauses = clauseSlots(template, values, written);
   const forFilling = { ...written, ...clauses };
   const diary = diaryPairOf(template);
@@ -161,21 +151,19 @@ function withSlotsAddedSinceStored(
 export function coveredDiary(
   templateId: string,
   values: Readonly<Record<string, SlotValue>>,
-  units: UnitPreferences,
-  order: DateOrder,
+  reading: Reading,
 ): DiaryPair | null {
   const template = TEMPLATES_BY_ID.get(templateId);
   const pair = template?.diary_when_covered;
   if (template === undefined || pair === undefined) return null;
-  const written = writtenSlots(template, values, units, order);
+  const written = writtenSlots(template, values, reading);
   return { headline: fill(pair.headline, written), note: fill(pair.note, written) };
 }
 
 function writtenSlots(
   template: TaskTemplate,
   values: Readonly<Record<string, SlotValue>>,
-  units: UnitPreferences,
-  order: DateOrder,
+  { units, dateOrder }: Reading,
 ): Record<string, string> {
   const written: Record<string, string> = {};
   for (const [name, value] of Object.entries(values)) {
@@ -183,7 +171,7 @@ function writtenSlots(
     if (measurement !== undefined) {
       written[name] = writeMeasurement(measurement, value, units);
     } else if (DATE_SLOTS.has(name)) {
-      written[name] = dayAndShortMonth(String(value), order);
+      written[name] = dayAndShortMonth(String(value), dateOrder);
     } else {
       written[name] = renderMeasurementProse(String(value), units);
     }
