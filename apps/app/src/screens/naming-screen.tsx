@@ -52,7 +52,7 @@ export function NamingScreen({
           {shut === null ? null : <Text style={styles.shut}>{shut}</Text>}
         </>
       }
-      listed
+      body="listed"
       onBack={onBack}
       title={row.label}
     >

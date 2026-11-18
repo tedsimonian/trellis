@@ -91,7 +91,7 @@ export function SensorsScreen({
   const scheme = useScheme();
   const rows = sensors.map((sensor) => sensorRow(sensor, now, onOpen));
   return (
-    <PushedScreen backLabel={BACK} listed onBack={onBack} title={SENSORS}>
+    <PushedScreen backLabel={BACK} body="listed" onBack={onBack} title={SENSORS}>
       <SensorPage>
         <Note
           empty={sensors.length === 0}

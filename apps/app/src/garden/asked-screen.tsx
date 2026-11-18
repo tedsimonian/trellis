@@ -17,6 +17,11 @@ export interface AskedChoice<Key extends string> {
   readonly disabled?: boolean;
 }
 
+interface AddedChoice {
+  readonly label: string;
+  readonly onPress: () => void;
+}
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     answers: {
@@ -38,6 +43,18 @@ function createStyles(scheme: ColorScheme) {
 
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+function AddChoice({ add }: { readonly add: AddedChoice }): React.JSX.Element {
+  const scheme = useScheme();
+  return (
+    <ChoiceButton
+      icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
+      label={add.label}
+      leading
+      onPress={add.onPress}
+    />
+  );
+}
+
 export function AskedScreen<Key extends string>({
   subject,
   backLabel,
@@ -57,14 +74,19 @@ export function AskedScreen<Key extends string>({
   readonly reason: string | null;
   readonly choices: readonly AskedChoice<Key>[];
   readonly promise: string | null;
-  readonly add?: { readonly label: string; readonly onPress: () => void } | null;
+  readonly add?: AddedChoice | null;
   readonly onAnswer: (key: Key) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
   return (
-    <PushedScreen backLabel={backLabel} listed onBack={onBack} subtitle={subject} title={question}>
+    <PushedScreen
+      backLabel={backLabel}
+      body="listed"
+      onBack={onBack}
+      subtitle={subject}
+      title={question}
+    >
       <ListedBlock>
         <Text style={styles.body}>{body}</Text>
         {reason === null ? null : <Text style={styles.quiet}>{reason}</Text>}
@@ -82,14 +104,7 @@ export function AskedScreen<Key extends string>({
               {...(choice.disabled === undefined ? {} : { disabled: choice.disabled })}
             />
           ))}
-          {add === null ? null : (
-            <ChoiceButton
-              icon={<PlusIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />}
-              label={add.label}
-              leading
-              onPress={add.onPress}
-            />
-          )}
+          {add === null ? null : <AddChoice add={add} />}
         </View>
         {promise === null ? null : <Text style={styles.quiet}>{promise}</Text>}
       </ListedBlock>

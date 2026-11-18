@@ -14,7 +14,7 @@ export function AddSensorScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   return (
-    <PushedScreen backLabel={BACK} listed onBack={onBack} title={ADD_A_SENSOR}>
+    <PushedScreen backLabel={BACK} body="listed" onBack={onBack} title={ADD_A_SENSOR}>
       <SensorPage>
         <ListedBlock>
           <Purpose>{ONLY_ECOWITT_FOR_NOW}</Purpose>

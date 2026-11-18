@@ -36,7 +36,7 @@ export function TimeInvestmentScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <PushedScreen backLabel={BACK} listed onBack={onBack} title={TIME_INVESTMENT}>
+    <PushedScreen backLabel={BACK} body="listed" onBack={onBack} title={TIME_INVESTMENT}>
       <ListedBlock style={styles.page}>
         <Text style={styles.purpose}>{TIME_BODY}</Text>
         <TimeInvestmentControl investment={investment} onChange={onChange} periods={DAY_OR_WEEK} />

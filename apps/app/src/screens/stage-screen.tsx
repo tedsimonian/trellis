@@ -40,7 +40,7 @@ export function StageScreen({
   return (
     <PushedScreen
       backLabel={BACK}
-      listed
+      body="listed"
       onBack={onBack}
       subtitle={plantAndPlace(plant.cropName, plant.spaceName, plant.container?.label ?? null)}
       title={HOW_FAR_ALONG}
