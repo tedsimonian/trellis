@@ -5,7 +5,7 @@
 # date rather than the average one.
 
 slug: pea
-version: 4
+version: 5
 common_name: Pea
 scientific_name: Pisum sativum
 crop_family: fabaceae
@@ -86,6 +86,14 @@ suitability:
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
   conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        NC State says peas can tolerate partial shade but "need full sun to properly
+        develop flowers and set fruit". Iowa State, Oregon State and Colorado State's
+        guide allow light shade. Texas A&M, Virginia Tech and Colorado State's container table say
+        full or bright sun. The record keeps 6, because the pod is the crop and it
+        needs the light to form.
     - field: indoor_viable
       resolution: unresolved
       note: >-

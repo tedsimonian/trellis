@@ -7,7 +7,7 @@
 # second year.
 
 slug: parsley
-version: 2
+version: 3
 common_name: Parsley
 scientific_name: Petroselinum crispum
 crop_family: apiaceae
@@ -36,10 +36,10 @@ appearance:
   crop_part: '#3E7F34'
 
 suitability:
-  # NC State's plant toolbox gives full sun as 6 or more hours of direct sun
-  # and allows light shade. See the conflict note.
-  sun_requirement: full_sun
-  sun_hours_min: 6
+  # Iowa State lists parsley for light shade, 4 to 6 hours. Texas A&M, Georgia,
+  # Illinois and NC State all say it accepts part shade.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   frost_tolerance: hardy
   container_suitable: true
   # NMSU gives a minimum container depth of 8 inches for parsley and Maryland
@@ -126,16 +126,35 @@ suitability:
       read_on: 2026-10-05
       curator: ted
       locator: Growing indoors, and overwintering
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Herbs for Part Shade table, light shade column
+    - tier: 1
+      publisher: Texas A&M AgriLife Extension
+      title: Herbs (EHT-094)
+      url: https://aggie-horticulture.tamu.edu/wp-content/uploads/sites/10/2013/09/EHT094.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 3, parsley accepts partial shade
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: Herbs in Southern Gardens (B1170)
+      url: https://extension.uga.edu/publications/detail.html?number=B1170&title=herbs-in-southern-gardens
+      read_on: 2026-11-19
+      curator: ted
+      locator: The light requirement for parsley and cilantro
   conflicts:
-    - field: sun_requirement
+    - field: sun_hours_min
       resolution: widened_range
       note: >-
-        NC State's plant toolbox says full sun or light shade, its container
-        handbook marks parsley as full sun and tolerating partial shade, and
-        Illinois says it will grow in a partially shaded area. The record
-        states full sun, which is the figure the 6 hours rests on, and treats the
-        shade tolerance as room for a gardener with less light rather than as a
-        second requirement.
+        Iowa State gives 4 to 6 hours. Texas A&M ("bright sun to part shade"), Georgia
+        ("full sun, partial shade"), Illinois ("full sun to part shade") and NC State
+        ("full sun or light shade") all allow shade but give no hours. Virginia Tech
+        says 6. The record takes 4, the only figure with hours behind it.
     - field: frost_tolerance
       resolution: unresolved
       note: >-

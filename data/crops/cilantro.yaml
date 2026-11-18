@@ -5,7 +5,7 @@
 # because four tier 1 sources say to sow once the danger of frost has passed.
 
 slug: cilantro
-version: 2
+version: 3
 common_name: Cilantro
 regional_names:
   GB: Coriander
@@ -30,10 +30,10 @@ appearance:
   crop_part: '#7FB75A'
 
 suitability:
-  # Clemson: plants "prefer at least six hours of sun per day". Utah State and
-  # Illinois both say full sun.
-  sun_requirement: full_sun
-  sun_hours_min: 6
+  # Iowa State lists coriander (cilantro) for light shade, 4 to 6 hours. Georgia, NC
+  # State, Illinois and the RHS all lean to partial shade.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   # Oregon State: mature plants tolerate light freezing. Utah State, Iowa State,
   # Clemson and Illinois all sow outdoors once the danger of frost has passed.
   frost_tolerance: half_hardy
@@ -128,17 +128,37 @@ suitability:
       read_on: 2026-10-05
       curator: ted
       locator: Indoor herb gardening, window and grow light guidance
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Herbs for Part Shade table, light shade column
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: Herbs in Southern Gardens (B1170)
+      url: https://extension.uga.edu/publications/detail.html?number=B1170&title=herbs-in-southern-gardens
+      read_on: 2026-11-19
+      curator: ted
+      locator: The light requirement for parsley and cilantro
+    - tier: 1
+      publisher: Royal Horticultural Society
+      title: Best crops for shady garden spots
+      url: https://www.rhs.org.uk/garden-inspiration/grow-your-own/crops-for-shade
+      read_on: 2026-11-19
+      curator: ted
+      locator: Coriander, chard and spinach in shade
   conflicts:
-    - field: sun_requirement
-      resolution: unresolved
+    - field: sun_hours_min
+      resolution: widened_range
       note: >-
-        Clemson, Utah State and Illinois say full sun. Maryland's page on
-        cilantro prefers light afternoon shade and plants that are shaded by
-        other plants, and NC State lists full sun or partial shade. Oregon State
-        also suggests a cool or semi-shaded place in the warm season, to hold
-        off flowering. The record takes the six hour figure Clemson publishes,
-        because it is the only one with hours behind it, and the shade advice
-        is a hot-weather measure rather than a growing requirement.
+        Iowa State gives 4 to 6 hours. Maryland prefers light afternoon shade, NC State
+        lists full sun to light shade, Georgia says full sun or partial shade, Illinois
+        says full sun or partial sun, Oregon State suggests a semi-shaded place in the
+        warm season, and the RHS sows it in the shade of other plants. Clemson says at least six hours, and Utah State and Illinois's herb page
+        say full sun. The record moved from Clemson's 6
+        to 4, because most publishers lean to shade and Iowa State is the one with hours.
     - field: frost_tolerance
       resolution: unresolved
       note: >-

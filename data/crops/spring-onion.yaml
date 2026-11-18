@@ -4,7 +4,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: spring-onion
-version: 5
+version: 6
 common_name: Green onion
 regional_names:
   GB: Spring onion
@@ -27,9 +27,10 @@ appearance:
   crop_part: '#DFEAC8'
 
 suitability:
-  # Utah State: onion "grows best in full sun".
-  sun_requirement: full_sun
-  sun_hours_min: 6
+  # Maryland: "Green onions will grow with 5 hours of sun per day." Iowa State lists
+  # scallions for light shade, 4 to 6 hours, and Cornell gives onions 5 to 6.
+  sun_requirement: partial_sun
+  sun_hours_min: 5
   # Colorado State lists onions among its Hardy vegetables, which grow "with
   # daytime temperatures as low as 40 F" and "may survive a frosty nip".
   frost_tolerance: hardy
@@ -69,7 +70,36 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, scallions row
-  conflicts: []
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Onions
+      url: https://extension.umd.edu/resource/growing-onions-home-garden
+      read_on: 2026-11-19
+      curator: ted
+      locator: Sunlight, green onions will grow with 5 hours
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Herbs for Part Shade table, light shade column
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Sunlight: The Key to Great Vegetables'
+      url: https://cals.cornell.edu/school-integrative-plant-science/school-sections/horticulture-section/outreach-and-extension/pandemic-vegetable-gardening/pandemic-vegetable-gardening-2020-archive/sunlight-key-great-vegetables
+      read_on: 2026-11-19
+      curator: ted
+      locator: The 3 to 4 hours, 5 to 6 hours and 7 to 8 hours of sun paragraphs
+  conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Maryland gives 5 hours for green onions and Cornell gives 5 to 6 for onions.
+        Iowa State lists scallions for light shade, 4 to 6 hours. NC State says full
+        sun, Virginia Tech says 8 for onions and Colorado State's container table says
+        8. Utah State, which the record used before, says onion "grows best in full
+        sun". The record takes 5, the figure Maryland and Cornell share.
 
 medium:
   media: [garden_soil, raised_bed_mix, soilless_potting_mix]

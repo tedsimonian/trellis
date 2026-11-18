@@ -121,12 +121,8 @@ export const SUN_HOURS_BY_REQUIREMENT: Readonly<Record<SunRequirement, Bound>> =
     max: 6,
     hint: 'Partial sun means four to six hours, preferring the brighter end.',
   },
-  partial_shade: {
-    min: 4,
-    max: 6,
-    hint: 'Partial shade means four to six hours, preferring the cooler end.',
-  },
-  full_shade: { min: 0, max: 4, hint: 'Full shade means under four hours of direct sun.' },
+  partial_shade: { min: 2, max: 4, hint: 'Partial shade means two to four hours of direct sun.' },
+  full_shade: { min: 0, max: 2, hint: 'Full shade means under two hours of direct sun.' },
 };
 
 export const SOW_DEPTH_MM_BY_CATEGORY: Readonly<Record<CropCategory, Bound>> = {

@@ -6,7 +6,7 @@
 # a tidier pair.
 
 slug: turnip
-version: 3
+version: 4
 common_name: Turnip
 scientific_name: Brassica rapa subsp. rapa
 crop_family: brassica
@@ -25,10 +25,10 @@ appearance:
   crop_part: '#B9A7C9'
 
 suitability:
-  sun_requirement: full_sun
-  # No consulted source publishes an hour count, so the record takes six hours,
-  # the bottom of the band the enumeration defines for full sun.
-  sun_hours_min: 6
+  # Maryland: turnips tolerate partial shade, 4 to 6 hours of direct light a day.
+  # Oregon State gives 4 to 6 as well.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   # Colorado State lists turnips among its Hardy Vegetables, which "grow with
   # daytime temperatures as low as 40°F and may survive a frosty nip".
   frost_tolerance: hardy
@@ -64,7 +64,35 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, which has no turnip row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Leafy Greens in a Home Garden
+      url: https://extension.umd.edu/resource/leafy-greens
+      read_on: 2026-11-19
+      curator: ted
+      locator: Collards, kale, mustard, turnips and pac choi, sun
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: An educator's guide to vegetable gardening (EM 9032)
+      url: https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EM9032.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 7, crops that do well with 4 to 6 hours of sun
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: 'No yard? Grow vegetables in containers'
+      url: https://extension.oregonstate.edu/news/no-yard-grow-vegetables-containers
+      read_on: 2026-11-19
+      curator: ted
+      locator: Root and leaf crops tolerate light shade
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Maryland and Oregon State give 4 to 6 hours, and Oregon State's container page,
+        Texas A&M and New Hampshire say turnips tolerate shade. NC State and Colorado
+        State's guide say full sun, Virginia Tech says 6 and Colorado State's container
+        table says 8. The record takes 4, the bottom of the band two publishers give.
     - field: container_depth_min_cm
       resolution: unresolved
       note: >-

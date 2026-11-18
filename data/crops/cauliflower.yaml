@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 6
+version: 7
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -71,6 +71,15 @@ suitability:
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, which has no cauliflower row
   conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Iowa State's FAQ and guide, Oregon State, Illinois and Colorado State's guide
+        allow part shade for cauliflower, and Illinois puts it at about 5 to 6 hours.
+        Maryland, NC State and the RHS say full sun, and Virginia Tech and Colorado
+        State's container table say 8. The record keeps 6, because the flower head is
+        the crop, and Iowa State
+        allows shade only for the hot summer months.
     - field: container_depth_min_cm
       resolution: unresolved
       note: >-

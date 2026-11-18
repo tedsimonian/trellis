@@ -5,7 +5,7 @@
 # last frost date.
 
 slug: carrot
-version: 4
+version: 5
 common_name: Carrot
 scientific_name: Daucus carota subsp. sativus
 crop_family: apiaceae
@@ -30,11 +30,10 @@ appearance:
   crop_part: '#E07B27'
 
 suitability:
-  sun_requirement: full_sun
-  # Utah State says carrots "prefer sunny locations" and publishes no figure in
-  # hours, so this is the floor of the full sun band rather than a number for
-  # carrot.
-  sun_hours_min: 6
+  # Cornell: root crops such as carrots need "5 - 6 hours of sun". NC State, Texas
+  # A&M and New Hampshire say carrots tolerate partial shade.
+  sun_requirement: partial_sun
+  sun_hours_min: 5
   # Colorado State puts carrots in its Semi-hardy list, which grows with minimum
   # daytime temperatures of 40 F to 50 F but is less tolerant of a frosty night.
   # Utah State adds that plants can be left out after light frosts.
@@ -104,7 +103,35 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Sunlight: The Key to Great Vegetables'
+      url: https://cals.cornell.edu/school-integrative-plant-science/school-sections/horticulture-section/outreach-and-extension/pandemic-vegetable-gardening/pandemic-vegetable-gardening-2020-archive/sunlight-key-great-vegetables
+      read_on: 2026-11-19
+      curator: ted
+      locator: The 3 to 4 hours, 5 to 6 hours and 7 to 8 hours of sun paragraphs
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Plant Toolbox: Carrot'
+      url: https://plants.ces.ncsu.edu/plants/daucus-carota-subsp-sativus/
+      read_on: 2026-11-19
+      curator: ted
+      locator: Light, tolerating partial shade
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: 'Master Gardener Handbook, chapter 10: Planting Vegetables'
+      url: https://extension.unh.edu/sites/default/files/migrated_unmanaged_files/Resource003548_Rep5077.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 29, the container table, full sun or partial shade column
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Cornell gives 5 to 6 hours. NC State, Texas A&M and New Hampshire say carrots
+        tolerate partial shade without hours. Maryland and Virginia Tech say 6, Virginia
+        Tech's root crop guide says "Sunny", and Colorado State's container table says
+        8. The record takes 5, the one figure with hours behind it.
     - field: container_volume_min_l
       resolution: unresolved
       note: >-

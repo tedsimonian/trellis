@@ -9,7 +9,7 @@
 # sits above ground.
 
 slug: kohlrabi
-version: 4
+version: 5
 common_name: Kohlrabi
 scientific_name: Brassica oleracea var. gongylodes
 crop_family: brassica
@@ -27,11 +27,10 @@ appearance:
   crop_part: '#9BC26B'
 
 suitability:
-  sun_requirement: full_sun
-  # Utah State: kohlrabi "prefers a sunny location". No source publishes an hour
-  # count, so the record takes six hours, the bottom of the band the enumeration
-  # defines for full sun.
-  sun_hours_min: 6
+  # Oregon State: kohlrabi will "do well with 4 to 6 hours of sun each day".
+  # Iowa State's guide lists it for light shade in the hot summer months.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   # Colorado State lists kohlrabi among its Hardy Vegetables, which "grow with
   # daytime temperatures as low as 40°F and may survive a frosty nip". Utah
   # State adds that young plants "may be damaged by hard frosts", which is what
@@ -70,7 +69,37 @@ suitability:
       read_on: 2026-08-12
       curator: ted
       locator: Table 18-1, Minimum container size needed for vegetables, which has no kohlrabi row
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: An educator's guide to vegetable gardening (EM 9032)
+      url: https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EM9032.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 7, crops that do well with 4 to 6 hours of sun
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Vegetables for Part Shade table, light shade and moderate shade columns
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: 'Which vegetables will grow in partial shade?'
+      url: https://yardandgarden.extension.iastate.edu/faq/which-vegetables-will-grow-partial-shade
+      read_on: 2026-11-19
+      curator: ted
+      locator: The answer, leafy vegetables in areas that receive 3 to 4 hours of sun
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Oregon State and Iowa State's guide give 4 to 6 hours, Illinois gives 5 to 6, and
+        Iowa State's FAQ lists kohlrabi for partial shade without a figure. NC State and
+        Colorado State's guide say full sun, and Colorado State's container table says
+        8. The record takes 4, the bottom of the band two publishers give. Utah State,
+        which the record used before, says only that kohlrabi "prefers a sunny
+        location".
     - field: container_depth_min_cm
       resolution: unresolved
       note: >-

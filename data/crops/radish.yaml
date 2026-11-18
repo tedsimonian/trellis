@@ -6,7 +6,7 @@
 # every source that gives a number uses.
 
 slug: radish
-version: 6
+version: 7
 common_name: Radish
 scientific_name: Raphanus sativus
 gbif_usage_key: 3042782
@@ -37,8 +37,10 @@ appearance:
   crop_part: '#C0503F'
 
 suitability:
-  sun_requirement: full_sun
-  sun_hours_min: 6
+  # NC State: radishes can grow in partial shade, "at least 4 to 5 hours a day".
+  # Iowa State and Oregon State give 4 to 6 hours.
+  sun_requirement: partial_sun
+  sun_hours_min: 4
   frost_tolerance: hardy
   container_suitable: true
   # NC State Table 18-1: minimum container depth 4 to 6 inches. The record takes
@@ -107,7 +109,36 @@ suitability:
       read_on: 2026-10-04
       curator: ted
       locator: All year long, the crops for NFT systems, and Lighting
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Plant Toolbox: Radish'
+      url: https://plants.ces.ncsu.edu/plants/raphanus-raphanistrum-subsp-sativus/
+      read_on: 2026-11-19
+      curator: ted
+      locator: Light and the partial shade note
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Edible Plants in Shady Areas
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-edible-plants-shady-areas
+      read_on: 2026-11-19
+      curator: ted
+      locator: The Vegetables for Part Shade table, light shade and moderate shade columns
+    - tier: 1
+      publisher: Oregon State University Extension
+      title: An educator's guide to vegetable gardening (EM 9032)
+      url: https://extension.oregonstate.edu/sites/extd8/files/catalog/auto/EM9032.pdf
+      read_on: 2026-11-19
+      curator: ted
+      locator: Page 7, crops that do well with 4 to 6 hours of sun
   conflicts:
+    - field: sun_hours_min
+      resolution: widened_range
+      note: >-
+        Iowa State and Oregon State give 4 to 6 hours, Illinois gives 4 to 6, and NC
+        State says at least 4 to 5. Cornell gives 5 to 6. Maryland's crop page says 6,
+        preferring 8 to 10, Virginia Tech says 6, and Colorado State's container table
+        says 8. The record takes 4, and NC State adds that a root in less light takes
+        longer to reach a size worth pulling.
     - field: indoor_viable
       resolution: unresolved
       note: >-
