@@ -583,6 +583,11 @@
       "count": 2
     }
   },
+  "apps/app/src/ui/app-mark-geometry.ts": {
+    "shape/no-positional-boolean": {
+      "count": 1
+    }
+  },
   "apps/app/src/ui/controls.tsx": {
     "shape/no-positional-boolean": {
       "count": 3
@@ -670,11 +675,6 @@
   },
   "apps/engine/src/sensors/steps.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "packages/app-mark/src/geometry.ts": {
-    "shape/no-positional-boolean": {
       "count": 1
     }
   },

@@ -1,18 +1,18 @@
-import { color, tokens } from '@trellis/design-tokens';
+import { tokens } from '@trellis/design-tokens';
 
-export const ADAPTIVE_ICON_LAYER_UNITS = 108;
+const ADAPTIVE_ICON_LAYER_UNITS = 108;
 
-export const CENTRE_UNITS = ADAPTIVE_ICON_LAYER_UNITS / 2;
+const CENTRE_UNITS = ADAPTIVE_ICON_LAYER_UNITS / 2;
 
 export const SAFE_DIAMETER_UNITS = 66;
 
-export const SAFE_RADIUS_UNITS = SAFE_DIAMETER_UNITS / 2;
+const SAFE_RADIUS_UNITS = SAFE_DIAMETER_UNITS / 2;
 
 export const SAFE_CROP_ORIGIN_UNITS = (ADAPTIVE_ICON_LAYER_UNITS - SAFE_DIAMETER_UNITS) / 2;
 
-export const SAFE_MARGIN_UNITS = 1;
+const SAFE_MARGIN_UNITS = 1;
 
-export const LEAF_TILT_DEGREES = -25;
+const LEAF_TILT_DEGREES = -25;
 
 export const MASK_SHOWS = '#FFFFFF';
 export const MASK_HIDES = '#000000';
@@ -58,7 +58,7 @@ const MIDRIB_CAP_GLYPH_UNITS = LEAF_MIDRIB_STROKE_GLYPH_UNITS / 2;
 
 const BLADE_SAMPLES = 400;
 
-export interface Point {
+interface Point {
   readonly x: number;
   readonly y: number;
 }
@@ -111,11 +111,11 @@ function reachFromCentre(points: readonly Point[]): number {
   return Math.max(...points.map((p) => Math.hypot(p.x - centre.x, p.y - centre.y)));
 }
 
-export function bladeRadius(): number {
+function bladeRadius(): number {
   return reachFromCentre(bladePoints());
 }
 
-export function inkRadius(): number {
+function inkRadius(): number {
   return Math.max(bladeRadius(), reachFromCentre(midribPoints()) + MIDRIB_CAP_GLYPH_UNITS);
 }
 
@@ -123,7 +123,7 @@ export function inkRadius(): number {
  * Scales the leaf so its ink, plus a margin, fits the 66 dp circle at the centre of an adaptive
  * icon layer, which Android keeps clear of every mask.
  */
-export function leafScale(): number {
+function leafScale(): number {
   return (SAFE_RADIUS_UNITS - SAFE_MARGIN_UNITS) / inkRadius();
 }
 
@@ -140,16 +140,11 @@ export function leafTransform(): string {
 
 const COORDINATE_PLACES = 3;
 
-export function round(value: number): number {
+function round(value: number): number {
   return Number(value.toFixed(COORDINATE_PLACES));
 }
 
-export const MARK_COLOURS = {
-  ground: color('bg.canvas', 'light'),
-  groundDark: color('bg.canvas', 'dark'),
-  batten: tokens.color.neutral['paper-300'],
-  leaf: tokens.color.earth.leaf3,
-} as const;
+export const LEAF_COLOUR = tokens.color.earth.leaf3;
 
 export const SCENE_OPACITY = {
   light: 1,
