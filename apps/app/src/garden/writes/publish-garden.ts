@@ -10,6 +10,7 @@ import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../../model/account-id-ledger';
 import { logFailure, reasonOf } from '../../crash/log';
+import type { MintingRpcAnswer } from './rpc-answer';
 
 export type GardenWriteOutcome =
   | {
@@ -18,15 +19,9 @@ export type GardenWriteOutcome =
     }
   | { readonly kind: 'not-written'; readonly reason: string };
 
-export type CreateGardenCall = (garden: NewGarden) => PromiseLike<{
-  readonly data: unknown;
-  readonly error: { readonly message: string } | null;
-}>;
+export type CreateGardenCall = (garden: NewGarden) => PromiseLike<MintingRpcAnswer>;
 
-export type AddSpaceCall = (space: NewSpace) => PromiseLike<{
-  readonly data: unknown;
-  readonly error: { readonly message: string } | null;
-}>;
+export type AddSpaceCall = (space: NewSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface GardenToWrite {
   readonly space: GardenSpace;
