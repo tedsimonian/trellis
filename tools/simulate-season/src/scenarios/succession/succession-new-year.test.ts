@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   defaultUnitPreferences,
-  forecastSchema,
   formatIsoDate,
   parseIsoDate,
   positiveInt,
@@ -16,12 +12,17 @@ import {
   type ClimateCell,
   type GardenSpace,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml']);
-assert.ok(bed);
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
+
+const bed = await loadSpaceFile('fixtures/minneapolis-succession-bed.yaml');
 const [firstPlanting] = bed.plantings;
 assert.ok(firstPlanting);
 function bushBeansStartedOn(
@@ -49,12 +50,10 @@ function bushBeansStartedOn(
 }
 const sownLastJune = bushBeansStartedOn('2027-06-01', 'vegetative', '2027-06-15');
 const startedIndoorsInApril = bushBeansStartedOn('2027-04-10', 'seedling', '2027-04-20');
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
 const forecast = readForecast({ ...recording, days: [] });
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
+const crops = await loadCropIndex();
+const climate = await loadClimate(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
 function successionCardsFrom(

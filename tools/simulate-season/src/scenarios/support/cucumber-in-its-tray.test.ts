@@ -1,24 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import {
-  calendarDay,
-  forecastSchema,
-  parseIsoDate,
-  readForecast,
-  type StageKey,
-} from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { calendarDay, parseIsoDate, readForecast, type StageKey } from '@trellis/domain';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 async function cardsFor(
   cropSlug: string,
@@ -28,8 +20,7 @@ async function cardsFor(
   underCover: boolean,
   templatePrefix: string,
 ): Promise<readonly string[]> {
-  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-  assert.ok(loaded);
+  const loaded = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
   const space = {
     ...loaded,
     plantings: loaded.plantings.map((planting) => ({
@@ -43,20 +34,14 @@ async function cardsFor(
     })),
   };
   const day = calendarDay(today);
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, day);
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const climate = await loadClimate(space, day);
   const outcome = runDay({
     at: parseIsoDate(day),
     today: day,
     units: unitPreferencesFrom(space),
     space,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     forecast: { ...recording, days: recording.days.narrowedTo(day, day) },
     forecastReach: 'stops_short_of_today',

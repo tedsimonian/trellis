@@ -10,7 +10,7 @@ import {
   parseIsoDate,
   type GrowingPlace,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 import {
   lastSowingThatMatures,
   nextSowWindow,
@@ -18,14 +18,15 @@ import {
   sowingOutlookFor,
 } from '@trellis/task-engine';
 
+import { loadClimate } from '../fixtures.js';
+
 const AFTER_THE_FROST = parseIsoDate(calendarDay('2027-10-20'));
 const NEW_YEAR = parseIsoDate(calendarDay('2028-01-01'));
 const OUTDOOR: GrowingPlace = { exposure: 'outdoor' };
 
 await test('no outdoor sowing is planned after the first frost, only next spring', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
-  assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-10-20'));
+  const account = await loadSpaceFile('fixtures/minneapolis-raised-bed.yaml');
+  const climate = await loadClimate(account, calendarDay('2027-10-20'));
   const crops = await loadValidatedCrops();
   for (const crop of crops) {
     const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
@@ -45,9 +46,8 @@ function stillMaturesIn2027(crop: CropRecord, climate: ClimateCell, at: Date): b
 }
 
 await test('between the first frosts no crop is held in a year it can no longer mature in', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
-  assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-10-20'));
+  const account = await loadSpaceFile('fixtures/minneapolis-raised-bed.yaml');
+  const climate = await loadClimate(account, calendarDay('2027-10-20'));
   const crops = await loadValidatedCrops();
   const { p10_day_of_year: early, p50_day_of_year: average } = climate.first_autumn_frost;
   assert.ok(early < average);
@@ -60,9 +60,8 @@ await test('between the first frosts no crop is held in a year it can no longer 
 });
 
 await test('a late-summer sign-up before the first frost always has a crop it can still grow', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/flagstaff-raised-bed.yaml']);
-  assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-07-01'));
+  const account = await loadSpaceFile('fixtures/flagstaff-raised-bed.yaml');
+  const climate = await loadClimate(account, calendarDay('2027-07-01'));
   const crops = await loadValidatedCrops();
   const frost = climate.first_autumn_frost.p10_day_of_year;
   for (let day = 182; day <= frost; day += 1) {

@@ -1,28 +1,25 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
+  type ClimateCell,
   type ForecastDay,
   forecastDaySchema,
   forecastDays,
-  forecastSchema,
   lastUsableDate,
   plantingSchema,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import { firstAutumnFrostNight, settledSpace } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type SeasonResult } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = '2027-10-24';
@@ -36,15 +33,11 @@ async function tomatoSeason(
   const spaces = planted(await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']));
   const [account] = spaces;
   assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   return simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording: { ...recording, days: [...weathered(recording.days)] },
     units: unitPreferencesFrom(account),
@@ -108,17 +101,12 @@ await test('a bed with something else to cover still gets its cover card on the 
 });
 
 async function minneapolisAutumn(): Promise<{
-  readonly climate: Awaited<ReturnType<typeof loadGuardedCell>>['cell'];
+  readonly climate: ClimateCell;
   readonly days: readonly ForecastDay[];
 }> {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   return { climate, days: recording.days };
 }
 
@@ -269,8 +257,7 @@ await test('an absence that began before the autumn still ends a tender plant pa
 
 await test('a tender plant left in fruit for the summer ends unseen from the night the gardener went away', async () => {
   const { climate, days } = await minneapolisAutumn();
-  const [bed] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(bed);
+  const bed = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const fruiting = {
     ...bed,
     plantings: bed.plantings.map((planting) => ({
@@ -283,7 +270,7 @@ await test('a tender plant left in fruit for the summer ends unseen from the nig
   };
   const settled = settledSpace(
     fruiting,
-    indexCropsBySlug(await loadValidatedCrops()),
+    await loadCropIndex(),
     {
       climate,
       weather: forecastDays(without(days, '2027-06-24', '2027-10-19')),

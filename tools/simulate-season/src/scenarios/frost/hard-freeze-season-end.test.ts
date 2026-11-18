@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
@@ -13,20 +10,19 @@ import {
   fromDayOfYear,
   forecastDays,
   type ForecastDay,
-  forecastSchema,
   parseIsoDate,
   plantingSchema,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import { firstKillingFreezeNight } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type SeasonResult } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const LAST_RECORDED_DAY = calendarDay('2027-10-31');
@@ -34,14 +30,6 @@ const LAST_WINTER_DAY = calendarDay('2028-02-28');
 const MILD_WINTER_LOW_C = -5;
 const HARD_WINTER_LOW_C = -12;
 const HARD_WINTER_BEGINS = calendarDay('2027-12-01');
-
-async function recording(): Promise<ReturnType<typeof forecastSchema.parse>> {
-  return forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-}
 
 function winterAfter(days: readonly ForecastDay[]): readonly ForecastDay[] {
   const last = days.at(-1);
@@ -99,11 +87,11 @@ async function winterSeason(slugs: readonly string[]): Promise<SeasonResult> {
   );
   const [account] = spaces;
   assert.ok(account);
-  const recorded = await recording();
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const recorded = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   return simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording: { ...recorded, days: [...winterAfter(recorded.days)] },
     units: unitPreferencesFrom(account),
@@ -156,10 +144,9 @@ await test('no card of any kind comes between the freeze and the end of the reco
 });
 
 await test('a place whose coldest night never reaches the killing low ends nothing on a hard freeze', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, FIRST_DAY);
-  const recorded = await recording();
+  const account = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
+  const cell = await loadClimate(account, FIRST_DAY);
+  const recorded = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
   const season = {
     climate: cell,
     weather: forecastDays(winterAfter(recorded.days)),
@@ -181,9 +168,8 @@ await test('a place whose coldest night never reaches the killing low ends nothi
 });
 
 await test('with no weather past the average first frost a hardy annual ends three weeks after it', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, FIRST_DAY);
+  const account = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
+  const cell = await loadClimate(account, FIRST_DAY);
   const season = {
     climate: cell,
     weather: forecastDays([]),

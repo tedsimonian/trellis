@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
@@ -11,7 +8,6 @@ import {
   type Container,
   countsTowardTheWeeklyBudget,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   minutesAWeekForTimeBudgetChoice,
@@ -23,24 +19,22 @@ import {
   type WeeklyTimeBudget,
   weeklyJobAllowance,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import { countsTowardTheWeek, releasedAgainstTheWeek, runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-04-20');
 const LAST_DAY = calendarDay('2027-09-30');
 
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
 const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 
 async function releasedFamilies(
@@ -49,7 +43,7 @@ async function releasedFamilies(
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
   const [account] = spaces;
   assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const climate = await loadClimate(account, FIRST_DAY);
   const result = simulateSeason({
     spaces,
     crops,
@@ -113,7 +107,7 @@ async function dayOn(
   openTasks: readonly Task[],
   releasedThisWeek: number,
 ) {
-  const { cell: climate } = await loadGuardedCell(space, date);
+  const climate = await loadClimate(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
   return runDay({
@@ -136,8 +130,7 @@ async function dayOn(
 }
 
 async function twelveDryBeds(): Promise<GardenSpace> {
-  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(fixture);
+  const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const [bed] = fixture.containers;
   const [tomato] = fixture.plantings;
   assert.ok(bed && tomato);
@@ -166,8 +159,7 @@ await test('watering past the weekly budget, the daily cap and the open-card cap
 });
 
 await test('a seed card that pays for a sowing does not use up the week', async () => {
-  const [space] = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
-  assert.ok(space);
+  const space = await loadSpaceFile('fixtures/minneapolis-nine-crop-bed.yaml');
   const day = await dayOn(space, calendarDay('2027-04-01'), [], 1);
   const families = day.released.map((one) => one.family);
   assert.ok(families.includes('sow.indoor'));
@@ -180,7 +172,7 @@ await test('seed cards released one day leave the next days of the week for othe
   assert.ok(account);
   const first = calendarDay('2027-03-01');
   const last = calendarDay('2027-03-07');
-  const { cell: climate } = await loadGuardedCell(account, first);
+  const climate = await loadClimate(account, first);
   const { resolutions } = simulateSeason({
     spaces,
     crops,
@@ -201,8 +193,7 @@ await test('seed cards released one day leave the next days of the week for othe
 });
 
 async function broccoliAlone(): Promise<GardenSpace> {
-  const [space] = await loadSpaceFiles(['fixtures/minneapolis-nine-crop-bed.yaml']);
-  assert.ok(space);
+  const space = await loadSpaceFile('fixtures/minneapolis-nine-crop-bed.yaml');
   return { ...space, plantings: space.plantings.filter((one) => one.id === 'planting-broccoli') };
 }
 

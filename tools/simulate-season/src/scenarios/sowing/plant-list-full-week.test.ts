@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   minutesAWeekForTimeBudgetChoice,
@@ -17,14 +13,15 @@ import {
   weeklyJobAllowance,
   withSupplyMark,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import { plantingAfterAcquiring, runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
@@ -38,14 +35,8 @@ const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.
 const [greenhouse] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml']);
 assert.ok(alone);
 assert.ok(greenhouse);
-const recording = readForecast(
-  forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  ),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+const crops = await loadCropIndex();
 const cherryTomato = crops.get('cherry-tomato');
 assert.ok(cherryTomato);
 
@@ -73,7 +64,7 @@ const boughtBroccoliUnderGlass: GardenSpace = {
 
 async function releasedInAFullWeek(space: GardenSpace, day: string): Promise<readonly Task[]> {
   const today = calendarDay(day);
-  const { cell: climate } = await loadGuardedCell(space, today);
+  const climate = await loadClimate(space, today);
   return runDay({
     at: parseIsoDate(today),
     today,

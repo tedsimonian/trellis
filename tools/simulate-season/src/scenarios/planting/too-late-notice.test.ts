@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   defaultUnitPreferences,
-  forecastSchema,
   parseIsoDate,
   plantingSchema,
   readForecast,
@@ -16,9 +12,15 @@ import {
   type Planting,
   type Task,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFiles } from '@trellis/garden-loader';
 import { plantingsToldTooLate, runDay, TOO_LATE_TEMPLATE_ID } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const HOT_HIGH_C = 38;
 
@@ -29,16 +31,14 @@ assert.ok(bought);
 const [firstPlanting] = bed.plantings;
 assert.ok(firstPlanting);
 const template: Planting = firstPlanting;
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
 const mild = readForecast(recording);
 const hot = readForecast({
   ...recording,
   days: recording.days.map((day) => ({ ...day, temperature_max_c: HOT_HIGH_C })),
 });
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
+const crops = await loadCropIndex();
+const climate = await loadClimate(bed, calendarDay('2027-03-01'));
 const units = defaultUnitPreferences(bed.location.country);
 
 interface DayOptions {

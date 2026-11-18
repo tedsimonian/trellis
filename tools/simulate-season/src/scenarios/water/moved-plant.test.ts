@@ -1,21 +1,23 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   defaultUnitPreferences,
-  forecastSchema,
   type GardenSpace,
   parseIsoDate,
   readForecast,
   type Task,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFiles } from '@trellis/garden-loader';
 import { TEMPLATES_BY_ID, replaySeason, runDay, synthesise } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
@@ -25,12 +27,10 @@ const [patio, yard] = await loadSpaceFiles([
 ]);
 assert.ok(patio);
 assert.ok(yard);
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
 const forecast = readForecast(recording);
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(patio, FIRST_DAY);
+const crops = await loadCropIndex();
+const climate = await loadClimate(patio, FIRST_DAY);
 const units = defaultUnitPreferences(patio.location.country);
 
 function isWatering(templateId: string): boolean {

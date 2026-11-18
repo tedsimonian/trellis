@@ -1,34 +1,29 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   readForecast,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { planningOpensOn, runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
+
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
 const ENOUGH_TIME = minutesAWeekForTimeBudgetChoice('hour_plus');
 const PICKING_SINCE = calendarDay('2027-05-20');
 const SAID_NOT_YET = calendarDay('2027-06-17');
@@ -40,8 +35,7 @@ function dayAfter(day: CalendarDay, days: number): CalendarDay {
 }
 
 async function bedOf(slug: string, saidNotYetOn: CalendarDay): Promise<GardenSpace> {
-  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(fixture);
+  const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const [first] = fixture.plantings;
   assert.ok(first);
   return {
@@ -61,7 +55,7 @@ async function bedOf(slug: string, saidNotYetOn: CalendarDay): Promise<GardenSpa
 }
 
 async function askedOn(space: GardenSpace, date: CalendarDay): Promise<boolean> {
-  const { cell: climate } = await loadGuardedCell(space, date);
+  const climate = await loadClimate(space, date);
   const reading = readForecast(recording);
   const last = dayAfter(date, FORECAST_HORIZON_DAYS - 1);
   const day = runDay({
@@ -100,7 +94,7 @@ await test('a pea answered not yet is asked again one picking window later, not 
 
 await test("last year's standing crop is asked the day planning opens", async () => {
   const bed = await bedOf('basil', SAID_NOT_YET_IN_WINTER);
-  const { cell } = await loadGuardedCell(bed, SAID_NOT_YET_IN_WINTER);
+  const cell = await loadClimate(bed, SAID_NOT_YET_IN_WINTER);
   const opens = planningOpensOn(cell, bed, NEXT_YEAR);
   assert.ok(opens < dayAfter(SAID_NOT_YET_IN_WINTER, pickingWindowOf('basil')));
   assert.equal(await askedOn(bed, dayAfter(opens, -1)), false);

@@ -1,27 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   type ClimateCell,
   DAYS_PER_WEEK,
   dayOfYear,
-  forecastSchema,
   fromDayOfYear,
   parseIsoDate,
   readForecast,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { runDay, sowingOutlookFor } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const APRIL_19 = parseIsoDate('2027-04-19');
@@ -30,10 +27,9 @@ const SOIL_WARMS_IN_LATE_AUGUST = 240;
 const FIRST_DAY_OF_THE_YEAR = 1;
 const OUTDOORS = { exposure: 'outdoor' } as const;
 
-const [bed] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
-assert.ok(bed);
-const { cell } = await loadGuardedCell(bed, FIRST_DAY);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const bed = await loadSpaceFile('fixtures/minneapolis-raised-bed.yaml');
+const cell = await loadClimate(bed, FIRST_DAY);
+const crops = await loadCropIndex();
 const lateCell = {
   ...cell,
   soil_temp_10c_day_of_year: SOIL_WARMS_IN_JULY,
@@ -178,13 +174,7 @@ const bagCourgette = {
   ...bed,
   plantings: bed.plantings.filter((planting) => planting.crop_slug === 'courgette'),
 };
-const recording = readForecast(
-  forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  ),
-);
+const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
 
 function seedCardsFor(climate: ClimateCell) {
   const today = calendarDay('2027-04-19');

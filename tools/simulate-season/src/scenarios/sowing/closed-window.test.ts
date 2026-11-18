@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, positiveInt } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { calendarDay, positiveInt } from '@trellis/domain';
+import { loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  FLAGSTAFF_RECORDING,
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const BOUGHT_INSTEAD = 'acquire.plant.sowing_closed';
 
@@ -27,18 +25,16 @@ async function weekFrom(
   first: string,
   last: string,
   arrange: (spaces: Spaces) => Spaces = (spaces) => spaces,
-  recordingFile = '44.98_-93.26_2027-03-01.json',
+  recordingFile = MINNEAPOLIS_RECORDING,
 ): Promise<ReturnType<typeof simulateSeason>> {
   const spaces = arrange(await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']));
   const [account] = spaces;
   assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, recordingFile), 'utf8')),
-  );
-  const { cell: climate } = await loadGuardedCell(account, calendarDay(first));
+  const recording = await loadSeasonRecording(recordingFile);
+  const climate = await loadClimate(account, calendarDay(first));
   return simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(account),
@@ -266,7 +262,7 @@ await test('when bought plants could not crop either, the closed sowing names it
     '2027-05-13',
     '2027-05-13',
     anAubergineUnderCoverInFlagstaff,
-    '35.14_-111.67_2027-03-01.json',
+    FLAGSTAFF_RECORDING,
   );
   assert.ok(!templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
   assert.deepEqual(shutNotesOf(result), [['2027-05-07', '2028-04-08']]);
@@ -293,7 +289,7 @@ await test('a closed sowing that bought plants cannot rescue leaves no card to f
     '2027-07-06',
     '2027-07-12',
     aCourgetteUnderCoverInFlagstaff,
-    '35.14_-111.67_2027-03-01.json',
+    FLAGSTAFF_RECORDING,
   );
   assert.ok(!templatesOf(result).some((id) => id.startsWith(BOUGHT_INSTEAD)));
   assert.ok(!templatesOf(result).some((id) => id.startsWith('acquire.seed')));

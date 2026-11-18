@@ -1,28 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, formatIsoDate } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { calendarDay, formatIsoDate } from '@trellis/domain';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { nextSowWindow, sowWindowsWhereItGrows } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  FLAGSTAFF_RECORDING,
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+} from '../fixtures.js';
 
 const MAY_25 = 145;
 const SEPTEMBER_1 = 244;
 
 await test('a short season shuts the parsley sowing on the last day it can still come up before frost', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = {
     ...cell,
     last_spring_frost: { p10_day_of_year: 135, p50_day_of_year: MAY_25, p90_day_of_year: 155 },
@@ -32,7 +28,7 @@ await test('a short season shuts the parsley sowing on the last day it can still
       p90_day_of_year: 254,
     },
   };
-  const parsley = indexCropsBySlug(await loadValidatedCrops()).get('parsley');
+  const parsley = (await loadCropIndex()).get('parsley');
   assert.ok(parsley);
   const weeks = parsley.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
@@ -47,16 +43,15 @@ await test('a short season shuts the parsley sowing on the last day it can still
 });
 
 await test('a place that never reaches the killing low keeps its carrot sowing open through autumn', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = {
     ...cell,
     mean_annual_extreme_min_c: 1.5,
     last_spring_frost: { p10_day_of_year: 5, p50_day_of_year: 18, p90_day_of_year: 40 },
     first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
   };
-  const carrot = indexCropsBySlug(await loadValidatedCrops()).get('carrot');
+  const carrot = (await loadCropIndex()).get('carrot');
   assert.ok(carrot);
   const weeks = carrot.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
@@ -77,16 +72,15 @@ await test('a place that never reaches the killing low keeps its carrot sowing o
 });
 
 await test("a place that never reaches the killing low keeps last autumn's carrot sowing open after New Year", async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = {
     ...cell,
     mean_annual_extreme_min_c: 1.5,
     last_spring_frost: { p10_day_of_year: 25, p50_day_of_year: 40, p90_day_of_year: 55 },
     first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
   };
-  const carrot = indexCropsBySlug(await loadValidatedCrops()).get('carrot');
+  const carrot = (await loadCropIndex()).get('carrot');
   assert.ok(carrot);
   const weeks = carrot.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
@@ -102,16 +96,15 @@ await test("a place that never reaches the killing low keeps last autumn's carro
 });
 
 await test('a place that never reaches the killing low opens the turnip autumn sowing in autumn and runs it into spring', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = {
     ...cell,
     mean_annual_extreme_min_c: 1.5,
     last_spring_frost: { p10_day_of_year: 5, p50_day_of_year: 18, p90_day_of_year: 40 },
     first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
   };
-  const turnip = indexCropsBySlug(await loadValidatedCrops()).get('turnip');
+  const turnip = (await loadCropIndex()).get('turnip');
   assert.ok(turnip);
   const weeks = turnip.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
@@ -124,16 +117,15 @@ await test('a place that never reaches the killing low opens the turnip autumn s
 });
 
 await test('a place that never reaches the killing low runs the parsley autumn sowing into spring', async () => {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = {
     ...cell,
     mean_annual_extreme_min_c: 1.5,
     last_spring_frost: { p10_day_of_year: 25, p50_day_of_year: 40, p90_day_of_year: 55 },
     first_autumn_frost: { p10_day_of_year: 335, p50_day_of_year: 349, p90_day_of_year: 360 },
   };
-  const parsley = indexCropsBySlug(await loadValidatedCrops()).get('parsley');
+  const parsley = (await loadCropIndex()).get('parsley');
   assert.ok(parsley);
   const weeks = parsley.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);
@@ -147,8 +139,7 @@ await test('a place that never reaches the killing low runs the parsley autumn s
 });
 
 await test('a Flagstaff gardener who plans parsley is still asked to sow it', async () => {
-  const [flagstaff] = await loadSpaceFiles(['fixtures/flagstaff-direct-sown.yaml']);
-  assert.ok(flagstaff);
+  const flagstaff = await loadSpaceFile('fixtures/flagstaff-direct-sown.yaml');
   const [planting] = flagstaff.plantings;
   assert.ok(planting);
   const space = {
@@ -165,15 +156,11 @@ await test('a Flagstaff gardener who plans parsley is still asked to sow it', as
     ],
   };
   const from = calendarDay('2027-03-01');
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '35.14_-111.67_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, from);
+  const recording = await loadSeasonRecording(FLAGSTAFF_RECORDING);
+  const climate = await loadClimate(space, from);
   const result = simulateSeason({
     spaces: [space],
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(space),

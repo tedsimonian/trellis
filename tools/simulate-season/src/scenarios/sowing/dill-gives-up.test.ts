@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   lastUsableDate,
@@ -16,19 +12,20 @@ import {
   readForecast,
   type Task,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import {
   plantingAfterLookSaidNotYet,
   plantingAfterResowing,
   runDay,
   standingOn,
 } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const SOWN_ON = calendarDay('2027-05-01');
 const LATE_SOWN_ON = calendarDay('2027-09-05');
@@ -36,7 +33,7 @@ const DAYS_BETWEEN_LOOKS = 4;
 const LOOKS = 'observe.confirm.germinated';
 const EXIT = 'observe.exit.germinated';
 
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const crops = await loadCropIndex();
 const dill = (() => {
   const record = crops.get('dill');
   assert.ok(record);
@@ -54,8 +51,7 @@ const PAST_LONGEST = dayAfter(SOWN_ON, longestStay);
 const BEFORE_LONGEST = dayAfter(SOWN_ON, longestStay - 1);
 
 async function dillSown(sownOn: CalendarDay): Promise<GardenSpace> {
-  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-  assert.ok(loaded);
+  const loaded = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
   return {
     ...loaded,
     plantings: loaded.plantings.map((planting) => ({
@@ -90,14 +86,8 @@ async function observationsOn(
   today: CalendarDay,
   recentlyReleased: readonly Task[] = [],
 ): Promise<readonly Task[]> {
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, today);
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const climate = await loadClimate(space, today);
   const outcome = runDay({
     at: parseIsoDate(today),
     today,

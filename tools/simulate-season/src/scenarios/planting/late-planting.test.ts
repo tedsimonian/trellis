@@ -1,23 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, plantingSchema, type CalendarDay } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { calendarDay, plantingSchema, type CalendarDay } from '@trellis/domain';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import { simulateSeason, type Resolution, type SeasonResult } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 async function seasonFrom(bought: CalendarDay): Promise<SeasonResult> {
-  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-bought-plants.yaml']);
-  assert.ok(fixture);
+  const fixture = await loadSpaceFile('fixtures/minneapolis-bought-plants.yaml');
   const tomato = {
     container_id: 'bought-grow-bags',
     crop_slug: 'cherry-tomato',
@@ -39,15 +35,11 @@ async function seasonFrom(bought: CalendarDay): Promise<SeasonResult> {
       }),
     ],
   };
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, bought);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(space, bought);
   return simulateSeason({
     spaces: [space],
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(space),

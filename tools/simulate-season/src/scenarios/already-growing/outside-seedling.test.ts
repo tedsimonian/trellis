@@ -1,41 +1,33 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import { calendarDay, forecastSchema, type TaskFamily } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { calendarDay, type TaskFamily } from '@trellis/domain';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-06-01');
 const LAST_DAY = calendarDay('2027-10-31');
 const FAMILIES_PAST_PLANTING_OUT: readonly TaskFamily[] = ['harvest', 'prune.pinch'];
 
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const crops = await loadCropIndex();
 
 async function familiesFor(
   fields: Readonly<Record<string, unknown>>,
 ): Promise<ReadonlySet<TaskFamily>> {
-  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(loaded);
+  const loaded = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const space = {
     ...loaded,
     plantings: loaded.plantings.map((planting) => ({ ...planting, ...fields })),
   };
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, FIRST_DAY);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(space, FIRST_DAY);
   const result = simulateSeason({
     spaces: [space],
     crops,

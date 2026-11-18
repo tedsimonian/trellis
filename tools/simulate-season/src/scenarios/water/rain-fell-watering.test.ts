@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   parseIsoDate,
@@ -18,21 +14,20 @@ import {
   REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
   recentRainAsOf,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { replaySeason, runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const TODAY = calendarDay('2027-07-06');
 const HEAVY_RAIN_MM = 83;
 
-const recorded = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
+const recorded = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
 const recording = {
   ...recorded,
   days: recorded.days.map((one) => ({
@@ -40,9 +35,8 @@ const recording = {
     reference_evapotranspiration_mm: REFERENCE_EVAPOTRANSPIRATION_MM_PER_DAY,
   })),
 };
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-assert.ok(fixture);
+const crops = await loadCropIndex();
+const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
 const [tomato] = fixture.plantings;
 assert.ok(tomato);
 const planting: Planting = {
@@ -66,7 +60,7 @@ async function outdoorWaterOn(
   gaugeDays = 0,
 ) {
   const space: GardenSpace = { ...fixture, plantings: [planting], shade_level: shade };
-  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const climate = await loadClimate(space, TODAY);
   const forecastToday = rain.today;
   const reading = readForecast(
     forecastToday === null
@@ -186,7 +180,7 @@ await test('a watering card the gauge brought back says so', async () => {
 
 async function replayedRainNote(sensorRainDays: readonly CalendarDay[]) {
   const space: GardenSpace = { ...fixture, plantings: [planting] };
-  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const climate = await loadClimate(space, TODAY);
   const reading = readForecast(recording);
   const season = replaySeason({
     spaces: [space],

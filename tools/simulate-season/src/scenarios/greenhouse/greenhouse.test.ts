@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   type CalendarDay,
@@ -20,12 +17,7 @@ import {
   readForecast,
   type TaskCandidate,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import {
   endOfTheGrowingSeason,
   IN_HAND_LEAD_DAYS,
@@ -35,9 +27,16 @@ import {
   replaySeason,
   type SeededDay,
 } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  type DatedRelease,
+  datedReleases,
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
@@ -47,11 +46,9 @@ const [growing] = await loadSpaceFiles(['fixtures/minneapolis-greenhouse.yaml'])
 assert.ok(bed);
 assert.ok(glass);
 assert.ok(growing);
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(bed, FIRST_DAY);
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
+const climate = await loadClimate(bed, FIRST_DAY);
 const lettuce = crops.get('lettuce');
 assert.ok(lettuce);
 const lettuceWeeks = lettuce.sowing.sow_outdoor_weeks_relative_to_last_frost;
@@ -81,16 +78,15 @@ function lettuceOpensIn(space: GardenSpace): Date {
   return window.opens;
 }
 
-function released(space: GardenSpace): readonly (TaskCandidate & { readonly on: string })[] {
-  const season = replaySeason({
-    spaces: [space],
-    crops,
-    climate,
-    forecast: readForecast(recording),
-    from: FIRST_DAY,
-  });
-  return season.days.flatMap((day) =>
-    day.released.map((candidate) => ({ ...candidate, on: day.date })),
+function released(space: GardenSpace): readonly DatedRelease[] {
+  return datedReleases(
+    replaySeason({
+      spaces: [space],
+      crops,
+      climate,
+      forecast: readForecast(recording),
+      from: FIRST_DAY,
+    }),
   );
 }
 
