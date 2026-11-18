@@ -266,10 +266,6 @@ async function plannedFrom(
   };
 }
 
-export function readIsWanted(reading: boolean, hasGarden: boolean): boolean {
-  return !reading && !hasGarden;
-}
-
 export async function restoreGarden(
   steps: GardenReadSteps,
   request: GardenRestoreRequest,

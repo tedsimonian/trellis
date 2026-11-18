@@ -2,9 +2,9 @@ import type { NewGarden, NewSpace } from '@trellis/db/garden-write';
 import { asJson } from '@trellis/db/postgrest';
 
 import { supabase } from '../../backend/supabase';
+import { WRITE_TIMEOUT_MS } from '../../backend/timeouts';
 
 import type { AddSpaceCall, CreateGardenCall } from './publish-garden';
-import { WRITE_TIMEOUT_MS } from './write-timeout';
 
 export const postGarden: CreateGardenCall = async (garden: NewGarden) => {
   const response = await supabase

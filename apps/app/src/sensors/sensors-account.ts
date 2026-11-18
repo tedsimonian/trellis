@@ -1,13 +1,11 @@
 import { SENSOR_DAY_COVERAGE_FLOOR } from '@trellis/domain';
 
 import { supabase } from '../backend/supabase';
-import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
+import { READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { readAccountIds } from '../garden/sync/account-id-store';
 import { readSpaceLocation } from '../garden/sync/read-sensor-days';
 
 import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
-
-const READ_TIMEOUT_MS = 10_000;
 
 export async function readSensors(): Promise<readonly Sensor[]> {
   const { data, error } = await supabase

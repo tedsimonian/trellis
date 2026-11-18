@@ -15,7 +15,7 @@ import {
   type AccountIds,
   type AccountIdLedger,
 } from '../../model/account-id-ledger';
-import { readOwnSpaces } from '../read-own-spaces';
+import { readOwnSpaces } from './read-own-spaces';
 import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
 
 export async function readLedger(): Promise<AccountIdLedger> {

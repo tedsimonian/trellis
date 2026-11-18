@@ -32,11 +32,14 @@ import {
   THE_ONLY_WAY_FROM_SEED,
 } from './onboarding-copy';
 
-export interface RouteJudgement {
+export interface SeasonFrame {
   readonly climate: ClimateCell;
   readonly place: GrowingPlace;
-  readonly containers?: SowingContainers;
   readonly at: Date;
+}
+
+export interface RouteJudgement extends SeasonFrame {
+  readonly containers?: SowingContainers;
   readonly soilTemperatureC: number | null;
 }
 

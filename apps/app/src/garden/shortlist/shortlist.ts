@@ -327,22 +327,22 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     report: row.report,
     struggle: null,
   }));
-  const { offered, offeredNothingBecause } = offeredOrNearest(
+  const { offered, offeredNothingBecause } = offeredOrNearest({
     asked,
     wanted,
     fitting,
     struggles,
     purpose,
     size,
-    input.alreadyHere,
-  );
+    alreadyHere: input.alreadyHere,
+  });
 
   const onTheShortlist = new Map(reasons.map((row) => [row.crop.slug, row.reason]));
+  const cut: ShortlistCut = { purpose, offered: offeredCrops, size };
   const fits = fitting
     .map(({ crop, report }) => ({
       crop,
-      reason:
-        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, purpose, offeredCrops, size, facts),
+      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, cut, facts),
       report,
       struggle: null,
     }))
@@ -360,16 +360,21 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   };
 }
 
+interface ShortlistNarrowing {
+  readonly asked: readonly ShortlistRow[];
+  readonly wanted: readonly CatalogueRow[];
+  readonly fitting: readonly CatalogueRow[];
+  readonly struggles: readonly ShortlistRow[];
+  readonly purpose: SpacePurpose;
+  readonly size: number;
+  readonly alreadyHere: ReadonlySet<string> | undefined;
+}
+
 function offeredOrNearest(
-  asked: readonly ShortlistRow[],
-  wanted: readonly CatalogueRow[],
-  fitting: readonly CatalogueRow[],
-  struggles: readonly ShortlistRow[],
-  purpose: SpacePurpose,
-  size: number,
-  alreadyHere: ReadonlySet<string> | undefined,
+  narrowing: ShortlistNarrowing,
 ): Pick<Shortlist, 'offered' | 'offeredNothingBecause'> {
-  const emptyFor = emptyBecause(asked, wanted, fitting, struggles, purpose);
+  const { asked, struggles, purpose, size, alreadyHere } = narrowing;
+  const emptyFor = emptyBecause(narrowing);
   const near = nearCandidates(emptyFor, struggles, purpose);
   if (near === null) return { offered: asked, offeredNothingBecause: emptyFor };
   const nearest = [...notYetIn(near.rows, alreadyHere)]
@@ -456,14 +461,14 @@ function everyOneIs(
   return struggles.length > 0 && struggles.every(short);
 }
 
-function emptyBecause(
-  offered: readonly ShortlistRow[],
-  wanted: readonly CatalogueRow[],
-  fitting: readonly CatalogueRow[],
-  struggles: readonly ShortlistRow[],
-  purpose: SpacePurpose,
-): Shortlist['offeredNothingBecause'] {
-  if (offered.length > 0) return null;
+function emptyBecause({
+  asked,
+  wanted,
+  fitting,
+  struggles,
+  purpose,
+}: ShortlistNarrowing): Shortlist['offeredNothingBecause'] {
+  if (asked.length > 0) return null;
   if (wanted.length > 0) return 'all_already_here';
   if (fitting.length > 0 && (purpose === 'flowers' || purpose === 'food')) {
     return noneOfPurposeBecause(struggles, purpose);
@@ -492,42 +497,36 @@ function shortOrOutOfYear(struggles: readonly ShortlistRow[]): Shortlist['offere
   return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
 }
 
-function leftOffReason(
-  crop: CropRecord,
-  purpose: SpacePurpose,
-  offered: readonly CropRecord[],
-  size: number,
-  facts: SpaceFacts,
-): string {
+interface ShortlistCut {
+  readonly purpose: SpacePurpose;
+  readonly offered: readonly CropRecord[];
+  readonly size: number;
+}
+
+function leftOffReason(crop: CropRecord, cut: ShortlistCut, facts: SpaceFacts): string {
+  const { purpose } = cut;
   const leftOff =
     (purpose === 'food' || purpose === 'flowers') && !eligibleFor(purpose, crop)
       ? notChosenLine(purpose)
-      : leftOffClause(crop, purpose, offered, size);
+      : leftOffClause(crop, cut);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
 }
 
-function leftOffClause(
-  crop: CropRecord,
-  purpose: SpacePurpose,
-  offered: readonly CropRecord[],
-  size: number,
-): string {
-  const flowers = offered.filter((row) => GROWN_FOR[row.crop_category] === 'looking');
-  const [flower] = flowers;
-  return flower !== undefined && cutByFlowerPlaces(crop, purpose, flowers.length, size)
-    ? crowdedOutLine(flower.common_name.toLowerCase())
-    : shortlistFullLine(size);
+function isGrownForLooking(crop: CropRecord): boolean {
+  return GROWN_FOR[crop.crop_category] === 'looking';
 }
 
-function cutByFlowerPlaces(
-  crop: CropRecord,
-  purpose: SpacePurpose,
-  offeredFlowers: number,
-  size: number,
-): boolean {
+function leftOffClause(crop: CropRecord, cut: ShortlistCut): string {
+  const flower = cut.offered.find(isGrownForLooking);
+  return flower !== undefined && cutByFlowerPlaces(crop, cut)
+    ? crowdedOutLine(flower.common_name.toLowerCase())
+    : shortlistFullLine(cut.size);
+}
+
+function cutByFlowerPlaces(crop: CropRecord, { purpose, offered, size }: ShortlistCut): boolean {
   return (
     purpose === 'both' &&
-    GROWN_FOR[crop.crop_category] === 'looking' &&
-    offeredFlowers <= flowerPlacesIn(size)
+    isGrownForLooking(crop) &&
+    offered.filter(isGrownForLooking).length <= flowerPlacesIn(size)
   );
 }

@@ -1,9 +1,8 @@
 import { asJson } from '@trellis/db/postgrest';
 import { supabase } from '../backend/supabase';
+import { WRITE_TIMEOUT_MS } from '../backend/timeouts';
 
 import type { PostAnswer, SendOutcome } from './send';
-
-const POST_TIMEOUT_MS = 10_000;
 
 const RAISE_EXCEPTION = 'P0001';
 
@@ -22,7 +21,7 @@ function isRefusal(code: string): boolean {
 export const postAnswer: PostAnswer = async (sendable): Promise<SendOutcome> => {
   const response = await supabase
     .rpc('record_answer', { p_answer: asJson(sendable) })
-    .abortSignal(AbortSignal.timeout(POST_TIMEOUT_MS));
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
 
   if (response.error !== null) {
     return isRefusal(response.error.code)

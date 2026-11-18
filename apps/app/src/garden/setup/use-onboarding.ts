@@ -19,7 +19,7 @@ import { useSeasonStoreIfAny } from '../../store/season';
 import { CATALOGUE_CROPS } from '../shortlist/catalogue';
 import { pickOutcome, type GrowOutcome, type GrowRequest } from '../shortlist/grow-anyway';
 import { plansFor } from '../shortlist/recommend';
-import { isComplete, spaceLabelForPlans } from '../space';
+import { isComplete, spaceLabelForPlans } from './space-from-answers';
 import type { CarriedAnswers } from './carry-over';
 import {
   answeredAt,

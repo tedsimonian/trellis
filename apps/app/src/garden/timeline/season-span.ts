@@ -2,9 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   addDays,
   clampToUnitInterval,
-  type ClimateCell,
   differenceInDays,
-  type GrowingPlace,
   keepsAnOutdoorSeason,
   MONTH_SHORT_NAMES,
   type UnitInterval,
@@ -19,7 +17,7 @@ import {
   type StartingRoute,
 } from '@trellis/task-engine';
 
-import { startPlanFor } from '../setup/starting-route';
+import { startPlanFor, type SeasonFrame } from '../setup/starting-route';
 
 export interface MonthMark {
   readonly name: string;
@@ -40,12 +38,7 @@ interface RowStart {
   readonly on: Date;
 }
 
-function rowStartOf(
-  crop: CropRecord,
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
-): RowStart | null {
+function rowStartOf(crop: CropRecord, { climate, place, at }: SeasonFrame): RowStart | null {
   const plan = startPlanFor(crop, { climate, place, at, soilTemperatureC: null });
   return plan === null ? null : { route: plan.route, on: plan.opens ?? at };
 }
@@ -61,25 +54,20 @@ export interface SeasonAxis {
   readonly end: Date;
 }
 
-function seasonEndFor(crop: CropRecord, climate: ClimateCell, at: Date, place: GrowingPlace): Date {
+function seasonEndFor(crop: CropRecord, { climate, place, at }: SeasonFrame): Date {
   const calendar = frostCalendarAt(climate, place);
   const lastFrost = averageLastFrost(calendar, seasonYearFor({ crop, climate, place }, at));
   return addDays(lastFrost, growingSeasonDays(calendar));
 }
 
-export function seasonAxisOf(
-  crops: readonly CropRecord[],
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
-): SeasonAxis | null {
+export function seasonAxisOf(crops: readonly CropRecord[], frame: SeasonFrame): SeasonAxis | null {
   const starts: number[] = [];
   const ends: number[] = [];
   for (const crop of crops) {
-    const row = rowStartOf(crop, climate, at, place);
+    const row = rowStartOf(crop, frame);
     if (row === null) continue;
     starts.push(row.on.getTime());
-    ends.push(seasonEndFor(crop, climate, at, place).getTime());
+    ends.push(seasonEndFor(crop, frame).getTime());
   }
   if (starts.length === 0) return null;
   return { start: new Date(Math.min(...starts)), end: new Date(Math.max(...ends)) };
@@ -87,12 +75,10 @@ export function seasonAxisOf(
 
 export function shortlistOpensOn(
   crops: readonly CropRecord[],
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
+  frame: SeasonFrame,
 ): ShortlistOpening {
-  if (!keepsAnOutdoorSeason(place)) return 'any_time';
-  return seasonAxisOf(crops, climate, at, place)?.start ?? null;
+  if (!keepsAnOutdoorSeason(frame.place)) return 'any_time';
+  return seasonAxisOf(crops, frame)?.start ?? null;
 }
 
 const MARK_ROOM = 0.1;
@@ -119,13 +105,11 @@ export function monthMarks(opens: Date, season: number): readonly MonthMark[] {
 
 export function seasonSpanFor(
   crop: CropRecord,
-  climate: ClimateCell,
-  at: Date,
-  place: GrowingPlace,
+  frame: SeasonFrame,
   axis: SeasonAxis | null,
 ): SeasonSpan | null {
-  if (axis === null || !keepsAnOutdoorSeason(place)) return null;
-  const row = rowStartOf(crop, climate, at, place);
+  if (axis === null || !keepsAnOutdoorSeason(frame.place)) return null;
+  const row = rowStartOf(crop, frame);
   if (row === null) return null;
   const from = axis.start;
   const axisDays = Math.max(differenceInDays(from, axis.end), 1);

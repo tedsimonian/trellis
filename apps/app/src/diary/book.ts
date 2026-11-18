@@ -4,6 +4,7 @@ import {
   type MonthKey,
   formatIsoDate,
   type GardenSpace,
+  parseIsoDate,
   type Planting,
   type Task,
   type TaskCandidate,
@@ -26,7 +27,7 @@ import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, seasonPosition, type Season } from '../model/season';
 import { chosenAnyway } from '../garden/shortlist/chosen-anyway';
 import type { Struggle } from '../garden/shortlist/shortlist';
-import { sowingRouteIsShut } from '../garden/space';
+import { sowingRouteIsShut } from '../garden/setup/space-from-answers';
 import { sowingClosedOn } from '../garden/timeline/sowing-closed';
 import {
   answerKey,
@@ -315,7 +316,11 @@ function closingOf(
   { season, today }: BookSource,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  const on = sowingClosedOn(planting, crop, season.climate, space, space.containers, today);
+  const on = sowingClosedOn(planting, crop, {
+    climate: season.climate,
+    place: space,
+    at: parseIsoDate(today),
+  });
   if (crop === undefined || on === null) return null;
   return plantingEntry({
     planting,

@@ -1,7 +1,7 @@
 import type { CalendarDay, PlantingSource, StageKey, TaskFamily } from '@trellis/domain';
 
 import type { DoneJob } from '../../model/planting-jobs';
-import { startingStageFor } from '../space';
+import { startingStageFor } from '../setup/space-from-answers';
 import {
   ALREADY_GROWING_ROW,
   FAMILY_LABEL,
@@ -46,17 +46,19 @@ export interface StageSetting {
   readonly on: CalendarDay;
 }
 
-function sownLabel(source: PlantingSource, alreadyGrowing: boolean): string {
-  if (alreadyGrowing) return ALREADY_GROWING_ROW;
-  return source === 'seedling' ? PLANTED : SEEDS_SOWN;
+export interface PlantingStart {
+  readonly source: PlantingSource;
+  readonly alreadyGrowing: boolean;
+  readonly startedOn: CalendarDay | null;
 }
 
-function sownRow(
-  source: PlantingSource,
-  alreadyGrowing: boolean,
-  on: CalendarDay | null,
-): readonly TimelineRow[] {
-  return on === null ? [] : [{ label: sownLabel(source, alreadyGrowing), on, about: false }];
+function sownLabel(start: PlantingStart): string {
+  if (start.alreadyGrowing) return ALREADY_GROWING_ROW;
+  return start.source === 'seedling' ? PLANTED : SEEDS_SOWN;
+}
+
+function sownRow(start: PlantingStart, on: CalendarDay | null): readonly TimelineRow[] {
+  return on === null ? [] : [{ label: sownLabel(start), on, about: false }];
 }
 
 function byDay(rows: readonly TimelineRow[]): readonly TimelineRow[] {
@@ -93,10 +95,7 @@ function settingRow(setting: StageSetting): readonly TimelineRow[] {
   return name === null ? [] : [{ label: name.label, on: setting.on, about: false }];
 }
 
-export function plantTimeline(input: {
-  readonly source: PlantingSource;
-  readonly alreadyGrowing: boolean;
-  readonly startedOn: CalendarDay | null;
+interface TimelineInput extends PlantingStart {
   readonly done: readonly DoneJob[];
   readonly spine: readonly StageKey[];
   readonly standing: StageKey | null;
@@ -104,10 +103,12 @@ export function plantTimeline(input: {
   readonly stagesAhead: readonly StageKey[];
   readonly readyAbout: CalendarDay | null;
   readonly ended: boolean;
-}): Timeline {
+}
+
+export function plantTimeline(input: TimelineInput): Timeline {
   const sowings = input.done.filter((job) => SOWINGS.includes(job.family)).map((job) => job.on);
   const sownOn = sowings.length > 0 ? sowings.reduce((a, b) => (a < b ? a : b)) : input.startedOn;
-  const sown = sownRow(input.source, input.alreadyGrowing, sownOn);
+  const sown = sownRow(input, sownOn);
   const passed = (stage: StageKey | undefined): boolean =>
     stage === undefined || input.standing === null || !isLater(input.spine, stage, input.standing);
   const set: readonly TimelineRow[] =

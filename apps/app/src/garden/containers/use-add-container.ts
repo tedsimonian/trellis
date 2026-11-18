@@ -44,15 +44,16 @@ export function useAddContainer(
       named: answers.growing,
       today,
     });
-    store.addContainer({
-      spaceId: space.id,
-      container,
-      growing,
-      crops: catalogueCropsFor(answers.growing.map(({ slug }) => slug)),
-      today,
-    });
+    const crops = catalogueCropsFor(answers.growing.map(({ slug }) => slug));
+    store.addContainer({ spaceId: space.id, container, growing, crops, today });
     onAdded(container);
-    void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
+    void writeContainer({
+      space,
+      cellKey: season.climate.cell_key,
+      container,
+      plantings: growing,
+      crops,
+    });
   };
   return { capReached: capStopsAddingAContainer(caps), room: roomForAContainer(caps), add };
 }

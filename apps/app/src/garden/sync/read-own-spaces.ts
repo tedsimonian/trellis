@@ -1,8 +1,7 @@
-import { supabase } from '../backend/supabase';
+import { supabase } from '../../backend/supabase';
+import { READ_TIMEOUT_MS } from '../../backend/timeouts';
 
-import type { ReadSpacesCall } from './sync/link-space';
-
-const READ_TIMEOUT_MS = 10_000;
+import type { ReadSpacesCall } from './link-space';
 
 const STORED_SPACE_COLUMNS =
   'id,device_id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,device_id,kind,label),plantings(id,container_id,device_id)';

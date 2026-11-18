@@ -21,7 +21,7 @@ import { forecastFor, plannedSeason } from '../../season/season-for';
 import { wireOf } from '../../season/wire';
 import { useSeasonStoreIfAny, type SeasonHandle } from '../../store/season';
 import { catalogueCropsFor } from '../shortlist/catalogue';
-import { isComplete, spaceFrom, type CompletedAnswers } from '../space';
+import { isComplete, spaceFrom, type CompletedAnswers } from './space-from-answers';
 import { readAccountIds, rememberSpace } from '../sync/account-id-store';
 import { readMeasuredCell } from '../sync/measured-cell-store';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';

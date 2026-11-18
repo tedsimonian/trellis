@@ -111,8 +111,14 @@ interface Placement {
   readonly placedIn: Container | null;
 }
 
-function placedInFor(input: PlacementInput, askingWhere: boolean, chosen: WhereChoice | undefined) {
-  const { space, container } = input;
+interface WhereAnswered {
+  readonly space: GardenSpace;
+  readonly container: Container | null;
+  readonly askingWhere: boolean;
+  readonly chosen: WhereChoice | undefined;
+}
+
+function placedInFor({ space, container, askingWhere, chosen }: WhereAnswered): Container | null {
   if (container !== null) return container;
   if (!askingWhere) return null;
   return space.containers.find((one) => one.id === chosen?.containerId) ?? null;
@@ -189,7 +195,12 @@ function placementFor(input: PlacementInput): Placement {
   const askingWhere = input.whereOpen && (full || wheres.length > 0);
   const offered = full ? [] : wheres;
   const chosenWhere = chosenAmong(offered, input.whereId);
-  const placedIn = placedInFor(input, askingWhere, chosenWhere);
+  const placedIn = placedInFor({
+    space: input.space,
+    container: input.container,
+    askingWhere,
+    chosen: chosenWhere,
+  });
   return { wheres, full, askingWhere, offered, chosenWhere, placedIn };
 }
 

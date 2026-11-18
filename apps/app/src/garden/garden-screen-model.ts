@@ -28,7 +28,7 @@ import { hasEnded, plantGroups } from './group';
 import { plantCount } from '../model/plant-count';
 import { spaceNameRow, type NameRow } from './naming';
 import { plantTally } from './planting';
-import { objectNoun } from './space';
+import { objectNoun } from './containers/container-names';
 import { restingCallout, type RestingCallout } from './rest/resting-model';
 import { setupCallFor, type SetupCall } from './space-setup';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './garden-index';

@@ -15,7 +15,7 @@ import { depthSuffices } from '@trellis/task-engine';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { COUNT_OPENS_AT, KINDS_BY_EXPOSURE } from '../questions';
-import { plantCountIn, plantCountKnownIn } from '../space';
+import { plantCountIn, plantCountKnownIn } from '../setup/space-from-answers';
 import type { ContainerPlan, OnboardingAnswers } from '../../model/onboarding-answers';
 
 const NO_DEPTH_STATED = 'no-depth-stated';

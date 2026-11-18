@@ -57,7 +57,7 @@ import {
   type ContainerRef,
   type PlantCountChange,
 } from '../../model/season-changes';
-import { containerCountNoun } from '../../garden/space';
+import { containerCountNoun } from '../../garden/containers/container-names';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from '../../model/onboarding-answers';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../../store/season';
 import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
@@ -164,7 +164,7 @@ export function ContainerRoute({
           openRemoval({ kind: 'container', spaceId, containerId });
         },
       }}
-      groups={containerScreenModel(space, container, units.preferences, season.crops)}
+      groups={containerScreenModel({ space, container }, season.crops, units.preferences)}
       onAddPlant={() => {
         navigation.navigate('AddPlanting', { spaceId, containerId });
       }}

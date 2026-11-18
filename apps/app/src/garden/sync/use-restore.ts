@@ -2,23 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useClock } from '../../device/use-clock';
-import { useSeasonStore } from '../../store/season';
+import { useSeasonStore, type SeasonHandle } from '../../store/season';
 
 import { rememberSpace } from './account-id-store';
 import { rememberMeasuredCell } from './measured-cell-store';
 import { gardenReadSteps } from './read-garden';
 import { noteGardenNotRead, readFailureCaseOf, type GardenReadCase } from './read-failure';
-import { readIsWanted, restoreGarden, type GardenRestoreOutcome } from './restore';
+import { restoreGarden, type GardenRestoreOutcome } from './restore';
+
+interface OutOfReach {
+  readonly status: 'out-of-reach';
+  readonly failure: GardenReadCase;
+  readonly retry: () => void;
+  readonly rereading: boolean;
+}
 
 export type GardenRestoreState =
-  | { readonly status: 'reading' }
-  | { readonly status: 'settled' }
-  | {
-      readonly status: 'out-of-reach';
-      readonly failure: GardenReadCase;
-      readonly retry: () => void;
-      readonly rereading: boolean;
-    };
+  { readonly status: 'reading' } | { readonly status: 'settled' } | OutOfReach;
 
 type RestorePhase =
   | { readonly kind: 'reading' }
@@ -43,7 +43,7 @@ export function useGardenRestore(): GardenRestoreState {
   const [answer, setAnswer] = useState<ReadAnswer>(FIRST);
   const [attempt, setAttempt] = useState(FIRST.attempt);
 
-  const wanted = readIsWanted(store.reading, store.season !== null);
+  const wanted = wantsARead(store);
 
   const plant = useRef(store.replaceSeason);
   useEffect(() => {
@@ -76,15 +76,22 @@ export function useGardenRestore(): GardenRestoreState {
     setAttempt((current) => current + 1);
   };
   return wanted
-    ? afterRead(answer.phase, retry, answer.attempt !== attempt)
+    ? afterRead(answer.phase, { retry, rereading: answer.attempt !== attempt })
     : withoutRead(store.reading);
+}
+
+function wantsARead({ reading, season }: Pick<SeasonHandle, 'reading' | 'season'>): boolean {
+  return !reading && season === null;
 }
 
 function withoutRead(reading: boolean): GardenRestoreState {
   return reading ? READING : SETTLED;
 }
 
-function afterRead(phase: RestorePhase, retry: () => void, rereading: boolean): GardenRestoreState {
+function afterRead(
+  phase: RestorePhase,
+  { retry, rereading }: Pick<OutOfReach, 'retry' | 'rereading'>,
+): GardenRestoreState {
   if (phase.kind === 'out-of-reach')
     return { status: 'out-of-reach', failure: phase.failure, retry, rereading };
   return rereading || phase.kind === 'reading' ? READING : SETTLED;

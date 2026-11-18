@@ -167,7 +167,7 @@
   },
   "apps/app/src/garden/containers/container-model.ts": {
     "max-params": {
-      "count": 5
+      "count": 2
     }
   },
   "apps/app/src/garden/containers/container-spec.ts": {
@@ -224,9 +224,6 @@
   "apps/app/src/garden/plant.ts": {
     "max-params": {
       "count": 4
-    },
-    "shape/no-positional-boolean": {
-      "count": 1
     }
   },
   "apps/app/src/garden/setup/onboarding-copy.ts": {
@@ -262,7 +259,7 @@
   },
   "apps/app/src/garden/shortlist/shortlist.ts": {
     "max-params": {
-      "count": 7
+      "count": 2
     }
   },
   "apps/app/src/garden/space-settings.ts": {
@@ -271,11 +268,6 @@
     },
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/garden/space.ts": {
-    "max-params": {
-      "count": 2
     }
   },
   "apps/app/src/garden/strip.test.ts": {
@@ -303,18 +295,8 @@
       "count": 4
     }
   },
-  "apps/app/src/garden/sync/restore.ts": {
-    "shape/no-positional-boolean": {
-      "count": 2
-    }
-  },
   "apps/app/src/garden/sync/use-edits.ts": {
     "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/sync/use-restore.ts": {
-    "shape/no-positional-boolean": {
       "count": 1
     }
   },
@@ -323,50 +305,12 @@
       "count": 2
     }
   },
-  "apps/app/src/garden/timeline/plant-timeline.ts": {
-    "shape/no-positional-boolean": {
-      "count": 2
-    }
-  },
-  "apps/app/src/garden/timeline/season-span.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
-  "apps/app/src/garden/timeline/sowing-closed.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/app/src/garden/timeline/sowing-opens.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "apps/app/src/garden/use-add-planting.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/where.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/writes/publish-container.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/app/src/garden/writes/publish-planting.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/app/src/garden/writes/write-container.ts": {
     "max-params": {
       "count": 1
     }
@@ -577,9 +521,6 @@
   },
   "apps/app/src/store/worked.ts": {
     "max-params": {
-      "count": 3
-    },
-    "shape/no-positional-boolean": {
       "count": 2
     }
   },

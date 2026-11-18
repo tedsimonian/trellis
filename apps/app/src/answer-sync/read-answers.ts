@@ -1,6 +1,5 @@
 import { supabase } from '../backend/supabase';
-
-const READ_TIMEOUT_MS = 10_000;
+import { READ_TIMEOUT_MS } from '../backend/timeouts';
 
 const PAGE_ROWS = 1000;
 

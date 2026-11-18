@@ -79,7 +79,7 @@ import {
 } from '../copy';
 import { plantCount, plantsStanding } from '../../model/plant-count';
 import { sentenceCase } from '../../model/words';
-import { objectNoun } from '../space';
+import { objectNoun } from './container-names';
 import type { ContainerSize } from '../../model/season-changes';
 import { sizeOfContainer } from '../sync/published-fields';
 import type { AskAnswers } from '../ask';
@@ -112,6 +112,11 @@ export type ContainerRow =
 export interface ContainerGroup {
   readonly heading: string;
   readonly rows: readonly ContainerRow[];
+}
+
+interface ContainerInSpace {
+  readonly space: GardenSpace;
+  readonly container: Container;
 }
 
 export interface ContainerListRow {
@@ -364,8 +369,7 @@ function plantNamesIn(
 }
 
 function tooShallowRows(
-  space: GardenSpace,
-  container: Container,
+  { space, container }: ContainerInSpace,
   crops: ReadonlyMap<string, CropRecord>,
   units: UnitPreferences,
 ): readonly ContainerRow[] {
@@ -391,11 +395,11 @@ function tooShallowRows(
 }
 
 function whatIsInThem(
-  space: GardenSpace,
-  container: Container,
+  where: ContainerInSpace,
   crops: ReadonlyMap<string, CropRecord>,
   units: UnitPreferences,
 ): ContainerGroup {
+  const { space, container } = where;
   return {
     heading: CONTENTS,
     rows: [
@@ -410,7 +414,7 @@ function whatIsInThem(
         label: PLANTS,
         value: plantNamesValue(plantNamesIn(space, container, crops)),
       },
-      ...tooShallowRows(space, container, crops, units),
+      ...tooShallowRows(where, crops, units),
     ],
   };
 }
@@ -447,15 +451,15 @@ export function containerSubtitle(container: Container, units: UnitPreferences):
 }
 
 export function containerScreenModel(
-  space: GardenSpace,
-  container: Container,
-  units: UnitPreferences,
+  where: ContainerInSpace,
   crops: ReadonlyMap<string, CropRecord>,
+  units: UnitPreferences,
 ): readonly ContainerGroup[] {
+  const { space, container } = where;
   return [
     whatItIs(container),
     howBigItIs(container, units),
-    whatIsInThem(space, container, crops, units),
+    whatIsInThem(where, crops, units),
     restingAndRemoving(space, container),
   ];
 }

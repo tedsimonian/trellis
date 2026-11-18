@@ -3,10 +3,10 @@ import { climateCellColumns, instantFor } from '@trellis/db/garden-write';
 import { asJson } from '@trellis/db/postgrest';
 
 import { supabase } from '../../backend/supabase';
+import { WRITE_TIMEOUT_MS } from '../../backend/timeouts';
 
 import type { EditPosts } from './publish-edit';
 import type { RpcAnswer } from './rpc-answer';
-import { WRITE_TIMEOUT_MS } from './write-timeout';
 
 type Rpcs = Database['public']['Functions'];
 

@@ -167,9 +167,7 @@ function CatalogueRows({
   if (rows.length === 0) return <Note>{nothingMatchedLine(search)}</Note>;
   const axis = seasonAxisOf(
     rows.map((row) => row.crop),
-    climate,
-    at,
-    place,
+    { climate, at, place },
   );
   return (
     <View style={styles.list}>
@@ -239,7 +237,7 @@ function CataloguePick({
       problems={problems}
       refusal={chosen ? null : refusal}
       room={room}
-      span={seasonSpanFor(row.crop, climate, at, place, axis)}
+      span={seasonSpanFor(row.crop, { climate, at, place }, axis)}
       starts={null}
       verdict={verdictFor(row.report, problems)}
     />

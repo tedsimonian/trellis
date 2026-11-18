@@ -6,8 +6,8 @@ import {
 } from '@trellis/domain';
 
 import { supabase } from '../backend/supabase';
+import { WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { env } from '../device/env';
-import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 
 import { NO_ENGINE_ADDRESS, NOT_SIGNED_IN, THE_ENGINE_DID_NOT_ANSWER } from './copy';
 

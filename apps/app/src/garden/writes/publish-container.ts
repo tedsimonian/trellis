@@ -20,6 +20,12 @@ export interface ContainerWriteSteps extends SpaceAccountIdSteps {
   readonly addContainer: AddContainerCall;
 }
 
+export interface ContainerToWrite {
+  readonly space: GardenSpace;
+  readonly cellKey: string;
+  readonly container: Container;
+}
+
 const NO_SPACE_ACCOUNT_ID = 'the database holds no space this container could join';
 
 const NO_CONTAINER_ACCOUNT_ID = 'the database named no container for this bed';
@@ -31,8 +37,7 @@ function refused(reason: string): ContainerWriteOutcome {
 async function sendOne(
   steps: ContainerWriteSteps,
   minted: MintedGarden,
-  space: GardenSpace,
-  container: Container,
+  { space, container }: ContainerToWrite,
 ): Promise<ContainerWriteOutcome> {
   const answer = await steps.addContainer({
     garden_space_id: minted.space,
@@ -52,14 +57,12 @@ function accountIdFrom(answer: unknown): string | null {
 
 export async function publishContainer(
   steps: ContainerWriteSteps,
-  space: GardenSpace,
-  cellKey: string,
-  container: Container,
+  written: ContainerToWrite,
 ): Promise<ContainerWriteOutcome> {
   try {
-    const minted = await mintedForSpace(steps, space, cellKey);
+    const minted = await mintedForSpace(steps, written.space, written.cellKey);
     if (minted === null) return refused(NO_SPACE_ACCOUNT_ID);
-    return await sendOne(steps, minted, space, container);
+    return await sendOne(steps, minted, written);
   } catch (thrown) {
     return refused(reasonOf(thrown));
   }

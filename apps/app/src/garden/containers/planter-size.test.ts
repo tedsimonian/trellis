@@ -22,7 +22,7 @@ import {
 } from '../../model/season-changes';
 import { containerAsk, containerSizeAfter } from './container-model';
 import { plansFor, plantRowsOf } from '../shortlist/recommend';
-import { plantCountIn } from '../space';
+import { plantCountIn } from '../setup/space-from-answers';
 import { NO_ANSWERS } from '../../model/onboarding-answers';
 
 const THE_POT = { spaceId: 's1', containerId: 'c1' };

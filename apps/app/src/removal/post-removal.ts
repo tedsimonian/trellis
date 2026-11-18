@@ -1,9 +1,9 @@
 import { env } from '../device/env';
 import { SPACE_ACCOUNT_ID_STEPS } from '../garden/sync/account-id-store';
-import { WRITE_TIMEOUT_MS } from '../garden/writes/write-timeout';
 import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
 import { supabase } from '../backend/supabase';
+import { WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { askToDeleteTheSignInIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
 
