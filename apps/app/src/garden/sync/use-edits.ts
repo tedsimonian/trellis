@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
+import { useLatest } from '../../store/use-latest';
 
 import { sayEditRefused } from '../edit-refusal';
 import { editsOwed } from './edits';
@@ -58,10 +59,7 @@ function owedAfterTick(
 
 export function useGardenEdits(): void {
   const { season, reversals, markReversalsSent } = useSeasonStore();
-  const markSent = useRef(markReversalsSent);
-  useEffect(() => {
-    markSent.current = markReversalsSent;
-  }, [markReversalsSent]);
+  const markSent = useLatest(markReversalsSent);
   const clock = useClock();
   const published = useRef<PublishedSoFar>({ known: NOTHING_PUBLISHED, tried: NOTHING_PUBLISHED });
   const acted = useRef<Date | null>(null);
@@ -87,5 +85,5 @@ export function useGardenEdits(): void {
       () => runOnce(published, spaces, standing, onSent, cellKey),
       () => runOnce(published, spaces, standing, onSent, cellKey),
     );
-  }, [season, reversals, clock]);
+  }, [season, reversals, clock, markSent]);
 }
