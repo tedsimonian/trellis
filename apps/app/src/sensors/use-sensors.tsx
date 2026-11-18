@@ -2,8 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import { logFailure, reasonOf } from '../model/log';
 
-import type { Sensor } from './sensor';
-import { readSensors } from './sensors-account';
+import { readSensors, type Sensor } from '../backend/sensors';
 
 export interface SensorsHandle {
   readonly sensors: readonly Sensor[];

@@ -6,9 +6,12 @@ import { useSeasonStore, type SeasonHandle } from '../../store/season';
 
 import { rememberSpace } from '../../account/account-id-store';
 import { rememberMeasuredCell } from '../../store/measured-cell-store';
-import { gardenReadSteps } from './read-garden';
+import { STORED_GARDEN_READS } from '../../backend/garden';
+import { forecastFor } from '../../season/season-for';
 import { noteGardenNotRead, readFailureCaseOf, type GardenReadCase } from './read-failure';
-import { restoreGarden, type GardenRestoreOutcome } from './restore';
+import { restoreGarden, type GardenReadSteps, type GardenRestoreOutcome } from './restore';
+
+const GARDEN_READ_STEPS: GardenReadSteps = { ...STORED_GARDEN_READS, readForecast: forecastFor };
 
 interface OutOfReach {
   readonly status: 'out-of-reach';
@@ -53,7 +56,7 @@ export function useGardenRestore(): GardenRestoreState {
   useEffect(() => {
     if (!wanted) return;
     let alive = true;
-    void restoreGarden(gardenReadSteps, { now: clock, catalogue: CROP_CATALOGUE }).then(
+    void restoreGarden(GARDEN_READ_STEPS, { now: clock, catalogue: CROP_CATALOGUE }).then(
       async (outcome: GardenRestoreOutcome) => {
         if (outcome.kind !== 'restored') {
           const phase = phaseOf(outcome);

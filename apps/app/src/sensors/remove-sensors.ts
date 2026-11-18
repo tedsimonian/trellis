@@ -1,6 +1,6 @@
 import { logFailure, reasonOf } from '../model/log';
 
-import { removeSensor } from './sensors-account';
+import { removeSensor } from '../backend/sensors';
 
 export function removeSensors(
   sensorIds: readonly string[],

@@ -1,5 +1,39 @@
-import { supabase } from '../backend/supabase';
-import { READ_TIMEOUT_MS } from '../backend/timeouts';
+import { asJson } from '@trellis/db/postgrest';
+
+import { postOnce } from './post-once';
+import { supabase } from './supabase';
+import { READ_TIMEOUT_MS } from './timeouts';
+
+export type SendOutcome =
+  | { readonly kind: 'sent' }
+  | { readonly kind: 'refused'; readonly reason: string }
+  | { readonly kind: 'unreachable' };
+
+const RAISE_EXCEPTION = 'P0001';
+
+const DATA_EXCEPTION_CLASS = '22';
+
+const INTEGRITY_VIOLATION_CLASS = '23';
+
+function isRefusal(code: string): boolean {
+  return (
+    code === RAISE_EXCEPTION ||
+    code.startsWith(DATA_EXCEPTION_CLASS) ||
+    code.startsWith(INTEGRITY_VIOLATION_CLASS)
+  );
+}
+
+export async function postAnswer(sendable: object): Promise<SendOutcome> {
+  const response = await postOnce('record_answer', { p_answer: asJson(sendable) });
+
+  if (response.error !== null) {
+    return isRefusal(response.error.code)
+      ? { kind: 'refused', reason: response.error.message }
+      : { kind: 'unreachable' };
+  }
+
+  return { kind: 'sent' };
+}
 
 const PAGE_ROWS = 1000;
 

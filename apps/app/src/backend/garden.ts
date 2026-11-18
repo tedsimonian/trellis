@@ -1,26 +1,128 @@
-import type { Database } from '@trellis/db/database';
-import { climateCellColumns, instantFor } from '@trellis/db/garden-write';
+import { STORED_GREENHOUSE_COLUMNS, STORED_SPACE_COLUMNS } from '@trellis/db/garden-read';
+import {
+  climateCellColumns,
+  containerColumns,
+  instantFor,
+  newGarden,
+  newPlanting,
+  newSpace,
+  type NewGardenInput,
+  type NewPlantingInput,
+  type NewSpaceInput,
+} from '@trellis/db/garden-write';
 import { asJson } from '@trellis/db/postgrest';
+import type { ClimateCell, Container, Location } from '@trellis/domain';
 
-import { supabase } from '../../backend/supabase';
-import { WRITE_TIMEOUT_MS } from '../../backend/timeouts';
+import type { EditOf, GardenEdit } from '../model/garden-edit';
+import { readCell } from './climate-cells';
+import { postOnce, type MintingRpcAnswer, type RpcAnswer } from './post-once';
+import type { ReadAnswer } from './replies';
+import type { GardenRowReads, ReadSpacesCall } from './stored-garden';
+import { supabase } from './supabase';
+import { READ_TIMEOUT_MS } from './timeouts';
 
-import type { EditPosts } from './publish-edit';
-import type { RpcAnswer } from './rpc-answer';
+const PROFILE_COLUMNS = 'time_investment_amount,time_investment_unit,time_investment_period';
 
-type Rpcs = Database['public']['Functions'];
+async function readSpaces(): Promise<ReadAnswer> {
+  const { data, error, status } = await supabase
+    .from('garden_spaces')
+    .select(STORED_SPACE_COLUMNS)
+    .is('archived_at', null)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+  return { data, error, status };
+}
+
+async function readGreenhouses(): Promise<ReadAnswer> {
+  const { data, error, status } = await supabase
+    .from('greenhouse_profiles')
+    .select(STORED_GREENHOUSE_COLUMNS)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+  return { data, error, status };
+}
+
+async function readProfile(): Promise<ReadAnswer> {
+  const { data, error, status } = await supabase
+    .from('profiles')
+    .select(PROFILE_COLUMNS)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+  return { data, error, status };
+}
+
+export const STORED_GARDEN_READS: GardenRowReads = {
+  readSpaces,
+  readGreenhouses,
+  readProfile,
+  readCell,
+};
+
+const ACCOUNT_SPACE_COLUMNS =
+  'id,device_id,name,exposure,placement,locations!inner(id,climate_cell_key),containers(id,device_id,kind,label),plantings(id,container_id,device_id)';
 
 /**
- * Sends one RPC a single time under the write timeout and never retries it: an edit that does not
- * land stays owed, and the next sync pass sends it again.
+ * Reads the gardener's spaces that are not archived. A space with no place does not come back at
+ * all, because `locations!inner` is PostgREST's inner join on the embedded table.
  */
-async function postOnce<Name extends keyof Rpcs>(
-  fn: Name,
-  args: Rpcs[Name]['Args'],
-): Promise<RpcAnswer> {
-  const { error } = await supabase.rpc(fn, args).abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  return { error };
+export const readOwnSpaces: ReadSpacesCall = async () => {
+  const { data, error } = await supabase
+    .from('garden_spaces')
+    .select(ACCOUNT_SPACE_COLUMNS)
+    .is('archived_at', null)
+    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+  return { data, error };
+};
+
+export type GardenToCreate = NewGardenInput;
+
+export type CreateGardenCall = (garden: GardenToCreate) => PromiseLike<MintingRpcAnswer>;
+
+export type AddSpaceCall = (space: NewSpaceInput) => PromiseLike<MintingRpcAnswer>;
+
+export interface ContainerToAdd {
+  readonly garden_space_id: string;
+  readonly container: Container;
 }
+
+export type AddContainerCall = (toAdd: ContainerToAdd) => PromiseLike<MintingRpcAnswer>;
+
+export type PlantingToAdd = NewPlantingInput;
+
+export type AddPlantingCall = (toAdd: PlantingToAdd) => PromiseLike<MintingRpcAnswer>;
+
+export async function postGarden(garden: GardenToCreate): Promise<MintingRpcAnswer> {
+  return await postOnce('create_garden', { p_garden: asJson(newGarden(garden)) });
+}
+
+export async function postSpace(space: NewSpaceInput): Promise<MintingRpcAnswer> {
+  return await postOnce('add_space', { p_space: asJson(newSpace(space)) });
+}
+
+export async function postContainer(toAdd: ContainerToAdd): Promise<MintingRpcAnswer> {
+  const { container } = toAdd;
+  return await postOnce('add_container', {
+    p_space: toAdd.garden_space_id,
+    p_container: { key: container.id, ...containerColumns(container) },
+  });
+}
+
+export async function postPlanting(toAdd: PlantingToAdd): Promise<MintingRpcAnswer> {
+  return await postOnce('add_planting', { p_planting: asJson(newPlanting(toAdd)) });
+}
+
+export type SingleIdKind = Exclude<GardenEdit['kind'], 'moved' | 'place'>;
+
+export type SingleIdPost<Kind extends SingleIdKind> = (
+  accountId: string,
+  edit: EditOf<Kind>,
+) => PromiseLike<RpcAnswer>;
+
+export type EditPosts = { readonly [Kind in SingleIdKind]: SingleIdPost<Kind> } & {
+  readonly moved: (plantingAccountId: string, containerAccountId: string) => PromiseLike<RpcAnswer>;
+  readonly place: (
+    spaceAccountId: string,
+    location: Location,
+    cell: ClimateCell,
+  ) => PromiseLike<RpcAnswer>;
+};
 
 export const EDIT_POSTS: EditPosts = {
   name: (space, edit) => postOnce('set_space_name', { p_space: space, p_name: edit.name }),
@@ -144,3 +246,15 @@ export const EDIT_POSTS: EditPosts = {
   restOffered: (space, edit) => postOnce('record_rest_offer', { p_space: space, p_on: edit.on }),
   stillTending: (space, edit) => postOnce('set_still_tending', { p_space: space, p_on: edit.on }),
 };
+
+export async function archiveSpace(space: string): Promise<RpcAnswer> {
+  return await postOnce('archive_garden_space', { p_space: space });
+}
+
+export async function archiveContainer(container: string, on: string): Promise<RpcAnswer> {
+  return await postOnce('archive_container', { p_container: container, p_on: on });
+}
+
+export async function removePlanting(planting: string, on: string): Promise<RpcAnswer> {
+  return await postOnce('remove_planting', { p_planting: planting, p_on: on });
+}

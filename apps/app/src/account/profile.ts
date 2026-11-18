@@ -1,17 +1,12 @@
-import type { Session } from '@supabase/supabase-js';
-import { type AuthProvider, authProviderSchema } from '@trellis/domain';
+import { authProviderSchema } from '@trellis/domain';
 
 import { logFailure } from '../model/log';
+import type { EnsureProfileArgs } from '../backend/profile';
+import type { Session } from '../backend/session';
 import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 export type ProfileOutcome =
   { readonly kind: 'ready' } | { readonly kind: 'failed'; readonly message: string };
-
-export interface EnsureProfileArgs {
-  readonly p_timezone: string;
-  readonly p_locale: string;
-  readonly p_provider: AuthProvider;
-}
 
 export type EnsureProfileCall = (
   args: EnsureProfileArgs,

@@ -1,6 +1,6 @@
-import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext } from 'react';
 
+import type { Session } from '../backend/session';
 import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-preferences';
 import {
   useNotificationPreferences,

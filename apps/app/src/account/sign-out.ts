@@ -1,4 +1,5 @@
 import { logFailure } from '../model/log';
+import type { SignOutAnswer } from '../backend/session';
 import { recordLandingNote, type LandingNote } from './landing-note';
 import {
   ACCOUNT_STILL_CACHED,
@@ -16,11 +17,7 @@ export type SignOutOutcome =
 
 export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
 
-export type SupabaseSignOutCall = () => PromiseLike<{
-  readonly error: { readonly message: string } | null;
-  readonly sessionRemoved: boolean;
-  readonly unreachable: boolean;
-}>;
+export type SupabaseSignOutCall = () => PromiseLike<SignOutAnswer>;
 
 export type ForgetAccountCall = () => PromiseLike<unknown>;
 

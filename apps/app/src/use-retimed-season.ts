@@ -4,12 +4,12 @@ import { useEffect, useRef } from 'react';
 
 import { useAccount } from './account/account';
 import { useClock } from './device/use-clock';
-import { readAccountSpaces } from './account/link-space';
-import { readOwnSpaces } from './account/read-own-spaces';
+import { readOwnSpaces } from './backend/garden';
+import { readTimeInvestment } from './backend/profile';
+import { readAccountSpaces } from './backend/stored-garden';
 import { deviceDateOf } from './model/calendar';
 import { accountTimeToAdopt } from './store/retimed';
 import { useSeasonStore } from './store/season';
-import { readTimeInvestment } from './account/time-investment-account';
 import { ignoreFailure } from './model/log';
 
 async function accountHoldsGarden(): Promise<boolean> {

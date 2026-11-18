@@ -15,7 +15,8 @@ import {
   SAVE_NAME,
   SENSOR_NAME,
 } from '../sensors/copy';
-import { heardLine, rainWeek, type RainWeek, type Sensor } from '../sensors/sensor';
+import type { Sensor } from '../backend/sensors';
+import { heardLine, rainWeek, type RainWeek } from '../sensors/sensor';
 import { DangerButton, PrimaryButton } from '../ui/controls';
 import { PickGroup } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';

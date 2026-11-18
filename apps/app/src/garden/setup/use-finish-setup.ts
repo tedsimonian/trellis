@@ -25,7 +25,7 @@ import { isComplete, spaceFrom, type CompletedAnswers } from './space-from-answe
 import { readAccountIds, rememberSpace } from '../../account/account-id-store';
 import { readMeasuredCell } from '../../store/measured-cell-store';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import { postGarden, postSpace } from '../writes/post-garden';
+import { postGarden, postSpace } from '../../backend/garden';
 import {
   finishGarden,
   writeSpaceOrGarden,

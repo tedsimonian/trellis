@@ -2,7 +2,10 @@ import { env } from '../device/env';
 import { SPACE_ACCOUNT_ID_STEPS } from '../account/account-id-store';
 import { endSessionAfterRemoval } from '../account/google-auth';
 import { recordLandingNote } from '../account/landing-note';
-import { supabase } from '../backend/supabase';
+import { archiveContainer, archiveSpace, removePlanting } from '../backend/garden';
+import { purgeProfile } from '../backend/profile';
+import type { RpcAnswer } from '../backend/post-once';
+import { readSession } from '../backend/session';
 import { WRITE_TIMEOUT_MS } from '../backend/timeouts';
 import { askToDeleteTheSignInIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
@@ -15,48 +18,27 @@ const sendToTheEngine: SendCall = async (request) =>
   });
 
 const postSignInIdentityDeletion = async (): Promise<RemovalCallAnswer> => {
-  const { data } = await supabase.auth.getSession();
+  const session = await readSession();
   return askToDeleteTheSignInIdentity(
     sendToTheEngine,
     env.EXPO_PUBLIC_ENGINE_URL,
-    data.session?.access_token,
+    session?.access_token,
   );
 };
 
-const postAccountPurge = async (): Promise<{
-  readonly error: { readonly message: string } | null;
-}> => {
-  const { data } = await supabase.auth.getSession();
-  const profile = data.session?.user.id;
+const postAccountPurge = async (): Promise<RpcAnswer> => {
+  const profile = (await readSession())?.user.id;
   if (profile === undefined) return { error: { message: NO_SESSION } };
-  const { error } = await supabase
-    .rpc('purge_profile', { p_profile: profile })
-    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-  return { error };
+  return await purgeProfile(profile);
 };
 
 export const removalSteps: RemovalSteps = {
   ...SPACE_ACCOUNT_ID_STEPS,
   purgeAccount: postAccountPurge,
   deleteSignInIdentity: postSignInIdentityDeletion,
-  archiveSpace: async (space: string) => {
-    const { error } = await supabase
-      .rpc('archive_garden_space', { p_space: space })
-      .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-    return { error };
-  },
-  archiveContainer: async (container: string, on: string) => {
-    const { error } = await supabase
-      .rpc('archive_container', { p_container: container, p_on: on })
-      .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-    return { error };
-  },
-  removePlanting: async (planting: string, on: string) => {
-    const { error } = await supabase
-      .rpc('remove_planting', { p_planting: planting, p_on: on })
-      .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
-    return { error };
-  },
+  archiveSpace,
+  archiveContainer,
+  removePlanting,
   leaveNote: recordLandingNote,
   endSession: endSessionAfterRemoval,
 };

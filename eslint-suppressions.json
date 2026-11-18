@@ -427,11 +427,6 @@
       "count": 1
     }
   },
-  "apps/app/src/sensors/sensors-account.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/app/src/store/away-record.ts": {
     "max-params": {
       "count": 3

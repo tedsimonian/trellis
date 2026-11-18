@@ -1,31 +1,19 @@
 import { climateCellKey } from '@trellis/climate/pure';
-import type { MintedGarden } from '@trellis/db/garden-write';
-import type { ClimateCell, GardenSpace, Location } from '@trellis/domain';
+import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
 import { logFailure, reasonOf } from '../../model/log';
 
-import type { EditOf, GardenEdit } from '../sync/garden-edit';
-import { plantingAccountIdFor, withPlantingAccountIds } from '../../model/account-id-ledger';
-import type { RpcAnswer } from './rpc-answer';
+import type { EditOf, GardenEdit } from '../../model/garden-edit';
+import {
+  plantingAccountIdFor,
+  withPlantingAccountIds,
+  type MintedGarden,
+} from '../../model/account-id-ledger';
+import type { EditPosts, SingleIdKind, SingleIdPost } from '../../backend/garden';
+import type { RpcAnswer } from '../../backend/post-once';
 import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
-export type SingleIdKind = Exclude<GardenEdit['kind'], 'moved' | 'place'>;
-
 type SingleIdEdit = EditOf<SingleIdKind>;
-
-export type SingleIdPost<Kind extends SingleIdKind> = (
-  accountId: string,
-  edit: EditOf<Kind>,
-) => PromiseLike<RpcAnswer>;
-
-export type EditPosts = { readonly [Kind in SingleIdKind]: SingleIdPost<Kind> } & {
-  readonly moved: (plantingAccountId: string, containerAccountId: string) => PromiseLike<RpcAnswer>;
-  readonly place: (
-    spaceAccountId: string,
-    location: Location,
-    cell: ClimateCell,
-  ) => PromiseLike<RpcAnswer>;
-};
 
 export interface EditWriteSteps extends SpaceAccountIdSteps {
   readonly posts: EditPosts;

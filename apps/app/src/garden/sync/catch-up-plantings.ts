@@ -1,5 +1,4 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
 import { logFailure } from '../../model/log';
@@ -7,15 +6,17 @@ import {
   mintedFor,
   plantingAccountIdFrom,
   withPlantingAccountIds,
+  type MintedGarden,
 } from '../../model/account-id-ledger';
-import type { AccountSpaceRow } from '../../account/link-space';
+import type { AddPlantingCall } from '../../backend/garden';
+import type { AccountSpaceRow } from '../../backend/stored-garden';
 import {
   claimedPlantings,
   namingFor,
   owedPlantings,
   type OwedPlanting,
 } from '../../account/account-naming';
-import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
+import { plantingToAdd } from '../writes/publish-planting';
 import type { SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export interface PlantingCatchUpSteps extends Pick<
@@ -40,9 +41,9 @@ async function writePlanting(
   planting: Planting,
   crops: ReadonlyMap<string, CropRecord>,
 ): Promise<string | null> {
-  const document = documentFor(minted, planting, crops);
-  if (document === null) return null;
-  const answer = await call(document);
+  const toAdd = plantingToAdd(minted, planting, crops);
+  if (toAdd === null) return null;
+  const answer = await call(toAdd);
   if (answer.error !== null) {
     logFailure(PLANTING_NOT_CAUGHT_UP, answer.error.message);
     return null;

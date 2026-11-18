@@ -1,17 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  newGarden,
-  newSpace,
-  type MintedGarden,
-  type NewGarden,
-  type NewSpace,
-} from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
-import { mintedFrom } from '../../model/account-id-ledger';
+import { mintedFrom, type MintedGarden } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { logFailure, reasonOf } from '../../model/log';
-import type { MintingRpcAnswer } from './rpc-answer';
+import type { AddSpaceCall, CreateGardenCall } from '../../backend/garden';
 import type { SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type GardenWriteOutcome =
@@ -20,10 +13,6 @@ export type GardenWriteOutcome =
       readonly minted: MintedGarden | null;
     }
   | { readonly kind: 'not-written'; readonly reason: string };
-
-export type CreateGardenCall = (garden: NewGarden) => PromiseLike<MintingRpcAnswer>;
-
-export type AddSpaceCall = (space: NewSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface GardenToWrite {
   readonly space: GardenSpace;
@@ -45,7 +34,7 @@ export async function writeGarden(
 ): Promise<GardenWriteOutcome> {
   const { space, cell, crops } = garden;
   try {
-    const { data, error } = await call(newGarden({ space, cell, crops, ...weekOf(garden) }));
+    const { data, error } = await call({ space, cell, crops, ...weekOf(garden) });
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {
@@ -61,9 +50,11 @@ interface SpaceToWrite {
 
 async function writeSpace(call: AddSpaceCall, toWrite: SpaceToWrite): Promise<GardenWriteOutcome> {
   try {
-    const { data, error } = await call(
-      newSpace({ location_id: toWrite.location, space: toWrite.space, crops: toWrite.crops }),
-    );
+    const { data, error } = await call({
+      location_id: toWrite.location,
+      space: toWrite.space,
+      crops: toWrite.crops,
+    });
     if (error !== null) return notWritten(error.message);
     return { kind: 'written', minted: mintedFrom(data) };
   } catch (thrown) {

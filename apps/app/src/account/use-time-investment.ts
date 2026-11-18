@@ -1,7 +1,10 @@
 import { sameInvestment, type TimeInvestment } from '@trellis/domain';
 
-import { ACCOUNT_DEFAULT_TIME_INVESTMENT } from './time-investment';
-import { readTimeInvestment, writeTimeInvestment } from './time-investment-account';
+import {
+  ACCOUNT_DEFAULT_TIME_INVESTMENT,
+  readTimeInvestment,
+  writeTimeInvestment,
+} from '../backend/profile';
 import { useAccountSetting, type AccountSettingSource } from './use-account-setting';
 
 export interface TimeInvestmentHandle {

@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../../model/season-changes';
-import type { GardenEdit } from './garden-edit';
+import type { GardenEdit } from '../../model/garden-edit';
 import {
   isKnownPlanting,
   jobDoneKey,

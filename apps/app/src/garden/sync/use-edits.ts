@@ -9,7 +9,7 @@ import { sayEditRefused } from '../edit-refusal';
 import { editsOwed } from './edits';
 import { knownAfter, NOTHING_PUBLISHED, type PublishedFields } from './published-fields';
 import { forgetAccountName, SPACE_ACCOUNT_ID_STEPS } from '../../account/account-id-store';
-import { EDIT_POSTS } from '../writes/post-edit';
+import { EDIT_POSTS } from '../../backend/garden';
 import { readMeasuredCell } from '../../store/measured-cell-store';
 import { publishEdits } from '../writes/publish-edit';
 import { reversalStands, type Reversal } from '../../model/reversals';

@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
 
 import { clearLandingNote } from './landing-note';
-import { supabase } from '../backend/supabase';
+import {
+  readSession,
+  startTokenRefresh,
+  stopTokenRefresh,
+  watchSession,
+  type Session,
+} from '../backend/session';
 import { watchForeground, watchLeaving } from '../device/app-state';
 
 export type SessionState =
@@ -28,17 +33,17 @@ function settleIfStillLoading(session: Session | null): (current: SessionState) 
  */
 function useTokenRefreshWhileActive(): void {
   useEffect(() => {
-    void supabase.auth.startAutoRefresh();
+    void startTokenRefresh();
     const unwatchForeground = watchForeground(() => {
-      void supabase.auth.startAutoRefresh();
+      void startTokenRefresh();
     });
     const unwatchLeaving = watchLeaving(() => {
-      void supabase.auth.stopAutoRefresh();
+      void stopTokenRefresh();
     });
     return () => {
       unwatchForeground();
       unwatchLeaving();
-      void supabase.auth.stopAutoRefresh();
+      void stopTokenRefresh();
     };
   }, []);
 }
@@ -54,7 +59,7 @@ export function useSession(): SessionState {
     let subscribed = true;
     let signedIn = false;
 
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const unwatchSession = watchSession((session) => {
       if (subscribed) {
         if (session !== null && !signedIn) clearLandingNote();
         signedIn = session !== null;
@@ -62,13 +67,13 @@ export function useSession(): SessionState {
       }
     });
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
+    void readSession().then((session) => {
       if (subscribed) setState(settleIfStillLoading(session));
     });
 
     return () => {
       subscribed = false;
-      data.subscription.unsubscribe();
+      unwatchSession();
     };
   }, []);
 

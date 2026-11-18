@@ -1,4 +1,3 @@
-import type { MintedGarden } from '@trellis/db/garden-write';
 import type { Planting } from '@trellis/domain';
 
 import {
@@ -6,13 +5,13 @@ import {
   placeFor,
   type AccountNames,
   type AccountIds,
+  type MintedGarden,
 } from '../model/account-id-ledger';
+import type { AccountPlantingRow, AccountSpaceRow } from '../backend/stored-garden';
 import {
   deviceSpaceFingerprint,
   rowsExactlyFor,
   recogniseSpace,
-  type AccountPlantingRow,
-  type AccountSpaceRow,
   type SpaceRecognition,
   type SpaceToRecognise,
 } from './link-space';

@@ -4,7 +4,6 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { reasonOf } from '../model/log';
 import { forgetGardener } from '../device/forget-gardener';
@@ -13,13 +12,8 @@ import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in'
 import { withinTheWaitBudget } from './budget';
 import { openLandingNote } from './landing-note';
 import { markSignedOutHere, unmarkSignedOutHere } from './signed-out-here';
-import {
-  performSignOut,
-  type SignedOutHere,
-  type SignOutOutcome,
-  type SupabaseSignOutCall,
-} from './sign-out';
-import { supabase } from '../backend/supabase';
+import { performSignOut, type SignedOutHere, type SignOutOutcome } from './sign-out';
+import { endSupabaseSession } from '../backend/session';
 import { CHECK_YOUR_CONNECTION, SOMETHING_WENT_WRONG } from './copy';
 
 /**
@@ -94,17 +88,6 @@ const LEAVES_NO_MARK: SignedOutHere = {
   mark: () => Promise.resolve(),
   unmark: () => Promise.resolve(),
 };
-
-async function endSupabaseSession(): Promise<Awaited<ReturnType<SupabaseSignOutCall>>> {
-  const { error } = await supabase.auth.signOut();
-  if (error === null) return { error, sessionRemoved: true, unreachable: false };
-  const { data, error: readError } = await supabase.auth.getSession();
-  return {
-    error,
-    sessionRemoved: readError === null && data.session === null,
-    unreachable: isAuthRetryableFetchError(error),
-  };
-}
 
 async function signOut(signedOutHere: SignedOutHere): Promise<SignOutOutcome> {
   return await performSignOut(

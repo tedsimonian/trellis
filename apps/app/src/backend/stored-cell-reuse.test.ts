@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { climateCellColumns } from '@trellis/db/garden-write';
 import type { ClimateCell } from '@trellis/domain';
 
-import { reusableCell } from './stored-cell-reuse';
+import { reusableCell } from './stored-cell';
 
 const stored: ClimateCell = {
   cell_key: '44.98,-93.26',

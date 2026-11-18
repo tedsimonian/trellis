@@ -1,5 +1,4 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { newPlanting, type MintedGarden, type NewPlantingInSpace } from '@trellis/db/garden-write';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
 import {
@@ -7,17 +6,16 @@ import {
   plantingAccountIdFrom,
   plantingTarget,
   withPlantingAccountIds,
+  type MintedGarden,
 } from '../../model/account-id-ledger';
 import { reasonOf } from '../../model/log';
 import { mintOneAtATime } from './mint-one-at-a-time';
-import type { MintingRpcAnswer } from './rpc-answer';
+import type { AddPlantingCall, PlantingToAdd } from '../../backend/garden';
 import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type PlantingWriteOutcome =
   | { readonly kind: 'written'; readonly count: number }
   | { readonly kind: 'not-written'; readonly reason: string; readonly count: number };
-
-export type AddPlantingCall = (planting: NewPlantingInSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface PlantingWriteSteps extends SpaceAccountIdSteps {
   readonly addPlanting: AddPlantingCall;
@@ -34,15 +32,15 @@ const NO_SPACE_ACCOUNT_ID = 'the database holds no space this one can be recogni
 
 const NO_CONTAINER_ACCOUNT_ID = 'the database holds no container this plant can stand in';
 
-export function documentFor(
+export function plantingToAdd(
   minted: MintedGarden,
   planting: Planting,
   crops: ReadonlyMap<string, CropRecord>,
-): NewPlantingInSpace | null {
+): PlantingToAdd | null {
   const target = plantingTarget(minted, planting);
   const record = crops.get(planting.crop_slug);
   if (target === null || record === undefined) return null;
-  return newPlanting({ ...target, planting, record });
+  return { ...target, planting, record };
 }
 
 interface SentPlantings {
@@ -71,9 +69,9 @@ async function sendEach(
   const named = new Map<string, string>();
   let count = 0;
   for (const planting of unnamed(minted, garden.plantings)) {
-    const document = documentFor(minted, planting, garden.crops);
-    if (document === null) return { outcome: refused(NO_CONTAINER_ACCOUNT_ID, count), named };
-    const answer = await call(document);
+    const toAdd = plantingToAdd(minted, planting, garden.crops);
+    if (toAdd === null) return { outcome: refused(NO_CONTAINER_ACCOUNT_ID, count), named };
+    const answer = await call(toAdd);
     if (answer.error !== null) return { outcome: refused(answer.error.message, count), named };
     nameOne(named, planting.id, answer.data);
     count += 1;

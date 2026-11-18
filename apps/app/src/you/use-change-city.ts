@@ -9,7 +9,7 @@ import { deviceDateOf } from '../model/calendar';
 import type { FoundPlace } from '../model/onboarding-answers';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';
-import type { Sensor } from '../sensors/sensor';
+import type { Sensor } from '../backend/sensors';
 import { useSensors } from '../sensors/use-sensors';
 
 import type { AccountCity } from './city';

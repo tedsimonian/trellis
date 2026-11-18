@@ -1,3 +1,4 @@
+import type { SendOutcome } from '../backend/answers';
 import { answerKey, type AnswerLog } from '../model/answer-log';
 import {
   awaitsTheAccount,
@@ -8,11 +9,6 @@ import {
   type Sendable,
   type SendingGround,
 } from './outbox';
-
-export type SendOutcome =
-  | { readonly kind: 'sent' }
-  | { readonly kind: 'refused'; readonly reason: string }
-  | { readonly kind: 'unreachable' };
 
 export type PostAnswer = (sendable: Sendable) => Promise<SendOutcome>;
 

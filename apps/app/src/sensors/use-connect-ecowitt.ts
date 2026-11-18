@@ -11,7 +11,8 @@ import {
   NO_STATIONS,
   THE_ENGINE_DID_NOT_ANSWER,
 } from './copy';
-import { addSensor, readPlace, removeSensor } from './sensors-account';
+import { addSensor, removeSensor } from '../backend/sensors';
+import { readPlace } from './sensors-account';
 
 export type ConnectStep = 'keys' | 'pick' | 'name';
 
@@ -295,7 +296,13 @@ async function connectStation(connect: StationConnect): Promise<ConnectFailure |
   try {
     const place = await readPlace();
     if (place === null) return connectFailed(NO_PLACE_YET);
-    add = () => addSensor(stationClientKey(station), label, station.vendor_ref, place);
+    add = () =>
+      addSensor({
+        clientKey: stationClientKey(station),
+        label,
+        vendorRef: station.vendor_ref,
+        placeId: place,
+      });
     sensorId = await add();
     return await storeKeysOrRemove(connect, sensorId);
   } catch (thrown: unknown) {

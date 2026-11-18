@@ -1,14 +1,12 @@
 import { type ClockHour, type NotificationKind } from '@trellis/domain';
 
 import {
+  ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES,
   readNotificationPreferences,
   writeNotificationPreferences,
-} from './notification-preferences-account';
-import {
-  ACCOUNT_DEFAULT_NOTIFICATION_PREFERENCES,
-  withNotification,
   type NotificationPreferences,
-} from './notification-preferences';
+} from '../backend/profile';
+import { withNotification } from './notification-preferences';
 import { useAccountSetting, type AccountSettingSource } from './use-account-setting';
 
 export interface NotificationPreferencesHandle {

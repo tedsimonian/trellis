@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { climateCellColumns } from '@trellis/db/garden-write';
 import type { ClimateCell } from '@trellis/domain';
 
-import type { ReadAnswer } from './restore';
 import { storedCellAnswer } from './stored-cell';
+import type { ReadAnswer } from './replies';
 
 const MEASURED_WARM_NIGHTS_DAY = 155;
 const MEASURED_WARM_SOIL_DAY = 134;
