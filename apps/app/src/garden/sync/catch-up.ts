@@ -3,37 +3,24 @@ import type { MintedGarden } from '@trellis/db/garden-write';
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { logFailure, reasonOf } from '../../crash/log';
-import {
-  mintedIn,
-  writeGarden,
-  writeSpace,
-  type AddSpaceCall,
-  type CreateGardenCall,
-  type GardenWriteOutcome,
-} from '../writes/publish-garden';
+import { mintedIn, writeSpaceOrGarden, type SpaceOrGardenSteps } from '../writes/publish-garden';
 
-import type { AccountNames, AccountIds } from '../../model/account-id-ledger';
+import type { AccountIds } from '../../model/account-id-ledger';
 import { NO_MEASUREMENT } from '../../model/measured-cells';
-import { accountSpaceRowsFrom, type AccountSpaceRow } from './link-space';
+import { readAccountSpaces } from './link-space';
 import { catchUpPlantings, type PlantingCatchUpSteps } from './catch-up-plantings';
 import {
   catchUpBatch,
   outstandingSpaces,
   owedPlantings,
   spaceNamingFor,
+  type AccountView,
   type CatchUpBatch,
 } from './account-naming';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import type { ReadSpacesCall } from '../writes/space-account-ids';
+import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
 
-export interface CatchUpSteps extends PlantingCatchUpSteps {
-  readonly readAccountIds: () => PromiseLike<AccountIds>;
-  readonly readSpaces: ReadSpacesCall;
-  readonly createGarden: CreateGardenCall;
-  readonly addSpace: AddSpaceCall;
-  readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
-  readonly readAccountNames: () => PromiseLike<AccountNames>;
-}
+export type CatchUpSteps = SpaceAccountIdSteps & PlantingCatchUpSteps & SpaceOrGardenSteps;
 
 export interface GardenToCatchUp {
   readonly spaces: readonly GardenSpace[];
@@ -45,6 +32,12 @@ export interface GardenToCatchUp {
 interface MeasuredGarden extends GardenToCatchUp {
   readonly cell: ClimateCell;
   readonly firstGarden: boolean;
+}
+
+interface CatchUpRun {
+  readonly steps: CatchUpSteps;
+  readonly garden: MeasuredGarden;
+  readonly batch: CatchUpBatch<GardenSpace>;
 }
 
 export interface CatchUpOutcome {
@@ -72,63 +65,45 @@ function placeAfter(minted: MintedGarden | null, place: string | null): string |
   return minted?.location ?? place;
 }
 
-async function handOne(
-  steps: CatchUpSteps,
-  garden: MeasuredGarden,
+async function mintOne(
+  run: CatchUpRun,
   space: GardenSpace,
   place: string | null,
-): Promise<GardenWriteOutcome> {
-  if (place !== null) {
-    return await writeSpace(steps.addSpace, { space, location: place, crops: garden.crops });
-  }
-  return await writeGarden(steps.createGarden, {
+): Promise<Settled> {
+  const { garden } = run;
+  const written = await writeSpaceOrGarden(run.steps, {
     space,
+    place,
     cell: garden.cell,
     crops: garden.crops,
     timeInvestment: garden.timeInvestment,
     firstGarden: garden.firstGarden,
   });
-}
-
-async function mintOne(
-  steps: CatchUpSteps,
-  garden: MeasuredGarden,
-  space: GardenSpace,
-  place: string | null,
-): Promise<Settled> {
-  const written = await handOne(steps, garden, space, place);
-  const minted = mintedIn(written);
-  if (minted !== null) await steps.remember(space.id, minted);
   return {
     outcome: written.kind === 'written' ? 'written' : 'waiting',
-    place: placeAfter(minted, place),
+    place: placeAfter(mintedIn(written), place),
   };
 }
 
 async function settleOne(
-  steps: CatchUpSteps,
-  garden: MeasuredGarden,
+  run: CatchUpRun,
   space: GardenSpace,
-  batch: CatchUpBatch<GardenSpace>,
   place: string | null,
 ): Promise<Settled> {
-  const found = spaceNamingFor(space, batch);
+  const found = spaceNamingFor(space, run.batch);
   if (found.kind === 'alike') {
     logFailure(GARDEN_NOT_CAUGHT_UP, ACCOUNT_HOLDS_ALIKE);
     return { outcome: 'waiting', place };
   }
   if (found.kind === 'linked') {
-    await steps.remember(space.id, found.minted);
+    await run.steps.remember(space.id, found.minted);
     return { outcome: 'linked', place: placeAfter(found.minted, place) };
   }
-  return await mintOne(steps, garden, space, place);
+  return await mintOne(run, space, place);
 }
 
-async function settleEach(
-  steps: CatchUpSteps,
-  garden: MeasuredGarden,
-  batch: CatchUpBatch<GardenSpace>,
-): Promise<CatchUpOutcome> {
+async function settleEach(run: CatchUpRun): Promise<CatchUpOutcome> {
+  const { batch } = run;
   const filed: Record<SpaceOutcome, string[]> = {
     written: [],
     linked: [],
@@ -136,36 +111,34 @@ async function settleEach(
   };
   let place = batch.place;
   for (const space of batch.tryable) {
-    const settled = await settleOne(steps, garden, space, batch, place);
+    const settled = await settleOne(run, space, place);
     filed[settled.outcome].push(space.id);
     place = settled.place;
   }
   return filed;
 }
 
+function owesNothing(spaces: readonly GardenSpace[], accountIds: AccountIds): boolean {
+  return (
+    outstandingSpaces(spaces, accountIds).length === 0 &&
+    owedPlantings(spaces, accountIds).length === 0
+  );
+}
+
 async function catchUpSpaces(
   steps: CatchUpSteps,
   garden: MeasuredGarden,
-  outstanding: readonly GardenSpace[],
-  accountIds: AccountIds,
-  accountRows: readonly AccountSpaceRow[],
+  account: Pick<AccountView, 'accountIds' | 'accountRows'>,
 ): Promise<CatchUpOutcome> {
+  const outstanding = outstandingSpaces(garden.spaces, account.accountIds);
   if (outstanding.length === 0) return NOTHING;
-  const batch = catchUpBatch(
-    outstanding,
-    accountIds,
-    accountRows,
-    garden.cell.cell_key,
-    await steps.readAccountNames(),
-  );
+  const batch = catchUpBatch(outstanding, {
+    ...account,
+    names: await steps.readAccountNames(),
+    cellKey: garden.cell.cell_key,
+  });
   if (batch.alike.length > 0) logFailure(GARDEN_NOT_CAUGHT_UP, HANDSET_HOLDS_ALIKE);
-  return await settleEach(steps, garden, batch);
-}
-
-async function readAccountSpaceRows(steps: CatchUpSteps): Promise<readonly AccountSpaceRow[]> {
-  const { data, error } = await steps.readSpaces();
-  if (error !== null) throw new Error(error.message);
-  return accountSpaceRowsFrom(data);
+  return await settleEach({ steps, garden, batch });
 }
 
 async function runCatchUp(
@@ -173,13 +146,10 @@ async function runCatchUp(
   garden: Omit<MeasuredGarden, 'firstGarden'>,
 ): Promise<CatchUpOutcome> {
   const accountIds = await steps.readAccountIds();
-  const outstanding = outstandingSpaces(garden.spaces, accountIds);
-  if (outstanding.length === 0 && owedPlantings(garden.spaces, accountIds).length === 0) {
-    return NOTHING;
-  }
-  const accountRows = await readAccountSpaceRows(steps);
+  if (owesNothing(garden.spaces, accountIds)) return NOTHING;
+  const accountRows = await readAccountSpaces(steps.readSpaces);
   const measured = { ...garden, firstGarden: accountRows.length === 0 };
-  const filed = await catchUpSpaces(steps, measured, outstanding, accountIds, accountRows);
+  const filed = await catchUpSpaces(steps, measured, { accountIds, accountRows });
   await catchUpPlantings(steps, garden.spaces, { accountRows, crops: garden.crops });
   return filed;
 }

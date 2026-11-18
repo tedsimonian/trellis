@@ -60,8 +60,7 @@ import {
 } from './add-planting';
 import { keptUnderCover, type AddAgain } from './already-growing';
 import { containerStoodIn } from './naming';
-import { readAccountNames, readAccountIds, rememberSpace } from './sync/account-id-store';
-import { readOwnSpaces } from './read-own-spaces';
+import { SPACE_ACCOUNT_ID_STEPS } from './sync/account-id-store';
 import { postPlanting } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
 
@@ -234,13 +233,7 @@ async function publishChosen(
   chosen: ChosenPlants,
 ): Promise<void> {
   await publishPlantings(
-    {
-      readAccountIds,
-      readAccountNames,
-      readSpaces: readOwnSpaces,
-      addPlanting: postPlanting,
-      remember: rememberSpace,
-    },
+    { ...SPACE_ACCOUNT_ID_STEPS, addPlanting: postPlanting },
     { space, cellKey, plantings: chosen.plantings, crops: chosen.crops },
   );
 }

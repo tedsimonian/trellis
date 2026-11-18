@@ -9,8 +9,10 @@ import {
 import type { ClimateCell, GardenSpace, TimeInvestment } from '@trellis/domain';
 
 import { mintedFrom } from '../../model/account-id-ledger';
+import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { logFailure, reasonOf } from '../../crash/log';
 import type { MintingRpcAnswer } from './rpc-answer';
+import type { SpaceAccountIdSteps } from './space-account-ids';
 
 export type GardenWriteOutcome =
   | {
@@ -51,16 +53,13 @@ export async function writeGarden(
   }
 }
 
-export interface SpaceToWrite {
+interface SpaceToWrite {
   readonly space: GardenSpace;
   readonly location: string;
   readonly crops: ReadonlyMap<string, CropRecord>;
 }
 
-export async function writeSpace(
-  call: AddSpaceCall,
-  toWrite: SpaceToWrite,
-): Promise<GardenWriteOutcome> {
+async function writeSpace(call: AddSpaceCall, toWrite: SpaceToWrite): Promise<GardenWriteOutcome> {
   try {
     const { data, error } = await call(
       newSpace({ location_id: toWrite.location, space: toWrite.space, crops: toWrite.crops }),
@@ -74,13 +73,54 @@ export async function writeSpace(
 
 const GARDEN_NOT_WRITTEN = 'the garden did not reach the account';
 
-export function notWritten(reason: string): GardenWriteOutcome {
+function notWritten(reason: string): GardenWriteOutcome {
   logFailure(GARDEN_NOT_WRITTEN, reason);
   return { kind: 'not-written', reason };
 }
 
 export function mintedIn(outcome: GardenWriteOutcome): MintedGarden | null {
   return outcome.kind === 'written' ? outcome.minted : null;
+}
+
+export interface SpaceOrGardenSteps extends Pick<SpaceAccountIdSteps, 'remember'> {
+  readonly createGarden: CreateGardenCall;
+  readonly addSpace: AddSpaceCall;
+}
+
+export interface SpaceOrGardenToWrite extends Omit<GardenToWrite, 'cell'> {
+  readonly place: string | null;
+  readonly cell: ClimateCell | null;
+}
+
+async function spaceOrGardenWritten(
+  steps: SpaceOrGardenSteps,
+  request: SpaceOrGardenToWrite,
+): Promise<GardenWriteOutcome> {
+  const { space, place, cell, crops } = request;
+  if (place !== null) return await writeSpace(steps.addSpace, { space, location: place, crops });
+  if (cell === null) return notWritten(NO_MEASUREMENT);
+  return await writeGarden(steps.createGarden, {
+    space,
+    cell,
+    crops,
+    timeInvestment: request.timeInvestment,
+    firstGarden: request.firstGarden,
+  });
+}
+
+/**
+ * Writes the space into the account's place, or as a new garden when `place` is null, and
+ * remembers the account ids it minted. With no place and no measured cell, nothing is written.
+ * Posts once and never retries: a retried timeout gives the gardener two beds.
+ */
+export async function writeSpaceOrGarden(
+  steps: SpaceOrGardenSteps,
+  request: SpaceOrGardenToWrite,
+): Promise<GardenWriteOutcome> {
+  const written = await spaceOrGardenWritten(steps, request);
+  const minted = mintedIn(written);
+  if (minted !== null) await steps.remember(request.space.id, minted);
+  return written;
 }
 
 export interface FinishSteps {

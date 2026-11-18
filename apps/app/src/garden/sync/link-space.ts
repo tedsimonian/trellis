@@ -38,9 +38,24 @@ type AccountContainerRow = z.infer<typeof accountContainerRowSchema>;
 
 export type AccountSpaceRow = z.infer<typeof accountSpaceRowSchema>;
 
+export type ReadSpacesCall = () => PromiseLike<{
+  readonly data: unknown;
+  readonly error: { readonly message: string } | null;
+}>;
+
 export function accountSpaceRowsFrom(rows: unknown): readonly AccountSpaceRow[] {
   const parsed = accountSpaceRowsSchema.safeParse(rows);
   return parsed.success ? parsed.data : [];
+}
+
+/**
+ * Reads the account's spaces, and throws when the read fails, so a failed read never passes for
+ * an account that holds none.
+ */
+export async function readAccountSpaces(read: ReadSpacesCall): Promise<readonly AccountSpaceRow[]> {
+  const { data, error } = await read();
+  if (error !== null) throw new Error(error.message);
+  return accountSpaceRowsFrom(data);
 }
 
 const FIELD_SEPARATOR = '\u0000';

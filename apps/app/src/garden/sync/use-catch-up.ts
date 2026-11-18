@@ -4,11 +4,17 @@ import { postGarden, postSpace } from '../writes/post-garden';
 import { useClock } from '../../device/use-clock';
 import { useSeasonStore } from '../../store/season';
 
-import { catchUpGarden } from './catch-up';
-import { readAccountNames, readAccountIds, rememberSpace } from './account-id-store';
+import { catchUpGarden, type CatchUpSteps } from './catch-up';
+import { SPACE_ACCOUNT_ID_STEPS } from './account-id-store';
 import { readMeasuredCell } from './measured-cell-store';
-import { readOwnSpaces } from '../read-own-spaces';
 import { postPlanting } from '../writes/post-planting';
+
+const CATCH_UP_STEPS: CatchUpSteps = {
+  ...SPACE_ACCOUNT_ID_STEPS,
+  createGarden: postGarden,
+  addSpace: postSpace,
+  addPlanting: postPlanting,
+};
 
 export function useGardenCatchUp(): number {
   const { season } = useSeasonStore();
@@ -21,23 +27,12 @@ export function useGardenCatchUp(): number {
     acted.current = clock;
     void readMeasuredCell(season.climate.cell_key)
       .then((cell) =>
-        catchUpGarden(
-          {
-            readAccountIds,
-            readAccountNames,
-            readSpaces: readOwnSpaces,
-            createGarden: postGarden,
-            addSpace: postSpace,
-            addPlanting: postPlanting,
-            remember: rememberSpace,
-          },
-          {
-            spaces: season.spaces,
-            cell,
-            crops: season.crops,
-            timeInvestment: season.timeInvestment,
-          },
-        ),
+        catchUpGarden(CATCH_UP_STEPS, {
+          spaces: season.spaces,
+          cell,
+          crops: season.crops,
+          timeInvestment: season.timeInvestment,
+        }),
       )
       .finally(() => {
         setSettled((count) => count + 1);

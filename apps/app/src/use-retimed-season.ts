@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import { useAccount } from './account/account';
 import { useClock } from './device/use-clock';
-import { accountSpaceRowsFrom } from './garden/sync/link-space';
+import { readAccountSpaces } from './garden/sync/link-space';
 import { readOwnSpaces } from './garden/read-own-spaces';
 import { deviceDateOf } from './model/calendar';
 import { accountTimeToAdopt } from './store/retimed';
@@ -13,9 +13,7 @@ import { readTimeInvestment } from './you/time-investment-account';
 import { ignoreFailure } from './crash/log';
 
 async function accountHoldsGarden(): Promise<boolean> {
-  const { data, error } = await readOwnSpaces();
-  if (error !== null) throw new Error(error.message);
-  return accountSpaceRowsFrom(data).length > 0;
+  return (await readAccountSpaces(readOwnSpaces)).length > 0;
 }
 
 export function useRetimedSeason(): void {

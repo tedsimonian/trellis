@@ -5,13 +5,12 @@ import { ANSWER_READ_CURSOR_KEY, OUTBOX_KEY } from '../device/device-keys';
 import { useClock } from '../device/use-clock';
 import type { AnswerLog } from '../model/answer-log';
 import { wireCard, type AnsweredCards } from '../model/answered-cards';
-import type { AccountNames, AccountIds } from '../model/account-id-ledger';
 import { candidatesById, type Season } from '../model/season';
 import { useAnswerLog } from '../store/answer-log';
 import { useSeasonStore } from '../store/season';
 import { readAccountNames, readAccountIds } from '../garden/sync/account-id-store';
-import { accountSpaceRowsFrom, type AccountSpaceRow } from '../garden/sync/link-space';
-import { nameablePlantings, nameableSpaces } from '../garden/sync/account-naming';
+import { accountSpaceRowsFrom } from '../garden/sync/link-space';
+import { nameablePlantings, nameableSpaces, type AccountView } from '../garden/sync/account-naming';
 import { readMeasuredCell } from '../garden/sync/measured-cell-store';
 import { readOwnSpaces } from '../garden/read-own-spaces';
 
@@ -40,26 +39,12 @@ const NOTHING_OWED: AnswerSyncHandle = { refused: [], owing: false };
 
 const AnswerSyncContext = createContext<AnswerSyncHandle>(NOTHING_OWED);
 
-interface AccountView {
-  readonly accountIds: AccountIds;
-  readonly accountRows: readonly AccountSpaceRow[];
-  readonly names: AccountNames;
-  readonly cellKey: string | null;
-}
-
 function groundFor(season: Season, cards: AnsweredCards, account: AccountView): SendingGround {
   const candidates = candidatesById(season);
-  const { accountIds, accountRows } = account;
   return {
-    ids: towardTheAccount(accountIds),
-    nameableSpaces: nameableSpaces(
-      season.spaces,
-      accountIds,
-      accountRows,
-      account.names,
-      account.cellKey,
-    ),
-    nameablePlantings: nameablePlantings(season.spaces, accountIds, accountRows, account.cellKey),
+    ids: towardTheAccount(account.accountIds),
+    nameableSpaces: nameableSpaces(season.spaces, account),
+    nameablePlantings: nameablePlantings(season.spaces, account),
     cardOf: (taskId) => {
       const planned = candidates.get(taskId);
       return cards[taskId] ?? (planned === undefined ? null : wireCard(planned));

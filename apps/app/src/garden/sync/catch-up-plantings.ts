@@ -7,16 +7,17 @@ import {
   mintedFor,
   plantingAccountIdFrom,
   withPlantingAccountIds,
-  type AccountIds,
 } from '../../model/account-id-ledger';
 import type { AccountSpaceRow } from './link-space';
 import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
 import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
+import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
 
-export interface PlantingCatchUpSteps {
-  readonly readAccountIds: () => PromiseLike<AccountIds>;
+export interface PlantingCatchUpSteps extends Pick<
+  SpaceAccountIdSteps,
+  'readAccountIds' | 'remember'
+> {
   readonly addPlanting: AddPlantingCall;
-  readonly remember: (spaceId: string, minted: MintedGarden) => PromiseLike<void>;
 }
 
 export interface PlantingGround {

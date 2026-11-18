@@ -15,7 +15,6 @@ import { readAccountIds, rememberSpace } from '../sync/account-id-store';
 import { readMeasuredCell } from '../sync/measured-cell-store';
 import { unusedSpaceId } from './unused-space-id';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import { NO_MEASUREMENT } from '../../model/measured-cells';
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { deviceDateOf } from '../../model/calendar';
 import { logFailure } from '../../crash/log';
@@ -67,11 +66,9 @@ import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../shortl
 import { postGarden, postSpace } from '../writes/post-garden';
 import {
   finishGarden,
-  mintedIn,
-  notWritten,
-  writeGarden,
-  writeSpace,
-  type GardenWriteOutcome,
+  writeSpaceOrGarden,
+  type SpaceOrGardenSteps,
+  type SpaceOrGardenToWrite,
 } from '../writes/publish-garden';
 import { placeFinder } from './place-finder';
 import { SEARCH_FROM, usePlaceSuggestions } from './use-place-suggestions';
@@ -82,6 +79,12 @@ import type { FlowKind, OnboardingRoute } from '../../model/steps';
 import { stepOf, totalSteps } from '../../model/steps';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
+
+const GARDEN_WRITE_STEPS: SpaceOrGardenSteps = {
+  createGarden: postGarden,
+  addSpace: postSpace,
+  remember: rememberSpace,
+};
 
 export type WritePhase =
   | { readonly kind: 'asking' }
@@ -463,25 +466,21 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       ? await readMeasuredCell(answers.place.climate.cell_key)
       : answers.place.climate;
 
-  const handOver = async (
+  const gardenToWrite = async (
     space: GardenSpace,
     answers: CompletedAnswers,
-  ): Promise<GardenWriteOutcome> => {
+  ): Promise<SpaceOrGardenToWrite> => {
     const joinsThePlace =
       state.kind === 'another-space' && answers.place.climate.cell_key === gardenCell;
     const place = joinsThePlace ? placeFor(await readAccountIds()) : null;
-    if (place !== null) {
-      return await writeSpace(postSpace, { space, location: place, crops: plantedCrops(space) });
-    }
-    const cell = await measuredCell(answers);
-    if (cell === null) return notWritten(NO_MEASUREMENT);
-    return await writeGarden(postGarden, {
+    return {
       space,
-      cell,
+      place,
+      cell: place === null ? await measuredCell(answers) : null,
       crops: plantedCrops(space),
       timeInvestment: answers.timeInvestment,
       firstGarden: state.kind === 'first-garden',
-    });
+    };
   };
 
   const writeFailed = (): void => {
@@ -496,12 +495,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
           ? addAnotherSpace(space, answers, clock)
           : startSeason(space, answers, clock),
       publish: async () =>
-        mintOneAtATime(async () => {
-          const written = await handOver(space, answers);
-          const minted = mintedIn(written);
-          if (minted !== null) await rememberSpace(space.id, minted);
-          return written;
-        }),
+        mintOneAtATime(async () =>
+          writeSpaceOrGarden(GARDEN_WRITE_STEPS, await gardenToWrite(space, answers)),
+        ),
     });
     if (outcome.kind === 'failed') {
       logFailure(GARDEN_NOT_PLANNED, outcome.reason);
