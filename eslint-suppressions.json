@@ -520,11 +520,6 @@
       "count": 1
     }
   },
-  "apps/app/src/you/use-change-city.ts": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "apps/engine/src/functions/daily-digest.ts": {
     "max-params": {
       "count": 1

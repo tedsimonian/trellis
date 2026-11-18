@@ -6,13 +6,20 @@ import type { MovedGarden } from '../store/season-folds';
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
 import { usePlaceSearch } from '../garden/setup/use-place-search';
 import { deviceDateOf } from '../model/calendar';
+import type { FoundPlace } from '../model/onboarding-answers';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';
 import type { Sensor } from '../sensors/sensor';
 import { useSensors } from '../sensors/use-sensors';
 
 import type { AccountCity } from './city';
-import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityStep } from './change-city';
+import {
+  NO_CHANGE,
+  backFromStep,
+  reduceChangeCity,
+  type ChangeCityAction,
+  type ChangeCityStep,
+} from './change-city';
 import { couldNotGetWeather } from './copy';
 
 export interface ChangeCityHandle extends PlaceSearchHandle {
@@ -36,7 +43,6 @@ interface SensorQuestion {
   readonly readSensorsAgain: () => void;
   readonly coming: ReadonlySet<string>;
   readonly toggleSensor: (sensorId: string) => void;
-  readonly left: () => readonly Sensor[];
 }
 
 function useSensorQuestion(): SensorQuestion {
@@ -56,12 +62,11 @@ function useSensorQuestion(): SensorQuestion {
         return next;
       });
     },
-    left: () => sensors.filter((sensor) => !coming.has(sensor.id)),
   };
 }
 
-function movable(found: AccountCity | null, sensorsRead: boolean): AccountCity | null {
-  return sensorsRead ? found : null;
+function sensorsLeft(question: SensorQuestion): readonly Sensor[] {
+  return question.sensors.filter((sensor) => !question.coming.has(sensor.id));
 }
 
 function movedTo(
@@ -89,73 +94,93 @@ function useMoveAttempt(): RefObject<object | null> {
   return move;
 }
 
+interface GardenMoveInput {
+  readonly found: AccountCity | null;
+  readonly question: SensorQuestion;
+  readonly dispatch: (action: ChangeCityAction) => void;
+  readonly moveGarden: (moved: MovedGarden, left: readonly Sensor[]) => void;
+  readonly onLeave: () => void;
+}
+
+interface GardenMove {
+  readonly start: () => void;
+  readonly drop: () => void;
+}
+
+/**
+ * Moves the garden to the found city once its forecast is read. Back, Keep and leaving the screen
+ * drop the attempt, so a forecast that lands after them moves nothing.
+ */
+function useGardenMove(input: GardenMoveInput): GardenMove {
+  const { found, question, dispatch, moveGarden, onLeave } = input;
+  const clock = useClock();
+  const attemptRef = useMoveAttempt();
+  const landsHere = (mine: object): boolean => {
+    if (attemptRef.current !== mine) return false;
+    attemptRef.current = null;
+    return true;
+  };
+  return {
+    start: () => {
+      if (!question.sensorsRead || found === null) return;
+      const mine = {};
+      attemptRef.current = mine;
+      dispatch({ type: 'working', on: { kind: 'other' } });
+      void forecastFor(found.location, clock).then(
+        (forecast) => {
+          if (!landsHere(mine)) return;
+          moveGarden(movedTo(found, forecast, deviceDateOf(clock)), sensorsLeft(question));
+          onLeave();
+        },
+        () => {
+          if (!landsHere(mine)) return;
+          const message = couldNotGetWeather(found.location.label);
+          dispatch({ type: 'failed', message, cause: 'other' });
+        },
+      );
+    },
+    drop: () => {
+      attemptRef.current = null;
+    },
+  };
+}
+
+function cityFrom(place: FoundPlace): AccountCity {
+  const { cell, warning } = guardFrostDates(place.climate);
+  return { location: place.location, climate: cell, climateWarning: warning };
+}
+
 export function useChangeCity(
   moveGarden: (moved: MovedGarden, left: readonly Sensor[]) => void,
   onLeave: () => void,
 ): ChangeCityHandle {
   const [state, dispatch] = useReducer(reduceChangeCity, NO_CHANGE);
-  const clock = useClock();
-  const { left, ...question } = useSensorQuestion();
-  const moveRef = useMoveAttempt();
-
+  const { phase, town, matches, unmatched, found, step } = state;
+  const question = useSensorQuestion();
+  const { start, drop } = useGardenMove({ found, question, dispatch, moveGarden, onLeave });
   const placeSearch = usePlaceSearch({
-    town: state.town,
+    town,
     dispatch,
     onFound: (place) => {
-      const { cell, warning } = guardFrostDates(place.climate);
-      dispatch({
-        type: 'found',
-        city: { location: place.location, climate: cell, climateWarning: warning },
-      });
+      dispatch({ type: 'found', city: cityFrom(place) });
     },
   });
 
   return {
-    state: {
-      phase: state.phase,
-      town: state.town,
-      matches: state.matches,
-      unmatched: state.unmatched,
-    },
-    step: state.step,
+    state: { phase, town, matches, unmatched },
+    step,
     ...question,
-    found: state.found,
+    found,
     ...placeSearch,
     back: () => {
-      moveRef.current = null;
-      if (backFromStep(state.step) === null) {
-        onLeave();
-        return;
-      }
-      dispatch({ type: 'back' });
+      drop();
+      if (backFromStep(step) === null) onLeave();
+      else dispatch({ type: 'back' });
     },
     keep: () => {
-      moveRef.current = null;
+      drop();
       onLeave();
     },
-    moveGarden: () => {
-      const place = movable(state.found, question.sensorsRead);
-      if (place === null) return;
-      const attempt = {};
-      moveRef.current = attempt;
-      dispatch({ type: 'working', on: { kind: 'other' } });
-      void forecastFor(place.location, clock).then(
-        (forecast) => {
-          if (moveRef.current !== attempt) return;
-          moveRef.current = null;
-          moveGarden(movedTo(place, forecast, deviceDateOf(clock)), left());
-          onLeave();
-        },
-        () => {
-          if (moveRef.current !== attempt) return;
-          moveRef.current = null;
-          dispatch({
-            type: 'failed',
-            message: couldNotGetWeather(place.location.label),
-            cause: 'other',
-          });
-        },
-      );
-    },
+    moveGarden: start,
   };
 }

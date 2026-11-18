@@ -1039,11 +1039,6 @@
     "cognitive": 5,
     "lines": 43
   },
-  "apps/app/src/you/use-change-city.ts::useChangeCity": {
-    "cyclomatic": 1,
-    "cognitive": 5,
-    "lines": 70
-  },
   "apps/engine/src/notify/deliver.ts::deliver": {
     "cyclomatic": 5,
     "cognitive": 4,
