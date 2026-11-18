@@ -1,6 +1,10 @@
 import { parseArgs } from 'node:util';
 
-import { refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import {
+  refuseAProjectThatIsGone,
+  REPOSITORY_ENV_FILE_NAMES,
+  resolveHostedProject,
+} from '@trellis/config';
 import {
   findProseThatWillNotRender,
   formatLintIssues,
@@ -8,12 +12,10 @@ import {
   loadCropRecords,
   type CropRecord,
 } from '@trellis/crop-schema';
-
-import { createPublishClient, type PublishClient } from './supabase.js';
-import { resolvePublishTarget } from './target.js';
+import { createSecretKeyClient, type SecretKeyClient } from '@trellis/db/secret-key-client';
 
 export interface OpenCatalogue {
-  readonly client: PublishClient;
+  readonly client: SecretKeyClient;
   readonly records: readonly CropRecord[];
 }
 
@@ -60,18 +62,18 @@ export function publishFlagsFrom(argv: readonly string[]): PublishFlags {
 export async function openCatalogue(
   expectProjectRef: string | undefined,
 ): Promise<OpenCatalogue | null> {
-  const target = resolvePublishTarget(expectProjectRef);
+  const project = resolveHostedProject(expectProjectRef);
   await refuseAProjectThatIsGone(
-    target.projectRef,
+    project.projectRef,
     `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
   );
 
-  console.log(`Supabase project ${target.projectRef}`);
-  console.log(`  ${target.url}`);
+  console.log(`Supabase project ${project.projectRef}`);
+  console.log(`  ${project.url}`);
 
   const records = await loadPublishableRecords();
   if (records === null) return null;
 
   console.log(`\n${records.length} curated crop records.`);
-  return { client: createPublishClient(target), records };
+  return { client: createSecretKeyClient(project.url, project.secretKey), records };
 }

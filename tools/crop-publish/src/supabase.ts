@@ -1,49 +1,16 @@
-import type { Database, Json, TableName } from '@trellis/db/database';
-import { send, type ColumnValues } from '@trellis/db/postgrest';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Json, TableName } from '@trellis/db/database';
+import { readAllPages, send, type ColumnValues } from '@trellis/db/postgrest';
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
 import { z } from 'zod';
 
 import type { CropChildRow, CropRow } from './rows.js';
-import type { PublishTarget } from './target.js';
-
-const POSTGREST_MAX_ROWS = 1000;
 
 export type ChildTableName = Extract<
   TableName,
   `crop_${'stages' | 'greenhouse_targets' | 'problems' | 'sources' | 'conflicts'}`
 >;
 
-export type PublishClient = SupabaseClient<Database>;
-
-export function createPublishClient(target: PublishTarget): PublishClient {
-  return createClient<Database>(target.url, target.secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
-
-async function readAll<TRow>(
-  client: PublishClient,
-  table: TableName,
-  columns: string,
-  orderBy: string,
-  rowSchema: z.ZodType<TRow>,
-): Promise<TRow[]> {
-  const rows: TRow[] = [];
-  for (let first = 0; ; first += POSTGREST_MAX_ROWS) {
-    const { data } = await send(table, () =>
-      client
-        .from(table)
-        .select(columns)
-        .order(orderBy)
-        .range(first, first + POSTGREST_MAX_ROWS - 1),
-    );
-    const page = z.array(rowSchema).parse(data);
-    rows.push(...page);
-    if (page.length < POSTGREST_MAX_ROWS) return rows;
-  }
-}
-
-export async function countRows(client: PublishClient, table: TableName): Promise<number> {
+export async function countRows(client: SecretKeyClient, table: TableName): Promise<number> {
   const { count } = await send(table, () =>
     client.from(table).select('*', { count: 'exact', head: true }),
   );
@@ -63,21 +30,28 @@ const childRowSchema = z.object({ crop_id: z.uuid() });
 
 const revisionRowSchema = z.object({ crop_id: z.uuid(), version: z.number().int() });
 
-export async function readPublishedCrops(client: PublishClient): Promise<PublishedCropRow[]> {
-  return readAll(
-    client,
+export async function readPublishedCrops(client: SecretKeyClient): Promise<PublishedCropRow[]> {
+  return readAllPages(
     'crops',
-    'id,slug,published_version,document',
-    'slug',
+    (from, to) =>
+      client
+        .from('crops')
+        .select('id,slug,published_version,document')
+        .order('slug')
+        .range(from, to),
     publishedCropSchema,
   );
 }
 
 export async function countChildRowsByCrop(
-  client: PublishClient,
+  client: SecretKeyClient,
   table: ChildTableName,
 ): Promise<ReadonlyMap<string, number>> {
-  const rows = await readAll(client, table, 'crop_id', 'crop_id', childRowSchema);
+  const rows = await readAllPages(
+    table,
+    (from, to) => client.from(table).select('crop_id').order('crop_id').range(from, to),
+    childRowSchema,
+  );
   const counts = new Map<string, number>();
   for (const row of rows) {
     counts.set(row.crop_id, (counts.get(row.crop_id) ?? 0) + 1);
@@ -85,12 +59,11 @@ export async function countChildRowsByCrop(
   return counts;
 }
 
-export async function readRevisionKeys(client: PublishClient): Promise<ReadonlySet<string>> {
-  const rows = await readAll(
-    client,
+export async function readRevisionKeys(client: SecretKeyClient): Promise<ReadonlySet<string>> {
+  const rows = await readAllPages(
     'crop_revisions',
-    'crop_id,version',
-    'crop_id',
+    (from, to) =>
+      client.from('crop_revisions').select('crop_id,version').order('crop_id').range(from, to),
     revisionRowSchema,
   );
   return new Set(rows.map((row) => revisionKey(row.crop_id, row.version)));
@@ -101,7 +74,7 @@ export function revisionKey(cropId: string, version: number): string {
 }
 
 export async function upsertCrop(
-  client: PublishClient,
+  client: SecretKeyClient,
   row: ColumnValues<CropRow>,
 ): Promise<string> {
   const { data } = await send('crops', () =>
@@ -111,7 +84,7 @@ export async function upsertCrop(
 }
 
 export async function replaceChildRows(
-  client: PublishClient,
+  client: SecretKeyClient,
   table: ChildTableName,
   cropId: string,
   rows: readonly CropChildRow[],
@@ -125,7 +98,7 @@ export async function replaceChildRows(
 }
 
 export async function insertRevision(
-  client: PublishClient,
+  client: SecretKeyClient,
   cropId: string,
   version: number,
   document: Json,

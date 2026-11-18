@@ -1,10 +1,11 @@
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
+
 import type { ChildRowCounts, PublishedCrop } from './publish-steps.js';
 import {
   countChildRowsByCrop,
   readPublishedCrops,
   readRevisionKeys,
   revisionKey,
-  type PublishClient,
 } from './supabase.js';
 
 const CHILD_TABLES = {
@@ -16,7 +17,7 @@ const CHILD_TABLES = {
 } as const satisfies Record<keyof ChildRowCounts, string>;
 
 export async function readPublishedCatalogue(
-  client: PublishClient,
+  client: SecretKeyClient,
 ): Promise<ReadonlyMap<string, PublishedCrop>> {
   const [crops, revisions, stages, greenhouseTargets, problems, sources, conflicts] =
     await Promise.all([

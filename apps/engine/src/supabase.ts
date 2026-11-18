@@ -1,17 +1,8 @@
-import type { Database } from '@trellis/db/database';
 import { send, type Responded } from '@trellis/db/postgrest';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
 import type { z } from 'zod';
 
-import { loadEngineEnv, type EngineEnv } from './env.js';
-
-export type EngineClient = SupabaseClient<Database>;
-
-export function createEngineClient(env: EngineEnv = loadEngineEnv()): EngineClient {
-  return createClient<Database>(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
+export type EngineClient = SecretKeyClient;
 
 export interface RespondedWithData extends Responded {
   readonly data: unknown;

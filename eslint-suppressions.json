@@ -892,7 +892,7 @@
   },
   "tools/crop-publish/src/supabase.ts": {
     "max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "tools/dead-exports/src/run.ts": {

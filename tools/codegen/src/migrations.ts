@@ -3,8 +3,6 @@ import path from 'node:path';
 
 import { MIGRATIONS_DIR, MIGRATION_ID_DIGITS, migrationNumberOf } from '@trellis/config';
 
-const MIGRATION_VERSION_PATTERN = /^(\d+)_/;
-
 const ENUMS_MIGRATION_FILE = '0001_enums.sql';
 
 const COMMENTED_ENUM_TYPE = /((?:^--.*\n)+)CREATE TYPE (\w+) AS ENUM/gm;
@@ -21,8 +19,7 @@ export async function nextMigrationId(): Promise<string> {
 }
 
 function migrationVersion(file: string): number {
-  const match = MIGRATION_VERSION_PATTERN.exec(file);
-  return match?.[1] === undefined ? Number.POSITIVE_INFINITY : Number(match[1]);
+  return migrationNumberOf(file) ?? Number.POSITIVE_INFINITY;
 }
 
 function byVersionThenName(a: string, b: string): number {

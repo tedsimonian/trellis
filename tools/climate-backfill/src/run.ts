@@ -10,12 +10,11 @@ import {
   loadEnv,
   refuseAProjectThatIsGone,
   REPOSITORY_ENV_FILE_NAMES,
+  resolveHostedProject,
   type TrellisEnv,
 } from '@trellis/config';
-import { resolvePublishTarget } from '@trellis/crop-publish';
-import type { Database } from '@trellis/db/database';
-import { send } from '@trellis/db/postgrest';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { readAllPages, send } from '@trellis/db/postgrest';
+import { createSecretKeyClient, type SecretKeyClient } from '@trellis/db/secret-key-client';
 import { z } from 'zod';
 
 import { daysToFill, lacksADay, type CellDays, type DayToFill } from './backfill-steps.js';
@@ -28,10 +27,6 @@ const TIMEZONE_FROM_COORDINATES = 'auto';
 
 const PAUSE_BETWEEN_CELLS_MS = 2000;
 
-const POSTGREST_MAX_ROWS = 1000;
-
-type Client = SupabaseClient<Database>;
-
 const storedCellSchema = z.object({
   cell_key: z.string().min(1),
   latitude: z.number(),
@@ -43,22 +38,19 @@ const storedCellSchema = z.object({
 });
 type StoredCell = z.infer<typeof storedCellSchema>;
 
-async function readStoredCells(client: Client): Promise<StoredCell[]> {
-  const cells: StoredCell[] = [];
-  for (let first = 0; ; first += POSTGREST_MAX_ROWS) {
-    const { data } = await send('climate_cells', () =>
+async function readStoredCells(client: SecretKeyClient): Promise<StoredCell[]> {
+  return readAllPages(
+    'climate_cells',
+    (from, to) =>
       client
         .from('climate_cells')
         .select(
           'cell_key,latitude,longitude,computed_at,warm_nights_doy,warm_soil_doy,warm_soil_never',
         )
         .order('cell_key')
-        .range(first, first + POSTGREST_MAX_ROWS - 1),
-    );
-    const page = z.array(storedCellSchema).parse(data);
-    cells.push(...page);
-    if (page.length < POSTGREST_MAX_ROWS) return cells;
-  }
+        .range(from, to),
+    storedCellSchema,
+  );
 }
 
 async function derivedDays(cell: StoredCell, env: TrellisEnv): Promise<CellDays> {
@@ -86,7 +78,11 @@ async function derivedDays(cell: StoredCell, env: TrellisEnv): Promise<CellDays>
   };
 }
 
-async function fillIfStillEmpty(client: Client, cellKey: string, one: DayToFill): Promise<void> {
+async function fillIfStillEmpty(
+  client: SecretKeyClient,
+  cellKey: string,
+  one: DayToFill,
+): Promise<void> {
   const cell = client.from('climate_cells');
   await send('climate_cells', () =>
     one.kind === 'warm_nights'
@@ -117,7 +113,7 @@ function describe(fills: readonly DayToFill[]): string {
 }
 
 async function backfillCell(
-  client: Client,
+  client: SecretKeyClient,
   cell: StoredCell,
   env: TrellisEnv,
   dryRun: boolean,
@@ -129,16 +125,14 @@ async function backfillCell(
   console.log(`  ${cell.cell_key.padEnd(16)}${describe(fills)}`);
 }
 
-async function openClient(expectedProjectRef: string | undefined): Promise<Client> {
-  const target = resolvePublishTarget(expectedProjectRef);
+async function openClient(expectedProjectRef: string | undefined): Promise<SecretKeyClient> {
+  const project = resolveHostedProject(expectedProjectRef);
   await refuseAProjectThatIsGone(
-    target.projectRef,
+    project.projectRef,
     `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
   );
-  console.log(`Supabase project ${target.projectRef}\n  ${target.url}`);
-  return createClient<Database>(target.url, target.secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  console.log(`Supabase project ${project.projectRef}\n  ${project.url}`);
+  return createSecretKeyClient(project.url, project.secretKey);
 }
 
 /**
@@ -146,7 +140,7 @@ async function openClient(expectedProjectRef: string | undefined): Promise<Clien
  * limits a minute's requests and a thirty-year read counts as several.
  */
 async function backfillEach(
-  client: Client,
+  client: SecretKeyClient,
   cells: readonly StoredCell[],
   dryRun: boolean,
 ): Promise<readonly string[]> {

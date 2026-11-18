@@ -1,14 +1,25 @@
 import { Resolver } from 'node:dns/promises';
+import process from 'node:process';
+
+import { readRepositoryEnvFile } from './env.js';
 
 const SUPABASE_DOMAIN = 'supabase.co';
 
-export const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
+const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
+
+const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
+
+const URL_NAME = 'SUPABASE_URL';
+
+const SECRET_KEY_NAME = 'SUPABASE_SECRET_KEY';
+
+const SECRET_KEY_PREFIX = 'sb_secret_';
 
 export function projectHostname(projectRef: string): string {
   return `${projectRef}.${SUPABASE_DOMAIN}`;
 }
 
-export function projectAddress(projectRef: string): string {
+function projectAddress(projectRef: string): string {
   return `https://${projectHostname(projectRef)}`;
 }
 
@@ -107,4 +118,72 @@ export async function refuseAProjectThatIsGone(
   if (existence.kind === 'answers') return;
   if (existence.kind === 'gone') throw new Error(goneRefusal(projectRef, namedIn));
   console.warn(cannotTellWarning(projectRef, existence.reason));
+}
+
+export interface HostedProject {
+  readonly projectRef: string;
+  readonly url: string;
+  readonly secretKey: string;
+}
+
+type EnvSource = Readonly<Record<string, string | undefined>>;
+
+function repositoryEnv(): EnvSource {
+  return { ...readRepositoryEnvFile(), ...process.env };
+}
+
+function projectRefFrom(source: EnvSource): string {
+  const projectRef = source[PROJECT_REF_NAME];
+  if (projectRef === undefined || !PROJECT_REF_PATTERN.test(projectRef)) {
+    throw new Error(
+      `${PROJECT_REF_NAME} must be a Supabase project reference, which is twenty lower-case letters. Fill it in at the repository root, in .env.`,
+    );
+  }
+  return projectRef;
+}
+
+export function resolveProjectRef(): string {
+  return projectRefFrom(repositoryEnv());
+}
+
+function refuseAnUnexpectedProjectRef(projectRef: string, expectedProjectRef?: string): void {
+  if (expectedProjectRef !== undefined && expectedProjectRef !== projectRef) {
+    throw new Error(
+      `Refusing to publish. --expect-project-ref says ${expectedProjectRef} and ${PROJECT_REF_NAME} says ${projectRef}.`,
+    );
+  }
+}
+
+function projectUrlFrom(source: EnvSource, projectRef: string): string {
+  const url = source[URL_NAME];
+  if (url !== projectAddress(projectRef)) {
+    throw new Error(
+      `${URL_NAME} is ${url ?? 'unset'}, which is not the address of project ${projectRef}. The two name different projects, so one of them is wrong.`,
+    );
+  }
+  return url;
+}
+
+function secretKeyFrom(source: EnvSource): string {
+  const secretKey = source[SECRET_KEY_NAME];
+  if (secretKey?.startsWith(SECRET_KEY_PREFIX) !== true) {
+    throw new Error(
+      `${SECRET_KEY_NAME} must be the project's secret key, which begins ${SECRET_KEY_PREFIX}. The publishable key cannot write to the crop tables.`,
+    );
+  }
+  return secretKey;
+}
+
+function checkHostedProject(source: EnvSource, expectedProjectRef?: string): HostedProject {
+  const projectRef = projectRefFrom(source);
+  refuseAnUnexpectedProjectRef(projectRef, expectedProjectRef);
+  return {
+    projectRef,
+    url: projectUrlFrom(source, projectRef),
+    secretKey: secretKeyFrom(source),
+  };
+}
+
+export function resolveHostedProject(expectedProjectRef?: string): HostedProject {
+  return checkHostedProject(repositoryEnv(), expectedProjectRef);
 }

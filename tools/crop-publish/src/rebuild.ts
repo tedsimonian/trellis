@@ -4,6 +4,7 @@ import {
   indexCropsBySlug,
   type CropRecord,
 } from '@trellis/crop-schema';
+import type { SecretKeyClient } from '@trellis/db/secret-key-client';
 import { z } from 'zod';
 
 import { applyStep } from './apply.js';
@@ -11,7 +12,6 @@ import { openCatalogue, publishFlagsFrom } from './catalogue.js';
 import type { PublishedCrop, PublishStep } from './publish-steps.js';
 import { rowsForCrop } from './rows.js';
 import { readPublishedCatalogue } from './state.js';
-import type { PublishClient } from './supabase.js';
 
 const SUCCESS = 0;
 
@@ -92,7 +92,7 @@ function stepFor(verdict: RebuildVerdict): PublishStep {
 }
 
 async function applyRebuilds(
-  client: PublishClient,
+  client: SecretKeyClient,
   rebuilding: readonly RebuildVerdict[],
   dryRun: boolean,
 ): Promise<number> {
