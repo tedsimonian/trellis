@@ -1,8 +1,10 @@
 import { useRef } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 
-import { PickRow } from './pick-row';
+import { PickRow, type PickRowFields } from './pick-row';
 import { SheetHead, SheetSurface } from './sheet';
+
+const NOTHING_CHOSEN = -1;
 
 const styles = StyleSheet.create({
   list: {
@@ -29,16 +31,43 @@ function useOpeningOnTheStandingRow<T>(standing: number): {
   };
 }
 
-export function PickSheet<T extends string | number>({
+type OptionWords<T> = Pick<
+  Parameters<typeof PickSheet<T>>[0],
+  'labelOf' | 'captionOf' | 'detailOf'
+>;
+
+function optionRow<T>(
+  option: T,
+  { labelOf, captionOf, detailOf }: OptionWords<T>,
+  chosen: T | undefined,
+): PickRowFields {
+  return {
+    caption: captionOf?.(option),
+    label: labelOf(option),
+    selected: chosen === undefined ? undefined : option === chosen,
+    value: detailOf?.(option),
+  };
+}
+
+function standingIndex<T>(options: readonly T[], chosen: T | undefined): number {
+  return chosen === undefined ? NOTHING_CHOSEN : options.indexOf(chosen);
+}
+
+/**
+ * Offers a list of options in a sheet, and ticks the chosen one when there is one.
+ *
+ * @param keyOf - needed when an option is an object; a string or number option is its own key.
+ */
+export function PickSheet<T>({
   heading,
   boundary,
   dismissLabel,
   options,
-  labelOf,
-  captionOf,
+  keyOf = String,
   chosen,
   onPick,
   onDismiss,
+  ...words
 }: {
   readonly heading: string;
   readonly boundary?: string | undefined;
@@ -46,38 +75,36 @@ export function PickSheet<T extends string | number>({
   readonly options: readonly T[];
   readonly labelOf: (option: T) => string;
   readonly captionOf?: ((option: T) => string | undefined) | undefined;
-  readonly chosen: T;
+  readonly detailOf?: ((option: T) => string | undefined) | undefined;
+  readonly keyOf?: (option: T) => string;
+  readonly chosen?: T | undefined;
   readonly onPick: (option: T) => void;
   readonly onDismiss: () => void;
 }): React.JSX.Element {
-  const standing = options.indexOf(chosen);
-  const { list, onContentSizeChange } = useOpeningOnTheStandingRow<T>(standing);
+  const { list, onContentSizeChange } = useOpeningOnTheStandingRow<T>(
+    standingIndex(options, chosen),
+  );
   return (
     <SheetSurface dismissLabel={dismissLabel} onDismiss={onDismiss}>
       <SheetHead boundary={boundary} heading={heading} />
       <FlatList
         data={options}
         initialNumToRender={options.length}
-        keyExtractor={(item) => String(item)}
+        keyExtractor={keyOf}
         onContentSizeChange={onContentSizeChange}
         onScrollToIndexFailed={({ averageItemLength, index }) => {
           list.current?.scrollToOffset({ animated: false, offset: averageItemLength * index });
         }}
         ref={list}
-        renderItem={({ item, index }) => {
-          const caption = captionOf?.(item);
-          return (
-            <PickRow
-              divided={index > 0}
-              label={labelOf(item)}
-              onPress={() => {
-                onPick(item);
-              }}
-              selected={item === chosen}
-              {...(caption === undefined ? {} : { caption })}
-            />
-          );
-        }}
+        renderItem={({ item, index }) => (
+          <PickRow
+            divided={index > 0}
+            onPress={() => {
+              onPick(item);
+            }}
+            {...optionRow(item, words, chosen)}
+          />
+        )}
         style={styles.list}
       />
     </SheetSurface>

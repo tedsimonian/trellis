@@ -142,12 +142,12 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 export interface PickRowFields {
   readonly label: string;
-  readonly caption?: string;
+  readonly caption?: string | undefined;
   readonly due?: boolean;
-  readonly value?: string;
+  readonly value?: string | undefined;
   readonly hint?: string;
   readonly divided?: boolean;
-  readonly selected?: boolean;
+  readonly selected?: boolean | undefined;
   readonly on?: boolean;
   readonly disabled?: boolean;
   readonly danger?: boolean;
