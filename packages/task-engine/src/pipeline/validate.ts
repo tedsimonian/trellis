@@ -15,20 +15,20 @@ import {
 import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
 
 import { speaksForTheCandidatesDay } from './answered-day.js';
-import { silencingField } from './confidence.js';
-import type { GenerationContext } from './context.js';
+import { silencingField } from '../confidence.js';
+import type { GenerationContext } from '../context.js';
 import {
   frostNightHasGone,
   frostNightIsAfter,
   supersessionReplacements,
 } from './weather-supersession.js';
-import { isFrostCheck } from './frost-protection.js';
-import { isAStageQuestion } from './observe.js';
-import { oneTimeJobIsDone } from './one-time-jobs.js';
+import { isFrostCheck } from '../frost/frost-protection.js';
+import { isAStageQuestion } from '../observe.js';
+import { oneTimeJobIsDone } from '../one-time-jobs.js';
 import { hasBeenHeldLongEnough, weeklyBudgetRefusal } from './held.js';
-import { fundsJob, isOutsideTheWeeklyCap } from './supply.js';
-import { isTheSameJob, repeatsTheJob } from './subject.js';
-import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
+import { fundsJob, isOutsideTheWeeklyCap } from '../supply.js';
+import { isTheSameJob, repeatsTheJob } from '../subject.js';
+import { TEMPLATES_BY_ID, type TaskTemplate } from '../templates.js';
 
 const MIN_BAND_CLAMPED_WINDOW_HOURS = 0;
 

@@ -143,8 +143,8 @@ costs a gardener something and nothing goes red.
    answered before supersession and withdrawal are decided, and only the weather
    families reach either: leave an answered one in and a gardener who has
    already put the frost cover on is asked to put it on again, or watches the
-   card they acted on disappear. `packages/task-engine/src/replay.ts`,
-   `packages/task-engine/src/weather-supersession.ts`
+   card they acted on disappear. `packages/task-engine/src/pipeline/replay.ts`,
+   `packages/task-engine/src/pipeline/weather-supersession.ts`
 8. The only way into `tasks` is `promote_candidate`. INSERT is revoked from the
    application role and the diary line is written inside `set_task_status`, so a
    status change written anywhere else leaves an event with no diary entry.
@@ -167,7 +167,7 @@ costs a gardener something and nothing goes red.
 12. A weather card is never withdrawn on its own last day, and a day missing
     from the forecast is silence rather than grounds to withdraw. Drop either
     guard and the frost card vanishes on the night of the frost, with no later
-    pass able to put it back. `packages/task-engine/src/withdrawal.ts`
+    pass able to put it back. `packages/task-engine/src/pipeline/withdrawal.ts`
 13. The device season store reads any parse failure as "this phone has no
     garden", so a change to the stored wire shape needs a new `SEASON_KEY`
     version. Without one, every returning gardener is offered setup again.

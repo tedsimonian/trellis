@@ -1,34 +1,34 @@
 import { isResting, type TaskCandidate } from '@trellis/domain';
-import { ruleAcquire } from './rules/acquire.js';
-import { ruleAskIfFinished } from './rules/ask-if-finished.js';
-import { ruleFrostCheck } from './rules/frost-check.js';
-import { ruleAssumedStage, ruleConfirm, ruleObserveStage } from './rules/observe-confirm.js';
-import { ruleGreenhouseCondition } from './rules/greenhouse-condition.js';
-import { ruleGreenhouseVent } from './rules/greenhouse-vent.js';
-import { heldForGoodIn, ruleTooLateNotice } from './rules/end-of-life.js';
+import { ruleAcquire } from '../rules/acquire.js';
+import { ruleAskIfFinished } from '../rules/ask-if-finished.js';
+import { ruleFrostCheck } from '../rules/frost-check.js';
+import { ruleAssumedStage, ruleConfirm, ruleObserveStage } from '../rules/observe-confirm.js';
+import { ruleGreenhouseCondition } from '../rules/greenhouse-condition.js';
+import { ruleGreenhouseVent } from '../rules/greenhouse-vent.js';
+import { heldForGoodIn, ruleTooLateNotice } from '../rules/end-of-life.js';
 
 import {
   type GenerationContext,
   type HeldCandidate,
   type ResolvedPlanting,
   resolvePlantings,
-} from './context.js';
-import { type Builder } from './rules/builder.js';
-import { reportHardeningTooLate, ruleHardenOff } from './rules/harden-off.js';
-import { ruleFrostProtect } from './rules/frost-protect.js';
-import { ruleHeatProtect } from './rules/heat-protect.js';
-import { rulePinch } from './rules/pinch.js';
-import { rulePollinate } from './rules/pollinate.js';
-import { rulePotOn } from './rules/pot-on.js';
-import { ruleSupport } from './rules/support.js';
-import { ruleThin } from './rules/thin.js';
-import { ruleHarvest } from './rules/harvest.js';
-import { ruleTransplant } from './rules/transplant.js';
-import { ruleSowDirect } from './rules/sow-direct.js';
-import { ruleSowIndoor } from './rules/sow-indoor.js';
-import { ruleSowSuccession } from './rules/sow-succession.js';
-import { ruleWaterGreenhouse, ruleWaterIndoor, ruleWaterOutdoor } from './rules/water.js';
-import { ruleWaterRounds } from './rules/water-rounds.js';
+} from '../context.js';
+import { type Builder } from '../rules/builder.js';
+import { reportHardeningTooLate, ruleHardenOff } from '../rules/harden-off.js';
+import { ruleFrostProtect } from '../rules/frost-protect.js';
+import { ruleHeatProtect } from '../rules/heat-protect.js';
+import { rulePinch } from '../rules/pinch.js';
+import { rulePollinate } from '../rules/pollinate.js';
+import { rulePotOn } from '../rules/pot-on.js';
+import { ruleSupport } from '../rules/support.js';
+import { ruleThin } from '../rules/thin.js';
+import { ruleHarvest } from '../rules/harvest.js';
+import { ruleTransplant } from '../rules/transplant.js';
+import { ruleSowDirect } from '../rules/sow-direct.js';
+import { ruleSowIndoor } from '../rules/sow-indoor.js';
+import { ruleSowSuccession } from '../rules/sow-succession.js';
+import { ruleWaterGreenhouse, ruleWaterIndoor, ruleWaterOutdoor } from '../rules/water.js';
+import { ruleWaterRounds } from '../rules/water-rounds.js';
 
 export interface GenerationResult {
   readonly candidates: readonly TaskCandidate[];

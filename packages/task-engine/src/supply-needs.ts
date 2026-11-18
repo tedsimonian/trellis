@@ -24,8 +24,8 @@ import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { containerInItsSpace, hasItsOwnName, nameRepeatsInTheGarden } from './container-places.js';
 import { namePhrase } from './crop-copy.js';
-import { sowingRouteFor } from './closed-sowing.js';
-import { insistedIndoorSowWindow, insistedSowWindow } from './insisted-sow-window.js';
+import { sowingRouteFor } from './sowing/closed-sowing.js';
+import { insistedIndoorSowWindow, insistedSowWindow } from './sowing/insisted-sow-window.js';
 import {
   passDay,
   resolvePlantings,
@@ -46,12 +46,12 @@ import {
   sowingQueryIn,
   theAutumnFrostHasPassed,
 } from './dates.js';
-import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
-import { hardeningDaysOf, hardeningRunFor } from './bought-plant-hardening.js';
-import { hardeningOffOpens } from './hardening-opens.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost/frost-anchor.js';
+import { hardeningDaysOf, hardeningRunFor } from './hardening/bought-plant-hardening.js';
+import { hardeningOffOpens } from './hardening/hardening-opens.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
-import type { SeedRoute } from './starting-routes.js';
+import type { SeedRoute } from './sowing/starting-routes.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
 import { windowFor, windowWithinFamilyLimits } from './family-window-limits.js';
 

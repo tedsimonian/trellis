@@ -27,9 +27,9 @@ import {
   frostThatEndsTheCrop,
   type LastFrostOffset,
   usedLateFrostAnchor,
-} from './frost-anchor.js';
-import { statedRunDays } from './hardening.js';
-import { overwintersIn } from './overwintering.js';
+} from './frost/frost-anchor.js';
+import { statedRunDays } from './hardening/hardening.js';
+import { overwintersIn } from './sowing/overwintering.js';
 import { hardensOffIn } from './planting-out.js';
 import { hasAStageStillWanting, wasRaisedUnderCover } from './stage.js';
 

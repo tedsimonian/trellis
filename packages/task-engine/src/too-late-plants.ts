@@ -1,10 +1,10 @@
 import { addDays, parseIsoDate, type Planting, type TooLateToCropReason } from '@trellis/domain';
-import { sowingOverForTheYear } from './closed-sowing.js';
+import { sowingOverForTheYear } from './sowing/closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from './context.js';
 import { plantOutDate, seasonQueryIn } from './dates.js';
 import { plantsStillInTime } from './fallback-plants.js';
-import { hardeningRunFor } from './bought-plant-hardening.js';
-import { projectedPlantingOut } from './hardening.js';
+import { hardeningRunFor } from './hardening/bought-plant-hardening.js';
+import { projectedPlantingOut } from './hardening/hardening.js';
 import { lastPlantingOutBeforeTheCropEnds, tooLateToCrop } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 import { isUnderCover } from './stage.js';

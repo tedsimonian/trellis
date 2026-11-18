@@ -1,7 +1,7 @@
 import { type DiaryPair, type TemplateDraft, type TaskTechnique } from './task-template.js';
 import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
 import { CENTIMETRES } from './measurement-slots.js';
-import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost-anchor.js';
+import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost/frost-anchor.js';
 import { DAYS_PER_WEEK } from '@trellis/domain';
 
 const UNHEATED_GLASS_EXTENSION_WEEKS = UNHEATED_GREENHOUSE_EXTENSION_DAYS / DAYS_PER_WEEK;

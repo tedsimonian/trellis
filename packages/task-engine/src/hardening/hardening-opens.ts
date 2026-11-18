@@ -1,8 +1,8 @@
 import { addDays } from '@trellis/domain';
 
 import { hardeningDaysOf } from './bought-plant-hardening.js';
-import type { GenerationContext, ResolvedPlanting } from './context.js';
-import { plantOutDate, sharedHardeningStart } from './dates.js';
+import type { GenerationContext, ResolvedPlanting } from '../context.js';
+import { plantOutDate, sharedHardeningStart } from '../dates.js';
 
 function ownHardeningOffOpens(context: GenerationContext, resolved: ResolvedPlanting): Date | null {
   const days = hardeningDaysOf(context, resolved);

@@ -303,13 +303,11 @@ function seasonFrom(
 
 function aSpellCardRaised() {
   const first = seasonFrom(growing, recording, FIRST_DAY, []);
-  const card = first.days
-    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
-    .find(
-      (candidate) =>
-        candidate.family === 'greenhouse.vent' &&
-        differenceInDays(parseIsoDate(candidate.on), candidate.window_end) >= 3,
-    );
+  const card = datedReleases(first).find(
+    (candidate) =>
+      candidate.family === 'greenhouse.vent' &&
+      differenceInDays(parseIsoDate(candidate.on), candidate.window_end) >= 3,
+  );
   assert.ok(card);
   const middle = formatIsoDate(addDays(parseIsoDate(card.on), 1));
   const carried = first.days.filter((day) => day.date < middle);

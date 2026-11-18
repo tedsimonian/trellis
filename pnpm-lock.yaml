@@ -74,9 +74,6 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.112.2
         version: 2.112.2(@opentelemetry/api@1.9.1)
-      '@trellis/app-mark':
-        specifier: workspace:*
-        version: link:../../packages/app-mark
       '@trellis/climate':
         specifier: workspace:*
         version: link:../../packages/climate
@@ -229,12 +226,6 @@ importers:
       tsx:
         specifier: ^4.20.6
         version: 4.23.9
-
-  packages/app-mark:
-    dependencies:
-      '@trellis/design-tokens':
-        specifier: workspace:*
-        version: link:../design-tokens
 
   packages/climate:
     dependencies:

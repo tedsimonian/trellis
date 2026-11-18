@@ -7,7 +7,7 @@ import {
   parseIsoDate,
 } from '@trellis/domain';
 
-import type { ForecastReach } from './context.js';
+import type { ForecastReach } from '../context.js';
 
 export interface ForecastOnADay {
   readonly forecast: ForecastReading;

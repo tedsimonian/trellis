@@ -1,19 +1,19 @@
+import { tokens } from '@trellis/design-tokens';
+import { View } from 'react-native';
+import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
+
 import {
   LEAF_BLADE_PATH,
+  LEAF_COLOUR,
   LEAF_MIDRIB_PATH,
   LEAF_MIDRIB_STROKE_GLYPH_UNITS,
   leafTransform,
-  MARK_COLOURS,
   MASK_HIDES,
   MASK_SHOWS,
   SAFE_CROP_ORIGIN_UNITS,
   SAFE_DIAMETER_UNITS,
   SCENE_OPACITY,
-} from '@trellis/app-mark';
-import { tokens } from '@trellis/design-tokens';
-import { View } from 'react-native';
-import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
-
+} from './app-mark-geometry';
 import { useScheme } from './theme';
 
 const APP_MARK_ID = 'app-mark';
@@ -68,7 +68,7 @@ export function AppMark(): React.JSX.Element {
           </Mask>
         </Defs>
         <G transform={leafTransform()}>
-          <Path d={LEAF_BLADE_PATH} fill={MARK_COLOURS.leaf} mask={`url(#${MIDRIB_MASK_ID})`} />
+          <Path d={LEAF_BLADE_PATH} fill={LEAF_COLOUR} mask={`url(#${MIDRIB_MASK_ID})`} />
         </G>
       </Svg>
     </View>

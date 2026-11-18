@@ -1,7 +1,7 @@
 import { type CalendarDay, type GardenSpace, type Planting, positiveInt } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { stageASowingEnters } from './stage.js';
+import { stageASowingEnters } from '../stage.js';
 
 export interface SuccessionSowing {
   readonly dueOn: CalendarDay;

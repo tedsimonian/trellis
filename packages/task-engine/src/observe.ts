@@ -17,7 +17,7 @@ import {
   type ResolvedPlanting,
 } from './context.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
-import { sowAgainOffered } from './resow.js';
+import { sowAgainOffered } from './sowing/resow.js';
 import {
   LOOKS_BEFORE_EXIT,
   notYetsPastTheLongestStay,

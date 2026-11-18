@@ -15,7 +15,7 @@ import {
   plantOutDay,
   type SeasonQuery,
 } from './dates.js';
-import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost/frost-anchor.js';
 
 export function daysFromPlantingOutToHarvest(crop: CropRecord): number | null {
   const maturity = crop.sowing.days_to_maturity.max;

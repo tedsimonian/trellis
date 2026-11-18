@@ -8,14 +8,14 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { canBeBoughtAsPlants } from './bought-plants.js';
+import { canBeBoughtAsPlants } from '../bought-plants.js';
 import {
   sowingWaysFor,
   type SowingContainers,
   type SowingWay,
   type WayBlocked,
 } from './sowing-outlook.js';
-import type { RaisedIn } from './stage.js';
+import type { RaisedIn } from '../stage.js';
 
 export type StartingRoute = 'under_cover' | 'where_it_grows' | 'bought_plants';
 

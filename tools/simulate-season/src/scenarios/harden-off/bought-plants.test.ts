@@ -23,6 +23,8 @@ import {
 } from '@trellis/task-engine';
 
 import {
+  type DatedRelease,
+  datedReleases,
   loadClimate,
   loadCropIndex,
   loadSeasonRecording,
@@ -57,7 +59,7 @@ function firstHardeningCard(
   source: 'seed' | 'seedling',
   lowOn: (date: string) => number,
   cropSlug = 'basil',
-): TaskCandidate & { readonly on: string } {
+): DatedRelease {
   const basil = plantingSchema.parse({
     id: cropSlug,
     container_id: 'back-raised-bed',
@@ -78,9 +80,9 @@ function firstHardeningCard(
     forecast: readForecast({ ...recording, days: days(lowOn) }),
     from: FIRST_DAY,
   });
-  const card = season.days
-    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
-    .find((candidate) => candidate.template_id.startsWith('harden_off.first_day'));
+  const card = datedReleases(season).find((candidate) =>
+    candidate.template_id.startsWith('harden_off.first_day'),
+  );
   assert.ok(card);
   return card;
 }
@@ -323,9 +325,7 @@ function plannedBasil(): Planting {
   });
 }
 
-function lastDatedBuyCardOf(
-  lowOn: (date: string) => number,
-): TaskCandidate & { readonly on: string } {
+function lastDatedBuyCardOf(lowOn: (date: string) => number): DatedRelease {
   const space: GardenSpace = { ...account, plantings: [plannedBasil()] };
   const season = replaySeason({
     spaces: [space],
@@ -334,11 +334,9 @@ function lastDatedBuyCardOf(
     forecast: readForecast({ ...recording, days: days(lowOn) }),
     from: FIRST_DAY,
   });
-  const dated = season.days
-    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
-    .filter(
-      (card) => card.template_id.startsWith('acquire.plant') && 'needed_by' in card.slot_values,
-    );
+  const dated = datedReleases(season).filter(
+    (card) => card.template_id.startsWith('acquire.plant') && 'needed_by' in card.slot_values,
+  );
   const buy = dated.at(-1);
   assert.ok(buy);
   return buy;

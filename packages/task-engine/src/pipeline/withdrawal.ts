@@ -8,8 +8,8 @@ import {
 } from '@trellis/domain';
 
 import { theCardsDayWasAnswered } from './answered-day.js';
-import type { WeatherReview } from './context.js';
-import { isTheSameJob } from './subject.js';
+import type { WeatherReview } from '../context.js';
+import { isTheSameJob } from '../subject.js';
 
 function stillProposed(
   space: GardenSpace,

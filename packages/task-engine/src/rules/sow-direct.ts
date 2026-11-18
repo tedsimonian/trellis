@@ -11,7 +11,7 @@ import {
   keepsAnOutdoorSeason,
   standsInTheOutdoorForecast,
 } from '@trellis/domain';
-import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
+import { directSowWindowFor, wantsDirectSowing } from '../sowing/closed-sowing.js';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import {
   firstAutumnFrostFor,
@@ -21,7 +21,7 @@ import {
   sowingQueryIn,
 } from '../dates.js';
 import { sowingShutNote } from '../fallback-plants.js';
-import { sowDirectFields } from '../sowing-confidence.js';
+import { sowDirectFields } from '../sowing/sowing-confidence.js';
 import { cropsThisYearIn } from '../too-late-plants.js';
 import { windowWithinFamilyLimits } from '../family-window-limits.js';
 import { endingWithItsSupply } from './acquire.js';

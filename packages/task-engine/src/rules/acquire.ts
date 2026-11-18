@@ -24,7 +24,7 @@ import {
   isDatedByTheMove,
   type SupplyNeed,
 } from '../supply-needs.js';
-import { directSowWindowFor, wantsDirectSowing } from '../closed-sowing.js';
+import { directSowWindowFor, wantsDirectSowing } from '../sowing/closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { containerInItsSpace } from '../container-places.js';
 import { withFallbackPlants } from '../fallback-plants.js';
@@ -34,8 +34,8 @@ import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, heldForGoodFrom, latePlantsOf } from '../too-late-plants.js';
 import { acquireRuleId, standsInForSlot } from '../supply.js';
 import { seasonQueryIn } from '../dates.js';
-import { sowingWaysFor } from '../sowing-outlook.js';
-import { fill } from '../synthesise.js';
+import { sowingWaysFor } from '../sowing/sowing-outlook.js';
+import { fill } from '../pipeline/synthesise.js';
 import { PUT_IN_WHEN_PLANTING } from '../templates/acquire.js';
 import {
   familyOf,

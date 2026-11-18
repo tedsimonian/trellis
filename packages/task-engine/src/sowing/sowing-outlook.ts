@@ -14,16 +14,16 @@ import {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import { silencingField } from './confidence.js';
+import { silencingField } from '../confidence.js';
 import {
   indoorSowWindow,
   seasonYearFor,
   type SeasonQuery,
   sowWindowsWhereItGrows,
-} from './dates.js';
-import { reachesTheGround } from './planting-out.js';
+} from '../dates.js';
+import { reachesTheGround } from '../planting-out.js';
 import { sowDirectFields, sowIndoorFields } from './sowing-confidence.js';
-import type { RaisedIn } from './stage.js';
+import type { RaisedIn } from '../stage.js';
 
 export type SowingOutlook =
   | {

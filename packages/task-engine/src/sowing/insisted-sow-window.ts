@@ -10,7 +10,7 @@ import {
   DAYS_PER_WEEK,
 } from '@trellis/domain';
 
-import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
+import { passDay, type GenerationContext, type ResolvedPlanting } from '../context.js';
 import {
   firstAutumnFrostFor,
   indoorSowWindow,
@@ -20,7 +20,7 @@ import {
   type SowWindow,
   seasonQueryIn,
   sowingQueryIn,
-} from './dates.js';
+} from '../dates.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 
 type SowingFamily = Extract<TaskFamily, 'sow.direct' | 'sow.indoor'>;

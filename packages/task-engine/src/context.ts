@@ -17,7 +17,7 @@ import type {
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import type { HeldSince } from './held.js';
+import type { HeldSince } from './pipeline/held.js';
 
 export type ForecastReach = 'reaches_today' | 'stops_short_of_today';
 

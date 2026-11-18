@@ -7,7 +7,7 @@ import {
   type GardenSpace,
 } from '@trellis/domain';
 
-import { averageLastFrost, frostCalendarAt } from './frost-anchor.js';
+import { averageLastFrost, frostCalendarAt } from './frost/frost-anchor.js';
 
 const WEEKS_BEFORE_THE_LAST_FROST_PLANNING_OPENS = 10;
 

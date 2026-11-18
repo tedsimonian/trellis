@@ -9,12 +9,13 @@ import {
   type GardenSpace,
   plantingSchema,
   readForecast,
-  type TaskCandidate,
 } from '@trellis/domain';
 import { loadSpaceFile } from '@trellis/garden-loader';
 import { replaySeason } from '@trellis/task-engine';
 
 import {
+  type DatedRelease,
+  datedReleases,
   loadClimate,
   loadCropIndex,
   loadSeasonRecording,
@@ -45,7 +46,7 @@ function cardsFrom(
   days: readonly ForecastDay[],
   from: CalendarDay,
   change: object,
-): readonly (TaskCandidate & { readonly on: string })[] {
+): readonly DatedRelease[] {
   const tomato = plantingSchema.parse({
     id: 'tomato',
     container_id: 'grow-bags',
@@ -67,9 +68,7 @@ function cardsFrom(
     forecast: readForecast({ ...recording, days: [...days] }),
     from,
   });
-  return season.days
-    .flatMap((day) => day.released.map((candidate) => ({ ...candidate, on: day.date })))
-    .filter((card) => card.family === 'harden_off');
+  return datedReleases(season).filter((card) => card.family === 'harden_off');
 }
 
 const FIRST_OVERNIGHT = { hardening_off_days_done: 12, last_hardened_off_on: '2027-05-11' };

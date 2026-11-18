@@ -9,8 +9,8 @@ import {
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
-import { endOfTheGrowingSeason, frostCalendarAt } from './frost-anchor.js';
-import { statedRunDays } from './hardening.js';
+import { endOfTheGrowingSeason, frostCalendarAt } from './frost/frost-anchor.js';
+import { statedRunDays } from './hardening/hardening.js';
 import { lastPlantingOutThatCrops } from './late-planting.js';
 import { hardensOffIn } from './planting-out.js';
 

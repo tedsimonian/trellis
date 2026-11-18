@@ -9,14 +9,14 @@ import {
   lastDayHasPassed,
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
-import { indoorSowWindowFor, sowingRouteFor } from '../closed-sowing.js';
+import { indoorSowWindowFor, sowingRouteFor } from '../sowing/closed-sowing.js';
 import { type IndoorSowWindow, plantOutDate } from '../dates.js';
-import { hardeningDaysOf, hardeningRunFor } from '../bought-plant-hardening.js';
+import { hardeningDaysOf, hardeningRunFor } from '../hardening/bought-plant-hardening.js';
 import { hardensOffIn } from '../planting-out.js';
-import { isAnAutumnNight } from '../autumn-end.js';
-import { endOfTheGrowingSeason } from '../frost-anchor.js';
+import { isAnAutumnNight } from '../frost/autumn-end.js';
+import { endOfTheGrowingSeason } from '../frost/frost-anchor.js';
 import { sowingShutNote } from '../fallback-plants.js';
-import { sowIndoorFields } from '../sowing-confidence.js';
+import { sowIndoorFields } from '../sowing/sowing-confidence.js';
 import { daysFromSowingToAStageWanting } from '../stage.js';
 import { tooLateWords } from '../late-planting.js';
 import { cropsThisYearIn, latePlantsOf } from '../too-late-plants.js';
