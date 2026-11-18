@@ -870,9 +870,9 @@
     "lines": 15
   },
   "apps/app/src/season/season-sheet.tsx::SeasonSheetView": {
-    "cyclomatic": 4,
-    "cognitive": 10,
-    "lines": 125
+    "cyclomatic": 1,
+    "cognitive": 3,
+    "lines": 47
   },
   "apps/app/src/season/sheet.ts::jobsOfSeason": {
     "cyclomatic": 6,
