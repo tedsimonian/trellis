@@ -21,7 +21,7 @@ import { TaskDetailScreen } from '../task-detail-screen';
 import { TasksScreen } from '../tasks/tasks-screen';
 import type { TabParamList, TasksStackParamList } from './params';
 import { SpaceSetupRoute } from './space-setup-route';
-import { ResumeView } from './resume-view';
+import { ResumeRoute } from './resume-route';
 import { useOpenRemoval } from './use-open-removal';
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
@@ -95,20 +95,6 @@ function TaskDetailRoute({
   );
 }
 
-function TasksResumeRoute({
-  navigation,
-  route,
-}: NativeStackScreenProps<TasksStackParamList, 'Resume'>): React.JSX.Element {
-  return (
-    <ResumeView
-      onBack={() => {
-        navigation.goBack();
-      }}
-      spaceId={route.params.spaceId}
-    />
-  );
-}
-
 function MovePlantRoute({
   navigation,
   route,
@@ -150,7 +136,7 @@ export function TasksTab(): React.JSX.Element {
     <TasksStack.Navigator screenOptions={{ headerShown: false }}>
       <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
       <TasksStack.Screen component={TaskDetailRoute} name="Task" />
-      <TasksStack.Screen component={TasksResumeRoute} name="Resume" />
+      <TasksStack.Screen component={ResumeRoute} name="Resume" />
       <TasksStack.Screen component={MovePlantRoute} name="Move" />
       <TasksStack.Screen component={SpaceSetupRoute} name="Setup" />
     </TasksStack.Navigator>

@@ -487,11 +487,6 @@
       "count": 1
     }
   },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "apps/app/src/screens/routes/tab-bar.tsx": {
     "shape/no-positional-boolean": {
       "count": 1

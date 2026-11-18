@@ -1,5 +1,7 @@
 import type { GardenCeiling } from '@trellis/domain';
 
+import type { CapReached } from './caps';
+
 const CAP_NOUN: Readonly<Record<GardenCeiling, { readonly one: string; readonly many: string }>> = {
   spaces: { one: 'space', many: 'spaces' },
   containers: { one: 'container', many: 'containers' },
@@ -11,7 +13,7 @@ function counted(cap: GardenCeiling, count: number): string {
   return `${String(count)} ${count === 1 ? noun.one : noun.many}`;
 }
 
-export function capHeading(cap: GardenCeiling, ceiling: number): string {
+export function capHeading({ cap, ceiling }: CapReached): string {
   return `Your plan allows ${counted(cap, ceiling)}`;
 }
 

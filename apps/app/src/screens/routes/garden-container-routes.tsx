@@ -4,11 +4,14 @@ import type {
 } from '@react-navigation/native-stack';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  type CalendarDay,
   type Container,
   containerTypeSchema,
   type GardenSpace,
   positiveInt,
   type PositiveInt,
+  type SizeDimension,
+  type UnitPreferences,
 } from '@trellis/domain';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
@@ -50,11 +53,15 @@ import {
 } from '../../garden/rest/resting-model';
 import type { Question } from '../../garden/questions';
 import { dayStartOf, deviceDateOf } from '../../model/calendar';
-import { plantCountChanges, type PlantCountChange } from '../../model/season-changes';
+import {
+  plantCountChanges,
+  type ContainerRef,
+  type PlantCountChange,
+} from '../../model/season-changes';
 import { containerCountNoun } from '../../garden/space';
 import { IT_IS_ALREADY_FILLED, type GrowingAnswer } from '../../model/onboarding-answers';
-import { useSeason, useSeasonStore } from '../../store/season';
-import { useSnackbar } from '../../ui/snackbar';
+import { useSeason, useSeasonStore, type SeasonHandle } from '../../store/season';
+import { useSnackbar, type SaySnackbar } from '../../ui/snackbar';
 import { AddContainerGrowingScreen, AddContainerScreen } from '../add-container-screen';
 import { AskScreen } from '../ask-screen';
 import { ContainerListScreen, ContainerScreen } from '../containers-screen';
@@ -249,6 +256,45 @@ export function ContainerAnswerRoute({
   );
 }
 
+interface ContainerAnswer {
+  readonly store: SeasonHandle;
+  readonly say: SaySnackbar;
+  readonly container: Container;
+  readonly answered: ContainerRef;
+  readonly value: string;
+  readonly today: CalendarDay;
+  readonly units: UnitPreferences;
+  readonly changesFor: (count: PositiveInt) => readonly PlantCountChange[];
+}
+
+type WriteContainerAnswer = (answer: ContainerAnswer) => void;
+
+function resizeBy(dimension: SizeDimension | 'planterSize'): WriteContainerAnswer {
+  return ({ store, container, answered, value, today, units }) => {
+    store.setContainerSize(answered, containerSizeAfter(container, dimension, value, units), today);
+  };
+}
+
+const ANSWER_BY_QUESTION: Readonly<Record<ContainerQuestion, WriteContainerAnswer>> = {
+  count: ({ store, say, container, answered, value, today, changesFor }) => {
+    const count = positiveInt(Number(value));
+    const changes = changesFor(count);
+    store.setContainerCount(answered, count, today);
+    const noun = containerCountNoun(container.kind, count);
+    say(containerCountSaved(container.label, count, noun, changes));
+  },
+  type: ({ store, answered, value, today }) => {
+    store.setContainerType(answered, containerTypeSchema.parse(value), today);
+  },
+  alreadyFilled: ({ store, answered, value, today }) => {
+    store.setContainerFilled(answered, value === IT_IS_ALREADY_FILLED, today);
+  },
+  length: resizeBy('length'),
+  width: resizeBy('width'),
+  depth: resizeBy('depth'),
+  planterSize: resizeBy('planterSize'),
+};
+
 function useContainerAnswers(
   spaceId: string,
   space: GardenSpace | undefined,
@@ -266,33 +312,19 @@ function useContainerAnswers(
     space === undefined
       ? []
       : plantCountChanges(space, container.id, positiveInt(count), season.crops);
-  const recount = (container: Container, count: PositiveInt): void => {
-    const changes = changesFor(container, count);
-    store.setContainerCount({ spaceId, containerId: container.id }, count, today);
-    say(
-      containerCountSaved(
-        container.label,
-        count,
-        containerCountNoun(container.kind, count),
-        changes,
-      ),
-    );
-  };
   return {
     consequenceOf: (container, count) => plantCountsWillChange(changesFor(container, count)),
     answer: (container, value) => {
-      const answered = { spaceId, containerId: container.id };
-      if (ask === 'count') recount(container, positiveInt(Number(value)));
-      else if (ask === 'type')
-        store.setContainerType(answered, containerTypeSchema.parse(value), today);
-      else if (ask === 'alreadyFilled')
-        store.setContainerFilled(answered, value === IT_IS_ALREADY_FILLED, today);
-      else
-        store.setContainerSize(
-          answered,
-          containerSizeAfter(container, ask, value, units.preferences),
-          today,
-        );
+      ANSWER_BY_QUESTION[ask]({
+        store,
+        say,
+        container,
+        answered: { spaceId, containerId: container.id },
+        value,
+        today,
+        units: units.preferences,
+        changesFor: (count) => changesFor(container, count),
+      });
     },
   };
 }
@@ -396,9 +428,8 @@ export function AddContainerRoute({
     return (
       <CapReachedScreen
         body={ADDING_A_CONTAINER_IS_PAID}
-        cap={capReached.cap}
-        ceiling={capReached.ceiling}
         onBack={back}
+        reached={capReached}
         title={ADD_A_CONTAINER}
       />
     );
