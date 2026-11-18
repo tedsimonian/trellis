@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 import { recordAnalytics } from '../analytics/use-analytics';
 import { now } from '../device/clock';
 import { ANSWERED_CARDS_KEY, ANSWER_LOG_KEY } from '../device/device-keys';
+import { useStoredOnPhone } from '../device/use-stored-on-phone';
 import {
   answersFrom,
   answeredTaskIds,
@@ -23,7 +24,7 @@ import {
   type AnsweredCards,
 } from '../model/answered-cards';
 import type { UndoableWrite } from '../ui/snackbar';
-import { ignoreFailure } from '../crash/log';
+import { useLatest } from './use-latest';
 
 export interface AnswerLogHandle {
   readonly log: AnswerLog | null;
@@ -140,48 +141,27 @@ interface CardsHandle {
 }
 
 function useAnsweredCards(log: AnswerLog | null): CardsHandle {
-  const [cards, setCards] = useState<AnsweredCards | null>(null);
-  const stored = useRef<AnsweredCards | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const latestLog = useRef(log);
-
-  useEffect(() => {
-    latestLog.current = log;
-  }, [log]);
-
-  useEffect(() => {
-    let subscribed = true;
-    void AsyncStorage.getItem(ANSWERED_CARDS_KEY).then((raw) => {
-      if (!subscribed) return;
-      const read = answeredCardsFrom(raw);
-      stored.current = read;
-      setLoaded(true);
-      setCards((current) => withCardsKept(read, current ?? NO_ANSWERED_CARDS));
-    });
-    return () => {
-      subscribed = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (cards === null || stored.current === null || cards === stored.current) return;
-    stored.current = cards;
-    AsyncStorage.setItem(ANSWERED_CARDS_KEY, JSON.stringify(cards)).catch(ignoreFailure);
-  }, [cards]);
+  const latestLog = useLatest(log);
+  const [cards, changeCards, loaded] = useStoredOnPhone(
+    ANSWERED_CARDS_KEY,
+    answeredCardsFrom,
+    NO_ANSWERED_CARDS,
+    withCardsKept,
+  );
 
   return {
-    current: cards ?? NO_ANSWERED_CARDS,
+    current: cards,
     ready: loaded ? log : null,
     arrive: (arrived, arriving) => {
-      setCards((current) =>
-        withCardsArrived(current ?? NO_ANSWERED_CARDS, arrived, arriving, latestLog.current ?? []),
+      changeCards((current) =>
+        withCardsArrived(current, arrived, arriving, latestLog.current ?? []),
       );
     },
     keep: (kept) => {
-      setCards((current) => withCardsKept(current ?? NO_ANSWERED_CARDS, kept));
+      changeCards((current) => withCardsKept(current, kept));
     },
     answer: (answered) => {
-      setCards((current) => withCardsAnswered(current ?? NO_ANSWERED_CARDS, answered));
+      changeCards((current) => withCardsAnswered(current, answered));
     },
   };
 }

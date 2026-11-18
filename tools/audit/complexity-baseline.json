@@ -66,8 +66,8 @@
   },
   "apps/app/src/answer-sync/answer-sync.tsx::AnswerSyncProvider": {
     "cyclomatic": 1,
-    "cognitive": 16,
-    "lines": 78
+    "cognitive": 14,
+    "lines": 76
   },
   "apps/app/src/answer-sync/read-cursor.ts::cursorAfter": {
     "cyclomatic": 8,
@@ -933,11 +933,6 @@
     "cyclomatic": 2,
     "cognitive": 9,
     "lines": 91
-  },
-  "apps/app/src/store/answer-log.tsx::useAnsweredCards": {
-    "cyclomatic": 3,
-    "cognitive": 9,
-    "lines": 46
   },
   "apps/app/src/store/corrected.ts::movedBack": {
     "cyclomatic": 5,
