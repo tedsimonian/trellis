@@ -3,7 +3,7 @@ import {
   formatIsoDate,
   NOTIFICATION_POLICY,
   taskWindowState,
-  type DateOrder,
+  type Reading,
   type Task,
   type TaskWindowState,
   type UnitPreferences,
@@ -42,14 +42,12 @@ const NEXT_THING_HORIZON_DAYS = 7;
 
 const WINDOW_ZONE = 'UTC';
 
-export interface DigestInput {
+export interface DigestInput extends Reading {
   readonly tasks: readonly Task[];
   readonly answers: readonly PhoneAnswer[];
   readonly grounds: ReadonlyMap<string, JobGround>;
   readonly at: Date;
   readonly timeZone: string;
-  readonly units: UnitPreferences;
-  readonly dateOrder: DateOrder;
 }
 
 function isOpenToday(task: Task, at: Date): boolean {
@@ -113,19 +111,14 @@ function loneCardBody(headline: string, cardBody: string): string | null {
     : (bodyIfItFits(headline, cardBody) ?? bodyIfItFits(headline, firstSentence(cardBody)));
 }
 
-function activeDigest(
-  named: Task,
-  others: number,
-  units: UnitPreferences,
-  order: DateOrder,
-): Notification {
-  const words = retell(named, units, order);
+function activeDigest(named: Task, others: number, reading: Reading): Notification {
+  const words = retell(named, reading);
   return {
     channel: 'digest.active',
     title: words.headline,
     body:
       others > 0
-        ? moreTodayBody(words.headline, words.card_body, others, frostLowOf(named, units))
+        ? moreTodayBody(words.headline, words.card_body, others, frostLowOf(named, reading.units))
         : loneCardBody(words.headline, words.card_body),
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
@@ -139,17 +132,12 @@ function dayNamed(next: Task, at: Date, timeZone: string): string {
     : weekdayIn(WINDOW_ZONE, next.window_start);
 }
 
-function openButNotUrgent(
-  named: Task,
-  listed: number,
-  units: UnitPreferences,
-  order: DateOrder,
-): Notification {
+function openButNotUrgent(named: Task, listed: number, reading: Reading): Notification {
   const title = tasksTodayTitle(listed);
   return {
     channel: 'digest.quiet',
     title,
-    body: bodyIfItFits(title, namedTaskLine(retell(named, units, order).headline, listed - 1)),
+    body: bodyIfItFits(title, namedTaskLine(retell(named, reading).headline, listed - 1)),
     taskIds: [],
     gardenSpaceId: null,
   };
@@ -183,13 +171,13 @@ export function composeDigest(input: DigestInput): Notification {
   if (named !== undefined) {
     const openToday = tasks.filter((task) => isOpenToday(task, input.at));
     const listed = Math.min(openToday.length, dayListLength(openToday));
-    return activeDigest(named, listed - 1, input.units, input.dateOrder);
+    return activeDigest(named, listed - 1, input);
   }
   const open = tasks.filter((task) => isOpenToday(task, input.at));
   const [first] = orderForDay(open, input.at);
   if (first !== undefined) {
     const listed = Math.min(open.length, dayListLength(open));
-    return openButNotUrgent(first, listed, input.units, input.dateOrder);
+    return openButNotUrgent(first, listed, input);
   }
   return quietDigest(nextToOpen(tasks, input.at), input.at, input.timeZone);
 }

@@ -102,7 +102,7 @@ function digestWith(answers: readonly PhoneAnswer[], tasks: readonly Task[] = [f
 }
 
 function headlineOf(task: Task): string {
-  return retell(task, units, 'month_first').headline;
+  return retell(task, { units, dateOrder: 'month_first' }).headline;
 }
 
 await test('the daily message names the nearest task nobody has answered', () => {

@@ -141,7 +141,7 @@ function serverDay(
     [],
   );
   const released = day.validated.map((candidate) =>
-    synthesise(candidate, at, units, 'month_first'),
+    synthesise(candidate, at, { units, dateOrder: 'month_first' }),
   );
   const gone = new Set(
     cancellationsToFile(space, day.proposed, released).map((cancellation) => cancellation.task.id),
@@ -436,7 +436,7 @@ await test('a still-worth-picking question answered on the phone frees the next 
     (candidate) => candidate.family === 'end_of_life',
   );
   assert.ok(asked);
-  const question = synthesise(asked, parseIsoDate(askedOn), units, 'month_first');
+  const question = synthesise(asked, parseIsoDate(askedOn), { units, dateOrder: 'month_first' });
   const harvestsNextDay = (answers: readonly PhoneAnswer[]) =>
     judgeTheDay(contextOn(nextDay(askedOn), [question]), answers, []).candidates.filter(
       (candidate) => candidate.family === 'harvest',

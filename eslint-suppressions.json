@@ -640,7 +640,7 @@
   },
   "apps/engine/src/notify/digest.ts": {
     "max-params": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/engine/src/pipeline/assemble.ts": {
@@ -658,11 +658,6 @@
       "count": 1
     }
   },
-  "apps/engine/src/pipeline/pass.ts": {
-    "max-params": {
-      "count": 4
-    }
-  },
   "apps/engine/src/read/tasks.ts": {
     "max-params": {
       "count": 2
@@ -674,11 +669,6 @@
     }
   },
   "apps/engine/src/sensors/steps.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/engine/src/write/promote.ts": {
     "max-params": {
       "count": 1
     }
@@ -864,7 +854,7 @@
   },
   "packages/task-engine/src/synthesise.ts": {
     "max-params": {
-      "count": 6
+      "count": 2
     }
   },
   "packages/task-engine/src/templates/sow-direct.ts": {

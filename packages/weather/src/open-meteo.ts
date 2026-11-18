@@ -1,10 +1,12 @@
 import {
+  type CalendarDay,
   calendarDaySchema,
   clampToUnitInterval,
   fractionOfPercent,
   type Forecast,
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
+  type FrostAnsweredDay,
   RECENT_RAIN_DAYS,
   type RecentRainDay,
   forecastSchema,
@@ -25,9 +27,27 @@ import {
 } from '@trellis/open-meteo';
 import { z } from 'zod';
 
-import { MULTI_MODEL_MEMBERS, type FrostProbabilityProvider } from './frost.js';
+import {
+  MULTI_MODEL_MEMBERS,
+  type FrostProbability,
+  type FrostProbabilityProvider,
+} from './frost.js';
 
 const EVEN_SPLIT = 2;
+
+const FORECAST_PATH = '/v1/forecast';
+
+const AGGREGATE_VARIABLES = [
+  TEMPERATURE_MIN_VARIABLE,
+  TEMPERATURE_MAX_VARIABLE,
+  PRECIPITATION_VARIABLE,
+  PRECIPITATION_PROBABILITY_VARIABLE,
+  SUNSHINE_VARIABLE,
+  DAYLIGHT_VARIABLE,
+  WIND_VARIABLE,
+  EVAPOTRANSPIRATION_VARIABLE,
+  SOIL_TEMPERATURE_VARIABLE,
+] as const;
 
 const MEMBER_VARIABLES = [TEMPERATURE_MIN_VARIABLE, TEMPERATURE_MAX_VARIABLE] as const;
 
@@ -70,13 +90,25 @@ const memberResponseSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
+export type AggregateResponse = z.infer<typeof forecastResponseSchema>;
+
+export type MemberResponse = z.infer<typeof memberResponseSchema>;
+
+interface ForecastResponses {
+  readonly aggregate: AggregateResponse;
+  readonly members: MemberResponse;
+}
+
+interface DailySource extends ForecastResponses {
+  readonly provider: FrostProbabilityProvider;
+}
+
 /**
  * Builds a forecast URL for the days ahead and the days just past. Open-Meteo serves at most 16
- * days ahead and 92 past days at no charge, and puts the past days first in every series:
- * https://open-meteo.com/en/docs
+ * days ahead and 92 past days at no charge: https://open-meteo.com/en/docs
  */
-function buildUrl(request: ForecastRequest, path: string, params: Record<string, string>): URL {
-  const url = new URL(path, request.host);
+function buildUrl(request: ForecastRequest, params: Record<string, string>): URL {
+  const url = new URL(FORECAST_PATH, request.host);
   url.searchParams.set('latitude', String(request.latitude));
   url.searchParams.set('longitude', String(request.longitude));
   url.searchParams.set('timezone', request.timezone);
@@ -93,10 +125,7 @@ interface CompleteReading {
   readonly precipitation: number;
 }
 
-function completeReadingAt(
-  aggregate: z.infer<typeof forecastResponseSchema>,
-  index: number,
-): CompleteReading | null {
+function completeReadingAt(aggregate: AggregateResponse, index: number): CompleteReading | null {
   const minimum = aggregate.daily[TEMPERATURE_MIN_VARIABLE][index] ?? null;
   const maximum = aggregate.daily[TEMPERATURE_MAX_VARIABLE][index] ?? null;
   const precipitation = aggregate.daily[PRECIPITATION_VARIABLE][index] ?? null;
@@ -120,11 +149,7 @@ export function sunshineFraction(
   return clampToUnitInterval(sunshineSeconds / daylightSeconds);
 }
 
-function memberReadingsAt(
-  members: z.infer<typeof memberResponseSchema>,
-  variable: string,
-  index: number,
-): number[] {
+function memberReadingsAt(members: MemberResponse, variable: string, index: number): number[] {
   return MULTI_MODEL_MEMBERS.map((model) => {
     const series = members.daily[`${variable}_${model}`];
     const value = Array.isArray(series) ? series[index] : undefined;
@@ -141,7 +166,7 @@ export function median(values: readonly number[]): number | null {
   return (lower + upper) / EVEN_SPLIT;
 }
 
-function completeAggregateDays(aggregate: z.infer<typeof forecastResponseSchema>): number {
+function completeAggregateDays(aggregate: AggregateResponse): number {
   return aggregate.daily.time.filter((_, index) => completeReadingAt(aggregate, index) !== null)
     .length;
 }
@@ -169,66 +194,78 @@ function statedTemperature(
   return { celsius: middle, source: 'multi_model_median' };
 }
 
-export function toForecastDays(
-  aggregate: z.infer<typeof forecastResponseSchema>,
-  members: z.infer<typeof memberResponseSchema>,
+type FrostFieldName =
+  'frost_probability' | 'frost_band' | 'frost_probability_resolution' | 'frost_member_count';
+
+type FrostFields =
+  | Pick<FrostAnsweredDay, FrostFieldName>
+  | Pick<Exclude<ForecastDay, FrostAnsweredDay>, FrostFieldName>;
+
+function frostFields(
+  frost: FrostProbability | null,
   provider: FrostProbabilityProvider,
-): ForecastDay[] {
-  const daily = aggregate.daily;
-  const days: ForecastDay[] = [];
-
-  daily.time.forEach((date, index) => {
-    const reading = completeReadingAt(aggregate, index);
-    if (reading === null) return;
-    const { minimum, maximum, precipitation } = reading;
-
-    const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
-    const frost = provider.compute(memberMinima);
-    const statedMinimum = statedTemperature(memberMinima, minimum);
-    const statedMaximum = statedTemperature(
-      memberReadingsAt(members, MEMBER_VARIABLES[1], index),
-      maximum,
-    );
-    const rainProbability = optionalReadingAt(daily[PRECIPITATION_PROBABILITY_VARIABLE], index);
-    days.push({
-      date,
-      temperature_min_c: statedMinimum.celsius,
-      temperature_max_c: statedMaximum.celsius,
-      precipitation_mm: precipitation,
-      precipitation_probability:
-        rainProbability === null ? null : clampToUnitInterval(fractionOfPercent(rainProbability)),
-      soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
-      sunshine_fraction: sunshineFraction(
-        optionalReadingAt(daily[SUNSHINE_VARIABLE], index),
-        optionalReadingAt(daily[DAYLIGHT_VARIABLE], index),
-      ),
-      wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
-      reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
-      temperature_min_source: statedMinimum.source,
-      temperature_max_source: statedMaximum.source,
-      ...(frost === null
-        ? {
-            frost_probability: null,
-            frost_band: null,
-            frost_probability_resolution: provider.resolution,
-            frost_member_count: 0,
-          }
-        : {
-            frost_probability: frost.probability,
-            frost_band: frost.band,
-            frost_probability_resolution: frost.resolution,
-            frost_member_count: frost.memberCount,
-          }),
-    });
-  });
-
-  return days;
+): FrostFields {
+  if (frost === null) {
+    return {
+      frost_probability: null,
+      frost_band: null,
+      frost_probability_resolution: provider.resolution,
+      frost_member_count: 0,
+    };
+  }
+  return {
+    frost_probability: frost.probability,
+    frost_band: frost.band,
+    frost_probability_resolution: frost.resolution,
+    frost_member_count: frost.memberCount,
+  };
 }
 
-function recentRainOf(
-  aggregate: z.infer<typeof forecastResponseSchema>,
-  pastDays: number,
-): RecentRainDay[] {
+function rainProbabilityAt(daily: AggregateResponse['daily'], index: number): UnitInterval | null {
+  const percent = optionalReadingAt(daily[PRECIPITATION_PROBABILITY_VARIABLE], index);
+  return percent === null ? null : clampToUnitInterval(fractionOfPercent(percent));
+}
+
+function forecastDayAt(source: DailySource, date: CalendarDay, index: number): ForecastDay | null {
+  const reading = completeReadingAt(source.aggregate, index);
+  if (reading === null) return null;
+  const daily = source.aggregate.daily;
+  const memberMinima = memberReadingsAt(source.members, TEMPERATURE_MIN_VARIABLE, index);
+  const memberMaxima = memberReadingsAt(source.members, TEMPERATURE_MAX_VARIABLE, index);
+  const statedMinimum = statedTemperature(memberMinima, reading.minimum);
+  const statedMaximum = statedTemperature(memberMaxima, reading.maximum);
+  return {
+    date,
+    temperature_min_c: statedMinimum.celsius,
+    temperature_max_c: statedMaximum.celsius,
+    precipitation_mm: reading.precipitation,
+    precipitation_probability: rainProbabilityAt(daily, index),
+    soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
+    sunshine_fraction: sunshineFraction(
+      optionalReadingAt(daily[SUNSHINE_VARIABLE], index),
+      optionalReadingAt(daily[DAYLIGHT_VARIABLE], index),
+    ),
+    wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
+    reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
+    temperature_min_source: statedMinimum.source,
+    temperature_max_source: statedMaximum.source,
+    ...frostFields(source.provider.compute(memberMinima), source.provider),
+  };
+}
+
+export function toForecastDays(
+  aggregate: AggregateResponse,
+  members: MemberResponse,
+  provider: FrostProbabilityProvider,
+): ForecastDay[] {
+  const source: DailySource = { aggregate, members, provider };
+  return aggregate.daily.time.flatMap((date, index) => {
+    const day = forecastDayAt(source, date, index);
+    return day === null ? [] : [day];
+  });
+}
+
+function recentRainOf(aggregate: AggregateResponse, pastDays: number): RecentRainDay[] {
   const { time, [PRECIPITATION_VARIABLE]: precipitation } = aggregate.daily;
   return time.slice(0, pastDays).flatMap((date, index) => {
     const millimetres = precipitation[index] ?? null;
@@ -259,59 +296,93 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
   return (await fetchForecastWithPastDays(request, issuedAt)).forecast;
 }
 
-export async function fetchForecastWithPastDays(
-  request: ForecastRequest,
-  issuedAt: Date,
-): Promise<ForecastWithPastDays> {
-  const aggregateUrl = buildUrl(request, '/v1/forecast', {
-    daily: [
-      TEMPERATURE_MIN_VARIABLE,
-      TEMPERATURE_MAX_VARIABLE,
-      PRECIPITATION_VARIABLE,
-      PRECIPITATION_PROBABILITY_VARIABLE,
-      SUNSHINE_VARIABLE,
-      DAYLIGHT_VARIABLE,
-      WIND_VARIABLE,
-      EVAPOTRANSPIRATION_VARIABLE,
-      SOIL_TEMPERATURE_VARIABLE,
-    ].join(','),
+async function readResponses(request: ForecastRequest): Promise<ForecastResponses> {
+  const aggregateUrl = buildUrl(request, {
+    daily: AGGREGATE_VARIABLES.join(','),
     [WIND_SPEED_UNIT_PARAMETER]: WIND_SPEED_UNIT,
   });
-  const memberUrl = buildUrl(request, '/v1/forecast', {
+  const memberUrl = buildUrl(request, {
     daily: MEMBER_VARIABLES.join(','),
     models: MULTI_MODEL_MEMBERS.join(','),
   });
-
   const [aggregateRaw, memberRaw] = await Promise.all([
     readOpenMeteo(aggregateUrl, request.timeoutMs),
     readOpenMeteo(memberUrl, request.timeoutMs),
   ]);
+  return {
+    aggregate: forecastResponseSchema.parse(aggregateRaw),
+    members: memberResponseSchema.parse(memberRaw),
+  };
+}
 
-  const withPast = forecastResponseSchema.parse(aggregateRaw);
-  const membersWithPast = memberResponseSchema.parse(memberRaw);
-  const aggregate = dailySlice(withPast, RECENT_RAIN_DAYS);
-  const members = dailySlice(membersWithPast, RECENT_RAIN_DAYS);
-  const days = toForecastDays(aggregate, members, request.provider);
-  const pastDays = toForecastDays(
-    dailySlice(withPast, 0, RECENT_RAIN_DAYS),
-    dailySlice(membersWithPast, 0, RECENT_RAIN_DAYS),
-    request.provider,
+interface SplitAtToday {
+  readonly past: ForecastResponses;
+  readonly ahead: ForecastResponses;
+}
+
+/**
+ * Splits every series at today. Open-Meteo puts the days just past first in every series, so the
+ * first {@link RECENT_RAIN_DAYS} entries are the past and the rest are today and the days ahead.
+ */
+function splitAtToday({ aggregate, members }: ForecastResponses): SplitAtToday {
+  return {
+    past: {
+      aggregate: dailySlice(aggregate, 0, RECENT_RAIN_DAYS),
+      members: dailySlice(members, 0, RECENT_RAIN_DAYS),
+    },
+    ahead: {
+      aggregate: dailySlice(aggregate, RECENT_RAIN_DAYS),
+      members: dailySlice(members, RECENT_RAIN_DAYS),
+    },
+  };
+}
+
+function provenanceOf(issuedAt: Date): string {
+  return (
+    `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, daily temperature the ` +
+    `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
+    `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`
+  );
+}
+
+interface ForecastSource {
+  readonly cellKey: string;
+  readonly aggregateWithPast: AggregateResponse;
+  readonly daysAhead: readonly ForecastDay[];
+}
+
+function forecastOf(source: ForecastSource, issuedAt: Date): Forecast {
+  const { aggregateWithPast } = source;
+  return forecastSchema.parse({
+    cell_key: source.cellKey,
+    latitude: aggregateWithPast.latitude,
+    longitude: aggregateWithPast.longitude,
+    timezone: aggregateWithPast.timezone,
+    issued_at: issuedAt.toISOString(),
+    provenance: provenanceOf(issuedAt),
+    days: source.daysAhead.slice(0, FORECAST_HORIZON_DAYS),
+    recent_rain: recentRainOf(aggregateWithPast, RECENT_RAIN_DAYS),
+  });
+}
+
+export async function fetchForecastWithPastDays(
+  request: ForecastRequest,
+  issuedAt: Date,
+): Promise<ForecastWithPastDays> {
+  const withPast = await readResponses(request);
+  const { past, ahead } = splitAtToday(withPast);
+  const daysAhead = toForecastDays(ahead.aggregate, ahead.members, request.provider);
+  const pastDays = toForecastDays(past.aggregate, past.members, request.provider);
+
+  refuseWhatTheMappingLost(
+    request.cellKey,
+    daysAhead.length,
+    completeAggregateDays(ahead.aggregate),
   );
 
-  refuseWhatTheMappingLost(request.cellKey, days.length, completeAggregateDays(aggregate));
-
-  const forecast = forecastSchema.parse({
-    cell_key: request.cellKey,
-    latitude: aggregate.latitude,
-    longitude: aggregate.longitude,
-    timezone: aggregate.timezone,
-    issued_at: issuedAt.toISOString(),
-    provenance:
-      `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, daily temperature the ` +
-      `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
-      `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`,
-    days: days.slice(0, FORECAST_HORIZON_DAYS),
-    recent_rain: recentRainOf(withPast, RECENT_RAIN_DAYS),
-  });
+  const forecast = forecastOf(
+    { cellKey: request.cellKey, aggregateWithPast: withPast.aggregate, daysAhead },
+    issuedAt,
+  );
   return { forecast, pastDays };
 }

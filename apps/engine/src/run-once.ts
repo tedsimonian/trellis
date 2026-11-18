@@ -73,7 +73,7 @@ export async function run(argv: readonly string[]): Promise<number> {
   await refuseAGoneProject(env.SUPABASE_URL);
 
   const swept = await runExpirySweep(client, spaceId, at);
-  const pass = await runSpacePass(client, push, settings, spaceId, at);
+  const pass = await runSpacePass({ client, push, settings, spaceId, at });
   if (pass === null) throw new Error(`${spaceId} names no live garden space in this project.`);
 
   console.log(report(at, swept, pass));

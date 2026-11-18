@@ -1,13 +1,13 @@
 import { readClock } from '../clock.js';
 import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
+import { keepGoingThrough } from '../keep-going.js';
 import {
   RAIN_QUANTITY,
   readEcowittSensors,
   readHeldRainDays,
   readSealedKeys,
   SENSOR_PULL_LOCAL_HOUR,
-  sensorsDueAt,
   type PulledSensor,
 } from '../read/sensors.js';
 import { HOURLY_IN_UTC } from '../schedules.js';
@@ -16,6 +16,7 @@ import { daysStillWanted, pastDaysBefore, requestWindow, type PastDay } from '..
 import { foldRainDay } from '../sensors/rain-days.js';
 import { openEcowittKeys, type EcowittKeys } from '../sensors/secret.js';
 import type { EngineClient } from '../supabase.js';
+import { dueAt } from '../timezone.js';
 import { markHeard, writeRainDays, type RainDayRow } from '../write/sensor-days.js';
 
 async function pause(milliseconds: number): Promise<void> {
@@ -121,27 +122,6 @@ function failOnFailedSensors(failed: readonly string[], total: number): void {
   );
 }
 
-interface SensorPulled {
-  readonly sensorId: string;
-  readonly wrote: number;
-}
-
-async function pullEach(
-  sensors: readonly PulledSensor[],
-  pull: (sensor: PulledSensor) => Promise<SensorPulled>,
-): Promise<{ readonly pulled: readonly SensorPulled[]; readonly failed: readonly string[] }> {
-  const pulled: SensorPulled[] = [];
-  const failed: string[] = [];
-  for (const sensor of sensors) {
-    try {
-      pulled.push(await pull(sensor));
-    } catch (error) {
-      failed.push(`${sensor.id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  return { pulled, failed };
-}
-
 export const pullSensorDays = inngest.createFunction(
   {
     id: 'pull-sensor-days',
@@ -153,17 +133,20 @@ export const pullSensorDays = inngest.createFunction(
     const { client, env, settings } = engineDependencies();
 
     const due = await step.run('sensors-due-now', async () =>
-      sensorsDueAt(await readEcowittSensors(client), at, SENSOR_PULL_LOCAL_HOUR),
+      dueAt(await readEcowittSensors(client), at, SENSOR_PULL_LOCAL_HOUR),
     );
     if (due.length === 0) return { at: at.toISOString(), sensors: 0 };
 
-    const { pulled, failed } = await pullEach(due, (sensor) =>
-      step.run(`pull-${sensor.id}`, () =>
-        pullSensor(client, sensor, at, {
-          secretKey: env.TRELLIS_SENSOR_SECRET_KEY,
-          timeoutMs: settings.TRELLIS_REQUEST_TIMEOUT_MS,
-        }),
-      ),
+    const { done: pulled, failed } = await keepGoingThrough(
+      due,
+      (sensor) => sensor.id,
+      (sensor) =>
+        step.run(`pull-${sensor.id}`, () =>
+          pullSensor(client, sensor, at, {
+            secretKey: env.TRELLIS_SENSOR_SECRET_KEY,
+            timeoutMs: settings.TRELLIS_REQUEST_TIMEOUT_MS,
+          }),
+        ),
     );
     failOnFailedSensors(failed, due.length);
     return { at: at.toISOString(), sensors: due.length, pulled, quantity: RAIN_QUANTITY };

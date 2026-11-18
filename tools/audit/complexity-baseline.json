@@ -1169,11 +1169,6 @@
     "cognitive": 0,
     "lines": 42
   },
-  "apps/engine/src/pipeline/pass.ts::runSpacePass": {
-    "cyclomatic": 3,
-    "cognitive": 2,
-    "lines": 55
-  },
   "apps/engine/src/pipeline/cancellations.ts::wordsFor": {
     "cyclomatic": 5,
     "cognitive": 2,
@@ -1524,25 +1519,10 @@
     "cognitive": 6,
     "lines": 29
   },
-  "packages/weather/src/open-meteo.ts::<arrow>": {
-    "cyclomatic": 4,
-    "cognitive": 3,
-    "lines": 44
-  },
   "packages/weather/src/open-meteo.ts::completeReadingAt": {
     "cyclomatic": 7,
     "cognitive": 5,
-    "lines": 10
-  },
-  "packages/weather/src/open-meteo.ts::fetchForecastWithPastDays": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 56
-  },
-  "packages/weather/src/open-meteo.ts::toForecastDays": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 55
+    "lines": 7
   },
   "tools/artefacts/src/command.ts::check": {
     "cyclomatic": 6,

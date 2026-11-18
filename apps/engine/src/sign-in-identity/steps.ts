@@ -1,34 +1,16 @@
 import { err, ok, type Result } from '@trellis/domain';
 import { z } from 'zod';
 
+import { readCaller, reasonOf } from '../caller.js';
 import { readOne, type EngineClient } from '../supabase.js';
 
 import type { SignInIdentityRemovalSteps } from './remove.js';
-
-const UNKNOWN_REASON = 'The platform answered with something I do not recognise.';
 
 const ALREADY_GONE = 404;
 
 const SOFT_DELETE = false;
 
 const profileRowSchema = z.object({ id: z.uuid() });
-
-export function reasonFor(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : UNKNOWN_REASON;
-}
-
-export async function readCaller(
-  client: EngineClient,
-  token: string,
-): Promise<Result<string, string>> {
-  try {
-    const answer = await client.auth.getUser(token);
-    if (answer.error !== null) return err(answer.error.message);
-    return ok(answer.data.user.id);
-  } catch (thrown: unknown) {
-    return err(reasonFor(thrown));
-  }
-}
 
 async function accountIsStillHere(
   client: EngineClient,
@@ -42,7 +24,7 @@ async function accountIsStillHere(
     );
     return ok(row !== null);
   } catch (thrown: unknown) {
-    return err(reasonFor(thrown));
+    return err(reasonOf(thrown));
   }
 }
 
@@ -58,7 +40,7 @@ async function deleteSignInIdentity(
     if (answer.error === null) return ok(undefined);
     return answer.error.status === ALREADY_GONE ? ok(undefined) : err(answer.error.message);
   } catch (thrown: unknown) {
-    return err(reasonFor(thrown));
+    return err(reasonOf(thrown));
   }
 }
 

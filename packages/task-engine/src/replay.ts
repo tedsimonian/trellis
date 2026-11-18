@@ -61,7 +61,7 @@ function synthesiseMonthFirst(
   createdAt: Date,
   units: UnitPreferences,
 ): Task {
-  return synthesise(candidate, createdAt, units, 'month_first');
+  return synthesise(candidate, createdAt, { units, dateOrder: 'month_first' });
 }
 
 export interface SeasonInput {

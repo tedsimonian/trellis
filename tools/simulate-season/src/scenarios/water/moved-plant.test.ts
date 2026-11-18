@@ -79,7 +79,7 @@ function wateringReleasedInTheYard(openTasks: readonly Task[]): number {
 
 void test('a moved plant with a released watering card is not asked to be watered twice', () => {
   const carried: Task = {
-    ...synthesise(candidate, released, units, 'month_first'),
+    ...synthesise(candidate, released, { units, dateOrder: 'month_first' }),
     garden_space_id: yard.id,
   };
   assert.equal(wateringReleasedInTheYard([]), 1);

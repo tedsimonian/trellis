@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { readRows, type EngineClient } from '../supabase.js';
-import { localHourIn } from '../timezone.js';
 
 export const DAILY_PASS_LOCAL_HOUR = 5;
 
@@ -13,14 +12,6 @@ const dueRowSchema = z.object({
 export interface DueSpace {
   readonly id: string;
   readonly timeZone: string;
-}
-
-export function spacesDueAt(
-  spaces: readonly DueSpace[],
-  at: Date,
-  localHour: number,
-): readonly DueSpace[] {
-  return spaces.filter((space) => localHourIn(space.timeZone, at) === localHour);
 }
 
 export async function readLiveSpaces(client: EngineClient): Promise<readonly DueSpace[]> {

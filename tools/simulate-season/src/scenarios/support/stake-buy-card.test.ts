@@ -109,8 +109,7 @@ await test('a stake card saved before it said when to put the stake in still sho
   const task = synthesise(
     { ...card, slot_values: stored },
     parseIsoDate(A_WEEK_AFTER_PLANTING_OUT),
-    unitPreferencesFrom(alone),
-    'month_first',
+    { units: unitPreferencesFrom(alone), dateOrder: 'month_first' },
   );
   assert.match(task.card_body, /Put it in when you plant,/);
 });

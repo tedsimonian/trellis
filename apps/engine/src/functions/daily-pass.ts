@@ -1,11 +1,13 @@
 import { readClock } from '../clock.js';
 import { engineDependencies } from '../dependencies.js';
 import { inngest } from '../inngest.js';
+import { keepGoingThrough } from '../keep-going.js';
 import { HOURLY_IN_UTC } from '../schedules.js';
-import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces, spacesDueAt } from '../read/due.js';
+import { DAILY_PASS_LOCAL_HOUR, readLiveSpaces } from '../read/due.js';
 import { runExpirySweep } from '../pipeline/expiry-sweep.js';
 import { runSpacePass } from '../pipeline/pass.js';
 import type { CropFault } from '../read/space.js';
+import { dueAt } from '../timezone.js';
 
 interface SkippedInSpace {
   readonly spaceId: string;
@@ -52,30 +54,12 @@ function failOnSkippedCrops(passes: readonly SkippedInSpace[]): void {
   );
 }
 
-interface SpaceFailure {
-  readonly spaceId: string;
-  readonly message: string;
-}
-
-async function keepGoingAfterFailure(
-  spaceId: string,
-  failed: SpaceFailure[],
-  work: () => Promise<void>,
-): Promise<void> {
-  try {
-    await work();
-  } catch (error) {
-    failed.push({ spaceId, message: error instanceof Error ? error.message : String(error) });
-  }
-}
-
-function failOnFailedSpaces(failed: readonly SpaceFailure[], total: number): void {
+function failOnFailedSpaces(failed: readonly string[], total: number): void {
   if (failed.length === 0) return;
-  const lines = failed.map((failure) => `${failure.spaceId}: ${failure.message}`);
   throw new Error(
     [
       `Gardens that failed in this pass: ${failed.length} of ${total}. Every other garden was done.`,
-      ...lines,
+      ...failed,
     ].join('\n'),
   );
 }
@@ -112,25 +96,23 @@ export const dailyPass = inngest.createFunction(
     const { client, push, settings } = engineDependencies();
 
     const due = await step.run('spaces-due-now', async () =>
-      spacesDueAt(await readLiveSpaces(client), at, DAILY_PASS_LOCAL_HOUR).map((space) => space.id),
+      dueAt(await readLiveSpaces(client), at, DAILY_PASS_LOCAL_HOUR).map((space) => space.id),
     );
     if (due.length === 0) return { at: at.toISOString(), spaces: 0 };
 
-    const passes: ReturnType<typeof passSummary>[] = [];
-    const failed: SpaceFailure[] = [];
-    for (const spaceId of due) {
-      await keepGoingAfterFailure(spaceId, failed, async () => {
+    const { done: passes, failed } = await keepGoingThrough(
+      due,
+      (spaceId) => spaceId,
+      async (spaceId) => {
         await step.run(`expire-${spaceId}`, async () => {
           const swept = await runExpirySweep(client, spaceId, at);
           return { expired: swept.expired.length, filed: swept.filed.length };
         });
-        passes.push(
-          await step.run(`pass-${spaceId}`, async () => {
-            return passSummary(spaceId, await runSpacePass(client, push, settings, spaceId, at));
-          }),
-        );
-      });
-    }
+        return step.run(`pass-${spaceId}`, async () => {
+          return passSummary(spaceId, await runSpacePass({ client, push, settings, spaceId, at }));
+        });
+      },
+    );
     failOnFailedSpaces(failed, due.length);
     failOnSkippedCrops(passes);
     return { at: at.toISOString(), spaces: due.length, passes };

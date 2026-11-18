@@ -12,7 +12,6 @@ import {
 import { z } from 'zod';
 
 import { readOne, readRows, type EngineClient } from '../supabase.js';
-import { localHourIn } from '../timezone.js';
 
 export const SENSOR_PULL_LOCAL_HOUR = 3;
 
@@ -79,14 +78,6 @@ export interface PulledSensor {
   readonly id: string;
   readonly mac: string;
   readonly timeZone: string;
-}
-
-export function sensorsDueAt(
-  sensors: readonly PulledSensor[],
-  at: Date,
-  localHour: number,
-): readonly PulledSensor[] {
-  return sensors.filter((sensor) => localHourIn(sensor.timeZone, at) === localHour);
 }
 
 export async function readEcowittSensors(client: EngineClient): Promise<readonly PulledSensor[]> {

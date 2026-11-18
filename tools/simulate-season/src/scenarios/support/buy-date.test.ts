@@ -198,7 +198,7 @@ await test('a stored card under a retired last-day id still reads as the standin
   const retired = `${buy.template_id}.last_day`;
   assert.ok(isTemplateId(retired));
   const stored = { ...buy, template_id: retired, card_body: '', instructions: '' };
-  const copy = retell(stored, unitPreferencesFrom(space), 'month_first');
+  const copy = retell(stored, { units: unitPreferencesFrom(space), dateOrder: 'month_first' });
   assert.equal(copy.card_body, buy.card_body);
   assert.equal(copy.instructions, buy.instructions);
 });

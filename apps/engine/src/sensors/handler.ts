@@ -9,6 +9,7 @@ import {
 } from '@trellis/domain';
 
 import { engineDependencies } from '../dependencies.js';
+import { answerJson, tokenIn, type JsonAnswer } from '../http.js';
 
 import { connectSensor, type ConnectRefusal } from './connect.js';
 import { sensorConnectSteps } from './steps.js';
@@ -65,18 +66,9 @@ const NOT_A_SENSOR_REQUEST = "That wasn't a sensor connection request.";
 
 const BODY_IS_TOO_LARGE = 'That request is too large.';
 
-const BEARER = /^Bearer (.+)$/i;
-
 const BODY_ENCODING = 'utf8';
 
-function tokenIn(header: string | undefined): string | null {
-  return BEARER.exec(header ?? '')?.[1] ?? null;
-}
-
-function answer(response: ServerResponse, status: number, body: SensorConnectAnswer): void {
-  response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(JSON.stringify(body));
-}
+const answer: JsonAnswer<SensorConnectAnswer> = answerJson;
 
 function refuse(response: ServerResponse, status: number, reason: string): void {
   answer(response, status, { kind: 'refused', reason });

@@ -1,12 +1,6 @@
 import type { InsertRow } from '@trellis/db/database';
 import { asJson, send } from '@trellis/db/postgrest';
-import type {
-  DateOrder,
-  JudgedCandidate,
-  Task,
-  TaskCandidate,
-  UnitPreferences,
-} from '@trellis/domain';
+import type { JudgedCandidate, Reading, Task, TaskCandidate } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 import { z } from 'zod';
 
@@ -62,6 +56,11 @@ export interface ApprovedCandidate {
   readonly candidateRowId: string;
 }
 
+export interface Release {
+  readonly at: Date;
+  readonly reading: Reading;
+}
+
 async function promoteOne(
   client: EngineClient,
   candidateRowId: string,
@@ -85,13 +84,11 @@ async function promoteOne(
 export async function promoteTasks(
   client: EngineClient,
   approved: readonly ApprovedCandidate[],
-  at: Date,
-  units: UnitPreferences,
-  order: DateOrder,
+  { at, reading }: Release,
 ): Promise<readonly Task[]> {
   const released: Task[] = [];
   for (const entry of approved) {
-    const task = synthesise(entry.candidate, at, units, order);
+    const task = synthesise(entry.candidate, at, reading);
     released.push({ ...task, id: await promoteOne(client, entry.candidateRowId, task) });
   }
   return released;

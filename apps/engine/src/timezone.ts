@@ -28,6 +28,14 @@ export function localHourIn(timeZone: string, at: Date): ClockHour {
   return clockHour(Number.parseInt(hour, 10));
 }
 
+export function dueAt<Zoned extends { readonly timeZone: string }>(
+  zoned: readonly Zoned[],
+  at: Date,
+  localHour: number,
+): readonly Zoned[] {
+  return zoned.filter((item) => localHourIn(item.timeZone, at) === localHour);
+}
+
 const OFFSET_PASSES = 2;
 
 function offsetMinutesAt(timeZone: string, at: Date): number {

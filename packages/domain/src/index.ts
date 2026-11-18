@@ -17,5 +17,6 @@ export * from './sensor-connect.js';
 export * from './task.js';
 export * from './time-investment.js';
 export * from './units.js';
+export * from './reading.js';
 export * from './weather.js';
 export * from './forecast-reading.js';
