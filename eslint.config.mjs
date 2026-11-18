@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, matchesGlob, relative } from 'node:path';
 
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import js from '@eslint/js';
@@ -427,55 +427,129 @@ const SHAPE = {
   },
 };
 
-const BUILT_BANS = new WeakSet();
-
-const RESTRICTING_RULES = ['no-restricted-syntax', 'no-restricted-imports'];
+const GROUPS_EXTENDED_BY_ENTRY = new WeakMap();
 
 const unique = (items) => [...new Set(items)];
 
 const except = (items, exempt) => items.filter((item) => !exempt.includes(item));
 
 /**
- * Builds the `no-restricted-syntax` entry for a group of files: the selectors every file carries,
- * the group's own, and none the group is exempt from. A config block that sets this rule replaces
- * the whole list of every block before it, so a block names what its group adds or is exempt from
- * and never writes the list itself.
+ * Gives a group of files its own bans, which every config block for those files extends.
  */
-const restrictSyntax = ({ add = [], exempt = [] } = {}) => {
-  const entry = ['error', ...except(unique([...NO_WALL_CLOCK, ...add]), exempt)];
-  BUILT_BANS.add(entry);
+const fileGroup = ({ files, syntax = [], paths = [], patterns = [] }) => ({
+  files,
+  syntax,
+  paths,
+  patterns,
+});
+
+/**
+ * Builds the `no-restricted-syntax` entry for a config block: the selectors every file carries,
+ * those of each group it extends, and none it is exempt from. A block that sets this rule replaces
+ * the whole list of every block before it, so it extends the group of every file it covers.
+ */
+const restrictSyntax = ({ extend = [], exempt = [] } = {}) => {
+  const selectors = unique([...NO_WALL_CLOCK, ...extend.flatMap((group) => group.syntax)]);
+  const entry = ['error', ...except(selectors, exempt)];
+  GROUPS_EXTENDED_BY_ENTRY.set(entry, extend);
   return entry;
 };
 
 /**
- * Builds the `no-restricted-imports` entry for a group of files: the specifiers every file carries,
- * the group's own, and none the group is exempt from. A config block that sets this rule replaces
- * the whole option of every block before it, so a block names what its group adds or is exempt from
- * and never writes the option itself.
+ * Builds the `no-restricted-imports` entry for a config block: the specifiers every file carries,
+ * those of each group it extends, and none it is exempt from. A block that sets this rule replaces
+ * the whole option of every block before it, so it extends the group of every file it covers.
  */
-const restrictImports = ({ paths = [], patterns = [], exempt = [] } = {}) => {
-  const entry = [
-    'error',
-    {
-      paths: except(unique(paths), exempt),
-      patterns: except(unique([...patterns, NO_PROVIDER_SDK]), exempt),
-    },
-  ];
-  BUILT_BANS.add(entry);
+const restrictImports = ({ extend = [], exempt = [] } = {}) => {
+  const paths = unique(extend.flatMap((group) => group.paths));
+  const patterns = unique([...extend.flatMap((group) => group.patterns), NO_PROVIDER_SDK]);
+  const entry = ['error', { paths: except(paths, exempt), patterns: except(patterns, exempt) }];
+  GROUPS_EXTENDED_BY_ENTRY.set(entry, extend);
   return entry;
 };
+
+const BANS_A_RULE_TAKES_FROM_A_GROUP = {
+  'no-restricted-syntax': (group) => group.syntax,
+  'no-restricted-imports': (group) => [...group.paths, ...group.patterns],
+};
+
+const GLOB_CHARACTER = /[*?[\]{}]/u;
+
+/**
+ * Tells whether two path segments without `**` can name the same file, by matching a sample of
+ * each against the other.
+ */
+const segmentsMayMatch = (one, other) =>
+  matchesGlob(one.replaceAll('*', 'x'), other) || matchesGlob(other.replaceAll('*', 'x'), one);
+
+/**
+ * Tells whether two globs, split into path segments, can match a common file.
+ */
+const globsOverlap = (one, other) => {
+  if (one.length === 0 || other.length === 0) {
+    return [...one, ...other].every((segment) => segment === '**');
+  }
+  if (one[0] === '**')
+    return globsOverlap(one.slice(1), other) || globsOverlap(one, other.slice(1));
+  if (other[0] === '**') return globsOverlap(other, one);
+  return segmentsMayMatch(one[0], other[0]) && globsOverlap(one.slice(1), other.slice(1));
+};
+
+const literalSegmentsOf = (segments) => {
+  const firstGlob = segments.findIndex((segment) => GLOB_CHARACTER.test(segment));
+  return firstGlob === -1 ? segments : segments.slice(0, firstGlob);
+};
+
+/**
+ * Tells whether a block's file pattern sits inside a group's pattern: it starts at or below the
+ * group's literal directory, and the two can match a common file.
+ */
+const fallsUnder = (blockPattern, groupPattern) => {
+  const block = blockPattern.split('/');
+  const group = groupPattern.split('/');
+  const blockRoot = literalSegmentsOf(block);
+  const groupRoot = literalSegmentsOf(group);
+  return (
+    groupRoot.every((segment, index) => blockRoot[index] === segment) && globsOverlap(block, group)
+  );
+};
+
+/**
+ * Lists the groups whose bans for a rule a config block must extend, because its files fall under
+ * them.
+ */
+const groupsCoveringBlock = (block, rule, groups) =>
+  groups.filter(
+    (group) =>
+      BANS_A_RULE_TAKES_FROM_A_GROUP[rule](group).length > 0 &&
+      (block.files ?? []).some((blockPattern) =>
+        group.files.some((groupPattern) => fallsUnder(blockPattern, groupPattern)),
+      ),
+  );
 
 /**
  * Throws when a config block sets a restricted-syntax or restricted-imports list that
- * `restrictSyntax` or `restrictImports` did not build, and returns the blocks otherwise.
+ * `restrictSyntax` or `restrictImports` did not build, or that does not extend the group of every
+ * file it covers, and returns the blocks otherwise. A block with no `files` is the base and covers
+ * no group.
  */
-const withBansBuiltByPresets = (blocks) => {
+const withBansBuiltByPresets = (blocks, groups) => {
   for (const block of blocks) {
-    for (const rule of RESTRICTING_RULES) {
+    for (const rule of Object.keys(BANS_A_RULE_TAKES_FROM_A_GROUP)) {
       const entry = block.rules?.[rule];
-      if (Array.isArray(entry) && !BUILT_BANS.has(entry)) {
+      if (!Array.isArray(entry)) continue;
+      const extended = GROUPS_EXTENDED_BY_ENTRY.get(entry);
+      if (extended === undefined) {
         throw new Error(
           `${rule} is set by hand in a block for ${String(block.files)}. Build it with restrictSyntax or restrictImports so the bans every file carries are not switched off.`,
+        );
+      }
+      const missing = groupsCoveringBlock(block, rule, groups).filter(
+        (group) => !extended.includes(group),
+      );
+      if (missing.length > 0) {
+        throw new Error(
+          `${rule} in a block for ${String(block.files)} does not extend the group for ${missing.map((group) => String(group.files)).join(' and ')}, so it switches off that group's bans.`,
         );
       }
     }
@@ -484,21 +558,6 @@ const withBansBuiltByPresets = (blocks) => {
 };
 
 const GARDENER_COPY_BANS = [...NO_FOLK_MEASURES, ...NO_HARDCODED_UNITS];
-
-const APP_TSX_BANS = [...NO_HARDCODED_DESIGN_VALUES, ...GARDENER_COPY_BANS];
-
-const TASK_ENGINE_FILES = ['packages/task-engine/**/*.ts'];
-
-const TASK_ENGINE_SYNTAX_BANS = [...NO_HARDCODED_UNITS];
-
-const TASK_ENGINE_IMPORT_BANS = { paths: [NO_UNBUNDLABLE_CROP_SCHEMA], patterns: [NO_ENGINE_IO] };
-
-const PURE_REACHABLE_IMPORT_BANS = {
-  paths: [NO_UNBUNDLABLE_CROP_SCHEMA],
-  patterns: [NO_PHONE_BUNDLE_IO],
-};
-
-const APP_IMPORT_BANS = { paths: NO_PRIMITIVES_WITH_A_WRAPPER };
 
 const GARDENER_COPY_FILES = [
   'packages/task-engine/src/container-places.ts',
@@ -511,6 +570,39 @@ const GARDENER_COPY_FILES = [
   'packages/climate/src/frost-date-guard.ts',
   'apps/engine/src/copy.ts',
   'apps/engine/src/notify/copy.ts',
+];
+
+const APP_GROUP = fileGroup({ files: APP_RUNTIME_FILES, paths: NO_PRIMITIVES_WITH_A_WRAPPER });
+
+const APP_TSX_GROUP = fileGroup({
+  files: ['apps/app/**/*.tsx'],
+  syntax: [...NO_HARDCODED_DESIGN_VALUES, ...GARDENER_COPY_BANS],
+});
+
+const APP_TS_GROUP = fileGroup({ files: ['apps/app/src/**/*.ts'], syntax: GARDENER_COPY_BANS });
+
+const TASK_ENGINE_GROUP = fileGroup({
+  files: ['packages/task-engine/**/*.ts'],
+  syntax: NO_HARDCODED_UNITS,
+  paths: [NO_UNBUNDLABLE_CROP_SCHEMA],
+  patterns: [NO_ENGINE_IO],
+});
+
+const PURE_REACHABLE_GROUP = fileGroup({
+  files: PURE_REACHABLE_FILES,
+  paths: [NO_UNBUNDLABLE_CROP_SCHEMA],
+  patterns: [NO_PHONE_BUNDLE_IO],
+});
+
+const GARDENER_COPY_GROUP = fileGroup({ files: GARDENER_COPY_FILES, syntax: GARDENER_COPY_BANS });
+
+const FILE_GROUPS = [
+  APP_GROUP,
+  APP_TSX_GROUP,
+  APP_TS_GROUP,
+  TASK_ENGINE_GROUP,
+  PURE_REACHABLE_GROUP,
+  GARDENER_COPY_GROUP,
 ];
 
 /**
@@ -579,7 +671,7 @@ const CONFIG_BLOCKS = tseslint.config(
     files: APP_RUNTIME_FILES,
     languageOptions: { globals: REACT_NATIVE_GLOBALS },
     rules: {
-      'no-restricted-imports': restrictImports(APP_IMPORT_BANS),
+      'no-restricted-imports': restrictImports({ extend: [APP_GROUP] }),
       'no-undef': 'error',
     },
   },
@@ -587,7 +679,7 @@ const CONFIG_BLOCKS = tseslint.config(
     files: [file],
     rules: {
       'no-restricted-imports': restrictImports({
-        ...APP_IMPORT_BANS,
+        extend: [APP_GROUP],
         exempt: bansAppliedToTheFilesAFileMayUse(file),
       }),
     },
@@ -618,35 +710,34 @@ const CONFIG_BLOCKS = tseslint.config(
     },
   },
   {
-    files: TASK_ENGINE_FILES,
+    files: TASK_ENGINE_GROUP.files,
     rules: {
-      'no-restricted-syntax': restrictSyntax({ add: TASK_ENGINE_SYNTAX_BANS }),
-      'no-restricted-imports': restrictImports(TASK_ENGINE_IMPORT_BANS),
+      'no-restricted-syntax': restrictSyntax({ extend: [TASK_ENGINE_GROUP] }),
+      'no-restricted-imports': restrictImports({ extend: [TASK_ENGINE_GROUP] }),
     },
   },
   ...blocksFor(
     PURE_REACHABLE_FILES.filter((file) => !isInTaskEngine(file)),
     {
-      'no-restricted-imports': restrictImports(PURE_REACHABLE_IMPORT_BANS),
+      'no-restricted-imports': restrictImports({ extend: [PURE_REACHABLE_GROUP] }),
     },
   ),
   ...blocksFor(PURE_REACHABLE_FILES.filter(isInTaskEngine), {
     'no-restricted-imports': restrictImports({
-      paths: [...TASK_ENGINE_IMPORT_BANS.paths, ...PURE_REACHABLE_IMPORT_BANS.paths],
-      patterns: [...TASK_ENGINE_IMPORT_BANS.patterns, ...PURE_REACHABLE_IMPORT_BANS.patterns],
+      extend: [TASK_ENGINE_GROUP, PURE_REACHABLE_GROUP],
     }),
   }),
   {
     files: GARDENER_COPY_FILES.filter(isInTaskEngine),
     rules: {
       'no-restricted-syntax': restrictSyntax({
-        add: [...TASK_ENGINE_SYNTAX_BANS, ...GARDENER_COPY_BANS],
+        extend: [TASK_ENGINE_GROUP, GARDENER_COPY_GROUP],
       }),
     },
   },
   {
     files: GARDENER_COPY_FILES.filter((file) => !isInTaskEngine(file)),
-    rules: { 'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS }) },
+    rules: { 'no-restricted-syntax': restrictSyntax({ extend: [GARDENER_COPY_GROUP] }) },
   },
   {
     files: ['tools/**/*.ts', 'packages/*/src/cli.ts', 'packages/db/**/*.ts'],
@@ -675,19 +766,19 @@ const CONFIG_BLOCKS = tseslint.config(
     },
   },
   {
-    files: ['apps/app/**/*.tsx'],
-    rules: { 'no-restricted-syntax': restrictSyntax({ add: APP_TSX_BANS }) },
+    files: APP_TSX_GROUP.files,
+    rules: { 'no-restricted-syntax': restrictSyntax({ extend: [APP_TSX_GROUP] }) },
   },
   {
-    files: ['apps/app/src/**/*.ts'],
+    files: APP_TS_GROUP.files,
     ignores: ['**/*.test.ts', '**/generated/**'],
-    rules: { 'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS }) },
+    rules: { 'no-restricted-syntax': restrictSyntax({ extend: [APP_TS_GROUP] }) },
   },
   {
     files: ['apps/app/src/ui/google-button.tsx'],
     rules: {
       'no-restricted-syntax': restrictSyntax({
-        add: APP_TSX_BANS,
+        extend: [APP_TSX_GROUP],
         exempt: NO_HARDCODED_DESIGN_VALUES,
       }),
     },
@@ -695,7 +786,7 @@ const CONFIG_BLOCKS = tseslint.config(
   {
     files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
     rules: {
-      'no-restricted-syntax': restrictSyntax({ add: GARDENER_COPY_BANS, exempt: NO_WALL_CLOCK }),
+      'no-restricted-syntax': restrictSyntax({ extend: [APP_TS_GROUP], exempt: NO_WALL_CLOCK }),
     },
   },
   {
@@ -786,4 +877,4 @@ const CONFIG_BLOCKS = tseslint.config(
   prettier,
 );
 
-export default withBansBuiltByPresets(CONFIG_BLOCKS);
+export default withBansBuiltByPresets(CONFIG_BLOCKS, FILE_GROUPS);
