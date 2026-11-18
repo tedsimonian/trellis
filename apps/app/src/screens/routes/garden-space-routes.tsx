@@ -15,7 +15,6 @@ import {
   tasksPausedFor,
   WHAT_YOU_CALL,
 } from '../../garden/copy';
-import { gardenOf } from '../../garden/garden';
 import { goalScreenModel } from '../../garden/shortlist/goal';
 import { rememberAccountName } from '../../garden/sync/account-id-store';
 import { sayWhoNoLongerFits } from '../../garden/shortlist/light-warnings';
@@ -46,7 +45,7 @@ import { MissingAnswerScreen } from '../missing-answer-screen';
 import { NamingScreen } from '../naming-screen';
 import { CapReachedScreen } from '../cap-reached-screen';
 import { RestingScreen } from '../resting-screen';
-import { SpaceSettingsScreen } from '../space-settings-screen';
+import { SpaceSettingsScreen, type SettingsWaysOut } from '../space-settings-screen';
 import { gardenCity } from '../../you/city';
 import { backToSpace } from './back-to-space';
 import type { GardenStackParamList } from './params';
@@ -69,9 +68,8 @@ export function AddSpaceRoute({
     return (
       <CapReachedScreen
         body={ADDING_A_SPACE_IS_PAID}
-        cap={capReached.cap}
-        ceiling={capReached.ceiling}
         onBack={back}
+        reached={capReached}
         title={ADD_A_SPACE}
       />
     );
@@ -137,19 +135,35 @@ export function NamingRoute({
   );
 }
 
+function usePressFitting(): (space: GardenSpace) => SettingsWaysOut['onFitting'] {
+  const { climate } = useSeason();
+  const store = useSeasonStore();
+  const say = useSnackbar();
+  const clock = useClock();
+  return (space) => (fitting, fitted) => {
+    const pressed = fittingAfterPress(space, fitting, fitted);
+    if ('growLight' in pressed) {
+      sayWhoNoLongerFits(say, {
+        space,
+        change: { kind: 'growLight', growLight: pressed.growLight },
+        catalogue: CROP_CATALOGUE,
+        climate,
+        today: clock,
+      });
+    }
+    store.setFitting(space.id, pressed, deviceDateOf(clock));
+  };
+}
+
 export function SpaceSettingsRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Settings'>): React.JSX.Element {
   const season = useSeason();
-  const store = useSeasonStore();
   const openRemoval = useOpenRemoval();
-  const say = useSnackbar();
-  const clock = useClock();
-  const today = deviceDateOf(clock);
-  const garden = gardenOf(season);
+  const pressFitting = usePressFitting();
   const { spaceId } = route.params;
-  const space = garden.spaces.find((one) => one.id === spaceId);
+  const space = useSpace(spaceId);
   const back = (): void => {
     backToSpace(navigation, spaceId, space !== undefined);
   };
@@ -178,19 +192,7 @@ export function SpaceSettingsRoute({
         onSetup: () => {
           navigation.navigate('Setup', { spaceId });
         },
-        onFitting: (fitting, fitted) => {
-          const pressed = fittingAfterPress(space, fitting, fitted);
-          if ('growLight' in pressed) {
-            sayWhoNoLongerFits(say, {
-              space,
-              change: { kind: 'growLight', growLight: pressed.growLight },
-              catalogue: CROP_CATALOGUE,
-              climate: season.climate,
-              today: clock,
-            });
-          }
-          store.setFitting(spaceId, pressed, today);
-        },
+        onFitting: pressFitting(space),
         onResting: () => {
           navigation.navigate('Resting', { spaceId });
         },
@@ -198,7 +200,7 @@ export function SpaceSettingsRoute({
           openRemoval({ kind: 'space', spaceId });
         },
       }}
-      groups={spaceSettings(space, garden.spaces.length)}
+      groups={spaceSettings(space, season.spaces.length)}
       onBack={back}
       subtitle={space.name}
       title={SETTINGS}

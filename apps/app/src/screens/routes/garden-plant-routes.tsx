@@ -1,7 +1,11 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { CommonActions, useNavigation } from '@react-navigation/native';
-import type { GardenSpace } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { View } from 'react-native';
 
 import type { PlantEnding } from '../../model/what-goes';
@@ -10,7 +14,7 @@ import { TAB_LABELS } from '../../day/copy';
 import { gardenCaps, capStopsAddingAPlant } from '../../entitlement/caps';
 import { GROWING_MORE_IS_PAID } from '../../entitlement/copy';
 import { CURRENT_ALLOWANCES } from '../../entitlement/plan';
-import { gardenOf, spaceNamed } from '../../garden/garden';
+import { gardenOf, spaceNamed, type Garden } from '../../garden/garden';
 import {
   movedToLine,
   ADD_A_PLANT,
@@ -235,112 +239,197 @@ const PLANT_SCREEN_KEPT_WHEN_STAYING = 1;
 const SCREENS_OPENED_TO_CHOOSE_CONTAINER = 2;
 const SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER = 3;
 
+type GardenNavigation = NativeStackNavigationProp<GardenStackParamList>;
+
+interface PlantToMove {
+  readonly from: GardenSpace;
+  readonly planting: Planting;
+  readonly crop: CropRecord;
+}
+
+type MoveAndReopenPlant = (to: GardenSpace, containerId: string, openedScreens: number) => void;
+
+function containerLabelIn(space: GardenSpace, containerId: string): string {
+  return space.containers.find((container) => container.id === containerId)?.label ?? space.name;
+}
+
+/**
+ * Points the plant screen opened in `movedTo` back at the space the plant came from, so after an
+ * Undo it shows the plant where it is again.
+ */
+function returnPlantScreen(
+  navigation: GardenNavigation,
+  { from, planting }: PlantToMove,
+  movedTo: string,
+): void {
+  const opened = navigation.getState().routes.find((one) => {
+    const params = one.params as { spaceId?: string; plantingId?: string } | undefined;
+    return one.name === 'Plant' && params?.spaceId === movedTo && params.plantingId === planting.id;
+  });
+  if (opened === undefined) return;
+  navigation.dispatch({ ...CommonActions.setParams({ spaceId: from.id }), source: opened.key });
+}
+
+function useMovePlant(navigation: GardenNavigation, moving: PlantToMove): MoveAndReopenPlant {
+  const { from, planting } = moving;
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const say = useSnackbar();
+  const moveWithUndo = (to: GardenSpace, containerId: string): void => {
+    const stays = to.id === from.id;
+    if (stays && containerId === planting.container_id) return;
+    const place = stays ? containerLabelIn(to, containerId) : to.name;
+    const plantingId = planting.id;
+    store.movePlanting({ spaceId: from.id, plantingId }, { spaceId: to.id, containerId }, today);
+    say(movedToLine(place), {
+      write: () => undefined,
+      undo: () => {
+        const home = { spaceId: from.id, containerId: planting.container_id };
+        store.movePlanting({ spaceId: to.id, plantingId }, home, today);
+        if (!stays) returnPlantScreen(navigation, moving, to.id);
+      },
+    });
+  };
+  return (to, containerId, openedScreens) => {
+    const stays = to.id === from.id;
+    moveWithUndo(to, containerId);
+    navigation.pop(stays ? openedScreens - PLANT_SCREEN_KEPT_WHEN_STAYING : openedScreens);
+    if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId: planting.id });
+  };
+}
+
+function destinationOf(
+  garden: Garden,
+  from: GardenSpace,
+  toSpaceId: string | undefined,
+): GardenSpace | null {
+  if (toSpaceId !== undefined) return spaceNamed(garden, toSpaceId);
+  const open = openSpacesFor(garden.spaces, from);
+  return open.length === 1 ? (open[0] ?? null) : null;
+}
+
+function soleSuitedContainer(
+  space: GardenSpace,
+  { planting, crop }: PlantToMove,
+): Container | undefined {
+  const only = space.containers.length === 1 ? space.containers[0] : undefined;
+  const suited = suitedBy(space, planting, crop);
+  return only !== undefined && suited.some((one) => one.id === only.id) ? only : undefined;
+}
+
+interface MoveStepProps {
+  readonly navigation: GardenNavigation;
+  readonly moving: PlantToMove;
+}
+
+interface MoveToContainerStepProps extends MoveStepProps {
+  readonly destination: GardenSpace;
+  readonly screensOpened: number;
+}
+
+function MoveToContainerStep({
+  navigation,
+  moving,
+  destination,
+  screensOpened,
+}: MoveToContainerStepProps): React.JSX.Element {
+  const { units } = useAccount();
+  const moveAndReopenPlant = useMovePlant(navigation, moving);
+  const { from, planting, crop } = moving;
+  return (
+    <MoveScreen
+      onAnswer={(containerId) => {
+        moveAndReopenPlant(destination, containerId, screensOpened);
+      }}
+      onAdd={() => {
+        navigation.navigate('AddContainer', { spaceId: destination.id });
+      }}
+      onBack={() => {
+        navigation.goBack();
+      }}
+      state={moveToScreenModel(destination, from, planting, crop, units.preferences)}
+      title={crop.common_name}
+    />
+  );
+}
+
+function MoveToSpaceStep({ navigation, moving }: MoveStepProps): React.JSX.Element {
+  const garden = gardenOf(useSeason());
+  const moveAndReopenPlant = useMovePlant(navigation, moving);
+  const { from, planting, crop } = moving;
+  const choose = (chosenId: string): void => {
+    const chosen = spaceNamed(garden, chosenId);
+    if (chosen === null) return;
+    const only = soleSuitedContainer(chosen, moving);
+    if (only !== undefined) {
+      moveAndReopenPlant(chosen, only.id, SCREENS_OPENED_TO_CHOOSE_CONTAINER);
+      return;
+    }
+    navigation.push('MovePlant', {
+      spaceId: from.id,
+      plantingId: planting.id,
+      toSpaceId: chosen.id,
+    });
+  };
+  return (
+    <MoveSpaceScreen
+      onAnswer={choose}
+      onAdd={() => {
+        navigation.navigate('AddSpace');
+      }}
+      onBack={() => {
+        navigation.goBack();
+      }}
+      state={moveSpaceScreenModel(garden.spaces, from, crop.common_name.toLowerCase())}
+      title={crop.common_name}
+    />
+  );
+}
+
+function screensOpenedToReach(toSpaceId: string | undefined): number {
+  return toSpaceId === undefined
+    ? SCREENS_OPENED_TO_CHOOSE_CONTAINER
+    : SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER;
+}
+
+function plantToMove(
+  from: GardenSpace,
+  plantingId: string,
+  crops: ReadonlyMap<string, CropRecord>,
+): PlantToMove | null {
+  const planting = from.plantings.find((one) => one.id === plantingId);
+  const crop = planting === undefined ? undefined : crops.get(planting.crop_slug);
+  return planting === undefined || crop === undefined ? null : { from, planting, crop };
+}
+
 export function MovePlantToSpaceRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'MovePlant'>): React.JSX.Element {
   const { spaceId, plantingId, toSpaceId } = route.params;
-  const store = useSeasonStore();
   const garden = gardenOf(useSeason());
-  const today = deviceDateOf(useClock());
-  const say = useSnackbar();
-  const { units } = useAccount();
-  const from = spaceNamed(garden, spaceId);
-  const planting = from?.plantings.find((one) => one.id === plantingId);
-  const crop = planting === undefined ? undefined : garden.crops.get(planting.crop_slug);
-  const open = from === null ? [] : openSpacesFor(garden.spaces, from);
-  const onlyOpen = open.length === 1 ? open[0] : undefined;
-  const destination = toSpaceId === undefined ? (onlyOpen ?? null) : spaceNamed(garden, toSpaceId);
-  const screensOpened =
-    toSpaceId === undefined
-      ? SCREENS_OPENED_TO_CHOOSE_CONTAINER
-      : SCREENS_OPENED_TO_CHOOSE_SPACE_AND_CONTAINER;
-  const back = (): void => {
-    navigation.goBack();
-  };
-  if (from === null || planting === undefined || crop === undefined) {
-    return (
-      <MissingAnswerScreen
-        backLabel={BACK}
-        missing={from === null ? 'space' : 'named'}
-        onBack={back}
-        title={TAB_LABELS.garden}
-      />
-    );
-  }
-  const labelOf = (to: GardenSpace, containerId: string): string =>
-    to.containers.find((container) => container.id === containerId)?.label ?? to.name;
-  const returnPlantScreen = (movedTo: string): void => {
-    const opened = navigation.getState().routes.find((one) => {
-      const params = one.params as { spaceId?: string; plantingId?: string } | undefined;
-      return (
-        one.name === 'Plant' && params?.spaceId === movedTo && params.plantingId === plantingId
-      );
-    });
-    if (opened === undefined) return;
-    navigation.dispatch({ ...CommonActions.setParams({ spaceId: from.id }), source: opened.key });
-  };
-  const moveWithUndo = (to: GardenSpace, containerId: string, stays: boolean): void => {
-    if (stays && containerId === planting.container_id) return;
-    const place = stays ? labelOf(to, containerId) : to.name;
-    const moving = { spaceId: from.id, plantingId: planting.id };
-    store.movePlanting(moving, { spaceId: to.id, containerId }, today);
-    say(movedToLine(place), {
-      write: () => undefined,
-      undo: () => {
-        store.movePlanting(
-          { spaceId: to.id, plantingId: planting.id },
-          { spaceId: from.id, containerId: planting.container_id },
-          today,
-        );
-        if (!stays) returnPlantScreen(to.id);
-      },
-    });
-  };
-  const moveAndReopenPlant = (
-    to: GardenSpace,
-    containerId: string,
-    openedScreens: number,
-  ): void => {
-    const stays = to.id === from.id;
-    moveWithUndo(to, containerId, stays);
-    navigation.pop(stays ? openedScreens - PLANT_SCREEN_KEPT_WHEN_STAYING : openedScreens);
-    if (!stays) navigation.push('Plant', { spaceId: to.id, plantingId });
-  };
-  if (destination !== null) {
-    return (
-      <MoveScreen
-        onAnswer={(containerId) => {
-          moveAndReopenPlant(destination, containerId, screensOpened);
-        }}
-        onAdd={() => {
-          navigation.navigate('AddContainer', { spaceId: destination.id });
-        }}
-        onBack={back}
-        state={moveToScreenModel(destination, from, planting, crop, units.preferences)}
-        title={crop.common_name}
-      />
-    );
-  }
+  const from = useSpace(spaceId);
+  const missing = (part: 'space' | 'named'): React.JSX.Element => (
+    <MissingAnswerScreen
+      backLabel={BACK}
+      missing={part}
+      onBack={() => {
+        navigation.goBack();
+      }}
+      title={TAB_LABELS.garden}
+    />
+  );
+  if (from === undefined) return missing('space');
+  const moving = plantToMove(from, plantingId, garden.crops);
+  if (moving === null) return missing('named');
+  const destination = destinationOf(garden, from, toSpaceId);
+  if (destination === null) return <MoveToSpaceStep moving={moving} navigation={navigation} />;
   return (
-    <MoveSpaceScreen
-      onAnswer={(chosenId) => {
-        const chosen = spaceNamed(garden, chosenId);
-        if (chosen === null) return;
-        const only = chosen.containers.length === 1 ? chosen.containers[0] : undefined;
-        const suited = suitedBy(chosen, planting, crop);
-        if (only === undefined || !suited.some((one) => one.id === only.id)) {
-          navigation.push('MovePlant', { spaceId, plantingId, toSpaceId: chosen.id });
-        } else {
-          moveAndReopenPlant(chosen, only.id, SCREENS_OPENED_TO_CHOOSE_CONTAINER);
-        }
-      }}
-      onAdd={() => {
-        navigation.navigate('AddSpace');
-      }}
-      onBack={back}
-      state={moveSpaceScreenModel(garden.spaces, from, crop.common_name.toLowerCase())}
-      title={crop.common_name}
+    <MoveToContainerStep
+      destination={destination}
+      moving={moving}
+      navigation={navigation}
+      screensOpened={screensOpenedToReach(toSpaceId)}
     />
   );
 }
@@ -355,11 +444,9 @@ export function AddPlantingRoute({
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const capReached = capStopsAddingAPlant(caps);
   const { spaceId, containerId, again } = route.params;
-  const space = season.spaces.find((one) => one.id === spaceId);
+  const space = useSpace(spaceId);
   const container =
-    containerId === undefined
-      ? null
-      : (space?.containers.find((one) => one.id === containerId) ?? undefined);
+    containerId === undefined ? null : space?.containers.find((one) => one.id === containerId);
   const back = (): void => {
     backToSpace(navigation, spaceId, space !== undefined);
   };
@@ -368,9 +455,8 @@ export function AddPlantingRoute({
     return (
       <CapReachedScreen
         body={GROWING_MORE_IS_PAID}
-        cap={capReached.cap}
-        ceiling={capReached.ceiling}
         onBack={back}
+        reached={capReached}
         title={ADD_A_PLANT}
       />
     );

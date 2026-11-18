@@ -790,9 +790,9 @@
     "lines": 5
   },
   "apps/app/src/screens/routes/garden-container-routes.tsx::AddContainerRoute": {
-    "cyclomatic": 6,
-    "cognitive": 9,
-    "lines": 79
+    "cyclomatic": 4,
+    "cognitive": 6,
+    "lines": 43
   },
   "apps/app/src/screens/routes/garden-container-routes.tsx::ContainerAnswerRoute": {
     "cyclomatic": 5,
@@ -814,25 +814,10 @@
     "cognitive": 8,
     "lines": 65
   },
-  "apps/app/src/screens/routes/garden-container-routes.tsx::useContainerAnswers": {
-    "cyclomatic": 1,
-    "cognitive": 5,
-    "lines": 47
-  },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx::<arrow>": {
-    "cyclomatic": 5,
-    "cognitive": 5,
-    "lines": 11
-  },
   "apps/app/src/screens/routes/garden-plant-routes.tsx::AddPlantingRoute": {
-    "cyclomatic": 9,
+    "cyclomatic": 8,
     "cognitive": 10,
-    "lines": 65
-  },
-  "apps/app/src/screens/routes/garden-plant-routes.tsx::MovePlantToSpaceRoute": {
-    "cyclomatic": 12,
-    "cognitive": 16,
-    "lines": 109
+    "lines": 62
   },
   "apps/app/src/screens/routes/garden-plant-routes.tsx::PlantRoute": {
     "cyclomatic": 4,
@@ -844,25 +829,15 @@
     "cognitive": 5,
     "lines": 44
   },
-  "apps/app/src/screens/routes/garden-space-routes.tsx::NamingRoute": {
-    "cyclomatic": 4,
-    "cognitive": 5,
-    "lines": 51
-  },
-  "apps/app/src/screens/routes/garden-space-routes.tsx::RestingRoute": {
-    "cyclomatic": 2,
-    "cognitive": 6,
-    "lines": 44
-  },
   "apps/app/src/screens/routes/garden-space-routes.tsx::SpaceSettingsRoute": {
     "cyclomatic": 2,
-    "cognitive": 6,
-    "lines": 75
+    "cognitive": 5,
+    "lines": 52
   },
   "apps/app/src/screens/routes/garden-space-routes.tsx::SunRoute": {
     "cyclomatic": 4,
     "cognitive": 8,
-    "lines": 51
+    "lines": 42
   },
   "apps/app/src/screens/routes/garden-stack.tsx::gardenWaysOut": {
     "cyclomatic": 1,
