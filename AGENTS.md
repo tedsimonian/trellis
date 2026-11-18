@@ -160,6 +160,12 @@ costs a gardener something and nothing goes red.
     almost the whole catalogue, for exactly the gardener who said they did not
     know. `packages/domain/src/garden.ts`, `packages/domain/src/units.ts`,
     `supabase/migrations/0035`
+11. A season a phone stored must still load through `storedSeasonFrom`.
+    `readStored` reads one that fails as no garden, and the gardener is offered
+    setup again. Change the stored shape by lifting the old shape in
+    `storedSeasonFrom` and adding a fixture under `data/fixtures/stored-season`.
+    Never bump `SEASON_KEY`: that drops every stored season.
+    `apps/app/src/model/stored-season.ts`, `apps/app/src/store/use-stored-season.ts`
 
 ## Adding one
 

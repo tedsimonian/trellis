@@ -14,9 +14,9 @@ export interface StoredSeason {
 }
 
 /**
- * Reads the season this phone stored, or null for none. A stored season that does not parse also
- * reads as none, which the app takes as a phone with no garden, so the stored shape changes only
- * with a new `SEASON_KEY` version; `pnpm season-key:check` fails otherwise.
+ * Reads the season this phone stored, or null for none. A stored season that does not load also
+ * reads as none, which the app takes as a phone with no garden, so a change to the stored shape
+ * lifts the old shape in `storedSeasonFrom` rather than bumping `SEASON_KEY`.
  */
 async function readStored(): Promise<WireSeededSeason | null> {
   try {
