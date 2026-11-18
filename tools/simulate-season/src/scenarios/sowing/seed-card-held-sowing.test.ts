@@ -1,23 +1,20 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   climateCellSchema,
   defaultUnitPreferences,
-  forecastSchema,
   formatIsoDate,
   parseIsoDate,
   positiveInt,
   readForecast,
   type GardenSpace,
 } from '@trellis/domain';
-import { loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import { loadCropIndex, loadSeasonRecording, PHOENIX_RECORDING } from '../fixtures.js';
 
 const PHOENIX_CELL = climateCellSchema.parse({
   cell_key: '33.45,-112.07',
@@ -37,8 +34,7 @@ const PHOENIX_CELL = climateCellSchema.parse({
   computed_at: '2026-10-30T12:00:00.000Z',
 });
 
-const [bed] = await loadSpaceFiles(['fixtures/minneapolis-succession-bed.yaml']);
-assert.ok(bed);
+const bed = await loadSpaceFile('fixtures/minneapolis-succession-bed.yaml');
 const [firstPlanting] = bed.plantings;
 assert.ok(firstPlanting);
 const phoenixBeans: GardenSpace = {
@@ -65,12 +61,8 @@ const phoenixBeans: GardenSpace = {
     },
   ],
 };
-const recorded = forecastSchema.parse(
-  JSON.parse(
-    await readFile(path.join(SEASON_FIXTURE_DIR, '33.45_-112.07_2027-09-01.json'), 'utf8'),
-  ),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recorded = await loadSeasonRecording(PHOENIX_RECORDING);
+const crops = await loadCropIndex();
 const units = defaultUnitPreferences('US');
 
 const WINDOW_CLOSING_DAY = '2027-09-14';

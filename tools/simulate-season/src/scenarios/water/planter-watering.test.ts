@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   addDays,
   parseIsoDate,
@@ -18,12 +14,7 @@ import {
   type GardenSpace,
   type Planting,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import {
   mixDepthCm,
   planterCadenceDays,
@@ -31,25 +22,27 @@ import {
   runDay,
   type DayInput,
 } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason, type Resolution } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST = '2027-05-05';
 const LAST = '2027-05-25';
 
-const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-assert.ok(fixture);
+const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
 const [bed] = fixture.containers;
 const [tomato] = fixture.plantings;
 assert.ok(bed && tomato);
 const base: Planting = tomato;
 const plain: Container = bed;
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const { cell: climate } = await loadGuardedCell(fixture, calendarDay(FIRST));
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const climate = await loadClimate(fixture, calendarDay(FIRST));
+const crops = await loadCropIndex();
 
 function planter(id: string, depthCm: number): Container {
   return {

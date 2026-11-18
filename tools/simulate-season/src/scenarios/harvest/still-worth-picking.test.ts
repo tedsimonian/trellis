@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
   lastUsableDate,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   minutesAWeekForTimeBudgetChoice,
@@ -19,19 +15,18 @@ import {
   readForecast,
   type Task,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { plantingIdsWateredBy, runDay, synthesise } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
+
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
 const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 
 interface Remembered {
@@ -50,7 +45,7 @@ async function passOn(space: GardenSpace, date: CalendarDay, remembered: Remembe
     openCards = [],
     pickedThisWeek = [],
   } = remembered;
-  const { cell: climate } = await loadGuardedCell(space, date);
+  const climate = await loadClimate(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
   return runDay({
@@ -94,8 +89,7 @@ async function harvestCardsOn(
 }
 
 async function bedOf(slug: string, pickingSince: string): Promise<GardenSpace> {
-  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(fixture);
+  const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const [first] = fixture.plantings;
   assert.ok(first);
   const planting: Planting = {

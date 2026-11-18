@@ -1,20 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import { calendarDay, forecastSchema, type Forecast } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import type { BehaviourName } from '../../behaviour.js';
 import { simulateSeason, type Resolution } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const LAST_DAY = calendarDay('2027-05-10');
@@ -28,13 +25,11 @@ function forgetRoutes(spaces: Spaces): Spaces {
 }
 
 async function recordedSeason(frozen: boolean): Promise<Forecast> {
-  const raw = JSON.parse(
-    await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-  ) as { days: Record<string, unknown>[] };
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
   const days = frozen
-    ? raw.days.map((day) => ({ ...day, temperature_min_c: -9, temperature_max_c: -2 }))
-    : raw.days;
-  return forecastSchema.parse({ ...raw, days });
+    ? recording.days.map((day) => ({ ...day, temperature_min_c: -9, temperature_max_c: -2 }))
+    : recording.days;
+  return forecastSchema.parse({ ...recording, days });
 }
 
 interface RunOptions {
@@ -47,10 +42,10 @@ async function released(fixture: string, options: RunOptions): Promise<readonly 
   const loaded = await loadSpaceFiles([fixture]);
   const [account] = loaded;
   assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const climate = await loadClimate(account, FIRST_DAY);
   const result = simulateSeason({
     spaces: options.forgetRoutes ? forgetRoutes(loaded) : loaded,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording: await recordedSeason(options.frozen),
     units: unitPreferencesFrom(account),

@@ -1,19 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import {
-  calendarDay,
-  type CalendarDay,
-  forecastDays,
-  forecastSchema,
-  type Planting,
-} from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { calendarDay, type CalendarDay, forecastDays, type Planting } from '@trellis/domain';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { settledSpace } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = calendarDay('2027-10-24');
@@ -23,13 +20,8 @@ const LATER_FROST_NIGHT = calendarDay('2027-10-30');
 const AFTER_THE_LATER_FROST = calendarDay('2027-10-31');
 
 async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
   const frostNights = new Set<CalendarDay>([SECOND_ANSWERED_FROST_NIGHT]);
   if (laterFrost) frostNights.add(LATER_FROST_NIGHT);
   const recordedFrost = recording.days.find((day) => day.date === RECORDED_FROST_NIGHT);
@@ -37,8 +29,8 @@ async function tomatoSaidStillGrowing(laterFrost: boolean): Promise<Planting> {
   const days = recording.days.map((day) =>
     frostNights.has(day.date) ? { ...recordedFrost, date: day.date } : day,
   );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
-  const crops = indexCropsBySlug(await loadValidatedCrops());
+  const climate = await loadClimate(account, FIRST_DAY);
+  const crops = await loadCropIndex();
   const plantings = account.plantings.map((planting) => ({
     ...planting,
     status: 'active' as const,

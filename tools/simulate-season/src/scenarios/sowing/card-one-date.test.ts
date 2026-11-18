@@ -1,48 +1,38 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   type CalendarDay,
   dayAndShortMonth,
-  forecastSchema,
   lastUsableDate,
   parseIsoDate,
   readForecast,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const A_DATE = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d+/u;
 
 async function broccoliShoppingCards(
   today: CalendarDay,
 ): Promise<ReturnType<typeof runDay>['tasks']> {
-  const [space] = await loadSpaceFiles(['fixtures/minneapolis-broccoli-alone.yaml']);
-  assert.ok(space);
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, today);
+  const space = await loadSpaceFile('fixtures/minneapolis-broccoli-alone.yaml');
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const climate = await loadClimate(space, today);
   const outcome = runDay({
     at: parseIsoDate(today),
     today,
     units: unitPreferencesFrom(space),
     space,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     forecast: { ...recording, days: recording.days.narrowedTo(today, today) },
     forecastReach: 'stops_short_of_today',

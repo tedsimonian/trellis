@@ -1,43 +1,34 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   parseIsoDate,
   type Planting,
   readForecast,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  FLAGSTAFF_RECORDING,
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const TODAY = calendarDay('2027-07-06');
 const RAIN_FELL_YESTERDAY_MM = 14;
 
-async function recorded(file: string) {
-  return forecastSchema.parse(
-    JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, file), 'utf8')),
-  );
-}
-
-const minneapolis = await recorded('44.98_-93.26_2027-03-01.json');
-const flagstaff = await recorded('35.14_-111.67_2027-03-01.json');
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-assert.ok(fixture);
+const minneapolis = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const flagstaff = await loadSeasonRecording(FLAGSTAFF_RECORDING);
+const crops = await loadCropIndex();
+const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
 const unansweredSun: GardenSpace = { ...fixture };
 delete unansweredSun.sun_hours_estimate;
 const [tomato] = fixture.plantings;
@@ -71,7 +62,7 @@ async function releasedWith(
     plantings: [planting],
     ...(sunHours === undefined ? {} : { sun_hours_estimate: sunHours }),
   };
-  const { cell: climate } = await loadGuardedCell(space, TODAY);
+  const climate = await loadClimate(space, TODAY);
   const reading = readForecast({
     ...recording,
     days: recording.days.map((one) => ({

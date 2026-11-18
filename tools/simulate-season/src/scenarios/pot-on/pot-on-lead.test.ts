@@ -1,38 +1,37 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
   defaultUnitPreferences,
-  forecastSchema,
   formatIsoDate,
   parseIsoDate,
   readForecast,
   type GardenSpace,
   type Planting,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 
-const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-assert.ok(alone);
+const alone = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
 const [firstPlanting] = alone.plantings;
 assert.ok(firstPlanting);
 const tomato: Planting = firstPlanting;
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
 const forecast = readForecast(recording);
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(alone, FIRST_DAY);
+const crops = await loadCropIndex();
+const climate = await loadClimate(alone, FIRST_DAY);
 const units = defaultUnitPreferences(alone.location.country);
 
 function seedlingWith(supplyMarks: Planting['supply_marks']): GardenSpace {

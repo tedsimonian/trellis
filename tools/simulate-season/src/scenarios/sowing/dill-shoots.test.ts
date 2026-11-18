@@ -1,32 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
-import {
-  calendarDay,
-  differenceInDays,
-  forecastSchema,
-  parseIsoDate,
-  readForecast,
-} from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { calendarDay, differenceInDays, parseIsoDate, readForecast } from '@trellis/domain';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { replaySeason, runDay, sowAgainOffered } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const SOWN_ON = calendarDay('2027-05-01');
 
 async function dillSown() {
-  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-  assert.ok(loaded);
+  const loaded = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
   return {
     ...loaded,
     plantings: loaded.plantings.map((planting) => ({
@@ -43,20 +33,14 @@ async function dillSown() {
 async function cardsOn(day: string): Promise<readonly string[]> {
   const space = await dillSown();
   const today = calendarDay(day);
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(space, today);
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const climate = await loadClimate(space, today);
   const outcome = runDay({
     at: parseIsoDate(today),
     today,
     units: unitPreferencesFrom(space),
     space,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     forecast: { ...recording, days: recording.days.narrowedTo(today, today) },
     forecastReach: 'stops_short_of_today',
@@ -81,17 +65,11 @@ await test('sown dill is asked whether shoots are up once germination can have f
 
 async function daysTheDillIsTakenAsUp(): Promise<readonly string[]> {
   const space = await dillSown();
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
   const season = replaySeason({
     spaces: [space],
-    crops: indexCropsBySlug(await loadValidatedCrops()),
-    climate: (await loadGuardedCell(space, SOWN_ON)).cell,
+    crops: await loadCropIndex(),
+    climate: await loadClimate(space, SOWN_ON),
     forecast: recording,
     from: SOWN_ON,
   });
@@ -108,14 +86,14 @@ await test('dill taken as up on its notice day is offered a second sowing when t
   const space = await dillSown();
   const [dill] = space.plantings;
   assert.ok(dill);
-  const crop = indexCropsBySlug(await loadValidatedCrops()).get('dill');
+  const crop = (await loadCropIndex()).get('dill');
   assert.ok(crop);
   const noticeDay = calendarDay('2027-06-05');
   assert.ok(
     sowAgainOffered({
       crop,
       planting: dill,
-      climate: (await loadGuardedCell(space, noticeDay)).cell,
+      climate: await loadClimate(space, noticeDay),
       place: space,
       containers: space.containers,
       on: noticeDay,
@@ -125,15 +103,11 @@ await test('dill taken as up on its notice day is offered a second sowing when t
 
 async function firstHarvestDaysAfterSowing(): Promise<number> {
   const space = await dillSown();
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
   const season = simulateSeason({
     spaces: [space],
-    crops: indexCropsBySlug(await loadValidatedCrops()),
-    climate: (await loadGuardedCell(space, SOWN_ON)).cell,
+    crops: await loadCropIndex(),
+    climate: await loadClimate(space, SOWN_ON),
     recording,
     units: unitPreferencesFrom(space),
     timeBudget: null,

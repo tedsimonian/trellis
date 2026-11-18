@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   type CalendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   minutesAWeekForTimeBudgetChoice,
@@ -20,12 +16,7 @@ import {
   timeInvestmentForTimeBudgetChoice,
   weeklyJobAllowance,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import {
   heldAfter,
   heldEventsOf,
@@ -40,14 +31,17 @@ import {
   weeklyBudgetRefusal,
   type HeldSince,
 } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
 const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 const CAP = weeklyJobAllowance(TEN_MINUTES ?? 0);
 const DAY = calendarDay('2027-07-20');
@@ -62,7 +56,7 @@ async function dayOn(
     heldSince?: HeldSince;
   } = {},
 ) {
-  const { cell: climate } = await loadGuardedCell(space, date);
+  const climate = await loadClimate(space, date);
   const reading = readForecast(recording);
   const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
   return runDay({
@@ -87,8 +81,7 @@ async function dayOn(
 }
 
 async function bedWith(slugs: readonly string[]): Promise<GardenSpace> {
-  const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(fixture);
+  const fixture = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const [tomato] = fixture.plantings;
   assert.ok(tomato);
   const plantings: Planting[] = slugs.map((slug) => ({
@@ -369,7 +362,7 @@ async function seasonAt10Minutes(fixture: string, from: CalendarDay) {
   const spaces = await loadSpaceFiles([fixture]);
   const [account] = spaces;
   assert.ok(account);
-  const { cell: climate } = await loadGuardedCell(account, from);
+  const climate = await loadClimate(account, from);
   return simulateSeason({
     spaces,
     crops,
@@ -462,7 +455,7 @@ await test('a rebuild partway through a hold still jumps the job on the same day
   const [account] = spaces;
   assert.ok(account);
   const from = calendarDay('2027-03-01');
-  const { cell: climate } = await loadGuardedCell(account, from);
+  const climate = await loadClimate(account, from);
   const input: SeasonInput = {
     spaces,
     crops,

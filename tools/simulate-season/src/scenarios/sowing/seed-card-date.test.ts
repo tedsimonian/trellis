@@ -1,30 +1,26 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
   FORECAST_HORIZON_DAYS,
-  forecastSchema,
   formatIsoDate,
   lastUsableDate,
   parseIsoDate,
   readForecast,
   type CalendarDay,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, loadSpaceFiles, unitPreferencesFrom } from '@trellis/garden-loader';
 import { familyOf, runDay, sowingOutlookFor, templateIdOf } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const SETUP_DAY = calendarDay('2027-04-09');
@@ -33,15 +29,11 @@ await test('the seed card for lettuce in Minneapolis is needed by the last day o
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   const [account] = spaces;
   assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   const result = simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(account),
@@ -68,15 +60,11 @@ await test('a seed card and the sowing beside it name the same last day when the
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
   const [account] = spaces;
   assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   const result = simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(account),
@@ -104,18 +92,11 @@ await test('a seed card and the sowing beside it name the same last day when the
 });
 
 await test('the day a seed card says to have the seed by is the day the first sowing opens', async () => {
-  const [space] = await loadSpaceFiles(['fixtures/minneapolis-broccoli-alone.yaml']);
-  assert.ok(space);
-  const recording = readForecast(
-    forecastSchema.parse(
-      JSON.parse(
-        await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-      ),
-    ),
-  );
-  const crops = indexCropsBySlug(await loadValidatedCrops());
+  const space = await loadSpaceFile('fixtures/minneapolis-broccoli-alone.yaml');
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const crops = await loadCropIndex();
   const tasksOn = async (today: CalendarDay) => {
-    const { cell: climate } = await loadGuardedCell(space, today);
+    const climate = await loadClimate(space, today);
     return runDay({
       at: parseIsoDate(today),
       today,
@@ -148,7 +129,7 @@ await test('the day a seed card says to have the seed by is the day the first so
   assert.equal(lastUsableDate(seedCards[0]), haveItBy);
   const broccoli = crops.get('broccoli');
   assert.ok(broccoli);
-  const { cell: climate } = await loadGuardedCell(space, calendarDay('2027-03-03'));
+  const climate = await loadClimate(space, calendarDay('2027-03-03'));
   const outlook = sowingOutlookFor(
     { crop: broccoli, climate, place: space },
     parseIsoDate(calendarDay('2027-03-03')),
@@ -162,15 +143,11 @@ await test('on setup day no supply card is due after the sowing it serves', asyn
   const spaces = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
   const [account] = spaces;
   assert.ok(account);
-  const recording = forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  );
-  const { cell: climate } = await loadGuardedCell(account, FIRST_DAY);
+  const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+  const climate = await loadClimate(account, FIRST_DAY);
   const result = simulateSeason({
     spaces,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     recording,
     units: unitPreferencesFrom(account),

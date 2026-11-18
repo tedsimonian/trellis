@@ -1,25 +1,22 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
-  forecastSchema,
   minutesAWeekForTimeBudgetChoice,
   parseIsoDate,
   readForecast,
   weeklyJobAllowance,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { runDay, synthesise } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const A_WEEK_AFTER_PLANTING_OUT = calendarDay('2027-05-20');
 
@@ -27,8 +24,7 @@ const TEN_MINUTES = minutesAWeekForTimeBudgetChoice('ten_minutes');
 assert.ok(TEN_MINUTES !== null);
 const WEEKLY_CAP = weeklyJobAllowance(TEN_MINUTES);
 
-const [alone] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-assert.ok(alone);
+const alone = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
 const plantedOutTomato = {
   ...alone,
   plantings: alone.plantings.map((planting) => ({
@@ -39,15 +35,9 @@ const plantedOutTomato = {
     stage_entered_on: calendarDay('2027-05-13'),
   })),
 };
-const recording = readForecast(
-  forecastSchema.parse(
-    JSON.parse(
-      await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8'),
-    ),
-  ),
-);
-const { cell: climate } = await loadGuardedCell(alone, A_WEEK_AFTER_PLANTING_OUT);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+const climate = await loadClimate(alone, A_WEEK_AFTER_PLANTING_OUT);
+const crops = await loadCropIndex();
 
 function outcomeWith(releasedThisWeek: number) {
   return runDay({

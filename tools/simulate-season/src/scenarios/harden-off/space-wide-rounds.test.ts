@@ -1,36 +1,35 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   defaultUnitPreferences,
   type ForecastDay,
   forecastDaySchema,
-  forecastSchema,
   type GardenSpace,
   lastUsableDate,
   type Planting,
   plantingSchema,
   readForecast,
-  type TaskCandidate,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { plantingIdsWateredBy, replaySeason, synthesise } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  type DatedRelease,
+  datedReleases,
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-05-15');
 
-const [account] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
-assert.ok(account);
-const garden: GardenSpace = account;
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+const garden = await loadSpaceFile('fixtures/minneapolis-raised-bed.yaml');
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
+const climate = await loadClimate(garden, calendarDay('2027-03-01'));
 
 const warmNights: ForecastDay[] = recording.days.map((day) =>
   forecastDaySchema.parse({
@@ -62,17 +61,16 @@ function released(
   plantings: readonly Planting[],
   days: readonly ForecastDay[],
   from = FIRST_DAY,
-): readonly (TaskCandidate & { readonly on: string })[] {
+): readonly DatedRelease[] {
   const space: GardenSpace = { ...garden, plantings: [...plantings] };
-  const season = replaySeason({
-    spaces: [space],
-    crops,
-    climate,
-    forecast: readForecast({ ...recording, days: [...days] }),
-    from,
-  });
-  return season.days.flatMap((day) =>
-    day.released.map((candidate) => ({ ...candidate, on: day.date })),
+  return datedReleases(
+    replaySeason({
+      spaces: [space],
+      crops,
+      climate,
+      forecast: readForecast({ ...recording, days: [...days] }),
+      from,
+    }),
   );
 }
 

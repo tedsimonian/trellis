@@ -1,22 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   calendarDay,
   type ForecastDay,
   forecastDaySchema,
-  forecastSchema,
   type GardenSpace,
   positiveInt,
   type Planting,
   readForecast,
 } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFiles } from '@trellis/garden-loader';
 import { type ReplayedSeason, replaySeason } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST_DAY = calendarDay('2027-05-15');
 const FROST_NIGHT = '2027-05-20';
@@ -29,11 +31,9 @@ const unheatedHouse: GardenSpace = {
   ...house,
   greenhouse: { ...house.greenhouse, heating: 'none', heater_set_point_c: undefined },
 };
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
-const { cell: climate } = await loadGuardedCell(bed, calendarDay('2027-03-01'));
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
+const climate = await loadClimate(bed, calendarDay('2027-03-01'));
 
 function nightWithLow(lowC: number): ForecastDay[] {
   return recording.days.map((day) =>

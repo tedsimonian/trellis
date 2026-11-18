@@ -1,35 +1,28 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   DAYS_PER_WEEK,
   calendarDay,
   differenceInDays,
-  forecastSchema,
   type GardenSpace,
   type Planting,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
-const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-raised-bed.yaml']);
-assert.ok(fixture);
+const fixture = await loadSpaceFile('fixtures/minneapolis-raised-bed.yaml');
 const [template] = fixture.plantings;
 assert.ok(template);
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const crops = await loadCropIndex();
 
 async function promiseAndPlan(cropSlug: string, sownOn: string) {
   const from = calendarDay(sownOn);
@@ -46,7 +39,7 @@ async function promiseAndPlan(cropSlug: string, sownOn: string) {
     raised_under_cover: true,
   } as Planting;
   const space: GardenSpace = { ...fixture, plantings: [planting] };
-  const { cell: climate } = await loadGuardedCell(space, from);
+  const climate = await loadClimate(space, from);
   const { resolutions } = simulateSeason({
     spaces: [space],
     crops,

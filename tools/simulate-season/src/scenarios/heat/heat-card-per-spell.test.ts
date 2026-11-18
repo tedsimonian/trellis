@@ -1,41 +1,34 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
-  forecastSchema,
   formatIsoDate,
   type GardenSpace,
   parseIsoDate,
   type Planting,
   weekdayName,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const FIRST = calendarDay('2027-06-10');
 const LAST = calendarDay('2027-08-10');
 
-const [fixture] = await loadSpaceFiles(['fixtures/minneapolis-lettuce-alone.yaml']);
-assert.ok(fixture);
+const fixture = await loadSpaceFile('fixtures/minneapolis-lettuce-alone.yaml');
 const [lettuce] = fixture.plantings;
 assert.ok(lettuce);
-const recording = forecastSchema.parse(
-  JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, '44.98_-93.26_2027-03-01.json'), 'utf8')),
-);
-const { cell: climate } = await loadGuardedCell(fixture, FIRST);
-const crops = indexCropsBySlug(await loadValidatedCrops());
+const recording = await loadSeasonRecording(MINNEAPOLIS_RECORDING);
+const climate = await loadClimate(fixture, FIRST);
+const crops = await loadCropIndex();
 
 function growing(
   cropSlug: string,

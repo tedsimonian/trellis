@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import { calendarDay, formatIsoDate } from '@trellis/domain';
-import { loadGuardedCell, loadSpaceFiles, loadValidatedCrops } from '@trellis/garden-loader';
+import { loadSpaceFile } from '@trellis/garden-loader';
 import { sowWindowsWhereItGrows } from '@trellis/task-engine';
+
+import { loadClimate, loadCropIndex } from '../fixtures.js';
 
 const MILD_WINTER_LOW_C = -1;
 const ZONE_9B_WINTER_LOW_C = -3;
 const SEATTLE_WINTER_LOW_C = -8;
 
 async function windowsFor(slug: string, winterLowC: number): Promise<readonly string[][]> {
-  const [account] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(account);
-  const { cell } = await loadGuardedCell(account, calendarDay('2027-03-01'));
+  const account = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
+  const cell = await loadClimate(account, calendarDay('2027-03-01'));
   const climate = { ...cell, hardiness_zone: '8b', mean_annual_extreme_min_c: winterLowC };
-  const crop = indexCropsBySlug(await loadValidatedCrops()).get(slug);
+  const crop = (await loadCropIndex()).get(slug);
   assert.ok(crop);
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   assert.ok(weeks);

@@ -1,34 +1,29 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { test } from 'node:test';
 
-import { indexCropsBySlug } from '@trellis/crop-schema';
 import {
   addDays,
   calendarDay,
-  forecastSchema,
   formatIsoDate,
   lastUsableDate,
   parseIsoDate,
   readForecast,
   type CalendarDay,
   type Container,
-  type Forecast,
   type GardenSpace,
   type Task,
 } from '@trellis/domain';
-import {
-  loadGuardedCell,
-  loadSpaceFiles,
-  loadValidatedCrops,
-  unitPreferencesFrom,
-} from '@trellis/garden-loader';
+import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { isTemplateId, retell, runDay } from '@trellis/task-engine';
-import { SEASON_FIXTURE_DIR } from '@trellis/weather';
 
 import { type BehaviourName } from '../../behaviour.js';
 import { simulateSeason } from '../../simulate.js';
+import {
+  loadClimate,
+  loadCropIndex,
+  loadSeasonRecording,
+  MINNEAPOLIS_RECORDING,
+} from '../fixtures.js';
 
 const PLANT_OUT_DAY = '2027-05-05';
 
@@ -38,13 +33,10 @@ const LIST_OPENS_EARLY = calendarDay('2027-04-10');
 
 const RUN_OPEN_DAY = calendarDay('2027-04-21');
 
-const RECORDING_FILE = '44.98_-93.26_2027-03-01.json';
-
 type Start = 'planned' | 'bought';
 
 async function seedlingSpaceFor(start: Start): Promise<GardenSpace> {
-  const [loaded] = await loadSpaceFiles(['fixtures/minneapolis-cherry-tomato-alone.yaml']);
-  assert.ok(loaded);
+  const loaded = await loadSpaceFile('fixtures/minneapolis-cherry-tomato-alone.yaml');
   const [bed] = loaded.containers;
   assert.ok(bed);
   const planter: Container = { ...bed, kind: 'container', volume_l: 40 };
@@ -67,22 +59,16 @@ async function seedlingSpaceFor(start: Start): Promise<GardenSpace> {
   };
 }
 
-async function recordedForecast(): Promise<Forecast> {
-  return forecastSchema.parse(
-    JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, RECORDING_FILE), 'utf8')),
-  );
-}
-
 async function buyCardsOn(day: CalendarDay, start: Start = 'planned'): Promise<readonly Task[]> {
   const space = await seedlingSpaceFor(start);
-  const recording = readForecast(await recordedForecast());
-  const { cell: climate } = await loadGuardedCell(space, day);
+  const recording = readForecast(await loadSeasonRecording(MINNEAPOLIS_RECORDING));
+  const climate = await loadClimate(space, day);
   const outcome = runDay({
     at: parseIsoDate(day),
     today: day,
     units: unitPreferencesFrom(space),
     space,
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
     forecast: { ...recording, days: recording.days.narrowedTo(day, day) },
     forecastReach: 'stops_short_of_today',
@@ -134,12 +120,12 @@ async function seasonOf(
   behaviour: BehaviourName,
 ): Promise<readonly Task[]> {
   const space = await seedlingSpaceFor('planned');
-  const { cell: climate } = await loadGuardedCell(space, from);
+  const climate = await loadClimate(space, from);
   const season = simulateSeason({
     spaces: [space],
-    crops: indexCropsBySlug(await loadValidatedCrops()),
+    crops: await loadCropIndex(),
     climate,
-    recording: await recordedForecast(),
+    recording: await loadSeasonRecording(MINNEAPOLIS_RECORDING),
     units: unitPreferencesFrom(space),
     timeBudget: 'hour_plus',
     behaviour,
