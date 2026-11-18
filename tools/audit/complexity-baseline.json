@@ -14,21 +14,6 @@
     "cognitive": 7,
     "lines": 17
   },
-  "apps/app/src/account/use-unit-preferences.ts::<arrow>": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 21
-  },
-  "apps/app/src/account/use-unit-preferences.ts::useDeviceUnits": {
-    "cyclomatic": 1,
-    "cognitive": 7,
-    "lines": 41
-  },
-  "apps/app/src/account/use-unit-preferences.ts::useUnitPreferences": {
-    "cyclomatic": 5,
-    "cognitive": 12,
-    "lines": 80
-  },
   "apps/app/src/analytics/analytics.ts::<arrow>": {
     "cyclomatic": 6,
     "cognitive": 1,
