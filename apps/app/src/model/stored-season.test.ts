@@ -48,11 +48,6 @@ void test('a look saved with no count reads back as no counted Not-yets', () => 
   });
 });
 
-/**
- * Reads the seasons phones have stored. A phone reads a stored season that fails to load as no
- * garden, so a returning gardener is offered setup again: change the stored shape by lifting the
- * old shape in `storedSeasonFrom` and adding a fixture, never by bumping `SEASON_KEY`.
- */
 function storedSeasonFixtures(): readonly (readonly [string, StoredSeasonFixture])[] {
   return readdirSync(STORED_SEASONS_DIR).map((name) => [
     name,
@@ -60,8 +55,22 @@ function storedSeasonFixtures(): readonly (readonly [string, StoredSeasonFixture
   ]);
 }
 
+function lostSeasonMessage(name: string): string {
+  return (
+    `The season stored in data/fixtures/stored-season/${name} no longer loads as the season it was. ` +
+    'A phone reads a stored season that fails to load as no garden, so a returning gardener would ' +
+    'be offered setup again. Lift the old shape in storedSeasonFrom and add a fixture of the new ' +
+    'shape under data/fixtures/stored-season. Never bump SEASON_KEY: that drops every stored season.'
+  );
+}
+
 for (const [name, fixture] of storedSeasonFixtures()) {
   void test(`the season stored in ${name} still loads as the season it was`, () => {
-    assert.deepEqual(storedSeasonFrom(fixture.stored), fixture.loads);
+    const message = lostSeasonMessage(name);
+    let loaded: unknown;
+    assert.doesNotThrow(() => {
+      loaded = storedSeasonFrom(fixture.stored);
+    }, message);
+    assert.deepEqual(loaded, fixture.loads, message);
   });
 }
