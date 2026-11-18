@@ -208,6 +208,9 @@ const NO_LOOSE_WINDOW_WIDTH = {
 
 const APP_RUNTIME_FILES = ['apps/app/index.ts', 'apps/app/src/**/*.ts', 'apps/app/src/**/*.tsx'];
 
+const ONLY_THE_DATA_LAYER_TALKS_TO_SUPABASE =
+  'Only `apps/app/src/backend` reads or writes the account. Add a function there and import that, so the timeouts and the never-retried garden writes stay in one place.';
+
 const NO_PROVIDER_SDK = {
   group: ['ai', '@ai-sdk/*', '@anthropic-ai/*', 'openai', '@google/*', 'cohere-ai', 'ollama'],
   message: 'No model SDK is imported anywhere.',
@@ -420,6 +423,31 @@ export default tseslint.config(
       ],
 
       'no-undef': 'error',
+    },
+  },
+  {
+    files: APP_RUNTIME_FILES,
+    ignores: ['apps/app/src/backend/**'],
+    settings: { 'import-x/resolve': { extensions: ['.ts', '.tsx', '.js'] } },
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              target: './apps/app',
+              from: ['**/node_modules/@supabase/**', '**/node_modules/@trellis/db/**'],
+              message: ONLY_THE_DATA_LAYER_TALKS_TO_SUPABASE,
+            },
+            {
+              target: './apps/app',
+              from: './apps/app/src/backend/supabase.ts',
+              message: ONLY_THE_DATA_LAYER_TALKS_TO_SUPABASE,
+            },
+          ],
+        },
+      ],
     },
   },
   {
