@@ -7,7 +7,7 @@ import type { StepProgress } from './onboarding-flow';
 import { GlyphControl } from '../../ui/app-bar';
 import { BackIcon } from '../../ui/icons';
 import { BACK } from '../../ui/copy';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { useFootPadding } from '../../ui/screen-edges';
 import { ContentBlock } from '../../ui/block';
 import { ChoiceButton } from '../../ui/controls';
@@ -121,7 +121,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function Segments({ steps }: { readonly steps: StepProgress }): React.JSX.Element {
   const styles = useThemed(THEMES);

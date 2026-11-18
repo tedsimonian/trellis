@@ -5,6 +5,7 @@ import { type BuildIdentity } from '../device/build-identity';
 import { textStyle } from '../ui/type';
 import { PROSE_MEASURE } from '../ui/prose';
 import { STATUS_BAR_STRIP } from '../ui/insets';
+import { themed } from '../ui/themed';
 import {
   COULD_NOT_START_HEADING,
   COULD_NOT_START_SENTENCE,
@@ -122,4 +123,4 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') };
+const THEMES = themed(createStyles);

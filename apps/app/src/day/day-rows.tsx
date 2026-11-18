@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { Answer } from '../model/job-answer';
 import type { StageLine } from './stage-line';
 import { statusKicker } from './card';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { CheckIcon, ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
 import { StatusLine } from './status-line';
@@ -86,7 +86,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function ClosedTaskRow({
   task,

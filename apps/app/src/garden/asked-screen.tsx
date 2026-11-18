@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { ListedBlock } from '../ui/listed-block';
 import { ChoiceButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
@@ -35,7 +35,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function AddChoice({
   label,

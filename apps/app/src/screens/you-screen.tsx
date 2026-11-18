@@ -14,7 +14,7 @@ import { VERSION, versionLine } from './build-copy';
 import { sentenceCase } from '../model/words';
 import { notificationsAreOn } from '../notify/asking';
 import { useNotificationPermission } from '../notify/use-permission';
-import { textStyle, useThemed, useThemeHandle } from '../ui/theme';
+import { textStyle, themed, useThemed, useThemeHandle } from '../ui/theme';
 import { THEME_CHOICE_VALUES } from '../ui/theme-choice';
 import type { ThemeHandle } from '../ui/use-theme';
 import { ContentBlock } from '../ui/block';
@@ -91,7 +91,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function gardenRows(
   city: AccountCity,

@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PROSE_MEASURE } from './prose';
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 import { BodyText } from './body-text';
 
 function createStyles(scheme: ColorScheme) {
@@ -23,7 +23,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function RaisedCard({
   heading,

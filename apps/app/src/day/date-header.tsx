@@ -7,7 +7,7 @@ import { longDate } from '../model/calendar';
 import { SEASON_CONTROL_LABEL } from './copy';
 import { weatherTakesItsOwnRow } from './day-bar';
 import { weatherLine, type WeatherLine } from './weather';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { FrostSentence } from './frost-text';
 import { SeasonIcon } from '../ui/icons';
 import { UpPill } from '../ui/app-bar';
@@ -70,7 +70,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 interface BarWidths {
   readonly block: number;

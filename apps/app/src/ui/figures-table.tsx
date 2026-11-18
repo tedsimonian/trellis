@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { TableFigure } from './figures';
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 
 const COLUMNS = {
   answerLed: { name: 2, answer: 3 },
@@ -61,7 +61,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const COLUMN_STYLE = {
   answerLed: { name: 'nameAnswerLed', answer: 'answerAnswerLed' },

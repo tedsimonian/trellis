@@ -14,7 +14,7 @@ import { ACROSS_THE_TOP_ROW, CONTAINER_ROW_LABEL, NEXT } from '../setup/onboardi
 import type { Question } from '../questions';
 import { AnswerStack } from '../../ui/answer-choices';
 import { ChoiceButton, PrimaryButton } from '../../ui/controls';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { bandChoicesFor } from './size-band-choices';
 
 const ROW_LABEL: Readonly<Record<SizeAnswerId, string>> = {
@@ -44,7 +44,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function SizeRows({
   rows,

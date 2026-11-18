@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 
 const TRACK_HEIGHT = tokens.space.xl;
 
@@ -51,7 +51,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function Switch({
   on,

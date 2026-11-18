@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { NOTHING_PLANTED, NOTHING_PLANTED_SENTENCE } from './copy';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { PROSE_MEASURE } from '../ui/prose';
 
 function createStyles(scheme: ColorScheme) {
@@ -22,7 +22,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function NothingPlanted(): React.JSX.Element {
   const styles = useThemed(THEMES);

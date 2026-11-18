@@ -27,7 +27,7 @@ import { ChoiceList } from '../ui/answer-choices';
 import { ChoiceButton, ChoiceRow, DisclosureButton, QuietButton } from '../ui/controls';
 import { PROSE_MEASURE } from '../ui/prose';
 import { RaisedCard } from '../ui/raised-card';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { BodyText } from '../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {
@@ -50,7 +50,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const ANSWERS: readonly { readonly answer: CheckInAnswer; readonly label: string }[] = [
   { answer: 'growing', label: STILL_GROWING },

@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text } from 'react-native';
 
 import GOOGLE_G from '../../assets/google/google-g.png';
 import { GOOGLE_SANS_FAMILY } from './bundled-fonts';
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 import { WorkingMark } from './controls';
 import { Pressable } from './pressable';
 
@@ -94,7 +94,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const GOOGLE_MARK_ID = 'google-mark';
 

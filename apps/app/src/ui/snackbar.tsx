@@ -17,7 +17,7 @@ import { CLOSE, UNDO } from './copy';
 import { elevation } from './elevation';
 import { Pressable } from './pressable';
 import { useFootPadding } from './screen-edges';
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 import { useScreenReader } from './use-screen-reader';
 
 const SNACKBAR_MILLISECONDS = 4000;
@@ -63,7 +63,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export interface UndoableWrite {
   readonly write: () => void;

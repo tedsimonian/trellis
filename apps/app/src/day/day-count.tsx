@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text } from 'react-native';
 
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -15,7 +15,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function DayCount({ label }: { readonly label: string }): React.JSX.Element {
   const styles = useThemed(THEMES);

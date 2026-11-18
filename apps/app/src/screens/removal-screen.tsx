@@ -7,7 +7,7 @@ import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../remov
 import { typedNameLines } from '../removal/typed-label';
 import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { useMeasuredSnackbarClearance } from '../ui/snackbar';
 import { ChoiceButton, DangerButton } from '../ui/controls';
@@ -63,7 +63,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const REMOVAL_SCREEN_ID = 'removal-screen';
 

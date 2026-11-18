@@ -15,7 +15,7 @@ import { useRevealWhen } from '../ui/reveal-in-scroll';
 import { AnswerStack } from '../ui/answer-choices';
 import { ChoiceButton, ChoiceRow, DisclosureButton } from '../ui/controls';
 import { CountedField } from '../ui/counted-field';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -29,7 +29,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export const DAY_OR_WEEK: readonly TimePeriod[] = ['day', 'week'];
 

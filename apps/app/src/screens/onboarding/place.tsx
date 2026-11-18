@@ -27,7 +27,7 @@ import { climateRecordLines } from '../../garden/climate-record-lines';
 import type { PlaceFailureCause, WorkingOn } from '../../garden/setup/place-phase';
 import { placeKey, type PlaceSearchHandle } from '../../garden/setup/place-question';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
-import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton, WorkingMark } from '../../ui/controls';
 import { PinIcon } from '../../ui/icons';
@@ -94,7 +94,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const WORKING_MARK_INSET = tokens.space.sm;
 

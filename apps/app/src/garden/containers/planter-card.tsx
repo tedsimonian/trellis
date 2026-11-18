@@ -9,7 +9,7 @@ import { useShortWindow } from '../../layout/use-width';
 import { ChoiceRow, OutlineButton, QuietButton } from '../../ui/controls';
 import { Pressable } from '../../ui/pressable';
 import { RaisedCard } from '../../ui/raised-card';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -34,7 +34,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function PlanterCard({
   question,

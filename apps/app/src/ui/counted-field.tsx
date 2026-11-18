@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { COUNT_NEEDS_ONE } from './copy';
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, themed, useScheme, useThemed } from './theme';
 import { MinusIcon, PlusIcon } from './icons';
 import { Pressable } from './pressable';
 import { BodyText } from './body-text';
@@ -80,7 +80,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function StepTarget({
   glyph: Glyph,

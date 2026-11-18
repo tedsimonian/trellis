@@ -11,7 +11,7 @@ import { useDay, type DayHandle } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { useRestNotice } from '../garden/rest/use-rest-notice';
 import { BlankPage } from '../ui/blank-page';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
@@ -76,7 +76,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.Element | null {
   const styles = useThemed(THEMES);

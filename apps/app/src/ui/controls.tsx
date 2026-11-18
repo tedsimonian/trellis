@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, themed, useScheme, useThemed } from './theme';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
 import { BodyText } from './body-text';
@@ -248,7 +248,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 /**
  * Draws the working pips in the ink the caller hands over. React Native has no `currentColor`, so the caller resolves the ink its own label is drawn in.

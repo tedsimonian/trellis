@@ -10,7 +10,7 @@ import { PrimaryButton } from '../ui/controls';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
 import { useTabBottomInset } from '../ui/screen-edges';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 
 function createStyles(scheme: ColorScheme) {
@@ -40,7 +40,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function AwayCheckInScreen({
   checkIn,

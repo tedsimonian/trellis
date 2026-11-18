@@ -13,7 +13,7 @@ import {
 import type { IndexSearch } from './index-found';
 import type { GardenIndex, SpaceRow } from './garden-index';
 import type { PlantsStanding } from '../model/plant-count';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { AppBar, BarActions, GlyphControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
@@ -78,7 +78,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function SpaceCardOf({
   row,

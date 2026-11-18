@@ -8,7 +8,7 @@ import { FROST_WORD } from '../day/copy';
 import { markFreezing } from '../day/frost';
 import { CHANGE_ANSWER, CHANGED_LABEL, TODAY_LABEL } from './copy';
 import type { DiaryItem } from './book';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { FrostMarkedText, FrostTag } from '../day/frost-text';
 import { QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
@@ -140,7 +140,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function DiaryChapter({
   name,

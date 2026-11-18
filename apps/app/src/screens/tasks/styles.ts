@@ -1,6 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet } from 'react-native';
 
+import { themed } from '../../ui/theme';
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     block: {
@@ -48,4 +50,4 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-export const TASKS_THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+export const TASKS_THEMES = themed(createStyles);

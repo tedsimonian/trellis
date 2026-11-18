@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { logFailure } from '../crash/log';
 import { SIGN_OUT_NOT_ANSWERED } from '../account/budget';
 import type { SignOutOutcome } from '../account/sign-out';
-import { useThemed } from '../ui/theme';
+import { themed, useThemed } from '../ui/theme';
 import type { SurfaceWithSignOut, SurfaceWithItsOwnWayOn } from '../ui/standing-surface';
 import {
   COULD_NOT_SIGN_YOU_OUT,
@@ -37,7 +37,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const WAY_OUT_FOOT_ID = 'way-out-foot';
 

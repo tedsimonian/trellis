@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View, type EasingFunction } from 'react-native';
 
 import { ARRIVING, LEAVING } from '../ui/motion';
-import { useThemed } from '../ui/theme';
+import { themed, useThemed } from '../ui/theme';
 import { useReducedMotion } from '../ui/use-reduced-motion';
 import { DIARY_DATE_MARGIN_WIDTH, DIARY_ROW_GAP } from './diary-entry';
 
@@ -43,7 +43,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function usePulse(reduced: boolean): Animated.Value {
   const [opacity] = useState(() => new Animated.Value(PULSE_FROM));

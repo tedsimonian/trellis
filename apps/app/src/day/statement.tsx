@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { NEXT_LABEL, nextDayName, nextThingLine } from './copy';
 import type { NextThing } from './day';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { RingedCheck, RingedPause } from '../ui/icons';
 import { PROSE_MEASURE } from '../ui/prose';
 
@@ -40,7 +40,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function Statement({
   sentence,
