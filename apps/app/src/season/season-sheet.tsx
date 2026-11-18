@@ -9,6 +9,7 @@ import {
   Text,
   View,
   type LayoutChangeEvent,
+  type ViewStyle,
 } from 'react-native';
 
 import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
@@ -353,8 +354,161 @@ function MonthGroup({
   );
 }
 
+interface SheetTravel {
+  readonly sheetStyle: Animated.WithAnimatedObject<ViewStyle>;
+  readonly scrimOpacity: Animated.AnimatedInterpolation<number>;
+  readonly measure: (event: LayoutChangeEvent) => void;
+  readonly leave: () => void;
+}
+
 /**
- * Slides the season sheet up over a scrim that closes it when tapped. The dimming sits on its own view inside the scrim's target, because `opacity` would also fade the target's focus ring.
+ * Places the sheet as it travels. It stays hidden until its height is measured, because the slide
+ * starts from that height.
+ */
+function sheetStyleAt(
+  travel: Animated.Value,
+  height: number | null,
+): Animated.WithAnimatedObject<ViewStyle> {
+  return {
+    opacity: height === null ? 0 : 1,
+    transform: [
+      { translateY: travel.interpolate({ inputRange: [0, 1], outputRange: [height ?? 0, 0] }) },
+    ],
+  };
+}
+
+/**
+ * Slides the sheet up once its height is measured, and back down before `onDismiss` runs.
+ */
+function useSheetTravel(onDismiss: () => void): SheetTravel {
+  const reduced = useReducedMotion();
+  const [travel] = useState(() => new Animated.Value(0));
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (height === null) return;
+    Animated.timing(travel, {
+      toValue: 1,
+      duration: motionDuration(tokens.motion.duration.sheet, reduced),
+      easing: ARRIVING,
+      useNativeDriver: true,
+    }).start();
+  }, [height, reduced, travel]);
+
+  return {
+    sheetStyle: sheetStyleAt(travel, height),
+    scrimOpacity: travel.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, tokens.scrim.opacity],
+    }),
+    measure: (event) => {
+      setHeight(event.nativeEvent.layout.height);
+    },
+    leave: () => {
+      Animated.timing(travel, {
+        toValue: 0,
+        duration: motionDuration(tokens.motion.duration.sheet, reduced),
+        easing: LEAVING,
+        useNativeDriver: true,
+      }).start(() => {
+        onDismiss();
+      });
+    },
+  };
+}
+
+function SeasonRows({
+  sheet,
+  onPreview,
+}: {
+  readonly sheet: SeasonSheet;
+  readonly onPreview: (row: SeasonSheetRow) => void;
+}): React.JSX.Element {
+  return (
+    <>
+      <FoodGroup food={sheet.food} />
+      {sheet.groups.map((group) => (
+        <MonthGroup group={group} key={group.heading} onPreview={onPreview} />
+      ))}
+    </>
+  );
+}
+
+function SeasonSheetBody({
+  sheet,
+  at,
+  units,
+  previewing,
+  onPreview,
+}: {
+  readonly sheet: SeasonSheet;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly previewing: SeasonSheetRow | null;
+  readonly onPreview: (row: SeasonSheetRow | null) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
+  return (
+    <ScrollView
+      contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}
+      style={styles.body}
+      testID={SEASON_SHEET_BODY_ID}
+    >
+      {previewing === null ? (
+        <SeasonRows onPreview={onPreview} sheet={sheet} />
+      ) : (
+        <RowPreview
+          at={at}
+          onBack={() => {
+            onPreview(null);
+          }}
+          row={previewing}
+          units={units}
+        />
+      )}
+    </ScrollView>
+  );
+}
+
+/**
+ * Dims the screen behind the sheet and closes the sheet when tapped. The dimming sits on its own
+ * view inside the tap target, because `opacity` would also fade the target's focus ring.
+ */
+function SheetScrim({
+  opacity,
+  onPress,
+}: {
+  readonly opacity: Animated.AnimatedInterpolation<number>;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityLabel={CLOSE_THE_SEASON}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.scrim}
+    >
+      <Animated.View style={[styles.scrimFill, { opacity }]} />
+    </Pressable>
+  );
+}
+
+function SeasonSheetHead({ sheet }: { readonly sheet: SeasonSheet }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.head}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {sheet.title}
+      </Text>
+      <BodyText style={styles.meta}>{sheet.meta}</BodyText>
+    </View>
+  );
+}
+
+/**
+ * Slides the season sheet up over a scrim that closes it when tapped.
  */
 export function SeasonSheetView({
   sheet,
@@ -369,112 +523,34 @@ export function SeasonSheetView({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [previewing, setPreviewing] = useState<SeasonSheetRow | null>(null);
-  const reduced = useReducedMotion();
-  const footPadding = useFootPadding(SHEET_BODY_BOTTOM);
-
-  const [travel] = useState(() => new Animated.Value(0));
-
-  const [height, setHeight] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (height === null) return;
-    Animated.timing(travel, {
-      toValue: 1,
-      duration: motionDuration(tokens.motion.duration.sheet, reduced),
-      easing: ARRIVING,
-      useNativeDriver: true,
-    }).start();
-  }, [height, reduced, travel]);
-
-  const leave = (): void => {
-    Animated.timing(travel, {
-      toValue: 0,
-      duration: motionDuration(tokens.motion.duration.sheet, reduced),
-      easing: LEAVING,
-      useNativeDriver: true,
-    }).start(() => {
-      onDismiss();
-    });
-  };
-
-  const measure = (event: LayoutChangeEvent): void => {
-    setHeight(event.nativeEvent.layout.height);
-  };
-
-  const travelling = {
-    opacity: height === null ? 0 : 1,
-    transform: [
-      {
-        translateY: travel.interpolate({ inputRange: [0, 1], outputRange: [height ?? 0, 0] }),
-      },
-    ],
-  };
-
+  const travel = useSheetTravel(onDismiss);
   return (
     <Modal
       animationType="none"
       onRequestClose={() => {
-        if (previewing === null) leave();
+        if (previewing === null) travel.leave();
         else setPreviewing(null);
       }}
       transparent
       visible
     >
       <View style={styles.surface}>
-        <Pressable
-          accessibilityLabel={CLOSE_THE_SEASON}
-          accessibilityRole="button"
-          onPress={leave}
-          style={styles.scrim}
-        >
-          <Animated.View
-            style={[
-              styles.scrimFill,
-              {
-                opacity: travel.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, tokens.scrim.opacity],
-                }),
-              },
-            ]}
-          />
-        </Pressable>
+        <SheetScrim onPress={travel.leave} opacity={travel.scrimOpacity} />
         <Animated.View
-          onLayout={measure}
-          style={[styles.sheet, travelling]}
+          onLayout={travel.measure}
+          style={[styles.sheet, travel.sheetStyle]}
           testID={SEASON_SHEET_ID}
         >
           <SheetGrab />
           <ContentBlock style={styles.block}>
-            <View style={styles.head}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {sheet.title}
-              </Text>
-              <BodyText style={styles.meta}>{sheet.meta}</BodyText>
-            </View>
-            <ScrollView
-              contentContainerStyle={[styles.bodyContent, { paddingBottom: footPadding }]}
-              style={styles.body}
-              testID={SEASON_SHEET_BODY_ID}
-            >
-              {previewing === null ? (
-                <>
-                  <FoodGroup food={sheet.food} />
-                  {sheet.groups.map((group) => (
-                    <MonthGroup group={group} key={group.heading} onPreview={setPreviewing} />
-                  ))}
-                </>
-              ) : (
-                <RowPreview
-                  at={at}
-                  onBack={() => {
-                    setPreviewing(null);
-                  }}
-                  row={previewing}
-                  units={units}
-                />
-              )}
-            </ScrollView>
+            <SeasonSheetHead sheet={sheet} />
+            <SeasonSheetBody
+              at={at}
+              onPreview={setPreviewing}
+              previewing={previewing}
+              sheet={sheet}
+              units={units}
+            />
           </ContentBlock>
         </Animated.View>
       </View>

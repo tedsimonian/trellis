@@ -47,9 +47,55 @@ const REASONS = {
   outsideItsShape: 'a measurement carried a value it may not, and was dropped',
 } as const;
 
+type Arms = Readonly<Record<string, string>>;
+
 interface PendingEvent {
   readonly event: AnalyticsEvent;
   readonly at: Date;
+}
+
+interface BatchStamp {
+  readonly key: string;
+  readonly installation: string;
+  readonly arms: Arms;
+}
+
+interface EventQueue {
+  readonly add: (pending: PendingEvent) => number;
+  readonly takeBatch: () => readonly PendingEvent[];
+  readonly putBack: (going: readonly PendingEvent[]) => void;
+  readonly clear: () => void;
+  readonly size: () => number;
+}
+
+interface EventSenderInput {
+  readonly source: AnalyticsSource;
+  readonly queue: EventQueue;
+  readonly armsNow: () => Arms;
+}
+
+interface EventSender {
+  readonly send: () => void;
+  readonly armSend: () => void;
+  readonly stop: () => void;
+}
+
+interface SendTimer {
+  readonly arm: () => void;
+  readonly cancel: () => void;
+}
+
+interface FlagWatchInput {
+  readonly source: AnalyticsSource;
+  readonly experiments: readonly Experiment[];
+  readonly onUnwatched: () => void;
+}
+
+interface FlagWatch {
+  readonly refresh: () => void;
+  readonly read: () => FlagReading | null;
+  readonly arms: () => Arms | null;
+  readonly subscribe: (onChange: () => void) => Unwatch;
 }
 
 /**
@@ -69,57 +115,97 @@ function newest(queue: readonly PendingEvent[]): PendingEvent[] {
   return queue.slice(Math.max(0, queue.length - MOST_QUEUED));
 }
 
-export function createAnalytics(
-  source: AnalyticsSource,
-  experiments: readonly Experiment[] = EXPERIMENTS,
-): Analytics {
-  const { configuration } = source;
-  let flags: FlagReading | null = null;
-  let arms: Readonly<Record<string, string>> | null = null;
+/**
+ * Shapes the events going out into one batch, logging each event that may not be sent.
+ *
+ * @returns null when no event in `going` may be sent.
+ */
+function batchOf(
+  going: readonly PendingEvent[],
+  stamp: BatchStamp,
+  log: (reason: string) => void,
+): CaptureBatch | null {
+  const items: CaptureItem[] = [];
+  for (const pending of going) {
+    const item = captureItem(pending.event, pending.at, stamp.installation, stamp.arms);
+    if (item === null) log(REASONS.outsideItsShape);
+    else items.push(item);
+  }
+  return items.length === 0 ? null : captureBatch(stamp.key, items);
+}
+
+function createEventQueue(): EventQueue {
   let queued: PendingEvent[] = [];
-  let sending = false;
+  return {
+    add: (pending) => {
+      queued = newest([...queued, pending]);
+      return queued.length;
+    },
+    takeBatch: () => {
+      const going = queued.slice(0, MOST_IN_ONE_BATCH);
+      queued = queued.slice(going.length);
+      return going;
+    },
+    putBack: (going) => {
+      queued = newest([...going, ...queued]);
+    },
+    clear: () => {
+      queued = [];
+    },
+    size: () => queued.length,
+  };
+}
+
+function createSendTimer(source: AnalyticsSource, onDue: () => void): SendTimer {
   let cancelSend: Unwatch | null = null;
-  const followers = createBroadcast(refreshFlags, stop);
+  return {
+    arm: () => {
+      cancelSend ??= source.schedule(onDue, QUIET_BEFORE_SENDING_MS);
+    },
+    cancel: () => {
+      cancelSend?.();
+      cancelSend = null;
+    },
+  };
+}
 
-  function armSend(): void {
-    cancelSend ??= source.schedule(send, QUIET_BEFORE_SENDING_MS);
-  }
+function settle(
+  outcome: SendOutcome,
+  going: readonly PendingEvent[],
+  input: EventSenderInput,
+): void {
+  if (outcome === 'unreachable') input.queue.putBack(going);
+  else if (outcome === 'refused') input.source.log(REASONS.refused);
+}
 
-  function itemsFor(going: readonly PendingEvent[], installation: string): CaptureItem[] {
-    const items: CaptureItem[] = [];
-    for (const pending of going) {
-      const item = captureItem(pending.event, pending.at, installation, arms ?? {});
-      if (item === null) source.log(REASONS.outsideItsShape);
-      else items.push(item);
-    }
-    return items;
-  }
-
-  function settle(outcome: SendOutcome, going: readonly PendingEvent[]): void {
-    if (outcome === 'unreachable') queued = newest([...going, ...queued]);
-    else if (outcome === 'refused') source.log(REASONS.refused);
-  }
+/**
+ * Sends the queued events one round at a time. A round sends one batch, and while events still
+ * wait after a sent batch, the next round follows the quiet spell.
+ */
+function createEventSender(input: EventSenderInput): EventSender {
+  const { source, queue, armsNow } = input;
+  const { configuration } = source;
+  const timer = createSendTimer(source, send);
+  let sending = false;
 
   async function sendNamed(key: string, installation: string): Promise<void> {
-    const going = queued.slice(0, MOST_IN_ONE_BATCH);
-    queued = queued.slice(going.length);
-    const items = itemsFor(going, installation);
-    if (items.length === 0) return;
-    const outcome = await source.send(captureBatch(key, items));
-    settle(outcome, going);
-    if (outcome === 'sent' && queued.length > 0) armSend();
+    const going = queue.takeBatch();
+    const batch = batchOf(going, { key, installation, arms: armsNow() }, source.log);
+    if (batch === null) return;
+    const outcome = await source.send(batch);
+    settle(outcome, going, input);
+    if (outcome === 'sent' && queue.size() > 0) timer.arm();
   }
 
   async function sendAs(installation: string | null, key: string): Promise<void> {
     if (installation !== null) return sendNamed(key, installation);
-    queued = [];
+    queue.clear();
     source.log(REASONS.noInstallation);
   }
 
   function send(): void {
-    cancelSend?.();
-    cancelSend = null;
-    if (configuration === null || sending || queued.length === 0) return;
+    timer.cancel();
+    if (configuration === null || sending || queue.size() === 0) return;
     sending = true;
     void source
       .installation()
@@ -128,6 +214,15 @@ export function createAnalytics(
         sending = false;
       });
   }
+
+  return { send, armSend: timer.arm, stop: timer.cancel };
+}
+
+function createFlagWatch({ source, experiments, onUnwatched }: FlagWatchInput): FlagWatch {
+  const { configuration } = source;
+  let flags: FlagReading | null = null;
+  let arms: Arms | null = null;
+  const followers = createBroadcast(refresh, onUnwatched);
 
   function takeFlags(raw: unknown): void {
     const reading = flagReadingFrom(raw);
@@ -141,12 +236,7 @@ export function createAnalytics(
     followers.tell();
   }
 
-  function stop(): void {
-    cancelSend?.();
-    cancelSend = null;
-  }
-
-  function refreshFlags(): void {
+  function refresh(): void {
     if (configuration === null) return;
     void source.installation().then(async (installation) => {
       if (installation === null) return;
@@ -154,21 +244,35 @@ export function createAnalytics(
     });
   }
 
+  return { refresh, read: () => flags, arms: () => arms, subscribe: followers.subscribe };
+}
+
+/**
+ * Queues measured events and watches the feature flags. The send timer stops when the last
+ * follower of the flags leaves.
+ */
+export function createAnalytics(
+  source: AnalyticsSource,
+  experiments: readonly Experiment[] = EXPERIMENTS,
+): Analytics {
+  const { configuration } = source;
+  const queue = createEventQueue();
+  const sender = createEventSender({ source, queue, armsNow: () => flagWatch.arms() ?? {} });
+  const flagWatch = createFlagWatch({ source, experiments, onUnwatched: sender.stop });
   return {
     record(event: AnalyticsEvent, at: Date): void {
-      if (configuration === null || flagIsOn(flags, PAUSED)) return;
-      queued = newest([...queued, { event, at }]);
-      if (queued.length >= MOST_IN_ONE_BATCH) send();
-      else armSend();
+      if (configuration === null || flagIsOn(flagWatch.read(), PAUSED)) return;
+      if (queue.add({ event, at }) >= MOST_IN_ONE_BATCH) sender.send();
+      else sender.armSend();
     },
-    refreshFlags,
+    refreshFlags: flagWatch.refresh,
     forget(): void {
-      queued = [];
-      stop();
+      queue.clear();
+      sender.stop();
     },
-    isOn: (flag: FeatureFlag) => flagIsOn(flags, flag),
-    armOf: (experiment: string) => arms?.[experiment] ?? null,
-    subscribe: followers.subscribe,
-    read: () => flags,
+    isOn: (flag: FeatureFlag) => flagIsOn(flagWatch.read(), flag),
+    armOf: (experiment: string) => flagWatch.arms()?.[experiment] ?? null,
+    subscribe: flagWatch.subscribe,
+    read: flagWatch.read,
   };
 }

@@ -18,9 +18,9 @@ import { useReachability } from '../device/use-reachability';
 export interface UnitPreferencesHandle {
   readonly preferences: UnitPreferences;
   readonly ready: boolean;
-  readonly setLength: (value: UnitSystem) => void;
-  readonly setTemperature: (value: TemperatureUnit) => void;
-  readonly choose: (value: UnitPreferences) => void;
+  readonly setLength: (system: UnitSystem) => void;
+  readonly setTemperature: (unit: TemperatureUnit) => void;
+  readonly choose: (chosen: UnitPreferences) => void;
   readonly saveFailed: boolean;
 }
 
@@ -127,6 +127,17 @@ function accountIsOwed(
   return answer === NOTHING_SAID ? shown : null;
 }
 
+/**
+ * Answers where a refused write is told. Only a press the gardener made is shown as not saved; the
+ * units written because the account said nothing fail quietly.
+ */
+function refusalReporter(
+  owed: UnitPreferences | null,
+  onRefused: (refused: boolean) => void,
+): (refused: boolean) => void {
+  return owed === null ? ignoreFailure : onRefused;
+}
+
 interface PressQueue {
   readonly press: UnitPreferences | null;
 }
@@ -190,21 +201,26 @@ function useDeviceUnits(accountUnits: UnitPreferences | null): DeviceUnits {
   return { opened, queue, setQueue };
 }
 
-export function useUnitPreferences(): UnitPreferencesHandle {
-  const [accountUnits, setAccountUnits] = useState<UnitPreferences | null>(null);
-  const [answer, setAnswer] = useState<AccountAnswer>(null);
-  const reachability = useReachability();
-  const clock = useClock();
-  const chance = `${reachability}|${clock.getTime()}`;
-  const [spentOn, setSpentOn] = useState<string | null>(null);
-  const [refusedByAccount, setRefusedByAccount] = useState(false);
-  const writes = useRef(accountWrites<UnitPreferences>('units'));
+interface LearnedFromAccount {
+  readonly setAnswer: Dispatch<SetStateAction<AccountAnswer>>;
+  readonly setAccountUnits: Dispatch<SetStateAction<UnitPreferences | null>>;
+  readonly setQueue: Dispatch<SetStateAction<PressQueue>>;
+}
 
-  const { opened, queue, setQueue } = useDeviceUnits(accountUnits);
-  const owed = queue.press;
-  const stood = accountUnits ?? opened?.copy ?? defaultForThisRegion();
-  const ready = opened !== null;
+interface OwedUnits extends LearnedFromAccount {
+  readonly ready: boolean;
+  readonly answer: AccountAnswer;
+  readonly owed: UnitPreferences | null;
+  readonly stood: UnitPreferences;
+}
 
+interface UnitsWrite {
+  readonly refused: boolean;
+  readonly startAfresh: () => void;
+}
+
+function useAskAccount(opened: OnThisPhone | null, learned: LearnedFromAccount): void {
+  const { setAnswer, setAccountUnits, setQueue } = learned;
   useEffect(() => {
     if (opened === null) return;
     const live = { subscribed: true };
@@ -223,17 +239,31 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     return () => {
       live.subscribed = false;
     };
-  }, [opened, setQueue]);
+  }, [opened, setAnswer, setAccountUnits, setQueue]);
+}
+
+/**
+ * Writes the units the account is owed: a press it has not stored, or the units on show while it
+ * has said nothing. After a refused write it waits for the next chance to write, a change in
+ * reachability or in the clock.
+ */
+function useWriteOwedUnits(owedUnits: OwedUnits): UnitsWrite {
+  const { ready, answer, owed, stood, setAnswer, setAccountUnits, setQueue } = owedUnits;
+  const reachability = useReachability();
+  const clock = useClock();
+  const chance = `${reachability}|${clock.getTime()}`;
+  const [spentOn, setSpentOn] = useState<string | null>(null);
+  const [refusedByAccount, setRefusedByAccount] = useState(false);
+  const writes = useRef(accountWrites<UnitPreferences>('units'));
 
   useEffect(() => {
     if (!ready || spentOn === chance) return;
     const toWrite = accountIsOwed(answer, owed, stood);
     if (toWrite === null) return;
-    const sayRefused = owed === null ? ignoreFailure : setRefusedByAccount;
-
+    const sayRefused = refusalReporter(owed, setRefusedByAccount);
     writes.current.offer({
       value: toWrite,
-      write: (value) => sendUnits(value, sayRefused),
+      write: (units) => sendUnits(units, sayRefused),
       landed: (sent) => {
         setAnswer(sent);
         setAccountUnits(sent);
@@ -245,28 +275,57 @@ export function useUnitPreferences(): UnitPreferencesHandle {
         setSpentOn(chance);
       },
     });
-  }, [ready, spentOn, chance, answer, owed, stood, setQueue]);
+  }, [ready, spentOn, chance, answer, owed, stood, setAnswer, setAccountUnits, setQueue]);
 
+  return {
+    refused: refusedByAccount,
+    startAfresh: () => {
+      setSpentOn(null);
+      setRefusedByAccount(false);
+    },
+  };
+}
+
+/**
+ * Answers the units on show while no press is owed: the account's, then the copy on this phone, then
+ * the default for the phone's region.
+ */
+function standingUnits(
+  accountUnits: UnitPreferences | null,
+  opened: OnThisPhone | null,
+): UnitPreferences {
+  return accountUnits ?? opened?.copy ?? defaultForThisRegion();
+}
+
+export function useUnitPreferences(): UnitPreferencesHandle {
+  const [accountUnits, setAccountUnits] = useState<UnitPreferences | null>(null);
+  const [answer, setAnswer] = useState<AccountAnswer>(null);
+  const { opened, queue, setQueue } = useDeviceUnits(accountUnits);
+  const owed = queue.press;
+  const stood = standingUnits(accountUnits, opened);
+  const ready = opened !== null;
+  const learned: LearnedFromAccount = { setAnswer, setAccountUnits, setQueue };
+  useAskAccount(opened, learned);
+  const { refused, startAfresh } = useWriteOwedUnits({ ready, answer, owed, stood, ...learned });
   const preferences = owed ?? stood;
 
   const press = (change: Partial<UnitPreferences>): void => {
     setQueue((current) => ({ press: { ...(current.press ?? stood), ...change } }));
-    setSpentOn(null);
-    setRefusedByAccount(false);
+    startAfresh();
   };
 
   return {
     preferences,
     ready,
-    saveFailed: refusedByAccount,
-    setLength: (value) => {
-      press({ length: value });
+    saveFailed: refused,
+    setLength: (system) => {
+      press({ length: system });
     },
-    setTemperature: (value) => {
-      press({ temperature: value });
+    setTemperature: (unit) => {
+      press({ temperature: unit });
     },
-    choose: (value) => {
-      if (!sameUnits(value, preferences)) press(value);
+    choose: (chosen) => {
+      if (!sameUnits(chosen, preferences)) press(chosen);
     },
   };
 }

@@ -55,12 +55,56 @@ function stationClientKey(station: Station): string {
   return `ecowitt:${station.vendor_ref}`;
 }
 
-function useAttempt(): {
+type ConnectFields = Pick<
+  ConnectEcowittHandle,
+  'applicationKey' | 'apiKey' | 'name' | 'setApplicationKey' | 'setApiKey' | 'setName'
+>;
+
+interface Attempts {
   readonly working: boolean;
   readonly failure: ConnectFailure | null;
   readonly setFailure: (failure: ConnectFailure | null) => void;
   readonly attempt: (act: () => Promise<void>) => void;
-} {
+}
+
+interface ConnectSteps {
+  readonly step: ConnectStep;
+  readonly stations: readonly Station[];
+  readonly chosen: Station | null;
+  readonly setChosen: (station: Station) => void;
+  readonly nameStation: (station: Station) => void;
+  readonly showStations: (found: readonly Station[]) => void;
+  readonly stepBack: () => boolean;
+}
+
+interface CancellableLookUp {
+  readonly lookUp: (keys: EcowittKeys) => Promise<Looked>;
+  readonly cancel: () => boolean;
+}
+
+interface ConnectActionsInput {
+  readonly connectedStations: ReadonlySet<string> | null;
+  readonly onConnected: () => void;
+  readonly fields: Pick<ConnectFields, 'applicationKey' | 'apiKey' | 'name'>;
+  readonly steps: Pick<ConnectSteps, 'chosen' | 'setChosen' | 'nameStation' | 'showStations'>;
+}
+
+interface ConnectActions extends Pick<
+  ConnectEcowittHandle,
+  'working' | 'failure' | 'find' | 'choose' | 'connect'
+> {
+  readonly setFailure: Attempts['setFailure'];
+  readonly cancelFinding: CancellableLookUp['cancel'];
+}
+
+interface StationConnect {
+  readonly station: Station;
+  readonly label: string;
+  readonly keys: EcowittKeys;
+  readonly removeOnFailure: boolean;
+}
+
+function useAttempt(): Attempts {
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState<ConnectFailure | null>(null);
   const attempt = (act: () => Promise<void>): void => {
@@ -74,10 +118,7 @@ function useAttempt(): {
   return { working, failure, setFailure, attempt };
 }
 
-function useFields(): Pick<
-  ConnectEcowittHandle,
-  'applicationKey' | 'apiKey' | 'name' | 'setApplicationKey' | 'setApiKey' | 'setName'
-> {
+function useFields(): ConnectFields {
   const [applicationKey, setApplicationKey] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [name, setName] = useState('');
@@ -105,15 +146,7 @@ function isNewStation(station: Station, connectedStations: ReadonlySet<string> |
 function useConnectSteps(
   connectedStations: ReadonlySet<string> | null,
   setName: (typed: string) => void,
-): {
-  readonly step: ConnectStep;
-  readonly stations: readonly Station[];
-  readonly chosen: Station | null;
-  readonly setChosen: (station: Station) => void;
-  readonly nameStation: (station: Station) => void;
-  readonly showStations: (found: readonly Station[]) => void;
-  readonly stepBack: () => boolean;
-} {
+): ConnectSteps {
   const [step, setStep] = useState<ConnectStep>('keys');
   const [stations, setStations] = useState<readonly Station[]>([]);
   const [chosen, setChosen] = useState<Station | null>(null);
@@ -140,10 +173,7 @@ function useConnectSteps(
   return { step, stations, chosen, setChosen, nameStation, showStations, stepBack };
 }
 
-function useCancellableLookUp(): {
-  readonly lookUp: (keys: EcowittKeys) => Promise<Looked>;
-  readonly cancel: () => boolean;
-} {
+function useCancellableLookUp(): CancellableLookUp {
   const running = useRef<AbortController | null>(null);
   const lookUp = async (keys: EcowittKeys): Promise<Looked> => {
     const finding = new AbortController();
@@ -159,36 +189,29 @@ function useCancellableLookUp(): {
   return { lookUp, cancel };
 }
 
-export function useConnectEcowitt(
-  connectedStations: ReadonlySet<string> | null,
-  onConnected: () => void,
-  onLeave: () => void,
-): ConnectEcowittHandle {
-  const fields = useFields();
-  const steps = useConnectSteps(connectedStations, fields.setName);
+/**
+ * Holds the find, choose and connect actions. It reads the keys, the name and the chosen station as
+ * values, so an action keeps its identity while the gardener types into a field it does not read.
+ */
+function useConnectActions(input: ConnectActionsInput): ConnectActions {
+  const { connectedStations, onConnected, steps } = input;
+  const { applicationKey, apiKey, name } = input.fields;
+  const { chosen } = steps;
   const finding = useCancellableLookUp();
   const { working, failure, setFailure, attempt } = useAttempt();
   const keys = (): EcowittKeys => ({
-    application_key: fields.applicationKey.trim(),
-    api_key: fields.apiKey.trim(),
+    application_key: applicationKey.trim(),
+    api_key: apiKey.trim(),
   });
 
   const connectAs = (station: Station, label: string): void => {
     attempt(async () => {
-      const isNew = isNewStation(station, connectedStations);
-      const failed = await connectStation(station, label, keys(), isNew);
+      const removeOnFailure = isNewStation(station, connectedStations);
+      const failed = await connectStation({ station, label, keys: keys(), removeOnFailure });
       if (failed === null) onConnected();
       else setFailure(failed);
     });
   };
-
-  const choose = (station: Station): void => {
-    setFailure(null);
-    steps.setChosen(station);
-    if (connectedStations?.has(station.vendor_ref) === true) connectAs(station, labelFor(station));
-    else steps.nameStation(station);
-  };
-
   const find = (): void => {
     attempt(async () => {
       const looked = await finding.lookUp(keys());
@@ -196,14 +219,36 @@ export function useConnectEcowitt(
       if (looked.kind === 'found') steps.showStations(looked.stations);
     });
   };
-
+  const choose = (station: Station): void => {
+    setFailure(null);
+    steps.setChosen(station);
+    if (connectedStations?.has(station.vendor_ref) === true) connectAs(station, labelFor(station));
+    else steps.nameStation(station);
+  };
   const connect = (): void => {
-    const label = fields.name.trim();
-    if (steps.chosen !== null && label !== '') connectAs(steps.chosen, label);
+    const label = name.trim();
+    if (chosen !== null && label !== '') connectAs(chosen, label);
   };
 
+  return { working, failure, setFailure, cancelFinding: finding.cancel, find, choose, connect };
+}
+
+export function useConnectEcowitt(
+  connectedStations: ReadonlySet<string> | null,
+  onConnected: () => void,
+  onLeave: () => void,
+): ConnectEcowittHandle {
+  const fields = useFields();
+  const steps = useConnectSteps(connectedStations, fields.setName);
+  const { working, failure, setFailure, cancelFinding, find, choose, connect } = useConnectActions({
+    connectedStations,
+    onConnected,
+    fields,
+    steps,
+  });
+
   const back = (): void => {
-    if (!finding.cancel() && working) return;
+    if (!cancelFinding() && working) return;
     setFailure(null);
     if (!steps.stepBack()) onLeave();
   };
@@ -243,12 +288,8 @@ async function lookUpStations(keys: EcowittKeys, cancel: AbortSignal): Promise<L
  * first reading for good. A row that was there before is kept: `add_sensor` answers the existing
  * row for the same station.
  */
-async function connectStation(
-  station: Station,
-  label: string,
-  keys: EcowittKeys,
-  isNew: boolean,
-): Promise<ConnectFailure | null> {
+async function connectStation(connect: StationConnect): Promise<ConnectFailure | null> {
+  const { station, label, removeOnFailure } = connect;
   let add: (() => Promise<string>) | null = null;
   let sensorId: string | null = null;
   try {
@@ -256,22 +297,21 @@ async function connectStation(
     if (place === null) return connectFailed(NO_PLACE_YET);
     add = () => addSensor(stationClientKey(station), label, station.vendor_ref, place);
     sensorId = await add();
-    return await storeKeysOrRemove(keys, sensorId, isNew);
+    return await storeKeysOrRemove(connect, sensorId);
   } catch (thrown: unknown) {
     logFailure('the sensor was not connected', reasonOf(thrown));
-    if (isNew) await removeUnconnected(sensorId, add);
+    if (removeOnFailure) await removeUnconnected(sensorId, add);
     return connectFailed(THE_ENGINE_DID_NOT_ANSWER);
   }
 }
 
 async function storeKeysOrRemove(
-  keys: EcowittKeys,
+  connect: StationConnect,
   sensorId: string,
-  isNew: boolean,
 ): Promise<ConnectFailure | null> {
-  const stored = await storeKeys(keys, sensorId);
+  const stored = await storeKeys(connect.keys, sensorId);
   if (stored.kind === 'stored') return null;
-  if (isNew) await removeUnconnected(sensorId);
+  if (connect.removeOnFailure) await removeUnconnected(sensorId);
   return connectFailed(stored.reason);
 }
 

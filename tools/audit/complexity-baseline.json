@@ -14,35 +14,10 @@
     "cognitive": 7,
     "lines": 17
   },
-  "apps/app/src/account/use-unit-preferences.ts::<arrow>": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 21
-  },
-  "apps/app/src/account/use-unit-preferences.ts::useDeviceUnits": {
-    "cyclomatic": 1,
-    "cognitive": 7,
-    "lines": 41
-  },
-  "apps/app/src/account/use-unit-preferences.ts::useUnitPreferences": {
-    "cyclomatic": 5,
-    "cognitive": 12,
-    "lines": 80
-  },
   "apps/app/src/analytics/analytics.ts::<arrow>": {
     "cyclomatic": 6,
     "cognitive": 1,
-    "lines": 8
-  },
-  "apps/app/src/analytics/analytics.ts::createAnalytics": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 109
-  },
-  "apps/app/src/analytics/analytics.ts::send": {
-    "cyclomatic": 5,
-    "cognitive": 2,
-    "lines": 18
+    "lines": 4
   },
   "apps/app/src/analytics/configuration.ts::analyticsConfiguration": {
     "cyclomatic": 5,
@@ -664,11 +639,6 @@
     "cognitive": 5,
     "lines": 55
   },
-  "apps/app/src/screens/onboarding/containers.tsx::MainView": {
-    "cyclomatic": 4,
-    "cognitive": 8,
-    "lines": 102
-  },
   "apps/app/src/screens/onboarding/crops.tsx::EmptyNarrowing": {
     "cyclomatic": 5,
     "cognitive": 4,
@@ -880,19 +850,14 @@
     "lines": 15
   },
   "apps/app/src/season/season-sheet.tsx::SeasonSheetView": {
-    "cyclomatic": 4,
-    "cognitive": 10,
-    "lines": 125
+    "cyclomatic": 1,
+    "cognitive": 3,
+    "lines": 47
   },
   "apps/app/src/season/sheet.ts::jobsOfSeason": {
     "cyclomatic": 6,
     "cognitive": 13,
     "lines": 22
-  },
-  "apps/app/src/sensors/use-connect-ecowitt.ts::useConnectEcowitt": {
-    "cyclomatic": 1,
-    "cognitive": 4,
-    "lines": 52
   },
   "apps/app/src/sensors/use-sensors.tsx::SensorsProvider": {
     "cyclomatic": 1,
@@ -1044,11 +1009,6 @@
     "cognitive": 3,
     "lines": 5
   },
-  "apps/app/src/ui/snackbar.tsx::SnackbarProvider": {
-    "cyclomatic": 8,
-    "cognitive": 17,
-    "lines": 92
-  },
   "apps/app/src/ui/text-field.tsx::TextField": {
     "cyclomatic": 11,
     "cognitive": 21,
@@ -1078,11 +1038,6 @@
     "cyclomatic": 3,
     "cognitive": 5,
     "lines": 43
-  },
-  "apps/app/src/you/use-change-city.ts::useChangeCity": {
-    "cyclomatic": 1,
-    "cognitive": 5,
-    "lines": 70
   },
   "apps/engine/src/notify/deliver.ts::deliver": {
     "cyclomatic": 5,
