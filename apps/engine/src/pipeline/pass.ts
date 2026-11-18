@@ -24,7 +24,7 @@ import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write
 import { setTaskStatus } from '../write/status.js';
 import { assemblePass } from './assemble.js';
 import { isStillOpen, judgeTheDay, type DayJudgment } from './judge.js';
-import { cancellationsToFile, type Cancellation } from './revalidate.js';
+import { cancellationsToFile, type Cancellation } from './cancellations.js';
 
 export interface PassResult {
   readonly gardenSpaceId: string;

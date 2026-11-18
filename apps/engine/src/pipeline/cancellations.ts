@@ -1,20 +1,9 @@
-import {
-  type CalendarDay,
-  type GardenSpace,
-  lastUsableDate,
-  type StatusReason,
-  type Task,
-} from '@trellis/domain';
+import { type GardenSpace, lastUsableDate, type StatusReason, type Task } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
-  frostNightHasGone,
-  supersededWeatherTasks,
   supersessionsHonoured,
-  unjustifiedWeatherTasks,
-  type GenerationContext,
-  type GenerationResult,
   type HeldCandidate,
-  type WeatherReview,
+  type JudgedDay,
 } from '@trellis/task-engine';
 import { SUPERSEDED_REASON, UNSTATED_REASON } from '../copy.js';
 
@@ -63,38 +52,14 @@ function wordsFor(
   };
 }
 
-/**
- * Holds a task open until its window ends, unless its frost night has already gone. East of UTC+5
- * the window's UTC end is still ahead at five in the garden's morning, after the frosty night.
- */
-function isOpenAt(task: Task, at: Date, today: CalendarDay): boolean {
-  return task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today);
-}
-
-export function revalidate(
-  day: Pick<GenerationContext, 'space' | 'forecast' | 'at' | 'today'>,
-  openTasks: readonly Task[],
-  generated: GenerationResult,
-): readonly Cancellation[] {
-  const review: WeatherReview = {
-    space: day.space,
-    forecast: day.forecast,
-    today: day.today,
-    openTasks: openTasks.filter((task) => isOpenAt(task, day.at, day.today)),
-    candidates: generated.candidates,
-  };
-  const lost = unjustifiedWeatherTasks(review);
-  const superseded = supersededWeatherTasks({
-    ...review,
-    openTasks: review.openTasks.filter((task) => knownFamilyOf(task.template_id) !== null),
-  });
+export function cancellationsOf(day: JudgedDay): readonly Cancellation[] {
   return [
-    ...lost.map((task) => ({
+    ...day.withdrawn.map((task) => ({
       task,
-      ...wordsFor(task, generated.held),
+      ...wordsFor(task, day.held),
       statusReason: 'precondition_false' as const,
     })),
-    ...superseded.map((task) => ({
+    ...day.superseded.map((task) => ({
       task,
       detail: SUPERSEDED_REASON,
       said: SUPERSEDED_REASON,
@@ -103,7 +68,7 @@ export function revalidate(
   ];
 }
 
-export function supersededTasks(proposals: readonly Cancellation[]): readonly Task[] {
+function supersededTasks(proposals: readonly Cancellation[]): readonly Task[] {
   return proposals
     .filter((proposal) => proposal.statusReason === 'superseded_by_new_task')
     .map((proposal) => proposal.task);
