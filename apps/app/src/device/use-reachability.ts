@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-import { schedule, watchForeground } from './device-signals';
+import { watchForeground } from './app-state';
+import { schedule } from './schedule';
 import { env } from './env';
 import { createForegroundProbe } from './foreground-probe';
 import type { Reachability } from '../model/notice';

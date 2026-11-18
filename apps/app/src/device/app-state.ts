@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 
-import type { Unwatch } from './signals';
+import type { Unwatch } from './broadcast';
 
 export function watchForeground(onForeground: () => void): Unwatch {
   const subscription = AppState.addEventListener('change', (status) => {
@@ -17,12 +17,5 @@ export function watchLeaving(onLeaving: () => void): Unwatch {
   });
   return () => {
     subscription.remove();
-  };
-}
-
-export function schedule(onDue: () => void, delayMs: number): Unwatch {
-  const timer = setTimeout(onDue, delayMs);
-  return () => {
-    clearTimeout(timer);
   };
 }

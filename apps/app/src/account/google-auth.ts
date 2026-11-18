@@ -7,7 +7,7 @@ import {
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { reasonOf } from '../crash/log';
-import { forgetGardener } from '../device/device-store';
+import { forgetGardener } from '../device/forget-gardener';
 import { env } from '../device/env';
 import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in';
 import { withinTheWaitBudget } from './budget';

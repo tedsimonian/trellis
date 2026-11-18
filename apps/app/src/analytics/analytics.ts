@@ -1,4 +1,4 @@
-import { createBroadcast, type Unwatch } from '../device/signals';
+import { createBroadcast, type Unwatch } from '../device/broadcast';
 import type { AnalyticsEvent } from './events';
 import type { Experiment, FeatureFlag, FlagReading, FlagsRequest } from './flags';
 import { EXPERIMENTS, armsIn, flagIsOn, flagReadingFrom, flagsRequest } from './flags';

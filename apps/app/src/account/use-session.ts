@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import { clearLandingNote } from './landing-note';
 import { supabase } from '../backend/supabase';
-import { watchForeground, watchLeaving } from '../device/device-signals';
+import { watchForeground, watchLeaving } from '../device/app-state';
 
 export type SessionState =
   | { readonly status: 'loading' }

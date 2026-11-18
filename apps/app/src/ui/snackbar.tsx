@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View, type NativeMethods } from 'react-native';
 
-import { watchLeaving } from '../device/device-signals';
+import { watchLeaving } from '../device/app-state';
 import { useRailInset } from '../layout/use-width';
 import { CLOSE, UNDO } from './copy';
 import { elevation } from './elevation';
