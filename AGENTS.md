@@ -131,10 +131,9 @@ costs a gardener something and nothing goes red.
    calls Supabase once, rather than through `send()`, which tries three times,
    and a retried timeout gives the gardener two beds.
    `apps/app/src/backend/post-once.ts`, `packages/db/src/postgrest.ts`
-5. An ESLint block that sets `no-restricted-syntax` or `no-restricted-imports`
-   replaces the whole option array for those files; flat config does not merge.
-   Several blocks carry bans forward by hand. A three-line exemption silently
-   switches off every other ban, and lint stays green. `eslint.config.mjs`
+5. One allow-list in `eslint.config.mjs` names every engine file the product
+   speaks from. A new copy file missing from it is unlinted, so folk measures
+   and hardcoded units ship to a gardener who chose the other unit system.
 6. The engine's one legal wall-clock read must sit inside `step.run`. Inngest
    replays the handler once per step, so a read outside gives a different
    instant at every step and cards are generated for one day and promoted
@@ -172,9 +171,6 @@ costs a gardener something and nothing goes red.
     garden", so a change to the stored wire shape needs a new `SEASON_KEY`
     version. Without one, every returning gardener is offered setup again.
     `apps/app/src/store/use-stored-season.ts`, `apps/app/src/device/device-keys.ts`
-14. One allow-list in `eslint.config.mjs` names every engine file the product
-    speaks from. A new copy file missing from it is unlinted, so folk measures
-    and hardcoded units ship to a gardener who chose the other unit system.
 
 ## Adding one
 
