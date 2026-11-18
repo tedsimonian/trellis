@@ -17,6 +17,7 @@ import { useEditRefused } from '../garden/edit-refusal';
 import type { NameTarget } from '../garden/naming';
 import type { GardenScreenModel, SpaceView } from '../garden/garden-screen-model';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
+import { BlankPage } from '../ui/blank-page';
 import { useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import {
@@ -240,7 +241,6 @@ function Shown({
   readonly waysOut: GardenWaysOut;
   readonly show: ShownKey | null;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   if (screen.index !== null) {
     return (
       <SpaceIndex
@@ -253,7 +253,7 @@ function Shown({
       />
     );
   }
-  if (screen.space === null) return <View style={styles.page} />;
+  if (screen.space === null) return <BlankPage />;
   return (
     <OpenSpace
       onUp={onLeave ?? garden.openIndex}
@@ -276,12 +276,11 @@ export function GardenScreen({
   readonly show?: ShownKey | null;
   readonly onLeave: (() => void) | null;
 } & GardenWaysOut): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const garden = useGarden(units, openSpaceId);
   const screen: GardenScreenModel | null = garden.screen;
   const showsSpace = screen !== null && screen.index === null && screen.space !== null;
   useHardwareBack(onLeave ?? (showsSpace ? garden.openIndex : null));
 
-  if (screen === null) return <View style={styles.page} />;
+  if (screen === null) return <BlankPage />;
   return <Shown garden={garden} onLeave={onLeave} screen={screen} show={show} waysOut={waysOut} />;
 }

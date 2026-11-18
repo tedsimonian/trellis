@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account/account';
 import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
+import { BlankPage } from './ui/blank-page';
 import { BundledFontGate } from './ui/bundled-fonts';
 import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/sync/use-catch-up';
@@ -52,10 +53,6 @@ import { useAccount } from './account/account';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    page: {
-      backgroundColor: color('bg.canvas', scheme),
-      flex: 1,
-    },
     shell: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
@@ -97,7 +94,6 @@ const signInFromScreen: SignIn = async (provider) => {
 };
 
 function SignedOutSetup(): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const signedOutHere = useSignedOutHere();
   const [notice, setNotice] = useState(takeLandingNote);
   useEffect(() => {
@@ -113,7 +109,7 @@ function SignedOutSetup(): React.JSX.Element {
   useEffect(() => {
     closeKeptGardenNote();
   }, []);
-  if (signedOutHere === null) return <View style={styles.page} />;
+  if (signedOutHere === null) return <BlankPage />;
   if (signedOutHere && !startedNew) {
     return (
       <SignInScreen
@@ -182,11 +178,10 @@ function SettledGarden(): React.JSX.Element {
 }
 
 export function GardenGate(): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const { units, timeInvestment } = useAccount();
   const garden = useGardenRestore();
   const [arrivedFromSignIn] = useState(takeSignedInFromScreen);
-  if (garden.status === 'reading' || !units.ready) return <View style={styles.page} />;
+  if (garden.status === 'reading' || !units.ready) return <BlankPage />;
   return (
     <ReadGarden
       garden={garden}
@@ -295,10 +290,9 @@ function GardenStoredCell(): null {
 }
 
 function Root(): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const state = useSession();
 
-  if (state.status === 'loading') return <View style={styles.page} />;
+  if (state.status === 'loading') return <BlankPage />;
   if (state.status === 'signed-in') return <SignedIn session={state.session} />;
   return (
     <HeadStrip>
@@ -308,9 +302,8 @@ function Root(): React.JSX.Element {
 }
 
 function SignedIn({ session }: { readonly session: Session }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const claimed = useHandsetClaimed(session.user.id);
-  if (!claimed) return <View style={styles.page} />;
+  if (!claimed) return <BlankPage />;
   return (
     <AccountProvider session={session}>
       <AnswerLogProvider>

@@ -10,6 +10,7 @@ import type { TaskOnTheDay, TaskWaysOut } from '../day/task-on-the-day';
 import { useDay, type DayHandle } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { useRestNotice } from '../garden/rest/use-rest-notice';
+import { BlankPage } from '../ui/blank-page';
 import { textStyle, useThemed } from '../ui/theme';
 import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
@@ -212,11 +213,10 @@ export function TaskDetailScreen({
   readonly waysOut: TaskWaysOut;
   readonly onClose: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const day = useDay(units, useRestNotice());
   const inFront = taskInFront(day, taskId, units);
 
-  if (inFront === 'reading') return <View style={styles.page} />;
+  if (inFront === 'reading') return <BlankPage />;
 
   if (inFront === 'moved-on') {
     return (
