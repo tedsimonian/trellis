@@ -435,14 +435,6 @@
       "count": 1
     }
   },
-  "apps/app/src/sensors/use-connect-ecowitt.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "shape/no-positional-boolean": {
-      "count": 2
-    }
-  },
   "apps/app/src/store/checked-in.ts": {
     "max-params": {
       "count": 1

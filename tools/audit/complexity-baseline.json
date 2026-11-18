@@ -859,11 +859,6 @@
     "cognitive": 13,
     "lines": 22
   },
-  "apps/app/src/sensors/use-connect-ecowitt.ts::useConnectEcowitt": {
-    "cyclomatic": 1,
-    "cognitive": 4,
-    "lines": 52
-  },
   "apps/app/src/sensors/use-sensors.tsx::SensorsProvider": {
     "cyclomatic": 1,
     "cognitive": 10,
