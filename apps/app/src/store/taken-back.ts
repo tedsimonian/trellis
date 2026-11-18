@@ -124,6 +124,19 @@ export function answerBefore(
   };
 }
 
+export function answersBefore(
+  wire: WireSeededSeason,
+  taskIds: readonly string[],
+  answeredOn: CalendarDay,
+): AnswersBefore {
+  return Object.fromEntries(
+    taskIds.flatMap((taskId) => {
+      const before = answerBefore(wire, taskId, answeredOn);
+      return before === null ? [] : [[taskId, before] as const];
+    }),
+  );
+}
+
 function plantingIn(wire: WireSeededSeason, plantingId: string): Planting | undefined {
   for (const space of wire.spaces) {
     const found = space.plantings.find((planting) => planting.id === plantingId);
@@ -144,6 +157,19 @@ export function withAfterPinned(
     return now === undefined ? [] : [now];
   });
   return pinning.length === 0 ? before : { ...before, after: [...before.after, ...pinning] };
+}
+
+export function withAftersPinned(
+  befores: AnswersBefore,
+  wire: WireSeededSeason,
+  plantingIds: readonly string[],
+): AnswersBefore {
+  const pinned = Object.entries(befores).map(
+    ([taskId, before]) => [taskId, withAfterPinned(before, wire, plantingIds)] as const,
+  );
+  return pinned.every(([taskId, before]) => befores[taskId] === before)
+    ? befores
+    : Object.fromEntries(pinned);
 }
 
 function endedSince(planting: Planting, before: Planting): boolean {

@@ -1,11 +1,8 @@
 import type {
   CalendarDay,
-  ContainerForm,
   PositiveInt,
   ReadinessMark,
   SensorRainDay,
-  ShadeLevel,
-  SpacePurpose,
   SupplyKind,
   TimeInvestment,
 } from '@trellis/domain';
@@ -13,34 +10,12 @@ import { createContext, useContext, useState } from 'react';
 
 import { seasonFromWire, type Season } from '../model/season';
 import {
-  withContainerAdded,
-  withContainerFilled,
-  withContainerLabel,
-  withContainerQuantity,
-  withContainerRested,
-  withContainerSize,
-  withContainerType,
-  withFitting,
   withPlanMovedSaid,
   withPlantingCount,
-  withPlantingMoved,
-  withSpacesRestedWhileAway,
-  withRestOffered,
-  withSpaceName,
-  withSpaceResting,
-  withSpaceSun,
-  withSpacePurpose,
-  withStillTending,
   withSupplyMarked,
-  type ContainerRef,
-  type ContainerSize,
-  type GardenFitting,
   type PlantingRef,
 } from '../model/season-changes';
-import { ANSWER_BEFORE_KEY } from '../device/device-keys';
 import { reversalsBetween, type Reversal } from '../model/reversals';
-import { countsAsAnswered } from '../model/answer-log';
-import type { Answer } from '../model/job-answer';
 import { useAnsweredTaskIds } from './answer-log';
 import type { WireSeededSeason } from '../model/wire-season';
 import { withGrowth } from './grown';
@@ -53,14 +28,6 @@ import type { StageCorrection } from './corrected';
 import { withPlantingBroughtBack, type BringBack, type Ending } from './ended';
 import type { CheckInChanges } from './checked-in';
 import type { ReplanContext } from './replan';
-import {
-  answerBefore,
-  answersBeforeFrom,
-  answersBeforeOn,
-  withAfterPinned,
-  withAnswerTakenBack,
-  NOTHING_BEFORE,
-} from './taken-back';
 import { withInvestment } from './retimed';
 import type { Stocking } from './stocked';
 import type { Sown } from './sown';
@@ -69,9 +36,7 @@ import type { Watering } from './watered';
 import type { WorkDone } from './worked';
 
 import {
-  beforesKept,
   rebuiltAround,
-  withAnswered,
   withGardenMoved,
   withBroughtBack,
   withCheckedIn,
@@ -79,7 +44,6 @@ import {
   withEnded,
   withForecast,
   withObserved,
-  withoutAnswered,
   withPicked,
   withPlantings,
   withRemoved,
@@ -89,31 +53,36 @@ import {
   withSown,
   withSpace,
   withStocked,
-  withTakenBack,
   withWatered,
   withWorked,
-  type AddedContainer,
   type AddedPlantings,
   type AddedSpace,
   type MovedGarden,
   type RefreshedForecast,
+  type ReplanningUpdate,
+  type SeasonUpdate,
 } from './season-folds';
+import {
+  containerChanges,
+  spaceChanges,
+  type ContainerChanges,
+  type SpaceChanges,
+} from './space-changes';
+import { useAnswerBefores, type AnswerBeforesHandle } from './use-answer-befores';
 import { usePendingRemovals } from './use-pending-removals';
 import { useLatest } from './use-latest';
 import { useReversals } from './use-reversals';
 import { NO_SENSOR_DAYS } from './sensor-days';
 import { useSensorDays } from './use-sensor-days';
 import { useStoredSeason } from './use-stored-season';
-import { useStoredOnPhone } from '../device/use-stored-on-phone';
 
-export interface SeasonHandle {
+export interface SeasonHandle
+  extends SpaceChanges, ContainerChanges, Omit<AnswerBeforesHandle, 'pinAfter'> {
   readonly season: Season | null;
   readonly shown: Season | null;
   readonly reading: boolean;
   readonly storedSensorDays: readonly SensorRainDay[];
   readonly replaceSeason: (season: WireSeededSeason) => void;
-  readonly setSpaceName: (spaceId: string, name: string) => void;
-  readonly setContainerLabel: (container: ContainerRef, label: string) => void;
   readonly setCount: (planting: PlantingRef, next: (count: number) => PositiveInt) => void;
   readonly addSpace: (added: AddedSpace, today: CalendarDay) => void;
   readonly addPlanting: (added: AddedPlantings, today: CalendarDay) => void;
@@ -141,50 +110,9 @@ export interface SeasonHandle {
   readonly end: (ending: Ending, today: CalendarDay) => void;
   readonly bringBack: (back: BringBack, today: CalendarDay) => void;
   readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
-  readonly keepBefore: (taskIds: readonly string[], answeredOn: CalendarDay) => void;
-  readonly changeable: (today: CalendarDay) => ReadonlySet<string>;
-  readonly takeBack: (taskId: string, answer: Answer, today: CalendarDay) => void;
   readonly reversals: readonly Reversal[];
   readonly markReversalsSent: (sent: readonly Reversal[]) => void;
   readonly checkIn: (changes: CheckInChanges, today: CalendarDay) => void;
-  readonly rest: (spaceId: string, since: CalendarDay | null, today: CalendarDay) => void;
-  readonly restContainer: (
-    container: ContainerRef,
-    since: CalendarDay | null,
-    today: CalendarDay,
-  ) => void;
-  readonly restWhileAway: (spaceIds: readonly string[], today: CalendarDay) => void;
-  readonly sayRestOffered: (spaceId: string, today: CalendarDay) => void;
-  readonly sayStillTending: (spaceId: string, today: CalendarDay) => void;
-  readonly setSun: (spaceId: string, hours: number | undefined, shade: ShadeLevel) => void;
-  readonly setPurpose: (spaceId: string, purpose: SpacePurpose) => void;
-  readonly setFitting: (spaceId: string, fitted: GardenFitting, today: CalendarDay) => void;
-  readonly setContainerSize: (
-    container: ContainerRef,
-    size: ContainerSize,
-    today: CalendarDay,
-  ) => void;
-  readonly setContainerCount: (
-    container: ContainerRef,
-    quantity: PositiveInt,
-    today: CalendarDay,
-  ) => void;
-  readonly setContainerFilled: (
-    container: ContainerRef,
-    filled: boolean,
-    today: CalendarDay,
-  ) => void;
-  readonly setContainerType: (
-    container: ContainerRef,
-    type: ContainerForm,
-    today: CalendarDay,
-  ) => void;
-  readonly addContainer: (added: AddedContainer) => void;
-  readonly movePlanting: (
-    planting: PlantingRef,
-    destination: ContainerRef,
-    today: CalendarDay,
-  ) => void;
   readonly sayPlanMoved: (today: CalendarDay) => void;
   readonly moveGarden: (moved: MovedGarden) => void;
   readonly adoptClimate: (
@@ -203,12 +131,6 @@ type ReplanningFold<Change> = (
   context: ReplanContext,
 ) => WireSeededSeason | null;
 
-type ContainerChange<Value> = (
-  wire: WireSeededSeason,
-  container: ContainerRef,
-  value: Value,
-) => WireSeededSeason;
-
 export function SeasonProvider({
   children,
 }: {
@@ -218,15 +140,9 @@ export function SeasonProvider({
   const answeredTaskIds = useAnsweredTaskIds();
   const answered = useLatest(answeredTaskIds);
   const latest = useLatest(wire);
-  const [befores, changeBefores] = useStoredOnPhone(
-    ANSWER_BEFORE_KEY,
-    answersBeforeFrom,
-    NOTHING_BEFORE,
-    beforesKept,
-  );
   const { reversals, owe, markReversalsSent } = useReversals();
 
-  const update = (fold: (current: WireSeededSeason) => WireSeededSeason | null): void => {
+  const update: SeasonUpdate = (fold) => {
     setWire((current) => (current === null ? current : fold(current)));
   };
   const replanContext = (today: CalendarDay, days: readonly SensorRainDay[]): ReplanContext => ({
@@ -243,6 +159,13 @@ export function SeasonProvider({
     answeredTaskIds,
     storedSensorDays,
   );
+  const { pinAfter, ...answerBefores } = useAnswerBefores({
+    latest,
+    answered,
+    sensorDays,
+    update,
+    owe,
+  });
 
   const replanning =
     <Change,>(fold: ReplanningFold<Change>) =>
@@ -250,27 +173,10 @@ export function SeasonProvider({
       update((current) => fold(current, change, replanContext(today, sensorDays.current)));
     };
 
-  const updateAndReplan = (
-    today: CalendarDay,
-    change: (current: WireSeededSeason) => WireSeededSeason,
-  ): void => {
+  const updateAndReplan: ReplanningUpdate = (today, change) => {
     update((current) =>
       rebuiltAround(current, change(current), replanContext(today, sensorDays.current)),
     );
-  };
-
-  const setSpaceName = (spaceId: string, name: string): void => {
-    update((current) => withSpaceName(current, spaceId, name));
-  };
-
-  const replanningContainer =
-    <Value,>(change: ContainerChange<Value>) =>
-    (container: ContainerRef, value: Value, today: CalendarDay): void => {
-      updateAndReplan(today, (current) => change(current, container, value));
-    };
-
-  const setContainerLabel = (container: ContainerRef, label: string): void => {
-    update((current) => withContainerLabel(current, container, label));
   };
 
   const setCount = (planting: PlantingRef, next: (count: number) => PositiveInt): void => {
@@ -290,102 +196,9 @@ export function SeasonProvider({
     replanning(withCorrected)(correction, today);
   };
 
-  const keepBefore = (taskIds: readonly string[], answeredOn: CalendarDay): void => {
-    const current = latest.current;
-    if (current === null) return;
-    const kept = taskIds.flatMap((taskId) => {
-      const before = answerBefore(current, taskId, answeredOn);
-      return before === null ? [] : [[taskId, before] as const];
-    });
-    if (kept.length === 0) return;
-    changeBefores((stored) =>
-      answersBeforeOn({ ...stored, ...Object.fromEntries(kept) }, answeredOn),
-    );
-  };
-
-  const pinAfter = (plantingIds: readonly string[]): void => {
-    const current = latest.current;
-    if (current === null || plantingIds.length === 0) return;
-    changeBefores((stored) => {
-      const pinned = Object.entries(stored).map(
-        ([taskId, before]) => [taskId, withAfterPinned(before, current, plantingIds)] as const,
-      );
-      return pinned.every(([taskId, before]) => stored[taskId] === before)
-        ? stored
-        : Object.fromEntries(pinned);
-    });
-  };
-
-  const changeable = (today: CalendarDay): ReadonlySet<string> =>
-    new Set(Object.keys(answersBeforeOn(befores, today)));
-
-  const takeBack = (taskId: string, answer: Answer, today: CalendarDay): void => {
-    const before = answersBeforeOn(befores, today)[taskId];
-    if (before === undefined) return;
-    changeBefores((stored) =>
-      Object.fromEntries(Object.entries(stored).filter(([id]) => id !== taskId)),
-    );
-    const current = latest.current;
-    if (current !== null) {
-      owe(reversalsBetween(current.spaces, withAnswerTakenBack(current, before).spaces));
-    }
-    const answeredAfter = countsAsAnswered(answer)
-      ? withAnswered(answered.current, taskId)
-      : withoutAnswered(answered.current, taskId);
-    update((current) =>
-      withTakenBack(current, before, {
-        today,
-        answered: answeredAfter,
-        sensorDays: sensorDays.current,
-      }),
-    );
-  };
-
   const checkIn = (changes: CheckInChanges, today: CalendarDay): void => {
     pinAfter(changes.corrections.map((correction) => correction.plantingId));
     replanning(withCheckedIn)(changes, today);
-  };
-
-  const rest = (spaceId: string, since: CalendarDay | null, today: CalendarDay): void => {
-    updateAndReplan(today, (current) => withSpaceResting(current, spaceId, since));
-  };
-
-  const restWhileAway = (spaceIds: readonly string[], today: CalendarDay): void => {
-    updateAndReplan(today, (current) => withSpacesRestedWhileAway(current, spaceIds, today));
-  };
-
-  const sayRestOffered = (spaceId: string, today: CalendarDay): void => {
-    update((current) => withRestOffered(current, spaceId, today));
-  };
-
-  const sayStillTending = (spaceId: string, today: CalendarDay): void => {
-    update((current) => withStillTending(current, spaceId, today));
-  };
-
-  const setSun = (spaceId: string, hours: number | undefined, shade: ShadeLevel): void => {
-    update((current) => withSpaceSun(current, spaceId, hours, shade));
-  };
-
-  const setPurpose = (spaceId: string, purpose: SpacePurpose): void => {
-    update((current) => withSpacePurpose(current, spaceId, purpose));
-  };
-
-  const setFitting = (spaceId: string, fitted: GardenFitting, today: CalendarDay): void => {
-    updateAndReplan(today, (current) => withFitting(current, spaceId, fitted));
-  };
-
-  const addContainer = (added: AddedContainer): void => {
-    updateAndReplan(added.today, (current) =>
-      withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
-    );
-  };
-
-  const movePlanting = (
-    planting: PlantingRef,
-    destination: ContainerRef,
-    today: CalendarDay,
-  ): void => {
-    updateAndReplan(today, (current) => withPlantingMoved(current, planting, destination));
   };
 
   const setSupplyMark = (planting: PlantingRef, supply: SupplyKind, mark: ReadinessMark): void => {
@@ -432,22 +245,8 @@ export function SeasonProvider({
         reading,
         storedSensorDays,
         replaceSeason,
-        setSpaceName,
-        setContainerLabel,
-        rest,
-        restContainer: replanningContainer(withContainerRested),
-        restWhileAway,
-        sayRestOffered,
-        sayStillTending,
-        setSun,
-        setPurpose,
-        setFitting,
-        setContainerSize: replanningContainer(withContainerSize),
-        setContainerCount: replanningContainer(withContainerQuantity),
-        setContainerFilled: replanningContainer(withContainerFilled),
-        setContainerType: replanningContainer(withContainerType),
-        addContainer,
-        movePlanting,
+        ...spaceChanges(update, updateAndReplan),
+        ...containerChanges(update, updateAndReplan),
         setCount,
         addSpace: replanning(withSpace),
         addPlanting: replanning(withPlantings),
@@ -467,9 +266,7 @@ export function SeasonProvider({
         end: replanning(withEnded),
         bringBack,
         correctStage,
-        keepBefore,
-        changeable,
-        takeBack,
+        ...answerBefores,
         reversals,
         markReversalsSent,
         checkIn,

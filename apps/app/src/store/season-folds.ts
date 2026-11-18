@@ -57,6 +57,13 @@ export interface AddedSpace {
   readonly forecast: Forecast;
 }
 
+export type SeasonUpdate = (fold: (current: WireSeededSeason) => WireSeededSeason | null) => void;
+
+export type ReplanningUpdate = (
+  today: CalendarDay,
+  change: (current: WireSeededSeason) => WireSeededSeason,
+) => void;
+
 const SPACE_ADDED: WireReplanAdded = { noun: 'space', count: 1 };
 
 const CITY_MOVED: WireReplanAdded = { noun: 'city', count: 1 };

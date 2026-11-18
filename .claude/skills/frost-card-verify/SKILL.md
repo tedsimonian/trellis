@@ -122,7 +122,8 @@ git diff f4bd51790d8936ffe2b808e07fa42555209fdd7e -- apps/app/src/store apps/app
 That is wider than the table on purpose: a new fold in `apps/app/src/store` or a new hook in
 `apps/app/src/season` can rebuild the season in a way the check does not walk.
 
-A change to how the phone calls these folds, in `apps/app/src/store/season.tsx` or the hooks above,
+A change to how the phone calls these folds, in `apps/app/src/store/season.tsx`,
+`apps/app/src/store/use-answer-befores.ts` or the hooks above,
 needs the steps in `search.ts` to follow it. A new fold that rebuilds the season after an answer or
 a refresh needs a step too.
 
