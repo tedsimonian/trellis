@@ -4,7 +4,6 @@ import {
   type CalendarDay,
   type ClimateCell,
   defaultUnitPreferences,
-  FORECAST_HORIZON_DAYS,
   type ForecastDays,
   type ForecastReading,
   formatIsoDate,
@@ -19,16 +18,11 @@ import {
   type TaskCandidate,
   type TimeInvestment,
   type UnitPreferences,
-  WEEKLY_RELEASE_WINDOW_DAYS,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
-import {
-  type ForecastReach,
-  type GenerationContext,
-  type HeldCandidate,
-  RECENT_RELEASE_DAYS,
-} from './context.js';
+import type { GenerationContext, HeldCandidate } from './context.js';
+import { forecastOnADay, type ForecastOnADay } from './forecast-on-a-day.js';
 import { generateCandidates } from './generate.js';
 import { settledSpace } from './end.js';
 import {
@@ -39,14 +33,13 @@ import {
   type HeldEvent,
   type HeldSince,
 } from './held.js';
-import { releasedAgainstTheWeek } from './supply.js';
+import { contextFromLedger, type LedgerCard } from './ledger.js';
 import type { SeasonWeather } from './autumn-end.js';
 import {
   frostNightHasGone,
   supersededWeatherTasks,
   supersessionsHonoured,
 } from './weather-supersession.js';
-import { plantingsToldTooLate } from './too-late-notice.js';
 import { theDayCanBeJudged, unjustifiedWeatherTasks } from './withdrawal.js';
 import { latestSeasonEnd } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
@@ -91,54 +84,7 @@ export interface ReplayedSeason {
   readonly withdrawn: readonly string[];
 }
 
-function openIn(
-  tasks: readonly Task[],
-  spaceId: string,
-  at: Date,
-  withdrawn: ReadonlySet<string>,
-): readonly Task[] {
-  return tasks.filter(
-    (task) =>
-      task.garden_space_id === spaceId &&
-      task.window_end.getTime() >= at.getTime() &&
-      !withdrawn.has(task.id),
-  );
-}
-
-function cardsInTheWeekBefore(tasks: readonly Task[], spaceId: string, at: Date): readonly Task[] {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return tasks.filter(
-    (task) => task.garden_space_id === spaceId && task.created_at.getTime() > from,
-  );
-}
-
-/**
- * Lists the space's tasks released in the last `RECENT_RELEASE_DAYS` that were never withdrawn or
- * superseded, answered or not.
- */
-function releasedRecentlyIn(
-  tasks: readonly Task[],
-  spaceId: string,
-  at: Date,
-  withdrawn: ReadonlySet<string>,
-): readonly Task[] {
-  const from = addDays(at, -RECENT_RELEASE_DAYS).getTime();
-  return tasks.filter(
-    (task) =>
-      task.garden_space_id === spaceId &&
-      task.created_at.getTime() > from &&
-      !withdrawn.has(task.id),
-  );
-}
-
-function releasedInTheWeekBefore(tasks: readonly Task[], at: Date): number {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return releasedAgainstTheWeek(tasks.filter((task) => task.created_at.getTime() > from));
-}
-
-interface ForecastOnADay {
-  readonly forecast: ForecastReading;
-  readonly reach: ForecastReach;
+interface WeatherOnADay extends ForecastOnADay {
   readonly before: ForecastDays;
 }
 
@@ -153,46 +99,21 @@ function daysBefore(forecast: ForecastReading, date: CalendarDay): ForecastDays 
   return forecast.days.narrowedTo(FIRST_DAY_KEPT, dayBefore);
 }
 
-function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
-  const lastRow = forecast.days.lastDateHeld();
-  return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
-}
-
-/**
- * Gives the forecast as it reads on a day, cut to `FORECAST_HORIZON_DAYS`: the source answers
- * sixteen days, but past about a week the spread stops growing and the extra days are climatology
- * rather than this year's weather. A day can be missing from the forecast, so the horizon is a span
- * of days and never a count of rows.
- */
-function forecastFrom(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
-  const reach = reachOn(forecast, date);
-  const recent_rain = recentRainAsOf(forecast, date);
-  const before = daysBefore(forecast, date);
-  if (forecast.days.on(date) === undefined) {
-    return {
-      forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, date) },
-      reach,
-      before,
-    };
-  }
-  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
+function weatherOn(forecast: ForecastReading, date: CalendarDay): WeatherOnADay {
+  const onTheDay = forecastOnADay(forecast, date);
   return {
-    forecast: { ...forecast, recent_rain, days: forecast.days.narrowedTo(date, last) },
-    reach,
-    before,
+    forecast: { ...onTheDay.forecast, recent_rain: recentRainAsOf(forecast, date) },
+    reach: onTheDay.reach,
+    before: daysBefore(forecast, date),
   };
 }
 
-function planningDays(
-  climate: ClimateCell,
-  spaces: readonly GardenSpace[],
-  forecast: ForecastReading,
-  from: CalendarDay,
-): readonly CalendarDay[] {
+function planningDays(input: SeasonInput): readonly CalendarDay[] {
+  const { forecast } = input;
   const lastRow = forecast.days.lastDateHeld();
   if (lastRow === undefined) return [];
-  const start = parseIsoDate(from);
-  const seasonEnd = latestSeasonEnd(climate, spaces, start.getUTCFullYear());
+  const start = parseIsoDate(input.from);
+  const seasonEnd = latestSeasonEnd(input.climate, input.spaces, start.getUTCFullYear());
   const forecastEnd = parseIsoDate(lastRow);
   const end = seasonEnd.getTime() > forecastEnd.getTime() ? seasonEnd : forecastEnd;
 
@@ -257,7 +178,7 @@ interface Replay {
   readonly units: UnitPreferences;
   readonly draw: DrawTask;
   readonly minutesAWeek: number | null;
-  readonly ledger: Task[];
+  readonly drawn: Task[];
   readonly answered: ReadonlySet<string>;
   readonly notYet: ReadonlySet<string>;
   readonly withdrawn: Set<string>;
@@ -311,7 +232,7 @@ function replayOf(input: SeasonInput): Replay {
     units,
     draw,
     minutesAWeek: minutesAWeekFor(input),
-    ledger: [...carriedTasks(carried, units, draw)],
+    drawn: [...carriedTasks(carried, units, draw)],
     ...saidOf(input),
     withdrawn: new Set(carried.flatMap((day) => day.withdrawn.map((candidate) => candidate.id))),
     takenBack: [],
@@ -332,11 +253,18 @@ function shownOn(replay: Replay, date: CalendarDay): ReadonlySet<string> {
 
 interface DayOfTheReplay {
   readonly date: CalendarDay;
-  readonly weather: ForecastOnADay;
+  readonly weather: WeatherOnADay;
+}
+
+function ledgerOf(replay: Replay): readonly LedgerCard[] {
+  return replay.drawn.map((task) => ({
+    task,
+    standing: replay.withdrawn.has(task.id) ? 'taken_back' : 'open',
+  }));
 }
 
 function dayInputFor(replay: Replay, space: GardenSpace, day: DayOfTheReplay): DayInput {
-  const { input, ledger, withdrawn } = replay;
+  const { input } = replay;
   const { date, weather } = day;
   const at = parseIsoDate(date);
   return {
@@ -352,16 +280,12 @@ function dayInputFor(replay: Replay, space: GardenSpace, day: DayOfTheReplay): D
     sensorRainDays: input.sensorRainDays ?? [],
     weatherBefore: { days: weather.before, rows: 'as_issued' },
     minutesAWeek: replay.minutesAWeek,
-    openTasks: openIn(ledger, space.id, at, withdrawn),
-    recentlyReleased: releasedRecentlyIn(ledger, space.id, at, withdrawn),
+    ...contextFromLedger(ledgerOf(replay), space.id, at),
     answered: replay.answered,
     notYet: replay.notYet,
     unanswered: [],
-    toldTooLate: plantingsToldTooLate(ledger),
-    releasedThisWeek: releasedInTheWeekBefore(ledger, at),
-    cardsThisWeek: cardsInTheWeekBefore(ledger, space.id, at),
     heldSince: replay.held,
-    takenIds: new Set([...ledger.map((task) => task.id), ...replay.takenBackToday.keys()]),
+    takenIds: new Set([...replay.drawn.map((task) => task.id), ...replay.takenBackToday.keys()]),
     remakeable: replay.takenBackToday,
     shownToday: date > input.from ? shownOn(replay, input.from) : NO_IDS_TAKEN,
   };
@@ -378,8 +302,8 @@ function takenBackEarlierToday(
 }
 
 function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
-  const { input, ledger, withdrawn } = replay;
-  const weather = forecastFrom(input.forecast, date);
+  const { input, drawn, withdrawn } = replay;
+  const weather = weatherOn(input.forecast, date);
   const carriedToday = carriedOn(replay, date);
   const released: TaskCandidate[] = carriedToday.flatMap((day) => day.released);
   const held: HeldNote[] = [];
@@ -393,7 +317,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
       withdrawn.add(task.id);
       replay.takenBack.push(task.id);
     }
-    ledger.push(...outcome.tasks);
+    drawn.push(...outcome.tasks);
     released.push(...outcome.released);
     held.push(...speakableHolds(outcome.held));
   }
@@ -416,9 +340,7 @@ function replayedDay(replay: Replay, date: CalendarDay): SeededDay {
  */
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const replay = replayOf(input);
-  const days = planningDays(input.climate, input.spaces, input.forecast, input.from).map((date) =>
-    replayedDay(replay, date),
-  );
+  const days = planningDays(input).map((date) => replayedDay(replay, date));
   return {
     days: days.map((day) => partitioned(day, replay.withdrawn)),
     units: replay.units,

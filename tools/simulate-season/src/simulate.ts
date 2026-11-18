@@ -5,8 +5,6 @@ import {
   DAYS_PER_WEEK,
   differenceInDays,
   type Forecast,
-  FORECAST_HORIZON_DAYS,
-  type ForecastReading,
   formatIsoDate,
   type GardenSpace,
   type JudgedCandidate,
@@ -21,15 +19,15 @@ import {
   type Task,
   type TaskFamily,
   type UnitPreferences,
-  WEEKLY_RELEASE_WINDOW_DAYS,
   type WeeklyTimeBudget,
   withSupplyMark,
   MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  RECENT_RELEASE_DAYS,
   confirmationOpportunityDays,
+  contextFromLedger,
+  forecastOnADay,
   plantingAfterAcquiring,
   plantingAfterCompletedTask,
   plantingAfterSowing,
@@ -53,11 +51,12 @@ import {
   spaceAfterSuccessionSowing,
   stageObservedBy,
   supplyAcquiredBy,
-  plantingsToldTooLate,
-  releasedAgainstTheWeek,
+  type DayInput,
   type DayOutcome,
-  type ForecastReach,
+  type ForecastOnADay,
   type HeldCandidate,
+  type LedgerCard,
+  type LedgerStanding,
 } from '@trellis/task-engine';
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
@@ -98,29 +97,28 @@ export interface SeasonResult {
   readonly spaces: readonly GardenSpace[];
 }
 
-interface ForecastOnADay {
-  readonly forecast: ForecastReading;
-  readonly reach: ForecastReach;
+interface SeasonSoFar {
+  readonly resolutions: Resolution[];
+  readonly held: HeldCandidate[];
+  readonly rejections: { family: TaskFamily; reason: string }[];
+  candidates: number;
+  heldSince: HeldSince;
 }
 
-function forecastOn(recording: ForecastReading, date: CalendarDay): ForecastOnADay {
-  const lastRow = recording.days.lastDateHeld();
-  const reach: ForecastReach =
-    lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
-  if (recording.days.on(date) === undefined) {
-    return { forecast: { ...recording, days: recording.days.narrowedTo(date, date) }, reach };
-  }
-  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  return { forecast: { ...recording, days: recording.days.narrowedTo(date, last) }, reach };
+interface SpaceOnADay {
+  readonly space: GardenSpace;
+  readonly at: Date;
+  readonly date: CalendarDay;
+  readonly weather: ForecastOnADay;
 }
 
-export function datesOf(run: SeasonSimulation): readonly CalendarDay[] {
-  const all = run.recording.days.map((day) => day.date);
+export function datesOf(simulation: SeasonSimulation): readonly CalendarDay[] {
+  const all = simulation.recording.days.map((day) => day.date);
   const first = all[0];
   const last = all.at(-1);
   if (first === undefined || last === undefined) return [];
-  const from = run.from ?? first;
-  const to = run.to ?? last;
+  const from = simulation.from ?? first;
+  const to = simulation.to ?? last;
   return all.filter((date) => date >= from && date <= to);
 }
 
@@ -131,14 +129,22 @@ function windowDays(task: Task): PositiveInt {
   return positiveInt(Math.max(SHORTEST_WINDOW_DAYS, Math.round(span)));
 }
 
-function stillOpen(entry: Resolution, at: Date): boolean {
-  return entry.outcome === null && entry.task.window_end.getTime() >= at.getTime();
+function stillOpen(resolution: Resolution, at: Date): boolean {
+  return resolution.outcome === null && resolution.task.window_end.getTime() >= at.getTime();
 }
 
-function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): readonly Task[] {
-  return resolutions
-    .filter((entry) => entry.task.garden_space_id === spaceId && stillOpen(entry, at))
-    .map((entry) => entry.task);
+const STANDING_BY_OUTCOME: Readonly<Record<Outcome, LedgerStanding>> = {
+  completed: 'closed',
+  expired: 'closed',
+  superseded: 'taken_back',
+  withdrawn: 'taken_back',
+};
+
+function ledgerOf(resolutions: readonly Resolution[]): readonly LedgerCard[] {
+  return resolutions.map((resolution) => ({
+    task: resolution.task,
+    standing: resolution.outcome === null ? 'open' : STANDING_BY_OUTCOME[resolution.outcome],
+  }));
 }
 
 function completedInWindow(
@@ -148,111 +154,86 @@ function completedInWindow(
 ): readonly Task[] {
   return resolutions
     .filter(
-      (entry) =>
-        entry.task.garden_space_id === spaceId &&
-        entry.outcome === 'completed' &&
-        entry.task.window_end.getTime() >= at.getTime(),
+      (resolution) =>
+        resolution.task.garden_space_id === spaceId &&
+        resolution.outcome === 'completed' &&
+        resolution.task.window_end.getTime() >= at.getTime(),
     )
-    .map((entry) => entry.task);
+    .map((resolution) => resolution.task);
 }
 
-function cardsInTheWeekBefore(
-  resolutions: readonly Resolution[],
-  spaceId: string,
-  at: Date,
-): readonly Task[] {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return resolutions
-    .map((entry) => entry.task)
-    .filter((task) => task.garden_space_id === spaceId && task.created_at.getTime() > from);
-}
-
-function releasedRecentlyIn(
-  resolutions: readonly Resolution[],
-  spaceId: string,
-  at: Date,
-): readonly Task[] {
-  const from = addDays(at, -RECENT_RELEASE_DAYS).getTime();
-  return resolutions
-    .filter(
-      (entry) =>
-        entry.task.garden_space_id === spaceId &&
-        entry.task.created_at.getTime() > from &&
-        entry.outcome !== 'superseded' &&
-        entry.outcome !== 'withdrawn',
-    )
-    .map((entry) => entry.task);
-}
-
-function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return releasedAgainstTheWeek(
-    resolutions.map((entry) => entry.task).filter((task) => task.created_at.getTime() > from),
+function doesItToday(simulation: SeasonSimulation, resolution: Resolution, at: Date): boolean {
+  if (!willDo(simulation.behaviour, simulation.seed, resolution.task)) return false;
+  const offset = dayOffset(
+    simulation.behaviour,
+    simulation.seed,
+    resolution.task,
+    windowDays(resolution.task),
   );
-}
-
-function doesItToday(run: SeasonSimulation, entry: Resolution, at: Date): boolean {
-  if (!willDo(run.behaviour, run.seed, entry.task)) return false;
-  const offset = dayOffset(run.behaviour, run.seed, entry.task, windowDays(entry.task));
-  const chosen = addDays(parseIsoDate(entry.releasedOn), offset);
+  const chosen = addDays(parseIsoDate(resolution.releasedOn), offset);
   if (formatIsoDate(chosen) !== formatIsoDate(at)) return false;
-  return !skipsForTheWeekend(run.behaviour, entry.task, at);
+  return !skipsForTheWeekend(simulation.behaviour, resolution.task, at);
 }
 
 function applyAnswers(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   resolutions: Resolution[],
   spaces: readonly GardenSpace[],
   when: { readonly at: Date; readonly date: CalendarDay },
 ): readonly GardenSpace[] {
   let grown = spaces;
-  resolutions.forEach((entry, index) => {
-    if (!stillOpen(entry, when.at)) return;
-    if (!doesItToday(run, entry, when.at)) return;
-    resolutions[index] = { ...entry, outcome: 'completed', actor: 'user', on: when.date };
-    settleSubject(resolutions, entry.task, when.date);
-    grown = afterALook(run, grown, entry.task, when.date);
-    grown = afterGettingIt(run, grown, entry, when.date);
-    grown = afterDoingIt(run, grown, entry, when.date);
-    grown = afterFinishingItForGood(grown, entry, when.date);
-    grown = afterWatering(grown, entry, when.date);
-    grown = afterShading(grown, entry);
+  resolutions.forEach((resolution, index) => {
+    if (!stillOpen(resolution, when.at)) return;
+    if (!doesItToday(simulation, resolution, when.at)) return;
+    resolutions[index] = { ...resolution, outcome: 'completed', actor: 'user', on: when.date };
+    settleSubject(resolutions, resolution.task, when.date);
+    grown = afterALook(simulation, grown, resolution.task, when.date);
+    grown = afterGettingIt(simulation, grown, resolution, when.date);
+    grown = afterDoingIt(simulation, grown, resolution, when.date);
+    grown = afterFinishingItForGood(grown, resolution, when.date);
+    grown = afterWatering(grown, resolution, when.date);
+    grown = afterShading(grown, resolution);
   });
   return grown;
 }
 
 function afterWatering(
   spaces: readonly GardenSpace[],
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): readonly GardenSpace[] {
-  const wateredIds = plantingIdsWateredBy(entry.task);
+  const wateredIds = plantingIdsWateredBy(resolution.task);
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id
+    space.id === resolution.task.garden_space_id
       ? {
           ...space,
           plantings: space.plantings.map((one) =>
-            wateredIds.includes(one.id) ? plantingAfterWatering(one, entry.family, date) : one,
+            wateredIds.includes(one.id) ? plantingAfterWatering(one, resolution.family, date) : one,
           ),
         }
       : space,
   );
 }
 
-function afterShading(spaces: readonly GardenSpace[], entry: Resolution): readonly GardenSpace[] {
-  const until = lastUsableDate(entry.task);
-  return onThePlantNamed(spaces, entry, (one) => plantingAfterShading(one, entry.family, until));
+function afterShading(
+  spaces: readonly GardenSpace[],
+  resolution: Resolution,
+): readonly GardenSpace[] {
+  const until = lastUsableDate(resolution.task);
+  return onThePlantNamed(spaces, resolution, (one) =>
+    plantingAfterShading(one, resolution.family, until),
+  );
 }
 
 function onThePlantNamed(
   spaces: readonly GardenSpace[],
-  entry: Resolution,
+  resolution: Resolution,
   move: (planting: GardenSpace['plantings'][number]) => GardenSpace['plantings'][number],
 ): readonly GardenSpace[] {
-  const plantingId = entry.task.planting_id;
+  const plantingId = resolution.task.planting_id;
   if (plantingId === null) return spaces;
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id
+    space.id === resolution.task.garden_space_id
       ? {
           ...space,
           plantings: space.plantings.map((one) => (one.id === plantingId ? move(one) : one)),
@@ -262,53 +243,53 @@ function onThePlantNamed(
 }
 
 function afterDoingIt(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   spaces: readonly GardenSpace[],
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): readonly GardenSpace[] {
-  const { task } = entry;
+  const { task } = resolution;
   if (task.planting_id === null) return spaces;
   return spaces.map((space) =>
-    space.id === task.garden_space_id ? workedOn(run, space, entry, date) : space,
+    space.id === task.garden_space_id ? workedOn(simulation, space, resolution, date) : space,
   );
 }
 
 function cropOfTheTask(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   space: GardenSpace,
-  entry: Resolution,
+  resolution: Resolution,
 ): CropRecord | undefined {
-  const named = space.plantings.find((one) => one.id === entry.task.planting_id);
-  return named === undefined ? undefined : run.crops.get(named.crop_slug);
+  const named = space.plantings.find((one) => one.id === resolution.task.planting_id);
+  return named === undefined ? undefined : simulation.crops.get(named.crop_slug);
 }
 
 function workedOn(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   space: GardenSpace,
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): GardenSpace {
-  if (entry.family === 'harvest') return pickedOver(run, space, entry, date);
-  if (entry.family === 'harden_off') return hardenedOver(run, space, entry, date);
-  const crop = cropOfTheTask(run, space, entry);
-  return crop === undefined ? space : settledBy(space, crop, entry, date);
+  if (resolution.family === 'harvest') return pickedOver(simulation, space, resolution, date);
+  if (resolution.family === 'harden_off') return hardenedOver(simulation, space, resolution, date);
+  const crop = cropOfTheTask(simulation, space, resolution);
+  return crop === undefined ? space : settledBy(space, crop, resolution, date);
 }
 
 function hardenedOver(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   space: GardenSpace,
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): GardenSpace {
   const group = new Set(
-    plantingIdsWateredBy(entry.task).flatMap((id) => {
+    plantingIdsWateredBy(resolution.task).flatMap((id) => {
       const named = space.plantings.find((one) => one.id === id);
-      const crop = named === undefined ? undefined : run.crops.get(named.crop_slug);
+      const crop = named === undefined ? undefined : simulation.crops.get(named.crop_slug);
       return crop === undefined ? [] : plantingsHardeningOff(space, crop).map((one) => one.id);
     }),
   );
-  const shown = hardeningRunShownOn(entry.task.slot_values);
+  const shown = hardeningRunShownOn(resolution.task.slot_values);
   return {
     ...space,
     plantings: space.plantings.map((one) =>
@@ -318,18 +299,18 @@ function hardenedOver(
 }
 
 function pickedOver(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   space: GardenSpace,
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): GardenSpace {
-  const picked = plantingIdsWateredBy(entry.task);
+  const picked = plantingIdsWateredBy(resolution.task);
   return {
     ...space,
     plantings: space.plantings.map((one) => {
-      const crop = run.crops.get(one.crop_slug);
+      const crop = simulation.crops.get(one.crop_slug);
       return crop !== undefined && picked.includes(one.id)
-        ? finishedWork(crop, one, entry.family, date)
+        ? finishedWork(crop, one, resolution.family, date)
         : one;
     }),
   };
@@ -338,20 +319,22 @@ function pickedOver(
 function settledBy(
   space: GardenSpace,
   crop: CropRecord,
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): GardenSpace {
-  if (entry.family === 'sow.succession') {
+  if (resolution.family === 'sow.succession') {
     return spaceAfterSuccessionSowing(space, crop, {
-      dueOn: formatIsoDate(entry.task.window_start),
-      afterPlantingId: entry.task.planting_id ?? '',
+      dueOn: formatIsoDate(resolution.task.window_start),
+      afterPlantingId: resolution.task.planting_id ?? '',
       on: date,
     });
   }
   return {
     ...space,
     plantings: space.plantings.map((one) =>
-      one.id === entry.task.planting_id ? finishedWork(crop, one, entry.family, date) : one,
+      one.id === resolution.task.planting_id
+        ? finishedWork(crop, one, resolution.family, date)
+        : one,
     ),
   };
 }
@@ -369,25 +352,25 @@ function finishedWork(
 
 function afterFinishingItForGood(
   spaces: readonly GardenSpace[],
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): readonly GardenSpace[] {
-  return onThePlantNamed(spaces, entry, (one) =>
-    plantingAfterOneTimeJob(one, entry.task.template_id, date),
+  return onThePlantNamed(spaces, resolution, (one) =>
+    plantingAfterOneTimeJob(one, resolution.task.template_id, date),
   );
 }
 
 function afterGettingIt(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   spaces: readonly GardenSpace[],
-  entry: Resolution,
+  resolution: Resolution,
   date: CalendarDay,
 ): readonly GardenSpace[] {
-  const supply = supplyAcquiredBy({ rule_id: entry.ruleId ?? '' });
-  if (supply === null || entry.task.planting_id === null) return spaces;
+  const supply = supplyAcquiredBy({ rule_id: resolution.ruleId ?? '' });
+  if (supply === null || resolution.task.planting_id === null) return spaces;
   return spaces.map((space) =>
-    space.id === entry.task.garden_space_id
-      ? stocked(run.crops, space, entry.task, supply, date)
+    space.id === resolution.task.garden_space_id
+      ? stocked(simulation.crops, space, resolution.task, supply, date)
       : space,
   );
 }
@@ -417,7 +400,7 @@ function stocked(
 }
 
 function afterALook(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   spaces: readonly GardenSpace[],
   task: Task,
   date: CalendarDay,
@@ -426,28 +409,31 @@ function afterALook(
   if (stageKey === null || task.planting_id === null) return spaces;
   return spaces.map((space) =>
     space.id === task.garden_space_id
-      ? { ...space, plantings: space.plantings.map((one) => grownIn(run, one, stageKey, date)) }
+      ? {
+          ...space,
+          plantings: space.plantings.map((one) => grownIn(simulation, one, stageKey, date)),
+        }
       : space,
   );
 }
 
 function grownIn(
-  run: SeasonSimulation,
+  simulation: SeasonSimulation,
   planting: GardenSpace['plantings'][number],
   stageKey: StageKey,
   date: CalendarDay,
 ): GardenSpace['plantings'][number] {
-  const crop = run.crops.get(planting.crop_slug);
+  const crop = simulation.crops.get(planting.crop_slug);
   return crop === undefined ? planting : plantingAfterObservation(crop, planting, stageKey, date);
 }
 
 function settleSubject(resolutions: Resolution[], confirmation: Task, date: CalendarDay): void {
   const subject = confirmation.subject_task_id;
   if (subject === null) return;
-  const index = resolutions.findIndex((entry) => entry.task.id === subject);
-  const entry = resolutions[index];
-  if (entry?.outcome !== null) return;
-  resolutions[index] = { ...entry, outcome: 'expired', actor: 'user', on: date };
+  const index = resolutions.findIndex((resolution) => resolution.task.id === subject);
+  const resolution = resolutions[index];
+  if (resolution?.outcome !== null) return;
+  resolutions[index] = { ...resolution, outcome: 'expired', actor: 'user', on: date };
 }
 
 function unanswered(
@@ -457,20 +443,20 @@ function unanswered(
 ): readonly Task[] {
   return resolutions
     .filter(
-      (entry) =>
-        entry.task.garden_space_id === spaceId &&
-        entry.outcome === null &&
-        entry.task.window_end.getTime() < at.getTime(),
+      (resolution) =>
+        resolution.task.garden_space_id === spaceId &&
+        resolution.outcome === null &&
+        resolution.task.window_end.getTime() < at.getTime(),
     )
-    .map((entry) => entry.task);
+    .map((resolution) => resolution.task);
 }
 
 function expireClosed(resolutions: Resolution[], at: Date, date: CalendarDay): void {
-  resolutions.forEach((entry, index) => {
-    if (entry.outcome !== null) return;
-    const closed = differenceInDays(entry.task.window_end, at);
-    if (closed <= confirmationOpportunityDays(entry.task)) return;
-    resolutions[index] = { ...entry, outcome: 'expired', actor: 'engine', on: date };
+  resolutions.forEach((resolution, index) => {
+    if (resolution.outcome !== null) return;
+    const closed = differenceInDays(resolution.task.window_end, at);
+    if (closed <= confirmationOpportunityDays(resolution.task)) return;
+    resolutions[index] = { ...resolution, outcome: 'expired', actor: 'engine', on: date };
   });
 }
 
@@ -492,10 +478,10 @@ function recordTakenBack(
 ): void {
   const retired = new Set(taken.map((task) => task.id));
   if (retired.size === 0) return;
-  resolutions.forEach((entry, index) => {
-    if (entry.outcome !== null) return;
-    if (!retired.has(entry.task.id)) return;
-    resolutions[index] = { ...entry, outcome, actor: 'engine', on: date };
+  resolutions.forEach((resolution, index) => {
+    if (resolution.outcome !== null) return;
+    if (!retired.has(resolution.task.id)) return;
+    resolutions[index] = { ...resolution, outcome, actor: 'engine', on: date };
   });
 }
 
@@ -513,65 +499,79 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: CalendarD
   }
 }
 
-export function simulateSeason(run: SeasonSimulation): SeasonResult {
-  const dates = datesOf(run);
-  const recording = readForecast(run.recording);
-  const minutesAWeek = minutesAWeekForTimeBudgetChoice(run.timeBudget);
-  const resolutions: Resolution[] = [];
-  const held: HeldCandidate[] = [];
-  const rejections: { family: TaskFamily; reason: string }[] = [];
-  let candidates = 0;
+function dayInputFor(
+  simulation: SeasonSimulation,
+  soFar: SeasonSoFar,
+  today: SpaceOnADay,
+): DayInput {
+  const { space, at, date, weather } = today;
+  const { resolutions } = soFar;
+  return {
+    at,
+    today: date,
+    units: simulation.units,
+    space,
+    crops: simulation.crops,
+    climate: simulation.climate,
+    forecast: weather.forecast,
+    forecastReach: weather.reach,
+    minutesAWeek: minutesAWeekForTimeBudgetChoice(simulation.timeBudget),
+    ...contextFromLedger(ledgerOf(resolutions), space.id, at),
+    completedInWindow: completedInWindow(resolutions, space.id, at),
+    answered: new Set(),
+    unanswered: unanswered(resolutions, space.id, at),
+    heldSince: soFar.heldSince,
+  };
+}
 
-  let spaces = run.spaces;
-  let heldSince: HeldSince = NOTHING_HELD;
-  const season = { climate: run.climate, weather: recording.days, awaySince: null };
+function simulateTheSpaceDay(
+  simulation: SeasonSimulation,
+  soFar: SeasonSoFar,
+  today: SpaceOnADay,
+): void {
+  const outcome = runDay(dayInputFor(simulation, soFar, today));
+  soFar.heldSince = heldAfter(soFar.heldSince, heldEventsOf(outcome.judged), today.date);
+  soFar.candidates += outcome.judged.length;
+  soFar.held.push(...outcome.held);
+  recordRejections(soFar.rejections, outcome.judged);
+  recordTakenBack(soFar.resolutions, outcome.superseded, 'superseded', today.date);
+  recordTakenBack(soFar.resolutions, outcome.withdrawn, 'withdrawn', today.date);
+  recordReleases(soFar.resolutions, outcome, today.date);
+}
+
+function expireAfterTheLastDay(resolutions: Resolution[], dates: readonly CalendarDay[]): void {
+  const lastDate = dates.at(-1);
+  if (lastDate === undefined) return;
+  expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);
+}
+
+export function simulateSeason(simulation: SeasonSimulation): SeasonResult {
+  const dates = datesOf(simulation);
+  const recording = readForecast(simulation.recording);
+  const soFar: SeasonSoFar = {
+    resolutions: [],
+    held: [],
+    rejections: [],
+    candidates: 0,
+    heldSince: NOTHING_HELD,
+  };
+  let spaces = simulation.spaces;
+  const season = { climate: simulation.climate, weather: recording.days, awaySince: null };
 
   for (const date of dates) {
     const at = parseIsoDate(date);
-    expireClosed(resolutions, at, date);
+    expireClosed(soFar.resolutions, at, date);
     spaces = spaces.map((space) =>
-      settledSpace(space, run.crops, { ...season, forecastFrom: date }, date),
+      settledSpace(space, simulation.crops, { ...season, forecastFrom: date }, date),
     );
-    const weather = forecastOn(recording, date);
-
-    for (const space of spaces) {
-      const outcome = runDay({
-        at,
-        today: date,
-        units: run.units,
-        space,
-        crops: run.crops,
-        climate: run.climate,
-        forecast: weather.forecast,
-        forecastReach: weather.reach,
-        minutesAWeek,
-        openTasks: openIn(resolutions, space.id, at),
-        completedInWindow: completedInWindow(resolutions, space.id, at),
-        recentlyReleased: releasedRecentlyIn(resolutions, space.id, at),
-        answered: new Set(),
-        unanswered: unanswered(resolutions, space.id, at),
-        toldTooLate: plantingsToldTooLate(resolutions.map((entry) => entry.task)),
-        releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
-        cardsThisWeek: cardsInTheWeekBefore(resolutions, space.id, at),
-        heldSince,
-      });
-      heldSince = heldAfter(heldSince, heldEventsOf(outcome.judged), date);
-
-      candidates += outcome.judged.length;
-      held.push(...outcome.held);
-      recordRejections(rejections, outcome.judged);
-      recordTakenBack(resolutions, outcome.superseded, 'superseded', date);
-      recordTakenBack(resolutions, outcome.withdrawn, 'withdrawn', date);
-      recordReleases(resolutions, outcome, date);
-    }
-
-    spaces = applyAnswers(run, resolutions, spaces, { at, date });
+    const weather = forecastOnADay(recording, date);
+    for (const space of spaces)
+      simulateTheSpaceDay(simulation, soFar, { space, at, date, weather });
+    spaces = applyAnswers(simulation, soFar.resolutions, spaces, { at, date });
   }
 
-  const lastDate = dates.at(-1);
-  if (lastDate !== undefined)
-    expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);
-
+  expireAfterTheLastDay(soFar.resolutions, dates);
+  const { resolutions, held, rejections, candidates } = soFar;
   return { days: dates, resolutions, held, rejections, candidates, spaces };
 }
 

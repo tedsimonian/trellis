@@ -1733,10 +1733,5 @@
     "cyclomatic": 6,
     "cognitive": 3,
     "lines": 13
-  },
-  "tools/simulate-season/src/simulate.ts::simulateSeason": {
-    "cyclomatic": 4,
-    "cognitive": 4,
-    "lines": 61
   }
 }
