@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, Forecast } from '@trellis/domain';
 
-import { deviceDateOf } from '../../model/calendar';
+import { deviceDateOf, type DeviceInstant } from '../../model/calendar';
 import type { WireSeededSeason } from '../../model/wire-season';
 import {
   faultOf,
@@ -34,7 +34,7 @@ export type GardenRestoreOutcome =
     };
 
 export interface GardenRestoreRequest {
-  readonly now: Date;
+  readonly now: DeviceInstant;
   readonly catalogue: Readonly<Record<string, CropRecord>>;
 }
 

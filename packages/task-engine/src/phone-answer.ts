@@ -1,4 +1,4 @@
-import type { CalendarDay, Task } from '@trellis/domain';
+import type { CalendarDay, ExclusiveEnd, Task } from '@trellis/domain';
 
 import { isSpaceWide, isTheSameJob, type JobGround } from './subject.js';
 import { TEMPLATES_BY_ID } from './templates.js';
@@ -12,7 +12,7 @@ export interface AnsweredCard {
   readonly planting_id: string | null;
   readonly template_id: string;
   readonly window_start: Date;
-  readonly window_end: Date;
+  readonly window_end: ExclusiveEnd;
 }
 
 export interface PhoneAnswer {

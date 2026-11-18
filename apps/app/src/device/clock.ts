@@ -1,21 +1,21 @@
-import { millisecondsUntilNextDeviceDay } from '../model/calendar';
+import { millisecondsUntilNextDeviceDay, type DeviceInstant } from '../model/calendar';
 import { createBroadcast, type Unwatch } from './broadcast';
 
 const PAST_MIDNIGHT_MS = 1_000;
 
-export function now(): Date {
-  return new Date();
+export function now(): DeviceInstant {
+  return new Date() as DeviceInstant;
 }
 
 export interface ClockSource {
-  readonly read: () => Date;
+  readonly read: () => DeviceInstant;
   readonly watchForeground: (onForeground: () => void) => Unwatch;
   readonly schedule: (onDue: () => void, delayMs: number) => Unwatch;
 }
 
 export interface Clock {
   readonly subscribe: (onChange: () => void) => Unwatch;
-  readonly read: () => Date;
+  readonly read: () => DeviceInstant;
 }
 
 /**

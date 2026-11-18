@@ -22,7 +22,7 @@ flowchart LR
     setup_start["Seeds or young plants<br/>✓ verify-trellis › first-setup › Start method<br/>✓ starting-route.test.ts"]
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
-    setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts"]
+    setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
     sign_in["Welcome back: sign in or start a new garden<br/>✗ unproven"]:::unproven
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
@@ -62,7 +62,7 @@ flowchart LR
   subgraph tasks [Tasks]
     Tab_Tasks["Tasks tab<br/>✗ unproven"]:::unproven
     TasksStack_Tasks["Today's tasks, a few at a time, against your time<br/>✓ listing.test.ts<br/>✓ day-rank.test.ts<br/>✓ batch.test.ts"]
-    TasksStack_Task["A task's details: how, why now, and its last day<br/>✓ window-labels.test.ts<br/>✓ card-copy.test.ts<br/>✓ stage-line.test.ts"]
+    TasksStack_Task["A task's details: how, why now, and its last day<br/>✓ window-labels.test.ts<br/>✓ card-copy.test.ts<br/>✓ stage-line.test.ts<br/>✓ frost-night.test.ts"]
     task_done["Done<br/>✓ worked.test.ts<br/>✓ pnpm verify:frost-cards"]
     task_when["When did you do it? Just now, Yesterday, Pick a day<br/>✗ unproven"]:::unproven
     task_not_today["Not today: asked again tomorrow<br/>✗ unproven"]:::unproven

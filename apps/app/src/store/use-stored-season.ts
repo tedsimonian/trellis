@@ -13,6 +13,11 @@ export interface StoredSeason {
   readonly saveFailed: boolean;
 }
 
+/**
+ * Reads the season this phone stored, or null for none. A stored season that does not load also
+ * reads as none, which the app takes as a phone with no garden, so a change to the stored shape
+ * lifts the old shape in `storedSeasonFrom` rather than bumping `SEASON_KEY`.
+ */
 async function readStored(): Promise<WireSeededSeason | null> {
   try {
     const raw = await AsyncStorage.getItem(SEASON_KEY);

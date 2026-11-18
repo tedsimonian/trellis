@@ -22,7 +22,7 @@ import {
 
 import { HELD_SENTENCE, isNextYear } from '../held/spoken';
 import { answersOn, answeredTaskIdsBefore, type AnswerLog } from '../model/answer-log';
-import { dayAndMonth, dayBounds, daysBetween, deviceDateOf } from '../model/calendar';
+import { dayAndMonth, dayBounds, daysBetween, windowDateOf } from '../model/calendar';
 import { couldNotBeWritten, drawn } from '../model/drawn';
 import {
   NOTHING_CLOSING_CLAUSE,
@@ -107,7 +107,7 @@ const FROST_NIGHT_SLOT = 'frost_night';
 function withFrostNightAsShown(candidate: TaskCandidate, at: Date): TaskCandidate {
   if (typeof candidate.slot_values[FROST_NIGHT_SLOT] !== 'string') return candidate;
   const night = lastUsableDate(candidate);
-  const nightsAway = daysBetween(deviceDateOf(at), night) ?? 0;
+  const nightsAway = daysBetween(windowDateOf(at), night) ?? 0;
   return {
     ...candidate,
     slot_values: {

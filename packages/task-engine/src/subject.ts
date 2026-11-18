@@ -1,5 +1,6 @@
 import {
   type Container,
+  type ExclusiveEnd,
   type GardenSpace,
   isPlanter,
   lastUsableDate,
@@ -80,7 +81,7 @@ function jobSubjectKey(space: JobGround, plantingId: string | null, family: Task
 export interface JobIdentity {
   readonly planting_id: string | null;
   readonly template_id: string;
-  readonly window_end: Date;
+  readonly window_end: ExclusiveEnd;
 }
 
 const SPACE_WIDE_WORK_GROUPS: ReadonlySet<WorkGroup> = new Set<WorkGroup>([

@@ -10,7 +10,7 @@ import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
 import { awayCheckIn, awayFor, checkInOwed, type AwayRecord } from '../store/away-record';
 import type { AwayCheckIn } from '../model/away';
-import { deviceDateOf } from '../model/calendar';
+import { deviceDateOf, type DeviceInstant } from '../model/calendar';
 import { jobsOn } from './day';
 import { drawn } from '../model/drawn';
 import { candidatesById, type Season } from '../model/season';
@@ -48,7 +48,7 @@ interface ReadingInput {
   readonly season: Season;
   readonly log: AnswerLog | null;
   readonly today: CalendarDay;
-  readonly clock: Date;
+  readonly clock: DeviceInstant;
   readonly units: UnitPreferences;
   readonly reachability: Reachability;
   readonly saveFailed: boolean;

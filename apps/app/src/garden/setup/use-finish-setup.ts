@@ -1,6 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  formatIsoDate,
   type ClimateCell,
   type GardenSpace,
   type TimeInvestment,
@@ -10,18 +9,17 @@ import { useRef, type Dispatch } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
 import { logFailure } from '../../model/log';
-import { now } from '../../device/clock';
 import { useClock } from '../../device/use-clock';
-import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { placeFor } from '../../model/account-id-ledger';
-import { deviceDateOf } from '../../model/calendar';
+import { deviceDateOf, type DeviceInstant } from '../../model/calendar';
 import type { ContainerPlan, OnboardingAnswers } from '../../model/onboarding-answers';
 import type { FlowKind } from '../../model/steps';
 import { forecastFor, plannedSeason } from '../../season/season-for';
 import { wireOf } from '../../season/wire';
 import { useSeasonStoreIfAny, type SeasonHandle } from '../../store/season';
 import { catalogueCropsFor } from '../shortlist/catalogue';
-import { isComplete, spaceFrom, type CompletedAnswers } from './space-from-answers';
+import { isComplete, type CompletedAnswers } from './space-from-answers';
+import { builtSpace } from './built-space';
 import { readAccountIds, rememberSpace } from '../../account/account-id-store';
 import { readMeasuredCell } from '../../store/measured-cell-store';
 import { mintOneAtATime } from '../writes/mint-one-at-a-time';
@@ -36,7 +34,6 @@ import {
 import { COULD_NOT_FINISH } from './onboarding-copy';
 import type { OnboardingAction } from './onboarding-reducer';
 import { clearSetupDraft } from './setup-draft-store';
-import { unusedSpaceId } from './unused-space-id';
 
 const GARDEN_NOT_PLANNED = 'the garden could not be planned';
 
@@ -57,40 +54,12 @@ export interface FinishSetupOptions {
   readonly onGardenFinished: ((chosen: TimeInvestment, written: boolean) => void) | undefined;
 }
 
-interface SpaceToBuild {
-  readonly answers: CompletedAnswers;
-  readonly plans: readonly ContainerPlan[];
-  readonly units: UnitPreferences;
-  readonly spaces: readonly GardenSpace[];
-  readonly at: Date;
-}
-
 interface SpaceToSave {
   readonly kind: FlowKind;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
   readonly answers: CompletedAnswers;
-  readonly at: Date;
-}
-
-function builtSpace(input: SpaceToBuild): GardenSpace | null {
-  const { answers, plans, units, spaces, at } = input;
-  try {
-    return spaceFrom({
-      id: unusedSpaceId(
-        now(),
-        spaces.map((space) => space.id),
-      ),
-      answers,
-      plans,
-      units,
-      takenNames: spaces.map((space) => space.name),
-      plannedOn: formatIsoDate(at),
-      catalogue: CROP_CATALOGUE,
-    });
-  } catch {
-    return null;
-  }
+  readonly at: DeviceInstant;
 }
 
 function plantedCrops(space: GardenSpace): ReadonlyMap<string, CropRecord> {

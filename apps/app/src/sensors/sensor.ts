@@ -11,7 +11,7 @@ import {
 } from '@trellis/domain';
 
 import type { Sensor } from '../backend/sensors';
-import { daysBetween, deviceDateOf, nearDayName } from '../model/calendar';
+import { daysBetween, deviceDateOf, nearDayName, type DeviceInstant } from '../model/calendar';
 import { sentenceCase } from '../model/words';
 
 import {
@@ -36,14 +36,14 @@ interface SensorLine {
   readonly quiet: boolean;
 }
 
-function waitingLine(createdAt: Date, now: Date): SensorLine {
+function waitingLine(createdAt: Date, now: DeviceInstant): SensorLine {
   const hours = (now.getTime() - createdAt.getTime()) / MILLISECONDS_PER_HOUR;
   return hours < FIRST_READINGS_HOURS
     ? { line: FIRST_READINGS_ARRIVE_OVERNIGHT, quiet: false }
     : { line: NO_RAIN_READINGS_YET, quiet: true };
 }
 
-function readingsLine(newestDay: CalendarDay, now: Date): SensorLine {
+function readingsLine(newestDay: CalendarDay, now: DeviceInstant): SensorLine {
   const today = deviceDateOf(now);
   const day = nearDayName(newestDay, today);
   const age = daysBetween(newestDay, today) ?? 0;
@@ -52,26 +52,26 @@ function readingsLine(newestDay: CalendarDay, now: Date): SensorLine {
     : { line: rainUpTo(day), quiet: false };
 }
 
-function lineOf(sensor: Sensor, now: Date): SensorLine {
+function lineOf(sensor: Sensor, now: DeviceInstant): SensorLine {
   return sensor.newestDay === null
     ? waitingLine(sensor.createdAt, now)
     : readingsLine(sensor.newestDay, now);
 }
 
-export function heardLine(sensor: Sensor, now: Date): string {
+export function heardLine(sensor: Sensor, now: DeviceInstant): string {
   return lineOf(sensor, now).line;
 }
 
-export function isQuiet(sensor: Sensor, now: Date): boolean {
+export function isQuiet(sensor: Sensor, now: DeviceInstant): boolean {
   return lineOf(sensor, now).quiet;
 }
 
-function severalCaption(sensors: readonly Sensor[], now: Date): string {
+function severalCaption(sensors: readonly Sensor[], now: DeviceInstant): string {
   const due = sensors.filter((sensor) => isQuiet(sensor, now)).length;
   return due > 0 ? checkSensors(due, sensors.length) : sensorCount(sensors.length);
 }
 
-function sensorsLine(sensors: readonly Sensor[], now: Date): string {
+function sensorsLine(sensors: readonly Sensor[], now: DeviceInstant): string {
   const [only] = sensors;
   if (only === undefined) return NONE_YET;
   return sensors.length === 1 ? heardLine(only, now) : severalCaption(sensors, now);
@@ -79,7 +79,7 @@ function sensorsLine(sensors: readonly Sensor[], now: Date): string {
 
 export function sensorsCaptionOf(
   handle: { readonly ready: boolean; readonly sensors: readonly Sensor[] },
-  now: Date,
+  now: DeviceInstant,
 ): string | undefined {
   return handle.ready ? sensorsLine(handle.sensors, now) : undefined;
 }
