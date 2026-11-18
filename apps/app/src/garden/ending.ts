@@ -20,7 +20,7 @@ import {
 } from './setup/onboarding-copy';
 import type { FailureHue } from '../message/statements';
 import type { FlowKind } from '../model/steps';
-import type { WritePhase } from './setup/use-onboarding';
+import type { WritePhase } from './write-phase';
 
 export type EndingKind = FlowKind | 'a-plant-here';
 

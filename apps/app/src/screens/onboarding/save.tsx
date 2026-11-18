@@ -5,7 +5,8 @@ import type { SignIn } from '../../account/sign-in-with';
 import { COULD_NOT_PLANT_YOUR_GARDEN } from '../../garden/setup/onboarding-copy';
 import { QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { savedFactsOf } from '../../garden/garden-sketch';
-import type { OnboardingHandle, WritePhase } from '../../garden/setup/use-onboarding';
+import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
+import type { WritePhase } from '../../garden/write-phase';
 import {
   SAVE_NOTE,
   SAVE_NOTIFICATIONS_NOTE,

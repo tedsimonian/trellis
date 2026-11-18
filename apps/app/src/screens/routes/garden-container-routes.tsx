@@ -2,7 +2,6 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   type CalendarDay,
   type Container,
@@ -14,7 +13,6 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { useAccount } from '../../account/account';
 import { useClock } from '../../device/use-clock';
 import type { FlowRoom } from '../../entitlement/caps';
@@ -32,6 +30,7 @@ import { growingListForContainer, opensTheGrowingList } from '../../garden/alrea
 import { containerCountSaved, plantCountsWillChange } from '../../garden/containers/copy';
 import { lengthIn } from '../../garden/containers/length-in';
 import { useAddContainer } from '../../garden/containers/use-add-container';
+import { CATALOGUE_CROPS } from '../../garden/shortlist/catalogue';
 import {
   containerAsk,
   containerList,
@@ -377,7 +376,7 @@ function GrowingContainerRoute({
         space,
         container,
         climate: season.climate,
-        catalogue: CATALOGUE,
+        catalogue: CATALOGUE_CROPS,
         depthOf: (centimetres) => lengthIn(centimetres, units.preferences),
         today: dayStartOf(today),
       })}
@@ -520,8 +519,6 @@ function ContainerStepRoute({
     />
   );
 }
-
-const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 function valueForContainer(question: Question, value: string): string | number {
   return question.id === 'count' ? Number(value) : value;

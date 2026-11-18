@@ -15,7 +15,8 @@ import { deviceDateOf } from '../../model/calendar';
 import { useSeason, useSeasonStore } from '../../store/season';
 import { containerFrom, type AddContainerAnswers } from '../add-container';
 import { growingPlantings } from '../already-growing';
-import { cropsNamed, writeContainer } from '../writes/write-container';
+import { catalogueCropsFor } from '../shortlist/catalogue';
+import { writeContainer } from '../writes/write-container';
 
 interface AddContainer {
   readonly capReached: CapReached | null;
@@ -47,7 +48,7 @@ export function useAddContainer(
       spaceId: space.id,
       container,
       growing,
-      crops: cropsNamed(answers.growing),
+      crops: catalogueCropsFor(answers.growing.map(({ slug }) => slug)),
       today,
     });
     onAdded(container);

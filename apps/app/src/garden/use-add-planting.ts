@@ -11,58 +11,41 @@ import { useState } from 'react';
 
 import { dayStartOf, deviceDateOf } from '../model/calendar';
 import { refusesPick } from '../entitlement/caps';
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { stepBack, useCounting, type CountAsk } from './use-counting';
+import { useCounting, type CountAsk } from './use-counting';
 import {
   togglePick,
   withPick,
   type HowFarAlong,
   type StartingAnswer,
 } from '../model/onboarding-answers';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from './shortlist/grow-anyway';
-import { COULD_NOT_FINISH } from './setup/onboarding-copy';
+import { pickOutcome, type GrowOutcome, type GrowRequest } from './shortlist/grow-anyway';
 import {
   EACH_ONE_IS_FULL,
   FULL_ON_THE_ROW,
   MORE_THAN_ONE_CONTAINER_FITS,
-  nowhereToPutAnyLine,
-  plantsAddedLine,
   roomOnTheRowLine,
   whereShouldIPutLine,
 } from './copy';
-import {
-  alongChosen,
-  routeChosen,
-  routeAsk,
-  routesAfterPicks,
-  type RouteJudgement,
-  type RouteAsk,
-  type StartingChoice,
-} from './setup/starting-route';
+import type { RouteJudgement, RouteAsk, StartingChoice } from './setup/starting-route';
 import { whereChoicesFor, type WhereChoice } from './where';
-import { forecastFor } from '../season/season-for';
 import type { Shortlist } from './shortlist/shortlist';
-import type { WritePhase } from './setup/use-onboarding';
+import { CATALOGUE_CROPS } from './shortlist/catalogue';
+import type { WritePhase } from './write-phase';
 import { useClock } from '../device/use-clock';
-import { useSeasonStore } from '../store/season';
 import {
   countsFor,
   fullRowsIn,
-  namesOf,
   noPickHasRoom,
   plantingsFor,
   roomForPicks,
   shortlistForSpace,
   unplacedIn,
-  type ChosenPlants,
   type CropRoom,
   type UnplacedPick,
 } from './add-planting';
 import { keptUnderCover, type AddAgain } from './already-growing';
-import { containerStoodIn } from './naming';
-import { SPACE_ACCOUNT_ID_STEPS } from './sync/account-id-store';
-import { postPlanting } from './writes/post-planting';
-import { publishPlantings } from './writes/publish-planting';
+import { useRouteAsking } from './use-route-asking';
+import { useSaveChosen } from './use-save-chosen';
 
 function roomNotes(
   rooms: ReadonlyMap<string, CropRoom>,
@@ -85,23 +68,6 @@ function pickedCrops(shortlist: Shortlist, picks: readonly string[]): readonly C
   return picks.flatMap((slug) =>
     rows.filter((row) => row.crop.slug === slug).map((row) => row.crop),
   );
-}
-
-function addedLine(space: GardenSpace, chosen: ChosenPlants): string {
-  const names = chosen.plantings.map(
-    (planting) => chosen.crops.get(planting.crop_slug)?.common_name ?? '',
-  );
-  const containers = chosen.plantings.map(
-    (planting) => containerStoodIn(space, planting.container_id) ?? '',
-  );
-  return plantsAddedLine(names, [...new Set(containers)]);
-}
-
-function answerAt(
-  routes: readonly StartingAnswer[],
-  asking: number | null,
-): StartingAnswer | undefined {
-  return asking === null ? undefined : routes[asking];
 }
 
 interface WhereAskInput {
@@ -227,17 +193,6 @@ function placementFor(input: PlacementInput): Placement {
   return { wheres, full, askingWhere, offered, chosenWhere, placedIn };
 }
 
-async function publishChosen(
-  space: GardenSpace,
-  cellKey: string,
-  chosen: ChosenPlants,
-): Promise<void> {
-  await publishPlantings(
-    { ...SPACE_ACCOUNT_ID_STEPS, addPlanting: postPlanting },
-    { space, cellKey, plantings: chosen.plantings, crops: chosen.crops },
-  );
-}
-
 export interface AddPlantingHandle {
   readonly shortlist: Shortlist;
   readonly picks: readonly string[];
@@ -284,33 +239,6 @@ export interface AddPlantingOptions {
   readonly onFinished: (plantingId: string, added: string) => void;
 }
 
-function addsNamesAt(
-  asking: number | null,
-  asked: number,
-  picks: readonly string[],
-): readonly string[] | null {
-  if (asking === null || asking + 1 < asked) return null;
-  return picks.map((slug) => CROP_CATALOGUE[slug]?.common_name ?? slug);
-}
-
-const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
-
-const FALLBACK_ROUTE: StartingAnswer['route'] = 'bought_plants';
-
-function answersForAddAgain(
-  again: AddAgain | undefined,
-  judgement: RouteJudgement,
-): readonly StartingAnswer[] {
-  if (again === undefined) return [];
-  const [fresh] = routesAfterPicks({
-    current: [],
-    picks: [again.cropSlug],
-    catalogue: CATALOGUE,
-    judgement,
-  });
-  return [{ slug: again.cropSlug, route: fresh?.route ?? FALLBACK_ROUTE, along: again.along }];
-}
-
 function judgementOf(options: AddPlantingOptions, today: CalendarDay): RouteJudgement {
   return {
     climate: options.climate,
@@ -326,24 +254,22 @@ function picksForAddAgain(again: AddAgain | undefined): readonly string[] {
 }
 
 export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
-  const { space, container, climate, timeInvestment, units, roomLeft, onFinished } = options;
-  const clock = useClock();
-  const today = deviceDateOf(clock);
+  const { space, container, climate, timeInvestment, units, roomLeft } = options;
+  const today = deviceDateOf(useClock());
   const judgement = judgementOf(options, today);
   const [picks, setPicks] = useState(() => picksForAddAgain(options.again));
   const [plantsOpen, setPlantsOpen] = useState(false);
-  const [phase, setPhase] = useState<WritePhase>({ kind: 'asking' });
-  const [routes, setRoutes] = useState<readonly StartingAnswer[]>(() =>
-    answersForAddAgain(options.again, judgement),
-  );
-  const [asking, setAsking] = useState<number | null>(null);
   const [whereOpen, setWhereOpen] = useState(false);
   const [whereId, setWhereId] = useState<string | null>(null);
-  const store = useSeasonStore();
+  const saving = useSaveChosen({
+    space,
+    cellKey: climate.cell_key,
+    onFinished: options.onFinished,
+  });
   const shortlist = shortlistForSpace({
     space,
     container,
-    catalogue: CATALOGUE,
+    catalogue: CATALOGUE_CROPS,
     climate,
     timeInvestment,
     units,
@@ -358,19 +284,11 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     whereOpen,
     whereId,
   });
-  const counting = useCounting({
-    space,
-    toCount: countsFor({ space, picks, shortlist, container: placedIn }),
-    lastIsPlanting: routes.length === 0,
-    onDone: (counted) => {
-      afterCounts(counted);
-    },
-  });
 
-  const saveChosenPlantings = async (
+  const saveChosen = (
     settled: readonly StartingAnswer[],
     counted: ReadonlyMap<string, number>,
-  ): Promise<void> => {
+  ): void => {
     counting.leave();
     const planned = plantingsFor({
       space,
@@ -381,54 +299,35 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       routes: settled,
       counts: counted,
     });
-    const chosen = { ...planned, plantings: keptUnderCover(planned.plantings, options.again) };
-    if (chosen.plantings.length === 0) {
-      setPhase({ kind: 'failed', message: nowhereToPutAnyLine(namesOf(chosen.unplaced)) });
-      return;
-    }
-    setPhase({ kind: 'working' });
-    try {
-      const forecast = await forecastFor(space.location, clock);
-      store.addPlanting({ spaceId: space.id, ...chosen, forecast }, today);
-      const first = chosen.plantings[0];
-      if (first !== undefined) onFinished(first.id, addedLine(space, chosen));
-    } catch {
-      setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
-      return;
-    }
-    await publishChosen(space, climate.cell_key, chosen);
+    void saving.save({ ...planned, plantings: keptUnderCover(planned.plantings, options.again) });
   };
+
+  const { routes, asking, startAsking, followPicks, ...routeAnswers } = useRouteAsking({
+    again: options.again,
+    judgement,
+    picks,
+    onSettled: (settled) => {
+      saveChosen(settled, counting.counts);
+    },
+  });
+
+  const afterCounts = (counted: ReadonlyMap<string, number>): void => {
+    if (routes.length > 0) startAsking();
+    else saveChosen(routes, counted);
+  };
+
+  const counting = useCounting({
+    space,
+    toCount: countsFor({ space, picks, shortlist, container: placedIn }),
+    lastIsPlanting: routes.length === 0,
+    onDone: afterCounts,
+  });
 
   const added = (next: readonly string[]): void => {
     setPicks(next);
     counting.forget();
-    setPhase({ kind: 'asking' });
-    setRoutes(routesAfterPicks({ current: routes, picks: next, catalogue: CATALOGUE, judgement }));
-  };
-
-  const afterCounts = (counted: ReadonlyMap<string, number>): void => {
-    if (routes.length > 0) setAsking(0);
-    else void saveChosenPlantings(routes, counted);
-  };
-
-  const askedNow = (): RouteAsk | null => {
-    const answer = answerAt(routes, asking);
-    return answer === undefined ? null : routeAsk(answer, CATALOGUE, judgement);
-  };
-
-  const advance = (settled: readonly StartingAnswer[]): void => {
-    if (asking === null) return;
-    if (asking + 1 < settled.length) setAsking(asking + 1);
-    else {
-      setAsking(null);
-      void saveChosenPlantings(settled, counting.counts);
-    }
-  };
-
-  const choose = (route: StartingChoice): void => {
-    const answer = answerAt(routes, asking);
-    if (answer === undefined) return;
-    setRoutes(routeChosen(routes, answer.slug, route));
+    saving.backToAsking();
+    followPicks(next);
   };
 
   return {
@@ -439,7 +338,7 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     plantsOpen,
     where: isAskingWhere({
       askingWhere,
-      stepping: asking !== null || counting.open,
+      stepping: asking || counting.open,
       full,
       chosen: chosenWhere,
     })
@@ -458,37 +357,19 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
         })
       : null,
     count: counting.ask,
-    phase,
+    phase: saving.phase,
     today,
     toggle: (slug) => {
       if (refusesPick(picks, slug, roomLeft)) return;
       added(togglePick(picks, slug));
     },
     grow: (asked) => {
-      if (refusesGrowAnyway(asked.struggle)) return 'no_route';
-      const slug = asked.crop.slug;
-      if (refusesPick(picks, slug, roomLeft)) return 'no_room';
-      added(withPick(picks, slug));
-      return 'picked';
+      const outcome = pickOutcome(asked, picks, roomLeft);
+      if (outcome === 'picked') added(withPick(picks, asked.crop.slug));
+      return outcome;
     },
     openPlants: setPlantsOpen,
-    routeAsked: askedNow(),
-    chooseRoute: choose,
-    chooseAlong: (along) => {
-      const answer = answerAt(routes, asking);
-      if (answer === undefined) return;
-      setRoutes(alongChosen(routes, answer.slug, along));
-    },
-    addsNames: addsNamesAt(asking, routes.length, picks),
-    confirmRoute: () => {
-      advance(routes);
-    },
-    backFromRoute:
-      asking === null
-        ? null
-        : () => {
-            setAsking(stepBack(asking));
-          },
+    ...routeAnswers,
     finish: () => {
       const next = nextAfterFinish({
         wheresToAsk: full || wheres.length > 0,
@@ -499,8 +380,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       else if (next === 'count') counting.start();
       else afterCounts(counting.counts);
     },
-    failureGone: () => {
-      setPhase((current) => (current.kind === 'failed' ? { kind: 'asking' } : current));
-    },
+    failureGone: saving.failureGone,
   };
 }

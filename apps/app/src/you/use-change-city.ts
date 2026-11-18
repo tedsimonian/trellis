@@ -4,8 +4,7 @@ import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import type { MovedGarden } from '../store/season-folds';
 
 import type { PlaceSearchHandle } from '../garden/setup/place-question';
-import { placeFinder } from '../garden/setup/place-finder';
-import { SEARCH_FROM, usePlaceSuggestions } from '../garden/setup/use-place-suggestions';
+import { usePlaceSearch } from '../garden/setup/use-place-search';
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from '../season/season-for';
 import { useClock } from '../device/use-clock';
@@ -99,29 +98,17 @@ export function useChangeCity(
   const { left, ...question } = useSensorQuestion();
   const moveRef = useMoveAttempt();
 
-  const finder = placeFinder(
-    {
-      working: (on) => {
-        dispatch({ type: 'working', on });
-      },
-      failed: (message, cause) => {
-        dispatch({ type: 'failed', message, cause });
-      },
-      found: (place) => {
-        const { cell, warning } = guardFrostDates(place.climate);
-        dispatch({
-          type: 'found',
-          city: { location: place.location, climate: cell, climateWarning: warning },
-        });
-      },
-      matched: (matches, unmatched) => {
-        dispatch({ type: 'matches', matches, unmatched });
-      },
+  const placeSearch = usePlaceSearch({
+    town: state.town,
+    dispatch,
+    onFound: (place) => {
+      const { cell, warning } = guardFrostDates(place.climate);
+      dispatch({
+        type: 'found',
+        city: { location: place.location, climate: cell, climateWarning: warning },
+      });
     },
-    clock,
-  );
-
-  const { suggestLater, cancelSuggestion } = usePlaceSuggestions(finder);
+  });
 
   return {
     state: {
@@ -133,24 +120,7 @@ export function useChangeCity(
     step: state.step,
     ...question,
     found: state.found,
-    useMyLocation: () => {
-      cancelSuggestion();
-      void finder.useMyLocation();
-    },
-    setTown: (town) => {
-      dispatch({ type: 'setTown', town });
-      suggestLater(town);
-    },
-    findTown: () => {
-      cancelSuggestion();
-      const asked = state.town.trim();
-      if (asked.length < SEARCH_FROM) return;
-      void finder.findTown(asked);
-    },
-    takeMatch: (place) => {
-      cancelSuggestion();
-      void finder.takeMatch(place);
-    },
+    ...placeSearch,
     back: () => {
       moveRef.current = null;
       if (backFromStep(state.step) === null) {
