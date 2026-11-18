@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { useCallback, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { RemovalAsk } from '../removal/ask';
@@ -9,7 +9,7 @@ import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
 import { textStyle, useScheme, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
-import { useSnackbarClearance } from '../ui/snackbar';
+import { useMeasuredSnackbarClearance } from '../ui/snackbar';
 import { ChoiceButton, DangerButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { KeyboardClear } from '../ui/keyboard-clear';
@@ -170,14 +170,9 @@ function useFootClearOfUndo(): {
   readonly footPadding: number;
 } {
   const page = useRef<View>(null);
-  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
-  const footPadding = useFootPadding(tokens.space.md) + useSnackbarClearance(edgeInWindow);
-  const onPageLayout = useCallback(() => {
-    page.current?.measureInWindow((_x, y, _width, height) => {
-      setEdgeInWindow(y + height);
-    });
-  }, []);
-  return { page, onPageLayout, footPadding };
+  const { clearance, measureEdge } = useMeasuredSnackbarClearance(() => page.current);
+  const footPadding = useFootPadding(tokens.space.md) + clearance;
+  return { page, onPageLayout: measureEdge, footPadding };
 }
 
 export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }): React.JSX.Element {

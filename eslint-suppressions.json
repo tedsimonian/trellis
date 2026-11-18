@@ -355,11 +355,6 @@
       "count": 2
     }
   },
-  "apps/app/src/screens/garden-screen.tsx": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/app/src/screens/notification-settings-screen.tsx": {
     "max-params": {
       "count": 1
@@ -379,11 +374,6 @@
   "apps/app/src/screens/onboarding/onboarding-screen.tsx": {
     "shape/no-positional-boolean": {
       "count": 2
-    }
-  },
-  "apps/app/src/screens/removal-screen.tsx": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/app/src/screens/routes/back-to-space.ts": {
@@ -530,11 +520,6 @@
   },
   "apps/app/src/ui/snackbar.tsx": {
     "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/ui/use-clear-of-snackbar.ts": {
-    "max-params": {
       "count": 1
     }
   },

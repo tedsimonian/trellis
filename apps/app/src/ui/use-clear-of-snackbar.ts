@@ -6,7 +6,7 @@ import type {
   ScrollView,
 } from 'react-native';
 
-import { useSnackbarClearance } from './snackbar';
+import { useMeasuredSnackbarClearance } from './snackbar';
 
 interface Extent {
   readonly answersTop: number;
@@ -34,8 +34,9 @@ export function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): 
   readonly onOpenLayout: (event: LayoutChangeEvent) => void;
   readonly onAnswersLayout: (event: LayoutChangeEvent) => void;
 } {
-  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
-  const clearance = useSnackbarClearance(edgeInWindow);
+  const { clearance, measureEdge } = useMeasuredSnackbarClearance(() =>
+    scroll.current?.getNativeScrollRef(),
+  );
   const [openTop, setOpenTop] = useState(0);
   const [answers, setAnswers] = useState<Span>({ y: 0, height: 0 });
   const [viewport, setViewport] = useState(0);
@@ -58,11 +59,9 @@ export function useClearOfSnackbar(scroll: React.RefObject<ScrollView | null>): 
   const onViewport = useCallback(
     (event: LayoutChangeEvent) => {
       setViewport(event.nativeEvent.layout.height);
-      scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
-        setEdgeInWindow(y + height);
-      });
+      measureEdge();
     },
-    [scroll],
+    [measureEdge],
   );
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     scrolled.current = event.nativeEvent.contentOffset.y;

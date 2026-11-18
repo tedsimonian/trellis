@@ -1,6 +1,6 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -36,7 +36,7 @@ import { BackIcon, EditIcon, GearIcon, PlusIcon } from '../ui/icons';
 import { StandingFailure } from '../message/statements';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
-import { useSnackbarClearance } from '../ui/snackbar';
+import { useMeasuredSnackbarClearance } from '../ui/snackbar';
 import { useHardwareBack } from '../ui/use-hardware-back';
 
 export interface GardenWaysOut {
@@ -134,14 +134,10 @@ function OpenSpace({
   const refused = useEditRefused();
   const scroll = useRef<ScrollView>(null);
   const content = useRef<View>(null);
-  const [edgeInWindow, setEdgeInWindow] = useState<number | null>(null);
-  const clearance = useSnackbarClearance(edgeInWindow);
+  const { clearance, measureEdge } = useMeasuredSnackbarClearance(() =>
+    scroll.current?.getNativeScrollRef(),
+  );
   const { collapsed, onScroll, onTitleLayout } = useTitleCollapse();
-  const onViewport = useCallback(() => {
-    scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
-      setEdgeInWindow(y + height);
-    });
-  }, []);
   const scrollTarget = useMemo(
     () => (show === null ? null : { scroll, content, shown: show, clearance }),
     [show, clearance],
@@ -171,7 +167,7 @@ function OpenSpace({
           {...edges.scrollProps}
           onLayout={(event) => {
             edges.scrollProps.onLayout(event);
-            onViewport();
+            measureEdge();
           }}
           onScroll={(event) => {
             edges.scrollProps.onScroll(event);
