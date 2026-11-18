@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View, type NativeMethods } from 'react-native';
 
@@ -164,93 +165,151 @@ function SnackbarLane({
   );
 }
 
-export function SnackbarProvider({
-  children,
-}: {
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  const [said, setSaid] = useState<Said | null>(null);
-  const [top, setTop] = useState<number | null>(null);
-  const showing = useRef<Said | null>(null);
-  const count = useRef(0);
-  const screenReader = useScreenReader();
-  const waitsForTheGardener = (said?.undoable ?? null) !== null && screenReader;
+type Settling = 'write' | 'undo';
 
-  const close = useMemo(
-    () =>
-      (closing: Said, undone: boolean): void => {
-        if (showing.current !== closing) return;
-        showing.current = null;
-        setSaid(null);
-        setTop(null);
-        if (undone) closing.undoable?.undo();
-        else closing.undoable?.write();
-      },
-    [],
-  );
+type Settle = (closing: Said, settling: Settling) => void;
 
-  const say = useMemo<SaySnackbar>(
-    () => (sentence, undoable) => {
-      const last = showing.current;
-      if (last !== null) close(last, false);
-      count.current += 1;
-      const next: Said = { sentence, undoable: undoable ?? null, at: count.current };
-      showing.current = next;
-      setSaid(next);
-      AccessibilityInfo.announceForAccessibility(sentence);
-    },
-    [close],
-  );
+interface SnackbarQueue {
+  readonly said: Said | null;
+  readonly top: number | null;
+  readonly setTop: (top: number | null) => void;
+  readonly waitsForTheGardener: boolean;
+  readonly say: SaySnackbar;
+  readonly settle: Settle;
+}
 
+/**
+ * Writes the timed snackbar and closes it once its time is up.
+ *
+ * @param timed - the showing snackbar, or null while none shows or the showing one waits for the
+ * gardener to close it.
+ */
+function useCloseOnTimeout(timed: Said | null, settle: Settle): void {
   useEffect(() => {
-    if (said === null || waitsForTheGardener) return;
+    if (timed === null) return;
     const timer = setTimeout(
       () => {
-        close(said, false);
+        settle(timed, 'write');
       },
-      said.undoable === null ? SNACKBAR_MILLISECONDS : UNDOABLE_MILLISECONDS,
+      timed.undoable === null ? SNACKBAR_MILLISECONDS : UNDOABLE_MILLISECONDS,
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [said, waitsForTheGardener, close]);
+  }, [timed, settle]);
+}
 
+function useWriteOnLeaving(showingRef: RefObject<Said | null>, settle: Settle): void {
   useEffect(() => {
     const writeNow = (): void => {
-      const last = showing.current;
-      if (last !== null) close(last, false);
+      const last = showingRef.current;
+      if (last !== null) settle(last, 'write');
     };
     const unwatch = watchLeaving(writeNow);
     return () => {
       unwatch();
       writeNow();
     };
-  }, [close]);
+  }, [showingRef, settle]);
+}
 
+/**
+ * Tells whether the showing snackbar stays until the gardener closes it, as an undoable one does
+ * while a screen reader runs.
+ */
+function useWaitsForTheGardener(said: Said | null): boolean {
+  const screenReader = useScreenReader();
+  return (said?.undoable ?? null) !== null && screenReader;
+}
+
+function useSnackbarQueue(): SnackbarQueue {
+  const [said, setSaid] = useState<Said | null>(null);
+  const [top, setTop] = useState<number | null>(null);
+  const showing = useRef<Said | null>(null);
+  const count = useRef(0);
+  const waitsForTheGardener = useWaitsForTheGardener(said);
+
+  const settle = useMemo<Settle>(
+    () => (closing, settling) => {
+      if (showing.current !== closing) return;
+      showing.current = null;
+      setSaid(null);
+      setTop(null);
+      if (settling === 'undo') closing.undoable?.undo();
+      else closing.undoable?.write();
+    },
+    [],
+  );
+
+  const say = useMemo<SaySnackbar>(
+    () => (sentence, undoable) => {
+      const last = showing.current;
+      if (last !== null) settle(last, 'write');
+      count.current += 1;
+      const next: Said = { sentence, undoable: undoable ?? null, at: count.current };
+      showing.current = next;
+      setSaid(next);
+      AccessibilityInfo.announceForAccessibility(sentence);
+    },
+    [settle],
+  );
+
+  useCloseOnTimeout(waitsForTheGardener ? null : said, settle);
+  useWriteOnLeaving(showing, settle);
+  return { said, top, setTop, waitsForTheGardener, say, settle };
+}
+
+function ShowingSnackbar({
+  said,
+  waitsForTheGardener,
+  settle,
+  onTop,
+}: {
+  readonly said: Said;
+  readonly waitsForTheGardener: boolean;
+  readonly settle: Settle;
+  readonly onTop: (top: number) => void;
+}): React.JSX.Element {
+  return (
+    <SnackbarLane
+      onUndo={
+        said.undoable === null
+          ? null
+          : () => {
+              settle(said, 'undo');
+            }
+      }
+      onClose={
+        waitsForTheGardener
+          ? () => {
+              settle(said, 'write');
+            }
+          : null
+      }
+      onTop={onTop}
+      sentence={said.sentence}
+    />
+  );
+}
+
+export function SnackbarProvider({
+  children,
+}: {
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const { said, top, setTop, waitsForTheGardener, say, settle } = useSnackbarQueue();
   return (
     <SnackbarContext.Provider value={say}>
       <SnackbarTopContext.Provider value={said === null ? null : top}>
         {children}
       </SnackbarTopContext.Provider>
       {said === null ? null : (
-        <SnackbarLane
+        <ShowingSnackbar
           key={said.at}
-          onUndo={
-            said.undoable === null
-              ? null
-              : () => {
-                  close(said, true);
-                }
-          }
-          onClose={
-            waitsForTheGardener
-              ? () => {
-                  close(said, false);
-                }
-              : null
-          }
           onTop={setTop}
-          sentence={said.sentence}
+          said={said}
+          settle={settle}
+          waitsForTheGardener={waitsForTheGardener}
         />
       )}
     </SnackbarContext.Provider>

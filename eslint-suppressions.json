@@ -518,11 +518,6 @@
       "count": 7
     }
   },
-  "apps/app/src/ui/snackbar.tsx": {
-    "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
   "apps/app/src/you/copy.ts": {
     "shape/no-positional-boolean": {
       "count": 1

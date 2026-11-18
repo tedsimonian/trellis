@@ -1029,11 +1029,6 @@
     "cognitive": 3,
     "lines": 5
   },
-  "apps/app/src/ui/snackbar.tsx::SnackbarProvider": {
-    "cyclomatic": 8,
-    "cognitive": 17,
-    "lines": 92
-  },
   "apps/app/src/ui/text-field.tsx::TextField": {
     "cyclomatic": 11,
     "cognitive": 21,
