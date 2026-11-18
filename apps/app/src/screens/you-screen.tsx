@@ -56,10 +56,10 @@ import {
   couldNotSaveTimeInvestment,
   investmentPhrase,
 } from '../you/copy';
-import { wants } from '../you/notification-preferences';
+import { wants } from '../account/notification-preferences';
 import { openSitePage, sitePagesAreReachable } from '../you/site-page';
-import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
-import type { TimeInvestmentHandle } from '../you/use-time-investment';
+import type { NotificationPreferencesHandle } from '../account/use-notification-preferences';
+import type { TimeInvestmentHandle } from '../account/use-time-investment';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { AccountIds } from '../../model/account-id-ledger';
+import type { AccountIds } from '../model/account-id-ledger';
 import {
   nameablePlantings,
   nameableSpaces,

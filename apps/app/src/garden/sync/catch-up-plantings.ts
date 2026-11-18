@@ -2,16 +2,21 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace, Planting } from '@trellis/domain';
 
-import { logFailure } from '../../crash/log';
+import { logFailure } from '../../model/log';
 import {
   mintedFor,
   plantingAccountIdFrom,
   withPlantingAccountIds,
 } from '../../model/account-id-ledger';
-import type { AccountSpaceRow } from './link-space';
-import { claimedPlantings, namingFor, owedPlantings, type OwedPlanting } from './account-naming';
+import type { AccountSpaceRow } from '../../account/link-space';
+import {
+  claimedPlantings,
+  namingFor,
+  owedPlantings,
+  type OwedPlanting,
+} from '../../account/account-naming';
 import { documentFor, type AddPlantingCall } from '../writes/publish-planting';
-import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
+import type { SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export interface PlantingCatchUpSteps extends Pick<
   SpaceAccountIdSteps,

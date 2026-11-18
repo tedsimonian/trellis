@@ -7,8 +7,8 @@ import {
 } from '@trellis/domain';
 import { diaryPairOf, synthesise, TEMPLATES_BY_ID } from '@trellis/task-engine';
 
-import { crashFrom } from '../crash/crash';
-import { logFailure } from '../crash/log';
+import { crashFrom } from './crash';
+import { logFailure } from './log';
 import { DEVICE_DATE_ORDER } from './calendar';
 
 const CARD_NOT_WRITTEN_HEADLINE = "This task can't be shown";

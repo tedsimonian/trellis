@@ -6,7 +6,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { reasonOf } from '../crash/log';
+import { reasonOf } from '../model/log';
 import { forgetGardener } from '../device/forget-gardener';
 import { env } from '../device/env';
 import { exchangeIdToken, failed, type SignInOutcome } from './id-token-sign-in';

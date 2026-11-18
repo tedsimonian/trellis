@@ -19,7 +19,7 @@ import type { WireSeededSeason } from '../../model/wire-season';
 import { readWasAnswered } from '../../account/unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../../season/season-for';
 import { wireOf } from '../../season/wire';
-import { reasonOf } from '../../crash/log';
+import { reasonOf } from '../../model/log';
 
 import type { GardenReadFault } from './read-failure';
 

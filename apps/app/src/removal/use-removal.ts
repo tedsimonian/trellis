@@ -5,7 +5,7 @@ import { useAccount } from '../account/account';
 import { deviceDateOf } from '../model/calendar';
 import type { Season } from '../model/season';
 import { bookRows, type DiaryRow } from '../diary/book';
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { useAnswerLog, type AnswerLogHandle } from '../store/answer-log';
 import { useClock } from '../device/use-clock';
 import { useSeason, useSeasonStore, type SeasonHandle } from '../store/season';
@@ -14,7 +14,7 @@ import { useSnackbar } from '../ui/snackbar';
 import { useSensors } from '../sensors/use-sensors';
 import { removalAsk, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
-import { signInProviderName } from '../you/provider';
+import { signInProviderName } from '../account/provider';
 import { typedNameMatches } from './typed-name';
 import type { Removal } from '../model/what-goes';
 import {

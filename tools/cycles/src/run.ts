@@ -7,15 +7,6 @@ type Reading = ReturnType<typeof readImports>;
 const SUCCESS = 0;
 const FAILURE = 1;
 
-function reportNoFeatures(reading: Reading): number {
-  if (reading.features.length > 0) return SUCCESS;
-  console.error(
-    '\nNo feature directory was found under apps/app/src, so the shape rules checked nothing. ' +
-      'If the app moved, teach APP in tools/cycles/src/index.ts where it went.',
-  );
-  return FAILURE;
-}
-
 function reportNoShell(reading: Reading): number {
   if (reading.shell.length > 0) return SUCCESS;
   console.error(
@@ -30,9 +21,20 @@ function reportMissing(reading: Reading): number {
   console.error('\nNamed directories that hold no source file under apps/app/src:\n');
   for (const name of reading.missing) console.error(`  ${name}`);
   console.error(
-    '\nSHARED and COMPOSES in tools/cycles/src/index.ts name these by hand, so a rename ' +
-      'leaves a name behind that matches nothing and a rule that checks nothing. Follow the ' +
-      'rename there.',
+    '\nLAYER_ORDER in tools/cycles/src/index.ts names these by hand, so a rename leaves a ' +
+      'name behind that matches nothing and a rung that checks nothing. Follow the rename ' +
+      'there. If the app moved, teach APP there where it went.',
+  );
+  return FAILURE;
+}
+
+function reportUnplaced(reading: Reading): number {
+  if (reading.unplaced.length === 0) return SUCCESS;
+  console.error('\nDirectories under apps/app/src that the layer order does not name:\n');
+  for (const name of reading.unplaced) console.error(`  ${name}`);
+  console.error(
+    '\nGive each one a rung in LAYER_ORDER in tools/cycles/src/index.ts: the lowest rung ' +
+      'above every directory it imports.',
   );
   return FAILURE;
 }
@@ -61,14 +63,17 @@ function reportCycles(reading: Reading): number {
   return FAILURE;
 }
 
-function reportReaching(reading: Reading): number {
-  if (reading.reaching.length === 0) return SUCCESS;
-  console.error('\nShared directories reaching into a feature:\n');
-  for (const reach of reading.reaching) console.error(`  ${reach.file}\n    -> ${reach.to}`);
+function reportAgainstTheOrder(reading: Reading): number {
+  if (reading.againstTheOrder.length === 0) return SUCCESS;
+  console.error('\nImports that do not go down the layer order:\n');
+  for (const reach of reading.againstTheOrder) {
+    console.error(`  ${reach.file}\n    -> ${reach.to}`);
+  }
   console.error(
-    '\nA shared directory holds what the features read, so it reads none of them back. SHARED ' +
-      'in tools/cycles/src/index.ts names them. Move what needs a feature into that feature, or ' +
-      'take the value as an argument.',
+    '\nLAYER_ORDER in tools/cycles/src/index.ts puts the directories of apps/app/src on rungs, ' +
+      'lowest first. A directory imports only from rungs below its own, so two directories on ' +
+      'one rung never import each other. Move what both need down to a lower rung, or pass ' +
+      'the value in.',
   );
   return FAILURE;
 }
@@ -80,22 +85,8 @@ function reportIntoShell(reading: Reading): number {
   console.error(
     '\nA file at the root composes the directories and is read by none of them, which is what ' +
       'makes the root the shell rather than a directory with no name. A file more than one ' +
-      'directory reads belongs in a shared directory, which SHARED in tools/cycles/src/index.ts names.',
-  );
-  return FAILURE;
-}
-
-function reportBothWays(reading: Reading): number {
-  if (reading.bothWays.length === 0) return SUCCESS;
-  console.error('\nDirectories importing each other both ways:\n');
-  for (const pair of reading.bothWays) {
-    console.error(`  ${pair.one} <-> ${pair.other}`);
-    for (const reach of pair.reaches) console.error(`    ${reach.file}\n      -> ${reach.to}`);
-  }
-  console.error(
-    '\nOne directory may read another; both reading each other means neither can be read ' +
-      'alone. Pick the direction that survives and remove the other, by moving what both ' +
-      'share into apps/app/src/model or by passing the value in.',
+      'directory reads belongs on a rung below them all, in LAYER_ORDER in ' +
+      'tools/cycles/src/index.ts.',
   );
   return FAILURE;
 }
@@ -105,7 +96,7 @@ function reportCoverage(reading: Reading): void {
     `Read every import in ${String(reading.files)} source files under apps/ and packages/.`,
   );
   console.log(
-    `Held ${String(reading.directories)} directories in apps/app/src to one-way imports.`,
+    `Held ${String(reading.directories)} directories in apps/app/src to the layer order.`,
   );
   console.log(
     `Held the ${String(reading.shell.length)} files at the apps/app/src root to composing the rest.`,
@@ -117,14 +108,13 @@ export function run(): Promise<number> {
   reportCoverage(reading);
 
   const exitCodes = [
-    reportNoFeatures(reading),
     reportNoShell(reading),
     reportMissing(reading),
+    reportUnplaced(reading),
     reportUnresolved(reading),
     reportCycles(reading),
-    reportReaching(reading),
+    reportAgainstTheOrder(reading),
     reportIntoShell(reading),
-    reportBothWays(reading),
   ];
   return Promise.resolve(Math.max(...exitCodes));
 }

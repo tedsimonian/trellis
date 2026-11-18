@@ -2,8 +2,8 @@ import { SENSOR_DAY_COVERAGE_FLOOR } from '@trellis/domain';
 
 import { supabase } from '../backend/supabase';
 import { READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from '../backend/timeouts';
-import { readAccountIds } from '../garden/sync/account-id-store';
-import { readSpaceLocation } from '../garden/sync/read-sensor-days';
+import { readAccountIds } from '../account/account-id-store';
+import { readSpaceLocation } from './read-sensor-days';
 
 import { SENSOR_COLUMNS, sensorsFrom, type Sensor } from './sensor';
 

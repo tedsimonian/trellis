@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import { accountWrites, type AccountSetting } from '../backend/account-writes';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure } from '../model/log';
 
 export interface AccountSettingSource<T> {
   readonly setting: AccountSetting;

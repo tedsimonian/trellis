@@ -16,7 +16,7 @@ import {
   WHAT_YOU_CALL,
 } from '../../garden/copy';
 import { goalScreenModel } from '../../garden/shortlist/goal';
-import { rememberAccountName } from '../../garden/sync/account-id-store';
+import { rememberAccountName } from '../../account/account-id-store';
 import { sayWhoNoLongerFits } from '../../garden/shortlist/light-warnings';
 import { nameRowFor, type NameTarget } from '../../garden/naming';
 import { WHAT_TO_GROW } from '../../garden/setup/onboarding-copy';

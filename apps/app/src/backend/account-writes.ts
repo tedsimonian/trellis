@@ -1,4 +1,4 @@
-import { logFailure, reasonOf } from '../crash/log';
+import { logFailure, reasonOf } from '../model/log';
 
 export type AccountSetting = 'units' | 'notifications' | 'time_investment';
 

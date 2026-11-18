@@ -33,8 +33,8 @@ import {
   CHOOSABLE_HOURS,
   wants,
   type NotificationPreferences,
-} from '../you/notification-preferences';
-import type { NotificationPreferencesHandle } from '../you/use-notification-preferences';
+} from '../account/notification-preferences';
+import type { NotificationPreferencesHandle } from '../account/use-notification-preferences';
 import { BACK } from '../ui/copy';
 
 const styles = StyleSheet.create({

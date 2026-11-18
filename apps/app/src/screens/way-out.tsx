@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { logFailure } from '../crash/log';
+import { logFailure } from '../model/log';
 import { SIGN_OUT_NOT_ANSWERED } from '../account/budget';
 import type { SignOutOutcome } from '../account/sign-out';
 import { themed, useThemed } from '../ui/theme';

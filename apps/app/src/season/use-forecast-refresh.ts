@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 
-import { readAwaySince } from '../day/away-store';
+import { readAwaySince } from '../store/away-store';
 import { deviceDateOf } from '../model/calendar';
 import { forecastFor } from './season-for';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';
 import { forecastIsWorthFetching } from './refresh';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure } from '../model/log';
 
 export function useForecastRefresh(): void {
   const { season, refreshForecast, grow } = useSeasonStore();

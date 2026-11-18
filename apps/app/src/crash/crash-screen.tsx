@@ -16,7 +16,7 @@ import {
   buildLine,
   commitLine,
 } from './copy';
-import { type Crash } from './crash';
+import { type Crash } from '../model/crash';
 
 const CRASH_SCREEN_ID = 'crash-screen';
 

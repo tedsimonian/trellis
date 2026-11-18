@@ -8,14 +8,14 @@ import { useAnswerLog } from '../store/answer-log';
 import { useAnswerSync } from '../answer-sync/answer-sync';
 import { useClock } from '../device/use-clock';
 import { useSeason } from '../store/season';
-import { awayCheckIn, awayFor, checkInOwed, type AwayRecord } from './away';
+import { awayCheckIn, awayFor, checkInOwed, type AwayRecord } from '../store/away-record';
 import type { AwayCheckIn } from '../model/away';
 import { deviceDateOf } from '../model/calendar';
 import { jobsOn } from './day';
 import { drawn } from '../model/drawn';
 import { candidatesById, type Season } from '../model/season';
 import { dayScreenModel, type DayScreenModel } from './day-screen-model';
-import { useAway } from './use-away';
+import { useAway } from '../store/use-away';
 import type { ListedDay, ListedTask } from './listing';
 import { readListedDay, writeListedDay } from './listing-store';
 

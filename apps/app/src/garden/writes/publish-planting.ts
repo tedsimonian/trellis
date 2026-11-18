@@ -8,10 +8,10 @@ import {
   plantingTarget,
   withPlantingAccountIds,
 } from '../../model/account-id-ledger';
-import { reasonOf } from '../../crash/log';
+import { reasonOf } from '../../model/log';
 import { mintOneAtATime } from './mint-one-at-a-time';
 import type { MintingRpcAnswer } from './rpc-answer';
-import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
+import { mintedForSpace, type SpaceAccountIdSteps } from '../../account/space-account-ids';
 
 export type PlantingWriteOutcome =
   | { readonly kind: 'written'; readonly count: number }

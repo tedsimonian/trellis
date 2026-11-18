@@ -1,5 +1,5 @@
 import type { SessionStore } from './contract';
-import { ignoreFailure } from '../crash/log';
+import { ignoreFailure } from '../model/log';
 
 export function migratedStorage(options: {
   readonly from: SessionStore;

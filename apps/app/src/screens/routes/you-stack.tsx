@@ -9,7 +9,7 @@ import { readBuildIdentity } from '../../device/read-build-identity';
 import { useAnswerSync } from '../../answer-sync/answer-sync';
 import { useSeason } from '../../store/season';
 import { gardenCity } from '../../you/city';
-import { signInProviderName } from '../../you/provider';
+import { signInProviderName } from '../../account/provider';
 import { AccountScreen } from '../account-screen';
 import { NotificationSettingsScreen } from '../notification-settings-screen';
 import { TimeInvestmentScreen } from '../time-investment-screen';

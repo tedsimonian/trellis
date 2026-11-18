@@ -13,19 +13,24 @@ const NOTHING: readonly string[] = [];
 
 const APP = 'apps/app/src';
 
-const SHARED = new Set([
-  'model',
-  'ui',
-  'layout',
-  'device',
-  'backend',
-  'analytics',
-  'store',
-  'crash',
-  'generated',
-]);
+const LAYER_ORDER: readonly (readonly string[])[] = [
+  ['model', 'layout'],
+  ['generated', 'device'],
+  ['ui', 'backend', 'analytics'],
+  ['crash', 'store'],
+  ['account', 'entitlement', 'held'],
+  ['answer-sync', 'sensors', 'notify'],
+  ['day'],
+  ['season'],
+  ['garden'],
+  ['diary', 'you'],
+  ['removal'],
+  ['screens'],
+];
 
-const COMPOSES = new Set(['screens']);
+const RUNG_OF = new Map(
+  LAYER_ORDER.flatMap((rung, height) => rung.map((name) => [name, height] as const)),
+);
 
 export interface UnresolvedImport {
   readonly file: string;
@@ -37,19 +42,12 @@ export interface Reach {
   readonly to: string;
 }
 
-export interface BothWays {
-  readonly one: string;
-  readonly other: string;
-  readonly reaches: readonly Reach[];
-}
-
 export interface Reading {
   readonly cycles: readonly (readonly string[])[];
   readonly unresolved: readonly UnresolvedImport[];
-  readonly reaching: readonly Reach[];
-  readonly bothWays: readonly BothWays[];
+  readonly againstTheOrder: readonly Reach[];
   readonly intoShell: readonly Reach[];
-  readonly features: readonly string[];
+  readonly unplaced: readonly string[];
   readonly directories: number;
   readonly shell: readonly string[];
   readonly missing: readonly string[];
@@ -65,26 +63,8 @@ function partOf(named: string): string | null {
   return cut === -1 ? null : rest.slice(0, cut);
 }
 
-function isFeature(part: string | null): part is string {
-  return part !== null && !SHARED.has(part) && !COMPOSES.has(part);
-}
-
 function isShell(named: string): boolean {
   return named.startsWith(`${APP}/`) && partOf(named) === null;
-}
-
-type Between = ReadonlyMap<string, readonly Reach[]>;
-
-const NO_REACHES: readonly Reach[] = [];
-
-function endsOf(key: string): [string, string] {
-  const [here = '', there = ''] = key.split('>');
-  return [here, there];
-}
-
-function crosses(reach: Reach): boolean {
-  const [here, there] = [partOf(reach.file), partOf(reach.to)];
-  return here !== null && there !== null && here !== there;
 }
 
 function reachesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Reach[] {
@@ -97,34 +77,23 @@ function intoShellIn(reaches: readonly Reach[]): Reach[] {
   return reaches.filter((reach) => partOf(reach.file) !== null && isShell(reach.to));
 }
 
-function crossingsIn(reaches: readonly Reach[]): Between {
-  const between = new Map<string, readonly Reach[]>();
-  for (const reach of reaches.filter(crosses)) {
-    const key = `${String(partOf(reach.file))}>${String(partOf(reach.to))}`;
-    between.set(key, [...(between.get(key) ?? NO_REACHES), reach]);
-  }
-  return between;
+function rungOf(named: string): number | undefined {
+  const part = partOf(named);
+  return part === null ? undefined : RUNG_OF.get(part);
 }
 
-function reachingIn(between: Between): Reach[] {
-  return [...between]
-    .filter(([key]) => SHARED.has(endsOf(key)[0]) && isFeature(endsOf(key)[1]))
-    .flatMap(([, reaches]) => reaches);
-}
-
-function isPair(key: string, between: Between): boolean {
-  return between.has(key.split('>').reverse().join('>'));
-}
-
-function pairedIn(between: Between): BothWays[] {
-  const reaches = (key: string): readonly Reach[] => between.get(key) ?? NO_REACHES;
-  const found = new Map<string, BothWays>();
-  for (const key of [...between.keys()].filter((one) => isPair(one, between))) {
-    const [one, other] = endsOf(key);
-    const pair = [one, other].sort().join('>');
-    found.set(pair, { one, other, reaches: [...reaches(key), ...reaches(`${other}>${one}`)] });
-  }
-  return [...found.values()];
+/**
+ * Finds each import from one app directory into another that sits on the same rung of LAYER_ORDER
+ * or a higher one. A directory imports only from rungs below its own, so the directories on one
+ * rung never import each other and no loop of directories can form, however long. A directory
+ * LAYER_ORDER does not name is reported as unplaced instead.
+ */
+function againstTheOrderIn(reaches: readonly Reach[]): Reach[] {
+  return reaches.filter((reach) => {
+    const [here, there] = [rungOf(reach.file), rungOf(reach.to)];
+    const crosses = partOf(reach.file) !== partOf(reach.to);
+    return crosses && here !== undefined && there !== undefined && there >= here;
+  });
 }
 
 function directoriesIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): Set<string> {
@@ -136,9 +105,12 @@ function shellIn(edges: ReadonlyMap<string, readonly string[]>, named: Name): st
   return [...edges.keys()].map(named).filter(isShell).sort();
 }
 
+function unplacedIn(directories: ReadonlySet<string>): string[] {
+  return [...directories].filter((name) => !RUNG_OF.has(name)).sort();
+}
+
 function missingFrom(directories: ReadonlySet<string>): string[] {
-  const named = new Set([...SHARED, ...COMPOSES]);
-  return [...named].filter((name) => !directories.has(name)).sort();
+  return [...RUNG_OF.keys()].filter((name) => !directories.has(name)).sort();
 }
 
 function isFile(path: string): boolean {
@@ -294,13 +266,11 @@ export function readImports(root: string): Reading {
   );
   const named = (path: string): string => relative(root, path);
   const reaches = reachesIn(edges, named);
-  const between = crossingsIn(reaches);
   const directories = directoriesIn(edges, named);
   return {
-    reaching: reachingIn(between),
-    bothWays: pairedIn(between),
+    againstTheOrder: againstTheOrderIn(reaches),
     intoShell: intoShellIn(reaches),
-    features: [...directories].filter(isFeature).sort(),
+    unplaced: unplacedIn(directories),
     directories: directories.size,
     shell: shellIn(edges, named),
     missing: missingFrom(directories),

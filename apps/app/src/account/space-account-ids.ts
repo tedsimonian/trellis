@@ -1,8 +1,8 @@
 import type { MintedGarden } from '@trellis/db/garden-write';
 import type { GardenSpace } from '@trellis/domain';
 
-import { type AccountNames, type AccountIds, mintedFor } from '../../model/account-id-ledger';
-import { linkSpace, readAccountSpaces, type ReadSpacesCall } from '../sync/link-space';
+import { type AccountNames, type AccountIds, mintedFor } from '../model/account-id-ledger';
+import { linkSpace, readAccountSpaces, type ReadSpacesCall } from './link-space';
 
 export interface SpaceAccountIdSteps {
   readonly readAccountIds: () => PromiseLike<AccountIds>;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { readAwaySince } from '../day/away-store';
+import { readAwaySince } from '../store/away-store';
 import { deviceDateOf } from '../model/calendar';
 import { useClock } from '../device/use-clock';
 import { useSeasonStore } from '../store/season';

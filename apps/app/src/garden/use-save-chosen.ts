@@ -9,7 +9,7 @@ import { namesOf, type ChosenPlants } from './add-planting';
 import { nowhereToPutAnyLine, plantsAddedLine } from './copy';
 import { containerStoodIn } from './naming';
 import { COULD_NOT_FINISH } from './setup/onboarding-copy';
-import { SPACE_ACCOUNT_ID_STEPS } from './sync/account-id-store';
+import { SPACE_ACCOUNT_ID_STEPS } from '../account/account-id-store';
 import type { WritePhase } from './write-phase';
 import { postPlanting } from './writes/post-planting';
 import { publishPlantings } from './writes/publish-planting';
