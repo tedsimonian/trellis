@@ -361,22 +361,9 @@
       "count": 1
     }
   },
-  "apps/app/src/garden/writes/post-edit.ts": {
-    "max-params": {
-      "count": 2
-    },
-    "shape/no-positional-boolean": {
-      "count": 4
-    }
-  },
   "apps/app/src/garden/writes/publish-container.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/garden/writes/publish-edit.ts": {
-    "max-params": {
-      "count": 5
     }
   },
   "apps/app/src/garden/writes/publish-planting.ts": {

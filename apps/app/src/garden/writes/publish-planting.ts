@@ -10,16 +10,14 @@ import {
 } from '../../model/account-id-ledger';
 import { reasonOf } from '../../crash/log';
 import { mintOneAtATime } from './mint-one-at-a-time';
+import type { MintingRpcAnswer } from './rpc-answer';
 import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
 export type PlantingWriteOutcome =
   | { readonly kind: 'written'; readonly count: number }
   | { readonly kind: 'not-written'; readonly reason: string; readonly count: number };
 
-export type AddPlantingCall = (planting: NewPlantingInSpace) => PromiseLike<{
-  readonly data: unknown;
-  readonly error: { readonly message: string } | null;
-}>;
+export type AddPlantingCall = (planting: NewPlantingInSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface PlantingWriteSteps extends SpaceAccountIdSteps {
   readonly addPlanting: AddPlantingCall;

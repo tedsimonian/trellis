@@ -3,6 +3,7 @@ import type { Container, GardenSpace } from '@trellis/domain';
 
 import { reasonOf } from '../../crash/log';
 import { withContainerAccountId } from '../../model/account-id-ledger';
+import type { MintingRpcAnswer } from './rpc-answer';
 import { mintedForSpace, type SpaceAccountIdSteps } from './space-account-ids';
 
 export type ContainerWriteOutcome =
@@ -13,10 +14,7 @@ export interface NewContainerInSpace extends NewContainer {
   readonly garden_space_id: string;
 }
 
-export type AddContainerCall = (container: NewContainerInSpace) => PromiseLike<{
-  readonly data: unknown;
-  readonly error: { readonly message: string } | null;
-}>;
+export type AddContainerCall = (container: NewContainerInSpace) => PromiseLike<MintingRpcAnswer>;
 
 export interface ContainerWriteSteps extends SpaceAccountIdSteps {
   readonly addContainer: AddContainerCall;
