@@ -101,7 +101,9 @@ Last confirmed to describe the code at `f4bd51790d8936ffe2b808e07fa42555209fdd7e
 | `apps/app/src/store/picking.ts`                 | `pickingAnswersFrom`                                                       |
 | `apps/app/src/season/use-forecast-refresh.ts`   | the order of the refresh folds the check copies                            |
 | `apps/app/src/season/use-answers-into-season.ts`| the order of the answer folds the check copies                             |
-| `packages/task-engine/src/replay.ts`            | `replaySeason`, `runDay`, `unsettledIn`, `forecastFrom`, `openIn`          |
+| `packages/task-engine/src/replay.ts`            | `replaySeason`, `runDay`, `unsettledIn`                                    |
+| `packages/task-engine/src/forecast-on-a-day.ts` | `forecastOnADay`                                                           |
+| `packages/task-engine/src/ledger.ts`            | `contextFromLedger`                                                        |
 | `packages/task-engine/src/withdrawal.ts`        | `unjustifiedWeatherTasks`, `theDayCanBeJudged`                             |
 | `packages/task-engine/src/weather-supersession.ts` | `supersededWeatherTasks`, `frostNightHasGone`                           |
 | `packages/task-engine/src/answered-day.ts`      | `theCardsDayWasAnswered`                                                   |
@@ -114,6 +116,7 @@ To see whether the check needs another look, diff these files from the sync comm
 ```
 git diff f4bd51790d8936ffe2b808e07fa42555209fdd7e -- apps/app/src/store apps/app/src/season \
   apps/app/src/generated/seeded-season.ts packages/task-engine/src/replay.ts \
+  packages/task-engine/src/forecast-on-a-day.ts packages/task-engine/src/ledger.ts \
   packages/task-engine/src/withdrawal.ts packages/task-engine/src/weather-supersession.ts \
   packages/task-engine/src/answered-day.ts packages/task-engine/src/rules/frost-protect.ts \
   packages/task-engine/src/frost-protection.ts
