@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import type { DayScreenModel, Stage } from '../../day/day-screen-model';
+import type { TaskWaysOut } from '../../day/task-on-the-day';
 import type { DayHandle } from '../../day/use-day';
-import type { Removal } from '../../model/what-goes';
 import { useThemed } from '../../ui/theme';
 import { useClearOfSnackbar } from '../../ui/use-clear-of-snackbar';
 import { ClosedSowings } from './closed-sowings';
@@ -26,10 +26,8 @@ export function ListDay({
   notice,
   ask,
   setup,
-  onOpenTask,
-  onTakeOut,
+  waysOut,
   onResume,
-  onMovePlant,
 }: {
   readonly screen: DayScreenModel;
   readonly stage: Extract<Stage, { readonly kind: 'list' }>;
@@ -39,10 +37,8 @@ export function ListDay({
   readonly notice: React.JSX.Element;
   readonly ask: React.JSX.Element;
   readonly setup: React.JSX.Element;
-  readonly onOpenTask: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
+  readonly waysOut: TaskWaysOut;
   readonly onResume: (spaceId: string) => void;
-  readonly onMovePlant: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(TASKS_THEMES);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -69,14 +65,12 @@ export function ListDay({
         onFiled={setFiled}
         onAnswersLayout={clear.onAnswersLayout}
         onLayout={clear.onOpenLayout}
-        onMovePlant={onMovePlant}
-        onOpenTask={onOpenTask}
-        onTakeOut={onTakeOut}
         open={openTaskOf(stage.rows, stage.first, chosen)}
         rows={stage.rows}
         season={day.season}
         today={day.today}
         units={units}
+        waysOut={waysOut}
       />
       {setup}
       {ask}

@@ -39,7 +39,12 @@ const seasonWith = (card: TaskCandidate): Season =>
 
 function coveredAnswersFor(templateId: string): readonly boolean[] {
   const card = missedCard(templateId);
-  const asked = confirmationOf(questionAbout(card), seasonWith(card), UNITS, NIGHT);
+  const asked = confirmationOf({
+    task: questionAbout(card),
+    season: seasonWith(card),
+    units: UNITS,
+    today: NIGHT,
+  });
   assert.ok(asked);
   return asked.degrees
     .filter((degree) => degree.settles === 'done')

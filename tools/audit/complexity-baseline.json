@@ -101,7 +101,7 @@
   },
   "apps/app/src/day/answer-bar.tsx::PlainAnswers": {
     "cyclomatic": 5,
-    "cognitive": 7,
+    "cognitive": 6,
     "lines": 30
   },
   "apps/app/src/day/away-return.test.ts::<arrow>": {
@@ -128,11 +128,6 @@
     "cyclomatic": 5,
     "cognitive": 4,
     "lines": 9
-  },
-  "apps/app/src/day/confirmation.ts::confirmationOf": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 27
   },
   "apps/app/src/day/date-header.tsx::DateHeader": {
     "cyclomatic": 4,
@@ -184,15 +179,10 @@
     "cognitive": 6,
     "lines": 42
   },
-  "apps/app/src/day/use-answering.ts::file": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 16
-  },
   "apps/app/src/day/use-answering.ts::useAnswering": {
     "cyclomatic": 4,
-    "cognitive": 12,
-    "lines": 267
+    "cognitive": 10,
+    "lines": 130
   },
   "apps/app/src/day/use-day.ts::useDay": {
     "cyclomatic": 2,
@@ -819,11 +809,6 @@
     "cognitive": 6,
     "lines": 54
   },
-  "apps/app/src/screens/routes/tasks-stack.tsx::DayScreenRoute": {
-    "cyclomatic": 1,
-    "cognitive": 5,
-    "lines": 44
-  },
   "apps/app/src/screens/sensor-screen.tsx::SensorScreen": {
     "cyclomatic": 3,
     "cognitive": 6,
@@ -849,16 +834,6 @@
     "cognitive": 2,
     "lines": 41
   },
-  "apps/app/src/screens/task-detail-screen.tsx::TaskDetailScreen": {
-    "cyclomatic": 3,
-    "cognitive": 6,
-    "lines": 43
-  },
-  "apps/app/src/screens/task-detail-screen.tsx::TaskInFull": {
-    "cyclomatic": 1,
-    "cognitive": 8,
-    "lines": 46
-  },
   "apps/app/src/screens/tasks/day-list.tsx::DayList": {
     "cyclomatic": 1,
     "cognitive": 1,
@@ -866,18 +841,13 @@
   },
   "apps/app/src/screens/tasks/day-view.tsx::DayView": {
     "cyclomatic": 2,
-    "cognitive": 14,
-    "lines": 76
+    "cognitive": 12,
+    "lines": 72
   },
   "apps/app/src/screens/tasks/list-day.tsx::ListDay": {
     "cyclomatic": 1,
-    "cognitive": 13,
-    "lines": 68
-  },
-  "apps/app/src/screens/tasks/open-task.tsx::OpenTask": {
-    "cyclomatic": 3,
     "cognitive": 11,
-    "lines": 55
+    "lines": 62
   },
   "apps/app/src/screens/tasks/still-day.tsx::StillDay": {
     "cyclomatic": 3,

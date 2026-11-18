@@ -5,12 +5,12 @@ import { View } from 'react-native';
 import { DateHeader } from '../../day/date-header';
 import { DayCount } from '../../day/day-count';
 import type { DayScreenModel } from '../../day/day-screen-model';
+import type { TaskWaysOut } from '../../day/task-on-the-day';
 import type { DayHandle } from '../../day/use-day';
 import { GardenStrip } from '../../garden/garden-strip';
 import { gardenOf } from '../../garden/garden';
 import type { RestAskAnswers } from '../../garden/rest/use-rest-ask';
 import { gardenStrip } from '../../garden/strip';
-import type { Removal } from '../../model/what-goes';
 import type { SeasonSheet } from '../../season/sheet';
 import { ContentBlock } from '../../ui/block';
 import { useTabBottomInset } from '../../ui/screen-edges';
@@ -31,12 +31,10 @@ interface DayViewProps {
   readonly cards: SetupCards;
   readonly onOpenGarden: () => void;
   readonly onAddSpace: () => void;
-  readonly onOpenTask: (taskId: string) => void;
   readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
   readonly onResume: (spaceId: string) => void;
   readonly askAnswers: RestAskAnswers;
-  readonly onMovePlant: (taskId: string) => void;
+  readonly waysOut: TaskWaysOut;
 }
 
 export function DayView({
@@ -47,12 +45,10 @@ export function DayView({
   cards,
   onOpenGarden,
   onAddSpace,
-  onOpenTask,
   onOpenPlant,
-  onTakeOut,
   onResume,
   askAnswers,
-  onMovePlant,
+  waysOut,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(TASKS_THEMES);
   const tabInset = useTabBottomInset();
@@ -85,13 +81,11 @@ export function DayView({
           <ListDay
             {...slots}
             day={day}
-            onMovePlant={onMovePlant}
-            onOpenTask={onOpenTask}
             onResume={onResume}
-            onTakeOut={onTakeOut}
             screen={screen}
             stage={stage}
             units={units}
+            waysOut={waysOut}
           />
         ) : (
           <StillDay

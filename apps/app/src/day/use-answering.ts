@@ -1,22 +1,27 @@
-import type { CalendarDay, StageKey, Task } from '@trellis/domain';
-import {
-  bundledTaskIds,
-  isFrostCheck,
-  isStageAssumption,
-  stageAssumedBy,
-} from '@trellis/task-engine';
+import type { CalendarDay, Task } from '@trellis/domain';
 import { useState } from 'react';
 
-import type { AnswerDraft, Completion, CompletionSource } from '../model/answer-log';
-import type { Confirmation, ConfirmationDegree, StageExitAnswer } from './confirmation';
-import { useAnswerLog } from '../store/answer-log';
-import type { StageCorrection } from '../store/corrected';
-import type { Ending } from '../store/ended';
-import { cardsOf, type Season } from '../model/season';
 import { useSeason, useSeasonStore } from '../store/season';
-import { useSnackbar } from '../ui/snackbar';
-import { ANSWER_SAID, ASSUMPTION_LABELS, countedDays, EXIT_ANSWERS, FROST_CHECK } from './copy';
-import { watchesFlowers } from './flower-watch';
+import {
+  alreadyPlantedAnswer,
+  completionDraft,
+  confirmedDrafts,
+  COVERED_MARK,
+  degreeAnswer,
+  doneTodayDraft,
+  endingOf,
+  EVERY_DAY_MARK,
+  keptGoingAnswer,
+  LAST_OF_IT_MARK,
+  notDoneDraft,
+  notSowingAgainAnswer,
+  sowingAgainAnswer,
+  startAgainAnswer,
+  UNMARKED,
+  type AnswerContext,
+  type DoneMark,
+  type FiledAnswer,
+} from './answer-drafts';
 import {
   asksWhen,
   completionPicker,
@@ -24,18 +29,9 @@ import {
   type CompletionDay,
   type CompletionPicker,
 } from './completion';
-import { plantSubjectOf } from './moving';
-import { isOnLastDay } from './window';
-
-type DoneMark = Pick<Completion, 'lastOfIt' | 'everyDay' | 'covered'>;
-
-const UNMARKED: DoneMark = {};
-
-const SOURCE_OF: Readonly<Record<CompletionDay['kind'], CompletionSource>> = {
-  'just-now': 'just-now',
-  yesterday: 'yesterday',
-  picked: 'picker',
-};
+import type { Confirmation, ConfirmationDegree } from './confirmation';
+import type { TaskOnTheDay } from './task-on-the-day';
+import { useFileAnswer } from './use-file-answer';
 
 export interface Answering {
   readonly asking: boolean;
@@ -59,366 +55,82 @@ export interface Answering {
   readonly answerSowAgain: (sowAgain: boolean) => void;
 }
 
-function subjectOf(task: Task | null, confirmation: Confirmation | null): Task | null {
-  return confirmation === null ? task : confirmation.subject;
-}
-
-function countedMessageOf(task: Task): string | undefined {
-  const missed = task.slot_values['missed_days'];
-  return typeof missed === 'number' ? countedDays(missed) : undefined;
-}
-
-type SaidKey = keyof typeof ANSWER_SAID;
-
-function observingOf(confirmation: Confirmation | null | undefined, task: Task | null): boolean {
-  return confirmation?.asks === 'plant' || (task !== null && watchesFlowers(task.template_id));
-}
-
-function doneKeyOf(confirmation: Confirmation | null | undefined, task: Task | null): SaidKey {
-  return observingOf(confirmation, task) ? 'seen' : 'done';
-}
-
-function deferKeyOf(answer: AnswerDraft['answer'], lastDay: boolean): SaidKey {
-  return answer === 'not-today' && lastDay ? 'not-today-last-day' : answer;
-}
-
-function saidKeyOf(
-  draft: AnswerDraft,
-  confirmation: Confirmation | null | undefined,
-  task: Task | null,
-  lastDay: boolean,
-): SaidKey {
-  if ('sowAgain' in draft) return 'sow-again';
-  return draft.answer === 'done'
-    ? doneKeyOf(confirmation, task)
-    : deferKeyOf(draft.answer, lastDay);
-}
-
-function observationDraft(
-  question: Task,
-  degree: ConfirmationDegree,
-  today: CalendarDay,
-): AnswerDraft {
-  if (degree.settles === 'done') {
-    return {
-      answer: 'done',
-      taskId: question.id,
-      effectiveOn: today,
-      answeredOn: today,
-      source: 'just-now',
-    };
-  }
-  return { answer: 'not-yet', taskId: question.id, answeredOn: today };
-}
-
-function settlingEveryBuy(
-  drafts: readonly AnswerDraft[],
-  task: Task | null,
-): readonly AnswerDraft[] {
-  if (task === null) return drafts;
-  const buys = bundledTaskIds(task);
-  return drafts.flatMap((draft) =>
-    draft.taskId === task.id ? buys.map((taskId) => ({ ...draft, taskId })) : [draft],
-  );
-}
-
-type Recorded = readonly [
-  readonly [AnswerDraft, ...AnswerDraft[]],
-  (() => void)?,
-  boolean?,
-  string?,
-];
-
-interface ChangesPlantings {
-  readonly end: (ending: Ending, on: CalendarDay) => void;
-  readonly correctStage: (correction: StageCorrection, today: CalendarDay) => void;
-}
-
-function diedEndingOf(question: Task, today: CalendarDay): Ending | null {
-  const plantingId = question.planting_id;
-  return plantingId === null
-    ? null
-    : { spaceId: question.garden_space_id, plantingId, ending: 'died', on: today };
-}
-
-function stageBefore<Stage extends { readonly stage_key: StageKey }>(
-  stages: readonly Stage[],
-  stageKey: StageKey,
-): Stage | undefined {
-  const at = stages.findIndex((stage) => stage.stage_key === stageKey);
-  return at > 0 ? stages[at - 1] : undefined;
-}
-
-function setBackOf(question: Task, season: Season, today: CalendarDay): StageCorrection | null {
-  const assumed = stageAssumedBy(question.template_id);
-  const subject = plantSubjectOf(question, season);
-  if (assumed === null || subject === null) return null;
-  const before = stageBefore(subject.crop.stages, assumed);
-  if (before === undefined) return null;
-  return {
-    spaceId: subject.space.id,
-    plantingId: subject.planting.id,
-    stageKey: before.stage_key,
-    on: today,
-  };
-}
-
-function assumptionAnswer(
-  question: Task,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-  season: Season,
-): Recorded {
-  const setBack = setBackOf(question, season, today);
-  const moveBack = (): void => {
-    if (setBack !== null) seasonStore.correctStage(setBack, today);
-  };
-  return [
-    [{ answer: 'not-yet', taskId: question.id, answeredOn: today }],
-    moveBack,
-    false,
-    ASSUMPTION_LABELS.setBack,
-  ];
-}
-
-function sowAgainAnswer(
-  question: Task,
-  sowAgain: boolean,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-  season: Season,
-): Recorded {
-  if (!sowAgain && isStageAssumption(question.template_id)) {
-    return assumptionAnswer(question, today, seasonStore, season);
-  }
-  return [[sowAgainDraft(question, sowAgain, today)]];
-}
-
-function diedAnswer(
-  question: Task,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-  saying: string,
-): Recorded {
-  const ending = diedEndingOf(question, today);
-  const endIt = (): void => {
-    if (ending !== null) seasonStore.end(ending, today);
-  };
-  return [[{ answer: 'declined', taskId: question.id, answeredOn: today }], endIt, false, saying];
-}
-
-function exitAnswer(
-  question: Task,
-  exit: StageExitAnswer,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-): Recorded {
-  if (exit === 'sow-again') return [[sowAgainDraft(question, true, today)]];
-  return diedAnswer(question, today, seasonStore, EXIT_ANSWERS.failedSaid);
-}
-
-function observationAnswer(
-  question: Task,
-  degree: ConfirmationDegree,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-  season: Season,
-): Recorded {
-  if (isStageAssumption(question.template_id))
-    return assumptionAnswer(question, today, seasonStore, season);
-  if (!isFrostCheck(question.template_id) || degree.settles !== 'declined') {
-    return [[observationDraft(question, degree, today)]];
-  }
-  return diedAnswer(question, today, seasonStore, FROST_CHECK.gone);
-}
-
-function degreeAnswer(
-  question: Task,
-  degree: ConfirmationDegree,
-  today: CalendarDay,
-  seasonStore: ChangesPlantings,
-  season: Season,
-): Recorded {
-  return degree.exit === undefined
-    ? observationAnswer(question, degree, today, seasonStore, season)
-    : exitAnswer(question, degree.exit, today, seasonStore);
+export interface AnsweringInput {
+  readonly onTheDay: TaskOnTheDay;
+  readonly confirmation: Confirmation | null;
+  readonly onFiled: (filed: CalendarDay | null) => void;
 }
 
 function asksToSowAgain(asked: Confirmation, degree: ConfirmationDegree): boolean {
   return degree.settles === 'not-yet' && degree.exit === undefined && asked.offersSowAgain;
 }
 
-function sowAgainDraft(question: Task, sowAgain: boolean, today: CalendarDay): AnswerDraft {
-  const plantingId = question.planting_id;
-  return {
-    answer: 'not-yet',
-    taskId: question.id,
-    answeredOn: today,
-    ...(sowAgain && plantingId !== null
-      ? { sowAgain: { spaceId: question.garden_space_id, plantingId } }
-      : {}),
-  };
-}
-
-export function useAnswering(
-  task: Task | null,
-  answeringAt: Date,
-  today: CalendarDay,
-  onFiled?: (filed: CalendarDay | null) => void,
-  confirmation?: Confirmation | null,
-): Answering {
-  const answerLog = useAnswerLog();
-  const seasonStore = useSeasonStore();
-  const season = useSeason();
-  const say = useSnackbar();
-  const record = (
-    drafts: readonly [AnswerDraft, ...AnswerDraft[]],
-    afterWrite?: () => void,
-    startingAgain = false,
-    saying?: string,
-  ): void => {
-    const [first] = drafts;
-    const pending = answerLog.hold(settlingEveryBuy(drafts, task));
-    const kept = settlingEveryBuy(drafts, task)
-      .filter((draft) => draft.answer === 'done' || startingAgain)
-      .map((draft) => draft.taskId);
-    const lastDay = task !== null && isOnLastDay(task, today);
-    const said = startingAgain ? 'started-again' : saidKeyOf(first, confirmation, task, lastDay);
-    say(saying ?? ANSWER_SAID[said], {
-      write: () => {
-        answerLog.answerCards(cardsOf(season, kept));
-        seasonStore.keepBefore(kept, today);
-        pending.write();
-        afterWrite?.();
-      },
-      undo: pending.undo,
-    });
-  };
+export function useAnswering({ onTheDay, confirmation, onFiled }: AnsweringInput): Answering {
+  const { task, at, today } = onTheDay;
+  const fileAnswer = useFileAnswer(task, today, confirmation);
+  const context: AnswerContext = { today, season: useSeason(), seasonStore: useSeasonStore() };
   const [asking, setAsking] = useState(false);
   const [askingToSowAgain, setAskingToSowAgain] = useState(false);
   const [picking, setPicking] = useState(false);
   const [mark, setMark] = useState<DoneMark>(UNMARKED);
-
-  const asked = confirmation ?? null;
-  const subject = subjectOf(task, asked);
-
-  const report = (filed: CalendarDay | null): void => {
-    onFiled?.(filed);
-  };
-
-  const confirmed = (): readonly AnswerDraft[] => {
-    if (asked === null) return [];
-    return [
-      {
-        answer: 'done',
-        taskId: asked.question.id,
-        effectiveOn: today,
-        answeredOn: today,
-        source: 'just-now',
-      },
-    ];
-  };
+  const subject = confirmation === null ? task : confirmation.subject;
+  const confirmed = confirmedDrafts(confirmation, today);
 
   const settle = (): void => {
     setAsking(false);
     setPicking(false);
     setMark(UNMARKED);
   };
-
-  const file = (answer: CompletionDay): void => {
+  const askWhen = (marked: DoneMark): void => {
+    setMark(marked);
+    setAsking(true);
+  };
+  const fileThen = (
+    filed: FiledAnswer,
+    closeQuestions: () => void,
+    filedOnDay: CalendarDay | null = null,
+  ): void => {
+    fileAnswer(filed);
+    closeQuestions();
+    onFiled(filedOnDay);
+  };
+  const doneToday = (done: Task, marked: DoneMark): FiledAnswer => ({
+    drafts: [doneTodayDraft(done.id, today, marked), ...confirmed],
+  });
+  const doneWith = (marked: DoneMark): void => {
     if (subject === null) return;
-    const effectiveOn = filedOn(answer, today);
-    const draft: AnswerDraft = {
-      answer: 'done',
-      taskId: subject.id,
-      effectiveOn,
-      answeredOn: today,
-      source: SOURCE_OF[answer.kind],
-      ...mark,
-    };
-    record([draft, ...confirmed()]);
-    settle();
-    report(effectiveOn === today ? null : effectiveOn);
+    if (asksWhen(subject, at)) askWhen(marked);
+    else fileThen(doneToday(subject, marked), settle);
   };
-
-  const answerAboutThePlant = (finished: boolean, afterWrite?: () => void): void => {
-    if (task === null) return;
-    record(
-      [
-        {
-          answer: 'done',
-          taskId: task.id,
-          effectiveOn: today,
-          answeredOn: today,
-          source: 'just-now',
-          ...(finished ? { lastOfIt: true } : {}),
-        },
-        ...confirmed(),
-      ],
-      afterWrite,
+  const answerWhen = (when: CompletionDay): void => {
+    if (subject === null) return;
+    const effectiveOn = filedOn(when, today);
+    fileThen(
+      { drafts: [completionDraft({ taskId: subject.id, when, mark }, today), ...confirmed] },
+      settle,
+      effectiveOn === today ? null : effectiveOn,
     );
-    settle();
-    report(null);
   };
-
-  const endThePlanting = (): void => {
-    if (task === null) return;
-    const plantingId = task.planting_id;
-    if (plantingId === null) return;
-    const ending: Ending = {
-      spaceId: task.garden_space_id,
-      plantingId,
-      ending: 'pulled-out',
-      on: today,
+  const answerAboutTheSubject =
+    (answerOf: (about: Task, on: CalendarDay) => FiledAnswer) => (): void => {
+      if (subject === null) return;
+      fileAnswer(answerOf(subject, today));
+      onFiled(null);
     };
-    answerAboutThePlant(false, () => {
-      seasonStore.end(ending, today);
-    });
-  };
-
-  const answerAboutThePlantDegree = (question: Confirmation, degree: ConfirmationDegree): void => {
-    if (asksToSowAgain(question, degree)) {
+  const answerAboutThePlantDegree = (asked: Confirmation, degree: ConfirmationDegree): void => {
+    if (asksToSowAgain(asked, degree)) {
       setAskingToSowAgain(true);
       return;
     }
-    record(...degreeAnswer(question.question, degree, today, seasonStore, season));
-    setAsking(false);
-    setPicking(false);
-    report(null);
+    fileThen(degreeAnswer(asked.question, degree, context), () => {
+      setAsking(false);
+      setPicking(false);
+    });
   };
-
   const answerAboutTheJobDegree = (degree: ConfirmationDegree): void => {
     if (subject === null) return;
-    if (degree.settles === 'done') {
-      setMark(degree.covered === true ? { covered: true } : UNMARKED);
-      setAsking(true);
-      return;
-    }
-    record([{ answer: 'declined', taskId: subject.id, answeredOn: today }, ...confirmed()]);
-    settle();
-    report(null);
-  };
-
-  const doneWith = (marked: DoneMark): void => {
-    if (subject === null) return;
-    if (asksWhen(subject, answeringAt)) {
-      setMark(marked);
-      setAsking(true);
-      return;
-    }
-    record([
-      {
-        answer: 'done',
-        taskId: subject.id,
-        effectiveOn: today,
-        answeredOn: today,
-        source: 'just-now',
-        ...marked,
-      },
-      ...confirmed(),
-    ]);
-    settle();
-    report(null);
+    if (degree.settles === 'done') askWhen(degree.covered === true ? COVERED_MARK : UNMARKED);
+    else fileThen({ drafts: [notDoneDraft('declined', subject.id, today), ...confirmed] }, settle);
   };
 
   return {
@@ -426,73 +138,41 @@ export function useAnswering(
     asking,
     askingToSowAgain,
     done: () => {
-      if (subject === null) return;
-      if (asksWhen(subject, answeringAt)) setAsking(true);
-      else file({ kind: 'just-now' });
+      doneWith(mark);
     },
     finish: () => {
-      doneWith({ lastOfIt: true });
+      doneWith(LAST_OF_IT_MARK);
     },
     everyDay: () => {
-      doneWith({ everyDay: true });
+      doneWith(EVERY_DAY_MARK);
     },
     covered: () => {
-      doneWith({ covered: true });
+      doneWith(COVERED_MARK);
     },
-    keptGoing: () => {
-      if (subject === null) return;
-      const effectiveOn = filedOn({ kind: 'yesterday' }, today);
-      record(
-        [
-          {
-            answer: 'done',
-            taskId: subject.id,
-            effectiveOn,
-            answeredOn: today,
-            source: 'yesterday',
-            everyDay: true,
-          },
-        ],
-        undefined,
-        false,
-        countedMessageOf(subject),
-      );
-      report(null);
-    },
-    startAgain: () => {
-      if (subject === null) return;
-      record([{ answer: 'declined', taskId: subject.id, answeredOn: today }], undefined, true);
-      report(null);
-    },
-    alreadyPlanted: () => {
-      if (subject === null) return;
-      record([
-        {
-          answer: 'done',
-          taskId: subject.id,
-          effectiveOn: today,
-          answeredOn: today,
-          source: 'just-now',
-          lastOfIt: true,
-        },
-      ]);
-      report(null);
-    },
+    keptGoing: answerAboutTheSubject(keptGoingAnswer),
+    startAgain: answerAboutTheSubject(startAgainAnswer),
+    alreadyPlanted: answerAboutTheSubject(alreadyPlantedAnswer),
     sayFinished: () => {
-      answerAboutThePlant(true);
+      fileThen(doneToday(task, LAST_OF_IT_MARK), settle);
     },
     sayMoreToCome: () => {
-      answerAboutThePlant(false);
+      fileThen(doneToday(task, UNMARKED), settle);
     },
-    endThePlanting,
+    endThePlanting: () => {
+      const ending = endingOf(task, 'pulled-out', today);
+      if (ending === null) return;
+      const afterWrite = (): void => {
+        context.seasonStore.end(ending, today);
+      };
+      fileThen({ ...doneToday(task, UNMARKED), afterWrite }, settle);
+    },
     defer: () => {
-      if (task === null) return;
-      record([{ answer: 'not-today', taskId: task.id, answeredOn: today }]);
-      setAsking(false);
-      setMark(UNMARKED);
-      report(null);
+      fileThen({ drafts: [notDoneDraft('not-today', task.id, today)] }, () => {
+        setAsking(false);
+        setMark(UNMARKED);
+      });
     },
-    answerWhen: file,
+    answerWhen,
     pickADay: () => {
       setPicking(true);
     },
@@ -500,14 +180,18 @@ export function useAnswering(
       setPicking(false);
     },
     answerDegree: (degree) => {
-      if (asked?.asks === 'plant') answerAboutThePlantDegree(asked, degree);
+      if (confirmation?.asks === 'plant') answerAboutThePlantDegree(confirmation, degree);
       else answerAboutTheJobDegree(degree);
     },
     answerSowAgain: (sowAgain) => {
-      if (asked?.asks !== 'plant') return;
-      record(...sowAgainAnswer(asked.question, sowAgain, today, seasonStore, season));
-      setAskingToSowAgain(false);
-      report(null);
+      if (confirmation?.asks !== 'plant') return;
+      const { question } = confirmation;
+      const filed = sowAgain
+        ? sowingAgainAnswer(question, today)
+        : notSowingAgainAnswer(question, context);
+      fileThen(filed, () => {
+        setAskingToSowAgain(false);
+      });
     },
   };
 }

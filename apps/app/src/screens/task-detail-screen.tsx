@@ -1,17 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { CalendarDay, Task, UnitPreferences } from '@trellis/domain';
+import type { Task, UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DETAILS, KNOW_IT_WORKED, TAB_LABELS, WHY_NOW } from '../day/copy';
-import { AnswerBar } from '../day/answer-bar';
-import { confirmationOf } from '../day/confirmation';
 import { StatusLine } from '../day/status-line';
 import { taskDetail, type TaskDetail } from '../day/detail';
-import type { Season } from '../model/season';
-import type { DayScreenModel } from '../day/day-screen-model';
-import { useAnswering, type Answering } from '../day/use-answering';
-import type { Removal } from '../model/what-goes';
-import { useDay } from '../day/use-day';
+import { TaskAnswers } from '../day/task-answers';
+import type { TaskOnTheDay, TaskWaysOut } from '../day/task-on-the-day';
+import { useDay, type DayHandle } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
 import { useRestNotice } from '../garden/rest/use-rest-notice';
 import { textStyle, useThemed } from '../ui/theme';
@@ -19,7 +15,6 @@ import { BACK } from '../ui/copy';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { Disclosure } from '../ui/controls';
-import { DayPickerSheet } from '../day/day-picker';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding } from '../ui/screen-edges';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
@@ -160,60 +155,27 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
   );
 }
 
-function PickerOver({ answering }: { readonly answering: Answering }): React.JSX.Element | null {
-  if (answering.picker === null) return null;
-  return (
-    <DayPickerSheet
-      onDismiss={answering.dismissPicker}
-      onPick={(date) => {
-        answering.answerWhen({ kind: 'picked', date });
-      }}
-      picker={answering.picker}
-    />
-  );
-}
-
-interface JobOnTheDay {
-  readonly task: Task;
-  readonly at: Date;
-}
-
-function jobInFront(
-  screen: DayScreenModel | null,
-  season: Season,
-  openJobs: readonly Task[] | null,
-  taskId: string,
-): JobOnTheDay | Absence {
-  if (screen === null || openJobs === null) return 'reading';
-  const task = theDayStillCarries(season, openJobs, taskId);
-  return task === null ? 'moved-on' : { task, at: screen.at };
-}
-
 type Absence = 'reading' | 'moved-on';
 
-interface TaskInFullProps extends JobOnTheDay {
-  readonly season: Season;
-  readonly today: CalendarDay;
-  readonly units: UnitPreferences;
-  readonly onClose: () => void;
-  readonly onMovePlant: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
+function taskInFront(
+  day: DayHandle,
+  taskId: string,
+  units: UnitPreferences,
+): TaskOnTheDay | Absence {
+  if (day.screen === null || day.openJobs === null) return 'reading';
+  const task = theDayStillCarries(day.season, day.openJobs, taskId);
+  if (task === null) return 'moved-on';
+  return { task, at: day.screen.at, today: day.today, season: day.season, units };
 }
 
-function TaskInFull({
-  task,
-  at,
-  season,
-  today,
-  units,
-  onClose,
-  onMovePlant,
-  onTakeOut,
-}: TaskInFullProps): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const confirmation = confirmationOf(task, season, units, today);
-  const answering = useAnswering(task, at, today, onClose, confirmation);
+interface TaskInFullProps extends TaskOnTheDay {
+  readonly waysOut: TaskWaysOut;
+  readonly onClose: () => void;
+}
 
+function TaskInFull({ waysOut, onClose, ...onTheDay }: TaskInFullProps): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const { task, at, season, units } = onTheDay;
   const footPadding = useFootPadding(tokens.space.lg);
   const detail = taskDetail(season, task, at, units);
   const edges = useScrollEdges();
@@ -231,18 +193,10 @@ function TaskInFull({
         >
           <DetailBody detail={detail} />
           <View style={styles.answers}>
-            <AnswerBar
-              answering={answering}
-              confirmation={confirmation}
-              onMovePlant={onMovePlant}
-              onTakeOut={onTakeOut}
-              season={season}
-              task={task}
-            />
+            <TaskAnswers onFiled={onClose} onTheDay={onTheDay} waysOut={waysOut} />
           </View>
         </ScrollView>
       </ContentBlock>
-      <PickerOver answering={answering} />
     </View>
   );
 }
@@ -250,19 +204,17 @@ function TaskInFull({
 export function TaskDetailScreen({
   taskId,
   units,
+  waysOut,
   onClose,
-  onMovePlant,
-  onTakeOut,
 }: {
   readonly taskId: string;
   readonly units: UnitPreferences;
+  readonly waysOut: TaskWaysOut;
   readonly onClose: () => void;
-  readonly onMovePlant: (taskId: string) => void;
-  readonly onTakeOut: (removal: Removal) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units, useRestNotice());
-  const inFront = jobInFront(day.screen, day.season, day.openJobs, taskId);
+  const inFront = taskInFront(day, taskId, units);
 
   if (inFront === 'reading') return <View style={styles.page} />;
 
@@ -277,16 +229,5 @@ export function TaskDetailScreen({
     );
   }
 
-  return (
-    <TaskInFull
-      at={inFront.at}
-      onClose={onClose}
-      onMovePlant={onMovePlant}
-      onTakeOut={onTakeOut}
-      season={day.season}
-      task={inFront.task}
-      today={day.today}
-      units={units}
-    />
-  );
+  return <TaskInFull {...inFront} onClose={onClose} waysOut={waysOut} />;
 }

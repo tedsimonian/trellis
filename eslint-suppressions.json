@@ -58,9 +58,6 @@
     }
   },
   "apps/app/src/day/confirmation.ts": {
-    "max-params": {
-      "count": 1
-    },
     "shape/no-positional-boolean": {
       "count": 1
     }
@@ -107,14 +104,6 @@
   "apps/app/src/day/task-card.tsx": {
     "shape/no-positional-boolean": {
       "count": 1
-    }
-  },
-  "apps/app/src/day/use-answering.ts": {
-    "max-params": {
-      "count": 9
-    },
-    "shape/no-positional-boolean": {
-      "count": 6
     }
   },
   "apps/app/src/day/use-plan-moved.ts": {
@@ -412,11 +401,6 @@
   },
   "apps/app/src/screens/routes/tab-bar.tsx": {
     "shape/no-positional-boolean": {
-      "count": 1
-    }
-  },
-  "apps/app/src/screens/task-detail-screen.tsx": {
-    "max-params": {
       "count": 1
     }
   },
