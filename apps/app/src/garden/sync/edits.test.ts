@@ -3,7 +3,9 @@ import { test } from 'node:test';
 
 import { calendarDay, type GardenSpace, type Planting } from '@trellis/domain';
 
-import { editsOwed, knownAfter, NOTHING_PUBLISHED, type GardenEdit } from './edits';
+import { editsOwed } from './edits';
+import type { GardenEdit } from './garden-edit';
+import { knownAfter, NOTHING_PUBLISHED } from './published-fields';
 
 const TODAY = calendarDay('2027-06-20');
 

@@ -494,16 +494,6 @@
     "cognitive": 5,
     "lines": 9
   },
-  "apps/app/src/garden/sync/edits.ts::containerOwes": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 22
-  },
-  "apps/app/src/garden/sync/edits.ts::fieldsIn": {
-    "cyclomatic": 1,
-    "cognitive": 0,
-    "lines": 67
-  },
   "apps/app/src/garden/sync/edits.ts::offerDatesOwed": {
     "cyclomatic": 7,
     "cognitive": 6,
@@ -512,7 +502,7 @@
   "apps/app/src/garden/sync/edits.ts::stageOwed": {
     "cyclomatic": 5,
     "cognitive": 3,
-    "lines": 20
+    "lines": 15
   },
   "apps/app/src/garden/sync/use-edits.ts::<arrow>": {
     "cyclomatic": 6,
