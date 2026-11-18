@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import type { PlaceFinder } from './place-finder';
-
-export const SEARCH_FROM = 2;
+import { SEARCH_FROM } from './place-question';
 
 const SEARCH_AFTER_MS = 350;
 

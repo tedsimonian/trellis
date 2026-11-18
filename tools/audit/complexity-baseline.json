@@ -424,20 +424,10 @@
     "cognitive": 7,
     "lines": 19
   },
-  "apps/app/src/garden/setup/use-onboarding.ts::reduce": {
-    "cyclomatic": 5,
-    "cognitive": 2,
-    "lines": 20
-  },
-  "apps/app/src/garden/setup/use-onboarding.ts::reducePicking": {
-    "cyclomatic": 5,
-    "cognitive": 1,
-    "lines": 26
-  },
   "apps/app/src/garden/setup/use-onboarding.ts::useOnboarding": {
     "cyclomatic": 3,
     "cognitive": 9,
-    "lines": 240
+    "lines": 98
   },
   "apps/app/src/garden/shortlist/light-warnings.ts::<arrow>": {
     "cyclomatic": 5,
@@ -525,9 +515,9 @@
     "lines": 15
   },
   "apps/app/src/garden/use-add-planting.ts::useAddPlanting": {
-    "cyclomatic": 4,
-    "cognitive": 13,
-    "lines": 182
+    "cyclomatic": 3,
+    "cognitive": 10,
+    "lines": 130
   },
   "apps/app/src/garden/use-garden.ts::useGarden": {
     "cyclomatic": 2,
@@ -1114,11 +1104,6 @@
     "cognitive": 4,
     "lines": 24
   },
-  "apps/app/src/you/change-city.ts::reduceChangeCity": {
-    "cyclomatic": 7,
-    "cognitive": 1,
-    "lines": 29
-  },
   "apps/app/src/you/time-investment-control.tsx::ExactAmount": {
     "cyclomatic": 1,
     "cognitive": 1,
@@ -1132,7 +1117,7 @@
   "apps/app/src/you/use-change-city.ts::useChangeCity": {
     "cyclomatic": 1,
     "cognitive": 5,
-    "lines": 109
+    "lines": 70
   },
   "apps/engine/src/notify/deliver.ts::deliver": {
     "cyclomatic": 5,

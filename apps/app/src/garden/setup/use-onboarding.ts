@@ -1,303 +1,45 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import {
-  formatIsoDate,
-  type ClimateCell,
-  type GardenSpace,
-  type Location as GardenLocation,
-  type TimeInvestment,
-  type UnitPreferences,
-} from '@trellis/domain';
+import type { Location as GardenLocation, TimeInvestment, UnitPreferences } from '@trellis/domain';
 import { useEffect, useReducer, useRef } from 'react';
 
 import { recordAnalytics } from '../../analytics/use-analytics';
-import { placeFor } from '../../model/account-id-ledger';
-import { readAccountIds, rememberSpace } from '../sync/account-id-store';
-import { readMeasuredCell } from '../sync/measured-cell-store';
-import { unusedSpaceId } from './unused-space-id';
-import { mintOneAtATime } from '../writes/mint-one-at-a-time';
-import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
-import { deviceDateOf } from '../../model/calendar';
-import { logFailure } from '../../crash/log';
 import { refusesPick, type FlowRoom } from '../../entitlement/caps';
-import { now } from '../../device/clock';
 import { useClock } from '../../device/use-clock';
-import { useSeasonStoreIfAny } from '../../store/season';
-import { wireOf } from '../../season/wire';
 import {
-  NO_ANSWERS,
-  answersAfter,
-  containerEdited,
-  greenhouseFrom,
   purposeOf,
-  togglePick,
-  withPick,
   type ContainerEdit,
   type ContainerPlan,
   type HowFarAlong,
   type OnboardingAnswers,
   type PurposeAnswer,
-  type StartingAnswer,
 } from '../../model/onboarding-answers';
-import {
-  alongChosen,
-  routeChosen,
-  routesAfterPicks,
-  routeAsks,
-  type RouteJudgement,
-  type RouteAsk,
-  type StartingChoice,
-} from './starting-route';
-import { clearSetupDraft, saveSetupDraft } from './setup-draft-store';
-import type { SetupDraft } from './setup-draft';
-import { COULD_NOT_FINISH } from './onboarding-copy';
+import type { FlowKind, OnboardingRoute } from '../../model/steps';
+import { stepOf, totalSteps } from '../../model/steps';
+import { useSeasonStoreIfAny } from '../../store/season';
+import { CATALOGUE_CROPS } from '../shortlist/catalogue';
+import { pickOutcome, type GrowOutcome, type GrowRequest } from '../shortlist/grow-anyway';
+import { plansFor } from '../shortlist/recommend';
+import { isComplete, spaceLabelForPlans } from '../space';
 import type { CarriedAnswers } from './carry-over';
 import {
   answeredAt,
   backFrom,
   CATALOGUE_CURSOR,
-  firstCursor,
-  nextAfter,
-  SHORTLIST_CURSOR,
   PLACE_CURSOR,
-  type Cursor,
+  SHORTLIST_CURSOR,
 } from './onboarding-flow';
-import { plansFor } from '../shortlist/recommend';
-import { refusesGrowAnyway, type GrowOutcome, type GrowRequest } from '../shortlist/grow-anyway';
-import { postGarden, postSpace } from '../writes/post-garden';
 import {
-  finishGarden,
-  writeSpaceOrGarden,
-  type SpaceOrGardenSteps,
-  type SpaceOrGardenToWrite,
-} from '../writes/publish-garden';
-import { placeFinder } from './place-finder';
-import { SEARCH_FROM, usePlaceSuggestions } from './use-place-suggestions';
-import type { PlaceFailureCause, PlacePhase, WorkingOn } from './place-phase';
-import { forecastFor, plannedSeason } from '../../season/season-for';
-import { isComplete, spaceFrom, spaceLabelForPlans, type CompletedAnswers } from '../space';
-import type { FlowKind, OnboardingRoute } from '../../model/steps';
-import { stepOf, totalSteps } from '../../model/steps';
-
-const GARDEN_NOT_PLANNED = 'the garden could not be planned';
-
-const GARDEN_WRITE_STEPS: SpaceOrGardenSteps = {
-  createGarden: postGarden,
-  addSpace: postSpace,
-  remember: rememberSpace,
-};
-
-export type WritePhase =
-  | { readonly kind: 'asking' }
-  | { readonly kind: 'working' }
-  | { readonly kind: 'failed'; readonly message: string };
-
-export interface OnboardingState {
-  readonly kind: FlowKind;
-  readonly cursor: Cursor;
-  readonly answers: OnboardingAnswers;
-  readonly phase: PlacePhase;
-  readonly matches: readonly GardenLocation[];
-  readonly unmatched: string | null;
-  readonly town: string;
-}
-
-function startFor(
-  kind: FlowKind,
-  carried: CarriedAnswers | null,
-  draft: SetupDraft | null,
-): OnboardingState {
-  if (draft !== null) {
-    const { cursor, answers, town } = draft;
-    return { cursor, answers, town, kind, phase: { kind: 'asking' }, matches: [], unmatched: null };
-  }
-  return {
-    kind,
-    cursor: firstCursor(kind),
-    answers: carried === null ? NO_ANSWERS : { ...NO_ANSWERS, ...carried },
-    phase: { kind: 'asking' },
-    matches: [],
-    unmatched: null,
-    town: '',
-  };
-}
-
-type Action =
-  | { readonly type: 'back' }
-  | { readonly type: 'answer'; readonly patch: Partial<OnboardingAnswers> }
-  | {
-      readonly type: 'choose';
-      readonly patch: Partial<OnboardingAnswers>;
-      readonly from: Cursor;
-    }
-  | { readonly type: 'container'; readonly key: string; readonly edit: ContainerEdit }
-  | { readonly type: 'next' }
-  | { readonly type: 'go'; readonly cursor: Cursor }
-  | { readonly type: 'working'; readonly on: WorkingOn }
-  | { readonly type: 'failed'; readonly message: string; readonly cause: PlaceFailureCause }
-  | {
-      readonly type: 'matches';
-      readonly matches: readonly GardenLocation[];
-      readonly unmatched: string | null;
-    }
-  | { readonly type: 'town'; readonly town: string }
-  | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
-  | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
-  | { readonly type: 'pickOnly'; readonly slugs: readonly string[]; readonly at: Date }
-  | {
-      readonly type: 'routes';
-      readonly change: (current: readonly StartingAnswer[]) => readonly StartingAnswer[];
-    };
-
-function frozen(state: OnboardingState, action: Action): boolean {
-  return action.type !== 'failed' && writingTheGarden(state);
-}
-
-function reduce(state: OnboardingState, action: Action): OnboardingState {
-  if (frozen(state, action)) return state;
-  switch (action.type) {
-    case 'answer':
-      return {
-        ...state,
-        answers: answersAfter(state.answers, action.patch),
-        phase: { kind: 'asking' },
-      };
-    case 'choose':
-      return chosen(state, action.patch, action.from);
-    case 'routes':
-      return {
-        ...state,
-        answers: { ...state.answers, routes: action.change(state.answers.routes) },
-      };
-    default:
-      return reducePicking(state, action);
-  }
-}
-
-function chosen(
-  state: OnboardingState,
-  patch: Partial<OnboardingAnswers>,
-  from: Cursor,
-): OnboardingState {
-  if (from.route !== state.cursor.route || from.question !== state.cursor.question) return state;
-  const answers = answersAfter(state.answers, patch);
-  return {
-    ...state,
-    answers,
-    cursor: nextAfter(from, answers, state.kind) ?? from,
-    phase: { kind: 'asking' },
-  };
-}
-
-type Chosen = Extract<Action, { type: 'answer' | 'choose' | 'routes' }>;
-
-function reducePicking(state: OnboardingState, action: Exclude<Action, Chosen>): OnboardingState {
-  switch (action.type) {
-    case 'container':
-      return {
-        ...state,
-        answers: {
-          ...state.answers,
-          containerEdits: containerEdited(state.answers, action.key, action.edit),
-        },
-      };
-    case 'toggle':
-      return {
-        ...state,
-        answers: picked(state.answers, togglePick(state.answers.picks, action.slug), action.at),
-      };
-    case 'grow':
-      return {
-        ...state,
-        answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
-      };
-    case 'pickOnly':
-      return { ...state, answers: picked(state.answers, action.slugs, action.at) };
-    default:
-      return reduceMoving(state, action);
-  }
-}
-
-function picked(answers: OnboardingAnswers, picks: readonly string[], at: Date): OnboardingAnswers {
-  return {
-    ...answers,
-    picks,
-    routes: routesAfterPicks({
-      current: answers.routes,
-      picks,
-      catalogue: CATALOGUE,
-      judgement: judgementFrom(answers, at),
-    }),
-  };
-}
-
-function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | null {
-  const { place, exposure } = answers;
-  if (place === null || exposure === null) return null;
-  return {
-    climate: place.climate,
-    place: { exposure, greenhouse: greenhouseFrom(answers) },
-    at,
-    soilTemperatureC: null,
-  };
-}
-
-type Picking = Extract<Action, { type: 'toggle' | 'grow' | 'pickOnly' | 'container' }>;
-
-function moved(state: OnboardingState, to: Cursor | null): OnboardingState {
-  return to === null ? state : { ...state, cursor: to, phase: { kind: 'asking' } };
-}
-
-function reduceMoving(
-  state: OnboardingState,
-  action: Exclude<Action, Chosen | Picking>,
-): OnboardingState {
-  switch (action.type) {
-    case 'back':
-      return moved(state, backFrom(state.cursor, state.answers, state.kind));
-    case 'next':
-      return moved(state, nextAfter(state.cursor, state.answers, state.kind));
-    case 'go':
-      return moved(state, action.cursor);
-    default:
-      return reducePhase(state, action);
-  }
-}
-
-type Moving = Extract<Action, { type: 'back' | 'next' | 'go' }>;
-
-function reducePhase(
-  state: OnboardingState,
-  action: Exclude<Action, Chosen | Picking | Moving>,
-): OnboardingState {
-  switch (action.type) {
-    case 'working':
-      return { ...state, phase: { kind: 'working', on: action.on } };
-    case 'failed':
-      return { ...state, phase: { kind: 'failed', message: action.message, cause: action.cause } };
-    case 'matches':
-      return {
-        ...state,
-        matches: action.matches,
-        unmatched: action.unmatched,
-        phase: { kind: 'asking' },
-      };
-    default:
-      return { ...state, town: action.town, ...afterTyping(state, action.town) };
-  }
-}
-
-function afterTyping(
-  state: OnboardingState,
-  town: string,
-): Pick<OnboardingState, 'matches' | 'phase' | 'unmatched'> {
-  return {
-    unmatched: null,
-    matches: town.trim().length < SEARCH_FROM ? [] : state.matches,
-    phase: state.phase.kind === 'failed' ? { kind: 'asking' } : state.phase,
-  };
-}
-
-const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+  endsTheFlow,
+  onboardingStart,
+  reduceOnboarding,
+  routesAskedAt,
+  type OnboardingState,
+} from './onboarding-reducer';
+import { saveSetupDraft } from './setup-draft-store';
+import type { SetupDraft } from './setup-draft';
+import { alongChosen, routeChosen, type RouteAsk, type StartingChoice } from './starting-route';
+import { useFinishSetup } from './use-finish-setup';
+import { usePlaceSearch } from './use-place-search';
 
 export interface OnboardingHandle {
   readonly state: OnboardingState;
@@ -332,15 +74,6 @@ export interface OnboardingHandle {
   readonly finish: () => void;
 }
 
-function plantedCrops(space: GardenSpace): ReadonlyMap<string, CropRecord> {
-  const grown = new Map<string, CropRecord>();
-  for (const planting of space.plantings) {
-    const record = CROP_CATALOGUE[planting.crop_slug];
-    if (record !== undefined) grown.set(planting.crop_slug, record);
-  }
-  return grown;
-}
-
 export interface FlowOptions {
   readonly units: UnitPreferences;
   readonly kind: FlowKind;
@@ -373,155 +106,35 @@ function useSavedDraft(state: OnboardingState, units: UnitPreferences): void {
 }
 
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const {
-    units,
-    kind,
-    carried,
-    draft = null,
-    gardenCell,
-    room,
-    onLeave,
-    onFinished,
-    onGardenFinished,
-  } = options;
-  const [state, dispatch] = useReducer(reduce, startFor(kind, carried, draft));
-  const writing = useRef(false);
+  const { units, kind, carried, draft = null, gardenCell, room, onLeave } = options;
+  const [state, dispatch] = useReducer(reduceOnboarding, onboardingStart(kind, carried, draft));
   const clock = useClock();
-  const store = useSeasonStoreIfAny();
+  const takenNames = useSeasonStoreIfAny()?.season?.spaces.map((space) => space.name) ?? [];
   useStepsReached(state.kind, state.cursor.route);
   useSavedDraft(state, units);
-
-  const finder = placeFinder(
-    {
-      working: (on) => {
-        dispatch({ type: 'working', on });
-      },
-      failed: (message, cause) => {
-        dispatch({ type: 'failed', message, cause });
-      },
-      found: (place) => {
-        dispatch({ type: 'answer', patch: { place } });
-        dispatch({ type: 'matches', matches: [], unmatched: null });
-      },
-      matched: (matches, unmatched) => {
-        dispatch({ type: 'matches', matches, unmatched });
-      },
+  const placeSearch = usePlaceSearch({
+    town: state.town,
+    dispatch,
+    onFound: (place) => {
+      dispatch({ type: 'answer', patch: { place } });
+      dispatch({ type: 'matches', matches: [], unmatched: null });
     },
-    clock,
-  );
-
-  const { suggestLater, cancelSuggestion } = usePlaceSuggestions(finder);
-
+  });
   const plans = plansFor(state.answers, units, room.containers);
-  const takenNames = store?.season?.spaces.map((space) => space.name) ?? [];
-
-  const builtSpace = (answers: CompletedAnswers, at: Date): GardenSpace | null => {
-    try {
-      return spaceFrom({
-        id: unusedSpaceId(now(), store?.season?.spaces.map((space) => space.id) ?? []),
-        answers,
-        plans,
-        units,
-        takenNames,
-        plannedOn: formatIsoDate(at),
-        catalogue: CROP_CATALOGUE,
-      });
-    } catch {
-      return null;
-    }
-  };
-
-  const startSeason = async (
-    space: GardenSpace,
-    answers: CompletedAnswers,
-    at: Date,
-  ): Promise<void> => {
-    const forecast = await forecastFor(answers.place.location, at);
-    const grown = plantedCrops(space);
-    const season = plannedSeason({
-      spaces: [space],
-      crops: grown,
-      forecast,
-      climate: answers.place.climate,
-      timeInvestment: answers.timeInvestment,
-      today: deviceDateOf(at),
-    });
-    if (store === null) throw new Error('A garden cannot be planted before an account holds it.');
-    store.replaceSeason(wireOf({ spaces: [space], crops: grown, planned: season }));
-  };
-
-  const addAnotherSpace = async (
-    space: GardenSpace,
-    answers: CompletedAnswers,
-    at: Date,
-  ): Promise<void> => {
-    const forecast = await forecastFor(answers.place.location, at);
-    if (store === null) throw new Error('A space cannot be added before an account holds it.');
-    store.addSpace({ space, crops: plantedCrops(space), forecast }, deviceDateOf(at));
-    onFinished?.();
-  };
-
-  const measuredCell = async (answers: CompletedAnswers): Promise<ClimateCell | null> =>
-    state.kind === 'another-space'
-      ? await readMeasuredCell(answers.place.climate.cell_key)
-      : answers.place.climate;
-
-  const gardenToWrite = async (
-    space: GardenSpace,
-    answers: CompletedAnswers,
-  ): Promise<SpaceOrGardenToWrite> => {
-    const joinsThePlace =
-      state.kind === 'another-space' && answers.place.climate.cell_key === gardenCell;
-    const place = joinsThePlace ? placeFor(await readAccountIds()) : null;
-    return {
-      space,
-      place,
-      cell: place === null ? await measuredCell(answers) : null,
-      crops: plantedCrops(space),
-      timeInvestment: answers.timeInvestment,
-      firstGarden: state.kind === 'first-garden',
-    };
-  };
-
-  const writeFailed = (): void => {
-    writing.current = false;
-    dispatch({ type: 'failed', message: COULD_NOT_FINISH, cause: 'other' });
-  };
-
-  const finishWith = async (space: GardenSpace, answers: CompletedAnswers): Promise<void> => {
-    const outcome = await finishGarden({
-      saveOnPhone: async () =>
-        state.kind === 'another-space'
-          ? addAnotherSpace(space, answers, clock)
-          : startSeason(space, answers, clock),
-      publish: async () =>
-        mintOneAtATime(async () =>
-          writeSpaceOrGarden(GARDEN_WRITE_STEPS, await gardenToWrite(space, answers)),
-        ),
-    });
-    if (outcome.kind === 'failed') {
-      logFailure(GARDEN_NOT_PLANNED, outcome.reason);
-      writeFailed();
-      return;
-    }
-    onGardenFinished?.(answers.timeInvestment, outcome.write.kind === 'written');
-    if (state.kind === 'first-garden') await clearSetupDraft();
-    recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
-  };
-
-  const finish = async (): Promise<void> => {
-    const { answers } = state;
-    if (writing.current || !isComplete(answers, plans)) return;
-    writing.current = true;
-    dispatch({ type: 'working', on: { kind: 'other' } });
-    const space = builtSpace(answers, clock);
-    if (space === null) writeFailed();
-    else await finishWith(space, answers);
-  };
+  const finish = useFinishSetup({
+    kind: state.kind,
+    answers: state.answers,
+    plans,
+    units,
+    gardenCell,
+    dispatch,
+    onFinished: options.onFinished,
+    onGardenFinished: options.onGardenFinished,
+  });
 
   return {
     state,
-    catalogue: CATALOGUE,
+    catalogue: CATALOGUE_CROPS,
     plans,
     defaultName: spaceLabelForPlans(plans, takenNames, state.answers.exposure),
     editContainer: (key, edit) => {
@@ -545,34 +158,16 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     next: () => {
       dispatch({ type: 'next' });
     },
-    useMyLocation: () => {
-      cancelSuggestion();
-      void finder.useMyLocation();
-    },
+    ...placeSearch,
     typeATown: () => {
       dispatch({ type: 'go', cursor: PLACE_CURSOR });
     },
     changePlace: () => {
-      cancelSuggestion();
       dispatch({ type: 'answer', patch: { place: null } });
-      dispatch({ type: 'town', town: '' });
+      placeSearch.setTown('');
     },
     seeEverything: () => {
       dispatch({ type: 'go', cursor: CATALOGUE_CURSOR });
-    },
-    setTown: (town) => {
-      dispatch({ type: 'town', town });
-      suggestLater(town);
-    },
-    findTown: () => {
-      cancelSuggestion();
-      const asked = state.town.trim();
-      if (asked.length < SEARCH_FROM) return;
-      void finder.findTown(asked);
-    },
-    takeMatch: (place) => {
-      cancelSuggestion();
-      void finder.takeMatch(place);
     },
     room,
     toggle: (slug) => {
@@ -592,13 +187,11 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       });
     },
     grow: (asked) => {
-      if (refusesGrowAnyway(asked.struggle)) return 'no_route';
-      const slug = asked.crop.slug;
-      if (refusesPick(state.answers.picks, slug, room.plantings)) return 'no_room';
-      dispatch({ type: 'grow', slug, at: clock });
-      return 'picked';
+      const outcome = pickOutcome(asked, state.answers.picks, room.plantings);
+      if (outcome === 'picked') dispatch({ type: 'grow', slug: asked.crop.slug, at: clock });
+      return outcome;
     },
-    routesAsked: askedNow(state, clock),
+    routesAsked: routesAskedAt(state, clock),
     routeEndsTheFlow: endsTheFlow(state),
     chooseRoute: (slug, route) => {
       dispatch({ type: 'routes', change: (current) => routeChosen(current, slug, route) });
@@ -607,23 +200,6 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       dispatch({ type: 'routes', change: (current) => alongChosen(current, slug, along) });
     },
     complete: isComplete(state.answers, plans),
-    finish: () => {
-      void finish();
-    },
+    finish,
   };
-}
-
-function endsTheFlow(state: OnboardingState): boolean {
-  return nextAfter(state.cursor, state.answers, state.kind) === null;
-}
-
-function writingTheGarden(state: OnboardingState): boolean {
-  return state.phase.kind === 'working' && endsTheFlow(state);
-}
-
-function askedNow(state: OnboardingState, at: Date): readonly RouteAsk[] | null {
-  if (state.cursor.route !== 'Route') return null;
-  const judgement = judgementFrom(state.answers, at);
-  if (judgement === null) return null;
-  return routeAsks(state.answers.routes, CATALOGUE, judgement);
 }

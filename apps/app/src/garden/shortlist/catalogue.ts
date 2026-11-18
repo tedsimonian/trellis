@@ -1,5 +1,20 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
+import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import type { CatalogueRow } from './shortlist';
 import type { CatalogueFilter, CropStatus } from './verdicts';
+
+export const CATALOGUE_CROPS: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/** Looks up each slug in the catalogue; a slug the catalogue does not hold is left out. */
+export function catalogueCropsFor(slugs: readonly string[]): ReadonlyMap<string, CropRecord> {
+  return new Map(
+    slugs.flatMap((slug) => {
+      const crop = CROP_CATALOGUE[slug];
+      return crop === undefined ? [] : [[slug, crop] as const];
+    }),
+  );
+}
 
 function matchesSearch(row: CatalogueRow, search: string): boolean {
   const wanted = search.trim().toLowerCase();
