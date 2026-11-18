@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useThemed } from './theme';
 import { ContentBlock } from './block';
 import { KeyboardClear } from './keyboard-clear';
-import { SETTINGS_LIST_INSET } from './settings-list-inset';
+import { SETTINGS_LIST_INSET } from './insets';
 import { useFootPadding } from './screen-edges';
 import { TitledScroll } from './titled-scroll';
 

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { LISTED_CONTENT_INSET } from './pushed-listed-body-inset';
+import { LISTED_CONTENT_INSET } from './insets';
 
 const styles = StyleSheet.create({
   block: {

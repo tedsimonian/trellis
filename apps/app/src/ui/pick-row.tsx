@@ -11,7 +11,7 @@ import {
 
 import { textStyle, useScheme, useThemed } from './theme';
 import { AlertIcon, CheckIcon, ChevronIcon } from './icons';
-import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
+import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './insets';
 import { Pressable } from './pressable';
 import { Switch } from './switch';
 

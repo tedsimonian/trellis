@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View, useColorScheme } from 'react-native
 import { type BuildIdentity } from '../device/build-identity';
 import { textStyle } from '../ui/type';
 import { PROSE_MEASURE } from '../ui/prose';
-import { STATUS_BAR_STRIP } from '../ui/status-strip';
+import { STATUS_BAR_STRIP } from '../ui/insets';
 import {
   COULD_NOT_START_HEADING,
   COULD_NOT_START_SENTENCE,
