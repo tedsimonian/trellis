@@ -5,7 +5,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { nameCounter, CALL_IT_THAT } from '../garden/copy';
 import { nameTyped, type NameRow } from '../garden/naming';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { PrimaryButton } from '../ui/controls';
 import { ListedBlock } from '../ui/listed-block';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -23,7 +23,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function NamingScreen({
   row,

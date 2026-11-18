@@ -6,7 +6,7 @@ import type { ContainerSection } from '../garden-screen-model';
 import { OutlineButton } from '../../ui/controls';
 import { ChevronIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
-import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../../ui/theme';
 import { PlantCards } from '../plants-list';
 import { ShownAnchor } from '../scroll-to-shown';
 import { BodyText } from '../../ui/body-text';
@@ -52,7 +52,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function SectionHead({
   section,

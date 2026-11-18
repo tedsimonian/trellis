@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { TITLE_SCROLL_MILLISECONDS } from './app-bar';
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 
 const SUBPIXEL_SLACK = 1;
 
@@ -25,7 +25,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 interface Measured {
   key: string;

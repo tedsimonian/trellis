@@ -9,7 +9,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, themed, useScheme, useThemed } from './theme';
 import { BackIcon, type IconProps } from './icons';
 import { useTextScale } from '../layout/use-width';
 import { Pressable } from './pressable';
@@ -115,7 +115,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export interface UpPillProps {
   readonly label: string;

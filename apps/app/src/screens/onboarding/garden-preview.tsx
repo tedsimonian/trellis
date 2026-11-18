@@ -14,7 +14,7 @@ import { Plants, VESSEL_WIDTH, Vessel, type CountBelow } from '../../garden/cont
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
 import { useContainerWidth, useTextScale } from '../../layout/use-width';
 import { WIZARD_GUTTER } from '../../garden/setup/onboarding-frame';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { useKeyboardShown } from '../../ui/use-keyboard-shown';
 
 const SCENE_HEIGHT = 58;
@@ -68,7 +68,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function usePreviewScale(): number {
   const room = useContainerWidth(WIZARD_GUTTER) - MOST_TILES * SCENE_GAP;

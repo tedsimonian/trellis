@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { deviceDateOf } from '../model/calendar';
 import { CITY } from '../garden/copy';
 import { climateRecordLines, type ClimateRecordLines } from '../garden/climate-record-lines';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { TitledScroll } from '../ui/titled-scroll';
 import { useHardwareBack } from '../ui/use-hardware-back';
 import { ContentBlock } from '../ui/block';
@@ -74,7 +74,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function seasonComparison(days: number, standing: AccountCity): string {
   const difference = days - standing.climate.growing_season_days;

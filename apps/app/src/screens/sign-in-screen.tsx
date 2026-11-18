@@ -13,7 +13,7 @@ import {
   START_A_NEW_GARDEN,
   START_NEW_KEEPS_YOUR_GARDEN,
 } from '../account/copy';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { QuietButton } from '../ui/controls';
 import { BACK } from '../ui/copy';
@@ -63,7 +63,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export type SignInExit =
   | { readonly kind: 'back'; readonly onBack: () => void }

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { StatusRole } from '../day/card';
 import type { Need } from './attention';
 import { INDEX_PILL_PADDING_X } from './garden-index';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 
 const INK_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = {
   late: 'status.late.ink',
@@ -46,7 +46,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function TrailingWord({
   need,

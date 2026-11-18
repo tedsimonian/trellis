@@ -12,7 +12,7 @@ import {
 import { isConfirmation, questionAbout } from './confirmation';
 import { freezingFigures, markFreezing } from './frost';
 import { overdueLine, windowBar } from './window';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { elevation } from '../ui/elevation';
 import { FrostMarkedText } from './frost-text';
 import { Pressable } from '../ui/pressable';
@@ -76,7 +76,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function LateLine({
   task,

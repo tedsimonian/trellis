@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Ask, AskAnswers } from '../garden/ask';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { ChoiceList } from '../ui/answer-choices';
 import { CountConfirm } from '../garden/containers/container-count-answer';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -25,7 +25,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function AskScreen({
   title,

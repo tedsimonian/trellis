@@ -44,7 +44,7 @@ import { useAnswersIntoSeason } from './season/use-answers-into-season';
 import { useGrowingPlants } from './season/use-growing-plants';
 import { useRetimedSeason } from './use-retimed-season';
 import { SystemBars } from './ui/system-bars';
-import { ThemeProvider, useScheme, useThemed } from './ui/theme';
+import { themed, ThemeProvider, useScheme, useThemed } from './ui/theme';
 import { useHeadPadding } from './ui/screen-edges';
 import { useSeasonStore, SeasonProvider } from './store/season';
 import { useSession } from './account/use-session';
@@ -60,7 +60,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export const APP_FRAME_ID = 'app-frame';
 

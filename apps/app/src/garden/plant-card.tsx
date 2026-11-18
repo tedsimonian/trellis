@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { Need } from './attention';
 import { CropIcon, type CropLook } from './crop-icon';
 import { plantCountLabel } from './copy';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { cardSurface, pressedCardSurface } from '../ui/card-surface';
 import { ChevronIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
@@ -70,7 +70,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function Line({
   text,

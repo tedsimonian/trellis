@@ -19,7 +19,7 @@ import {
 } from '../../account/copy';
 import { FailureCard } from '../../ui/failure-card';
 import { PrimaryButton } from '../../ui/controls';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { SignInButton } from '../sign-in-button';
 import { StepFoot } from './step-foot';
 import { BodyText } from '../../ui/body-text';
@@ -43,7 +43,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function SaveBody({
   onboarding,

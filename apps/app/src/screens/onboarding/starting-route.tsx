@@ -26,7 +26,7 @@ import { CLOSE } from '../../ui/copy';
 import { cardSurface } from '../../ui/card-surface';
 import { PickRow } from '../../ui/pick-row';
 import { SheetHead, SheetSurface } from '../../ui/sheet';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { ChoiceButton } from '../../ui/controls';
 import { MissingAnswer } from '../../garden/setup/onboarding-frame';
 import { Card } from '../../ui/card';
@@ -62,10 +62,7 @@ function createLabelStyles(scheme: ColorScheme) {
   });
 }
 
-const LABEL_THEMES = {
-  light: createLabelStyles('light'),
-  dark: createLabelStyles('dark'),
-} as const;
+const LABEL_THEMES = themed(createLabelStyles);
 
 export function AlongChoices({
   choices,

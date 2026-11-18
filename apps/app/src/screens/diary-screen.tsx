@@ -15,7 +15,7 @@ import {
 } from '../diary/copy';
 import { useDiary, type ChangedTo } from '../diary/use-diary';
 import type { Notice } from '../model/notice';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { DiaryChapter, DiaryDayRow, DiaryQuietLine, DiaryTodayMark } from '../diary/diary-entry';
 import { ActionSheet } from '../ui/action-sheet';
@@ -95,7 +95,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function MonthChip({
   month,

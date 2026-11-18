@@ -2,7 +2,7 @@ import { color, tokens, type ColorRole, type ColorScheme } from '@trellis/design
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { CalloutHue, CalloutMark } from './callout-appearance';
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, themed, useScheme, useThemed } from './theme';
 import {
   AlertIcon,
   ClockIcon,
@@ -95,7 +95,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const HUE_STYLE = {
   due: { callout: 'dueCallout', sentence: 'dueSentence' },

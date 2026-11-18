@@ -8,7 +8,7 @@ import {
   statementForReadFailure,
   type GardenReadCase,
 } from '../garden/sync/read-failure';
-import { useThemed } from '../ui/theme';
+import { themed, useThemed } from '../ui/theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { StandingFailure } from '../ui/failure-card';
@@ -28,7 +28,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 

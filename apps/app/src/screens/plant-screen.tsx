@@ -24,7 +24,7 @@ import { calendarDayAndShortMonth } from '../model/calendar';
 import type { PlantDetail } from '../garden/plant';
 import type { PlantAction } from '../garden/plant-actions';
 import type { TimelineRow } from '../garden/timeline/plant-timeline';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import { GlyphControl } from '../ui/app-bar';
 import { MoreIcon } from '../ui/icons';
@@ -63,7 +63,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function AskingView({
   plant,

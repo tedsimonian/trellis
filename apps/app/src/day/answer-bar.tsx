@@ -26,7 +26,7 @@ import {
 import type { TaskOnTheDay, TaskWaysOut } from './task-on-the-day';
 import type { Answering } from './use-answering';
 import { WhenQuestion } from './when-question';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { ChoiceButton, OutlineButton, PrimaryButton, QuietButton } from '../ui/controls';
 
 function createStyles(scheme: ColorScheme) {
@@ -43,7 +43,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export interface AnswerBarProps {
   readonly onTheDay: TaskOnTheDay;

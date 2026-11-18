@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 import { ContentBlock } from './block';
 import { elevation } from './elevation';
 import { useFootPadding } from './screen-edges';
@@ -64,7 +64,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const SHEET_SURFACE_ID = 'sheet-surface';
 

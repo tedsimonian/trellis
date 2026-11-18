@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 import { cardSurface } from './card-surface';
 import { elevation } from './elevation';
 import { PROSE_MEASURE } from './prose';
@@ -40,7 +40,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export type CardRule = 'growth' | 'due' | 'late';
 

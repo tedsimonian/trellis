@@ -7,7 +7,7 @@ import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { StepTarget } from '../ui/counted-field';
 import { CrossIcon, ChevronIcon, MinusIcon, PlusIcon } from '../ui/icons';
 import { Pressable } from '../ui/pressable';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import {
   CONDITION_SHAPE_SIZE,
   CONDITION_SHAPE_TO_WORD_GAP,
@@ -131,7 +131,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function SeasonSpanBar({ span }: { readonly span: SeasonSpan }): React.JSX.Element {
   const styles = useThemed(THEMES);

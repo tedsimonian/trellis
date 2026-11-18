@@ -93,7 +93,7 @@ import {
 } from '../../garden/timeline/season-span';
 import { startPlanFor } from '../../garden/setup/starting-route';
 import type { OnboardingHandle } from '../../garden/setup/use-onboarding';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { useClock } from '../../device/use-clock';
 import { ChoiceButton, QuietButton } from '../../ui/controls';
 import { PURPOSE_ANSWERS, purposeOf, type PurposeAnswer } from '../../model/onboarding-answers';
@@ -147,7 +147,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function NothingToNarrow({
   onboarding,

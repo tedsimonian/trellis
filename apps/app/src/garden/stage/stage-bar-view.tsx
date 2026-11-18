@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { stageBarLabel } from '../copy';
 import { useTextScale } from '../../layout/use-width';
 import type { StageBar } from './stage-bar';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { StageDrawing } from './stage-drawing';
 
 const SEGMENT_HEIGHT = 6;
@@ -62,7 +62,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function StageLabels({ bar }: { readonly bar: StageBar }): React.JSX.Element {
   const styles = useThemed(THEMES);

@@ -14,7 +14,7 @@ import {
 } from './copy';
 import { WHAT_YOU_NEED_TO_GET } from '../copy';
 import { unansweredRowCount, type ContainerRow, type ContainerSpec } from './container-spec';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { ChoiceButton, DisclosureButton, OutlineButton } from '../../ui/controls';
 import { BodyText } from '../../ui/body-text';
 
@@ -85,7 +85,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function Marks({
   row,

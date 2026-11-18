@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { createContext, useContext } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 import { PROSE_MEASURE } from './prose';
 
 function createStyles(scheme: ColorScheme) {
@@ -24,7 +24,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export const UnderScreenTitleContext = createContext(false);
 

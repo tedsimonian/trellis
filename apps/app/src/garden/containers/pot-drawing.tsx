@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
-import { textStyle, useThemed } from '../../ui/theme';
+import { textStyle, themed, useThemed } from '../../ui/theme';
 import { CropIcon, cropLook, type CropLook } from '../crop-icon';
 
 export const VESSEL_WIDTH = 46;
@@ -44,10 +44,7 @@ function createCountBelowStyles(scheme: ColorScheme) {
   });
 }
 
-const COUNT_BELOW_THEMES = {
-  light: createCountBelowStyles('light'),
-  dark: createCountBelowStyles('dark'),
-} as const;
+const COUNT_BELOW_THEMES = themed(createCountBelowStyles);
 
 function lookOf(slug: string): CropLook {
   const record = CROP_CATALOGUE[slug];

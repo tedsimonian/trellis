@@ -1,7 +1,7 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -12,7 +12,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function BlankPage(): React.JSX.Element {
   return <View style={useThemed(THEMES).page} />;

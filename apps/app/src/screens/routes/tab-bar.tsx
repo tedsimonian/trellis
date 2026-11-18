@@ -7,7 +7,7 @@ import { TAB_LABELS } from '../../day/copy';
 import { useNavigationRail } from '../../layout/use-width';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
-import { textStyle, useScheme, useThemed } from '../../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../../ui/theme';
 import type { TabParamList } from './params';
 
 const TABS = {
@@ -85,7 +85,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 interface DestinationProps {
   readonly name: keyof typeof TABS;

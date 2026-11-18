@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 
 const HALO_FLAT = { blurRadius: 0, offsetX: 0, offsetY: 0 } as const;
 
@@ -33,7 +33,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 /**
  * Adds the focus ring to a caller's style and keeps a plain style plain, because handing React Native a `style` function makes it re-render the control on every press.

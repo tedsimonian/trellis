@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { textStyle, useScheme, useThemed } from './theme';
+import { textStyle, themed, useScheme, useThemed } from './theme';
 import { AlertIcon, CheckIcon, ChevronIcon } from './icons';
 import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './insets';
 import { Pressable } from './pressable';
@@ -138,7 +138,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export interface PickRowFields {
   readonly label: string;

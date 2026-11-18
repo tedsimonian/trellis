@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
-import { useThemed } from './theme';
+import { themed, useThemed } from './theme';
 import { ContentBlock } from './block';
 import { KeyboardClear } from './keyboard-clear';
 import { SETTINGS_LIST_INSET } from './insets';
@@ -39,7 +39,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 const PUSHED_SCREEN_BODY_ID = 'pushed-screen-body';
 

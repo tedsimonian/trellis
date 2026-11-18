@@ -18,7 +18,7 @@ import type { NameTarget } from '../garden/naming';
 import type { GardenScreenModel, SpaceView } from '../garden/garden-screen-model';
 import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { BlankPage } from '../ui/blank-page';
-import { useThemed } from '../ui/theme';
+import { themed, useThemed } from '../ui/theme';
 import { ActionSheet } from '../ui/action-sheet';
 import {
   BarActions,
@@ -64,7 +64,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 type Addition = 'plant' | 'container';
 

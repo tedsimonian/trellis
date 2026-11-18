@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTextScale } from '../layout/use-width';
 import { Pressable } from '../ui/pressable';
-import { textStyle, useThemed } from '../ui/theme';
+import { textStyle, themed, useThemed } from '../ui/theme';
 import { stripPotLabel } from './copy';
 import { Vessel } from './containers/pot-drawing';
 import { StageDrawing } from './stage/stage-drawing';
@@ -73,7 +73,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function PotView({
   pot,

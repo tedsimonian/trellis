@@ -16,7 +16,7 @@ import { STATUS_BASE_ROLE, type StatusRole } from '../day/card';
 import { ARRIVING, LEAVING, motionDuration } from '../ui/motion';
 import { BACK_TO_THE_SEASON, CLOSE_THE_SEASON, FOOD_COMING } from './copy';
 import type { SeasonSheet, SeasonSheetFood, SeasonSheetGroup, SeasonSheetRow } from './sheet';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { BackControl } from '../ui/app-bar';
 import { ChevronIcon } from '../ui/icons';
 import { TaskCard } from '../day/task-card';
@@ -60,7 +60,7 @@ function statusColours(scheme: ColorScheme): Readonly<Record<StatusRole, string>
   };
 }
 
-const STATUS_COLOURS = { light: statusColours('light'), dark: statusColours('dark') } as const;
+const STATUS_COLOURS = themed(statusColours);
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -213,7 +213,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 function RowLine({ row }: { readonly row: SeasonSheetRow }): React.JSX.Element {
   const scheme = useScheme();

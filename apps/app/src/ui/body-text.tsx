@@ -1,7 +1,7 @@
 import { color, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { textStyle, useThemed } from './theme';
+import { textStyle, themed, useThemed } from './theme';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -16,7 +16,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 /**
  * Draws body-sized text in a quieter colour than the primary text.

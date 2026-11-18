@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import GOOGLE_SANS_MEDIUM from '../../assets/fonts/GoogleSans-Medium.ttf';
 import SOURCE_SERIF_4_SEMIBOLD from '../../assets/fonts/SourceSerif4-Semibold.ttf';
-import { DISPLAY_FONT_FAMILY, useThemed } from './theme';
+import { DISPLAY_FONT_FAMILY, themed, useThemed } from './theme';
 
 export const GOOGLE_SANS_FAMILY = 'GoogleSans-Medium';
 
@@ -24,7 +24,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 /**
  * Holds its children back until `expo-font` has registered the bundled faces. React Native substitutes a face it cannot find rather than failing, so a screen drawn before then looks nearly right on iOS and plainly wrong on Android.

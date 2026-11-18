@@ -5,7 +5,7 @@ import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
 import { STATUS_INK_ROLE } from './card';
 import type { WindowBarModel } from './window';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 
 export const WINDOW_BAR_TRACK_HEIGHT = 14;
 
@@ -84,7 +84,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 /**
  * Draws a hatch pattern that fills its box. The size is stated on the props as well as in the style, because an `svg` element with no width attribute is 300 CSS pixels wide, and an absolutely positioned replaced element takes that width whatever its insets say.

@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import type { Run } from './frost';
-import { textStyle, useScheme, useThemed } from '../ui/theme';
+import { textStyle, themed, useScheme, useThemed } from '../ui/theme';
 import { FrostIcon } from '../ui/icons';
 import { StatusLine } from './status-line';
 
@@ -23,7 +23,7 @@ function createStyles(scheme: ColorScheme) {
   });
 }
 
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const THEMES = themed(createStyles);
 
 export function FrostTag({ word }: { readonly word: string }): React.JSX.Element {
   return <StatusLine mark="frost" phrase={word} role="cold" />;
