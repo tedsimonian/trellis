@@ -54,6 +54,7 @@ export {
   plantingAfterPickings,
 } from './finished.js';
 export { firstAutumnFrostNight, firstKillingFreezeNight } from './autumn-end.js';
+export { forecastOnADay, type ForecastOnADay } from './forecast-on-a-day.js';
 export {
   averageLastFrost,
   dateOfFirstAutumnFrost,
@@ -98,6 +99,7 @@ export {
   WEEKLY_BUDGET_REFUSAL,
   weeklyBudgetRefusal,
 } from './held.js';
+export { contextFromLedger, type LedgerCard, type LedgerStanding } from './ledger.js';
 export {
   HARVEST_OBSERVATION_TEMPLATE,
   isAStageQuestion,

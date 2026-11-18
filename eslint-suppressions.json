@@ -807,11 +807,6 @@
       "count": 1
     }
   },
-  "packages/task-engine/src/replay.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
   "packages/task-engine/src/rules/acquire.ts": {
     "max-params": {
       "count": 3

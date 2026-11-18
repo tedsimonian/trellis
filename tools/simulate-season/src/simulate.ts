@@ -5,8 +5,6 @@ import {
   DAYS_PER_WEEK,
   differenceInDays,
   type Forecast,
-  FORECAST_HORIZON_DAYS,
-  type ForecastReading,
   formatIsoDate,
   type GardenSpace,
   type JudgedCandidate,
@@ -21,15 +19,15 @@ import {
   type Task,
   type TaskFamily,
   type UnitPreferences,
-  WEEKLY_RELEASE_WINDOW_DAYS,
   type WeeklyTimeBudget,
   withSupplyMark,
   MILLISECONDS_PER_DAY,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
-  RECENT_RELEASE_DAYS,
   confirmationOpportunityDays,
+  contextFromLedger,
+  forecastOnADay,
   plantingAfterAcquiring,
   plantingAfterCompletedTask,
   plantingAfterSowing,
@@ -53,11 +51,12 @@ import {
   spaceAfterSuccessionSowing,
   stageObservedBy,
   supplyAcquiredBy,
-  plantingsToldTooLate,
-  releasedAgainstTheWeek,
+  type DayInput,
   type DayOutcome,
-  type ForecastReach,
+  type ForecastOnADay,
   type HeldCandidate,
+  type LedgerCard,
+  type LedgerStanding,
 } from '@trellis/task-engine';
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
@@ -98,20 +97,19 @@ export interface SeasonResult {
   readonly spaces: readonly GardenSpace[];
 }
 
-interface ForecastOnADay {
-  readonly forecast: ForecastReading;
-  readonly reach: ForecastReach;
+interface SeasonSoFar {
+  readonly resolutions: Resolution[];
+  readonly held: HeldCandidate[];
+  readonly rejections: { family: TaskFamily; reason: string }[];
+  candidates: number;
+  heldSince: HeldSince;
 }
 
-function forecastOn(recording: ForecastReading, date: CalendarDay): ForecastOnADay {
-  const lastRow = recording.days.lastDateHeld();
-  const reach: ForecastReach =
-    lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
-  if (recording.days.on(date) === undefined) {
-    return { forecast: { ...recording, days: recording.days.narrowedTo(date, date) }, reach };
-  }
-  const last = formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
-  return { forecast: { ...recording, days: recording.days.narrowedTo(date, last) }, reach };
+interface SpaceOnADay {
+  readonly space: GardenSpace;
+  readonly at: Date;
+  readonly date: CalendarDay;
+  readonly weather: ForecastOnADay;
 }
 
 export function datesOf(simulation: SeasonSimulation): readonly CalendarDay[] {
@@ -135,12 +133,18 @@ function stillOpen(resolution: Resolution, at: Date): boolean {
   return resolution.outcome === null && resolution.task.window_end.getTime() >= at.getTime();
 }
 
-function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): readonly Task[] {
-  return resolutions
-    .filter(
-      (resolution) => resolution.task.garden_space_id === spaceId && stillOpen(resolution, at),
-    )
-    .map((resolution) => resolution.task);
+const STANDING_BY_OUTCOME: Readonly<Record<Outcome, LedgerStanding>> = {
+  completed: 'closed',
+  expired: 'closed',
+  superseded: 'taken_back',
+  withdrawn: 'taken_back',
+};
+
+function ledgerOf(resolutions: readonly Resolution[]): readonly LedgerCard[] {
+  return resolutions.map((resolution) => ({
+    task: resolution.task,
+    standing: resolution.outcome === null ? 'open' : STANDING_BY_OUTCOME[resolution.outcome],
+  }));
 }
 
 function completedInWindow(
@@ -156,43 +160,6 @@ function completedInWindow(
         resolution.task.window_end.getTime() >= at.getTime(),
     )
     .map((resolution) => resolution.task);
-}
-
-function cardsInTheWeekBefore(
-  resolutions: readonly Resolution[],
-  spaceId: string,
-  at: Date,
-): readonly Task[] {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return resolutions
-    .map((resolution) => resolution.task)
-    .filter((task) => task.garden_space_id === spaceId && task.created_at.getTime() > from);
-}
-
-function releasedRecentlyIn(
-  resolutions: readonly Resolution[],
-  spaceId: string,
-  at: Date,
-): readonly Task[] {
-  const from = addDays(at, -RECENT_RELEASE_DAYS).getTime();
-  return resolutions
-    .filter(
-      (resolution) =>
-        resolution.task.garden_space_id === spaceId &&
-        resolution.task.created_at.getTime() > from &&
-        resolution.outcome !== 'superseded' &&
-        resolution.outcome !== 'withdrawn',
-    )
-    .map((resolution) => resolution.task);
-}
-
-function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
-  const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
-  return releasedAgainstTheWeek(
-    resolutions
-      .map((resolution) => resolution.task)
-      .filter((task) => task.created_at.getTime() > from),
-  );
 }
 
 function doesItToday(simulation: SeasonSimulation, resolution: Resolution, at: Date): boolean {
@@ -532,65 +499,79 @@ function recordReleases(into: Resolution[], outcome: DayOutcome, date: CalendarD
   }
 }
 
+function dayInputFor(
+  simulation: SeasonSimulation,
+  soFar: SeasonSoFar,
+  today: SpaceOnADay,
+): DayInput {
+  const { space, at, date, weather } = today;
+  const { resolutions } = soFar;
+  return {
+    at,
+    today: date,
+    units: simulation.units,
+    space,
+    crops: simulation.crops,
+    climate: simulation.climate,
+    forecast: weather.forecast,
+    forecastReach: weather.reach,
+    minutesAWeek: minutesAWeekForTimeBudgetChoice(simulation.timeBudget),
+    ...contextFromLedger(ledgerOf(resolutions), space.id, at),
+    completedInWindow: completedInWindow(resolutions, space.id, at),
+    answered: new Set(),
+    unanswered: unanswered(resolutions, space.id, at),
+    heldSince: soFar.heldSince,
+  };
+}
+
+function simulateTheSpaceDay(
+  simulation: SeasonSimulation,
+  soFar: SeasonSoFar,
+  today: SpaceOnADay,
+): void {
+  const outcome = runDay(dayInputFor(simulation, soFar, today));
+  soFar.heldSince = heldAfter(soFar.heldSince, heldEventsOf(outcome.judged), today.date);
+  soFar.candidates += outcome.judged.length;
+  soFar.held.push(...outcome.held);
+  recordRejections(soFar.rejections, outcome.judged);
+  recordTakenBack(soFar.resolutions, outcome.superseded, 'superseded', today.date);
+  recordTakenBack(soFar.resolutions, outcome.withdrawn, 'withdrawn', today.date);
+  recordReleases(soFar.resolutions, outcome, today.date);
+}
+
+function expireAfterTheLastDay(resolutions: Resolution[], dates: readonly CalendarDay[]): void {
+  const lastDate = dates.at(-1);
+  if (lastDate === undefined) return;
+  expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);
+}
+
 export function simulateSeason(simulation: SeasonSimulation): SeasonResult {
   const dates = datesOf(simulation);
   const recording = readForecast(simulation.recording);
-  const minutesAWeek = minutesAWeekForTimeBudgetChoice(simulation.timeBudget);
-  const resolutions: Resolution[] = [];
-  const held: HeldCandidate[] = [];
-  const rejections: { family: TaskFamily; reason: string }[] = [];
-  let candidates = 0;
-
+  const soFar: SeasonSoFar = {
+    resolutions: [],
+    held: [],
+    rejections: [],
+    candidates: 0,
+    heldSince: NOTHING_HELD,
+  };
   let spaces = simulation.spaces;
-  let heldSince: HeldSince = NOTHING_HELD;
   const season = { climate: simulation.climate, weather: recording.days, awaySince: null };
 
   for (const date of dates) {
     const at = parseIsoDate(date);
-    expireClosed(resolutions, at, date);
+    expireClosed(soFar.resolutions, at, date);
     spaces = spaces.map((space) =>
       settledSpace(space, simulation.crops, { ...season, forecastFrom: date }, date),
     );
-    const weather = forecastOn(recording, date);
-
-    for (const space of spaces) {
-      const outcome = runDay({
-        at,
-        today: date,
-        units: simulation.units,
-        space,
-        crops: simulation.crops,
-        climate: simulation.climate,
-        forecast: weather.forecast,
-        forecastReach: weather.reach,
-        minutesAWeek,
-        openTasks: openIn(resolutions, space.id, at),
-        completedInWindow: completedInWindow(resolutions, space.id, at),
-        recentlyReleased: releasedRecentlyIn(resolutions, space.id, at),
-        answered: new Set(),
-        unanswered: unanswered(resolutions, space.id, at),
-        toldTooLate: plantingsToldTooLate(resolutions.map((resolution) => resolution.task)),
-        releasedThisWeek: releasedInTheWeekBefore(resolutions, at),
-        cardsThisWeek: cardsInTheWeekBefore(resolutions, space.id, at),
-        heldSince,
-      });
-      heldSince = heldAfter(heldSince, heldEventsOf(outcome.judged), date);
-
-      candidates += outcome.judged.length;
-      held.push(...outcome.held);
-      recordRejections(rejections, outcome.judged);
-      recordTakenBack(resolutions, outcome.superseded, 'superseded', date);
-      recordTakenBack(resolutions, outcome.withdrawn, 'withdrawn', date);
-      recordReleases(resolutions, outcome, date);
-    }
-
-    spaces = applyAnswers(simulation, resolutions, spaces, { at, date });
+    const weather = forecastOnADay(recording, date);
+    for (const space of spaces)
+      simulateTheSpaceDay(simulation, soFar, { space, at, date, weather });
+    spaces = applyAnswers(simulation, soFar.resolutions, spaces, { at, date });
   }
 
-  const lastDate = dates.at(-1);
-  if (lastDate !== undefined)
-    expireClosed(resolutions, addDays(parseIsoDate(lastDate), 1), lastDate);
-
+  expireAfterTheLastDay(soFar.resolutions, dates);
+  const { resolutions, held, rejections, candidates } = soFar;
   return { days: dates, resolutions, held, rejections, candidates, spaces };
 }
 
