@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { filedOnLine, finishedSentence, showMoreLabel } from '../../day/copy';
 import type { DayScreenModel, Stage } from '../../day/day-screen-model';
-import { Statement } from '../../message/statements';
+import { Statement } from '../../day/statement';
 import { ChoiceButton } from '../../ui/controls';
 import { useThemed } from '../../ui/theme';
 import { TASKS_THEMES } from './styles';

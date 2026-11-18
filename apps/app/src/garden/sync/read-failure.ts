@@ -1,4 +1,4 @@
-import type { FailureHue } from '../../message/statements';
+import type { FailureHue } from '../../ui/failure-card';
 import { logFailure } from '../../crash/log';
 
 import {

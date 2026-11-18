@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { GO_TO_GARDEN, REST_SENTENCE, tasksPausedLine } from '../../day/copy';
 import type { DayScreenModel } from '../../day/day-screen-model';
-import { Statement } from '../../message/statements';
+import { Statement } from '../../day/statement';
 import { ChoiceButton } from '../../ui/controls';
 import { useThemed } from '../../ui/theme';
 import { ClosedSowings } from './closed-sowings';

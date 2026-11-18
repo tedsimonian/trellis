@@ -11,7 +11,7 @@ import { useHardwareBack } from '../ui/use-hardware-back';
 import { ContentBlock } from '../ui/block';
 import { PrimaryButton, QuietButton } from '../ui/controls';
 import { LeafIcon } from '../ui/icons';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import { Card } from '../garden/setup/onboarding-frame';
 import { useFootPadding } from '../ui/screen-edges';
 import { useClock } from '../device/use-clock';

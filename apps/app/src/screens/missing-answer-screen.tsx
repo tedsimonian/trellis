@@ -7,7 +7,7 @@ import {
   type MissingAnswerCase,
 } from '../garden/missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
-import { StandingFailure } from '../message/statements';
+import { StandingFailure } from '../ui/failure-card';
 
 export function MissingAnswerScreen({
   missing,

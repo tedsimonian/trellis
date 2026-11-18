@@ -105,7 +105,7 @@ import {
   useTitleUnlessUnderScreenTitle,
   type CardRule,
 } from '../../garden/setup/onboarding-frame';
-import { StandingFailure } from '../../message/statements';
+import { StandingFailure } from '../../ui/failure-card';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({

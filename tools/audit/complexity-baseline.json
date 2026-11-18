@@ -494,7 +494,7 @@
     "cognitive": 5,
     "lines": 21
   },
-  "apps/app/src/message/message.tsx::Message": {
+  "apps/app/src/ui/message.tsx::Message": {
     "cyclomatic": 2,
     "cognitive": 5,
     "lines": 78

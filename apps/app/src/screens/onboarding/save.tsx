@@ -17,7 +17,7 @@ import {
   SIGNING_YOU_IN,
   TRY_AGAIN,
 } from '../../account/copy';
-import { FailureCard } from '../../message/statements';
+import { FailureCard } from '../../ui/failure-card';
 import { PrimaryButton } from '../../ui/controls';
 import { textStyle, useThemed } from '../../ui/theme';
 import { SignInButton } from '../sign-in-button';

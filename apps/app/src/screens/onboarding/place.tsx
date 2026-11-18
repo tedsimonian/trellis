@@ -34,7 +34,7 @@ import { PinIcon } from '../../ui/icons';
 import { Pressable } from '../../ui/pressable';
 import { Card, QuestionHeading } from '../../garden/setup/onboarding-frame';
 import { TextField } from '../../ui/text-field';
-import { FailureCard, type FailureHue } from '../../message/statements';
+import { FailureCard, type FailureHue } from '../../ui/failure-card';
 import { BodyText } from '../../ui/body-text';
 
 function createStyles(scheme: ColorScheme) {

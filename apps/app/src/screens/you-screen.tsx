@@ -23,7 +23,7 @@ import { PickSheet } from '../ui/pick-sheet';
 import { ScrollEdge, useScrollEdges } from '../ui/scroll-edge';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { SETTINGS_LIST_INSET } from '../ui/insets';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import { SENSORS } from '../sensors/copy';
 import { sensorsCaptionOf } from '../sensors/sensor';
 import { useSensors } from '../sensors/use-sensors';

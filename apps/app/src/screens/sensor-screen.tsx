@@ -2,7 +2,7 @@ import { NAME_MAX_CHARS, type SensorRainDay, type UnitPreferences } from '@trell
 import { useState } from 'react';
 
 import { deviceDateOf } from '../model/calendar';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import {
   COULD_NOT_RENAME_SENSOR,
   dayCount,

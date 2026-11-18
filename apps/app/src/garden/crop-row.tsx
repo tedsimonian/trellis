@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { StandingFailure } from '../message/statements';
+import { StandingFailure } from '../ui/failure-card';
 import { WINDOW_BAR_TRACK_HEIGHT } from '../day/window-bar';
 import { StepTarget } from '../ui/counted-field';
 import { CrossIcon, ChevronIcon, MinusIcon, PlusIcon } from '../ui/icons';

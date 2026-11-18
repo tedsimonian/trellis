@@ -14,7 +14,7 @@ import { useFootPadding } from '../../ui/screen-edges';
 import { ContentBlock } from '../../ui/block';
 import { ChoiceButton } from '../../ui/controls';
 import { KeyboardClear } from '../../ui/keyboard-clear';
-import { StandingFailure } from '../../message/statements';
+import { StandingFailure } from '../../ui/failure-card';
 import { PROSE_MEASURE } from '../../ui/prose';
 import { ScrollEdge, useScrollEdges } from '../../ui/scroll-edge';
 import { useKeyboardShown } from '../../ui/use-keyboard-shown';

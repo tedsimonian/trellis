@@ -16,7 +16,7 @@ import { OutlineButton } from '../ui/controls';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PickSheet } from '../ui/pick-sheet';
 import { PushedScreen } from '../ui/pushed-screen';
-import { FailureCard } from '../message/statements';
+import { FailureCard } from '../ui/failure-card';
 import {
   COULD_NOT_SAVE_NOTIFICATIONS,
   DELIVERY_TIME,
