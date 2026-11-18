@@ -429,11 +429,6 @@
     "cognitive": 7,
     "lines": 19
   },
-  "apps/app/src/garden/setup/use-onboarding.ts::handOver": {
-    "cyclomatic": 5,
-    "cognitive": 4,
-    "lines": 20
-  },
   "apps/app/src/garden/setup/use-onboarding.ts::reduce": {
     "cyclomatic": 5,
     "cognitive": 2,
@@ -447,7 +442,7 @@
   "apps/app/src/garden/setup/use-onboarding.ts::useOnboarding": {
     "cyclomatic": 3,
     "cognitive": 9,
-    "lines": 247
+    "lines": 240
   },
   "apps/app/src/garden/shortlist/light-warnings.ts::<arrow>": {
     "cyclomatic": 5,

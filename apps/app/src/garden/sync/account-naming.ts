@@ -29,6 +29,17 @@ export interface AccountSpace {
   readonly plantings: readonly AccountPlantingRow[];
 }
 
+export interface AccountView {
+  readonly accountIds: AccountIds;
+  readonly accountRows: readonly AccountSpaceRow[];
+  readonly names: AccountNames;
+  readonly cellKey: string | null;
+}
+
+export interface MeasuredAccountView extends AccountView {
+  readonly cellKey: string;
+}
+
 export interface OwedPlanting<P extends PlantingToName = Planting> {
   readonly spaceId: string;
   readonly minted: MintedGarden;
@@ -113,17 +124,15 @@ export function namingFor(
 
 export function nameablePlantings(
   spaces: readonly SpaceOfPlantings<PlantingToName>[],
-  accountIds: AccountIds,
-  accountSpaces: readonly AccountSpace[],
-  cellKey: string | null,
+  account: AccountView,
 ): ReadonlySet<string> {
-  if (cellKey === null) return new Set();
+  if (account.cellKey === null) return new Set();
+  const { accountIds, accountRows } = account;
   const claimed = claimedPlantings(accountIds);
   return new Set(
     owedPlantings(spaces, accountIds)
       .filter(
-        (owed) =>
-          namingFor(owed.minted, owed.planting, accountSpaces, claimed).kind !== 'unnameable',
+        (owed) => namingFor(owed.minted, owed.planting, accountRows, claimed).kind !== 'unnameable',
       )
       .map((owed) => owed.planting.id),
   );
@@ -168,13 +177,11 @@ export interface CatchUpBatch<S extends SpaceToRecognise> {
 
 export function catchUpBatch<S extends SpaceToRecognise>(
   outstanding: readonly S[],
-  accountIds: AccountIds,
-  accountRows: readonly AccountSpaceRow[],
-  cellKey: string,
-  names: AccountNames,
+  account: MeasuredAccountView,
 ): CatchUpBatch<S> {
+  const { accountIds, names, cellKey } = account;
   const counted = fingerprintCounts(outstanding, cellKey, names);
-  const pool = unclaimedRows(accountRows, accountIds);
+  const pool = unclaimedRows(account.accountRows, accountIds);
   const alone = (space: S): boolean =>
     rowsExactlyFor(space, pool).length > 0 ||
     counted.get(deviceSpaceFingerprint(space, cellKey, names)) === 1;
@@ -197,19 +204,14 @@ export function spaceNamingFor<S extends SpaceToRecognise>(
 
 export function nameableSpaces(
   spaces: readonly SpaceToRecognise[],
-  accountIds: AccountIds,
-  accountRows: readonly AccountSpaceRow[],
-  names: AccountNames,
-  cellKey: string | null,
+  account: AccountView,
 ): ReadonlySet<string> {
+  const { cellKey } = account;
   if (cellKey === null) return new Set();
-  const batch = catchUpBatch(
-    outstandingSpaces(spaces, accountIds),
-    accountIds,
-    accountRows,
+  const batch = catchUpBatch(outstandingSpaces(spaces, account.accountIds), {
+    ...account,
     cellKey,
-    names,
-  );
+  });
   return new Set(
     batch.tryable
       .filter((space) => spaceNamingFor(space, batch).kind !== 'alike')

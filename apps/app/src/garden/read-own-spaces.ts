@@ -1,6 +1,6 @@
 import { supabase } from '../backend/supabase';
 
-import type { ReadSpacesCall } from './writes/space-account-ids';
+import type { ReadSpacesCall } from './sync/link-space';
 
 const READ_TIMEOUT_MS = 10_000;
 

@@ -15,6 +15,8 @@ import {
   type AccountIds,
   type AccountIdLedger,
 } from '../../model/account-id-ledger';
+import { readOwnSpaces } from '../read-own-spaces';
+import type { SpaceAccountIdSteps } from '../writes/space-account-ids';
 
 export async function readLedger(): Promise<AccountIdLedger> {
   return readStoredJson(ACCOUNT_ID_LEDGER_KEY, ledgerFrom, NO_LEDGER);
@@ -47,3 +49,10 @@ export async function forgetAccountName(id: string): Promise<void> {
 export async function claimHandset(profile: string): Promise<void> {
   await write(claimedBy(await readLedger(), profile));
 }
+
+export const SPACE_ACCOUNT_ID_STEPS: SpaceAccountIdSteps = {
+  readAccountIds,
+  readAccountNames,
+  readSpaces: readOwnSpaces,
+  remember: rememberSpace,
+};

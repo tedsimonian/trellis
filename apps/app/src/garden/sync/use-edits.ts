@@ -7,23 +7,14 @@ import { useSeasonStore } from '../../store/season';
 import { sayEditRefused } from '../edit-refusal';
 import { editsOwed } from './edits';
 import { knownAfter, NOTHING_PUBLISHED, type PublishedFields } from './published-fields';
-import {
-  forgetAccountName,
-  readAccountNames,
-  readAccountIds,
-  rememberSpace,
-} from './account-id-store';
+import { forgetAccountName, SPACE_ACCOUNT_ID_STEPS } from './account-id-store';
 import { EDIT_POSTS } from '../writes/post-edit';
 import { readMeasuredCell } from './measured-cell-store';
-import { readOwnSpaces } from '../read-own-spaces';
 import { publishEdits } from '../writes/publish-edit';
 import { reversalStands, type Reversal } from '../../model/reversals';
 
 const STEPS = {
-  readAccountIds,
-  readAccountNames,
-  readSpaces: readOwnSpaces,
-  remember: rememberSpace,
+  ...SPACE_ACCOUNT_ID_STEPS,
   forgetAccountName,
   readCell: readMeasuredCell,
   posts: EDIT_POSTS,

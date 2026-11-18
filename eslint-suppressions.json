@@ -290,17 +290,12 @@
   },
   "apps/app/src/garden/sync/account-naming.ts": {
     "max-params": {
-      "count": 5
+      "count": 2
     }
   },
   "apps/app/src/garden/sync/catch-up-plantings.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/app/src/garden/sync/catch-up.ts": {
-    "max-params": {
-      "count": 4
     }
   },
   "apps/app/src/garden/sync/link-space.ts": {
