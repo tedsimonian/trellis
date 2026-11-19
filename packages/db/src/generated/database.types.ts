@@ -1262,6 +1262,7 @@ export type Database = {
           empty_handed_pickings: number;
           ended_at: string | null;
           ended_on: string | null;
+          ended_on_seen: boolean;
           ending_awaits_answer: boolean;
           ending_said: boolean;
           garden_space_id: string;
@@ -1294,6 +1295,7 @@ export type Database = {
           empty_handed_pickings?: number;
           ended_at?: string | null;
           ended_on?: string | null;
+          ended_on_seen?: boolean;
           ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id: string;
@@ -1326,6 +1328,7 @@ export type Database = {
           empty_handed_pickings?: number;
           ended_at?: string | null;
           ended_on?: string | null;
+          ended_on_seen?: boolean;
           ending_awaits_answer?: boolean;
           ending_said?: boolean;
           garden_space_id?: string;
@@ -2124,6 +2127,7 @@ export type Database = {
       end_planting: {
         Args: {
           p_ended_on?: string;
+          p_ended_on_seen?: boolean;
           p_last_clear_night?: string;
           p_on: string;
           p_planting: string;

@@ -580,6 +580,10 @@ export function endedAfterLine(lastClearNight: CalendarDay): string {
   return `Ended some time after ${dayAndMonth(lastClearNight)}.`;
 }
 
+export function endedAroundUsualFrostLine(usualFrostNight: CalendarDay): string {
+  return `Likely ended around the usual frost date, ${dayAndMonth(usualFrostNight)}.`;
+}
+
 export function endedOnFrostLine(frostNight: CalendarDay): string {
   return `Frost on ${dayAndMonth(frostNight)}.`;
 }

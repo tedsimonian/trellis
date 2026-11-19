@@ -205,6 +205,7 @@ export const EDIT_POSTS: EditPosts = {
       p_on: instantFor(edit.on),
       p_said: edit.said,
       p_ended_on: edit.frostNight,
+      p_ended_on_seen: edit.frostSeen,
       p_last_clear_night: edit.lastClearNight,
     }),
   label: (container, edit) =>

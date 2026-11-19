@@ -90,7 +90,7 @@ function withoutFields(planting: Planting, fields: readonly string[]): Planting 
   ) as unknown as Planting;
 }
 
-const ENDING_FIELDS = ['ended_on', 'last_clear_night', 'ending_awaits_answer'];
+const ENDING_FIELDS = ['ended_on', 'ended_on_seen', 'last_clear_night', 'ending_awaits_answer'];
 
 function answeredSpace(
   space: GardenSpace,

@@ -66,6 +66,7 @@ function endedOn(crop: CropRecord, atTheEnd: Planting, end: AutumnEnd): Planting
     ...atTheEnd,
     status: statusAtTheEndOfTheSeason(crop, atTheEnd),
     ended_on: end.night,
+    ...(end.frostSeen ? { ended_on_seen: true as const } : {}),
     ending_awaits_answer: true as const,
     ...(end.lastClearNight === null ? {} : { last_clear_night: end.lastClearNight }),
   };

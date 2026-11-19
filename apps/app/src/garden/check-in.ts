@@ -17,9 +17,9 @@ import type { PlantEnding } from '../model/what-goes';
 import type { StageCorrection } from '../store/corrected';
 import type { CheckInChanges } from '../store/checked-in';
 import type { Ending } from '../store/ended';
-import { endedAfterLine, endedOnFrostLine, NONE_MADE_IT, resumeLead } from './copy';
+import { NONE_MADE_IT, resumeLead } from './copy';
 import { groupNamed, plantGroups } from './group';
-import { containerStoodIn } from './naming';
+import { endedUnseenLines, whereLines } from './ended-unseen-lines';
 import { stageChoicesFor, type StageChoice } from './plant';
 
 export type CheckInAnswer = 'growing' | 'harvested' | 'gone';
@@ -71,18 +71,6 @@ const ENDED_ANSWER_OF_STATUS: Readonly<Partial<Record<PlantingStatus, EndedAnswe
 function endedUnseenAs(planting: Planting): EndedAnswer | null {
   if (planting.ending_awaits_answer !== true || planting.ended_said_on !== undefined) return null;
   return ENDED_ANSWER_OF_STATUS[planting.status] ?? null;
-}
-
-function whereLines(space: GardenSpace, planting: Planting): readonly string[] {
-  const where = containerStoodIn(space, planting.container_id);
-  return where === null ? [] : [where];
-}
-
-function endedUnseenLines(space: GardenSpace, planting: Planting): readonly string[] {
-  const where = whereLines(space, planting);
-  if (planting.last_clear_night !== undefined)
-    return [...where, endedAfterLine(planting.last_clear_night)];
-  return planting.ended_on === undefined ? where : [...where, endedOnFrostLine(planting.ended_on)];
 }
 
 function presumedEndedRows(

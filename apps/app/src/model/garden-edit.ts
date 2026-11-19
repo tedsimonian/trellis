@@ -163,6 +163,7 @@ export type GardenEdit =
       readonly on: CalendarDay;
       readonly said: boolean;
       readonly frostNight: CalendarDay | null;
+      readonly frostSeen: boolean;
       readonly lastClearNight: CalendarDay | null;
     }
   | {

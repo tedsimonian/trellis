@@ -54,6 +54,7 @@ const removed = {
   ended_at: null,
   ending_said: false,
   ended_on: null,
+  ended_on_seen: false,
   last_clear_night: null,
   ending_awaits_answer: false,
   crops: { slug: 'tomato' },
