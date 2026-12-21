@@ -2,12 +2,12 @@ name: Trellis
 options:
   bundleIdPrefix: com.tedsimonian
   deploymentTarget:
-    iOS: "17.0"
+    iOS: '17.0'
   createIntermediateGroups: true
 settings:
   base:
-    SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1'
 targets:
   Trellis:
     type: application
@@ -26,6 +26,11 @@ targets:
           - -framework
           - Shared
     preBuildScripts:
+      - name: Write public env
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :shared:writePublicEnvPlist
+        basedOnDependencyAnalysis: false
       - name: Compile Kotlin framework
         script: |
           cd "$SRCROOT/.."

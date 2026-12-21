@@ -27,17 +27,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.trellis.ConnectionReport
+import app.trellis.LiveServices
 import app.trellis.TaskTone
 import app.trellis.TodayTask
 import app.trellis.sampleTodayPlan
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val CardShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun TodayScreen() {
+fun TodayScreen(services: LiveServices) {
     val plan = remember { sampleTodayPlan() }
     var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
+    var report by remember { mutableStateOf<ConnectionReport?>(null) }
+    LaunchedEffect(Unit) {
+        shown = true
+        report = withContext(Dispatchers.IO) { services.connect() }
+    }
 
     Column(
         modifier =
@@ -51,6 +59,7 @@ fun TodayScreen() {
     ) {
         Text(text = plan.greeting, style = MaterialTheme.typography.displaySmall)
         Text(text = plan.placeLine, style = MaterialTheme.typography.bodyLarge)
+        ConnectionLines(report)
         Spacer(Modifier.height(8.dp))
         plan.tasks.forEachIndexed { index, task ->
             AnimatedVisibility(
@@ -61,6 +70,16 @@ fun TodayScreen() {
             ) {
                 TaskCard(task)
             }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionLines(report: ConnectionReport?) {
+    val lines = report?.lines() ?: listOf("Checking the garden services.")
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        lines.forEach { line ->
+            Text(text = line, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

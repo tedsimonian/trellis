@@ -39,3 +39,28 @@ kotlin {
         }
     }
 }
+
+val repoRoot = rootProject.projectDir.parentFile
+
+tasks.register<JavaExec>("connectCheck") {
+    group = "verification"
+    dependsOn("jvmJar")
+    val compilation = kotlin.jvm().compilations.getByName("main")
+    classpath = compilation.output.allOutputs + compilation.runtimeDependencyFiles
+    mainClass.set("app.trellis.ConnectCheckKt")
+    args(repoRoot.absolutePath)
+    workingDir = rootProject.projectDir
+}
+
+tasks.register<JavaExec>("writePublicEnvPlist") {
+    group = "build"
+    dependsOn("jvmJar")
+    val compilation = kotlin.jvm().compilations.getByName("main")
+    classpath = compilation.output.allOutputs + compilation.runtimeDependencyFiles
+    mainClass.set("app.trellis.WritePublicEnvPlistKt")
+    args(
+        repoRoot.absolutePath,
+        rootProject.projectDir.resolve("iosApp/Trellis/GeneratedPublicEnv.plist").absolutePath,
+    )
+    workingDir = rootProject.projectDir
+}

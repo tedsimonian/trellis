@@ -4,6 +4,7 @@ import Shared
 struct TodayView: View {
     private let plan = TodayPlanKt.sampleTodayPlan()
     @State private var shown = false
+    @State private var connectionLines = ["Checking the garden services."]
 
     var body: some View {
         ScrollView {
@@ -13,6 +14,11 @@ struct TodayView: View {
                 Text(plan.placeLine)
                     .font(.body)
                     .foregroundStyle(Color(red: 0.32, green: 0.30, blue: 0.27))
+                ForEach(connectionLines, id: \.self) { line in
+                    Text(line)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(red: 0.32, green: 0.30, blue: 0.27))
+                }
                 ForEach(Array(plan.tasks.enumerated()), id: \.element.id) { index, task in
                     TaskCard(task: task)
                         .opacity(shown ? 1 : 0)
@@ -27,8 +33,37 @@ struct TodayView: View {
             .padding(.vertical, 28)
         }
         .background(Color(red: 0.97, green: 0.94, blue: 0.90).ignoresSafeArea())
-        .onAppear { shown = true }
+        .onAppear {
+            shown = true
+            connectServices()
+        }
     }
+
+    private func connectServices() {
+        let env: PartialPublicEnv
+        do {
+            env = try PublicEnvKt.readPartialPublicEnv(source: publicEnvFromBundle(), origin: "the iOS build")
+        } catch {
+            env = PartialPublicEnv()
+        }
+        let services = LiveServices(env: env, http: HttpCallKt.platformHttpCall())
+        DispatchQueue.global(qos: .userInitiated).async {
+            let report = services.connect()
+            DispatchQueue.main.async {
+                connectionLines = report.lines()
+            }
+        }
+    }
+}
+
+private func publicEnvFromBundle() -> [String: String] {
+    guard
+        let url = Bundle.main.url(forResource: "GeneratedPublicEnv", withExtension: "plist"),
+        let values = NSDictionary(contentsOf: url) as? [String: String]
+    else {
+        return [:]
+    }
+    return values
 }
 
 private struct TaskCard: View {
