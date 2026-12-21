@@ -44,9 +44,9 @@ struct TodayView: View {
         do {
             env = try PublicEnvKt.readPartialPublicEnv(source: publicEnvFromBundle(), origin: "the iOS build")
         } catch {
-            env = PartialPublicEnv()
+            env = PublicEnvKt.emptyPartialPublicEnv()
         }
-        let services = LiveServices(env: env, http: HttpCallKt.platformHttpCall())
+        let services = LiveServices(env: env, http: HttpCallKt.sharedHttpCall())
         DispatchQueue.global(qos: .userInitiated).async {
             let report = services.connect()
             DispatchQueue.main.async {

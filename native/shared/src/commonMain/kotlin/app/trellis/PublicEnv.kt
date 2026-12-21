@@ -29,7 +29,27 @@ data class PartialPublicEnv(
     val posthogKey: String? = null,
     val posthogHost: String? = null,
     val engineUrl: String? = null,
-)
+) {
+    /**
+     * Builds an env with every public value absent, without relying on default arguments.
+     */
+    constructor() : this(
+        supabaseUrl = null,
+        supabasePublishableKey = null,
+        googleWebClientId = null,
+        googleAndroidClientId = null,
+        appleSignIn = null,
+        posthogKey = null,
+        posthogHost = null,
+        engineUrl = null,
+    )
+}
+
+/**
+ * Answers an env with every public value absent, for a caller that cannot use Kotlin default
+ * arguments.
+ */
+fun emptyPartialPublicEnv(): PartialPublicEnv = PartialPublicEnv()
 
 /**
  * Reads the public values a client may carry. A missing key is absent. An empty or malformed value

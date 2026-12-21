@@ -21,3 +21,9 @@ fun interface HttpCall {
 }
 
 expect fun platformHttpCall(): HttpCall
+
+/**
+ * The HTTP client this platform uses. Swift calls this concrete function because an expect
+ * declaration is not part of the iOS framework interface.
+ */
+fun sharedHttpCall(): HttpCall = platformHttpCall()

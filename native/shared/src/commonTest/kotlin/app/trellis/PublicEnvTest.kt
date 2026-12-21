@@ -17,6 +17,15 @@ class PublicEnvTest {
     }
 
     @Test
+    fun emptyPartialPublicEnvLeavesEveryValueAbsent() {
+        val env = emptyPartialPublicEnv()
+        assertNull(env.supabaseUrl)
+        assertNull(env.engineUrl)
+        assertNull(env.posthogKey)
+        assertEquals(PartialPublicEnv(), env)
+    }
+
+    @Test
     fun aSecretSupabaseKeyIsRefused() {
         val failure =
             assertFailsWith<IllegalArgumentException> {
