@@ -10,14 +10,14 @@ private const val APPLE_SIGN_IN_ENABLED = "enabled"
 
 val PUBLIC_ENV_KEYS: List<String> =
     listOf(
-        "EXPO_PUBLIC_SUPABASE_URL",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID",
-        "EXPO_PUBLIC_APPLE_SIGN_IN",
-        "EXPO_PUBLIC_POSTHOG_KEY",
-        "EXPO_PUBLIC_POSTHOG_HOST",
-        "EXPO_PUBLIC_ENGINE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "GOOGLE_WEB_CLIENT_ID",
+        "GOOGLE_ANDROID_CLIENT_ID",
+        "APPLE_SIGN_IN",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "ENGINE_URL",
     )
 
 data class PartialPublicEnv(
@@ -58,44 +58,44 @@ private fun partialPublicEnvFrom(
 ): PartialPublicEnv {
     val values = PUBLIC_ENV_KEYS.associateWith { key -> source[key] }
     return PartialPublicEnv(
-        supabaseUrl = urlValue(values["EXPO_PUBLIC_SUPABASE_URL"], "EXPO_PUBLIC_SUPABASE_URL", problems),
+        supabaseUrl = urlValue(values["SUPABASE_URL"], "SUPABASE_URL", problems),
         supabasePublishableKey =
             prefixedValue(
-                values["EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
-                "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+                values["SUPABASE_PUBLISHABLE_KEY"],
+                "SUPABASE_PUBLISHABLE_KEY",
                 SUPABASE_PUBLISHABLE_KEY_PREFIX,
                 problems,
             ),
         googleWebClientId =
             suffixedValue(
-                values["EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID"],
-                "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID",
+                values["GOOGLE_WEB_CLIENT_ID"],
+                "GOOGLE_WEB_CLIENT_ID",
                 GOOGLE_CLIENT_ID_SUFFIX,
                 problems,
             ),
         googleAndroidClientId =
             suffixedValue(
-                values["EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID"],
-                "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID",
+                values["GOOGLE_ANDROID_CLIENT_ID"],
+                "GOOGLE_ANDROID_CLIENT_ID",
                 GOOGLE_CLIENT_ID_SUFFIX,
                 problems,
             ),
         appleSignIn =
             literalValue(
-                values["EXPO_PUBLIC_APPLE_SIGN_IN"],
-                "EXPO_PUBLIC_APPLE_SIGN_IN",
+                values["APPLE_SIGN_IN"],
+                "APPLE_SIGN_IN",
                 APPLE_SIGN_IN_ENABLED,
                 problems,
             ),
         posthogKey =
             prefixedValue(
-                values["EXPO_PUBLIC_POSTHOG_KEY"],
-                "EXPO_PUBLIC_POSTHOG_KEY",
+                values["POSTHOG_KEY"],
+                "POSTHOG_KEY",
                 POSTHOG_PROJECT_KEY_PREFIX,
                 problems,
             ),
-        posthogHost = urlValue(values["EXPO_PUBLIC_POSTHOG_HOST"], "EXPO_PUBLIC_POSTHOG_HOST", problems),
-        engineUrl = urlValue(values["EXPO_PUBLIC_ENGINE_URL"], "EXPO_PUBLIC_ENGINE_URL", problems),
+        posthogHost = urlValue(values["POSTHOG_HOST"], "POSTHOG_HOST", problems),
+        engineUrl = urlValue(values["ENGINE_URL"], "ENGINE_URL", problems),
     )
 }
 

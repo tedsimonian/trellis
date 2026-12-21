@@ -21,7 +21,7 @@ class PublicEnvTest {
         val failure =
             assertFailsWith<IllegalArgumentException> {
                 readPartialPublicEnv(
-                    mapOf("EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" to "sb_secret_not_for_the_app"),
+                    mapOf("SUPABASE_PUBLISHABLE_KEY" to "sb_secret_not_for_the_app"),
                     "a test",
                 )
             }
@@ -33,7 +33,7 @@ class PublicEnvTest {
         val failure =
             assertFailsWith<IllegalArgumentException> {
                 readPartialPublicEnv(
-                    mapOf("EXPO_PUBLIC_POSTHOG_KEY" to "phx_not_a_project_key"),
+                    mapOf("POSTHOG_KEY" to "phx_not_a_project_key"),
                     "a test",
                 )
             }
@@ -45,11 +45,13 @@ class PublicEnvTest {
         val kept =
             publicEnvSource(
                 mapOf(
-                    "EXPO_PUBLIC_ENGINE_URL" to "https://trellis-engine.example.vercel.app",
+                    "ENGINE_URL" to "https://trellis-engine.example.vercel.app",
+                    "EXPO_PUBLIC_ENGINE_URL" to "https://ignored.example.vercel.app",
                     "SUPABASE_SECRET_KEY" to "sb_secret_not_for_the_app",
                 ),
             )
-        assertEquals("https://trellis-engine.example.vercel.app", kept["EXPO_PUBLIC_ENGINE_URL"])
+        assertEquals("https://trellis-engine.example.vercel.app", kept["ENGINE_URL"])
+        assertNull(kept["EXPO_PUBLIC_ENGINE_URL"])
         assertNull(kept["SUPABASE_SECRET_KEY"])
     }
 
@@ -59,11 +61,27 @@ class PublicEnvTest {
             parseEnvFile(
                 """
                 # comment
-                EXPO_PUBLIC_ENGINE_URL=https://trellis-engine.example.vercel.app
+                ENGINE_URL=https://trellis-engine.example.vercel.app
                 SUPABASE_SECRET_KEY=sb_secret_not_for_the_app
                 """.trimIndent(),
             )
-        assertEquals("https://trellis-engine.example.vercel.app", parsed["EXPO_PUBLIC_ENGINE_URL"])
+        assertEquals("https://trellis-engine.example.vercel.app", parsed["ENGINE_URL"])
         assertEquals("sb_secret_not_for_the_app", parsed["SUPABASE_SECRET_KEY"])
+    }
+
+    @Test
+    fun expoPrefixedNamesAreNotRead() {
+        val env =
+            readPartialPublicEnv(
+                mapOf(
+                    "EXPO_PUBLIC_SUPABASE_URL" to "https://aaaaaaaaaaaaaaaaaaaa.supabase.co",
+                    "EXPO_PUBLIC_ENGINE_URL" to "https://trellis-engine.example.vercel.app",
+                    "EXPO_PUBLIC_POSTHOG_KEY" to "phc_0000000000000000000000",
+                ),
+                "a test",
+            )
+        assertNull(env.supabaseUrl)
+        assertNull(env.engineUrl)
+        assertNull(env.posthogKey)
     }
 }

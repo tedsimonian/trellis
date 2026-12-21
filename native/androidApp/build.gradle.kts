@@ -29,14 +29,14 @@ fun quoted(value: String): String =
 
 val publicEnvKeys =
     listOf(
-        "EXPO_PUBLIC_SUPABASE_URL",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID",
-        "EXPO_PUBLIC_APPLE_SIGN_IN",
-        "EXPO_PUBLIC_POSTHOG_KEY",
-        "EXPO_PUBLIC_POSTHOG_HOST",
-        "EXPO_PUBLIC_ENGINE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "GOOGLE_WEB_CLIENT_ID",
+        "GOOGLE_ANDROID_CLIENT_ID",
+        "APPLE_SIGN_IN",
+        "POSTHOG_KEY",
+        "POSTHOG_HOST",
+        "ENGINE_URL",
     )
 
 val repoRoot = rootProject.projectDir.parentFile
