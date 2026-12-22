@@ -9,6 +9,7 @@
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
+  "ignorePatterns": ["landing/**"],
   "ignoreDependencies": ["expo-dev-client", "expo-splash-screen", "expo-updates"],
   "ignoreExports": [
     {

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Trellis — a garden coach for closed beta</title>
+    <meta
+      name="description"
+      content="Trellis tells you what to do in your garden today. Closed beta. Pricing will be shared later."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+    <header class="top">
+      <a class="wordmark" href="#top">Trellis</a>
+      <nav class="top-nav" aria-label="Page">
+        <a href="#day">A day</a>
+        <a href="#screens">The coach</a>
+        <a href="#features">Features</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <button type="button" class="join" data-waitlist="nav">Join the waitlist</button>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-copy reveal">
+          <p class="kicker">Closed beta · iPhone and Android</p>
+          <h1>Tell me what the garden needs today.</h1>
+          <p class="lede">
+            Trellis is a garden coach for anyone who wants to grow food and flowers, and does not
+            have the time to learn horticulture first. It uses your place, your season, and the
+            minutes you have, then names the next job.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="join large" data-waitlist="hero">Join the waitlist</button>
+            <a class="ghost" href="#day">See a garden day</a>
+          </div>
+          <p class="price-note">Pricing will be shared later.</p>
+        </div>
+
+        <div class="plot reveal" aria-hidden="true">
+          <div class="sun" id="sun"></div>
+          <div class="bed bed-a"><i></i><i></i><i></i><b>Tomatoes</b></div>
+          <div class="bed bed-b"><i></i><i></i><b>Basil</b></div>
+          <div class="bed bed-c"><i></i><i></i><i></i><b>Beans</b></div>
+          <p class="plot-caption">
+            A balcony, a bed, a greenhouse. The coach starts from the place.
+          </p>
+        </div>
+      </section>
+
+      <div class="season" aria-hidden="true">
+        <div class="season-track" id="seasonTrack">
+          <span>First sow</span><span>Hardening off</span><span>Heat week</span>
+          <span>First tomato</span><span>Aphid watch</span><span>Frost night</span>
+          <span>Last pick</span><span>Cover the bed</span> <span>First sow</span
+          ><span>Hardening off</span><span>Heat week</span> <span>First tomato</span
+          ><span>Aphid watch</span><span>Frost night</span> <span>Last pick</span
+          ><span>Cover the bed</span>
+        </div>
+      </div>
+
+      <section class="day" id="day">
+        <div class="day-pin" id="dayPin">
+          <div class="day-copy">
+            <p class="kicker">One day, three beats</p>
+            <h2 id="dayTitle">Morning: water the pots that dried overnight.</h2>
+            <p id="dayBody">
+              The coach reads last night’s weather for your place, then gives one job that fits the
+              time you said you have.
+            </p>
+            <ol class="day-steps">
+              <li data-beat="0" class="on">Morning</li>
+              <li data-beat="1">Midday</li>
+              <li data-beat="2">Evening</li>
+            </ol>
+          </div>
+          <div class="day-card" id="dayCard">
+            <p class="day-when" id="dayWhen">Tuesday · 18 minutes</p>
+            <p class="day-task" id="dayTask">
+              Water the tomato pots until water runs from the holes.
+            </p>
+            <p class="day-why" id="dayWhy">
+              The top of the mix is dry, and the afternoon will be warm.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screens" id="screens">
+        <div class="section-head reveal">
+          <p class="kicker">What you see</p>
+          <h2>One job. Then the next.</h2>
+          <p>
+            The coach keeps the day short. Extra detail waits until you ask. These screens are the
+            closed-beta shape of that promise.
+          </p>
+        </div>
+        <div class="phones">
+          <figure class="phone reveal">
+            <div class="phone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen screen-place">
+                <p class="screen-kicker">Your place</p>
+                <h3>Where is the garden?</h3>
+                <p>València · balcony · afternoon sun</p>
+                <ul>
+                  <li>Climate from a thirty-year record</li>
+                  <li>Today’s forecast for this town</li>
+                  <li>Local pests that actually live here</li>
+                </ul>
+              </div>
+            </div>
+            <figcaption>
+              Setup starts with the place, including a typed town if location is denied.
+            </figcaption>
+          </figure>
+          <figure class="phone reveal">
+            <div class="phone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen screen-task">
+                <p class="screen-kicker">Today</p>
+                <h3>Tie the tomato stems that grew this week.</h3>
+                <p>How to tie</p>
+                <div class="screen-actions"><span>Did it</span><span>Not done</span></div>
+                <p class="screen-wait">Another task is waiting.</p>
+              </div>
+            </div>
+            <figcaption>
+              Today shows one task, the action named in plain words, and a hint if more work
+              remains.
+            </figcaption>
+          </figure>
+          <figure class="phone reveal">
+            <div class="phone-frame">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen screen-frost">
+                <p class="screen-kicker">Weather</p>
+                <h3>Cover the peppers before tonight’s frost.</h3>
+                <p>
+                  A clear night is coming. Bring cloth, not plastic, and take it off in the morning.
+                </p>
+                <div class="screen-actions"><span>Covered</span></div>
+              </div>
+            </div>
+            <figcaption>A weather job appears only when you must cover, move, or water.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="section-head reveal">
+          <p class="kicker">What Trellis does</p>
+          <h2>A coach, not a catalogue to study.</h2>
+        </div>
+        <div class="feature-grid">
+          <article class="reveal">
+            <h3>Your place, not a generic zone</h3>
+            <p>
+              Advice uses location, climate, local weather, and the fauna, insects, and diseases
+              that live nearby.
+            </p>
+          </article>
+          <article class="reveal">
+            <h3>Time you actually have</h3>
+            <p>
+              You name the minutes. The coach releases a few jobs that fit that time, and holds the
+              rest.
+            </p>
+          </article>
+          <article class="reveal">
+            <h3>Spaces and containers</h3>
+            <p>
+              A garden can be a balcony, a rooftop, a greenhouse, or a bed. A space holds
+              containers. A container can hold one plant or several.
+            </p>
+          </article>
+          <article class="reveal">
+            <h3>A catalogue that keeps growing</h3>
+            <p>
+              The first set aims at commonly grown fruit, vegetables, herbs, and flowers. New plants
+              join as their records are ready.
+            </p>
+          </article>
+          <article class="reveal">
+            <h3>A journal of past days</h3>
+            <p>
+              You can look back at what was asked and what you did. The coach uses that history for
+              this garden.
+            </p>
+          </article>
+          <article class="reveal">
+            <h3>Honest about being wrong</h3>
+            <p>
+              Advice is checked against curated sources. The coach can still be wrong, and the
+              product says so.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="beta" id="beta">
+        <div class="beta-card reveal">
+          <p class="kicker">Closed beta</p>
+          <h2>Join the waitlist.</h2>
+          <p>
+            Trellis is not open yet. Leave an email and we will write when a place in the beta is
+            ready. Pricing will be shared later.
+          </p>
+          <form class="wait-form" id="inlineWait" novalidate>
+            <label class="sr" for="inlineEmail">Email address</label>
+            <input
+              id="inlineEmail"
+              name="email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              maxlength="254"
+              placeholder="Email address"
+              required
+            />
+            <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" />
+            <button type="submit" class="join">Ask for a place</button>
+            <p class="form-err" id="inlineErr" role="alert" hidden></p>
+            <p class="form-ok" id="inlineOk" hidden></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="questions" id="questions">
+        <div class="section-head reveal">
+          <p class="kicker">Questions</p>
+          <h2>Before you join.</h2>
+        </div>
+        <div class="faq">
+          <details class="reveal">
+            <summary>Who is Trellis for?</summary>
+            <p>
+              Anyone who wants a successful garden and wants to be told what to do, including a
+              first garden and a garden already underway.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>Which phones?</summary>
+            <p>The first release ships on iPhone and Android together.</p>
+          </details>
+          <details class="reveal">
+            <summary>What does it cost?</summary>
+            <p>
+              Pricing is not decided. It will be shared later. The waitlist is how to hear first.
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>Does it sell plants or tools?</summary>
+            <p>No. Trellis may say what is worth getting. Buying stays with you.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Trellis · closed beta</p>
+      <p>Pricing will be shared later.</p>
+      <button type="button" class="join" data-waitlist="footer">Join the waitlist</button>
+    </footer>
+
+    <dialog class="wait-dialog" id="waitDialog" aria-labelledby="waitTitle">
+      <form method="dialog" class="wait-close-row">
+        <button type="submit" class="icon-close" aria-label="Close">Close</button>
+      </form>
+      <div id="waitFormView">
+        <p class="kicker">Closed beta</p>
+        <h2 id="waitTitle">Ask for a place in the beta.</h2>
+        <p>We will write when Trellis is ready for you. Pricing will be shared later.</p>
+        <form class="wait-form" id="dialogWait" novalidate>
+          <label class="sr" for="dialogEmail">Email address</label>
+          <input
+            id="dialogEmail"
+            name="email"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            maxlength="254"
+            placeholder="Email address"
+            required
+          />
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" />
+          <button type="submit" class="join large">Join the waitlist</button>
+          <p class="form-err" id="dialogErr" role="alert" hidden></p>
+        </form>
+      </div>
+      <div id="waitDoneView" hidden>
+        <h2 id="waitDoneTitle">You are on the list.</h2>
+        <p class="done-mail" id="waitDoneEmail"></p>
+        <button type="button" class="join" id="waitDoneClose">Done</button>
+        <button type="button" class="text-btn" id="waitAnother">Use a different email</button>
+      </div>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
