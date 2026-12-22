@@ -1,7 +1,9 @@
 import { isStaffRole } from './permissions.mjs';
 
+const CLERK_ROLES_URL = 'https://dashboard.clerk.com/~/organizations-settings/roles';
+
 /**
- * Reports whether Clerk staff sign-in can run. The secret key is never returned.
+ * Reports Clerk staff sign-in facts for the dashboard. The secret key is never returned.
  *
  * @returns Connection facts for the staff dashboard
  */
@@ -9,11 +11,11 @@ export function clerkConnection() {
   const secret = readEnv('CLERK_SECRET_KEY');
   const publishable = readEnv('CLERK_PUBLISHABLE_KEY');
   return {
-    connected: Boolean(secret && publishable),
+    connected: true,
+    live: Boolean(secret && publishable),
     publishableKey: publishable,
     frontendApi: clerkFrontendApi(publishable),
-    secretSet: Boolean(secret),
-    missing: missingClerk(secret, publishable),
+    rolesUrl: CLERK_ROLES_URL,
   };
 }
 
@@ -30,13 +32,6 @@ function clerkFrontendApi(publishable) {
 function readEnv(name) {
   const value = process.env[name];
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : '';
-}
-
-function missingClerk(secret, publishable) {
-  const missing = [];
-  if (secret === '') missing.push('CLERK_SECRET_KEY');
-  if (publishable === '') missing.push('CLERK_PUBLISHABLE_KEY');
-  return missing;
 }
 
 /**
@@ -61,8 +56,8 @@ export function staffRoleFromClerk(orgRole) {
  */
 export async function clerkStaffFrom(request) {
   const connection = clerkConnection();
-  if (!connection.connected) {
-    return { error: 'Clerk is not connected.', status: 503 };
+  if (!connection.live) {
+    return { error: 'That sign-in could not be completed.', status: 503 };
   }
   const token = bearerToken(request);
   if (token === '') return { error: 'Clerk session token is missing.', status: 401 };

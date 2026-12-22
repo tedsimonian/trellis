@@ -11,11 +11,8 @@ export function posthogConnection() {
   const appHost = resolveAppHost();
   return {
     connected: Boolean(key && projectId && appHost),
-    credential: 'POSTHOG_PERSONAL_API_KEY',
-    projectIdSet: Boolean(projectId),
-    appHostSet: Boolean(appHost),
-    browserSecret: false,
-    missing: missingNames(key, projectId, appHost),
+    appHost,
+    projectId,
   };
 }
 
@@ -30,14 +27,6 @@ function resolveAppHost() {
   const host = readEnv('POSTHOG_HOST');
   if (host === '') return '';
   return host.replace('.i.posthog.com', '.posthog.com').replace(/\/$/u, '');
-}
-
-function missingNames(key, projectId, appHost) {
-  const missing = [];
-  if (key === '') missing.push('POSTHOG_PERSONAL_API_KEY');
-  if (projectId === '') missing.push('POSTHOG_PROJECT_ID');
-  if (appHost === '') missing.push('POSTHOG_APP_HOST');
-  return missing;
 }
 
 /**
@@ -68,8 +57,7 @@ function disconnectedAnalytics(connection) {
   return {
     ...connection,
     sample: true,
-    notice:
-      'PostHog is not connected. The staff server needs POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID. Sample figures stay labeled sample.',
+    notice: 'PostHog not connected',
     series: [],
   };
 }
@@ -144,7 +132,7 @@ export async function listFlags(sampleFlags = []) {
     ...connection,
     sample: false,
     notice: 'Live PostHog feature flags. This dashboard reads them and does not change them.',
-    flags: flags.map((row) => ({ key: row.key, name: row.name, active: row.active })),
+    flags: flags.map((row) => flagRow(row.key, row.name, row.active, row.name, row.id)),
   };
 }
 
@@ -152,12 +140,31 @@ function disconnectedFlags(connection, sampleFlags) {
   return {
     ...connection,
     sample: true,
-    notice: disconnectedAnalytics(connection).notice,
-    flags: sampleFlags.map((row) => ({
-      key: row.id,
-      name: row.name,
-      active: row.enabled,
-      description: row.description,
-    })),
+    notice: 'PostHog not connected',
+    flags: sampleFlags.map((row) => flagRow(row.id, row.name, row.enabled, row.description, row.id)),
+  };
+}
+
+/**
+ * Builds the PostHog web URL where staff change one flag.
+ *
+ * @param flagId - PostHog flag id when the live list returned one
+ * @returns PostHog flag page URL
+ */
+export function posthogFlagUrl(flagId) {
+  const host = resolveAppHost() || 'https://us.posthog.com';
+  const projectId = readEnv('POSTHOG_PROJECT_ID');
+  const root = projectId === '' ? host : `${host}/project/${projectId}`;
+  if (flagId === undefined || flagId === '') return `${root}/feature_flags`;
+  return `${root}/feature_flags/${encodeURIComponent(String(flagId))}`;
+}
+
+function flagRow(key, name, active, description, flagId) {
+  return {
+    key,
+    name,
+    active,
+    description: description ?? '',
+    url: posthogFlagUrl(flagId),
   };
 }

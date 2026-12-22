@@ -1,9 +1,17 @@
 const ROLE_PERMISSIONS = {
-  viewer: ['metrics.read'],
-  support: ['metrics.read', 'users.read', 'users.note'],
-  billing: ['metrics.read', 'users.read', 'users.note'],
-  operator: ['metrics.read', 'users.read', 'users.note', 'audit.read'],
-  admin: ['metrics.read', 'users.read', 'users.note', 'roles.write', 'audit.read'],
+  viewer: ['metrics.read', 'product.trellis'],
+  support: ['metrics.read', 'users.read', 'users.note', 'product.trellis'],
+  billing: ['metrics.read', 'users.read', 'users.note', 'product.trellis'],
+  operator: ['metrics.read', 'users.read', 'users.note', 'audit.read', 'product.trellis'],
+  admin: [
+    'metrics.read',
+    'users.read',
+    'users.note',
+    'roles.write',
+    'audit.read',
+    'product.trellis',
+    'product.sample',
+  ],
 };
 
 const ROLE_NAMES = ['viewer', 'support', 'billing', 'operator', 'admin'];

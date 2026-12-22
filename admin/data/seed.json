@@ -1,6 +1,10 @@
 {
   "sample": true,
-  "sampleNotice": "Sample data. Live Trellis usage does not exist yet. These figures are invented for the staff dashboard and are not real traffic. Autumn, PostHog, and Clerk stay labeled not connected until their server credentials are set.",
+  "sampleNotice": "Sample data. Live usage data not connected.",
+  "oauthStaff": {
+    "google": "staff-admin",
+    "apple": "staff-viewer"
+  },
   "budgetUsd": 120,
   "supportCreditCap": 40,
   "staff": [

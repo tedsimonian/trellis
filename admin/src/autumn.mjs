@@ -11,8 +11,6 @@ export function autumnConnection() {
   const secret = readEnv('AUTUMN_SECRET_KEY');
   return {
     connected: Boolean(secret),
-    credential: 'AUTUMN_SECRET_KEY',
-    missing: secret === '' ? ['AUTUMN_SECRET_KEY'] : [],
     dashboardUrl: AUTUMN_APP,
   };
 }
@@ -63,8 +61,7 @@ function disconnectedCustomer(connection, dashboardUrl) {
     ...connection,
     sample: true,
     dashboardUrl,
-    notice:
-      'Autumn is not connected. The staff server needs AUTUMN_SECRET_KEY. Open Autumn for billing. This dashboard does not retry charges, restore credits, or fix payments.',
+    notice: 'Autumn not connected',
   };
 }
 

@@ -90,6 +90,19 @@ export function staffById(state, staffId) {
 }
 
 /**
+ * Finds the existing staff account bound to a Google or Apple sign-in.
+ *
+ * @param state - Dashboard state
+ * @param provider - google or apple
+ * @returns The staff member, or undefined when that account does not exist
+ */
+export function staffForOauth(state, provider) {
+  const staffId = state.oauthStaff?.[provider];
+  if (staffId === undefined) return undefined;
+  return staffById(state, staffId);
+}
+
+/**
  * Returns a staff record with the password hash removed.
  *
  * @param person - Staff record

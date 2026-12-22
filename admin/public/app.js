@@ -1,11 +1,3 @@
-const SAMPLE_ACCOUNTS = [
-  ['viewer', 'viewer@sample.trellis.local', 'sample-viewer'],
-  ['support', 'support@sample.trellis.local', 'sample-support'],
-  ['billing', 'billing@sample.trellis.local', 'sample-billing'],
-  ['operator', 'operator@sample.trellis.local', 'sample-operator'],
-  ['admin', 'admin@sample.trellis.local', 'sample-admin'],
-];
-
 const NAV = [
   ['overview', 'Overview', 'metrics.read'],
   ['usage', 'Usage', 'metrics.read'],
@@ -13,19 +5,22 @@ const NAV = [
   ['failures', 'Failures', 'metrics.read'],
   ['latency', 'Latency', 'metrics.read'],
   ['flags', 'Flags', 'metrics.read'],
-  ['users', 'Gardeners', 'users.read'],
+  ['users', 'Users', 'users.read'],
   ['payments', 'Payments', 'users.read'],
   ['roles', 'Staff roles', 'roles.write'],
   ['audit', 'Audit trail', 'audit.read'],
 ];
 
+const PRODUCT_KEY = 'trellis_admin_product';
+
 const state = {
   session: null,
-  auth: { clerk: { connected: false }, posthog: { connected: false }, autumn: { connected: false } },
+  auth: { clerk: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } },
   error: '',
   notice: '',
   view: 'overview',
-  gardenerId: null,
+  userId: null,
+  productId: 'trellis',
   clerk: null,
 };
 
@@ -100,71 +95,62 @@ function pageHead(title, extra = '') {
   return `<div class="page-head"><div><h2>${title}</h2></div>${extra}</div>`;
 }
 
-function connectionChip(name, connected) {
-  if (connected) return `<span class="chip live">${name} connected</span>`;
+function disconnectedBadge(name, connected) {
+  if (connected) return '';
   return `<span class="chip">${name} not connected</span>`;
 }
 
-function connectionRow() {
-  return `<div class="chips">${connectionChip('Clerk', state.auth.clerk.connected)}${connectionChip('PostHog', state.auth.posthog.connected)}${connectionChip('Autumn', state.auth.autumn.connected)}</div>`;
+function planText(row) {
+  return row.planLabel ?? row.plan;
 }
 
 function signInView() {
-  if (state.auth.clerk.connected) return clerkSignInView();
-  return sampleSignInView();
-}
-
-function clerkSignInView() {
   return `
     <div class="signin">
       <div class="signin-card">
         <div class="brand"><span class="mark"></span><h1>Trellis staff</h1></div>
-        <p class="muted">Sign in with Clerk. Staff roles come from the Trellis organization: viewer, support, billing, operator, and admin.</p>
+        <p class="muted">Sign in with Google or Apple. The staff account must already exist. This page does not create accounts.</p>
         <p class="error" id="signin-error">${state.error}</p>
-        <div id="clerk-signin"></div>
+        <div class="oauth-actions">
+          <button type="button" id="signin-google">Continue with Google</button>
+          <button type="button" class="secondary" id="signin-apple">Continue with Apple</button>
+        </div>
       </div>
     </div>
   `;
 }
 
-function sampleSignInView() {
-  const buttons = SAMPLE_ACCOUNTS.map(
-    ([role, email]) =>
-      `<button type="button" class="secondary" data-fill="${email}">Fill ${role} sample account</button>`,
-  ).join('');
-  return `
-    <div class="signin">
-      <form class="signin-card" id="signin-form">
-        <div class="brand"><span class="mark"></span><h1>Trellis staff</h1></div>
-        <p class="muted">Clerk is not connected. The staff server needs CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY. Sample accounts below are labeled sample and are not production credentials.</p>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="username" required />
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
-        <p class="error" id="signin-error">${state.error}</p>
-        <button type="submit">Sign in</button>
-        <div class="sample-accounts">
-          <strong>Sample staff accounts</strong>
-          <p>Use these only on this local dashboard while Clerk is not connected.</p>
-          ${buttons}
-        </div>
-      </form>
-    </div>
-  `;
+function currentProduct() {
+  const products = state.session?.products ?? [];
+  return products.find((row) => row.id === state.productId) ?? products[0];
+}
+
+function productSwitch() {
+  const products = state.session.products ?? [];
+  if (products.length === 0) return '';
+  const options = products
+    .map((product) => {
+      const label = product.live ? product.name : `${product.name} (not live)`;
+      const selected = product.id === currentProduct()?.id ? 'selected' : '';
+      return `<option value="${product.id}" ${selected}>${label}</option>`;
+    })
+    .join('');
+  return `<div class="product-switch"><label for="product-switch">Product</label><select id="product-switch">${options}</select></div>`;
 }
 
 function navView() {
   const links = NAV.filter(([, , permission]) => can(permission))
     .map(([id, label]) => {
-      const active = state.view === id || (id === 'users' && state.view === 'gardener') ? 'active' : '';
+      const active = state.view === id || (id === 'users' && state.view === 'user') ? 'active' : '';
       return `<a href="#${id}" class="${active}" data-view="${id}">${label}</a>`;
     })
     .join('');
   const staff = state.session.staff;
   return `
     <aside class="nav">
-      <div class="brand"><span class="mark"></span><h1>Trellis</h1></div>
+      <div class="brand"><span class="mark"></span><h1>${currentProduct()?.name ?? 'Trellis'}</h1></div>
       <div class="who">${staff.name}<br />${staff.role}</div>
+      ${productSwitch()}
       ${links}
       <button class="signout" type="button" id="signout">Sign out</button>
     </aside>
@@ -179,31 +165,44 @@ function autumnLink(url, label = 'Open in Autumn') {
   return `<a class="autumn-link" href="${url}" target="_blank" rel="noreferrer">${label}</a>`;
 }
 
+function sampleProductPage() {
+  return `
+    ${pageHead('Sample product')}
+    <div class="denied">
+      <h2>Not live</h2>
+      <p>This product is only a switch target. It has no live usage, users, or billing.</p>
+    </div>
+  `;
+}
+
 async function overviewPage() {
   const [data, posthog] = await Promise.all([api('/api/overview'), api('/api/posthog/analytics')]);
   const daily = await api('/api/usage');
+  const analytics =
+    posthog.connected && posthog.series.length > 0
+      ? sparkline(posthog.series.map((row) => row.people))
+      : `<p class="muted">PostHog not connected</p>`;
   return `
     ${banner(data.notice)}
-    ${pageHead('Overview', connectionRow())}
+    ${pageHead('Overview')}
     <div class="cards">
-      ${card('Sample week cost', money(data.weekCostUsd), data.weekCostUsd)}
-      ${card('Sample budget', money(data.budgetUsd), data.budgetUsd)}
-      ${card('Sample sessions', data.weekSessions, data.weekSessions)}
-      ${card('Sample failure rate', pct(data.failureRate), data.failureRate * 100)}
-      ${card('Open sample payments', data.openPayments, data.openPayments)}
+      ${card('Week cost', money(data.weekCostUsd), data.weekCostUsd)}
+      ${card('Budget', money(data.budgetUsd), data.budgetUsd)}
+      ${card('Sessions', data.weekSessions, data.weekSessions)}
+      ${card('Failure rate', pct(data.failureRate), data.failureRate * 100)}
+      ${card('Open payments', data.openPayments, data.openPayments)}
     </div>
     <div class="split">
       <div class="panel">
-        <h3>Sample sessions this week</h3>
+        <h3>Sessions this week</h3>
         ${sparkline(daily.daily.map((row) => row.sessions))}
       </div>
       <div class="panel">
         <h3>PostHog product analytics</h3>
-        <p class="muted">${posthog.notice}</p>
-        ${posthog.series.length === 0 ? '' : sparkline(posthog.series.map((row) => row.people))}
+        ${analytics}
       </div>
     </div>
-    <p class="muted">Latest sample day: ${data.latestDay.day}. These figures are not live traffic.</p>
+    <p class="muted">Latest day: ${data.latestDay.day}.</p>
   `;
 }
 
@@ -215,11 +214,11 @@ async function usagePage() {
   return `
     ${banner(data.notice)}
     ${pageHead('Usage')}
-    <div class="panel"><h3>Sample sessions</h3>${sparkline(data.daily.map((row) => row.sessions))}</div>
-    ${table(['Day', 'Sessions', 'Coach actions', 'Gardeners'], daily)}
-    <div class="panel"><h3>Sample coach actions</h3>${bars(data.byAction, 'action', 'calls')}</div>
+    <div class="panel"><h3>Sessions</h3>${sparkline(data.daily.map((row) => row.sessions))}</div>
+    ${table(['Day', 'Sessions', 'Coach actions', 'Users'], daily)}
+    <div class="panel"><h3>Coach actions</h3>${bars(data.byAction, 'action', 'calls')}</div>
     ${table(['Coach action', 'Calls', 'Failures'], actions)}
-    ${table(['Session', 'Gardener', 'Actions', 'Tokens'], sessions)}
+    ${table(['Session', 'User', 'Actions', 'Tokens'], sessions)}
   `;
 }
 
@@ -243,12 +242,12 @@ async function costPage() {
   return `
     ${banner(data.notice)}
     ${pageHead('Cost and tokens')}
-    <p class="muted">Sample budget ${money(data.budgetUsd)}. Cost is an invented sample estimate, not an invoice.</p>
-    <div class="panel"><h3>Sample daily cost</h3>${sparkline(data.daily.map((row) => row.costUsd))}</div>
+    <p class="muted">Budget ${money(data.budgetUsd)}. Cost is a sample estimate, not an invoice.</p>
+    <div class="panel"><h3>Daily cost</h3>${sparkline(data.daily.map((row) => row.costUsd))}</div>
     ${table(['Day', 'Input tokens', 'Output tokens', 'Cached tokens', 'Cost'], daily)}
     ${table(['Action', 'Input tokens', 'Output tokens', 'Cost'], actions)}
     ${table(['Model', 'Calls', 'Cost', 'Failures'], models)}
-    ${table(['Heavy sample sessions', 'Gardener', 'Tokens', 'Cost'], sessions)}
+    ${table(['Heavy sessions', 'User', 'Tokens', 'Cost'], sessions)}
   `;
 }
 
@@ -260,13 +259,13 @@ async function failuresPage() {
     ${banner(data.notice)}
     ${pageHead('Failures')}
     <div class="cards">
-      ${card('Sample actions', data.actions, data.actions)}
-      ${card('Sample failures', data.failures, data.failures)}
-      ${card('Sample failure rate', pct(data.failureRate), data.failureRate * 100)}
+      ${card('Actions', data.actions, data.actions)}
+      ${card('Failures', data.failures, data.failures)}
+      ${card('Failure rate', pct(data.failureRate), data.failureRate * 100)}
     </div>
-    <div class="panel"><h3>Sample daily failures</h3>${sparkline(data.daily.map((row) => row.failures))}</div>
+    <div class="panel"><h3>Daily failures</h3>${sparkline(data.daily.map((row) => row.failures))}</div>
     ${table(['Day', 'Actions', 'Failures', 'Timeouts', 'Throttles'], daily)}
-    ${table(['When', 'Kind', 'Action', 'Gardener', 'Request'], recent)}
+    ${table(['When', 'Kind', 'Action', 'User', 'Request'], recent)}
   `;
 }
 
@@ -282,8 +281,8 @@ async function latencyPage() {
   return `
     ${banner(data.notice)}
     ${pageHead('Latency')}
-    <p class="muted">Sample times sit beside sample output tokens, so a longer answer is not treated as a slowdown.</p>
-    <div class="panel"><h3>Sample p95 latency</h3>${sparkline(data.daily.map((row) => row.p95Ms))}</div>
+    <p class="muted">Times sit beside output tokens, so a longer answer is not treated as a slowdown.</p>
+    <div class="panel"><h3>p95 latency</h3>${sparkline(data.daily.map((row) => row.p95Ms))}</div>
     ${table(['Day', 'p50', 'p95', 'Output tokens'], daily)}
     ${table(['Action', 'p50', 'p95', 'Output tokens'], actions)}
   `;
@@ -292,18 +291,13 @@ async function latencyPage() {
 async function flagsPage() {
   const data = await api('/api/posthog/flags');
   const rows = data.flags.map((row) => [
-    row.key,
+    `<a href="${row.url}" target="_blank" rel="noreferrer">${row.key}</a>`,
     row.name,
     row.active ? 'On' : 'Off',
     row.description ?? '—',
   ]);
-  const label = data.sample
-    ? 'Sample flags. PostHog is not connected. These rows are labeled sample and are not live flags.'
-    : data.notice;
   return `
-    ${banner(label)}
-    ${pageHead('Flags', connectionChip('PostHog', data.connected))}
-    <p class="muted">${data.notice} Change flags in PostHog. This dashboard only reads them.</p>
+    ${pageHead('Flags', disconnectedBadge('PostHog', data.connected))}
     ${rows.length === 0 ? '<p class="muted">No flags to show.</p>' : table(['Key', 'Name', 'State', 'Note'], rows)}
   `;
 }
@@ -311,86 +305,83 @@ async function flagsPage() {
 async function usersPage() {
   const query = new URLSearchParams(location.hash.split('?')[1] ?? '').get('q') ?? '';
   const data = await api(`/api/users?q=${encodeURIComponent(query)}`);
-  const rows = data.gardeners.map((row) => [
-    `<a href="#gardener/${row.id}">${row.name}</a>`,
+  const rows = data.users.map((row) => [
+    `<a href="#user/${row.id}">${row.name}</a>`,
     row.email,
-    row.plan,
+    planText(row),
     row.status,
     row.credits,
   ]);
   return `
     ${banner(data.notice)}
-    ${pageHead('Gardeners')}
+    ${pageHead('Users')}
     <form id="user-search" class="row-actions">
       <input name="q" value="${query}" placeholder="Search name, email, or id" />
       <button type="submit">Search</button>
     </form>
-    ${table(['Name', 'Email', 'Plan', 'Status', 'Sample credits'], rows)}
+    ${table(['Name', 'Email', 'Plan', 'Status', 'Credits'], rows)}
   `;
 }
 
-function gardenerForms() {
+function userForms() {
   if (!can('users.note')) return '';
   return `<div class="form-grid"><form id="note-form"><label>Support note</label><textarea name="text" required></textarea><button type="submit">Add note</button></form></div>`;
 }
 
-async function gardenerPage() {
-  const data = await api(`/api/users/${state.gardenerId}`);
-  const person = data.gardener;
+async function userPage() {
+  const data = await api(`/api/users/${state.userId}`);
+  const person = data.user ?? data.gardener;
   const notes = data.notes.map((row) => [row.at, row.text]);
   const payments = data.payments.map((row) => [row.id, row.kind, money(row.amountUsd), row.status]);
-  const autumnCredits =
-    data.autumn.creditsRemaining === undefined || data.autumn.creditsRemaining === null
-      ? 'Autumn not connected'
-      : data.autumn.creditsRemaining;
+  const autumnCredits = data.autumn.connected ? (data.autumn.creditsRemaining ?? '—') : '—';
   return `
     ${banner(data.notice)}
-    <p><a href="#users">Back to gardeners</a></p>
-    ${pageHead(person.name, autumnLink(data.autumnUrl))}
+    <p><a href="#users">Back to users</a></p>
+    ${pageHead(person.name, `${disconnectedBadge('Autumn', data.autumn.connected)}${autumnLink(data.autumnUrl)}`)}
     <div class="cards">
-      ${card('Plan', person.plan)}
+      ${card('Plan', planText(person))}
       ${card('Status', person.status)}
-      ${card('Sample credits', person.credits, person.credits)}
+      ${card('Credits', person.credits, person.credits)}
       ${card('Autumn credits', autumnCredits)}
       ${card('Country', person.country)}
     </div>
     <p class="muted">${person.email} · ${person.id} · last seen ${person.lastSeen}</p>
-    <p class="muted">${data.autumn.notice} Credits, monthly, seasonal, and yearly billing live in Autumn. This dashboard does not retry charges, restore credits, or fix payments.</p>
-    ${gardenerForms()}
+    ${userForms()}
     <h3>Notes</h3>
     ${table(['When', 'Note'], notes)}
-    <h3>Sample payments</h3>
-    ${table(['Id', 'Kind', 'Sample amount', 'Status'], payments)}
+    <h3>Payments</h3>
+    ${table(['Id', 'Kind', 'Amount', 'Status'], payments)}
   `;
 }
 
 async function paymentsPage() {
-  if (!can('users.read')) return denied('This role cannot open gardener payments.');
+  if (!can('users.read')) return denied('This role cannot open user payments.');
   const data = await api('/api/payments');
-  const names = Object.fromEntries(data.gardeners.map((row) => [row.id, row.name]));
+  const names = Object.fromEntries(data.users.map((row) => [row.id, row.name]));
   const rows = data.payments.map((row) => [
     row.id,
     names[row.gardenerId] ?? row.gardenerId,
     row.kind,
     money(row.amountUsd),
     `<span class="pill ${row.status === 'paid' ? 'good' : 'bad'}">${row.status}</span>`,
-    autumnLink(data.gardeners.find((person) => person.id === row.gardenerId)?.autumnUrl ?? data.autumn.dashboardUrl),
+    autumnLink(data.users.find((person) => person.id === row.gardenerId)?.autumnUrl ?? data.autumn.dashboardUrl),
   ]);
-  const people = data.gardeners.map((row) => [
-    `<a href="#gardener/${row.id}">${row.name}</a>`,
-    row.plan,
+  const people = data.users.map((row) => [
+    `<a href="#user/${row.id}">${row.name}</a>`,
+    planText(row),
     row.status,
     autumnLink(row.autumnUrl),
   ]);
+  const periods = data.plans.map((row) => [row.name, row.period]);
   return `
-    ${banner(data.notice)}
-    ${pageHead('Payments', connectionChip('Autumn', data.autumn.connected))}
-    <p class="muted">Look up a gardener and open Autumn for billing. This dashboard does not retry charges, restore credits, or fix payments. Sample amounts are labeled sample, not live prices.</p>
-    ${data.autumn.connected ? '' : `<p class="muted">Autumn is not connected. The staff server needs AUTUMN_SECRET_KEY.</p>`}
-    <h3>Gardeners</h3>
-    ${table(['Gardener', 'Plan', 'Status', 'Billing'], people)}
-    <h3>Sample payment rows</h3>
-    ${table(['Id', 'Gardener', 'Kind', 'Sample amount', 'Status', 'Autumn'], rows)}
+    ${pageHead('Payments', `${disconnectedBadge('Autumn', data.autumn.connected)}${autumnLink(data.autumn.dashboardUrl)}`)}
+    <p class="muted">Look up a user and open Autumn for billing. This dashboard is read-only for payments.</p>
+    <h3>Plans</h3>
+    ${table(['Plan', 'Period'], periods)}
+    <h3>Users</h3>
+    ${table(['User', 'Plan', 'Status', 'Billing'], people)}
+    <h3>Payment rows</h3>
+    ${table(['Id', 'User', 'Kind', 'Amount', 'Status', 'Autumn'], rows)}
   `;
 }
 
@@ -401,18 +392,11 @@ async function rolesPage() {
     row.name,
     row.email,
     row.role,
-    data.clerk.connected
-      ? 'Change this role in Clerk'
-      : `<select data-role-for="${row.id}">${roleOptions(row.role)}</select>
+    `<select data-role-for="${row.id}">${roleOptions(row.role)}</select>
      <button type="button" data-save-role="${row.id}">Save role</button>`,
   ]);
-  const clerkNote = data.clerk.connected
-    ? 'Clerk is connected. Live staff roles are viewer, support, billing, operator, and admin on the Trellis organization.'
-    : 'Clerk is not connected. Role changes below stay on the sample staff list.';
   return `
-    ${banner('Sample staff list. Role changes stay on this local dashboard while Clerk is not connected.')}
-    ${pageHead('Staff roles', connectionChip('Clerk', data.clerk.connected))}
-    <p class="muted">${clerkNote}</p>
+    ${pageHead('Staff roles', `<a class="autumn-link" href="${data.clerk.rolesUrl}" target="_blank" rel="noreferrer">Open roles in Clerk</a>`)}
     ${table(['Name', 'Email', 'Role', 'Change'], rows)}
   `;
 }
@@ -444,14 +428,15 @@ async function auditPage() {
 }
 
 async function pageHtml() {
+  if (currentProduct() && currentProduct().live === false) return sampleProductPage();
   if (state.view === 'overview') return overviewPage();
   if (state.view === 'usage') return usagePage();
   if (state.view === 'cost') return costPage();
   if (state.view === 'failures') return failuresPage();
   if (state.view === 'latency') return latencyPage();
   if (state.view === 'flags') return flagsPage();
-  if (state.view === 'users') return can('users.read') ? usersPage() : denied('This role cannot look up gardeners.');
-  if (state.view === 'gardener') return can('users.read') ? gardenerPage() : denied('This role cannot look up gardeners.');
+  if (state.view === 'users') return can('users.read') ? usersPage() : denied('This role cannot look up users.');
+  if (state.view === 'user') return can('users.read') ? userPage() : denied('This role cannot look up users.');
   if (state.view === 'payments') return paymentsPage();
   if (state.view === 'roles') return rolesPage();
   if (state.view === 'audit') return auditPage();
@@ -461,22 +446,34 @@ async function pageHtml() {
 function readRoute() {
   const hash = location.hash.replace(/^#/u, '') || 'overview';
   const [path] = hash.split('?');
+  if (path.startsWith('user/')) {
+    state.view = 'user';
+    state.userId = path.slice('user/'.length);
+    return;
+  }
   if (path.startsWith('gardener/')) {
-    state.view = 'gardener';
-    state.gardenerId = path.slice('gardener/'.length);
+    location.hash = `#user/${path.slice('gardener/'.length)}`;
     return;
   }
   state.view = path;
-  state.gardenerId = null;
+  state.userId = null;
+}
+
+function restoreProduct() {
+  const products = state.session?.products ?? [];
+  const stored = localStorage.getItem(PRODUCT_KEY);
+  const allowed = products.some((row) => row.id === stored);
+  state.productId = allowed ? stored : (products[0]?.id ?? 'trellis');
 }
 
 async function render() {
   if (state.session === null) {
     app.innerHTML = signInView();
     bindSignIn();
-    await mountClerkSignIn();
+    await finishClerkRedirect();
     return;
   }
+  restoreProduct();
   readRoute();
   let body = '';
   try {
@@ -510,48 +507,47 @@ function animateCounts() {
 }
 
 function bindSignIn() {
-  const form = document.querySelector('#signin-form');
-  if (form === null) return;
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const data = new FormData(form);
-    try {
-      state.session = await api('/api/signin', {
-        method: 'POST',
-        body: JSON.stringify({ email: data.get('email'), password: data.get('password') }),
-      });
-      state.error = '';
-      location.hash = '#overview';
-      await render();
-    } catch (error) {
-      state.error = error.message;
-      await render();
+  document.querySelector('#signin-google')?.addEventListener('click', () => startOauth('google'));
+  document.querySelector('#signin-apple')?.addEventListener('click', () => startOauth('apple'));
+}
+
+async function startOauth(provider) {
+  try {
+    if (state.auth.clerk.live) {
+      await startClerkOauth(provider);
+      return;
     }
-  });
-  document.querySelectorAll('[data-fill]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const email = button.getAttribute('data-fill');
-      const account = SAMPLE_ACCOUNTS.find((row) => row[1] === email);
-      document.querySelector('#email').value = account[1];
-      document.querySelector('#password').value = account[2];
+    state.session = await api('/api/oauth', {
+      method: 'POST',
+      body: JSON.stringify({ provider }),
     });
+    state.error = '';
+    location.hash = '#overview';
+    await render();
+  } catch (error) {
+    state.error = error.message;
+    await render();
+  }
+}
+
+async function startClerkOauth(provider) {
+  const clerk = await loadClerk();
+  const origin = location.origin;
+  await clerk.client.signIn.authenticateWithRedirect({
+    strategy: provider === 'apple' ? 'oauth_apple' : 'oauth_google',
+    redirectUrl: `${origin}/sso-callback`,
+    redirectUrlComplete: `${origin}/`,
   });
 }
 
-async function mountClerkSignIn() {
-  if (!state.auth.clerk.connected || state.session !== null) return;
+async function finishClerkRedirect() {
+  if (!state.auth.clerk.live || location.pathname !== '/sso-callback') return;
   try {
     const clerk = await loadClerk();
-    if (clerk.isSignedIn) {
-      await finishClerkSession(clerk);
-      return;
-    }
-    clerk.mountSignIn(document.querySelector('#clerk-signin'));
-    clerk.addListener(async ({ session }) => {
-      if (session) await finishClerkSession(clerk);
-    });
+    await clerk.handleRedirectCallback({ transferable: false });
+    if (clerk.isSignedIn) await finishClerkSession(clerk);
   } catch (error) {
-    state.error = error.message;
+    state.error = error.message ?? 'That staff account does not exist.';
     const node = document.querySelector('#signin-error');
     if (node) node.textContent = state.error;
   }
@@ -564,6 +560,7 @@ async function finishClerkSession(clerk) {
     headers: { authorization: `Bearer ${token}` },
     body: '{}',
   });
+  history.replaceState({}, '', '/');
   location.hash = '#overview';
   await render();
 }
@@ -572,7 +569,7 @@ async function loadClerk() {
   if (state.clerk) return state.clerk;
   const key = state.auth.clerk.publishableKey;
   const domain = state.auth.clerk.frontendApi;
-  if (!key || !domain) throw new Error('Clerk publishable key is missing.');
+  if (!key || !domain) throw new Error('That sign-in could not be completed.');
   await loadScript(`https://${domain}/npm/@clerk/ui@1/dist/ui.browser.js`);
   await loadScript(`https://${domain}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, key);
   const clerk = window.Clerk;
@@ -602,6 +599,11 @@ function bindShell() {
     state.notice = '';
     await render();
   });
+  document.querySelector('#product-switch')?.addEventListener('change', async (event) => {
+    state.productId = event.target.value;
+    localStorage.setItem(PRODUCT_KEY, state.productId);
+    await render();
+  });
   document.querySelector('#user-search')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const query = new FormData(event.target).get('q');
@@ -616,7 +618,7 @@ function bindShell() {
 async function onNote(event) {
   event.preventDefault();
   const text = new FormData(event.target).get('text');
-  await api(`/api/users/${state.gardenerId}/notes`, {
+  await api(`/api/users/${state.userId}/notes`, {
     method: 'POST',
     body: JSON.stringify({ text }),
   });
@@ -645,7 +647,7 @@ async function boot() {
   try {
     state.auth = await api('/api/auth/config');
   } catch {
-    state.auth = { clerk: { connected: false }, posthog: { connected: false }, autumn: { connected: false } };
+    state.auth = { clerk: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } };
   }
   try {
     state.session = await api('/api/session');

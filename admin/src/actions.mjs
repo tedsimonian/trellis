@@ -10,7 +10,7 @@ function requireReason(reason) {
 
 function requireGardener(state, gardenerId) {
   const gardener = gardenerById(state, gardenerId);
-  if (gardener === undefined) return { error: 'No sample gardener matches that id.', status: 404 };
+  if (gardener === undefined) return { error: 'No user matches that id.', status: 404 };
   return { gardener };
 }
 
