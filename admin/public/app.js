@@ -170,7 +170,7 @@ function sampleProductPage() {
     ${pageHead('Sample product')}
     <div class="denied">
       <h2>Not live</h2>
-      <p>This product is only a switch target. It has no live usage, users, or billing.</p>
+      <p>This product is only a switch target. It has no live usage, users, or billing. Trellis payment plans do not appear here.</p>
     </div>
   `;
 }
@@ -332,7 +332,7 @@ async function userPage() {
   const data = await api(`/api/users/${state.userId}`);
   const person = data.user ?? data.gardener;
   const notes = data.notes.map((row) => [row.at, row.text]);
-  const payments = data.payments.map((row) => [row.id, row.kind, money(row.amountUsd), row.status]);
+  const payments = data.payments.map((row) => [row.id, row.kindLabel ?? row.kind, money(row.amountUsd), row.status]);
   const autumnCredits = data.autumn.connected ? (data.autumn.creditsRemaining ?? '—') : '—';
   return `
     ${banner(data.notice)}
@@ -361,7 +361,7 @@ async function paymentsPage() {
   const rows = data.payments.map((row) => [
     row.id,
     names[row.gardenerId] ?? row.gardenerId,
-    row.kind,
+    row.kindLabel ?? row.kind,
     money(row.amountUsd),
     `<span class="pill ${row.status === 'paid' ? 'good' : 'bad'}">${row.status}</span>`,
     autumnLink(data.users.find((person) => person.id === row.gardenerId)?.autumnUrl ?? data.autumn.dashboardUrl),
@@ -375,7 +375,7 @@ async function paymentsPage() {
   const periods = data.plans.map((row) => [row.name, row.period]);
   return `
     ${pageHead('Payments', `${disconnectedBadge('Autumn', data.autumn.connected)}${autumnLink(data.autumn.dashboardUrl)}`)}
-    <p class="muted">Look up a user and open Autumn for billing. This dashboard is read-only for payments.</p>
+    <p class="muted">Look up a user and open Autumn for billing. This dashboard is read-only for payments. Trellis Monthly, Trellis Yearly, and Trellis Seasonally belong only to Trellis and are set up on the payment side. This dashboard does not create plans.</p>
     <h3>Plans</h3>
     ${table(['Plan', 'Period'], periods)}
     <h3>Users</h3>

@@ -200,6 +200,7 @@ async function userDetail(state, request, response, gardenerId) {
     user: withPlanLabel(detail.gardener),
     ...detail,
     gardener: withPlanLabel(detail.gardener),
+    payments: detail.payments.map((row) => ({ ...row, kindLabel: planLabel(row.kind) })),
   });
 }
 
@@ -311,7 +312,10 @@ function paymentsFrom(store) {
   return {
     sample: true,
     notice: store.sampleNotice,
-    payments: store.payments,
+    payments: store.payments.map((row) => ({
+      ...row,
+      kindLabel: planLabel(row.kind),
+    })),
     users: store.gardeners.map((row) => ({
       ...withPlanLabel(row),
       autumnUrl: autumnCustomerUrl(row.id),

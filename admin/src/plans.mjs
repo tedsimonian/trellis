@@ -6,18 +6,18 @@ const PLAN_PERIODS = {
   },
   monthly: {
     id: 'monthly',
-    name: 'Monthly',
+    name: 'Trellis Monthly',
     period: 'Runs from the signup day for one month.',
   },
   seasonal: {
     id: 'seasonal',
-    name: 'Seasonal',
+    name: 'Trellis Seasonally',
     period:
       '3-month plan. There are 4 seasons in a year. The plan renews when the season ends. A signup in the middle of a season is prorated for the time left, then charged again when the next season starts.',
   },
   yearly: {
     id: 'yearly',
-    name: 'Yearly',
+    name: 'Trellis Yearly',
     period: 'Runs from the signup day for one year.',
   },
 };
@@ -33,22 +33,22 @@ export function planPeriod(plan) {
 }
 
 /**
- * Labels a stored plan for the staff dashboard.
+ * Labels a stored plan for the Trellis staff dashboard.
  *
  * @param plan - Stored plan name
- * @returns Display label, with Seasonal shown as a 3-month plan
+ * @returns Display label, with Trellis Seasonally shown as a 3-month plan
  */
 export function planLabel(plan) {
-  if (plan === 'seasonal') return 'Seasonal · 3-month plan';
+  if (plan === 'seasonal') return 'Trellis Seasonally · 3-month plan';
   const known = PLAN_PERIODS[plan];
   return known === undefined ? String(plan) : known.name;
 }
 
 /**
- * Lists the paid plans this dashboard describes. No prices are included.
+ * Lists the Trellis payment plans this dashboard describes. No prices are included.
  *
- * @returns Plan period rows for the payments page
+ * @returns Plan period rows for the Trellis payments page
  */
 export function paidPlanPeriods() {
-  return [PLAN_PERIODS.monthly, PLAN_PERIODS.seasonal, PLAN_PERIODS.yearly, PLAN_PERIODS.credits];
+  return [PLAN_PERIODS.monthly, PLAN_PERIODS.seasonal, PLAN_PERIODS.yearly];
 }
