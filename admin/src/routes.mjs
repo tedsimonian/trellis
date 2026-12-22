@@ -1,0 +1,319 @@
+import { addNote, fixPayment, grantCredits, setFlag, setRole } from './actions.mjs';
+import { writeAudit } from './audit.mjs';
+import { cookieValue, readJson, sendJson } from './http.mjs';
+import { gardenerDetail, searchGardeners } from './lookup.mjs';
+import { costFrom, failuresFrom, latencyFrom, overviewFrom, usageFrom } from './metrics.mjs';
+import { passwordMatches } from './passwords.mjs';
+import { permissionsFor, roleMay, ROLE_PERMISSIONS } from './permissions.mjs';
+import { COOKIE, clearCookie, closeSession, openSession, sessionCookie, staffIdFor } from './session.mjs';
+import { publicStaff, saveStore, staffByEmail, staffById } from './store.mjs';
+
+function actorFrom(state, request) {
+  const staffId = staffIdFor(cookieValue(request, COOKIE));
+  if (staffId === undefined) return undefined;
+  return staffById(state, staffId);
+}
+
+function deny(response, status, error) {
+  sendJson(response, status, { error });
+}
+
+function requireActor(state, request, response) {
+  const actor = actorFrom(state, request);
+  if (actor === undefined) {
+    deny(response, 401, 'Sign in required.');
+    return undefined;
+  }
+  return actor;
+}
+
+function requirePermission(actor, permission, response) {
+  if (roleMay(actor.role, permission)) return true;
+  deny(response, 403, 'This role cannot do that.');
+  return false;
+}
+
+function sessionBody(actor) {
+  return {
+    staff: publicStaff(actor),
+    permissions: permissionsFor(actor.role),
+  };
+}
+
+async function handleSignIn(state, request, response) {
+  const body = await readJson(request);
+  const person = staffByEmail(state, String(body.email ?? ''));
+  if (person === undefined || !passwordMatches(String(body.password ?? ''), person.passwordHash)) {
+    deny(response, 401, 'Those sample staff details were not recognised.');
+    return;
+  }
+  const token = openSession(person.id);
+  writeAudit(state, {
+    actorId: person.id,
+    actorName: person.name,
+    action: 'signin',
+    target: person.id,
+    before: null,
+    after: person.role,
+    reason: 'Staff signed in',
+  });
+  saveStore(state);
+  response.writeHead(200, {
+    'content-type': 'application/json; charset=utf-8',
+    'set-cookie': sessionCookie(token),
+  });
+  response.end(JSON.stringify(sessionBody(person)));
+}
+
+function handleSignOut(state, request, response) {
+  const token = cookieValue(request, COOKIE);
+  const actor = actorFrom(state, request);
+  closeSession(token);
+  if (actor !== undefined) {
+    writeAudit(state, {
+      actorId: actor.id,
+      actorName: actor.name,
+      action: 'signout',
+      target: actor.id,
+      before: actor.role,
+      after: null,
+      reason: 'Staff signed out',
+    });
+    saveStore(state);
+  }
+  response.writeHead(200, {
+    'content-type': 'application/json; charset=utf-8',
+    'set-cookie': clearCookie(),
+  });
+  response.end(JSON.stringify({ ok: true }));
+}
+
+function handleSession(state, request, response) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  sendJson(response, 200, sessionBody(actor));
+}
+
+function sendSample(state, request, response, permission, builder) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, permission, response)) return;
+  sendJson(response, 200, builder(state));
+}
+
+async function mutate(state, request, response, permission, run) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, permission, response)) return;
+  const body = await readJson(request);
+  const result = run(actor, body);
+  if (result.error) {
+    deny(response, result.status, result.error);
+    return;
+  }
+  saveStore(state);
+  sendJson(response, 200, result);
+}
+
+function creditsPermission(actor) {
+  if (roleMay(actor.role, 'credits.grant')) return 'credits.grant';
+  return 'credits.grant.capped';
+}
+
+async function handleCredits(state, request, response, gardenerId) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, creditsPermission(actor), response)) return;
+  const body = await readJson(request);
+  const result = grantCredits({
+    state,
+    actor,
+    gardenerId,
+    amount: Number(body.amount),
+    reason: body.reason,
+  });
+  if (result.error) {
+    deny(response, result.status, result.error);
+    return;
+  }
+  saveStore(state);
+  sendJson(response, 200, result);
+}
+
+function listUsers(state, request, response, query) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'users.read', response)) return;
+  sendJson(response, 200, {
+    sample: true,
+    notice: state.sampleNotice,
+    gardeners: searchGardeners(state.gardeners, query),
+  });
+}
+
+function userDetail(state, request, response, gardenerId) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'users.read', response)) return;
+  const detail = gardenerDetail(state, gardenerId);
+  if (detail === undefined) {
+    deny(response, 404, 'No sample gardener matches that id.');
+    return;
+  }
+  sendJson(response, 200, { sample: true, notice: state.sampleNotice, ...detail });
+}
+
+function listStaff(state, request, response) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'roles.write', response)) return;
+  sendJson(response, 200, {
+    staff: state.staff.map(publicStaff),
+    roles: ROLE_PERMISSIONS,
+  });
+}
+
+function listAudit(state, request, response) {
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'audit.read', response)) return;
+  sendJson(response, 200, { audit: state.audit });
+}
+
+function handleMetrics(state, request, response, path, method) {
+  if (method !== 'GET') return false;
+  const views = {
+    '/api/overview': overviewFrom,
+    '/api/usage': usageFrom,
+    '/api/cost': costFrom,
+    '/api/failures': failuresFrom,
+    '/api/latency': latencyFrom,
+  };
+  const builder = views[path];
+  if (builder === undefined) return false;
+  sendSample(state, request, response, 'metrics.read', builder);
+  return true;
+}
+
+async function handleUsers(state, request, response, url, method) {
+  const path = url.pathname;
+  if (path === '/api/users' && method === 'GET') {
+    listUsers(state, request, response, url.searchParams.get('q') ?? '');
+    return true;
+  }
+  const userMatch = path.match(/^\/api\/users\/([^/]+)$/u);
+  if (userMatch && method === 'GET') {
+    userDetail(state, request, response, userMatch[1]);
+    return true;
+  }
+  const noteMatch = path.match(/^\/api\/users\/([^/]+)\/notes$/u);
+  if (noteMatch && method === 'POST') {
+    await mutate(state, request, response, 'users.note', (actor, body) =>
+      addNote({ state, actor, gardenerId: noteMatch[1], text: body.text }),
+    );
+    return true;
+  }
+  const creditMatch = path.match(/^\/api\/users\/([^/]+)\/credits$/u);
+  if (creditMatch && method === 'POST') {
+    await handleCredits(state, request, response, creditMatch[1]);
+    return true;
+  }
+  return false;
+}
+
+async function handleOps(state, request, response, path, method) {
+  if (path === '/api/payments' && method === 'GET') {
+    sendSample(state, request, response, 'users.read', paymentsFrom);
+    return true;
+  }
+  const payMatch = path.match(/^\/api\/payments\/([^/]+)$/u);
+  if (payMatch && method === 'POST') {
+    await mutate(state, request, response, 'payments.fix', (actor, body) =>
+      fixPayment({ state, actor, paymentId: payMatch[1], kind: body.kind, reason: body.reason }),
+    );
+    return true;
+  }
+  if (path === '/api/flags' && method === 'GET') {
+    sendSample(state, request, response, 'metrics.read', flagsFrom);
+    return true;
+  }
+  const flagMatch = path.match(/^\/api\/flags\/([^/]+)$/u);
+  if (flagMatch && method === 'POST') {
+    await mutate(state, request, response, 'flags.write', (actor, body) =>
+      setFlag({ state, actor, flagId: flagMatch[1], enabled: body.enabled, reason: body.reason }),
+    );
+    return true;
+  }
+  return handleStaff(state, request, response, path, method);
+}
+
+async function handleStaff(state, request, response, path, method) {
+  if (path === '/api/staff' && method === 'GET') {
+    listStaff(state, request, response);
+    return true;
+  }
+  const roleMatch = path.match(/^\/api\/staff\/([^/]+)\/role$/u);
+  if (roleMatch && method === 'POST') {
+    await mutate(state, request, response, 'roles.write', (actor, body) =>
+      setRole({ state, actor, staffId: roleMatch[1], role: body.role, reason: body.reason }),
+    );
+    return true;
+  }
+  if (path === '/api/audit' && method === 'GET') {
+    listAudit(state, request, response);
+    return true;
+  }
+  return false;
+}
+
+function paymentsFrom(store) {
+  return {
+    sample: true,
+    notice: store.sampleNotice,
+    payments: store.payments,
+    gardeners: store.gardeners,
+  };
+}
+
+function flagsFrom(store) {
+  return { sample: true, notice: store.sampleNotice, flags: store.flags };
+}
+
+async function handleAuth(state, request, response, path, method) {
+  if (path === '/api/signin' && method === 'POST') {
+    await handleSignIn(state, request, response);
+    return true;
+  }
+  if (path === '/api/signout' && method === 'POST') {
+    handleSignOut(state, request, response);
+    return true;
+  }
+  if (path === '/api/session' && method === 'GET') {
+    handleSession(state, request, response);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Dispatches one API request against the sample store.
+ *
+ * @param state - Dashboard state
+ * @param request - Node HTTP request
+ * @param response - Node HTTP response
+ * @param url - Parsed request URL
+ * @returns True when the path was an API route
+ */
+export async function handleApi(state, request, response, url) {
+  const path = url.pathname;
+  const method = request.method ?? 'GET';
+  if (await handleAuth(state, request, response, path, method)) return true;
+  if (handleMetrics(state, request, response, path, method)) return true;
+  if (await handleUsers(state, request, response, url, method)) return true;
+  if (await handleOps(state, request, response, path, method)) return true;
+  if (path.startsWith('/api/')) {
+    deny(response, 404, 'Unknown dashboard route.');
+    return true;
+  }
+  return false;
+}

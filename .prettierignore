@@ -31,3 +31,7 @@ apps/app/ios
 native/.gradle
 native/.kotlin
 native/**/build
+
+# Staff dashboard. It is a separate web app with its own layout, and the phone
+# format gate does not own it.
+admin
