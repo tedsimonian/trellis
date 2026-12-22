@@ -2,24 +2,25 @@ const PLAN_PERIODS = {
   credits: {
     id: 'credits',
     name: 'Credits',
-    period:
-      'Top-up for AI use. The price waits on measured cost. Credits fill monthly, every 3 months, and yearly.',
+    period: 'Pay-as-you-go for AI use. The price waits on measured cost.',
   },
   monthly: {
     id: 'monthly',
     name: 'Trellis Monthly',
-    period: 'Runs from the signup day for one month. Credits fill monthly.',
+    period:
+      'Runs from the signup day for one month. Includes a set usage amount for that month. When that usage runs out, the user waits until the next month, when usage resets.',
   },
   seasonal: {
     id: 'seasonal',
     name: 'Trellis Seasonally',
     period:
-      'Regular 3-month plan. Runs from the signup day for 3 months. There is no proration. Credits fill every 3 months.',
+      'Regular 3-month plan. Runs from the signup day for 3 months. There is no proration. Includes a set usage amount for those 3 months. When that usage runs out, the user waits until the next period, when usage resets.',
   },
   yearly: {
     id: 'yearly',
     name: 'Trellis Yearly',
-    period: 'Runs from the signup day for one year. Credits fill yearly.',
+    period:
+      'Runs from the signup day for one year. Includes a set usage amount for that year. When that usage runs out, the user waits until the next year, when usage resets.',
   },
 };
 

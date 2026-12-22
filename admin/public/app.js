@@ -375,7 +375,7 @@ async function paymentsPage() {
   const periods = data.plans.map((row) => [row.name, row.period]);
   return `
     ${pageHead('Payments', `${disconnectedBadge('Autumn', data.autumn.connected)}${autumnLink(data.autumn.dashboardUrl)}`)}
-    <p class="muted">Look up a user and open Autumn for billing. This dashboard is read-only for payments. Trellis Monthly, Trellis Yearly, and Trellis Seasonally belong only to Trellis and are set up on the payment side. Credits fill monthly, every 3 months, and yearly. This dashboard does not create plans.</p>
+    <p class="muted">Look up a user and open Autumn for billing. This dashboard is read-only for payments. Trellis Monthly, Trellis Yearly, and Trellis Seasonally belong only to Trellis and are set up on the payment side. Each of those plans includes a set usage amount for its period. Credits are pay-as-you-go only. This dashboard does not create plans.</p>
     <h3>Plans</h3>
     ${table(['Plan', 'Period'], periods)}
     <h3>Users</h3>
