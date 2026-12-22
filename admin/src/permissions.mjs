@@ -8,7 +8,6 @@ const ROLE_PERMISSIONS = {
     'users.note',
     'credits.grant',
     'payments.fix',
-    'flags.write',
     'audit.read',
   ],
   admin: [
@@ -17,7 +16,6 @@ const ROLE_PERMISSIONS = {
     'users.note',
     'credits.grant',
     'payments.fix',
-    'flags.write',
     'roles.write',
     'audit.read',
   ],

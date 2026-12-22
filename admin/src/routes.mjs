@@ -1,4 +1,5 @@
-import { addNote, fixPayment, grantCredits, setFlag, setRole } from './actions.mjs';
+import { addNote, fixPayment, grantCredits, setRole } from './actions.mjs';
+import { chosenAnalytics, listFlags, posthogConnection } from './posthog.mjs';
 import { writeAudit } from './audit.mjs';
 import { cookieValue, readJson, sendJson } from './http.mjs';
 import { gardenerDetail, searchGardeners } from './lookup.mjs';
@@ -233,17 +234,7 @@ async function handleOps(state, request, response, path, method) {
     );
     return true;
   }
-  if (path === '/api/flags' && method === 'GET') {
-    sendSample(state, request, response, 'metrics.read', flagsFrom);
-    return true;
-  }
-  const flagMatch = path.match(/^\/api\/flags\/([^/]+)$/u);
-  if (flagMatch && method === 'POST') {
-    await mutate(state, request, response, 'flags.write', (actor, body) =>
-      setFlag({ state, actor, flagId: flagMatch[1], enabled: body.enabled, reason: body.reason }),
-    );
-    return true;
-  }
+  if (await handlePosthog(state, request, response, path, method)) return true;
   return handleStaff(state, request, response, path, method);
 }
 
@@ -275,8 +266,24 @@ function paymentsFrom(store) {
   };
 }
 
-function flagsFrom(store) {
-  return { sample: true, notice: store.sampleNotice, flags: store.flags };
+async function handlePosthog(state, request, response, path, method) {
+  if (method !== 'GET') return false;
+  if (path !== '/api/posthog/status' && path !== '/api/posthog/analytics' && path !== '/api/posthog/flags') {
+    return false;
+  }
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return true;
+  if (!requirePermission(actor, 'metrics.read', response)) return true;
+  if (path === '/api/posthog/status') {
+    sendJson(response, 200, posthogConnection());
+    return true;
+  }
+  if (path === '/api/posthog/analytics') {
+    sendJson(response, 200, await chosenAnalytics());
+    return true;
+  }
+  sendJson(response, 200, await listFlags());
+  return true;
 }
 
 async function handleAuth(state, request, response, path, method) {

@@ -146,34 +146,6 @@ export function fixPayment(request) {
 }
 
 /**
- * Turns a sample feature flag on or off.
- *
- * @param request - State, staff actor, flag id, enabled value, and reason
- * @returns The updated flag, or an error
- */
-export function setFlag(request) {
-  const flag = request.state.flags.find((row) => row.id === request.flagId);
-  if (flag === undefined) return { error: 'No sample flag matches that id.', status: 404 };
-  const reason = requireReason(request.reason);
-  if (reason.error) return reason;
-  if (typeof request.enabled !== 'boolean') {
-    return { error: 'enabled must be true or false.', status: 400 };
-  }
-  const before = flag.enabled;
-  flag.enabled = request.enabled;
-  writeAudit(request.state, {
-    actorId: request.actor.id,
-    actorName: request.actor.name,
-    action: 'flags.write',
-    target: flag.id,
-    before,
-    after: flag.enabled,
-    reason: reason.reason,
-  });
-  return { flag };
-}
-
-/**
  * Changes a sample staff member's role. Admin only, enforced by the caller.
  *
  * @param request - State, staff actor, target staff id, role, and reason
