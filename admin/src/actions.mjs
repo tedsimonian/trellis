@@ -1,6 +1,6 @@
 import { writeAudit } from './audit.mjs';
 import { gardenerById, nextId, staffById } from './store.mjs';
-import { isStaffRole, roleMay } from './permissions.mjs';
+import { isStaffRole } from './permissions.mjs';
 
 function requireReason(reason) {
   const text = typeof reason === 'string' ? reason.trim() : '';
@@ -43,106 +43,6 @@ export function addNote(request) {
     reason: text,
   });
   return { note };
-}
-
-function grantAmount(role, amount, cap) {
-  if (!Number.isInteger(amount) || amount === 0) {
-    return { error: 'Credits must be a non-zero whole number.', status: 400 };
-  }
-  if (roleMay(role, 'credits.grant')) return { amount };
-  if (!roleMay(role, 'credits.grant.capped')) {
-    return { error: 'This role cannot grant credits.', status: 403 };
-  }
-  if (amount < 0 || amount > cap) {
-    return { error: `Support may grant between 1 and ${cap} credits.`, status: 403 };
-  }
-  return { amount };
-}
-
-/**
- * Grants or deducts sample credits and writes a ledger row.
- *
- * @param request - State, staff actor, gardener id, amount, and reason
- * @returns The ledger row, or an error
- */
-export function grantCredits(request) {
-  const found = requireGardener(request.state, request.gardenerId);
-  if (found.error) return found;
-  const reason = requireReason(request.reason);
-  if (reason.error) return reason;
-  const allowed = grantAmount(request.actor.role, request.amount, request.state.supportCreditCap);
-  if (allowed.error) return allowed;
-  const before = found.gardener.credits;
-  found.gardener.credits = before + allowed.amount;
-  const row = {
-    id: nextId(request.state.ledger, 'led'),
-    gardenerId: found.gardener.id,
-    delta: allowed.amount,
-    balance: found.gardener.credits,
-    reason: reason.reason,
-    actorId: request.actor.id,
-    at: new Date().toISOString(),
-  };
-  request.state.ledger.unshift(row);
-  writeAudit(request.state, {
-    actorId: request.actor.id,
-    actorName: request.actor.name,
-    action: 'credits.grant',
-    target: found.gardener.id,
-    before,
-    after: found.gardener.credits,
-    reason: reason.reason,
-  });
-  return { ledger: row, credits: found.gardener.credits };
-}
-
-function paymentById(state, paymentId) {
-  return state.payments.find((row) => row.id === paymentId);
-}
-
-function applyPaymentFix(state, payment, kind) {
-  const gardener = gardenerById(state, payment.gardenerId);
-  if (kind === 'retry' && payment.status === 'failed') {
-    payment.status = 'paid';
-    if (gardener !== undefined && gardener.status === 'payment_failed') gardener.status = 'active';
-    return { ok: true };
-  }
-  if (kind === 'restore-credits' && payment.status === 'captured_ungranted') {
-    payment.status = 'resolved';
-    if (gardener !== undefined) gardener.credits += payment.creditsDue ?? 0;
-    return { ok: true };
-  }
-  if (kind === 'mark-resolved' && payment.status !== 'paid') {
-    payment.status = 'resolved';
-    return { ok: true };
-  }
-  return { error: 'That payment cannot take this fix.', status: 409 };
-}
-
-/**
- * Applies a sample payment fix: retry, restore missing credits, or mark resolved.
- *
- * @param request - State, staff actor, payment id, fix kind, and reason
- * @returns The updated payment, or an error
- */
-export function fixPayment(request) {
-  const payment = paymentById(request.state, request.paymentId);
-  if (payment === undefined) return { error: 'No sample payment matches that id.', status: 404 };
-  const reason = requireReason(request.reason);
-  if (reason.error) return reason;
-  const before = payment.status;
-  const applied = applyPaymentFix(request.state, payment, request.kind);
-  if (applied.error) return applied;
-  writeAudit(request.state, {
-    actorId: request.actor.id,
-    actorName: request.actor.name,
-    action: `payments.${request.kind}`,
-    target: payment.id,
-    before,
-    after: payment.status,
-    reason: reason.reason,
-  });
-  return { payment };
 }
 
 /**

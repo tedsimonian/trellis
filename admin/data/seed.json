@@ -1,6 +1,6 @@
 {
   "sample": true,
-  "sampleNotice": "Sample data. Live Trellis usage does not exist yet. These figures are invented for the staff dashboard and are not real traffic.",
+  "sampleNotice": "Sample data. Live Trellis usage does not exist yet. These figures are invented for the staff dashboard and are not real traffic. Autumn, PostHog, and Clerk stay labeled not connected until their server credentials are set.",
   "budgetUsd": 120,
   "supportCreditCap": 40,
   "staff": [
@@ -107,7 +107,7 @@
       "id": "note-1",
       "gardenerId": "g-1004",
       "authorId": "staff-support",
-      "text": "Sample note: yearly renewal failed. Waiting on a payment fix.",
+      "text": "Sample note: yearly renewal failed. Billing work is in Autumn.",
       "at": "2026-12-19T09:00:00Z"
     }
   ],

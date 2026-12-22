@@ -114,14 +114,15 @@ function liveAnalytics(connection, payload) {
 }
 
 /**
- * Lists PostHog feature flag definitions on the server. The dashboard has no flags page.
+ * Lists PostHog feature flag definitions on the server. The secret stays here.
  *
+ * @param sampleFlags - Labeled sample flags used when PostHog is not connected
  * @returns Flag rows, or a disconnected notice with no secret
  */
-export async function listFlags() {
+export async function listFlags(sampleFlags = []) {
   const connection = posthogConnection();
   if (!connection.connected) {
-    return { ...connection, flags: [], notice: disconnectedAnalytics(connection).notice };
+    return disconnectedFlags(connection, sampleFlags);
   }
   const host = resolveAppHost();
   const projectId = readEnv('POSTHOG_PROJECT_ID');
@@ -130,13 +131,33 @@ export async function listFlags() {
     headers: { authorization: `Bearer ${key}` },
   });
   if (!response.ok) {
-    return { ...connection, connected: false, flags: [], notice: `PostHog flag list failed with status ${response.status}.` };
+    return {
+      ...connection,
+      connected: false,
+      flags: [],
+      notice: `PostHog flag list failed with status ${response.status}.`,
+    };
   }
   const payload = await response.json();
   const flags = Array.isArray(payload.results) ? payload.results : [];
   return {
     ...connection,
-    notice: 'Live PostHog feature flags. The dashboard does not show a flags page.',
+    sample: false,
+    notice: 'Live PostHog feature flags. This dashboard reads them and does not change them.',
     flags: flags.map((row) => ({ key: row.key, name: row.name, active: row.active })),
+  };
+}
+
+function disconnectedFlags(connection, sampleFlags) {
+  return {
+    ...connection,
+    sample: true,
+    notice: disconnectedAnalytics(connection).notice,
+    flags: sampleFlags.map((row) => ({
+      key: row.id,
+      name: row.name,
+      active: row.enabled,
+      description: row.description,
+    })),
   };
 }

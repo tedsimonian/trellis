@@ -1,24 +1,9 @@
 const ROLE_PERMISSIONS = {
   viewer: ['metrics.read'],
-  support: ['metrics.read', 'users.read', 'users.note', 'credits.grant.capped'],
-  billing: ['metrics.read', 'users.read', 'users.note', 'credits.grant', 'payments.fix'],
-  operator: [
-    'metrics.read',
-    'users.read',
-    'users.note',
-    'credits.grant',
-    'payments.fix',
-    'audit.read',
-  ],
-  admin: [
-    'metrics.read',
-    'users.read',
-    'users.note',
-    'credits.grant',
-    'payments.fix',
-    'roles.write',
-    'audit.read',
-  ],
+  support: ['metrics.read', 'users.read', 'users.note'],
+  billing: ['metrics.read', 'users.read', 'users.note'],
+  operator: ['metrics.read', 'users.read', 'users.note', 'audit.read'],
+  admin: ['metrics.read', 'users.read', 'users.note', 'roles.write', 'audit.read'],
 };
 
 const ROLE_NAMES = ['viewer', 'support', 'billing', 'operator', 'admin'];

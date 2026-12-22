@@ -1,4 +1,6 @@
-import { addNote, fixPayment, grantCredits, setRole } from './actions.mjs';
+import { addNote, setRole } from './actions.mjs';
+import { autumnConnection, autumnCustomer, autumnCustomerUrl } from './autumn.mjs';
+import { clerkConnection, clerkStaffFrom } from './clerk.mjs';
 import { chosenAnalytics, listFlags, posthogConnection } from './posthog.mjs';
 import { writeAudit } from './audit.mjs';
 import { cookieValue, readJson, sendJson } from './http.mjs';
@@ -6,11 +8,22 @@ import { gardenerDetail, searchGardeners } from './lookup.mjs';
 import { costFrom, failuresFrom, latencyFrom, overviewFrom, usageFrom } from './metrics.mjs';
 import { passwordMatches } from './passwords.mjs';
 import { permissionsFor, roleMay, ROLE_PERMISSIONS } from './permissions.mjs';
-import { COOKIE, clearCookie, closeSession, openSession, sessionCookie, staffIdFor } from './session.mjs';
+import {
+  COOKIE,
+  clearCookie,
+  clerkIdentityFor,
+  closeSession,
+  openSession,
+  sessionCookie,
+  staffIdFor,
+} from './session.mjs';
 import { publicStaff, saveStore, staffByEmail, staffById } from './store.mjs';
 
 function actorFrom(state, request) {
-  const staffId = staffIdFor(cookieValue(request, COOKIE));
+  const token = cookieValue(request, COOKIE);
+  const clerkStaff = clerkIdentityFor(token);
+  if (clerkStaff !== undefined) return clerkStaff;
+  const staffId = staffIdFor(token);
   if (staffId === undefined) return undefined;
   return staffById(state, staffId);
 }
@@ -41,14 +54,45 @@ function sessionBody(actor) {
   };
 }
 
+function publicAuthConfig() {
+  const clerk = clerkConnection();
+  return {
+    clerk: {
+      connected: clerk.connected,
+      publishableKey: clerk.publishableKey,
+      frontendApi: clerk.frontendApi,
+      missing: clerk.missing,
+    },
+    posthog: posthogConnection(),
+    autumn: autumnConnection(),
+  };
+}
+
 async function handleSignIn(state, request, response) {
+  if (clerkConnection().connected) {
+    deny(response, 409, 'Clerk is connected. Sample staff sign-in is off.');
+    return;
+  }
   const body = await readJson(request);
   const person = staffByEmail(state, String(body.email ?? ''));
   if (person === undefined || !passwordMatches(String(body.password ?? ''), person.passwordHash)) {
     deny(response, 401, 'Those sample staff details were not recognised.');
     return;
   }
-  const token = openSession(person.id);
+  await finishSignIn(state, response, person, 'Sample staff signed in');
+}
+
+async function handleClerkSession(state, request, response) {
+  const identity = await clerkStaffFrom(request);
+  if (identity.error) {
+    deny(response, identity.status, identity.error);
+    return;
+  }
+  await finishSignIn(state, response, identity, 'Clerk staff signed in');
+}
+
+async function finishSignIn(state, response, person, reason) {
+  const token = openSession(person.id, person.passwordHash === undefined ? person : undefined);
   writeAudit(state, {
     actorId: person.id,
     actorName: person.name,
@@ -56,7 +100,7 @@ async function handleSignIn(state, request, response) {
     target: person.id,
     before: null,
     after: person.role,
-    reason: 'Staff signed in',
+    reason,
   });
   saveStore(state);
   response.writeHead(200, {
@@ -116,31 +160,6 @@ async function mutate(state, request, response, permission, run) {
   sendJson(response, 200, result);
 }
 
-function creditsPermission(actor) {
-  if (roleMay(actor.role, 'credits.grant')) return 'credits.grant';
-  return 'credits.grant.capped';
-}
-
-async function handleCredits(state, request, response, gardenerId) {
-  const actor = requireActor(state, request, response);
-  if (actor === undefined) return;
-  if (!requirePermission(actor, creditsPermission(actor), response)) return;
-  const body = await readJson(request);
-  const result = grantCredits({
-    state,
-    actor,
-    gardenerId,
-    amount: Number(body.amount),
-    reason: body.reason,
-  });
-  if (result.error) {
-    deny(response, result.status, result.error);
-    return;
-  }
-  saveStore(state);
-  sendJson(response, 200, result);
-}
-
 function listUsers(state, request, response, query) {
   const actor = requireActor(state, request, response);
   if (actor === undefined) return;
@@ -152,7 +171,7 @@ function listUsers(state, request, response, query) {
   });
 }
 
-function userDetail(state, request, response, gardenerId) {
+async function userDetail(state, request, response, gardenerId) {
   const actor = requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'users.read', response)) return;
@@ -161,7 +180,14 @@ function userDetail(state, request, response, gardenerId) {
     deny(response, 404, 'No sample gardener matches that id.');
     return;
   }
-  sendJson(response, 200, { sample: true, notice: state.sampleNotice, ...detail });
+  const autumn = await autumnCustomer(gardenerId);
+  sendJson(response, 200, {
+    sample: true,
+    notice: state.sampleNotice,
+    autumn,
+    autumnUrl: autumnCustomerUrl(gardenerId),
+    ...detail,
+  });
 }
 
 function listStaff(state, request, response) {
@@ -171,6 +197,7 @@ function listStaff(state, request, response) {
   sendJson(response, 200, {
     staff: state.staff.map(publicStaff),
     roles: ROLE_PERMISSIONS,
+    clerk: clerkConnection(),
   });
 }
 
@@ -204,7 +231,7 @@ async function handleUsers(state, request, response, url, method) {
   }
   const userMatch = path.match(/^\/api\/users\/([^/]+)$/u);
   if (userMatch && method === 'GET') {
-    userDetail(state, request, response, userMatch[1]);
+    await userDetail(state, request, response, userMatch[1]);
     return true;
   }
   const noteMatch = path.match(/^\/api\/users\/([^/]+)\/notes$/u);
@@ -212,11 +239,6 @@ async function handleUsers(state, request, response, url, method) {
     await mutate(state, request, response, 'users.note', (actor, body) =>
       addNote({ state, actor, gardenerId: noteMatch[1], text: body.text }),
     );
-    return true;
-  }
-  const creditMatch = path.match(/^\/api\/users\/([^/]+)\/credits$/u);
-  if (creditMatch && method === 'POST') {
-    await handleCredits(state, request, response, creditMatch[1]);
     return true;
   }
   return false;
@@ -227,15 +249,18 @@ async function handleOps(state, request, response, path, method) {
     sendSample(state, request, response, 'users.read', paymentsFrom);
     return true;
   }
-  const payMatch = path.match(/^\/api\/payments\/([^/]+)$/u);
-  if (payMatch && method === 'POST') {
-    await mutate(state, request, response, 'payments.fix', (actor, body) =>
-      fixPayment({ state, actor, paymentId: payMatch[1], kind: body.kind, reason: body.reason }),
-    );
-    return true;
-  }
   if (await handlePosthog(state, request, response, path, method)) return true;
+  if (handleAutumn(state, request, response, path, method)) return true;
   return handleStaff(state, request, response, path, method);
+}
+
+function handleAutumn(state, request, response, path, method) {
+  if (path !== '/api/autumn/status' || method !== 'GET') return false;
+  const actor = requireActor(state, request, response);
+  if (actor === undefined) return true;
+  if (!requirePermission(actor, 'users.read', response)) return true;
+  sendJson(response, 200, autumnConnection());
+  return true;
 }
 
 async function handleStaff(state, request, response, path, method) {
@@ -262,7 +287,11 @@ function paymentsFrom(store) {
     sample: true,
     notice: store.sampleNotice,
     payments: store.payments,
-    gardeners: store.gardeners,
+    gardeners: store.gardeners.map((row) => ({
+      ...row,
+      autumnUrl: autumnCustomerUrl(row.id),
+    })),
+    autumn: autumnConnection(),
   };
 }
 
@@ -282,13 +311,21 @@ async function handlePosthog(state, request, response, path, method) {
     sendJson(response, 200, await chosenAnalytics());
     return true;
   }
-  sendJson(response, 200, await listFlags());
+  sendJson(response, 200, await listFlags(state.flags ?? []));
   return true;
 }
 
 async function handleAuth(state, request, response, path, method) {
+  if (path === '/api/auth/config' && method === 'GET') {
+    sendJson(response, 200, publicAuthConfig());
+    return true;
+  }
   if (path === '/api/signin' && method === 'POST') {
     await handleSignIn(state, request, response);
+    return true;
+  }
+  if (path === '/api/clerk/session' && method === 'POST') {
+    await handleClerkSession(state, request, response);
     return true;
   }
   if (path === '/api/signout' && method === 'POST') {

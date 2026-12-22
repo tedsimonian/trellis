@@ -7,11 +7,12 @@ const sessions = new Map();
  * Opens a staff session and returns the cookie token.
  *
  * @param staffId - Signed-in staff id
+ * @param identity - Clerk staff identity, omitted for a sample staff account
  * @returns Session token
  */
-export function openSession(staffId) {
+export function openSession(staffId, identity) {
   const token = randomBytes(24).toString('hex');
-  sessions.set(token, { staffId, openedAt: Date.now() });
+  sessions.set(token, { staffId, identity, openedAt: Date.now() });
   return token;
 }
 
@@ -33,6 +34,17 @@ export function closeSession(token) {
 export function staffIdFor(token) {
   if (token === undefined) return undefined;
   return sessions.get(token)?.staffId;
+}
+
+/**
+ * Reads a Clerk staff identity stored on a session.
+ *
+ * @param token - Session token from the cookie
+ * @returns Clerk staff identity, or undefined
+ */
+export function clerkIdentityFor(token) {
+  if (token === undefined) return undefined;
+  return sessions.get(token)?.identity;
 }
 
 /**

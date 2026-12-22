@@ -318,6 +318,16 @@ button:disabled {
   font-size: 12px;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.autumn-link {
+  color: var(--mint);
+}
+
 .chip.live {
   color: var(--mint);
   border-color: rgba(125, 255, 179, 0.28);
