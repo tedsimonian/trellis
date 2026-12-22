@@ -25,3 +25,9 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 # Gradle's own output rather than on this repository's files.
 apps/app/android
 apps/app/ios
+
+# Gradle and Kotlin build output under the native shell. Prettier reads the
+# root ignore file, and a test run leaves HTML and JavaScript reports here.
+native/.gradle
+native/.kotlin
+native/**/build
