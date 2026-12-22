@@ -12,6 +12,7 @@
   --hand: 'Patrick Hand', 'Segoe Print', cursive;
   --script: 'Caveat', 'Patrick Hand', cursive;
   --gut: clamp(16px, 4vw, 48px);
+  --top-h: 68px;
 }
 
 * {
@@ -20,6 +21,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--top-h) + 12px);
 }
 
 body {
@@ -78,9 +80,14 @@ img {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-height: var(--top-h);
   padding: 12px var(--gut);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: var(--paper);
   border-bottom: 1px solid #d9cbb3;
+}
+
+main section {
+  scroll-margin-top: calc(var(--top-h) + 12px);
 }
 
 .wordmark {
@@ -391,12 +398,12 @@ h2 {
 
 .day-pin {
   position: sticky;
-  top: 68px;
+  top: var(--top-h);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
   gap: 32px;
   align-items: center;
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - var(--top-h));
   padding: 24px var(--gut);
 }
 
