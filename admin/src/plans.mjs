@@ -2,23 +2,24 @@ const PLAN_PERIODS = {
   credits: {
     id: 'credits',
     name: 'Credits',
-    period: 'Top-up for AI use. The price waits on measured cost.',
+    period:
+      'Top-up for AI use. The price waits on measured cost. Credits fill monthly, every 3 months, and yearly.',
   },
   monthly: {
     id: 'monthly',
     name: 'Trellis Monthly',
-    period: 'Runs from the signup day for one month.',
+    period: 'Runs from the signup day for one month. Credits fill monthly.',
   },
   seasonal: {
     id: 'seasonal',
     name: 'Trellis Seasonally',
     period:
-      '3-month plan. There are 4 seasons in a year. The plan renews when the season ends. A signup in the middle of a season is prorated for the time left, then charged again when the next season starts.',
+      'Regular 3-month plan. Runs from the signup day for 3 months. There is no proration. Credits fill every 3 months.',
   },
   yearly: {
     id: 'yearly',
     name: 'Trellis Yearly',
-    period: 'Runs from the signup day for one year.',
+    period: 'Runs from the signup day for one year. Credits fill yearly.',
   },
 };
 
@@ -50,5 +51,5 @@ export function planLabel(plan) {
  * @returns Plan period rows for the Trellis payments page
  */
 export function paidPlanPeriods() {
-  return [PLAN_PERIODS.monthly, PLAN_PERIODS.seasonal, PLAN_PERIODS.yearly];
+  return [PLAN_PERIODS.credits, PLAN_PERIODS.monthly, PLAN_PERIODS.seasonal, PLAN_PERIODS.yearly];
 }
