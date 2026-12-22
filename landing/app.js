@@ -3,27 +3,49 @@ const STORE_KEY = 'trellis.waitlist.v1';
 
 const BEATS = [
   {
-    title: 'Morning: water the pots that dried overnight.',
-    body: 'The coach reads last night’s weather for your place, then gives one job that fits the time you said you have.',
-    when: 'Tuesday · 18 minutes',
-    task: 'Water the tomato pots until water runs from the holes.',
-    why: 'The top of the mix is dry, and the afternoon will be warm.',
+    weather: 'sunny',
+    mark: 'sun',
+    heading: 'Sunny 16°C',
+    title: 'The weather is written at the top.',
+    body: 'Sunny, and 16°C. Today’s page asks for one job: cut a ripe mandarin, and leave a short stem.',
+    task: 'Cut a <span class="unknown">ripe</span><sup>1</sup> mandarin. Leave a short <span class="unknown">stem</span><sup>2</sup>. Do not pull.',
+    how: 'How to cut',
+    notes: true,
+    photos: [
+      { src: 'photos/mandarins.jpg', alt: 'Mandarins on the tree' },
+      { src: 'photos/lemons.jpg', alt: 'Lemons on a branch' },
+      { src: 'photos/pots.jpg', alt: 'A watering can beside a pot' },
+    ],
   },
   {
-    title: 'Midday: move the seedlings out of the hard sun.',
-    body: 'When the forecast jumps, the day’s job can change. A weather card asks for a physical action, then steps aside.',
-    when: 'Tuesday · 8 minutes',
-    task: 'Carry the basil tray into the shade until four.',
-    why: 'The balcony will pass the heat this plant can take.',
+    weather: 'rain',
+    mark: 'rain',
+    heading: 'Rainy 12°C',
+    title: 'Rain changes the page.',
+    body: 'The weather word is Rainy. The task is still one job: look at the pots, and water only if the mix is dry.',
+    task: 'Check the pots. Water only if the mix is dry.',
+    how: 'How to check',
+    notes: false,
+    photos: [{ src: 'photos/rain-leaves.jpg', alt: 'Rain on citrus leaves' }],
   },
   {
-    title: 'Evening: cover the peppers before frost.',
-    body: 'A frost night is a job, not a warning buried in a forecast. The card stays until that night has passed.',
-    when: 'Tuesday · 12 minutes',
-    task: 'Cover the peppers with cloth, and leave a gap for air.',
-    why: 'Clear sky and a falling temperature put the fruit at risk.',
+    weather: 'fog',
+    mark: 'fog',
+    heading: 'Foggy 11°C',
+    title: 'Fog is written the same way.',
+    body: 'Foggy, 11°C. If the night will be cold, the page asks you to cover the citrus pot.',
+    task: 'Cover the citrus pot if tonight turns cold.',
+    how: 'How to cover',
+    notes: false,
+    photos: [{ src: 'photos/fog-tree.jpg', alt: 'A citrus tree in fog' }],
   },
 ];
+
+const MARKS = {
+  sun: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4.2" fill="none" stroke="#c47a22" stroke-width="1.4"/><path d="M14 3.4v3.2M14 21.4v3.2M3.4 14h3.2M21.4 14h3.2M6.4 6.4l2.2 2.2M19.4 19.4l2.2 2.2M21.6 6.4l-2.2 2.2M8.6 19.4l-2.2 2.2" fill="none" stroke="#c47a22" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  rain: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 16h11a4 4 0 0 0 .2-8 5.4 5.4 0 0 0-10.3 1.6A3.4 3.4 0 0 0 8 16Z" fill="none" stroke="#3d5270" stroke-width="1.4"/><path d="M10 19.2v3.2M14 20v3.2M18 19.2v3.2" fill="none" stroke="#3d5270" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  fog: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 10h16M8 14h14M7 18h15" fill="none" stroke="#8a7b68" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
 
 /**
  * Finds one element, or throws when the page is missing it.
@@ -111,6 +133,26 @@ function readEmail(input, errorNode) {
   return email;
 }
 
+/** Shows the waitlist form inside the dialog. */
+function showForm() {
+  el('waitFormView').hidden = false;
+  el('waitDoneView').hidden = true;
+  setError(el('dialogErr'), '');
+}
+
+/**
+ * Shows the waitlist confirmation inside the dialog.
+ *
+ * @param email - the address that was stored
+ * @param already - whether the address was already on the list
+ */
+function showDone(email, already) {
+  el('waitFormView').hidden = true;
+  el('waitDoneView').hidden = false;
+  el('waitDoneTitle').textContent = already ? 'Already on the list.' : 'You are on the list.';
+  el('waitDoneEmail').textContent = email;
+}
+
 /**
  * Opens the waitlist dialog, or the done state when this browser already joined.
  *
@@ -130,26 +172,6 @@ function openWaitlist(source) {
   } else {
     dialog.setAttribute('open', '');
   }
-}
-
-/** Shows the waitlist form inside the dialog. */
-function showForm() {
-  el('waitFormView').hidden = false;
-  el('waitDoneView').hidden = true;
-  setError(el('dialogErr'), '');
-}
-
-/**
- * Shows the waitlist confirmation inside the dialog.
- *
- * @param email - the address that was stored
- * @param already - whether the address was already on the list
- */
-function showDone(email, already) {
-  el('waitFormView').hidden = true;
-  el('waitDoneView').hidden = false;
-  el('waitDoneTitle').textContent = already ? 'Already on the list.' : 'You are on the list.';
-  el('waitDoneEmail').textContent = email;
 }
 
 /**
@@ -181,38 +203,120 @@ async function submitForm(form, source, errorNode) {
 }
 
 /**
- * Paints one beat of the day story.
+ * Paints the taped photos for one beat.
+ *
+ * @param photos - the photos to tape on the page
+ */
+function paintTapes(photos) {
+  const host = el('liveTapes');
+  host.replaceChildren();
+  const angles = ['tape-a', 'tape-b', 'tape-c'];
+  photos.forEach((photo, index) => {
+    const figure = globalThis.document.createElement('figure');
+    figure.className = `tape ${angles[index] ?? 'tape-a'}`;
+    const open = globalThis.document.createElement('button');
+    open.type = 'button';
+    open.className = 'tape-open';
+    open.dataset.photo = photo.src;
+    open.dataset.alt = photo.alt;
+    const image = globalThis.document.createElement('img');
+    image.src = photo.src;
+    image.alt = photo.alt;
+    image.width = 120;
+    image.height = 120;
+    open.append(image);
+    figure.append(open);
+    host.append(figure);
+  });
+  wireTapeOpens();
+}
+
+/**
+ * Draws the small weather sketch at the top left of the live page.
+ *
+ * @param mark - sun, rain, or fog
+ */
+function paintMark(mark) {
+  const node = el('liveMark');
+  node.dataset.mark = mark;
+  node.innerHTML = MARKS[mark];
+}
+
+/** Opens a taped photo full size, and closes it again. */
+function wireTapeOpens() {
+  for (const button of globalThis.document.querySelectorAll('#liveTapes .tape-open')) {
+    button.addEventListener('click', () => {
+      el('photoFullImg').src = button.dataset.photo ?? '';
+      el('photoFullImg').alt = button.dataset.alt ?? '';
+      el('photoFull').hidden = false;
+    });
+  }
+}
+
+/**
+ * Paints one weather beat onto the live journal page.
  *
  * @param index - the beat number
  */
 function paintBeat(index) {
   const beat = BEATS[index];
+  const journal = el('liveJournal');
+  journal.className = `journal ${beat.weather}`;
+  paintMark(beat.mark);
+  el('liveWeather').textContent = beat.heading;
+  el('liveTask').innerHTML = beat.task;
+  el('liveHow').textContent = beat.how;
   el('dayTitle').textContent = beat.title;
   el('dayBody').textContent = beat.body;
-  el('dayWhen').textContent = beat.when;
-  el('dayTask').textContent = beat.task;
-  el('dayWhy').textContent = beat.why;
-  for (const item of globalThis.document.querySelectorAll('.day-steps li')) {
+  el('liveNotes').hidden = !beat.notes;
+  el('stickyNote').hidden = true;
+  el('photoFull').hidden = true;
+  paintTapes(beat.photos);
+  globalThis.document.body.classList.remove('rain', 'fog');
+  if (beat.weather === 'rain' || beat.weather === 'fog') {
+    globalThis.document.body.classList.add(beat.weather);
+  }
+  for (const item of globalThis.document.querySelectorAll('.day-steps button')) {
     item.classList.toggle('on', Number(item.dataset.beat) === index);
   }
 }
 
-/** Updates the day story and the top progress bar from scroll position. */
-function onScroll() {
-  const doc = globalThis.document.documentElement;
-  const max = doc.scrollHeight - globalThis.innerHeight;
-  const progress = max <= 0 ? 0 : globalThis.scrollY / max;
-  el('progressBar').style.width = `${String(Math.round(progress * 100))}%`;
+/** Puts the field back to the sunny journal gold. */
+function paintSunnyField() {
+  globalThis.document.body.classList.remove('rain', 'fog');
+}
 
+/** Updates the live journal from scroll through the day story. */
+function onScroll() {
   const day = el('day');
   const rect = day.getBoundingClientRect();
   const span = day.offsetHeight - globalThis.innerHeight;
-  if (span > 0 && globalThis.innerWidth > 900) {
-    const local = Math.min(1, Math.max(0, -rect.top / span));
-    const index = Math.min(2, Math.floor(local * 3));
-    paintBeat(index);
-    el('dayCard').style.setProperty('--card-shift', `${String((local - 0.5) * 24)}px`);
+  if (globalThis.innerWidth <= 860) {
+    if (rect.bottom < 80 || rect.top > globalThis.innerHeight) {
+      paintSunnyField();
+    }
+    return;
   }
+  if (span <= 0) {
+    return;
+  }
+  const pinActive = rect.top <= 68 && rect.bottom >= globalThis.innerHeight;
+  if (!pinActive) {
+    paintSunnyField();
+    return;
+  }
+  const local = Math.min(1, Math.max(0, -rect.top / span));
+  const index = Math.min(BEATS.length - 1, Math.floor(local * BEATS.length));
+  paintBeat(index);
+}
+
+/** Moves the live page to the next waiting task. */
+function showNextTask() {
+  el('liveTask').textContent = 'Move the lemon pot out of the hard afternoon sun.';
+  el('liveHow').textContent = 'How to move';
+  el('liveWait').textContent = 'That was the last task for today.';
+  el('liveNotes').hidden = true;
+  el('stickyNote').hidden = true;
 }
 
 /** Wires the waitlist dialog and the two signup forms. */
@@ -257,7 +361,7 @@ function wireWaitlist() {
   });
 }
 
-/** Reveals marked blocks as they enter the viewport. */
+/** Reveals marked sheets as they enter the viewport. */
 function wireReveal() {
   const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reveals = [...globalThis.document.querySelectorAll('.reveal')];
@@ -284,10 +388,31 @@ function wireReveal() {
   }
 }
 
-/** Wires waitlist forms, reveal motion, and the day story. */
+/** Wires the journal demo, waitlist, and reveal motion. */
 function start() {
   wireWaitlist();
   wireReveal();
+  for (const button of globalThis.document.querySelectorAll('.day-steps button')) {
+    button.addEventListener('click', () => {
+      paintBeat(Number(button.dataset.beat));
+    });
+  }
+  el('didIt').addEventListener('click', showNextTask);
+  el('notDone').addEventListener('click', () => {
+    el('stickyNote').hidden = false;
+  });
+  el('stickyClose').addEventListener('click', () => {
+    el('stickyNote').hidden = true;
+  });
+  el('photoFullClose').addEventListener('click', () => {
+    el('photoFull').hidden = true;
+  });
+  wireTapeOpens();
+  for (const button of globalThis.document.querySelectorAll('[data-reason]')) {
+    button.addEventListener('click', () => {
+      el('stickyNote').hidden = true;
+    });
+  }
   if (globalThis.location.hash === '#waitlist') {
     openWaitlist('hash');
   }
