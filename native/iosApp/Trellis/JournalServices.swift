@@ -1,16 +1,7 @@
-import AuthenticationServices
 import CoreLocation
 import Foundation
-import GoogleSignIn
 import Shared
-import UIKit
 import UserNotifications
-
-protocol SignInServing: AnyObject {
-    func appleIdToken() async throws -> String
-    func googleIdToken() async throws -> String
-    func signOutGoogle()
-}
 
 protocol PlaceLookupServing: AnyObject {
     func places(matching query: String) async -> [JournalPlace]
@@ -75,7 +66,7 @@ private struct StoredSession: Codable {
         accessToken = session.accessToken
         refreshToken = session.refreshToken
         expiresAtEpochMs = session.expiresAtEpochMs
-        provider = session.provider == SignInProvider.google ? "google" : "apple"
+        provider = storedProviderName(session.provider)
     }
 
     func session() -> GardenerSession {
@@ -84,72 +75,57 @@ private struct StoredSession: Codable {
             accessToken: accessToken,
             refreshToken: refreshToken,
             expiresAtEpochMs: expiresAtEpochMs,
-            provider: provider == "google" ? SignInProvider.google : SignInProvider.apple
+            provider: restoredProvider(provider)
         )
     }
 }
 
-final class AppleGoogleSignIn: NSObject, SignInServing, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-    private var appleContinuation: CheckedContinuation<String, Error>?
+private func storedProviderName(_ provider: SignInProvider) -> String {
+    if provider == SignInProvider.google { return "google" }
+    if provider == SignInProvider.email { return "email" }
+    return "apple"
+}
 
-    func appleIdToken() async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            appleContinuation = continuation
-            let request = ASAuthorizationAppleIDProvider().createRequest()
-            request.requestedScopes = []
-            let controller = ASAuthorizationController(authorizationRequests: [request])
-            controller.delegate = self
-            controller.presentationContextProvider = self
-            controller.performRequests()
-        }
+private func restoredProvider(_ name: String) -> SignInProvider {
+    if name == "google" { return SignInProvider.google }
+    if name == "email" { return SignInProvider.email }
+    return SignInProvider.apple
+}
+
+enum EmailPasswordGrant {
+    static func send(
+        http: HttpCall,
+        supabaseUrl: String,
+        publishableKey: String,
+        path: String,
+        email: String,
+        password: String
+    ) -> HttpResponse? {
+        guard let body = passwordBody(email: email, password: password) else { return nil }
+        return http.send(
+            request: HttpRequest(
+                method: "POST",
+                url: joined(supabaseUrl, path),
+                headers: [
+                    "apikey": publishableKey,
+                    "Authorization": "Bearer \(publishableKey)",
+                    "Content-Type": "application/json",
+                ],
+                body: body,
+                timeoutMs: LiveServicesKt.SERVICE_TIMEOUT_MS
+            )
+        )
     }
 
-    func googleIdToken() async throws -> String {
-        try GoogleSignInClients.configure()
-        guard let presenter = GoogleSignInClients.presentingViewController() else {
-            throw SignInFailure.failed
-        }
-        do {
-            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
-            guard let token = result.user.idToken?.tokenString, !token.isEmpty else {
-                throw SignInFailure.failed
-            }
-            return token
-        } catch let error as GIDSignInError where error.code == .canceled {
-            throw SignInFailure.cancelled
-        } catch {
-            throw SignInFailure.failed
-        }
+    private static func passwordBody(email: String, password: String) -> String? {
+        let payload = ["email": email, "password": password]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
-    func signOutGoogle() {
-        GoogleSignInClients.signOut()
-    }
-
-    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first { $0.isKeyWindow } ?? ASPresentationAnchor()
-    }
-
-    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let tokenData = credential.identityToken,
-              let token = String(data: tokenData, encoding: .utf8)
-        else {
-            appleContinuation?.resume(throwing: SignInFailure.failed)
-            appleContinuation = nil
-            return
-        }
-        appleContinuation?.resume(returning: token)
-        appleContinuation = nil
-    }
-
-    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        let cancelled = (error as? ASAuthorizationError)?.code == .canceled
-        appleContinuation?.resume(throwing: cancelled ? SignInFailure.cancelled : SignInFailure.failed)
-        appleContinuation = nil
+    private static func joined(_ base: String, _ path: String) -> String {
+        let trimmed = base.hasSuffix("/") ? String(base.dropLast()) : base
+        return trimmed + path
     }
 }
 

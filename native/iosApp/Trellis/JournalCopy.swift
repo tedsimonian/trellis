@@ -3,8 +3,10 @@ import Foundation
 enum JournalCopy {
     static let productName = String(localized: "Trellis")
     static let slogan = String(localized: "What to do in the garden today.")
-    static let signInApple = String(localized: "Sign in with Apple")
-    static let signInGoogle = String(localized: "Sign in with Google")
+    static let email = String(localized: "Email")
+    static let password = String(localized: "Password")
+    static let signIn = String(localized: "Sign in")
+    static let createAccount = String(localized: "Create an account")
     static let aiMistakes = String(localized: "AI can make mistakes.")
     static let back = String(localized: "Back")
     static let next = String(localized: "Next")

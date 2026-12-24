@@ -29,8 +29,9 @@ final class JournalSession: ObservableObject {
     @Published var shortNote = ""
     @Published var loadingStage = 0
     @Published var openedPhoto: TapedPhoto?
+    @Published var email = ""
+    @Published var password = ""
 
-    let signIn: SignInServing
     let places: PlaceLookupServing
     let weatherService: WeatherServing
     let catalogue: PlantCatalogueServing
@@ -53,7 +54,6 @@ final class JournalSession: ObservableObject {
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()
         return JournalSession(
-            signIn: AppleGoogleSignIn(),
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
             catalogue: CropFileCatalogue(),
@@ -65,7 +65,6 @@ final class JournalSession: ObservableObject {
     }
 
     init(
-        signIn: SignInServing,
         places: PlaceLookupServing,
         weatherService: WeatherServing,
         catalogue: PlantCatalogueServing,
@@ -74,7 +73,6 @@ final class JournalSession: ObservableObject {
         sessionStore: SessionStore,
         live: LiveServices
     ) {
-        self.signIn = signIn
         self.places = places
         self.weatherService = weatherService
         self.catalogue = catalogue
@@ -101,17 +99,17 @@ final class JournalSession: ObservableObject {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)
     }
 
-    func signInWithApple() async {
-        await finishSignIn(provider: .apple) { try await signIn.appleIdToken() }
+    func signInWithEmail() async {
+        await finishEmailAccount(.signIn)
     }
 
-    func signInWithGoogle() async {
-        await finishSignIn(provider: .google) { try await signIn.googleIdToken() }
+    func createEmailAccount() async {
+        await finishEmailAccount(.createAccount)
     }
 
     func signOut() {
-        signIn.signOutGoogle()
         sessionStore.clear()
+        password = ""
         route = .cover
     }
 
@@ -349,37 +347,56 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    private func finishSignIn(provider: SignInProvider, token: () async throws -> String) async {
-        do {
-            let idToken = try await token()
-            guard let session = await exchange(provider: provider, idToken: idToken) else {
-                route = .cover
-                return
-            }
-            sessionStore.write(session: session)
-            await loadAccount()
-            route = openingRoute
-            persist()
-            if garden.setupComplete {
-                await refreshWeather()
-            }
-        } catch {
+    private func finishEmailAccount(_ action: EmailAccountAction) async {
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty, !password.isEmpty else {
             route = .cover
+            return
+        }
+        guard let session = await exchangeEmail(action, email: trimmedEmail, password: password) else {
+            route = .cover
+            return
+        }
+        sessionStore.write(session: session)
+        password = ""
+        await loadAccount()
+        route = openingRoute
+        persist()
+        if garden.setupComplete {
+            await refreshWeather()
         }
     }
 
-    private func exchange(provider: SignInProvider, idToken: String) async -> GardenerSession? {
+    private func exchangeEmail(
+        _ action: EmailAccountAction,
+        email: String,
+        password: String
+    ) async -> GardenerSession? {
         let now = JournalBridge.nowEpochMs()
-        guard let client = live.supabase(), live.env.supabasePublishableKey != nil else {
-            return JournalBridge.localSession(provider: provider, nowEpochMs: now)
+        guard let supabaseUrl = live.env.supabaseUrl,
+              let publishableKey = live.env.supabasePublishableKey
+        else {
+            return JournalBridge.localSession(provider: .email, nowEpochMs: now)
         }
+        let path = action == .createAccount ? emailSignupPath : emailPasswordPath
+        let http = HttpCallKt.sharedHttpCall()
         let response = await Task.detached {
-            client.signInWithIdToken(provider: provider, idToken: idToken)
+            EmailPasswordGrant.send(
+                http: http,
+                supabaseUrl: supabaseUrl,
+                publishableKey: publishableKey,
+                path: path,
+                email: email,
+                password: password
+            )
         }.value
-        guard let body = response?.body, response?.status ?? 0 >= 200, response?.status ?? 0 < 300 else {
+        guard let body = response?.body,
+              (response?.status ?? 0) >= httpSuccessMin,
+              (response?.status ?? 0) < httpSuccessLimit
+        else {
             return nil
         }
-        return AuthSessionKt.gardenerSessionFrom(body: body, nowEpochMs: now, provider: provider)
+        return AuthSessionKt.gardenerSessionFrom(body: body, nowEpochMs: now, provider: .email)
     }
 
     private func loadAccount() async {
@@ -616,3 +633,14 @@ private struct StoredOfflineMark: Codable {
         )
     }
 }
+
+private enum EmailAccountAction {
+    case signIn
+    case createAccount
+}
+
+private let emailPasswordPath = "/auth/v1/token?grant_type=password"
+private let emailSignupPath = "/auth/v1/signup"
+private let httpSuccessMin: Int32 = 200
+private let httpSuccessLimit: Int32 = 300
+

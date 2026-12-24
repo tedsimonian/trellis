@@ -8,9 +8,6 @@ packages:
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: 8.58.0
-  GoogleSignIn:
-    url: https://github.com/google/GoogleSignIn-iOS
-    exactVersion: 10.1.0
 settings:
   base:
     SWIFT_VERSION: '5.0'
@@ -21,14 +18,9 @@ targets:
     platform: iOS
     sources:
       - Trellis
-    configFiles:
-      Debug: GeneratedGoogleSignIn.xcconfig
-      Release: GeneratedGoogleSignIn.xcconfig
     dependencies:
       - package: Sentry
         product: Sentry
-      - package: GoogleSignIn
-        product: GoogleSignIn
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yudaelabs.trellis
@@ -47,11 +39,6 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew :shared:writePublicEnvPlist
-        basedOnDependencyAnalysis: false
-      - name: Write Google sign-in
-        script: |
-          cd "$SRCROOT"
-          ./write-google-sign-in.sh
         basedOnDependencyAnalysis: false
       - name: Compile Kotlin framework
         script: |

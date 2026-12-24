@@ -5,7 +5,6 @@ local.properties
 *.iml
 .idea/
 iosApp/Trellis/GeneratedPublicEnv.plist
-iosApp/Trellis/GeneratedGoogleSignIn.plist
 iosApp/*.xcodeproj/
 iosApp/*.xcworkspace/
 xcuserdata/
