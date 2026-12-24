@@ -9,6 +9,7 @@ import {
   parseIsoDate,
   type Planting,
   type PlantingStatus,
+  seasonYearOfDay,
 } from '@trellis/domain';
 
 import {
@@ -46,8 +47,8 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
   return reachedItsHarvest(crop, planting) ? 'harvested' : 'failed';
 }
 
-export function seasonYearOf(planting: Planting): number {
-  return parseIsoDate(planting.started_on ?? planting.stage_entered_on).getUTCFullYear();
+export function seasonYearOf(climate: ClimateCell, planting: Planting): number {
+  return seasonYearOfDay(climate, parseIsoDate(planting.started_on ?? planting.stage_entered_on));
 }
 
 export function seasonEndedOn(
@@ -57,7 +58,9 @@ export function seasonEndedOn(
 ): CalendarDay {
   return (
     planting.ended_on ??
-    formatIsoDate(endOfTheGrowingSeason({ climate, regime: frostRegime }, seasonYearOf(planting)))
+    formatIsoDate(
+      endOfTheGrowingSeason({ climate, regime: frostRegime }, seasonYearOf(climate, planting)),
+    )
   );
 }
 
@@ -85,7 +88,7 @@ function autumnQueryFor(
   return {
     season,
     regime: frostRegimeOf(space),
-    year: seasonYearOf(planting),
+    year: seasonYearOf(season.climate, planting),
     kept: nightsKept(planting),
   };
 }

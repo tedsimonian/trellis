@@ -1,18 +1,19 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  CalendarDay,
-  ClimateCell,
-  Forecast,
-  ForecastDay,
-  GardenSpace,
-  TaskCandidate,
-  TimeInvestment,
+import {
+  daysLeftInGrowingSeason,
+  parseIsoDate,
+  type CalendarDay,
+  type ClimateCell,
+  type Forecast,
+  type ForecastDay,
+  type GardenSpace,
+  type TaskCandidate,
+  type TimeInvestment,
 } from '@trellis/domain';
 import type { SeededDay } from '@trellis/task-engine';
 
 import { completions, type AnswerLog } from './answer-log';
 import { wireCard, type AnsweredCards } from './answered-cards';
-import { calendarDayOfYear } from './calendar';
 import type { WireCandidate, WireReplan, WireSeededDay, WireSeededSeason } from './wire-season';
 
 export type Spaces = readonly [GardenSpace, ...GardenSpace[]];
@@ -129,10 +130,5 @@ export interface SeasonPosition {
 }
 
 export function seasonPosition(season: Season, date: CalendarDay): SeasonPosition {
-  const climate = season.climate;
-  const whole = climate.growing_season_days;
-  const today = calendarDayOfYear(date);
-  if (today === null) return { daysLeft: whole };
-  const toFrost = climate.first_autumn_frost.p50_day_of_year - today;
-  return { daysLeft: Math.min(Math.max(toFrost, 0), whole) };
+  return { daysLeft: daysLeftInGrowingSeason(season.climate, parseIsoDate(date)) };
 }

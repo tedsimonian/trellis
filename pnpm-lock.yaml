@@ -278,6 +278,21 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  packages/coach-checks:
+    dependencies:
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../domain
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+
   packages/config:
     dependencies:
       zod:

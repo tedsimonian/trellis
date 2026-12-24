@@ -3,8 +3,8 @@ import {
   frostRegimeOf,
   canHoldAFinalPosition,
   DAYS_PER_WEEK,
+  dateOfClimateDayInSeason,
   endOfLastDay,
-  fromDayOfYear,
   lastDayHasPassed,
   SOIL_TEMPERATURE_GATE_C,
   WARM_SOIL_TEMPERATURE_C,
@@ -112,7 +112,12 @@ const SOIL_NEVER_WARMS: SoilWarmth = { warms_on: null, sowing_days_needed: WARM_
 function usualSoilWarmth({ crop, climate, place }: SeasonQuery, year: number): SoilWarmth | null {
   if (!needsWarmSoil(crop, place)) return null;
   if (germinationMinimum(crop) < WARM_SOIL_TEMPERATURE_C) {
-    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year, ONE_SOWING_DAY);
+    return soilWarmthOn({
+      climate,
+      day: climate.soil_temp_10c_day_of_year,
+      year,
+      daysNeeded: ONE_SOWING_DAY,
+    });
   }
   return warmLineSoilWarmth(climate, year);
 }
@@ -125,15 +130,32 @@ function usualSoilWarmth({ crop, climate, place }: SeasonQuery, year: number): S
 function warmLineSoilWarmth(climate: ClimateCell, year: number): SoilWarmth | null {
   if (climate.warm_soil_never === true) return SOIL_NEVER_WARMS;
   if (climate.warm_soil_day_of_year === null) {
-    return soilWarmthOn(climate.soil_temp_10c_day_of_year, year, ONE_SOWING_DAY);
+    return soilWarmthOn({
+      climate,
+      day: climate.soil_temp_10c_day_of_year,
+      year,
+      daysNeeded: ONE_SOWING_DAY,
+    });
   }
-  return soilWarmthOn(climate.warm_soil_day_of_year, year, WARM_SOIL_SOWING_DAYS);
+  return soilWarmthOn({
+    climate,
+    day: climate.warm_soil_day_of_year,
+    year,
+    daysNeeded: WARM_SOIL_SOWING_DAYS,
+  });
 }
 
-function soilWarmthOn(day: number | null, year: number, daysNeeded: number): SoilWarmth | null {
+interface SoilWarmthQuery {
+  readonly climate: ClimateCell;
+  readonly day: number | null;
+  readonly year: number;
+  readonly daysNeeded: number;
+}
+
+function soilWarmthOn({ climate, day, year, daysNeeded }: SoilWarmthQuery): SoilWarmth | null {
   return day === null
     ? null
-    : { warms_on: fromDayOfYear(year, day), sowing_days_needed: daysNeeded };
+    : { warms_on: dateOfClimateDayInSeason(climate, year, day), sowing_days_needed: daysNeeded };
 }
 
 function germinationMinimum(crop: CropRecord): number {

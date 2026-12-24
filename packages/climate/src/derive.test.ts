@@ -7,7 +7,6 @@ import {
   AUTUMN_FROST_DERIVATION_THRESHOLD_C,
   AUTUMN_FROST_SAFETY_MARGIN_DAYS,
   deriveClimateCell,
-  PlaceNotCoveredError,
   percentile,
   type ArchiveDay,
   type DeriveInput,
@@ -208,10 +207,12 @@ void test('an autumn night just above the autumn threshold is not a frost', () =
       soilGateDay: null,
     }),
   ).flat();
-  assert.throws(() => deriveClimateCell(inputOver(days)), PlaceNotCoveredError);
+  const cell = deriveClimateCell(inputOver(days));
+  assert.equal(cell.last_spring_frost.p50_day_of_year, FIRST_SPRING_FROST_DAY);
+  assert.equal(cell.first_autumn_frost.p50_day_of_year, LAST_DAY_OF_A_COMMON_YEAR);
 });
 
-void test('an archive with no spring frost is refused as frost free', () => {
+void test('an archive with no spring frost still yields a season that starts at the new year', () => {
   const days = Array.from({ length: YEARS }, (_, offset) =>
     yearOf(FIRST_YEAR + offset, {
       springFrostDay: null,
@@ -220,15 +221,120 @@ void test('an archive with no spring frost is refused as frost free', () => {
       soilGateDay: null,
     }),
   ).flat();
-  assert.throws(() => deriveClimateCell(inputOver(days)), PlaceNotCoveredError);
+  const cell = deriveClimateCell(inputOver(days));
+  assert.equal(cell.last_spring_frost.p50_day_of_year, FIRST_DAY_OF_THE_YEAR);
+  assert.equal(
+    cell.first_autumn_frost.p50_day_of_year,
+    FIRST_AUTUMN_FROST_DAY - AUTUMN_FROST_SAFETY_MARGIN_DAYS,
+  );
 });
 
-void test('a place south of the equator is refused even when its archive would derive', () => {
-  assert.throws(() => deriveClimateCell(inputOver(stepwiseArchive(), -33.9)), PlaceNotCoveredError);
+const SOUTHERN_LATITUDE = -33.9;
+const SOUTHERN_SPRING_FROST_DAY = 290;
+const SOUTHERN_AUTUMN_FROST_DAY = 110;
+const SOUTHERN_SOIL_GATE_DAY = 250;
+const SOUTHERN_WARM_SOIL_DAY = 270;
+const JANUARY_SOIL_DAY = 15;
+const LAST_DAY_OF_A_COMMON_YEAR = 365;
+const FIRST_DAY_OF_THE_YEAR = 1;
+const FROST_FREE_MINIMUM_C = 12;
+
+function southernYear(year: number, offset: number): ArchiveDay[] {
+  return [
+    {
+      date: dateOf(year, JANUARY_SOIL_DAY),
+      temperatureMinC: FROST_FREE_MINIMUM_C,
+      soilTemperatureC: SOIL_TEMPERATURE_GATE_C,
+    },
+    {
+      date: dateOf(year, SOUTHERN_AUTUMN_FROST_DAY + offset),
+      temperatureMinC: AUTUMN_FROST_DERIVATION_THRESHOLD_C,
+      soilTemperatureC: COLD_SOIL_C,
+    },
+    {
+      date: dateOf(year, SOUTHERN_SOIL_GATE_DAY + offset),
+      temperatureMinC: FROST_FREE_MINIMUM_C,
+      soilTemperatureC: SOIL_TEMPERATURE_GATE_C,
+    },
+    {
+      date: dateOf(year, SOUTHERN_WARM_SOIL_DAY + offset),
+      temperatureMinC: FROST_FREE_MINIMUM_C,
+      soilTemperatureC: WARM_SOIL_TEMPERATURE_C,
+    },
+    {
+      date: dateOf(year, SOUTHERN_SPRING_FROST_DAY + offset),
+      temperatureMinC: SPRING_FROST_MINIMUM_C,
+      soilTemperatureC: COLD_SOIL_C,
+    },
+  ];
+}
+
+function southernArchive(): ArchiveDay[] {
+  return Array.from({ length: YEARS }, (_, offset) =>
+    southernYear(FIRST_YEAR + offset, offset),
+  ).flat();
+}
+
+void test('a southern place takes its last frost from spring and its first frost from autumn', () => {
+  const cell = deriveClimateCell(inputOver(southernArchive(), SOUTHERN_LATITUDE));
+  assert.deepEqual(cell.last_spring_frost, {
+    p10_day_of_year: SOUTHERN_SPRING_FROST_DAY,
+    p50_day_of_year: SOUTHERN_SPRING_FROST_DAY + 4,
+    p90_day_of_year: SOUTHERN_SPRING_FROST_DAY + 8,
+  });
+  const firstAutumn = SOUTHERN_AUTUMN_FROST_DAY - AUTUMN_FROST_SAFETY_MARGIN_DAYS;
+  assert.deepEqual(cell.first_autumn_frost, {
+    p10_day_of_year: firstAutumn,
+    p50_day_of_year: firstAutumn + 4,
+    p90_day_of_year: firstAutumn + 8,
+  });
 });
 
-void test('the equator itself is not refused for its latitude', () => {
+void test('a southern growing season wraps the year rather than running backwards', () => {
+  const cell = deriveClimateCell(inputOver(southernArchive(), SOUTHERN_LATITUDE));
+  assert.equal(
+    cell.growing_season_days,
+    LAST_DAY_OF_A_COMMON_YEAR -
+      cell.last_spring_frost.p50_day_of_year +
+      cell.first_autumn_frost.p50_day_of_year,
+  );
+  assert.ok(cell.growing_season_days > 0);
+});
+
+void test('southern soil warming is counted after midwinter, not from a warm January', () => {
+  const cell = deriveClimateCell(inputOver(southernArchive(), SOUTHERN_LATITUDE));
+  assert.equal(cell.soil_temp_10c_day_of_year, SOUTHERN_SOIL_GATE_DAY + 4);
+  assert.equal(cell.warm_soil_day_of_year, SOUTHERN_WARM_SOIL_DAY + 4);
+});
+
+void test('the equator itself still derives a northern-shaped archive', () => {
   assert.doesNotThrow(() => deriveClimateCell(inputOver(stepwiseArchive(), 0)));
+});
+
+function frostFreeArchive(): ArchiveDay[] {
+  return Array.from({ length: YEARS }, (_, offset) => {
+    const year = FIRST_YEAR + offset;
+    return [
+      {
+        date: dateOf(year, FIRST_DAY_OF_THE_YEAR),
+        temperatureMinC: FROST_FREE_MINIMUM_C,
+        soilTemperatureC: WARM_SOIL_TEMPERATURE_C,
+      },
+      {
+        date: dateOf(year, MIDSUMMER_PROBE_DAY),
+        temperatureMinC: FROST_FREE_MINIMUM_C,
+        soilTemperatureC: WARM_SOIL_TEMPERATURE_C,
+      },
+    ];
+  }).flat();
+}
+
+void test('a frost-free archive still yields a year-round growing season', () => {
+  const cell = deriveClimateCell(inputOver(frostFreeArchive(), SOUTHERN_LATITUDE));
+  assert.equal(cell.last_spring_frost.p50_day_of_year, FIRST_DAY_OF_THE_YEAR);
+  assert.equal(cell.first_autumn_frost.p50_day_of_year, LAST_DAY_OF_A_COMMON_YEAR);
+  assert.equal(cell.growing_season_days, LAST_DAY_OF_A_COMMON_YEAR - FIRST_DAY_OF_THE_YEAR);
+  assert.equal(cell.soil_temp_10c_day_of_year, FIRST_DAY_OF_THE_YEAR);
 });
 
 void test('the derived zone follows the mean of the yearly coldest nights', () => {

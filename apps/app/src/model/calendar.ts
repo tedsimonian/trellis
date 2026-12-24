@@ -253,11 +253,3 @@ export function dateOfDayOfYear(reference: CalendarDay, day: number): CalendarDa
   if (parts === null) return null;
   return windowDateOf(new Date(Date.UTC(parts.year, 0, day)));
 }
-
-export function calendarDayOfYear(date: CalendarDay): number | null {
-  const parts = partsOf(date);
-  const instant = utcMidnight(date);
-  if (parts === null || instant === null) return null;
-  const yearStart = Date.UTC(parts.year, 0, 1);
-  return Math.round((instant.getTime() - yearStart) / MILLISECONDS_PER_DAY) + 1;
-}

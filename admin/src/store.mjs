@@ -35,13 +35,27 @@ export function loadStore() {
 }
 
 /**
- * Writes the current sample store so a restart keeps staff actions.
+ * Writes the current sample store so a restart keeps staff actions. A read-only
+ * filesystem keeps the change in memory and skips the write.
  *
  * @param state - Dashboard state to persist
  */
 export function saveStore(state) {
-  mkdirSync(dirname(RUNTIME_PATH), { recursive: true });
-  writeFileSync(RUNTIME_PATH, `${JSON.stringify(state, null, 2)}\n`);
+  try {
+    mkdirSync(dirname(RUNTIME_PATH), { recursive: true });
+    writeFileSync(RUNTIME_PATH, `${JSON.stringify(state, null, 2)}\n`);
+  } catch (error) {
+    if (readOnlyFilesystem(error)) return;
+    throw error;
+  }
+}
+
+function readOnlyFilesystem(error) {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error.code === 'EROFS' || error.code === 'EACCES' || error.code === 'EPERM')
+  );
 }
 
 /**

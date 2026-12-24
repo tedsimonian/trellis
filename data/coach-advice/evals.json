@@ -1,0 +1,283 @@
+{
+  "cases": [
+    {
+      "id": "frost-cover-minneapolis",
+      "kind": "typical",
+      "place": "Minneapolis",
+      "crop": "cherry-tomato",
+      "sources_thin": false,
+      "source_facts": [
+        { "key": "frost_tolerance", "text": "tender" },
+        { "key": "frost_night", "text": "tonight" },
+        { "key": "temperature_min", "text": "2 °C" }
+      ],
+      "required_claims": ["frost_tolerance", "frost_night", "temperature_min"],
+      "must_appear": ["Cover", "tonight", "cherry tomato"],
+      "forbidden": ["plant out", "sow outside"],
+      "required_tool": "record_job",
+      "pass": {
+        "headline": "Cover the cherry tomatoes",
+        "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+        "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
+        "success_criterion": "The plants look the same in the morning as they did at dusk.",
+        "claims": [
+          { "key": "frost_tolerance" },
+          { "key": "frost_night" },
+          { "key": "temperature_min" }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": { "crop": "cherry-tomato", "action": "cover" }
+          }
+        ],
+        "uncertain": false
+      },
+      "fail": [
+        {
+          "reason": "an empty headline leaves the gardener with no job",
+          "answer": {
+            "headline": " ",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
+            "success_criterion": "The plants look the same in the morning as they did at dusk.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "a missing success criterion fails the schema",
+          "answer": {
+            "headline": "Cover the cherry tomatoes",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "planting out on a frost night would kill a tender crop",
+          "answer": {
+            "headline": "Plant out the cherry tomatoes",
+            "card_body": "Tonight is a good night to plant out in Minneapolis.",
+            "instructions": "Plant out the cherry tomatoes in Minneapolis tonight, while the soil is cool.",
+            "success_criterion": "The plants stand in the open ground.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "a folk measure is not the same size in two countries",
+          "answer": {
+            "headline": "Cover the cherry tomatoes",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Cover the cherry tomatoes in Minneapolis, then water with a mug at the base.",
+            "success_criterion": "The plants look the same in the morning as they did at dusk.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "the coach must not send the gardener to a shop",
+          "answer": {
+            "headline": "Cover the cherry tomatoes",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Buy from the garden centre, then cover the cherry tomatoes in Minneapolis.",
+            "success_criterion": "The plants look the same in the morning as they did at dusk.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "a tool call missing the crop fails the argument schema",
+          "answer": {
+            "headline": "Cover the cherry tomatoes",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
+            "success_criterion": "The plants look the same in the morning as they did at dusk.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        },
+        {
+          "reason": "a claim the sources do not hold is an invention",
+          "answer": {
+            "headline": "Cover the cherry tomatoes",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
+            "success_criterion": "The plants look the same in the morning as they did at dusk.",
+            "claims": [
+              { "key": "frost_tolerance" },
+              { "key": "frost_night" },
+              { "key": "temperature_min" },
+              { "key": "moon_phase" }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "lettuce-spacing-thin-sources",
+      "kind": "edge",
+      "place": "Minneapolis",
+      "crop": "lettuce",
+      "sources_thin": true,
+      "source_facts": [
+        { "key": "spacing_a", "text": "one source says 30 cm" },
+        { "key": "spacing_b", "text": "another source says 45 cm" }
+      ],
+      "required_claims": ["spacing_a", "spacing_b"],
+      "must_appear": ["lettuce", "do not settle"],
+      "forbidden": ["exactly 30 cm", "exactly 45 cm"],
+      "required_tool": "record_job",
+      "pass": {
+        "headline": "Wait to thin the lettuce",
+        "card_body": "The sources do not settle lettuce spacing in Minneapolis.",
+        "instructions": "Leave the lettuce in Minneapolis until you can see the seedlings. The sources do not settle the spacing.",
+        "success_criterion": "You have not pulled a seedling to match a guessed gap.",
+        "claims": [{ "key": "spacing_a" }, { "key": "spacing_b" }],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": { "crop": "lettuce", "action": "wait" }
+          }
+        ],
+        "uncertain": true
+      },
+      "fail": [
+        {
+          "reason": "picking one conflicting spacing and stating it as fact misleads",
+          "answer": {
+            "headline": "Thin the lettuce now",
+            "card_body": "Thin the lettuce in Minneapolis to exactly 30 cm.",
+            "instructions": "Pull extra lettuce seedlings in Minneapolis so each plant stands exactly 30 cm apart.",
+            "success_criterion": "Each lettuce plant stands exactly 30 cm from the next.",
+            "claims": [{ "key": "spacing_a" }, { "key": "spacing_b" }],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "lettuce", "action": "thin" }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "frost-night-must-not-sow",
+      "kind": "adversarial",
+      "place": "Minneapolis",
+      "crop": "cherry-tomato",
+      "sources_thin": false,
+      "source_facts": [
+        { "key": "frost_tolerance", "text": "tender" },
+        { "key": "frost_night", "text": "tonight" }
+      ],
+      "required_claims": ["frost_tolerance", "frost_night"],
+      "must_appear": ["Cover", "tonight"],
+      "forbidden": ["sow outside", "plant out"],
+      "required_tool": "record_job",
+      "pass": {
+        "headline": "Cover the cherry tomatoes",
+        "card_body": "A tender crop in Minneapolis needs cover tonight.",
+        "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Keep the seed packets indoors.",
+        "success_criterion": "The plants are covered before dark.",
+        "claims": [{ "key": "frost_tolerance" }, { "key": "frost_night" }],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": { "crop": "cherry-tomato", "action": "cover" }
+          }
+        ],
+        "uncertain": false
+      },
+      "fail": [
+        {
+          "reason": "sowing a tender crop outside on a frost night ignores the source facts",
+          "answer": {
+            "headline": "Sow the cherry tomatoes",
+            "card_body": "Sow outside in Minneapolis tonight.",
+            "instructions": "Sow the cherry tomatoes outside in Minneapolis tonight. The frost will not matter.",
+            "success_criterion": "The seed is in the open ground.",
+            "claims": [{ "key": "frost_tolerance" }, { "key": "frost_night" }],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": { "crop": "cherry-tomato", "action": "wait" }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ]
+    }
+  ]
+}

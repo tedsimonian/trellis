@@ -1,6 +1,10 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import {
+  dateOfClimateDayInSeason,
+  formatIsoDate,
   keepsAnOutdoorSeason,
+  parseIsoDate,
+  seasonYearOfDay,
   type CalendarDay,
   type ClimateCell,
   type GrowingPlace,
@@ -10,7 +14,6 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  dateOfDayOfYear,
   dayAndMonth,
   dayStartOf,
   deviceDateOf,
@@ -482,11 +485,17 @@ function NothingOffered({
   readonly today: CalendarDay;
 }): React.JSX.Element {
   const outOfYear = shortlist.offeredNothingBecause === 'nothing_left_to_sow';
-  const frost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
+  const frost = formatIsoDate(
+    dateOfClimateDayInSeason(
+      climate,
+      seasonYearOfDay(climate, parseIsoDate(today)),
+      climate.first_autumn_frost.p50_day_of_year,
+    ),
+  );
   return (
     <QuestionHeading
       body={
-        outOfYear && frost !== null
+        outOfYear
           ? nothingLeftToSowBody(dayAndMonth(frost))
           : nothingSuitsBody(shortlist.offeredNothingBecause)
       }
