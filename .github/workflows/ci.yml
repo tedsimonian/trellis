@@ -72,6 +72,9 @@ jobs:
       - name: Validate the curated local advice
         run: pnpm run local-advice:validate
 
+      - name: Check coach advice against the curated evals
+        run: pnpm run coach:check
+
       - name: Check the card copy fits
         run: pnpm run copy:check
 

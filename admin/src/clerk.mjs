@@ -35,6 +35,38 @@ function readEnv(name) {
 }
 
 /**
+ * Lists origins Clerk may issue an admin dashboard session for.
+ *
+ * @returns Local origins, plus hosted Vercel origins when those names are set
+ */
+function clerkAuthorizedParties() {
+  const parties = ['http://127.0.0.1:4177', 'http://localhost:4177'];
+  for (const host of hostedDashboardHosts()) {
+    parties.push(`https://${host}`);
+  }
+  return parties;
+}
+
+function hostedDashboardHosts() {
+  const hosts = [];
+  for (const value of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    const host = hostedHost(value);
+    if (host !== '' && !hosts.includes(host)) hosts.push(host);
+  }
+  return hosts;
+}
+
+function hostedHost(value) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (raw === '') return '';
+  return raw.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
+}
+
+/**
  * Turns a Clerk organization role into a Trellis staff role.
  *
  * @param orgRole - Clerk role such as org:support or support
@@ -89,7 +121,7 @@ async function verifyClerkToken(token) {
   const state = await clerk.authenticateRequest(fake, {
     secretKey: readEnv('CLERK_SECRET_KEY'),
     publishableKey: readEnv('CLERK_PUBLISHABLE_KEY'),
-    authorizedParties: ['http://127.0.0.1:4177', 'http://localhost:4177'],
+    authorizedParties: clerkAuthorizedParties(),
   });
   if (!state.isAuthenticated) return { error: 'Clerk did not accept that session.', status: 401 };
   const auth = state.toAuth();

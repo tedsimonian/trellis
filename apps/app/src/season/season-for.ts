@@ -5,7 +5,6 @@ import {
   deriveClimateCell,
   fetchArchive,
   guardFrostDates,
-  refuseSouthernLatitude,
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type CalendarDay, readForecast } from '@trellis/domain';
@@ -35,7 +34,6 @@ export interface PlaceRequest {
  * Reads the stored climate cell for a place, or derives one from the weather archive. A derived cell records its own hardiness zone, because the USDA and NRCan maps are published as files rather than as a service, so a phone has no official zone to pass.
  */
 export async function climateFor(place: PlaceRequest, now: Date): Promise<ClimateCell> {
-  refuseSouthernLatitude(place.latitude);
   const stored = await readStoredCell(climateCellKey(place.latitude, place.longitude));
   if (stored !== null) return stored;
   const window = climateNormalWindow(now);

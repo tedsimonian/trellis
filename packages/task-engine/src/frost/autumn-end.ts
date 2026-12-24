@@ -6,15 +6,17 @@ import {
   type ForecastDay,
   type ForecastDays,
   type FrostAnsweredDay,
+  dateOfClimateDayInSeason,
   formatIsoDate,
-  fromDayOfYear,
   FROST_THRESHOLD_C,
+  growingSeasonLength,
   type FrostRegime,
   frostWasAnswered,
   type GardenSpace,
   keepsAnOutdoorSeason,
   parseIsoDate,
   type Planting,
+  seasonYearOfDay,
 } from '@trellis/domain';
 
 import { carriesOverBetweenSeasons } from '../finished.js';
@@ -34,14 +36,20 @@ import { frostToleranceAtStage, isUnderCover } from '../stage.js';
  * frost-free months.
  */
 function autumnOpensOn(climate: ClimateCell, year: number): CalendarDay {
-  const midway = Math.round(
-    (climate.last_spring_frost.p50_day_of_year + climate.first_autumn_frost.p50_day_of_year) / 2,
+  const lastFrost = dateOfClimateDayInSeason(
+    climate,
+    year,
+    climate.last_spring_frost.p50_day_of_year,
   );
-  return formatIsoDate(fromDayOfYear(year, midway));
+  const seasonDays = growingSeasonLength(
+    climate.last_spring_frost.p50_day_of_year,
+    climate.first_autumn_frost.p50_day_of_year,
+  );
+  return formatIsoDate(addDays(lastFrost, Math.round(seasonDays / 2)));
 }
 
 export function isAnAutumnNight(climate: ClimateCell, night: CalendarDay): boolean {
-  return night >= autumnOpensOn(climate, parseIsoDate(night).getUTCFullYear());
+  return night >= autumnOpensOn(climate, seasonYearOfDay(climate, parseIsoDate(night)));
 }
 
 function nightAfter(night: CalendarDay): CalendarDay {

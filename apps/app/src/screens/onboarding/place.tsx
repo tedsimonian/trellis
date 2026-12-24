@@ -10,9 +10,7 @@ import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
   FINDING_YOUR_FROST_DATES,
-  FROST_SEASON_ONLY,
   LOCATION_PROMISE,
-  NORTHERN_HALF_ONLY,
   TOWN_FIELD_LABEL,
   TYPE_YOUR_TOWN_INSTEAD,
   USE_MY_LOCATION,
@@ -142,8 +140,6 @@ interface FailureShape {
 
 const FAILURE_SHAPES: Readonly<Record<Exclude<PlaceFailureCause, 'unmatched'>, FailureShape>> = {
   refused: { heading: TYPE_YOUR_TOWN_INSTEAD, hue: 'rest' },
-  southern: { heading: NORTHERN_HALF_ONLY, hue: 'late' },
-  'frost-free': { heading: FROST_SEASON_ONLY, hue: 'late' },
   'frost-dates': { heading: COULD_NOT_GET_FROST_DATES, hue: 'late' },
   other: { heading: COULD_NOT_PLACE_YOU, hue: 'late' },
 };
