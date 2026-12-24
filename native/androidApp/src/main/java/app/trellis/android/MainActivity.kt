@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         val services = LiveServices(env, platformHttpCall())
         setContent {
             TrellisTheme {
-                TodayScreen(services)
+                TrellisApp(services)
             }
         }
     }
