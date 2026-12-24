@@ -1,5 +1,13 @@
 export { absentToNull } from './nulls.js';
-export { FREE_PLANT_LIMIT, FREE_SPACE_LIMIT } from './limits.js';
+export {
+  atCeiling,
+  FREE_PLANT_LIMIT,
+  FREE_PLAN,
+  FREE_SPACE_LIMIT,
+  roleHasUnlimitedGarden,
+  trellisRoleFrom,
+  type AccountLimits,
+} from './limits.js';
 export {
   containerWriteSchema,
   placeWriteSchema,

@@ -1,4 +1,12 @@
 import { addNote, setRole } from './actions.mjs';
+import {
+  addOnsLive,
+  listAccountAddOns,
+  listOfferings,
+  raiseAccountLimit,
+  readAccountAddOns,
+  setOffering,
+} from './addons.mjs';
 import { autumnConnection, autumnCustomer, autumnCustomerUrl } from './autumn.mjs';
 import { clerkConnection, clerkStaffFrom, listClerkStaff } from './clerk.mjs';
 import { liveUserDetail, listLiveUsers, liveUsersConnected } from './garden.mjs';
@@ -169,16 +177,44 @@ async function listUsers(state, request, response, query) {
   const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'users.read', response)) return;
+  const listed = await listAccountAddOns(state);
   if (liveUsersConnected()) {
     const live = await listLiveUsers(query);
-    sendJson(response, 200, { ...live, users: live.users.map(withPlanLabel) });
+    sendJson(response, 200, {
+      ...live,
+      users: live.users.map((row) => withPlanLabel(withAccountAddOns(row, listed.accounts))),
+    });
     return;
   }
+  const users = searchGardeners(
+    listed.accounts.map((row) => withPlanLabel(row)),
+    query,
+  );
   sendJson(response, 200, {
-    sample: true,
-    notice: state.sampleNotice,
-    users: searchGardeners(state.gardeners, query).map(withPlanLabel),
+    sample: !listed.live,
+    notice: listed.live
+      ? 'Live rebuild accounts are listed with sample users.'
+      : state.sampleNotice,
+    users,
   });
+}
+
+function withAccountAddOns(user, accounts) {
+  const match = accounts.find(
+    (row) =>
+      row.id === user.id ||
+      row.id === user.clerkUserId ||
+      row.id === user.garden?.personId,
+  );
+  if (match === undefined) return user;
+  return {
+    ...user,
+    plan: match.plan ?? user.plan,
+    credits: match.credits ?? user.credits,
+    plantsLimit: match.plantsLimit,
+    spacesLimit: match.spacesLimit,
+    addOns: match.addOns,
+  };
 }
 
 async function userDetail(state, request, response, gardenerId) {
@@ -186,23 +222,47 @@ async function userDetail(state, request, response, gardenerId) {
   if (actor === undefined) return;
   if (!requirePermission(actor, 'users.read', response)) return;
   const live = liveUsersConnected() ? await liveUserDetail(gardenerId) : undefined;
-  const detail = live ?? gardenerDetail(state, gardenerId);
-  if (detail === undefined) {
+  const sample = gardenerDetail(state, gardenerId);
+  const personId = live?.gardener?.garden?.personId ?? gardenerId;
+  const addOns =
+    sample?.gardener.addOns ??
+    (await readAccountAddOns(state, personId)) ??
+    (await readAccountAddOns(state, gardenerId));
+  const detail = live ?? sample;
+  if (detail === undefined && addOns === undefined) {
     deny(response, 404, 'No user matches that id.');
     return;
   }
-  const notes = liveUsersConnected() ? await readNotes(gardenerId) : detail.notes;
+  const gardener =
+    detail === undefined
+      ? {
+          id: gardenerId,
+          name: gardenerId,
+          email: gardenerId,
+          plan: addOns.plan,
+          status: 'active',
+          credits: addOns.credits,
+          country: '—',
+          lastSeen: '—',
+          addOns,
+        }
+      : { ...detail.gardener, addOns: addOns ?? detail.gardener.addOns };
+  const notes = liveUsersConnected() ? await readNotes(gardenerId) : (detail?.notes ?? []);
   const autumn = await autumnCustomer(gardenerId);
   sendJson(response, 200, {
-    sample: detail.sample ?? !liveUsersConnected(),
-    notice: detail.notice ?? state.sampleNotice,
+    sample: detail?.sample ?? (!liveUsersConnected() && !addOnsLive()),
+    notice: detail?.notice ?? (detail === undefined ? 'Live rebuild account.' : state.sampleNotice),
     autumn: publicAutumnCustomer(autumn),
     autumnUrl: autumnCustomerUrl(gardenerId),
-    user: withPlanLabel(detail.gardener),
-    ...detail,
-    notes: notes.length > 0 ? notes : detail.notes,
-    gardener: withPlanLabel(detail.gardener),
-    payments: (detail.payments ?? []).map((row) => ({ ...row, kindLabel: planLabel(row.kind) })),
+    user: withPlanLabel(gardener),
+    notes: notes.length > 0 ? notes : (detail?.notes ?? []),
+    ledger: detail?.ledger ?? [],
+    sessions: detail?.sessions ?? [],
+    failures: detail?.failures ?? [],
+    gardener: withPlanLabel(gardener),
+    payments: (detail?.payments ?? []).map((row) => ({ ...row, kindLabel: planLabel(row.kind) })),
+    addOns: gardener.addOns ?? addOns,
+    garden: detail?.garden ?? gardener.garden,
   });
 }
 
@@ -274,6 +334,79 @@ async function handleUsers(state, request, response, url, method) {
         liveUser: liveUsersConnected(),
       }),
     );
+    return true;
+  }
+  const raiseMatch = path.match(/^\/api\/users\/([^/]+)\/addons$/u);
+  if (raiseMatch && method === 'POST') {
+    await raiseAddOn(state, request, response, raiseMatch[1]);
+    return true;
+  }
+  return false;
+}
+
+async function raiseAddOn(state, request, response, accountId) {
+  const actor = await requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'addons.write', response)) return;
+  const body = await readJson(request);
+  const live = liveUsersConnected() ? await liveUserDetail(accountId) : undefined;
+  const personId = live?.gardener?.garden?.personId ?? accountId;
+  const before = await readAccountAddOns(state, personId);
+  const result = await raiseAccountLimit({
+    state,
+    accountId: personId,
+    offeringKey: body.offering,
+    limit: body.limit,
+  });
+  if (result.error) {
+    deny(response, result.status, result.error);
+    return;
+  }
+  await writeAudit(state, {
+    actorId: actor.id,
+    actorName: actor.name,
+    action: 'addons.raise',
+    target: accountId,
+    before,
+    after: result.addOns,
+    reason: `Raised ${String(body.offering)} with no payment and no plan upgrade`,
+  });
+  sendJson(response, 200, result);
+}
+
+async function handleOfferings(state, request, response, path, method) {
+  if (path === '/api/offerings' && method === 'GET') {
+    const actor = await requireActor(state, request, response);
+    if (actor === undefined) return true;
+    if (!requirePermission(actor, 'users.read', response)) return true;
+    sendJson(response, 200, await listOfferings(state));
+    return true;
+  }
+  if (path === '/api/offerings' && method === 'POST') {
+    const actor = await requireActor(state, request, response);
+    if (actor === undefined) return true;
+    if (!requirePermission(actor, 'offerings.write', response)) return true;
+    const body = await readJson(request);
+    const result = await setOffering({
+      state,
+      plan: body.plan,
+      offeringKey: body.offering,
+      limit: body.limit,
+    });
+    if (result.error) {
+      deny(response, result.status, result.error);
+      return true;
+    }
+    await writeAudit(state, {
+      actorId: actor.id,
+      actorName: actor.name,
+      action: 'offerings.write',
+      target: `${String(body.plan)}:${String(body.offering)}`,
+      before: null,
+      after: result.offering,
+      reason: 'Changed an offering limit',
+    });
+    sendJson(response, 200, result);
     return true;
   }
   return false;
@@ -410,6 +543,7 @@ export async function handleApi(state, request, response, url) {
   if (await handleAuth(state, request, response, path, method)) return true;
   if (await handleMetrics(state, request, response, path, method)) return true;
   if (await handleUsers(state, request, response, url, method)) return true;
+  if (await handleOfferings(state, request, response, path, method)) return true;
   if (await handleOps(state, request, response, path, method)) return true;
   if (path.startsWith('/api/')) {
     deny(response, 404, 'Unknown dashboard route.');

@@ -7,6 +7,23 @@
   },
   "budgetUsd": 120,
   "supportCreditCap": 40,
+  "offerings": [
+    { "offering_key": "plants", "plan": "free", "limit_value": 10 },
+    { "offering_key": "spaces", "plan": "free", "limit_value": 1 },
+    { "offering_key": "credits", "plan": "free", "limit_value": null },
+    { "offering_key": "plants", "plan": "monthly", "limit_value": null },
+    { "offering_key": "spaces", "plan": "monthly", "limit_value": null },
+    { "offering_key": "credits", "plan": "monthly", "limit_value": null },
+    { "offering_key": "plants", "plan": "seasonal", "limit_value": null },
+    { "offering_key": "spaces", "plan": "seasonal", "limit_value": null },
+    { "offering_key": "credits", "plan": "seasonal", "limit_value": null },
+    { "offering_key": "plants", "plan": "yearly", "limit_value": null },
+    { "offering_key": "spaces", "plan": "yearly", "limit_value": null },
+    { "offering_key": "credits", "plan": "yearly", "limit_value": null },
+    { "offering_key": "plants", "plan": "credits", "limit_value": null },
+    { "offering_key": "spaces", "plan": "credits", "limit_value": null },
+    { "offering_key": "credits", "plan": "credits", "limit_value": null }
+  ],
   "staff": [
     {
       "id": "staff-viewer",
@@ -52,6 +69,8 @@
       "plan": "monthly",
       "status": "active",
       "credits": 86,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "BD",
       "lastSeen": "2026-12-21T08:14:00Z"
     },
@@ -62,6 +81,8 @@
       "plan": "credits",
       "status": "active",
       "credits": 12,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "MX",
       "lastSeen": "2026-12-21T19:02:00Z"
     },
@@ -72,6 +93,8 @@
       "plan": "seasonal",
       "status": "active",
       "credits": 140,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "SG",
       "lastSeen": "2026-12-20T11:40:00Z"
     },
@@ -82,6 +105,8 @@
       "plan": "yearly",
       "status": "payment_failed",
       "credits": 4,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "SE",
       "lastSeen": "2026-12-19T07:11:00Z"
     },
@@ -89,9 +114,11 @@
       "id": "g-1005",
       "name": "Priya Nair",
       "email": "priya.sample@example.test",
-      "plan": "starter",
+      "plan": "free",
       "status": "active",
       "credits": 18,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "IN",
       "lastSeen": "2026-12-21T15:55:00Z"
     },
@@ -102,6 +129,8 @@
       "plan": "monthly",
       "status": "suspended",
       "credits": 0,
+      "plantsLimit": 10,
+      "spacesLimit": 1,
       "country": "US",
       "lastSeen": "2026-12-12T22:03:00Z"
     }

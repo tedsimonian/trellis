@@ -6,6 +6,7 @@ import type { ApiDependencies } from './dependencies.js';
 import { readFlags, readOneFlag } from './flag-routes.js';
 import {
   handleGardenWrite,
+  readLimits,
   readToday,
   savePlace,
   saveTime,
@@ -26,6 +27,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
     answerJson(call.response, 200, await call.deps.store.readGarden(call.caller.personId));
   },
   [routeKey('GET', '/flags')]: readFlags,
+  [routeKey('GET', '/account/limits')]: readLimits,
   [routeKey('POST', '/garden/place')]: savePlace,
   [routeKey('POST', '/garden/time')]: saveTime,
   [routeKey('POST', '/garden/spaces')]: handleGardenWrite,

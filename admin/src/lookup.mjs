@@ -28,7 +28,20 @@ export function gardenerDetail(state, gardenerId) {
   const gardener = state.gardeners.find((row) => row.id === gardenerId);
   if (gardener === undefined) return undefined;
   return {
-    gardener,
+    gardener: {
+      ...gardener,
+      plan: gardener.plan === 'starter' ? 'free' : gardener.plan,
+      plantsLimit: gardener.plantsLimit ?? 10,
+      spacesLimit: gardener.spacesLimit ?? 1,
+      otherLimits: gardener.otherLimits ?? {},
+      addOns: {
+        plan: gardener.plan === 'starter' ? 'free' : gardener.plan,
+        plants: gardener.plantsLimit ?? 10,
+        spaces: gardener.spacesLimit ?? 1,
+        credits: gardener.credits ?? null,
+        other: gardener.otherLimits ?? {},
+      },
+    },
     notes: state.notes.filter((row) => row.gardenerId === gardenerId),
     ledger: state.ledger.filter((row) => row.gardenerId === gardenerId),
     payments: state.payments.filter((row) => row.gardenerId === gardenerId),

@@ -10,6 +10,7 @@ export interface GardenSnapshot {
   readonly person: {
     readonly id: string;
     readonly clerk_user_id: string;
+    readonly trellis_role: string | null;
     readonly time_amount: number | null;
     readonly time_period: string | null;
     readonly temperature_unit: string | null;
@@ -22,6 +23,13 @@ export interface GardenSnapshot {
     readonly country_code: string | null;
     readonly climate_cell_key: string | null;
   };
+  readonly add_ons: {
+    readonly plan: string;
+    readonly plants: number;
+    readonly spaces: number;
+    readonly credits: number | null;
+    readonly other: Readonly<Record<string, number | null>>;
+  } | null;
   readonly spaces: readonly unknown[];
   readonly containers: readonly unknown[];
   readonly plantings: readonly unknown[];
@@ -37,6 +45,7 @@ export interface JournalDay {
 
 export interface GardenStore {
   ensurePerson(clerkUserId: string): Promise<string>;
+  setTrellisRole(personId: string, role: string | null): Promise<void>;
   readGarden(personId: string): Promise<GardenSnapshot>;
   setPlace(personId: string, place: PlaceWrite): Promise<void>;
   setTime(personId: string, time: TimeWrite): Promise<void>;

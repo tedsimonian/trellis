@@ -2,15 +2,17 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { plantIn } from '@trellis/catalogue/pure';
 import {
+  atCeiling,
   containerWriteSchema,
-  FREE_PLANT_LIMIT,
-  FREE_SPACE_LIMIT,
   placeWriteSchema,
   plantingWriteSchema,
+  roleHasUnlimitedGarden,
   spaceWriteSchema,
   timeWriteSchema,
+  type PlantingWrite,
 } from '@trellis/garden';
 
+import { limitsFromGarden } from './add-ons.js';
 import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { Caller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
@@ -45,29 +47,60 @@ export async function saveTime(call: SignedCall): Promise<void> {
 
 async function createSpace(call: SignedCall, body: unknown): Promise<void> {
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  if (garden.spaces.length >= FREE_SPACE_LIMIT) {
-    answerJson(call.response, 403, { error: 'A free account holds one garden space.' });
+  const limits = limitsFromGarden(garden);
+  if (
+    !roleHasUnlimitedGarden(call.caller.trellisRole) &&
+    atCeiling(garden.spaces.length, limits.spaces)
+  ) {
+    answerJson(call.response, 403, { error: 'This account holds no more garden spaces.' });
     return;
   }
   const id = await call.deps.store.createSpace(call.caller.personId, spaceWriteSchema.parse(body));
   answerJson(call.response, 201, { id });
 }
 
+function plantCeilingReached(call: SignedCall, held: number, limit: number | null): boolean {
+  return !roleHasUnlimitedGarden(call.caller.trellisRole) && atCeiling(held, limit);
+}
+
+function plantingRefusal(
+  call: SignedCall,
+  check: {
+    readonly planting: PlantingWrite;
+    readonly held: number;
+    readonly limit: number | null;
+  },
+): { readonly status: number; readonly error: string } | null {
+  if (plantCeilingReached(call, check.held, check.limit)) {
+    return { status: 403, error: 'This account holds no more plants.' };
+  }
+  return catalogueRefusal(call, check.planting);
+}
+
+function catalogueRefusal(
+  call: SignedCall,
+  planting: PlantingWrite,
+): { readonly status: number; readonly error: string } | null {
+  if (plantIn(call.deps.catalogue, planting.plant_id) === undefined) {
+    return { status: 400, error: 'That plant is not in the catalogue.' };
+  }
+  if (planting.catalogue_version !== CATALOGUE_VERSION) {
+    return { status: 400, error: 'That catalogue version is not the one this API serves.' };
+  }
+  return null;
+}
+
 async function addPlanting(call: SignedCall, body: unknown): Promise<void> {
   const planting = plantingWriteSchema.parse(body);
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  if (garden.plantings.length >= FREE_PLANT_LIMIT) {
-    answerJson(call.response, 403, { error: 'A free account holds ten plants.' });
-    return;
-  }
-  if (plantIn(call.deps.catalogue, planting.plant_id) === undefined) {
-    answerJson(call.response, 400, { error: 'That plant is not in the catalogue.' });
-    return;
-  }
-  if (planting.catalogue_version !== CATALOGUE_VERSION) {
-    answerJson(call.response, 400, {
-      error: 'That catalogue version is not the one this API serves.',
-    });
+  const limits = limitsFromGarden(garden);
+  const refusal = plantingRefusal(call, {
+    planting,
+    held: garden.plantings.length,
+    limit: limits.plants,
+  });
+  if (refusal !== null) {
+    answerJson(call.response, refusal.status, { error: refusal.error });
     return;
   }
   const id = await call.deps.store.addPlanting(call.caller.personId, planting);
@@ -108,5 +141,14 @@ export async function readToday(call: SignedCall): Promise<void> {
   const localDate = localDateIn(garden.person.timezone, call.deps.clock());
   answerJson(call.response, 200, {
     page: await call.deps.store.readJournalDay(call.caller.personId, localDate),
+  });
+}
+
+export async function readLimits(call: SignedCall): Promise<void> {
+  const garden = await call.deps.store.readGarden(call.caller.personId);
+  answerJson(call.response, 200, {
+    trellis_role: call.caller.trellisRole,
+    unlimited_garden: roleHasUnlimitedGarden(call.caller.trellisRole),
+    add_ons: limitsFromGarden(garden),
   });
 }

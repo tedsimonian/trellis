@@ -6,6 +6,7 @@ const NAV = [
   ['latency', 'Latency', 'metrics.read'],
   ['flags', 'Flags', 'metrics.read'],
   ['users', 'Users', 'users.read'],
+  ['offerings', 'Offerings', 'users.read'],
   ['payments', 'Payments', 'users.read'],
   ['roles', 'Staff roles', 'roles.write'],
   ['audit', 'Audit trail', 'audit.read'],
@@ -310,8 +311,10 @@ async function usersPage() {
     `<a href="#user/${row.id}">${row.name}</a>`,
     row.email,
     planText(row),
-    row.status,
-    row.credits ?? '—',
+    row.status ?? '—',
+    limitText(row.addOns?.plants ?? row.plantsLimit),
+    limitText(row.addOns?.spaces ?? row.spacesLimit),
+    limitText(row.addOns?.credits ?? row.credits),
   ]);
   return `
     ${banner(data.notice)}
@@ -320,13 +323,32 @@ async function usersPage() {
       <input name="q" value="${query}" placeholder="Search name, email, or id" />
       <button type="submit">Search</button>
     </form>
-    ${table(['Name', 'Email', 'Plan', 'Status', 'Credits'], rows)}
+    ${table(['Name', 'Email', 'Plan', 'Status', 'Plants', 'Spaces', 'Credits'], rows)}
   `;
 }
 
+function limitText(value) {
+  return value === null || value === undefined ? '—' : String(value);
+}
+
+function otherLimitRows(other) {
+  const entries = Object.entries(other ?? {});
+  if (entries.length === 0) return '<p class="muted">No other offering limit is stored on this account.</p>';
+  return table(
+    ['Offering', 'Limit'],
+    entries.map(([key, value]) => [key, limitText(value)]),
+  );
+}
+
 function userForms() {
-  if (!can('users.note')) return '';
-  return `<div class="form-grid"><form id="note-form"><label>Support note</label><textarea name="text" required></textarea><button type="submit">Add note</button></form></div>`;
+  const note = can('users.note')
+    ? `<form id="note-form"><label>Support note</label><textarea name="text" required></textarea><button type="submit">Add note</button></form>`
+    : '';
+  const raise = can('addons.write')
+    ? `<form id="addon-form"><label>Raise a limit</label><select name="offering"><option value="plants">Plants</option><option value="spaces">Garden spaces</option><option value="credits">Credits</option><option value="other">Another offering</option></select><input name="otherOffering" placeholder="Other offering name" /><input name="limit" type="number" min="0" step="1" required placeholder="New higher limit" /><button type="submit">Raise limit</button><p class="muted">Raises this account with no payment and no plan upgrade.</p></form>`
+    : '';
+  if (note === '' && raise === '') return '';
+  return `<div class="form-grid">${note}${raise}</div>`;
 }
 
 async function userPage() {
@@ -342,7 +364,9 @@ async function userPage() {
     <div class="cards">
       ${card('Plan', planText(person))}
       ${card('Status', person.status)}
-      ${card('Credits', person.credits ?? '—')}
+      ${card('Plants', limitText(data.addOns?.plants ?? person.plantsLimit))}
+      ${card('Spaces', limitText(data.addOns?.spaces ?? person.spacesLimit))}
+      ${card('Credits', limitText(data.addOns?.credits ?? person.credits))}
       ${card('Autumn credits', autumnCredits)}
       ${card('Country', person.country || '—')}
       ${card('Garden spaces', person.garden?.spaces ?? '—')}
@@ -350,10 +374,35 @@ async function userPage() {
     </div>
     <p class="muted">${person.email} · ${person.id} · last seen ${person.lastSeen || '—'}</p>
     ${userForms()}
+    <h3>Account limits</h3>
+    ${otherLimitRows(data.addOns?.other ?? person.otherLimits)}
     <h3>Notes</h3>
     ${table(['When', 'Note'], notes)}
     <h3>Payments</h3>
     ${table(['Id', 'Kind', 'Amount', 'Status'], payments)}
+  `;
+}
+
+async function offeringsPage() {
+  if (!can('users.read')) return denied('This role cannot look up offerings.');
+  const data = await api('/api/offerings');
+  const rows = data.offerings.map((row) => [
+    row.plan,
+    row.offering_key,
+    limitText(row.limit_value),
+    can('offerings.write')
+      ? `<input data-offering-limit="${row.plan}:${row.offering_key}" type="number" min="0" step="1" value="${row.limit_value ?? ''}" placeholder="Unset" />
+         <button type="button" data-save-offering="${row.plan}" data-offering-key="${row.offering_key}">Save</button>`
+      : '—',
+  ]);
+  const addForm = can('offerings.write')
+    ? `<form id="offering-form" class="row-actions"><input name="plan" placeholder="Plan" required /><input name="offering" placeholder="Offering" required /><input name="limit" type="number" min="0" step="1" placeholder="Limit or leave empty" /><button type="submit">Add offering</button></form>`
+    : '';
+  return `
+    ${pageHead('Offerings')}
+    <p class="muted">An empty limit is unset. Changing an offering does not lower a limit an account already holds. A later upgrade keeps the higher of the new plan and the account.</p>
+    ${addForm}
+    ${table(['Plan', 'Offering', 'Limit', 'Change'], rows)}
   `;
 }
 
@@ -439,6 +488,7 @@ async function pageHtml() {
   if (state.view === 'flags') return flagsPage();
   if (state.view === 'users') return can('users.read') ? usersPage() : denied('This role cannot look up users.');
   if (state.view === 'user') return can('users.read') ? userPage() : denied('This role cannot look up users.');
+  if (state.view === 'offerings') return offeringsPage();
   if (state.view === 'payments') return paymentsPage();
   if (state.view === 'roles') return rolesPage();
   if (state.view === 'audit') return auditPage();
@@ -612,9 +662,68 @@ function bindShell() {
     location.hash = `#users?q=${encodeURIComponent(String(query))}`;
   });
   document.querySelector('#note-form')?.addEventListener('submit', onNote);
+  document.querySelector('#addon-form')?.addEventListener('submit', onRaiseLimit);
+  document.querySelector('#offering-form')?.addEventListener('submit', onAddOffering);
+  document.querySelectorAll('[data-save-offering]').forEach((button) => {
+    button.addEventListener('click', () => onSaveOffering(button));
+  });
   document.querySelectorAll('[data-save-role]').forEach((button) => {
     button.addEventListener('click', () => onRole(button));
   });
+}
+
+async function onRaiseLimit(event) {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const chosen = String(form.get('offering') ?? '');
+  const offering = chosen === 'other' ? String(form.get('otherOffering') ?? '').trim() : chosen;
+  try {
+    await api(`/api/users/${state.userId}/addons`, {
+      method: 'POST',
+      body: JSON.stringify({ offering, limit: Number(form.get('limit')) }),
+    });
+    state.notice = 'Account limit raised. No payment and no plan upgrade.';
+    await render();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function onAddOffering(event) {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const raw = String(form.get('limit') ?? '').trim();
+  try {
+    await api('/api/offerings', {
+      method: 'POST',
+      body: JSON.stringify({
+        plan: form.get('plan'),
+        offering: form.get('offering'),
+        limit: raw === '' ? null : Number(raw),
+      }),
+    });
+    state.notice = 'Offering saved.';
+    await render();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function onSaveOffering(button) {
+  const plan = button.getAttribute('data-save-offering');
+  const offering = button.getAttribute('data-offering-key');
+  const input = document.querySelector(`[data-offering-limit="${plan}:${offering}"]`);
+  const raw = input.value.trim();
+  try {
+    await api('/api/offerings', {
+      method: 'POST',
+      body: JSON.stringify({ plan, offering, limit: raw === '' ? null : Number(raw) }),
+    });
+    state.notice = 'Offering saved.';
+    await render();
+  } catch (error) {
+    alert(error.message);
+  }
 }
 
 async function onNote(event) {
