@@ -18,5 +18,3 @@ values:
     reserved: >-
       Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.
   - value: bulb
-    reserved: >-
-      Declared for garlic and bulb onion in crop tier 3.

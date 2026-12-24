@@ -1324,7 +1324,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       { value: 'cut_and_come_again', reserved: null },
       { value: 'successive_pick', reserved: null },
       { value: 'lift_whole', reserved: null },
-      { value: 'dig', reserved: 'Declared for potato in crop tier 3.' },
+      { value: 'dig', reserved: null },
     ],
   },
   heat_relief: {
@@ -1437,7 +1437,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
         value: 'woody_perennial',
         reserved: 'Declared for the soft-fruit and tree-fruit work. Nothing in v1 uses it.',
       },
-      { value: 'bulb', reserved: 'Declared for garlic and bulb onion in crop tier 3.' },
+      { value: 'bulb', reserved: null },
     ],
   },
   location_source: {
@@ -1589,7 +1589,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       { value: 'cutting', reserved: 'Declared for the post-v1 perennial pass.' },
       { value: 'tuber', reserved: 'Declared for potato in crop tier 3.' },
       { value: 'set', reserved: 'Declared for bulb onion in crop tier 3.' },
-      { value: 'bulb', reserved: 'Declared for garlic in crop tier 3.' },
+      { value: 'bulb', reserved: null },
       { value: 'crown', reserved: 'Declared for the post-v1 perennial pass.' },
       { value: 'bare_root', reserved: 'Declared for the post-v1 fruit pass.' },
       { value: 'runner', reserved: 'Declared for strawberry in crop tier 3.' },

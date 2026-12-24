@@ -1,0 +1,470 @@
+# Garlic. Curated from tier 1 extension sources only.
+#
+# Every planting date is an offset from the local first autumn frost. Garlic is
+# `hardy`, so the generator anchors that offset on the average (p50) first frost.
+
+slug: garlic
+version: 1
+common_name: Garlic
+scientific_name: Allium sativum
+crop_family: allium
+# Dug for the bulb, so it sits with the root crops rather than with the green
+# onion pulled for its shank.
+crop_category: vegetable_root
+# Maine calls garlic a perennial bulb grown from cloves. Maryland and Washington
+# State treat the fall planting as an annual because the bulb is dug the next
+# summer.
+lifecycle: bulb
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: allium
+  leaf: leaf2
+  # The papery bulb, paler than the green onion shank beside it.
+  crop_part: '#F3E6C8'
+
+suitability:
+  # Maryland and Washington State: full sun, at least 6 hours. Rutgers allows a
+  # sunny or partially shady place. See the conflict note.
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  # Maryland: hardy perennial that can tolerate Maryland winters. New Mexico
+  # State: a hardy, cool-season perennial. Arkansas: garlic plants are quite hardy.
+  frost_tolerance: hardy
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  # Maryland: bulb enlargement is triggered by long days.
+  daylength_sensitivity: long_day
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Garlic in a Home Garden
+      url: https://extension.umd.edu/resource/growing-garlic-home-garden
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        Hardiness, full sun at least 6 hours, and bulb enlargement triggered by
+        long days
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Vegetables, Growing Garlic in Home Gardens
+      url: https://pubs.extension.wsu.edu/product/vegetables-growing-garlic-in-home-gardens/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Full sun, at least 6 hours per day, and a hardy perennial that can overwinter
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: A sunny or partially shady location
+    - tier: 1
+      publisher: New Mexico State University Extension
+      title: Garlic Production in New Mexico
+      url: https://pubs.nmsu.edu/_h/H234/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: A hardy, cool-season perennial
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Garlic, Home Gardening Series FSA6085
+      url: https://www.uaex.uada.edu/publications/pdf/FSA-6085.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Light sunny, hardiness hardy biennial, and garlic plants are quite hardy
+  conflicts:
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Maryland and Washington State ask for full sun and at least 6 hours.
+        Rutgers says a sunny or partially shady location and gives no hour
+        figure. The record takes 6, the hour figure the two full-sun pages give.
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Maryland, Washington State and New Mexico State call garlic a hardy
+        perennial. Arkansas calls it a hardy biennial and also says the plants
+        are quite hardy. The record stores hardy.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  # Rutgers: soil pH between 6.5 and 7.0 is ideal. New Mexico State: pH between
+  # 6 and 8. Arkansas: 5.5 to 7.0. Maine: about 6.5. The range covers them.
+  ph: { min: 5.5, max: 8.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Good soil drainage, raised beds, and soil pH between 6.5 and 7.0
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Garlic in a Home Garden
+      url: https://extension.umd.edu/resource/growing-garlic-home-garden
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Deep, well-drained soil high in organic matter
+    - tier: 1
+      publisher: University of Nebraska-Lincoln Extension
+      title: Garlic Production in the Home Garden
+      url: https://extensionpubs.unl.edu/publication/g2221/2013/html/view
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Well-drained, friable loam soils, and raised beds for wide-row planting
+    - tier: 1
+      publisher: New Mexico State University Extension
+      title: Garlic Production in New Mexico
+      url: https://pubs.nmsu.edu/_h/H234/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Rich, deep, well-drained soil with a pH between 6 and 8
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Garlic, Home Gardening Series FSA6085
+      url: https://www.uaex.uada.edu/publications/pdf/FSA-6085.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Well-drained loam, and pH 5.5 to 7.0
+    - tier: 1
+      publisher: University of Maine Cooperative Extension
+      title: 'Bulletin 2063, Growing Garlic in Maine'
+      url: https://extension.umaine.edu/publications/2063e/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Well-drained soil with a pH of about 6.5
+  conflicts:
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Rutgers gives 6.5 to 7.0. New Mexico State gives 6 to 8. Arkansas gives
+        5.5 to 7.0. Maine gives about 6.5. The range covers every published band.
+
+sowing:
+  propagation_methods: [bulb]
+  succession_habit: single_sowing
+  late_sowing_habit: none
+  # Rutgers: plant in October, three to eight weeks before the first frost.
+  # Other pages date the planting from a hard frost, a killing frost, the ground
+  # freezing, or a calendar month. Those anchors were not converted. See the
+  # conflict note.
+  plant_weeks_relative_to_first_frost: { min: -8, max: -3 }
+  # Clove depths, stored in millimetres. Arkansas covers the clove with 1 inch,
+  # which is 25.4 mm. Maine sets the clove point 2 to 4 inches from the surface,
+  # and 4 inches is 101.6 mm. The range covers the published depths.
+  plant_depth_mm: { min: 25.4, max: 101.6 }
+  planting_piece: cloves
+  # The schema still asks for a sow depth. Garlic is planted as cloves, so this
+  # is the same published planting depth.
+  sow_depth_mm: { min: 25.4, max: 101.6 }
+  # New Mexico State: earlier plantings sprout about 2 to 3 weeks after planting.
+  # Maryland: garlic sprouts about 2 to 4 weeks after planting. Two weeks is 14
+  # days and four weeks is 28.
+  germination_days: { min: 14, max: 28 }
+  # Washington State: approximately 240 days. Arkansas: 240 days. Maryland:
+  # 250 to 270 days, fall-planted. The range covers them.
+  days_to_maturity: { min: 240, max: 270 }
+  days_to_maturity_basis: sowing
+  # In the row. Arkansas plants 3 to 5 inches apart, Rutgers and Maryland 3 to 6,
+  # Washington State 4 to 6. Three inches is 7.6 cm and six inches is 15.2 cm.
+  spacing_in_row_cm: { min: 7.6, max: 15.2 }
+  # Between rows. Maine gives 6 to 12 inches, Rutgers 9 to 24, Arkansas 18 to 30.
+  # Six inches is 15.2 cm and thirty inches is 76.2 cm.
+  row_spacing_cm: { min: 15.2, max: 76.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        Plant in October, three to eight weeks before the first frost, cloves 1
+        to 2 inches deep, 3 to 6 inches apart, rows 9 to 24 inches
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Garlic in a Home Garden
+      url: https://extension.umd.edu/resource/growing-garlic-home-garden
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        Cover cloves with 1 to 2 inches, 3 to 6 inches apart, and 250 to 270
+        days to maturity when fall-planted
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing garlic for the first time, it sprouted
+      url: https://ask.extension.org/kb/faq.php?id=889399
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Garlic sprouts about 2 to 4 weeks after planting
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Vegetables, Growing Garlic in Home Gardens
+      url: https://pubs.extension.wsu.edu/product/vegetables-growing-garlic-in-home-gardens/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        Tops 2 inches below the soil, 4 to 6 inches apart, rows 12 to 24 inches,
+        and approximately 240 days to harvest
+    - tier: 1
+      publisher: University of Connecticut Extension
+      title: Garlic Cultivation in Connecticut
+      url: https://extension.uconn.edu/publication/garlic-cultivation-in-connecticut/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Plant 3 to 6 inches apart and 2 to 3 inches deep, 4 to 6 weeks before first hard frost
+    - tier: 1
+      publisher: University of Maine Cooperative Extension
+      title: 'Bulletin 2063, Growing Garlic in Maine'
+      url: https://extension.umaine.edu/publications/2063e/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Clove point 2 to 4 inches from the surface, 4 to 6 inches apart, rows 6 to 12 inches
+    - tier: 1
+      publisher: New Mexico State University Extension
+      title: Garlic Production in New Mexico
+      url: https://pubs.nmsu.edu/_h/H234/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Sprout about 2 to 3 weeks after an early planting, 1 to 3 inches deep, 3 to 6 inches apart
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Planting Dates for Arkansas Spring and Summer Vegetable Production
+      url: https://www.uaex.uada.edu/yard-garden/vegetables/spring-summer-planting-dates.aspx
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Garlic row, 240 days to maturity, 6 inches apart, depth 1 1/2 inches
+    - tier: 1
+      publisher: University of Arkansas Cooperative Extension Service
+      title: Garlic, Home Gardening Series FSA6085
+      url: https://www.uaex.uada.edu/publications/pdf/FSA-6085.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Plant cloves 3 to 5 inches apart and cover to a depth of 1 inch, rows 18 to 30 inches
+    - tier: 1
+      publisher: University of Nebraska-Lincoln Extension
+      title: Garlic Production in the Home Garden
+      url: https://extensionpubs.unl.edu/publication/g2221/2013/html/view
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Cover cloves 2 to 3 inches, 3 to 5 inches apart, rows 12 to 24 inches
+  conflicts:
+    - field: plant_weeks_relative_to_first_frost
+      resolution: unresolved
+      note: >-
+        Rutgers dates the planting three to eight weeks before the first frost,
+        which is the anchor this record stores. Connecticut dates it four to six
+        weeks before the first hard frost. Nebraska dates it four to six weeks
+        before the ground freezes. Maine, Washington State and Arkansas give
+        calendar months. Those other anchors were not turned into first-frost
+        weeks.
+    - field: plant_depth_mm
+      resolution: widened_range
+      note: >-
+        Arkansas covers the clove with 1 inch. The Arkansas planting chart gives
+        1 1/2 inches. Rutgers and Maryland cover with 1 to 2 inches. Washington
+        State sets the top 2 inches below the soil. Connecticut and Nebraska
+        plant 2 to 3 inches. New Mexico State plants 1 to 3 inches. Maine sets
+        the clove point 2 to 4 inches from the surface. The range covers every
+        published depth. The planting card states the shallow end of that range.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        New Mexico State says an early planting sprouts in about 2 to 3 weeks,
+        and a later planting may not emerge until February. Maryland says garlic
+        sprouts about 2 to 4 weeks after planting. Washington State says green
+        foliage starts in March or April. The stored days are the published
+        sprout ranges, 14 to 28.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Washington State gives approximately 240 days and the Arkansas planting
+        chart gives 240. Maryland gives 250 to 270 days for fall-planted garlic.
+        Rutgers and Connecticut say nine months, and Arkansas cultivars say 8
+        months. Those month counts were not turned into days. The range covers
+        the published day counts.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Arkansas plants 3 to 5 inches apart. Rutgers, Maryland, Connecticut and
+        New Mexico State plant 3 to 6 inches. Washington State and Maine plant 4
+        to 6 inches. The Arkansas chart gives 6 inches. The range covers them.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Maine gives 6 to 12 inches between rows. Rutgers gives 9 to 24.
+        Washington State and Nebraska give 12 to 24. Arkansas gives 18 to 30.
+        The range covers them.
+
+water:
+  water_need: moderate
+  # Rutgers, Washington State and Nebraska: about 1 inch of water a week in the
+  # spring growth period. One inch is 25.4 mm.
+  water_mm_per_week: { min: 25.4, max: 25.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: About an inch of water a week during the spring vegetative growth period
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Vegetables, Growing Garlic in Home Gardens
+      url: https://pubs.extension.wsu.edu/product/vegetables-growing-garlic-in-home-gardens/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: About 1 inch of water per week during spring and early summer
+    - tier: 1
+      publisher: University of Nebraska-Lincoln Extension
+      title: Garlic Production in the Home Garden
+      url: https://extensionpubs.unl.edu/publication/g2221/2013/html/view
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: A weekly application of 1 inch of water if rainfall is lacking
+  conflicts: []
+
+harvest:
+  harvest_method: dig
+  # Maine and Connecticut: about two weeks to harvest once the lower leaves
+  # brown. Two weeks is 14 days.
+  harvest_window_days: { min: 14, max: 14 }
+  ripeness_cues:
+    - The lower leaves have turned brown and about half the leaves are still green
+    - Dig one bulb and check that the cloves inside have separated and are still wrapped
+  overripe_cost: Left past that, the outer wrappers split and the bulb will not keep
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maine Cooperative Extension
+      title: 'Bulletin 2063, Growing Garlic in Maine'
+      url: https://extension.umaine.edu/publications/2063e/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        When the lower three leaves have turned brown, about two weeks to
+        harvest, then the outer wrapper disintegrates. Dig rather than pull.
+    - tier: 1
+      publisher: University of Connecticut Extension
+      title: Garlic Cultivation in Connecticut
+      url: https://extension.uconn.edu/publication/garlic-cultivation-in-connecticut/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        If the bottom 3 leaves are brown, about a 2-week window, then the outer
+        skin disintegrates. Dig a bulb to check the cloves.
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: >-
+        Harvest when leaves yellow or brown and 50 percent of the leaves are
+        still green. Dig the bulbs rather than pull them.
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Garlic in a Home Garden
+      url: https://extension.umd.edu/resource/growing-garlic-home-garden
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Lift when about half of the foliage turns brown, and the bulbs should be well-wrapped
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Vegetables, Growing Garlic in Home Gardens
+      url: https://pubs.extension.wsu.edu/product/vegetables-growing-garlic-in-home-gardens/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ready after the leaves on the lower third of the plant have turned yellow
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        Maine and Connecticut both give about two weeks once the lower leaves
+        brown. Rutgers, Maryland and Washington State give ripeness signs and no
+        closed duration. The stored window is the two-week figure those two
+        pages publish.
+
+training: null
+heat: null
+
+stages:
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Are the cloves ready to plant?
+    typical_duration_days: { min: 14, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 7
+    actions: []
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    # Days from planting to harvest are 240 to 270. Sprouting takes 14 to 28 of
+    # those, so this stage holds the rest.
+    typical_duration_days: { min: 212, max: 256 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 7
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Have the lower leaves browned while about half the leaves are still green?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water, harvest]
+    recurring: false
+    year_index: 2
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial:
+  # Fall planting, harvest the following summer. On the calendar that is the
+  # second year of the planting.
+  years_to_first_harvest: { min: 2, max: 2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Rutgers Cooperative Extension
+      title: Growing Garlic in the Home Garden
+      url: https://extension.rutgers.edu/fs1233
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Planted in October for a June or July harvest the following year
+    - tier: 1
+      publisher: University of Connecticut Extension
+      title: Garlic Cultivation in Connecticut
+      url: https://extension.uconn.edu/publication/garlic-cultivation-in-connecticut/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Aim for a garlic harvest of mid- to late-July the following year
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Vegetables, Growing Garlic in Home Gardens
+      url: https://pubs.extension.wsu.edu/product/vegetables-growing-garlic-in-home-gardens/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Planted as cloves in the fall and harvested between June and August
+
+problems: []
+regional_overrides: []
+last_reviewed: 2026-12-25

@@ -1,5 +1,5 @@
 import { DAYS_PER_WEEK, type DaysToMaturityBasis, type TaskFamily } from '@trellis/domain';
-import type { CropRecord, CropStage } from '../../schema.js';
+import { startsFromPlantingStock, type CropRecord, type CropStage } from '../../schema.js';
 import { frostToleranceIndex } from '../frost-tolerance.js';
 import type { Push } from './record-rule.js';
 
@@ -207,26 +207,111 @@ function checkLateSowingPath(crop: CropRecord, push: Push): void {
   if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(crop.sowing, push);
 }
 
+function checkFrostWindow(
+  weeks: CropRecord['sowing']['sow_outdoor_weeks_relative_to_last_frost'],
+  finding: { readonly path: string; readonly message: string },
+  push: Push,
+): void {
+  if (weeks === undefined || weeks.min >= 0) return;
+  push('frost-safety', finding.path, finding.message);
+}
+
+function checkTenderWindows(crop: CropRecord, tolerance: string, push: Push): void {
+  checkFrostWindow(
+    crop.sowing.sow_outdoor_weeks_relative_to_last_frost,
+    {
+      path: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+      message: `A ${tolerance} crop must not be sown outdoors before the last frost.`,
+    },
+    push,
+  );
+  checkFrostWindow(
+    crop.sowing.transplant_weeks_relative_to_last_frost,
+    {
+      path: 'sowing.transplant_weeks_relative_to_last_frost',
+      message: `A ${tolerance} crop must not be planted out before the last frost.`,
+    },
+    push,
+  );
+  checkFrostWindow(
+    crop.sowing.plant_weeks_relative_to_last_frost,
+    {
+      path: 'sowing.plant_weeks_relative_to_last_frost',
+      message: `A ${tolerance} crop must not be planted before the last frost.`,
+    },
+    push,
+  );
+}
+
 function checkFrostSafety(crop: CropRecord, push: Push): void {
   const tolerance = crop.suitability.frost_tolerance;
   if (frostToleranceIndex(tolerance) < frostToleranceIndex('tender')) return;
+  checkTenderWindows(crop, tolerance, push);
+}
 
-  const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (outdoor !== undefined && outdoor.min < 0) {
-    push(
-      'frost-safety',
-      'sowing.sow_outdoor_weeks_relative_to_last_frost',
-      `A ${tolerance} crop must not be sown outdoors before the last frost.`,
-    );
+function checkStockWindow(crop: CropRecord, push: Push): void {
+  const spring = crop.sowing.plant_weeks_relative_to_last_frost !== undefined;
+  const autumn = crop.sowing.plant_weeks_relative_to_first_frost !== undefined;
+  if (spring !== autumn) return;
+  push(
+    'plant-stock-path',
+    'sowing.plant_weeks_relative_to_last_frost',
+    'A crop planted as pieces, cloves, sets or crowns needs one planting window, either from the last spring frost or from the first autumn frost.',
+  );
+}
+
+function checkStockField(
+  value: CropRecord['sowing']['plant_depth_mm'] | CropRecord['sowing']['planting_piece'],
+  finding: { readonly path: string; readonly message: string },
+  push: Push,
+): void {
+  if (value !== undefined) return;
+  push('plant-stock-path', finding.path, finding.message);
+}
+
+function checkAutumnHardiness(crop: CropRecord, push: Push): void {
+  if (crop.sowing.plant_weeks_relative_to_first_frost === undefined) return;
+  if (frostToleranceIndex(crop.suitability.frost_tolerance) <= frostToleranceIndex('half_hardy')) {
+    return;
   }
-  const transplant = crop.sowing.transplant_weeks_relative_to_last_frost;
-  if (transplant !== undefined && transplant.min < 0) {
-    push(
-      'frost-safety',
-      'sowing.transplant_weeks_relative_to_last_frost',
-      `A ${tolerance} crop must not be planted out before the last frost.`,
-    );
-  }
+  push(
+    'plant-stock-path',
+    'suitability.frost_tolerance',
+    'An autumn planting stays in the ground over winter, so the crop must be at least half hardy.',
+  );
+}
+
+function checkPlantStockPath(crop: CropRecord, push: Push): void {
+  if (!startsFromPlantingStock(crop)) return;
+  checkStockWindow(crop, push);
+  checkStockField(
+    crop.sowing.plant_depth_mm,
+    {
+      path: 'sowing.plant_depth_mm',
+      message:
+        'A crop planted as pieces, cloves, sets or crowns needs the depth those pieces go in.',
+    },
+    push,
+  );
+  checkStockField(
+    crop.sowing.planting_piece,
+    {
+      path: 'sowing.planting_piece',
+      message:
+        'A crop planted as pieces, cloves, sets or crowns needs the name of what the gardener plants.',
+    },
+    push,
+  );
+  checkStockField(
+    crop.sowing.spacing_in_row_cm,
+    {
+      path: 'sowing.spacing_in_row_cm',
+      message:
+        'A crop planted as pieces, cloves, sets or crowns needs the spacing the planting card states.',
+    },
+    push,
+  );
+  checkAutumnHardiness(crop, push);
 }
 
 function checkSoilTempOrder(crop: CropRecord, push: Push): void {
@@ -292,6 +377,7 @@ export {
   checkDirectSownRoute,
   checkFrostSafety,
   checkLateSowingPath,
+  checkPlantStockPath,
   checkPlantingOutRoute,
   checkPropagationCompleteness,
   checkRowSpacingWidth,

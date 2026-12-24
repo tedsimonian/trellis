@@ -23,6 +23,7 @@ import { rulePotOn } from '../rules/pot-on.js';
 import { ruleSupport } from '../rules/support.js';
 import { ruleThin } from '../rules/thin.js';
 import { ruleHarvest } from '../rules/harvest.js';
+import { rulePlantStock } from '../rules/plant-stock.js';
 import { ruleTransplant } from '../rules/transplant.js';
 import { ruleSowDirect } from '../rules/sow-direct.js';
 import { ruleSowIndoor } from '../rules/sow-indoor.js';
@@ -43,12 +44,19 @@ const CONTAINER_RULES: readonly ((
 const RULES_THAT_OUTLIVE_THE_SEASON: readonly ((
   builder: Builder,
   resolved: ResolvedPlanting,
-) => void)[] = [ruleSowDirect, ruleSowIndoor, ruleTransplant, reportHardeningTooLate];
+) => void)[] = [
+  ruleSowDirect,
+  ruleSowIndoor,
+  ruleTransplant,
+  rulePlantStock,
+  reportHardeningTooLate,
+];
 
 const RULES: readonly ((builder: Builder, resolved: ResolvedPlanting) => void)[] = [
   ruleSowDirect,
   ruleSowIndoor,
   ruleTransplant,
+  rulePlantStock,
   ruleGreenhouseCondition,
   ruleWaterOutdoor,
   ruleWaterIndoor,

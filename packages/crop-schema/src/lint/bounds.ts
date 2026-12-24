@@ -9,6 +9,7 @@ import {
   HARVEST_WINDOW_DAYS_BOUND,
   HEAT_ONSET_C_BOUND,
   MEDIUM_PH_BOUND,
+  PLANT_DEPTH_MM_BOUND,
   SOW_DEPTH_MM_BOUND,
   SOW_DEPTH_MM_BY_CATEGORY,
   SPACING_CM_BOUND,
@@ -21,7 +22,13 @@ import {
   type Bound,
 } from '../bounds.js';
 import type { LintIssue } from './lint-issue.js';
-import type { CropRecord, CropStage, CuratedRange, GreenhouseTarget } from '../schema.js';
+import {
+  startsFromPlantingStock,
+  type CropRecord,
+  type CropStage,
+  type CuratedRange,
+  type GreenhouseTarget,
+} from '../schema.js';
 
 type BoundedValue = number | CuratedRange | undefined;
 
@@ -109,6 +116,21 @@ const RECORD_FIELD_BOUNDS: readonly FieldBound<CropRecord>[] = [
     bound: FROST_RELATIVE_WEEKS_BOUND,
   },
   {
+    path: 'sowing.plant_weeks_relative_to_last_frost',
+    read: (crop) => crop.sowing.plant_weeks_relative_to_last_frost,
+    bound: FROST_RELATIVE_WEEKS_BOUND,
+  },
+  {
+    path: 'sowing.plant_weeks_relative_to_first_frost',
+    read: (crop) => crop.sowing.plant_weeks_relative_to_first_frost,
+    bound: FROST_RELATIVE_WEEKS_BOUND,
+  },
+  {
+    path: 'sowing.plant_depth_mm',
+    read: (crop) => crop.sowing.plant_depth_mm,
+    bound: PLANT_DEPTH_MM_BOUND,
+  },
+  {
     path: 'sowing.soil_temp_germination_min_c',
     read: (crop) => crop.sowing.soil_temp_germination_min_c,
     bound: TEMPERATURE_C_BOUND,
@@ -130,7 +152,7 @@ const RECORD_FIELD_BOUNDS: readonly FieldBound<CropRecord>[] = [
   },
   {
     path: 'sowing.sow_depth_mm',
-    read: (crop) => crop.sowing.sow_depth_mm,
+    read: (crop) => (startsFromPlantingStock(crop) ? undefined : crop.sowing.sow_depth_mm),
     bound: SOW_DEPTH_MM_BOUND,
   },
   {
@@ -258,7 +280,9 @@ export function lintBounds(crop: CropRecord): LintIssue[] {
     slug,
     'sowing.sow_depth_mm',
     crop.sowing.sow_depth_mm,
-    SOW_DEPTH_MM_BY_CATEGORY[crop.crop_category],
+    startsFromPlantingStock(crop)
+      ? PLANT_DEPTH_MM_BOUND
+      : SOW_DEPTH_MM_BY_CATEGORY[crop.crop_category],
   );
 
   return issues;

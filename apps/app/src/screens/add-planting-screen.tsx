@@ -230,7 +230,9 @@ function askingBodyOf(input: BodyInput): React.JSX.Element | null {
 
 function routeTitleOf(asked: RouteAsk): string {
   const name = asked.name.toLowerCase();
-  return asked.onlyWay === null ? howShouldIStartIt(name) : theOnlyWayToStart(asked.onlyWay, name);
+  return asked.onlyWay === null
+    ? howShouldIStartIt(name)
+    : theOnlyWayToStart(asked.onlyWay, name, asked.plantingPiece);
 }
 
 function CountBody({

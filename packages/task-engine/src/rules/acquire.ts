@@ -222,7 +222,24 @@ function standingSlotOf(need: NeedFor<'plant'>): Record<string, SlotValue> {
   return need.standsInFor === null ? {} : standsInForSlot(need.standsInFor);
 }
 
-function boughtPlantCopy(
+function stockPlantCopy(
+  need: NeedFor<'plant'>,
+  stated: { readonly neededBy: string; readonly plantName: string; readonly piece: string },
+): Omit<AcquisitionCopy, 'precondition'> {
+  return {
+    templateId: 'acquire.plant.stock',
+    slots: {
+      plant_name: stated.plantName,
+      planting_piece: stated.piece,
+      plant_count: need.plantCount,
+      needed_by: stated.neededBy,
+      ...standingSlotOf(need),
+    },
+    cropFields: ['sowing.propagation_methods', 'sowing.planting_piece', need.citedField],
+  };
+}
+
+function youngPlantCopy(
   need: NeedFor<'plant'>,
   terms: AcquisitionTerms,
 ): Omit<AcquisitionCopy, 'precondition'> {
@@ -244,6 +261,18 @@ function boughtPlantCopy(
     };
   }
   return hardenedPlantCopy(need, need.hardeningDays, terms);
+}
+
+function boughtPlantCopy(
+  need: NeedFor<'plant'>,
+  terms: AcquisitionTerms,
+): Omit<AcquisitionCopy, 'precondition'> {
+  const piece = need.resolved.crop.sowing.planting_piece;
+  if (piece !== undefined && need.hardeningDays === null) {
+    const plant_name = need.resolved.crop.common_name.toLowerCase();
+    return stockPlantCopy(need, { neededBy: terms.neededBy, plantName: plant_name, piece });
+  }
+  return youngPlantCopy(need, terms);
 }
 
 function hardenedPlantCopy(

@@ -1,9 +1,10 @@
-import type { CropRecord } from '@trellis/crop-schema/pure';
+import { startsFromPlantingStock, type CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GrowingPlace } from '@trellis/domain';
 import {
   insistedRouteFor,
   offerFor,
   plantOutDay,
+  plantStockWindowFor,
   seasonYearFor,
   startingRoutesFor,
   type RouteReason,
@@ -30,6 +31,7 @@ import {
   thatStartsItSooner,
   THE_GROUND_IS_NOT_WARM_ENOUGH_YET,
   THE_ONLY_WAY_FROM_SEED,
+  PLANTED_FROM_PIECES,
 } from './onboarding-copy';
 
 export interface SeasonFrame {
@@ -94,11 +96,28 @@ export function startPlanFor(crop: CropRecord, judgement: RouteJudgement): Start
   return { route, opens };
 }
 
-function boughtPlantsGoOut(crop: CropRecord, judgement: RouteJudgement): Date | null {
-  const { climate, place, at } = judgement;
-  const query = { crop, climate, place };
-  const day = plantOutDay(query, seasonYearFor(query, at));
+function dayStillAhead(day: Date | null, at: Date): Date | null {
   return day !== null && day.getTime() > at.getTime() ? day : null;
+}
+
+function stockPlantingOpens(crop: CropRecord, judgement: RouteJudgement): Date | null {
+  const window = plantStockWindowFor(
+    { crop, climate: judgement.climate, place: judgement.place },
+    judgement.at,
+  );
+  return window === null ? null : window.opens;
+}
+
+function youngPlantGoesOut(crop: CropRecord, judgement: RouteJudgement): Date | null {
+  const query = { crop, climate: judgement.climate, place: judgement.place };
+  return plantOutDay(query, seasonYearFor(query, judgement.at));
+}
+
+function boughtPlantsGoOut(crop: CropRecord, judgement: RouteJudgement): Date | null {
+  const day = startsFromPlantingStock(crop)
+    ? stockPlantingOpens(crop, judgement)
+    : youngPlantGoesOut(crop, judgement);
+  return dayStillAhead(day, judgement.at);
 }
 
 export const ALREADY_GROWING = 'already_growing' as const;
@@ -148,6 +167,7 @@ export interface RouteAsk {
   readonly name: string;
   readonly why: string | null;
   readonly onlyWay: StartingRoute | null;
+  readonly plantingPiece: string | null;
   readonly choices: readonly RouteChoice[];
   readonly standing: StartingChoice;
   readonly alongChoices: readonly AlongChoice[];
@@ -175,14 +195,28 @@ export function routeAsk(
     name: crop.common_name,
     why: whyOf(routes),
     onlyWay: onlyWayOf(routes),
+    plantingPiece: pieceOf(crop),
     choices: [
-      ...startRoutes.map((route) => ({ route, label: STARTING_ROUTE_LABEL[route] })),
+      ...startRoutes.map((route) => ({ route, label: routeLabel(route, crop) })),
       { route: ALREADY_GROWING, label: IT_IS_ALREADY_GROWING },
     ],
     standing,
     alongChoices: alongChoicesFor(crop),
     along: answer.along,
   };
+}
+
+function routeLabel(route: StartingRoute, crop: CropRecord): string {
+  const piece = crop.sowing.planting_piece;
+  if (route === 'bought_plants' && startsFromPlantingStock(crop) && piece !== undefined) {
+    return `Plant the ${piece}`;
+  }
+  return STARTING_ROUTE_LABEL[route];
+}
+
+function pieceOf(crop: CropRecord): string | null {
+  const piece = crop.sowing.planting_piece;
+  return startsFromPlantingStock(crop) && piece !== undefined ? piece : null;
 }
 
 function onlyWayOf(routes: StartingRoutes): StartingRoute | null {
@@ -244,6 +278,7 @@ const REASON_SAID: {
     ),
   fewer_steps: () => BOTH_START_ON_THE_SAME_DAY,
   it_is_how_this_crop_is_sown: () => THE_ONLY_WAY_FROM_SEED,
+  it_is_how_this_crop_is_planted: () => PLANTED_FROM_PIECES,
   no_sowing_left: (reason) =>
     reason.on === null
       ? NO_SOWING_LEFT_AT_ALL

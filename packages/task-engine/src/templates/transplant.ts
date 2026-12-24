@@ -1,6 +1,6 @@
 import { type DiaryPair, type TemplateDraft, type TaskTechnique } from './task-template.js';
 import { WEATHER_CLAUSE, weatherClauseOr } from './weather-clause.js';
-import { CENTIMETRES } from './measurement-slots.js';
+import { CENTIMETRES, MILLIMETRES } from './measurement-slots.js';
 import { UNHEATED_GREENHOUSE_EXTENSION_DAYS } from '../frost/frost-anchor.js';
 import { DAYS_PER_WEEK } from '@trellis/domain';
 
@@ -84,7 +84,59 @@ const UNDER_COVER_PLANTER_STEPS = [
 
 const FROSTS_HAVE_FINISHED = 'The frosts have finished, so these can go in now.';
 
+const PLANT_STOCK_STEPS = [
+  'Plant the {planting_piece} about {plant_depth} deep in {container_label}.',
+  'Space them about {spacing} apart.',
+  'Firm the soil over them and water well.',
+];
+
+const PLANT_STOCK_PLANTER_STEPS = [
+  'Fill {container_label} with potting mix.',
+  'Plant {plants_per_container} {planting_piece} about {plant_depth} deep.',
+  'Firm the mix and water until it runs from the bottom.',
+];
+
 export const TRANSPLANT_TEMPLATES = [
+  {
+    id: 'transplant.plant_stock',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: ['plant_name', 'planting_piece', 'container_label', 'plant_depth', 'spacing'],
+    measurement_slots: { plant_depth: MILLIMETRES, spacing: CENTIMETRES },
+    headline: 'Plant the {plant_name} {planting_piece}',
+    card_body:
+      'Plant the {planting_piece} in {container_label}, about {plant_depth} deep and {spacing} apart.',
+    instructions: PLANT_STOCK_STEPS.join('\n'),
+    diary: {
+      headline: 'Planted the {plant_name}',
+      note: 'Into {container_label}, about {plant_depth} deep.',
+    },
+    success_criterion: 'The {planting_piece} are in the ground at the stated depth.',
+    safety_critical: false,
+  },
+  {
+    id: 'transplant.plant_stock_planter',
+    family: 'transplant',
+    work_group: 'transplant.plant_out',
+    required_slots: [
+      'plant_name',
+      'planting_piece',
+      'container_label',
+      'plant_depth',
+      'plants_per_container',
+    ],
+    measurement_slots: { plant_depth: MILLIMETRES },
+    headline: 'Plant the {plant_name} {planting_piece}',
+    card_body:
+      'Plant {plants_per_container} {planting_piece} in {container_label}, about {plant_depth} deep.',
+    instructions: PLANT_STOCK_PLANTER_STEPS.join('\n'),
+    diary: {
+      headline: 'Planted the {plant_name}',
+      note: 'Into {container_label}, about {plant_depth} deep.',
+    },
+    success_criterion: 'The {planting_piece} are in the planter at the stated depth.',
+    safety_critical: false,
+  },
   {
     id: 'transplant.plant_out',
     ...INTO_A_BED,

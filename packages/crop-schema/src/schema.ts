@@ -176,6 +176,10 @@ export const sowingSchema = withProvenance({
   autumn_sowing_overwinters_from_zone: z.number().int().optional(),
   sow_indoor_weeks_before_transplant: rangeSchema.optional(),
   transplant_weeks_relative_to_last_frost: rangeSchema.optional(),
+  plant_weeks_relative_to_last_frost: rangeSchema.optional(),
+  plant_weeks_relative_to_first_frost: rangeSchema.optional(),
+  plant_depth_mm: rangeSchema.optional(),
+  planting_piece: gardenerProse().optional(),
   soil_temp_germination_min_c: z.number().optional(),
   soil_temp_germination_optimal_c: rangeSchema.optional(),
   soil_temp_germination_max_c: z.number().optional(),
@@ -377,6 +381,15 @@ export type ProvenanceGroup = NonNullable<CropRecord[ProvenanceGroupKey]>;
 export interface NamedProvenanceGroup {
   readonly key: ProvenanceGroupKey;
   readonly group: ProvenanceGroup;
+}
+
+const PLANTING_STOCK_METHODS: readonly string[] = ['tuber', 'set', 'bulb', 'crown'];
+
+/**
+ * Reports whether the crop is planted as pieces, cloves, sets or crowns rather than sown as seed.
+ */
+export function startsFromPlantingStock(crop: CropRecord): boolean {
+  return crop.sowing.propagation_methods.some((method) => PLANTING_STOCK_METHODS.includes(method));
 }
 
 export function provenanceGroupsOf(crop: CropRecord): readonly NamedProvenanceGroup[] {

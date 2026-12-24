@@ -763,7 +763,14 @@ const ONLY_WAY_STATEMENT: Readonly<Record<StartingRoute, (plant: string) => stri
   bought_plants: (plant) => `Buy young ${plant} plants`,
 };
 
-export function theOnlyWayToStart(route: StartingRoute, plant: string): string {
+export function theOnlyWayToStart(
+  route: StartingRoute,
+  plant: string,
+  piece: string | null,
+): string {
+  if (route === 'bought_plants' && piece !== null) {
+    return `Plant the ${plant} ${piece}`;
+  }
   return ONLY_WAY_STATEMENT[route](plant);
 }
 
@@ -806,6 +813,8 @@ export const BOTH_START_ON_THE_SAME_DAY =
   'Sowing where it will grow starts on the same day, with less work.';
 
 export const THE_ONLY_WAY_FROM_SEED = 'Only one way to start it from seed works here.';
+
+export const PLANTED_FROM_PIECES = 'This crop starts from planting pieces.';
 
 export function noSowingLeftAfter(on: string): string {
   return `It's too late to sow it this year. The last day was ${on}.`;
