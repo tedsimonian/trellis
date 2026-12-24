@@ -423,6 +423,10 @@ h2 {
 .foot p {
   margin: 0;
 }
+.foot-copy {
+  display: grid;
+  gap: 0.2rem;
+}
 
 @media (max-width: 720px) {
   h1 {
