@@ -63,12 +63,21 @@ class GardenStore(
         if (next is Destination.Past) pastDay = next.day
     }
 
-    fun signInWith(
+    fun finishEmailAccount(
         email: String,
         password: String,
+        action: EmailAccountAction,
     ): SignInOutcome {
         val now = Instant.now().toEpochMilli()
-        val (outcome, session) = signIn.signIn(email, password, now)
+        val (outcome, session) =
+            signIn.finish(
+                EmailAccountAttempt(
+                    email = email,
+                    password = password,
+                    nowEpochMs = now,
+                    action = action,
+                ),
+            )
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)

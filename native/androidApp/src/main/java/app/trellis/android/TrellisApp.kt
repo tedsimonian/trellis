@@ -33,9 +33,10 @@ import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.PlaceLookup
 import app.trellis.android.garden.AndroidSessionStore
+import app.trellis.android.garden.EmailAccountAction
+import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
-import app.trellis.android.garden.LocalSignIn
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
@@ -92,7 +93,7 @@ fun TrellisApp(services: LiveServices) {
             GardenStore(
                 disk = GardenDisk(context),
                 sessions = AndroidSessionStore(context),
-                signIn = LocalSignIn(),
+                signIn = EmailPasswordSignIn(services.env, http),
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
@@ -169,8 +170,24 @@ fun TrellisApp(services: LiveServices) {
                     onEmail = { email = it },
                     onPassword = { password = it },
                     onSignIn = {
-                        val outcome = store.signInWith(email, password)
-                        signInFailed = outcome == SignInOutcome.Failed
+                        scope.launch {
+                            val outcome =
+                                withContext(Dispatchers.IO) {
+                                    store.finishEmailAccount(email, password, EmailAccountAction.SignIn)
+                                }
+                            signInFailed = outcome == SignInOutcome.Failed
+                            if (outcome == SignInOutcome.SignedIn) password = ""
+                        }
+                    },
+                    onCreateAccount = {
+                        scope.launch {
+                            val outcome =
+                                withContext(Dispatchers.IO) {
+                                    store.finishEmailAccount(email, password, EmailAccountAction.CreateAccount)
+                                }
+                            signInFailed = outcome == SignInOutcome.Failed
+                            if (outcome == SignInOutcome.SignedIn) password = ""
+                        }
                     },
                 )
             }

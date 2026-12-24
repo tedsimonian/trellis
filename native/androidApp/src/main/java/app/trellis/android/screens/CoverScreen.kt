@@ -38,6 +38,7 @@ fun CoverScreen(
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
     onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit,
 ) {
     JournalScaffold(scroll = true, foot = false) {
         Column(
@@ -70,6 +71,8 @@ fun CoverScreen(
             )
             Spacer(Modifier.height(16.dp))
             CircledButton(label = stringResource(R.string.sign_in), onClick = onSignIn)
+            Spacer(Modifier.height(12.dp))
+            CircledButton(label = stringResource(R.string.create_account), onClick = onCreateAccount)
             if (failed) {
                 Spacer(Modifier.height(16.dp))
                 HandText(text = stringResource(R.string.sign_in_failed), color = journalColors().mute)

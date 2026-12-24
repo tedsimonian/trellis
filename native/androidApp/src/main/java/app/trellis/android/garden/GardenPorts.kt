@@ -9,9 +9,5 @@ enum class SignInOutcome {
 }
 
 interface SignIn {
-    fun signIn(
-        email: String,
-        password: String,
-        nowEpochMs: Long,
-    ): Pair<SignInOutcome, GardenerSession?>
+    fun finish(attempt: EmailAccountAttempt): Pair<SignInOutcome, GardenerSession?>
 }
