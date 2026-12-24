@@ -1,0 +1,12 @@
+{
+  "name": "@trellis/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0"
+  }
+}
