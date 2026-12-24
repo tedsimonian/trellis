@@ -1,6 +1,9 @@
 name: CI
 
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base:
@@ -15,9 +18,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  FALLOW_VERSION: 3.10.0
 
 jobs:
   gate:
@@ -45,20 +45,20 @@ jobs:
       - name: Work out the base commit
         id: base
         env:
-          BASE_BRANCH: ${{ inputs.base }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref || inputs.base || 'main' }}
         run: |
+          git fetch origin "$BASE_BRANCH"
           base=$(git merge-base HEAD "origin/$BASE_BRANCH")
           echo "sha=$base" >> "$GITHUB_OUTPUT"
 
       - name: Audit the change
-        env:
-          FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
-        run: pnpm run audit:check -- --base "${{ steps.base.outputs.sha }}"
+        run: pnpm run audit:check --base "${{ steps.base.outputs.sha }}"
 
       - name: Hold complexity to the saved baseline
-        env:
-          FALLOW_AUDIT_BIN: pnpm dlx fallow@${{ env.FALLOW_VERSION }}
         run: pnpm run complexity:check
+
+      - name: Hold duplication to the saved baseline
+        run: pnpm run dupes:check
 
       - name: Check for dead exports
         run: pnpm run dead:check
@@ -113,3 +113,6 @@ jobs:
 
       - name: Test
         run: pnpm run test
+
+      - name: Hold coverage to the floors
+        run: pnpm run coverage:check

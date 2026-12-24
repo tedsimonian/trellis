@@ -1,8 +1,0 @@
-commands:
-  prepare: pnpm install --frozen-lockfile
-  lint: pnpm lint
-  format: pnpm format:fix
-  test: pnpm run gate:checks
-
-pr:
-  template: .github/pull_request_template.md

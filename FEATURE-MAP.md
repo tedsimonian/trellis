@@ -61,11 +61,11 @@ flowchart LR
 
   subgraph tasks [Tasks]
     Tab_Tasks["Tasks tab<br/>✗ unproven"]:::unproven
-    TasksStack_Tasks["Today's tasks, a few at a time, against your time<br/>✓ listing.test.ts<br/>✓ day-rank.test.ts<br/>✓ batch.test.ts"]
+    TasksStack_Tasks["Today's tasks, a few at a time, against your time<br/>✓ listing.test.ts<br/>✓ day-rank.test.ts<br/>✓ batch.test.ts<br/>✓ gardener-journey.test.ts"]
     TasksStack_Task["A task's details: how, why now, and its last day<br/>✓ window-labels.test.ts<br/>✓ card-copy.test.ts<br/>✓ stage-line.test.ts<br/>✓ frost-night.test.ts"]
-    task_done["Done<br/>✓ worked.test.ts<br/>✓ pnpm verify:frost-cards"]
+    task_done["Done<br/>✓ worked.test.ts<br/>✓ gardener-journey.test.ts<br/>✓ pnpm verify:frost-cards"]
     task_when["When did you do it? Just now, Yesterday, Pick a day<br/>✗ unproven"]:::unproven
-    task_not_today["Not today: asked again tomorrow<br/>✗ unproven"]:::unproven
+    task_not_today["Not today: asked again tomorrow<br/>✓ gardener-journey.test.ts"]
     task_undo["Undo an answer<br/>✗ unproven"]:::unproven
     task_covered["Covered or Brought in, on a frost night<br/>✓ confirmation.test.ts<br/>✓ protected-frost.test.ts"]
     task_every_day["I did this every day, while hardening off<br/>✓ worked.test.ts<br/>✓ hardening-gap.test.ts"]
@@ -169,7 +169,7 @@ flowchart LR
     YouStack_Time["Your time<br/>✗ unproven"]:::unproven
     YouStack_Notifications["Notifications<br/>✗ unproven"]:::unproven
     YouStack_Sensors["Sensors<br/>✓ sensor-days.test.ts"]
-    YouStack_ConnectEcowitt["Connect an Ecowitt station<br/>✓ verify-trellis › engine-routes › Sensors"]
+    YouStack_ConnectEcowitt["Connect an Ecowitt station<br/>✓ connect.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Sensors"]
     YouStack_Sensor["One sensor and its rain this week<br/>✓ rain-week.test.ts"]
     YouStack_AddSensor["Add a sensor: no tap opens this screen<br/>✗ unproven"]:::unproven
     YouStack_Account["Account: Sign out, Delete account<br/>✗ unproven"]:::unproven
@@ -194,7 +194,7 @@ flowchart LR
 
   subgraph removing [Removing]
     RootStack_Remove["Remove a plant, container, space or your account<br/>✗ unproven"]:::unproven
-    delete_account["Your account is deleted<br/>✓ verify-trellis › engine-routes › Identity"]
+    delete_account["Your account is deleted<br/>✓ remove.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Identity"]
     start_over["You removed your last space: set a garden up again<br/>✗ unproven"]:::unproven
   end
 

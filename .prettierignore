@@ -1,5 +1,6 @@
 node_modules
 dist
+coverage
 pnpm-lock.yaml
 eslint-suppressions.json
 supabase/migrations/0001_enums.sql

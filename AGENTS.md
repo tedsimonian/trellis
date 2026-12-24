@@ -35,26 +35,26 @@ migration holds no comment: its file name says what it changes.
 
 ## The gate
 
-`pnpm gate` is the whole check, in the order `package.json` gives. The
-no-mistakes pipeline runs `pnpm run gate:checks`, which is the gate without
-`lint` and `format`, since it runs those as its own steps. About a minute and
-a half. Run it before you push, because CI does not:
-`.github/workflows/ci.yml` lists the same checks again as its own steps, so a step added to the gate script and not there never runs. CI starts
-only by hand, once a set of features is ready, so run the gate on `main` after
-a merge too.
+`pnpm gate` is the whole check, in the order `package.json` gives. About a
+minute and a half. Run it before you push. `.github/workflows/ci.yml` lists
+the same checks again as its own steps, so a step added to the gate script
+and not there never runs. CI starts on every pull request and on `main`.
 
 `pnpm run audit:check` fails only on findings a change introduces. It reads a
 rename-detected diff rather than calling `fallow audit` straight.
+`complexity:check` holds cyclomatic and cognitive scores to
+`tools/audit/complexity-baseline.json`. `dupes:check` holds clone groups to
+`tools/audit/dupes-baseline.json`. `pnpm test` writes V8 dumps, and
+`coverage:check` turns those into an Istanbul map, holds core line coverage
+to its floors, and asks Fallow to score CRAP from that map.
 
 ## How work moves
 
 Every session works in a treehouse worktree: `treehouse get --lease`, copy
 `.env` in by hand (treehouse does not), `treehouse return <path>` at the end.
 
-Every branch ships through no-mistakes: `no-mistakes axi run --wait 9m --intent
-"..."`. Never edit files while a run is active, and never ask it to reword a
-commit mid-run: that rewrites history out of band and the run cannot recover.
-Keep the intent short; a long one fails the `pr` step.
+Run `pnpm gate`, push the branch, and open a pull request. Do not merge a
+pull request unless the checks are green.
 
 `FEATURE-MAP.md` and `STATECHART.md` are the living documents, and the only
 ones: add no README, glossary or decision record. A change that
@@ -111,12 +111,13 @@ the tools already in use.
 
 ## What gets a test
 
-A process gets a test only if all four hold: it runs in plain Node with no
-service, no gate step already fails on it, a person using the app would not
-notice it break, and the break would give a gardener wrong horticultural advice.
-Tests run on Node's own runner through `pnpm test`. A test may read `data/` as input. It may never assert on this repository:
-not a document's contents, not a config's shape, not which files exist.
-Anything needing a database is a `package.json` script, not a test.
+Tests cover the core features, the API, and the paths a gardener takes,
+without a test for every screen. A test earns its place when a break would
+give a gardener wrong advice, refuse a valid request, or hide a path they
+take. Tests run on Node's own runner through `pnpm test`. A test may read
+`data/` as input. It may never assert on this repository: not a document's
+contents, not a config's shape, not which files exist. Anything needing a
+database is a `package.json` script, not a test.
 
 ## The invariants
 
