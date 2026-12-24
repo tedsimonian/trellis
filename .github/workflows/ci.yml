@@ -69,6 +69,9 @@ jobs:
       - name: Validate the curated crop data
         run: pnpm run crops:validate
 
+      - name: Check coach advice against the curated evals
+        run: pnpm run coach:check
+
       - name: Check the card copy fits
         run: pnpm run copy:check
 
