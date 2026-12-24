@@ -327,7 +327,7 @@ function writeSaved(record) {
 }
 
 /**
- * Posts one waitlist signup to the local landing server.
+ * Posts one waitlist signup to the landing server.
  *
  * @param payload - email, source, and honeypot
  * @returns the server JSON
