@@ -55,11 +55,101 @@ class SupabaseClient(
             HttpRequest(
                 method = "GET",
                 url = joinUrl(url, path),
-                headers =
+                headers = supabaseHeaders(key, token),
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    /**
+     * Posts JSON to a PostgREST path. Answers null and sends nothing without a publishable key or a
+     * signed-in session.
+     */
+    fun restPost(
+        path: String,
+        body: String,
+        accessToken: String?,
+    ): HttpResponse? {
+        val key = publishableKey ?: return null
+        val token = accessToken ?: return null
+        return http.send(
+            HttpRequest(
+                method = "POST",
+                url = joinUrl(url, path),
+                headers = supabaseHeaders(key, token) + jsonContentHeader(),
+                body = body,
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    /**
+     * Calls a PostgREST RPC. The caller decides whether a failed call may be sent again.
+     *
+     * @param accessToken the gardener's session, or null when nobody is signed in
+     */
+    fun rpc(
+        name: String,
+        body: String,
+        accessToken: String?,
+    ): HttpResponse? = restPost("/rest/v1/rpc/$name", body, accessToken)
+
+    /**
+     * Calls a garden-minting RPC once. Never retry this: a retried timeout gives the gardener two
+     * beds.
+     */
+    fun rpcOnce(
+        name: String,
+        body: String,
+        accessToken: String?,
+    ): HttpResponse? = rpc(name, body, accessToken)
+
+    /**
+     * Turns an Apple or Google id token into a Supabase session. Answers null when this build has no
+     * publishable key, or when the host cannot be reached.
+     */
+    fun signInWithIdToken(
+        provider: SignInProvider,
+        idToken: String,
+    ): HttpResponse? {
+        val key = publishableKey ?: return null
+        val body =
+            encodeJson(
+                jsonObject(
                     mapOf(
-                        "apikey" to key,
-                        "Authorization" to "Bearer $token",
+                        "provider" to jsonStringValue(providerName(provider)),
+                        "id_token" to jsonStringValue(idToken),
                     ),
+                ),
+            )
+        return http.send(
+            HttpRequest(
+                method = "POST",
+                url = joinUrl(url, "/auth/v1/token?grant_type=id_token"),
+                headers = supabaseHeaders(key, key) + jsonContentHeader(),
+                body = body,
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    /**
+     * Asks for a new access token from a refresh token. Answers null without a publishable key.
+     */
+    fun refreshSession(refreshToken: String): HttpResponse? {
+        val key = publishableKey ?: return null
+        val body =
+            encodeJson(
+                jsonObject(
+                    mapOf("refresh_token" to jsonStringValue(refreshToken)),
+                ),
+            )
+        return http.send(
+            HttpRequest(
+                method = "POST",
+                url = joinUrl(url, "/auth/v1/token?grant_type=refresh_token"),
+                headers = supabaseHeaders(key, key) + jsonContentHeader(),
+                body = body,
                 timeoutMs = SERVICE_TIMEOUT_MS,
             ),
         )
@@ -129,6 +219,14 @@ class LiveServices(
     fun engine(): EngineClient? {
         val url = env.engineUrl ?: return null
         return EngineClient(url, http)
+    }
+
+    /**
+     * Opens garden reads and writes for a signed-in session. Garden reads wait for that session.
+     */
+    fun gardenAccount(session: GardenerSession?): GardenAccount? {
+        val client = supabase() ?: return null
+        return GardenAccount(client, session)
     }
 
     fun posthog(): PostHogClient? {
@@ -202,6 +300,23 @@ class LiveServices(
         )
     }
 }
+
+internal fun supabaseHeaders(
+    publishableKey: String,
+    bearer: String,
+): Map<String, String> =
+    mapOf(
+        "apikey" to publishableKey,
+        "Authorization" to "Bearer $bearer",
+    )
+
+internal fun jsonContentHeader(): Map<String, String> = mapOf("Content-Type" to "application/json")
+
+internal fun providerName(provider: SignInProvider): String =
+    when (provider) {
+        SignInProvider.Apple -> "apple"
+        SignInProvider.Google -> "google"
+    }
 
 internal fun joinUrl(
     base: String,

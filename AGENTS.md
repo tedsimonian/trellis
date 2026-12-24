@@ -17,7 +17,14 @@ because a copy goes stale and nothing tells you.
 `generate:check` catches a hand edit under `data/climate`, `data/enums`,
 `data/crops` and the generated local-advice catalogue, but nothing checks
 `data/fixtures/weather`, which `weather:record` writes. `local-advice:validate`
-loads `data/local-advice`.
+loads `data/local-advice`. `data/catalogue` is the rebuild catalogue.
+`catalogue:validate` checks those records. A listed plant can omit figures it
+does not yet have. Advice is withheld until a record can support it.
+
+`apps/api` is the rebuild product API. The phone talks to that API. The API
+verifies a Clerk session and maps the Clerk user to a Trellis person. The new
+garden lives in the Postgres schema `rebuild`, apart from the old product
+tables.
 
 `research/` holds the evidence a curated figure rests on, one file per research
 ticket.

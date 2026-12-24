@@ -72,6 +72,9 @@ jobs:
       - name: Validate the curated local advice
         run: pnpm run local-advice:validate
 
+      - name: Validate the rebuild catalogue
+        run: pnpm run catalogue:validate
+
       - name: Check coach advice against the curated evals
         run: pnpm run coach:check
 
