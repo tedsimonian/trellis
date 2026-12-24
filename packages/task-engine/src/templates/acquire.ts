@@ -217,6 +217,23 @@ export const ACQUIRE_TEMPLATES = [
     success_criterion: THE_PLANTS_ARE_HERE,
   },
   {
+    id: 'acquire.plant.stock',
+    family: 'acquire',
+    work_group: 'acquire.plant',
+    required_slots: ['plant_name', 'planting_piece', 'plant_count', 'needed_by'],
+    headline: 'Get the {plant_name} {planting_piece}',
+    card_body:
+      'Have {plant_count:it|them} by {needed_by}, the day {plant_count:it goes|they go} in. They do not need days outside first.',
+    instructions: [
+      'Get {plant_count} {planting_piece} for the {plant_name}.',
+      'Have them by {needed_by}, the day they go in.',
+      'Tap Done when you have them.',
+    ].join('\n'),
+    diary: { headline: 'Got the {plant_name} {planting_piece}', note: 'Ready to plant.' },
+    success_criterion: 'You have the {planting_piece}.',
+    safety_critical: false,
+  },
+  {
     id: 'acquire.plant.greenhouse',
     ...PLANTS,
     required_slots: ['plant_name', 'plant_count', 'needed_by'],

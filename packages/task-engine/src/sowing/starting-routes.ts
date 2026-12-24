@@ -2,13 +2,13 @@ import {
   lastDayHasPassed,
   standsInTheOutdoorForecast,
   type ClimateCell,
-  type Exposure,
   type GrowingPlace,
   type Planting,
 } from '@trellis/domain';
-import type { CropRecord } from '@trellis/crop-schema/pure';
+import { startsFromPlantingStock, type CropRecord } from '@trellis/crop-schema/pure';
 
 import { canBeBoughtAsPlants } from '../bought-plants.js';
+import { plantStockWindowFor } from '../dates.js';
 import {
   sowingWaysFor,
   type SowingContainers,
@@ -69,6 +69,7 @@ export type RouteReason =
   | { readonly kind: 'it_starts_sooner'; readonly on: Date; readonly instead: Date }
   | { readonly kind: 'fewer_steps' }
   | { readonly kind: 'it_is_how_this_crop_is_sown' }
+  | { readonly kind: 'it_is_how_this_crop_is_planted' }
   | { readonly kind: 'no_sowing_left'; readonly on: Date | null };
 
 export interface StartingRoutes {
@@ -154,14 +155,34 @@ function seedOffer(
   };
 }
 
-function boughtPlantsOffer(crop: CropRecord, exposure: Exposure): RouteOffer {
+function blockedBoughtOffer(blocked: RouteOffer['blocked']): RouteOffer {
   return {
     route: 'bought_plants',
-    blocked: canBeBoughtAsPlants(crop, exposure) ? null : 'no_plants_to_buy',
+    blocked,
     opens: null,
     closes: null,
     warmEnoughToday: null,
   };
+}
+
+function stockBoughtOffer(input: StartingInput): RouteOffer {
+  const { crop, climate, at, place } = input;
+  const window = plantStockWindowFor({ crop, climate, place }, at);
+  if (window === null) return blockedBoughtOffer('window_has_shut');
+  return {
+    route: 'bought_plants',
+    blocked: null,
+    opens: window.opens.getTime() > at.getTime() ? window.opens : null,
+    closes: window.closes,
+    warmEnoughToday: null,
+  };
+}
+
+function boughtPlantsOffer(input: StartingInput): RouteOffer {
+  const { crop, place } = input;
+  if (!canBeBoughtAsPlants(crop, place.exposure)) return blockedBoughtOffer('no_plants_to_buy');
+  if (!startsFromPlantingStock(crop)) return blockedBoughtOffer(null);
+  return stockBoughtOffer(input);
 }
 
 function startsOn(offer: RouteOffer, at: Date): Date {
@@ -199,19 +220,22 @@ function lastSowingDay(offers: readonly RouteOffer[]): Date | null {
   );
 }
 
+function becauseNoSeedIsOpen(offers: readonly RouteOffer[], crop: CropRecord): RouteReason {
+  if (startsFromPlantingStock(crop)) return { kind: 'it_is_how_this_crop_is_planted' };
+  return { kind: 'no_sowing_left', on: lastSowingDay(offers) };
+}
+
 function adviseOn(
   at: Date,
   offers: readonly RouteOffer[],
+  crop: CropRecord,
 ): Pick<StartingRoutes, 'recommended' | 'because'> {
   const open = offers.filter((offer) => offer.blocked === null);
   const seeds = open.filter((offer) => isSeedRoute(offer.route));
 
   if (seeds.length === 0) {
     if (open.length === 0) return { recommended: null, because: null };
-    return {
-      recommended: 'bought_plants',
-      because: { kind: 'no_sowing_left', on: lastSowingDay(offers) },
-    };
+    return { recommended: 'bought_plants', because: becauseNoSeedIsOpen(offers, crop) };
   }
 
   const underCover = seeds.find((offer) => offer.route === 'under_cover');
@@ -236,9 +260,9 @@ export function startingRoutesFor(input: StartingInput): StartingRoutes {
       windowsOf(ways, 'where_it_grows', at),
       warmEnoughForSeed(crop, standsInTheOutdoorForecast(place.exposure) ? soilTemperatureC : null),
     ),
-    boughtPlantsOffer(crop, place.exposure),
+    boughtPlantsOffer(input),
   ];
-  return { offers, ...adviseOn(at, offers) };
+  return { offers, ...adviseOn(at, offers, crop) };
 }
 
 export function insistedRouteFor(routes: StartingRoutes): SeedRoute | null {

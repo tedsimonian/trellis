@@ -17,6 +17,7 @@ import {
   type ResolvedPlanting,
 } from './context.js';
 import { oneTimeJobIsDone } from './one-time-jobs.js';
+import { harvestYearHasCome } from './harvest-year.js';
 import { sowAgainOffered } from './sowing/resow.js';
 import {
   LOOKS_BEFORE_EXIT,
@@ -172,6 +173,9 @@ function waitingOnALook(resolved: ResolvedPlanting, on: CalendarDay): Waiting | 
   const standing = standingOn(resolved.crop, resolved.planting, on);
   const wait = standing.waitingOn;
   if (wait.kind !== 'observation') return null;
+  if (wait.stageKey === 'harvest' && !harvestYearHasCome(resolved.crop, resolved.planting, on)) {
+    return null;
+  }
   return {
     stageKey: wait.stageKey,
     prompt: wait.prompt,

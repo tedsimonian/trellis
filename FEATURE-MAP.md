@@ -19,7 +19,7 @@ flowchart LR
     setup_space["What kind of space<br/>✓ verify-trellis › first-setup › Space"]
     setup_sun["How much sun it gets<br/>✓ verify-trellis › first-setup › Sun<br/>✓ light.test.ts"]
     setup_plants["Choose plants<br/>✓ verify-trellis › first-setup › Plants<br/>✓ shortlist.test.ts<br/>✓ cant-plan-yet.test.ts"]
-    setup_start["Seeds or young plants<br/>✓ verify-trellis › first-setup › Start method<br/>✓ starting-route.test.ts"]
+    setup_start["Seeds, young plants, or planting pieces<br/>✓ verify-trellis › first-setup › Start method<br/>✓ starting-route.test.ts"]
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]

@@ -9,6 +9,7 @@ export {
   spaceAfterSuccessionSowing,
 } from './sowing/batch.js';
 export { boughtPlantsStillFit, canBeBoughtAsPlants } from './bought-plants.js';
+export { startsFromPlantingStock } from '@trellis/crop-schema/pure';
 export {
   type Capacity,
   type CapacityBasis,
@@ -35,6 +36,7 @@ export {
   lastSowingThatMatures,
   nextSowWindow,
   plantOutDay,
+  plantStockWindowFor,
   seasonYearFor,
   sowWindowsWhereItGrows,
 } from './dates.js';

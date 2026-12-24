@@ -1,4 +1,4 @@
-import { type CuratedRange } from '@trellis/crop-schema/pure';
+import { startsFromPlantingStock, type CuratedRange } from '@trellis/crop-schema/pure';
 import { DAYS_PER_WEEK, formatIsoDate, keepsAnOutdoorSeason, type Planting } from '@trellis/domain';
 import { standsInAFinalPosition } from '../sowing/closed-sowing.js';
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
@@ -24,6 +24,7 @@ import type { TemplateId } from '../templates.js';
 
 export function ruleTransplant(builder: Builder, resolved: ResolvedPlanting): void {
   if (heldAsTooLate(builder, 'transplant', resolved)) return;
+  if (startsFromPlantingStock(resolved.crop)) return;
   if (!isAwaitingTransplant(builder.context, resolved)) return;
   transplantAtItsSpacing(builder, resolved);
 }

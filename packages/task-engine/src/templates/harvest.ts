@@ -23,11 +23,14 @@ export const DEFAULT_HARVEST_TEMPLATE = 'harvest.pick';
 
 export const LIFT_WHOLE_HARVEST_TEMPLATE = 'harvest.lift';
 
+export const DIG_HARVEST_TEMPLATE = 'harvest.dig';
+
 export const CUT_WHOLE_HARVEST_TEMPLATE = 'harvest.cut_whole';
 
 export const WHOLE_PLANT_HARVEST_TEMPLATES: ReadonlySet<string> = new Set([
   LIFT_WHOLE_HARVEST_TEMPLATE,
   CUT_WHOLE_HARVEST_TEMPLATE,
+  DIG_HARVEST_TEMPLATE,
 ]);
 
 export const HARVEST_ROUND_TEMPLATE = 'harvest.round';
@@ -80,6 +83,17 @@ export const HARVEST_TEMPLATES = [
     ].join('\n'),
     diary: { headline: 'Lifted the {plant_name}', note: FROM_THE_CONTAINER },
     success_criterion: 'What you lifted matches the cues above.',
+  },
+  {
+    id: 'harvest.dig',
+    ...ONE_CROP_HARVEST,
+    headline: 'Dig the {plant_name}',
+    instructions: [
+      ...WHAT_TO_LOOK_FOR,
+      'Loosen the soil beside the plant and lift the crop out. Dig all of them once they are ready.',
+    ].join('\n'),
+    diary: { headline: 'Dug the {plant_name}', note: FROM_THE_CONTAINER },
+    success_criterion: 'What you dug matches the cues above.',
   },
   {
     id: 'harvest.cut_whole',

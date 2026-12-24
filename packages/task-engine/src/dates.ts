@@ -105,7 +105,14 @@ export function frostAnchoredWindow(query: SowingQuery, year: number): SowWindow
   };
 }
 
+function autumnStockWindowClose(query: SeasonQuery, year: number): Date | null {
+  if (query.crop.sowing.plant_weeks_relative_to_first_frost === undefined) return null;
+  return plantStockWindowInYear(query, year)?.closes ?? null;
+}
+
 function lastDayOfTheSeason(query: SeasonQuery, year: number): Date {
+  const stockClose = autumnStockWindowClose(query, year);
+  if (stockClose !== null) return stockClose;
   const spent = lastDayWithSomethingToMature(query, year);
   const end = frostThatEndsTheCropFor(query, year);
   if (end === null) return spent ?? firstAutumnFrostFor(query, year);
@@ -225,14 +232,19 @@ function lastMaturingSowing(query: SeasonQuery, year: number): Date | null {
 
 export function lastSowingThatMatures(query: SeasonQuery, year: number): Date | null {
   if (!keepsAnOutdoorSeason(query.place)) return null;
-  return lastMaturingSowing(query, year);
+  return autumnStockWindowClose(query, year) ?? lastMaturingSowing(query, year);
+}
+
+function lastAnnualSowingBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
+  const span = daysFromSowingToHarvest(query.crop);
+  const end = frostThatEndsTheCropFor(query, year);
+  if (span === null || end === null) return null;
+  return addDays(end, -span);
 }
 
 export function lastSowingBeforeTheCropEnds(query: SeasonQuery, year: number): Date | null {
   if (!keepsAnOutdoorSeason(query.place)) return null;
-  const span = daysFromSowingToHarvest(query.crop);
-  const end = frostThatEndsTheCropFor(query, year);
-  return span === null || end === null ? null : addDays(end, -span);
+  return autumnStockWindowClose(query, year) ?? lastAnnualSowingBeforeTheCropEnds(query, year);
 }
 
 const JANUARY = 0;
@@ -370,6 +382,42 @@ export function plantOutDate(context: GenerationContext, resolved: ResolvedPlant
   return plantOutDay(
     seasonQueryIn(context, resolved.crop),
     plantingSeasonYearIn(context, resolved),
+  );
+}
+
+function weeksFromTheFirstFrost(query: SeasonQuery, year: number, weeks: number): Date {
+  const frost = firstAutumnFrostFor(query, year);
+  return addDays(frost, Math.round(weeks * DAYS_PER_WEEK));
+}
+
+function plantStockWindowInYear(query: SeasonQuery, year: number): SowWindow | null {
+  const spring = query.crop.sowing.plant_weeks_relative_to_last_frost;
+  if (spring !== undefined) return frostAnchoredWindow({ ...query, weeks: spring }, year);
+  const autumn = query.crop.sowing.plant_weeks_relative_to_first_frost;
+  if (autumn === undefined) return null;
+  return {
+    opens: weeksFromTheFirstFrost(query, year, autumn.min),
+    closes: weeksFromTheFirstFrost(query, year, autumn.max),
+    lateAnchored: false,
+    dating: 'curated_band',
+  };
+}
+
+/**
+ * Dates the planting window still ahead for pieces, cloves, sets or crowns.
+ *
+ * @returns null when this year's window and the next have both shut.
+ */
+export function plantStockWindowFor(query: SeasonQuery, at: Date): SowWindow | null {
+  const year = at.getUTCFullYear();
+  const windows = [year - 1, year, year + 1].flatMap((one) => {
+    const window = plantStockWindowInYear(query, one);
+    return window === null ? [] : [window];
+  });
+  const ahead = windows.filter((window) => !lastDayHasPassed(window.closes, at));
+  if (ahead.length === 0) return null;
+  return ahead.reduce((earliest, window) =>
+    window.opens.getTime() < earliest.opens.getTime() ? window : earliest,
   );
 }
 

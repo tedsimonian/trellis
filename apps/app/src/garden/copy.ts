@@ -367,7 +367,7 @@ export const CHIP_VERB_BY_FAMILY: Readonly<Partial<Record<TaskFamily, string>>> 
   'sow.indoor': 'Sow',
   'sow.direct': 'Sow',
   'sow.succession': 'Sow',
-  transplant: 'Transplant',
+  transplant: 'Plant',
   harden_off: 'Harden off',
   'water.outdoor': 'Water',
   'water.indoor': 'Water',

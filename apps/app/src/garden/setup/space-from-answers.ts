@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   beginningFor,
   canBeBoughtAsPlants,
+  startsFromPlantingStock,
   capacityFor,
   plantCountFor,
   type StartingRoute,
@@ -183,17 +184,31 @@ function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
   return methods.some((method) => SOWN_FROM_SEED.includes(method)) ? 'seed' : 'seedling';
 }
 
+function stockStaysOutside(crop: CropRecord | undefined): boolean {
+  return crop !== undefined && startsFromPlantingStock(crop);
+}
+
+function methodsOf(crop: CropRecord | undefined): readonly string[] {
+  if (crop === undefined) return [];
+  return crop.sowing.propagation_methods;
+}
+
+function underCoverFromMethods(crop: CropRecord | undefined): boolean | undefined {
+  const methods = methodsOf(crop);
+  const direct = methods.includes('direct_sow');
+  const under = methods.includes('sow_indoor_transplant');
+  return direct === under ? undefined : under;
+}
+
 function raisedUnderCoverFor(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
   route: StartingRoute | null = null,
 ): boolean | undefined {
+  if (stockStaysOutside(crop)) return false;
   if (route !== null) return beginningFor(route).raisedUnderCover;
   if (source === 'seedling') return true;
-  const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
-  const direct = methods.includes('direct_sow');
-  const under = methods.includes('sow_indoor_transplant');
-  return direct === under ? undefined : under;
+  return underCoverFromMethods(crop);
 }
 
 function raisedUnderCoverField(

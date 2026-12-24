@@ -12,10 +12,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   dateOfDayOfYear,
   dayAndMonth,
+  dayMonthAndYear,
   dayStartOf,
   deviceDateOf,
   monthName,
   windowDateOf,
+  yearOf,
 } from '../../model/calendar';
 import { plantingRoomIsSpent } from '../../entitlement/caps';
 import { PLANTING_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
@@ -545,11 +547,16 @@ function startsFor(
   if (!keepsAnOutdoorSeason(place)) return START_ANY_TIME;
   const plan = startPlanFor(row.crop, { climate, place, at, soilTemperatureC: null });
   if (plan === null) return null;
-  return startLine(
-    plan.route,
-    plan.opens === null ? null : dayAndMonth(windowDateOf(plan.opens)),
-    place.exposure,
-  );
+  return startLine(plan.route, startOpensSaid(plan.opens, at), place.exposure);
+}
+
+function startOpensSaid(opens: Date | null, at: Date): string | null {
+  if (opens === null) return null;
+  const day = windowDateOf(opens);
+  const year = yearOf(day);
+  return year === null || year === String(at.getUTCFullYear())
+    ? dayAndMonth(day)
+    : dayMonthAndYear(day);
 }
 
 export function problemsOf(report: ConditionReport, place: GrowingPlace): readonly Problem[] {

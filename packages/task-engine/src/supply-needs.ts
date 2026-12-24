@@ -24,6 +24,7 @@ import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import { containerInItsSpace, hasItsOwnName, nameRepeatsInTheGarden } from './container-places.js';
 import { namePhrase } from './crop-copy.js';
+import { startsFromPlantingStock } from '@trellis/crop-schema/pure';
 import { sowingRouteFor } from './sowing/closed-sowing.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './sowing/insisted-sow-window.js';
 import {
@@ -38,6 +39,7 @@ import {
   lastSowWindowOfTheYear,
   nextSowWindow,
   plantOutDate,
+  plantStockWindowFor,
   seasonYearIn,
   type SowWindow,
   plantingSeasonYearIn,
@@ -420,9 +422,33 @@ export function plantNeedFor(
   const first = group[0];
   if (first === undefined) return null;
   const plantCount = group.reduce((total, resolved) => total + resolved.planting.quantity, 0);
+  if (startsFromPlantingStock(first.crop)) return plantNeedForStock(context, first, plantCount);
   return keepsAnOutdoorSeason(context.space)
     ? plantNeedOutdoors(context, first, plantCount)
     : plantNeedIndoors(context, first, plantCount);
+}
+
+function plantNeedForStock(
+  context: GenerationContext,
+  resolved: ResolvedPlanting,
+  plantCount: number,
+): SupplyNeed | null {
+  const window = plantStockWindowFor(seasonQueryIn(context, resolved.crop), passDay(context));
+  if (window === null) return null;
+  const citedField =
+    resolved.crop.sowing.plant_weeks_relative_to_first_frost === undefined
+      ? 'sowing.plant_weeks_relative_to_last_frost'
+      : 'sowing.plant_weeks_relative_to_first_frost';
+  return {
+    supply: 'plant',
+    resolved,
+    neededOn: window.opens,
+    usableUntil: window.closes,
+    citedField,
+    plantCount,
+    hardeningDays: null,
+    standsInFor: null,
+  };
 }
 
 function plantNeededOn(

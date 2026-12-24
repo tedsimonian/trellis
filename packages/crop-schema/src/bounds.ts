@@ -24,6 +24,12 @@ export const SOW_DEPTH_MM_BOUND: Bound = {
   hint: 'Sowing depth is millimetres. A quarter of an inch is 6, not 0.25.',
 };
 
+export const PLANT_DEPTH_MM_BOUND: Bound = {
+  min: 0,
+  max: 254,
+  hint: 'Planting depth is millimetres. Ten inches is 254, not 10.',
+};
+
 export const DAYS_TO_MATURITY_BOUND: Bound = {
   min: 14,
   max: 400,

@@ -78,10 +78,18 @@ function groupsWithinRoom(groups: readonly Group[], room: number | null): readon
   return groupsWithinRoom([merged, ...groups.slice(2)], room);
 }
 
+function kindsThatSuit(crop: CropRecord): readonly ContainerKind[] {
+  return crop.suitability.container_kinds.length === 0
+    ? ['plot']
+    : crop.suitability.container_kinds;
+}
+
 function kindFor(slugs: readonly string[], exposure: Exposure): ContainerKind {
   const accepting = (kind: ContainerKind): number =>
-    slugs.filter((slug) => recordFor(slug)?.suitability.container_kinds.includes(kind) ?? false)
-      .length;
+    slugs.filter((slug) => {
+      const crop = recordFor(slug);
+      return crop !== undefined && kindsThatSuit(crop).includes(kind);
+    }).length;
   return KINDS_BY_EXPOSURE[exposure].reduce((most, kind) =>
     accepting(kind) > accepting(most) ? kind : most,
   );

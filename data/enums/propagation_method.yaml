@@ -17,7 +17,6 @@ values:
   - value: set
     reserved: Declared for bulb onion in crop tier 3.
   - value: bulb
-    reserved: Declared for garlic in crop tier 3.
   - value: crown
     reserved: Declared for the post-v1 perennial pass.
   - value: bare_root

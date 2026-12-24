@@ -247,6 +247,7 @@ function verdictOf(condition: GrowingCondition, answer: Answer): ConditionVerdic
 
 function seasonLengthMet(asked: Asked): Answer {
   if (!keepsAnOutdoorSeason(asked.facts)) return 'met';
+  if (asked.crop.sowing.plant_weeks_relative_to_first_frost !== undefined) return 'met';
   const season = growingSeasonDays(frostCalendarAt(asked.facts.climate, asked.facts));
   const needs = asked.crop.sowing.days_to_maturity.max;
   if (needs <= season) return 'met';
@@ -420,6 +421,12 @@ export function tooShallowLine(needs: string, has: string): string {
   return needs === has ? barelyTooShallowLine(needs) : tooShallowForItLine(needs, has);
 }
 
+function kindsThatSuit(crop: CropRecord): readonly ContainerFacts['kind'][] {
+  return crop.suitability.container_kinds.length === 0
+    ? ['plot']
+    : crop.suitability.container_kinds;
+}
+
 function kindSuits(crop: CropRecord, container: ContainerFacts): boolean {
-  return crop.suitability.container_kinds.includes(container.kind);
+  return kindsThatSuit(crop).includes(container.kind);
 }

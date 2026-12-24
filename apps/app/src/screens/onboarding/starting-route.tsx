@@ -191,7 +191,7 @@ function StartSheet({
         heading={
           ask.onlyWay === null
             ? howWillYouStart(ask.name.toLowerCase())
-            : theOnlyWayToStart(ask.onlyWay, ask.name.toLowerCase())
+            : theOnlyWayToStart(ask.onlyWay, ask.name.toLowerCase(), ask.plantingPiece)
         }
       />
       <ScrollView style={styles.sheetBody}>

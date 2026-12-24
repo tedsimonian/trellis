@@ -12,7 +12,7 @@ const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionWords>> 
   'sow.succession': { asked: 'sow it' },
   pot_on: { asked: 'move it to a bigger pot' },
   harden_off: { asked: 'harden it off' },
-  transplant: { asked: 'transplant it' },
+  transplant: { asked: 'plant it' },
   graft: { asked: 'graft it' },
   'water.outdoor': { asked: 'water it' },
   'water.indoor': { asked: 'water it' },
