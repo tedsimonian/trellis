@@ -1,0 +1,359 @@
+# Southern pea. Curated from tier 1 extension sources only.
+
+slug: southern-pea
+version: 1
+common_name: Southern pea
+scientific_name: Vigna unguiculata
+crop_family: fabaceae
+crop_category: legume
+lifecycle: annual
+difficulty: 1
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf2
+  crop_part: '#C4B48A'
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Southern Peas in a Home Garden
+      url: https://extension.umd.edu/resource/growing-southern-peas-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Planting southern pea facts, hardiness and full sun
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1319: Southern Peas'
+      url: https://hgic.clemson.edu/factsheet/southern-peas/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Planting, warm-season crop
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-4, Peas field/southern
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Peas Southern row
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  ph: { min: 5.8, max: 6.3 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1319: Southern Peas'
+      url: https://hgic.clemson.edu/factsheet/southern-peas/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Soil, pH 5.8 to 6.3
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for southern pea.
+        The allow-list is a reading of the bed sources, which agree that a plot
+        is filled with garden soil or a raised-bed mix. The reading is why the
+        group is medium rather than high.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: single_sowing
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  late_sowing_habit: not_curated
+  soil_temp_germination_min_c: 15.6
+  sow_depth_mm: { min: 12.7, max: 38.1 }
+  germination_days: { min: 3, max: 10 }
+  days_to_maturity: { min: 50, max: 125 }
+  days_to_maturity_basis: sowing
+  sow_spacing_cm: { min: 5.1, max: 7.6 }
+  spacing_in_row_cm: { min: 5.1, max: 10.2 }
+  row_spacing_cm: { min: 50.8, max: 121.9 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Southern Peas in a Home Garden
+      url: https://extension.umd.edu/resource/growing-southern-peas-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Planting, days to maturity, spacing, and cover with half an inch to 1 inch
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Southern peas, days to germination 7 to 10, days to harvest 60 to 90
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1319: Southern Peas'
+      url: https://hgic.clemson.edu/factsheet/southern-peas/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Planting, soil at least 60 F, depth three-quarters to 1 1/2 inches, maturity 65 to 125 days
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-4, Peas field/southern, 55 to 65 days and 4 inches
+    - tier: 1
+      publisher: Purdue University Extension
+      title: Drought-busting Summer Nitrogen Fixer? Look No Further Than Cowpea
+      url: https://vegcropshotline.org/article/drought-busting-summer-nitrogen-fixer-look-no-further-than-cowpea/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Cowpea germinates within 3 to 4 days, and sowing at half an inch
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Peas Southern row, 46 by 4 inches, 1 1/2 inches deep, 75 to 85 days
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Maryland says wait until all danger of frost is passed, which opens the
+        window at week zero. No consulted source states how many weeks the
+        spring window stays open, so the curated band closes on the week it
+        opens rather than inventing an end.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Maryland covers the seed with half an inch to 1 inch. Clemson plants
+        three-quarters to 1 1/2 inches deep. Purdue sows cowpea half an inch
+        deep. The range covers all three.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Maryland's home garden page gives 50 to 55 days for fast varieties and
+        60 to 90 for others. Maryland's planting chart gives 60 to 90. NC State
+        gives 55 to 65. Clemson gives 65 to 125. The range covers all four.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Purdue states that cowpea germinates within 3 to 4 days. Maryland's
+        planting chart gives southern peas 7 to 10 days. The range covers both.
+    - field: succession_habit
+      resolution: unresolved
+      note: >-
+        Maryland says plant every 3 weeks for fresh peas all summer. A
+        succession interval needs a sourced outdoor window wide enough to hold
+        a second sowing, and that window end was not published, so the record
+        stays a single sowing.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Clemson spaces rows 20 to 42 inches apart. Maryland spaces rows 3 to 4
+        feet apart. Clemson's planning chart uses 46 inches. The range covers
+        all three.
+
+water:
+  water_need: low
+  water_mm_per_week: { min: 25.4, max: 25.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1319: Southern Peas'
+      url: https://hgic.clemson.edu/factsheet/southern-peas/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, irrigation is normally not necessary
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Southern Peas in a Home Garden
+      url: https://extension.umd.edu/resource/growing-southern-peas-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, drought-tolerant
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, vegetable gardens need 1 inch of water per week on average
+  field_confidence:
+    water_mm_per_week: low
+  conflicts:
+    - field: water_mm_per_week
+      resolution: unresolved
+      note: >-
+        Clemson says irrigation is normally not necessary, and Maryland calls
+        the crop drought-tolerant. Neither publishes a weekly depth. The inch
+        here is NC State's average for vegetable gardens, so the field is
+        marked low and no watering task should cite it as a southern-pea rate.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 14, max: 14 }
+  ripeness_cues:
+    - The pods shell easily, and the peas inside have swollen
+    - The pods are still bright, before many of them lighten and dry
+  overripe_cost: Left on the plant the pods dry and the peas harden for storage rather than for a fresh shelling
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1267: How Much to Grow'
+      url: https://hgic.clemson.edu/factsheet/how-much-to-grow-planning-for-year-round-garden-productivity/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 1, Southern Peas, approximate length of harvest 2 weeks
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1319: Southern Peas'
+      url: https://hgic.clemson.edu/factsheet/southern-peas/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest and storage, pods shell easily
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Southern Peas in a Home Garden
+      url: https://extension.umd.edu/resource/growing-southern-peas-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvesting southern peas, green shell stage
+
+training: null
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 3, max: 10 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two seed leaves opened above the soil?
+    typical_duration_days: { min: 7, max: 12 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant made its first set of three-part leaves?
+    typical_duration_days: { min: 10, max: 16 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 12, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there flowers open along the stems?
+    typical_duration_days: { min: 8, max: 14 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there young pods where the flowers were?
+    typical_duration_days: { min: 10, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Do the pods shell easily, with swollen peas inside?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects on the growing tips and under the leaves
+      - Sticky shine on the leaves below the cluster
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Warm still weather and soft new growth
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-24

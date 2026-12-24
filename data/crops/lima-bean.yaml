@@ -1,0 +1,411 @@
+# Lima bean, the bush type. Curated from tier 1 extension sources only.
+#
+# Pole lima is the same species, so it is not a second record. This record
+# follows the bush habit: no support, and the bush spacings.
+
+slug: lima-bean
+version: 1
+common_name: Lima bean
+scientific_name: Phaseolus lunatus
+crop_family: fabaceae
+crop_category: legume
+lifecycle: annual
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf1
+  crop_part: '#D7C48A'
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Beans in a Home Garden
+      url: https://extension.umd.edu/resource/growing-beans-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Planting bean facts, hardiness, full sun, and bush lima spacing
+    - tier: 1
+      publisher: Utah State University Extension
+      title: USU Pocket Gardener
+      url: https://extension.usu.edu/yardandgarden/files/usu-pocket-gardener.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Lima bean, direct seed
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Vegetables planting chart, Beans Lima row
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Vegetable Gardening Resource Packet
+      url: https://extension.illinois.edu/sites/default/files/veggie_garden_handout.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 3, Bean bush lima row
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Suggested Vegetable Planting Dates for Utah
+      url: https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Group D, very tender, lima bean
+  conflicts:
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Maryland calls lima a tender annual that frost will damage. Utah State
+        places lima bean in its very tender group and waits about two weeks
+        after the average last frost. Trellis keeps very tender for damage well
+        above freezing, so the record stays tender and the outdoor window opens
+        after the frost rather than on it.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Preparation of beds with sides
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for lima bean. The
+        allow-list is a reading of the bed sources, which agree that a plot is
+        filled with garden soil or a raised-bed mix. The reading is why the
+        group is medium rather than high.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: single_sowing
+  sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  late_sowing_habit: not_curated
+  soil_temp_germination_min_c: 15.6
+  soil_temp_germination_optimal_c: { min: 23.9, max: 29.4 }
+  soil_temp_germination_max_c: 29.4
+  sow_depth_mm: { min: 25.4, max: 50.8 }
+  germination_days: { min: 6.5, max: 30.5 }
+  days_to_maturity: { min: 65, max: 100 }
+  days_to_maturity_basis: sowing
+  sow_spacing_cm: { min: 5.1, max: 10.2 }
+  spacing_in_row_cm: { min: 5.1, max: 15.2 }
+  row_spacing_cm: { min: 45.7, max: 91.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Beans in a Home Garden
+      url: https://extension.umd.edu/resource/growing-beans-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Bush limas 65 to 75 days, spacing, seed after frost, and soil at 65 F
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Bean Lima, days to germination 7 to 12, days to harvest 70 to 100
+    - tier: 1
+      publisher: Utah State University Extension
+      title: USU Pocket Gardener
+      url: https://extension.usu.edu/yardandgarden/files/usu-pocket-gardener.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Lima bean seeding depth 1 inch and in-row spacing 2 to 3 inches
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Home Vegetable Garden-Variety Recommendations for Utah
+      url: https://extension.usu.edu/yardandgarden/research/home-vegetable-garden-variety-recommendations-for-utah
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Lima Beans row, 90 to 100 days, 1 to 2 inches deep, 3 to 4 inches, rows 18 to 24
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Beans Lima row, 36 by 3 inches, 1 1/2 inches deep, 65 to 75 days
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Beans Lima row, minimum 60 F, optimum 75 to 85 F, maximum 85 F, and days to emergence
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-1 Bean lima 4 to 6 inches, and Table 16-4 Beans lima/bush 65 to 80 days and 6 inches
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Vegetable Gardening Resource Packet
+      url: https://extension.illinois.edu/sites/default/files/veggie_garden_handout.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 3, Bean bush lima, 3 to 4 inches, do not thin, rows 18 to 30
+  conflicts:
+    - field: sow_outdoor_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Maryland says seed after the danger of frost is past, which opens the
+        window at week zero. Utah State plants lima about two weeks after the
+        average last frost. Tender crops are already held to the later frost
+        date, so the stored start stays at week zero rather than adding those
+        two weeks again. No consulted source states how many weeks the spring
+        window stays open, so the band closes on the week it opens.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Utah State's pocket chart gives 1 inch. Clemson's chart gives 1 1/2
+        inches. Utah State's planting chart gives 1 to 2 inches. The range
+        covers all three.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Maryland's home garden page and Clemson give bush limas 65 to 75 days.
+        NC State gives 65 to 80. Maryland's planting chart gives 70 to 100.
+        Utah State's planting chart gives 90 to 100. The range covers all five.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Maryland's planting chart gives 7 to 12 days. UC's emergence table gives
+        6.5 days at 77 F and 30.5 days at 59 F. The range covers both.
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        UC gives 60 F as the germination minimum, which is 15.6 C. Maryland says
+        soil must be 65 F for five days for lima beans to germinate well. The
+        stored minimum is UC's figure, and the well-germinating threshold is
+        noted rather than stored as the minimum.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Utah State's pocket chart stands plants 2 to 3 inches apart. Illinois
+        and Utah State's planting chart stand them 3 to 4 inches apart and do
+        not thin. Maryland stands bush limas 4 inches apart. NC State gives 4
+        to 6 inches, and its spacing table gives 6 inches for bush lima. The
+        range covers all of these.
+
+water:
+  water_need: moderate
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 3, beans row, 1 to 1.5 inches a week
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Beans in a Home Garden
+      url: https://extension.umd.edu/resource/growing-beans-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, keep the root zone moist
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, vegetable gardens need 1 inch of water per week on average
+  field_confidence:
+    water_mm_per_week: medium
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State's table row is labelled Beans, not lima beans. NC State gives
+        one inch a week for vegetable gardens generally. The range covers both.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 21, max: 21 }
+  ripeness_cues:
+    - The pods are plump and firm, and the seeds inside have reached full size
+    - The pods are still green, not yellowing
+  overripe_cost: Left on the plant the pods yellow and the seeds harden, and the plant slows down on new pods
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1267: How Much to Grow'
+      url: https://hgic.clemson.edu/factsheet/how-much-to-grow-planning-for-year-round-garden-productivity/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 1, Lima Beans, approximate length of harvest 3 weeks
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Beans in a Home Garden
+      url: https://extension.umd.edu/resource/growing-beans-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvesting beans, green shelling beans
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvesting, beans lima
+    - tier: 1
+      publisher: Utah State University Extension
+      title: USU Pocket Gardener
+      url: https://extension.usu.edu/yardandgarden/files/usu-pocket-gardener.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Lima bean garden tip, pick when pods are plump and firm
+
+training: null
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 7, max: 30 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first two thick seed leaves pushed up out of the soil?
+    typical_duration_days: { min: 8, max: 12 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Has the plant made its first set of three-part leaves?
+    typical_duration_days: { min: 12, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 14, max: 22 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small flowers open among the leaves?
+    typical_duration_days: { min: 8, max: 14 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there flat young pods hanging where the flowers were?
+    typical_duration_days: { min: 12, max: 20 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the pods plump, and do the seeds inside fill them?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Mexican bean beetle
+    symptoms:
+      - Round copper or tan beetles with black spots, which look like large ladybugs
+      - Leaves eaten down to a lace of veins
+    stages_affected: [seedling, vegetative, flowering, fruiting, harvest]
+    conditions_that_favour_it: Warm settled weather once the plants are up
+    severity: moderate
+  - kind: pest
+    name: Spider mite
+    symptoms:
+      - Pale stippling across the upper side of the leaves
+      - Fine webbing between the leaves and the stem
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: A hot dry spell, especially where the air does not move
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film across the upper side of the older leaves
+      - The leaves under it yellow and drop away
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Humid weather, still air, and leaves that stay wet
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-24
