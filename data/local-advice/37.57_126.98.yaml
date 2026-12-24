@@ -1,0 +1,48 @@
+# Seoul climate cell. Seoul city sources.
+# Match is the climate cell and the Seoul admin1 name.
+
+id: 37.57_126.98
+label: Seoul, South Korea
+cell_key: 37.57,126.98
+latitude: 37.57
+longitude: 126.98
+country: KR
+admin1: Seoul
+match:
+  climate_cell: true
+  admin1: Seoul
+facts:
+  - kind: disease
+    name: Tomato brown rugose fruit virus
+    scientific_name: Tomato brown rugose fruit virus
+    standing: not_reported
+    fact: Seoul Agricultural Technology Center reported no occurrence of tomato brown rugose fruit virus in Seoul as of 7 December 2026. The virus infects tomato and pepper, spreads by contact, and growers are asked to use clean seed and disinfect tools.
+    crops: [cherry-tomato, chili, sweet-pepper]
+    sources:
+      - tier: 1
+        publisher: Seoul Metropolitan Government Agricultural Technology Center
+        title: 토마토갈색주름과실바이러스는 식물바이러스로 인체에 무해합니다
+        url: https://agro.seoul.go.kr/archives/57319
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Seoul occurrence report as of 7 December 2026, and prevention
+      - tier: 1
+        publisher: Seoul Metropolitan Government Agricultural Technology Center
+        title: 토마토갈색주름과실바이러스 바로알기
+        url: https://agro.seoul.go.kr/archives/57240
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Hosts, contact spread, and that domestic farms had no occurrence
+  - kind: wildlife
+    name: Wild boar
+    standing: present
+    fact: Seoul reports wild boar appearing in the city, especially around Bukhansan National Park. The city names food waste and unauthorised cultivation among the reasons boar come down toward homes.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Seoul Metropolitan Government
+        title: 서울시, 멧돼지 도심 출몰 차단 총력
+        url: https://www.seoul.go.kr/news/news_report.do?nttNo=458155&srchCtgry=471
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Urban wild-boar appearances, Bukhansan, and unauthorised cultivation

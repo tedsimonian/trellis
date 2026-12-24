@@ -9,6 +9,7 @@ import {
 } from '@trellis/climate/pure';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { type CalendarDay, readForecast } from '@trellis/domain';
+import { localAdviceAt, type LocalAdvice } from '@trellis/local-advice/pure';
 import type { ClimateCell, Forecast, GardenSpace, TimeInvestment } from '@trellis/domain';
 import { replaySeason, type ReplayedSeason } from '@trellis/task-engine';
 import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
@@ -78,6 +79,7 @@ export interface PlannedSeason {
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
   readonly season: ReplayedSeason;
+  readonly localAdvice: readonly LocalAdvice[];
 }
 
 export interface PlanRequest {
@@ -106,5 +108,6 @@ export function plannedSeason(request: PlanRequest): PlannedSeason {
     timeInvestment: request.timeInvestment,
     forecast: request.forecast,
     season,
+    localAdvice: request.spaces.map((space) => localAdviceAt(space.location)),
   };
 }

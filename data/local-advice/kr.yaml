@@ -1,0 +1,36 @@
+# Nationwide Korea facts from the Rural Development Administration.
+# A Korean garden matches these even when its climate cell has no local file.
+
+id: kr
+label: South Korea
+country: KR
+match:
+  country: true
+facts:
+  - kind: insect
+    name: Striped flea beetle
+    scientific_name: Phyllotreta striolata
+    standing: present
+    fact: The striped flea beetle damages young seedlings of napa cabbage, radish, cabbage and other brassicas, and it occurs nationwide in Korea. Adults chew leaves and larvae feed on roots.
+    crops: [cabbage, radish]
+    sources:
+      - tier: 1
+        publisher: Rural Development Administration, National Crop Pest Management System
+        title: 벼룩잎벌레
+        url: https://ncpms.rda.go.kr/npms/HlsctIstguInfoDtlR.np?hlsctIstguNo=H00000374&totalSearchYn=Y
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Ecology and damage, nationwide occurrence on brassica seedlings
+  - kind: disease
+    name: Cabbage mosaic
+    standing: present
+    fact: Mosaic of napa cabbage in Korea is caused by cucumber mosaic virus, turnip mosaic virus and ribgrass mosaic virus. The disease appears from April through the October harvest, and aphids transmit cucumber mosaic virus and turnip mosaic virus.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Rural Development Administration, National Crop Pest Management System
+        title: 모자이크병, 배추
+        url: https://ncpms.rda.go.kr/npms/SicknsInfoDtlR.np?sicknsListNo=D00000701
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pathogens, occurrence from April to October, and symptoms

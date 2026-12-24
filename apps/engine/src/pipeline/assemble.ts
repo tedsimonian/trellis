@@ -1,5 +1,6 @@
 import type { TrellisEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
+import { localAdviceAt, type LocalAdvice } from '@trellis/local-advice/pure';
 import type { GenerationContext, NeighbouringSpace } from '@trellis/task-engine';
 import {
   fetchForecastWithPastDays,
@@ -38,6 +39,7 @@ import { spaceAfterLookAnswers } from './looks.js';
 export interface AssembledPass {
   readonly context: GenerationContext;
   readonly state: SpaceState;
+  readonly localAdvice: LocalAdvice;
 }
 
 function minutesAWeekFrom(state: SpaceState): number {
@@ -103,6 +105,7 @@ export async function assemblePass(
 
   return {
     state,
+    localAdvice: localAdviceAt(state.space.location),
     context: {
       at,
       today,

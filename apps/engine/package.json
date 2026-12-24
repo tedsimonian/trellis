@@ -16,6 +16,7 @@
     "@trellis/db": "workspace:*",
     "@trellis/design-tokens": "workspace:*",
     "@trellis/domain": "workspace:*",
+    "@trellis/local-advice": "workspace:*",
     "@trellis/task-engine": "workspace:*",
     "@trellis/weather": "workspace:*",
     "expo-server-sdk": "^7.1.0",

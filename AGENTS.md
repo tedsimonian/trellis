@@ -14,9 +14,10 @@ depends on an app, or when packages form a cycle. Nothing here copies a list,
 because a copy goes stale and nothing tells you.
 
 `data/` holds the inputs, and is hand-written unless a command writes it.
-`generate:check` catches a hand edit under `data/climate`, `data/enums` and
-`data/crops`, but nothing checks `data/fixtures/weather`, which `weather:record`
-writes.
+`generate:check` catches a hand edit under `data/climate`, `data/enums`,
+`data/crops` and the generated local-advice catalogue, but nothing checks
+`data/fixtures/weather`, which `weather:record` writes. `local-advice:validate`
+loads `data/local-advice`.
 
 `research/` holds the evidence a curated figure rests on, one file per research
 ticket.

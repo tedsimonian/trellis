@@ -1,0 +1,176 @@
+# Flagstaff climate cell. High-elevation northern Arizona sources only.
+# Match is the climate cell, because these pages name Flagstaff and high elevation, not all of Arizona.
+
+id: 35.14_-111.67
+label: Flagstaff, Arizona
+cell_key: 35.14,-111.67
+latitude: 35.14
+longitude: -111.67
+country: US
+admin1: Arizona
+match:
+  climate_cell: true
+facts:
+  - kind: insect
+    name: Aphid
+    standing: present
+    fact: In northern Arizona, insect pests such as aphids, grasshoppers, flea beetles and squash bugs are common. Aphids sucking on young tomato leaves weaken the plants.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, northern Arizona insect pests
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Growing Tomatoes Above 6000 Foot Elevations in Arizona
+        url: https://extension.arizona.edu/sites/default/files/2025-09/az1282-growing-tomatoes-above-6000-foot-elevations-in-arizona.pdf
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, aphids on young tomato leaves
+  - kind: insect
+    name: Grasshopper
+    standing: present
+    fact: In northern Arizona, grasshoppers are named among the common insect pests of gardens.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, northern Arizona insect pests
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: In northern Arizona, flea beetles are named among the common insect pests of gardens.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, northern Arizona insect pests
+  - kind: insect
+    name: Squash bug
+    standing: present
+    fact: In northern Arizona, squash bugs are named among the common insect pests of gardens.
+    crops: [courgette]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, northern Arizona insect pests
+  - kind: insect
+    name: Tomato hornworm
+    standing: present
+    fact: Tomato hornworms are named among the caterpillars that damage tomatoes at high elevations in Arizona.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Growing Tomatoes Above 6000 Foot Elevations in Arizona
+        url: https://extension.arizona.edu/sites/default/files/2025-09/az1282-growing-tomatoes-above-6000-foot-elevations-in-arizona.pdf
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, caterpillars
+  - kind: insect
+    name: Tomato fruitworm
+    standing: present
+    fact: Tomato fruitworms are named among the caterpillars that damage tomatoes at high elevations in Arizona.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Growing Tomatoes Above 6000 Foot Elevations in Arizona
+        url: https://extension.arizona.edu/sites/default/files/2025-09/az1282-growing-tomatoes-above-6000-foot-elevations-in-arizona.pdf
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, caterpillars
+  - kind: disease
+    name: Nematode
+    standing: present
+    fact: Few diseases infect tomato plants at the high elevations of Arizona. Old garden soils that have grown several tomato crops often become infested with nematodes, which invade roots and cause them to be swollen and distorted.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Growing Tomatoes Above 6000 Foot Elevations in Arizona
+        url: https://extension.arizona.edu/sites/default/files/2025-09/az1282-growing-tomatoes-above-6000-foot-elevations-in-arizona.pdf
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, nematodes in old garden soils
+  - kind: disease
+    name: Powdery mildew
+    standing: present
+    fact: At higher elevations in Arizona, powdery mildew fungi appear when host plants begin to grow new foliage in the spring and may continue until late fall. Cucurbit powdery mildew is named as a vegetable-garden disease.
+    crops: [cucumber, courgette, squash, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Powdery Mildew
+        url: https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1033.pdf
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Environmental conditions, higher elevations, and vegetable gardens
+  - kind: wildlife
+    name: Deer
+    standing: present
+    fact: Wild animals can damage gardens in northern Arizona. Deer may eat plants or dig things up, especially when food is hard to find.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, wild animals in northern Arizona
+  - kind: wildlife
+    name: Elk
+    standing: present
+    fact: Elk are named with deer among the wild animals that may eat plants or dig things up in northern Arizona gardens.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, wild animals in northern Arizona
+  - kind: wildlife
+    name: Pocket gopher
+    standing: present
+    fact: Pocket gophers may eat plants or dig things up in northern Arizona gardens. Raised beds with wire at the bottom, or growing in containers, can help keep them out.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, pocket gophers
+  - kind: wildlife
+    name: Squirrel
+    standing: present
+    fact: Squirrels may eat plants or dig things up in northern Arizona gardens. Keeping attractants such as bird seed away can discourage ground squirrels.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: High-Elevation Educational Gardens, design and other considerations for starting a garden
+        url: https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pests, squirrels and ground squirrels
