@@ -7,6 +7,8 @@ const ROLE_PERMISSIONS = {
     'metrics.read',
     'users.read',
     'users.note',
+    'addons.write',
+    'offerings.write',
     'roles.write',
     'audit.read',
     'product.trellis',

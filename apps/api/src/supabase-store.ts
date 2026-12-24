@@ -36,6 +36,14 @@ function gardenReads(client: SupabaseClient): Pick<GardenStore, 'ensurePerson' |
   };
 }
 
+function setTrellisRole(
+  client: SupabaseClient,
+  personId: string,
+  role: string | null,
+): Promise<unknown> {
+  return rpc(client, 'rebuild_set_trellis_role', { p_person_id: personId, p_role: role });
+}
+
 function setPlace(client: SupabaseClient, personId: string, place: PlaceWrite): Promise<unknown> {
   return rpc(client, 'rebuild_set_place', {
     p_person_id: personId,
@@ -107,6 +115,8 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
   });
   return {
     ...gardenReads(client),
+    setTrellisRole: (personId, role) =>
+      setTrellisRole(client, personId, role).then(() => undefined),
     setPlace: (personId, place) => setPlace(client, personId, place).then(() => undefined),
     setTime: (personId, time) => setTime(client, personId, time).then(() => undefined),
     createSpace: (personId, space) => createSpace(client, personId, space),

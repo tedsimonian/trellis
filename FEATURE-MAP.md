@@ -9,6 +9,8 @@ Each box ends with its proof:
 
 `pnpm feature-map:check` fails when a screen or a navigation route in `apps/app` is missing from this map, or when a proof it names does not exist. A box whose id is a route, such as `GardenStack_Plant`, stands for that route. A `click` line names the screen file behind a box.
 
+The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis Clerk role, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
+
 ```mermaid
 flowchart LR
   classDef unproven fill:#fff3e6,stroke:#e8730c,stroke-dasharray:4 3,color:#1c1c1c

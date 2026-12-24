@@ -7,6 +7,7 @@ import { answerJson, tokenIn } from './http.js';
 export interface Caller {
   readonly personId: string;
   readonly clerkUserId: string;
+  readonly trellisRole: string | null;
 }
 
 export async function callerOf(
@@ -18,7 +19,12 @@ export async function callerOf(
   const identity = await clerkUserFromToken(deps.env, token);
   if (identity === null) return null;
   const personId = await deps.store.ensurePerson(identity.clerkUserId);
-  return { personId, clerkUserId: identity.clerkUserId };
+  await deps.store.setTrellisRole(personId, identity.trellisRole);
+  return {
+    personId,
+    clerkUserId: identity.clerkUserId,
+    trellisRole: identity.trellisRole,
+  };
 }
 
 export async function requireCaller(
