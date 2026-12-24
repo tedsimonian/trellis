@@ -1,6 +1,6 @@
 {
   "name": "trellis",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.18.0",
@@ -23,7 +23,7 @@
     "complexity:save": "tsx tools/audit/src/complexity-cli.ts --save",
     "test": "tsx --test '{apps,packages,tools}/*/src/**/*.test.ts'",
     "gate": "pnpm run gate:checks && pnpm run lint && pnpm run format",
-    "gate:checks": "pnpm run audit:check && pnpm run complexity:check && pnpm run dead:check && pnpm run pointers:check && pnpm run crops:validate && pnpm run local-advice:validate && pnpm run catalogue:validate && pnpm run coach:check && pnpm run flags:check && pnpm run copy:check && pnpm run generate:check && pnpm run statechart:check && pnpm run feature-map:check && pnpm run tiers:check && pnpm run cycles:check && pnpm run typecheck && pnpm run test",
+    "gate:checks": "pnpm run audit:check && pnpm run complexity:check && pnpm run dead:check && pnpm run pointers:check && pnpm run crops:validate && pnpm run local-advice:validate && pnpm run catalogue:validate && pnpm run coach:check && pnpm run flags:check && pnpm run copy:check && pnpm run generate:check && pnpm run statechart:check && pnpm run feature-map:check && pnpm run tiers:check && pnpm run cycles:check && pnpm run changeset:check && pnpm run typecheck && pnpm run test",
     "generate": "tsx tools/codegen/src/cli.ts generate && tsx tools/season-seed/src/cli.ts generate && tsx packages/local-advice/src/generate-cli.ts generate",
     "generate:check": "tsx packages/climate/src/check.ts && tsx tools/codegen/src/cli.ts check && tsx tools/season-seed/src/cli.ts check && tsx packages/local-advice/src/generate-cli.ts check",
     "dead:check": "tsx tools/dead-exports/src/cli.ts",
@@ -61,10 +61,14 @@
     "db:schema:diff": "supabase db diff --linked",
     "climate:derive": "tsx packages/climate/src/cli.ts",
     "climate:backfill": "tsx tools/climate-backfill/src/cli.ts",
-    "weather:record": "tsx packages/weather/src/cli.ts"
+    "weather:record": "tsx packages/weather/src/cli.ts",
+    "changeset": "changeset",
+    "changeset:check": "tsx tools/app-version/src/cli.ts check && changeset status --since origin/main",
+    "changeset:version": "changeset version && tsx tools/app-version/src/cli.ts sync"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
+    "@changesets/cli": "^3.2.0",
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "^9.39.1",
     "@react-native/babel-preset": "^0.86.2",
