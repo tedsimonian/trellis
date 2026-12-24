@@ -134,11 +134,13 @@ void test('an indoor space is treated as food whatever was answered', () => {
   assert.ok(offered.every((category) => FOR_EATING.includes(category)));
 });
 
-void test('a flower garden with only part sun is told food fits instead', () => {
+void test('a flower garden with only part sun is offered the flower that fits that light', () => {
   const shortlist = shortlistOf('flowers', { exposure: 'outdoor', sunHours: '4h_to_6h' });
-  assert.equal(shortlist.offered.length, 0);
-  assert.ok(shortlist.fits.length > 0);
-  assert.equal(shortlist.offeredNothingBecause, 'no_flowers_fit');
+  assert.deepEqual(
+    shortlist.offered.map((row) => row.crop.slug),
+    ['ageratum'],
+  );
+  assert.equal(shortlist.offeredNothingBecause, null);
 });
 
 void test('a flower garden set up in late August is still offered flowers', () => {
