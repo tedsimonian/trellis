@@ -1,0 +1,44 @@
+id: lima-bean
+names:
+  en: Lima bean
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing beans in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
+      locator: Lima beans
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: 'require warm soils, warm weather, and a somewhat longer growing season than common beans'
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing beans in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
+      locator: Lima beans
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing beans in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
+      locator: Lima beans
+      written_for_region: Minnesota
+risks: null

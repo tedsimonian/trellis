@@ -1,0 +1,52 @@
+id: chilli
+names:
+  en: Chilli
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peppers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peppers'
+      locator: A quick guide to peppers
+      written_for_region: Minnesota
+place_needs:
+  sun: pepper flavor is best when the season has been warm and sunny
+  frost: transplant outdoors after nighttime low temperatures are above 50 degrees Fahrenheit
+  heat: temperatures above 90°F can weaken plant growth
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peppers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peppers'
+      locator: Peppers (Capsicum annum, C. chinense) can be sweet or hot
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing peppers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peppers'
+      locator: Climate
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peppers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peppers'
+      locator: Harvest and storage
+      written_for_region: Minnesota
+risks: null

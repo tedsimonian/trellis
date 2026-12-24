@@ -1,0 +1,50 @@
+id: sweetcorn
+names:
+  en: Sweetcorn
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing sweet corn in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
+      locator: Quick facts
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: continue to grow in very hot weather
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing sweet corn in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
+      locator: Direct seeding
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing sweet corn in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
+      locator: Watering
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing sweet corn in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
+      locator: Quick facts
+      written_for_region: Minnesota
+risks: null

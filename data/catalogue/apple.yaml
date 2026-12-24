@@ -1,0 +1,14 @@
+id: apple
+names:
+  en: Apple
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as: null
+place_needs: null
+spacing: null
+container: null
+companions: null
+jobs: null
+risks: null

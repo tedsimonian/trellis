@@ -1,0 +1,46 @@
+id: carrot
+names:
+  en: Carrot
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing carrots and parsnips in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips'
+      locator: A quick guide to carrots and parsnips
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing carrots and parsnips in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips'
+      locator: Starting seeds
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing carrots and parsnips in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips'
+      locator: A quick guide to carrots and parsnips
+      written_for_region: Minnesota
+risks: null
