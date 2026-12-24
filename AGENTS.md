@@ -16,7 +16,14 @@ because a copy goes stale and nothing tells you.
 `data/` holds the inputs, and is hand-written unless a command writes it.
 `generate:check` catches a hand edit under `data/climate`, `data/enums` and
 `data/crops`, but nothing checks `data/fixtures/weather`, which `weather:record`
-writes.
+writes. `data/catalogue` is the rebuild catalogue. `catalogue:validate` checks
+those records. A listed plant can omit figures it does not yet have. Advice is
+withheld until a record can support it.
+
+`apps/api` is the rebuild product API. The phone talks to that API. The API
+verifies a Clerk session and maps the Clerk user to a Trellis person. The new
+garden lives in the Postgres schema `rebuild`, apart from the old product
+tables.
 
 `research/` holds the evidence a curated figure rests on, one file per research
 ticket.

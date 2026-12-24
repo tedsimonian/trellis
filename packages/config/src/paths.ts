@@ -7,6 +7,8 @@ export const ENUM_SOURCE_DIR = path.join(REPO_ROOT, 'data/enums');
 
 export const CROP_DIR = path.join(REPO_ROOT, 'data/crops');
 
+export const CATALOGUE_DIR = path.join(REPO_ROOT, 'data/catalogue');
+
 export const CLIMATE_DIR = path.join(REPO_ROOT, 'data/climate');
 
 export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather');

@@ -69,6 +69,9 @@ jobs:
       - name: Validate the curated crop data
         run: pnpm run crops:validate
 
+      - name: Validate the rebuild catalogue
+        run: pnpm run catalogue:validate
+
       - name: Check coach advice against the curated evals
         run: pnpm run coach:check
 

@@ -1,0 +1,15 @@
+{
+  "name": "@trellis/catalogue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pure": "./src/pure.ts"
+  },
+  "dependencies": {
+    "@trellis/config": "workspace:*",
+    "yaml": "^2.8.1",
+    "zod": "^4.1.12"
+  }
+}
