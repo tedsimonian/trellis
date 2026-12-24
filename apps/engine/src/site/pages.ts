@@ -56,8 +56,9 @@ function deletingYourData(operator: Operator): readonly string[] {
   return [
     heading('Deleting your data'),
     paragraph(
-      `Settings holds Journal themes, Units, and Notifications. Delete your account on the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}. ` +
-        'Your garden and sign-in are deleted for good.',
+      `Email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
+        'I’ll confirm by reply, then delete your account. ' +
+        `See the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}.`,
     ),
     paragraph(
       'Usage counts are tied to the phone, not to your account, so deleting your account doesn’t remove them. ' +

@@ -177,9 +177,11 @@ flowchart LR
     YouStack_Account["Account: Sign out, Delete account<br/>✗ unproven"]:::unproven
     units["Measurements and Temperature<br/>✓ units.test.ts"]
     theme["Theme<br/>✗ unproven"]:::unproven
-    about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✗ unproven"]:::unproven
     usage_sharing["Share usage data<br/>✗ unproven"]:::unproven
   end
+
+  Journal_Settings["Settings: Journal themes, Units, Notifications<br/>✗ unproven"]:::unproven
+  about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✗ unproven"]:::unproven
 
   Tab_You --> YouStack_You
   YouStack_You -->|Location| YouStack_City
@@ -191,7 +193,8 @@ flowchart LR
   YouStack_You -->|Account| YouStack_Account
   YouStack_You -->|Measurements, Temperature| units
   YouStack_You -->|Theme| theme
-  YouStack_You -->|Privacy policy, Help and feedback, Open-source licences| about_pages
+  TasksStack_Tasks -->|Settings| Journal_Settings
+  Journal_Settings -->|Privacy policy, Help and feedback, Open-source licences| about_pages
   YouStack_You -->|Share usage data| usage_sharing
 
   subgraph removing [Removing]
