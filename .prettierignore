@@ -18,6 +18,13 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 # Build output and machine state from the Vercel CLI. See .gitignore.
 .vercel/
 
+# Written by `pnpm generate` from apps/engine/src/site. generate:check compares
+# the bytes, so Prettier must not reformat them.
+apps/engine/public/privacy.html
+apps/engine/public/help.html
+apps/engine/public/delete-account.html
+apps/engine/public/licences.html
+
 # The generated native projects. `expo prebuild` writes them and continuous
 # native generation rebuilds them from `app.config.ts`, which is why
 # `apps/app/.gitignore` keeps them out of git. That is not enough on its own:

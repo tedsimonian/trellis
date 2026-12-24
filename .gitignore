@@ -33,7 +33,3 @@ supabase/.temp/
 # the code rather than part of it, rebuilt from the source it describes, and it
 # carries an extraction cache of several hundred files.
 graphify-out/
-
-# Written by the engine build from apps/engine/src/site.
-/apps/engine/public/*.html
-!/apps/engine/public/index.html
