@@ -1,0 +1,186 @@
+package app.trellis.android.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.trellis.android.R
+import app.trellis.android.garden.DiaryPage
+import app.trellis.android.garden.GardenBook
+import app.trellis.android.garden.JournalThemeId
+import app.trellis.android.garden.LengthUnit
+import app.trellis.android.garden.TemperatureUnit
+import app.trellis.android.journal.CircledButton
+import app.trellis.android.journal.HandText
+import app.trellis.android.journal.JournalScaffold
+import app.trellis.android.journal.TitleSize
+import app.trellis.android.journal.UnderlinedLink
+import app.trellis.android.journal.journalColors
+
+@Composable
+fun DiaryScreen(
+    pages: List<DiaryPage>,
+    onOpen: (String) -> Unit,
+    onToday: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.this_book))
+        HandText(stringResource(R.string.diary), size = TitleSize)
+        Spacer(Modifier.height(12.dp))
+        if (pages.isEmpty()) {
+            HandText(stringResource(R.string.no_pages_yet), color = journalColors().mute)
+        } else {
+            pages.sortedByDescending { it.dateIso }.forEach { page ->
+                ColumnPage(page, onOpen)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        CircledButton(stringResource(R.string.back), onClick = onToday)
+    }
+}
+
+@Composable
+private fun ColumnPage(
+    page: DiaryPage,
+    onOpen: (String) -> Unit,
+) {
+    val line = page.tasks.firstOrNull()?.instruction ?: stringResource(R.string.written_tasks_done)
+    HandText(
+        text = formatJournalDate(page.dateIso),
+        modifier = Modifier.clickable { onOpen(page.dateIso) }.padding(vertical = 4.dp),
+    )
+    HandText(line, color = journalColors().mute)
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+fun SettingsScreen(
+    onThemes: () -> Unit,
+    onUnits: () -> Unit,
+    onNotifications: () -> Unit,
+    onBack: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.this_book))
+        HandText(stringResource(R.string.settings), size = TitleSize)
+        Spacer(Modifier.height(14.dp))
+        UnderlinedLink(stringResource(R.string.journal_themes), onClick = onThemes)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.units), onClick = onUnits)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.notifications), onClick = onNotifications)
+        Spacer(Modifier.height(24.dp))
+        CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
+
+@Composable
+fun ThemesScreen(
+    chosen: JournalThemeId,
+    onChoose: (JournalThemeId) -> Unit,
+    onBack: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.journal_kicker))
+        HandText(stringResource(R.string.paper_for_the_book), size = TitleSize)
+        Spacer(Modifier.height(12.dp))
+        ThemeRow(stringResource(R.string.theme_clean_white), Color(0xFFF4F1EA), chosen == JournalThemeId.CleanWhite) {
+            onChoose(JournalThemeId.CleanWhite)
+        }
+        ThemeRow(stringResource(R.string.theme_grove), Color(0xFFC4A574), chosen == JournalThemeId.Grove) {
+            onChoose(JournalThemeId.Grove)
+        }
+        ThemeRow(stringResource(R.string.theme_rain_slate), Color(0xFF7E8B96), chosen == JournalThemeId.RainSlate) {
+            onChoose(JournalThemeId.RainSlate)
+        }
+        ThemeRow(stringResource(R.string.theme_dusk), Color(0xFF2C3A5A), chosen == JournalThemeId.Dusk) {
+            onChoose(JournalThemeId.Dusk)
+        }
+        ThemeRow(stringResource(R.string.theme_clay), Color(0xFFC4846A), chosen == JournalThemeId.Clay) {
+            onChoose(JournalThemeId.Clay)
+        }
+        Spacer(Modifier.height(16.dp))
+        CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
+
+@Composable
+private fun ThemeRow(
+    label: String,
+    swatch: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(vertical = 6.dp).clickable(onClick = onClick),
+    ) {
+        Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(swatch))
+        if (selected) {
+            CircledButton(label, selected = true, onClick = onClick)
+        } else {
+            HandText(label)
+        }
+    }
+}
+
+@Composable
+fun UnitsScreen(
+    book: GardenBook,
+    onTemperature: (TemperatureUnit) -> Unit,
+    onLength: (LengthUnit) -> Unit,
+    onBack: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.units_kicker))
+        HandText(stringResource(R.string.how_to_write_amounts), size = TitleSize)
+        Spacer(Modifier.height(12.dp))
+        HandText(stringResource(R.string.temperature), color = journalColors().mute)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircledButton(stringResource(R.string.celsius), selected = book.temperatureUnit == TemperatureUnit.Celsius) { onTemperature(TemperatureUnit.Celsius) }
+            CircledButton(stringResource(R.string.fahrenheit), selected = book.temperatureUnit == TemperatureUnit.Fahrenheit) { onTemperature(TemperatureUnit.Fahrenheit) }
+        }
+        Spacer(Modifier.height(16.dp))
+        HandText(stringResource(R.string.length), color = journalColors().mute)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircledButton(stringResource(R.string.centimetres), selected = book.lengthUnit == LengthUnit.Centimetres) { onLength(LengthUnit.Centimetres) }
+            CircledButton(stringResource(R.string.inches), selected = book.lengthUnit == LengthUnit.Inches) { onLength(LengthUnit.Inches) }
+        }
+        Spacer(Modifier.height(16.dp))
+        CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
+
+@Composable
+fun NotificationsScreen(
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.notifications_kicker))
+        HandText(stringResource(R.string.a_tap_when_needed), size = TitleSize)
+        HandText(stringResource(R.string.notifications_hint), color = journalColors().mute)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircledButton(stringResource(R.string.on), selected = on) { onChange(true) }
+            CircledButton(stringResource(R.string.off), selected = !on) { onChange(false) }
+        }
+        Spacer(Modifier.height(16.dp))
+        CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
