@@ -3,6 +3,8 @@ import process from 'node:process';
 import { readRepositoryEnvFile } from '@trellis/config';
 import { z } from 'zod';
 
+const POSTHOG_PROJECT_KEY_PREFIX = 'phc_';
+
 const apiEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
@@ -10,7 +12,15 @@ const apiEnvSchema = z.object({
   CLERK_GARDEN_PUBLISHABLE_KEY: z.string().min(1),
 });
 
-export type ApiEnv = z.infer<typeof apiEnvSchema>;
+export interface PostHogEnv {
+  readonly projectKey: string;
+  readonly host: string;
+  readonly personalKey: string | null;
+}
+
+export type ApiEnv = z.infer<typeof apiEnvSchema> & {
+  readonly posthog: PostHogEnv | null;
+};
 
 export function loadApiEnv(
   source: NodeJS.ProcessEnv = { ...readRepositoryEnvFile(), ...process.env },
@@ -19,5 +29,39 @@ export function loadApiEnv(
   if (!parsed.success) {
     throw new Error(`Invalid API environment:\n${z.prettifyError(parsed.error)}`);
   }
-  return parsed.data;
+  return { ...parsed.data, posthog: posthogFrom(source) };
+}
+
+function posthogFrom(source: NodeJS.ProcessEnv): PostHogEnv | null {
+  const projectKey = text(source['POSTHOG_KEY']);
+  const host = text(source['POSTHOG_HOST']);
+  if (projectKey === null || host === null) {
+    warnMissingPostHog(projectKey, host);
+    return null;
+  }
+  if (!projectKey.startsWith(POSTHOG_PROJECT_KEY_PREFIX)) {
+    warnMissingPostHog(null, host);
+    return null;
+  }
+  return { projectKey, host, personalKey: text(source['POSTHOG_PERSONAL_API_KEY']) };
+}
+
+function warnMissingPostHog(projectKey: string | null, host: string | null): void {
+  if (process.env['NODE_ENV'] === 'production') return;
+  if (projectKey === null) {
+    console.warn(
+      'POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once POSTHOG_KEY is configured',
+    );
+  }
+  if (host === null) {
+    console.warn(
+      'POSTHOG_HOST variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once POSTHOG_HOST is configured',
+    );
+  }
+}
+
+function text(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
 }

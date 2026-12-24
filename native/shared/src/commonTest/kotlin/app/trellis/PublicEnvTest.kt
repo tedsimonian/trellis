@@ -14,6 +14,7 @@ class PublicEnvTest {
         assertNull(env.supabasePublishableKey)
         assertNull(env.engineUrl)
         assertNull(env.posthogKey)
+        assertNull(env.apiUrl)
     }
 
     @Test

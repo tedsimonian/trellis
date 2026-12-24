@@ -13,6 +13,7 @@ class LiveServicesTest {
         assertEquals(ServiceState.Unconfigured, report.supabase.state)
         assertEquals(ServiceState.Unconfigured, report.engine.state)
         assertEquals(ServiceState.Unconfigured, report.posthog.state)
+        assertEquals(ServiceState.Unconfigured, report.api.state)
         assertTrue(http.requests.isEmpty())
     }
 
@@ -59,13 +60,42 @@ class LiveServicesTest {
         assertEquals(ServiceState.Uncalled, report.posthog.state)
         assertTrue(http.requests.isEmpty())
     }
+
+    @Test
+    fun flagsStayUncalledUntilASignedInSession() {
+        val http = RecordingHttp()
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val services = LiveServices(env, http)
+        val report = services.connect()
+        assertEquals(ServiceState.Uncalled, report.api.state)
+        assertTrue(http.requests.isEmpty())
+        assertNull(services.api()!!.readFlags(null))
+        assertEquals(0, http.requests.size)
+    }
+
+    @Test
+    fun aSignedInSessionReadsFlagsFromTheProductApi() {
+        val http =
+            RecordingHttp(
+                body = """{"flags":{"journal-copy":{"on":true,"variant":"test"}}}""",
+            )
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val reading = LiveServices(env, http).api()!!.readFlags("session-token")
+        assertEquals("GET", http.requests.single().method)
+        assertEquals("/flags", http.requests.single().url.substringAfter("example.vercel.app"))
+        assertEquals(true, reading!!.isOn("journal-copy"))
+        assertEquals("test", reading.variant("journal-copy"))
+        assertEquals(false, reading.isOn("missing"))
+    }
 }
 
-private class RecordingHttp : HttpCall {
+private class RecordingHttp(
+    private val body: String = "",
+) : HttpCall {
     val requests = mutableListOf<HttpRequest>()
 
     override fun send(request: HttpRequest): HttpResponse {
         requests += request
-        return HttpResponse(status = 200, body = "")
+        return HttpResponse(status = 200, body = body)
     }
 }

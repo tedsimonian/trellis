@@ -11,7 +11,9 @@
     "@supabase/supabase-js": "^2.112.2",
     "@trellis/catalogue": "workspace:*",
     "@trellis/config": "workspace:*",
+    "@trellis/flags": "workspace:*",
     "@trellis/garden": "workspace:*",
+    "posthog-node": "^6.13.4",
     "zod": "^4.1.12"
   }
 }

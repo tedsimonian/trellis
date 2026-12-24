@@ -14,6 +14,7 @@ fun androidPublicEnv(): PartialPublicEnv =
             "POSTHOG_KEY" to BuildConfig.POSTHOG_KEY.emptyToNull(),
             "POSTHOG_HOST" to BuildConfig.POSTHOG_HOST.emptyToNull(),
             "ENGINE_URL" to BuildConfig.ENGINE_URL.emptyToNull(),
+            "API_URL" to BuildConfig.API_URL.emptyToNull(),
         ),
         "the Android build",
     )

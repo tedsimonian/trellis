@@ -1,0 +1,12 @@
+{
+  "name": "@trellis/flags",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@trellis/config": "workspace:*"
+  }
+}
