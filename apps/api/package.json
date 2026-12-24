@@ -1,0 +1,17 @@
+{
+  "name": "@trellis/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0",
+    "@supabase/supabase-js": "^2.112.2",
+    "@trellis/catalogue": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "@trellis/garden": "workspace:*",
+    "zod": "^4.1.12"
+  }
+}

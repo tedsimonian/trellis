@@ -1,5 +1,6 @@
 export {
   CLIMATE_DIR,
+  CATALOGUE_DIR,
   CROP_DIR,
   DATA_DIR,
   ENUM_SOURCE_DIR,

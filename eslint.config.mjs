@@ -652,7 +652,14 @@ const isInTaskEngine = (file) => file.startsWith('packages/task-engine/');
 const bansAppliedToTheFilesAFileMayUse = (file) =>
   WRAPPED_PRIMITIVES.filter(({ allowedIn }) => allowedIn.includes(file)).map(({ ban }) => ban);
 
-const SOURCE_TREES = ['apps/app/**', 'apps/engine/**', 'packages/**', 'tools/**', '*.mjs'];
+const SOURCE_TREES = [
+  'apps/app/**',
+  'apps/api/**',
+  'apps/engine/**',
+  'packages/**',
+  'tools/**',
+  '*.mjs',
+];
 
 const ONLY_PARAM_AND_RETURNS = 'JsdocBlock:has(JsdocTag[tag!=/^(?:param|returns)$/])';
 
@@ -824,7 +831,7 @@ const CONFIG_BLOCKS = tseslint.config(
     },
   },
   {
-    files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts'],
+    files: ['apps/app/src/device/clock.ts', 'apps/engine/src/clock.ts', 'apps/api/src/clock.ts'],
     rules: {
       'no-restricted-syntax': restrictSyntax({ extend: [APP_TS_GROUP], exempt: NO_WALL_CLOCK }),
     },

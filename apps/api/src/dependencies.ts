@@ -1,0 +1,12 @@
+import type { PlantRecord } from '@trellis/catalogue/pure';
+
+import type { Clock } from './clock.js';
+import type { ApiEnv } from './env.js';
+import type { GardenStore } from './store.js';
+
+export interface ApiDependencies {
+  readonly env: ApiEnv;
+  readonly store: GardenStore;
+  readonly catalogue: readonly PlantRecord[];
+  readonly clock: Clock;
+}

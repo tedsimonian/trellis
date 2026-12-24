@@ -1,0 +1,124 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type {
+  ContainerWrite,
+  PlaceWrite,
+  PlantingWrite,
+  SpaceWrite,
+  TimeWrite,
+} from '@trellis/garden';
+
+import type { ApiEnv } from './env.js';
+import { rpc } from './rpc.js';
+import type { GardenSnapshot, GardenStore, JournalDay } from './store.js';
+import { writeGardenObjectOnce } from './write-once.js';
+
+function asGarden(data: unknown): GardenSnapshot {
+  if (typeof data !== 'object' || data === null) {
+    throw new Error('rebuild_read_garden returned no garden');
+  }
+  return data as GardenSnapshot;
+}
+
+function asJournalDay(data: unknown): JournalDay | null {
+  if (data === null) return null;
+  if (typeof data !== 'object') {
+    throw new Error('rebuild_read_journal_day returned no day');
+  }
+  return data as JournalDay;
+}
+
+function gardenReads(client: SupabaseClient): Pick<GardenStore, 'ensurePerson' | 'readGarden'> {
+  return {
+    ensurePerson: (clerkUserId) =>
+      rpc<string>(client, 'rebuild_ensure_person', { p_clerk_user_id: clerkUserId }),
+    readGarden: async (personId) =>
+      asGarden(await rpc<unknown>(client, 'rebuild_read_garden', { p_person_id: personId })),
+  };
+}
+
+function setPlace(client: SupabaseClient, personId: string, place: PlaceWrite): Promise<unknown> {
+  return rpc(client, 'rebuild_set_place', {
+    p_person_id: personId,
+    p_lookup_name: place.lookup_name,
+    p_latitude: place.latitude,
+    p_longitude: place.longitude,
+    p_timezone: place.timezone,
+    p_country_code: place.country_code,
+  });
+}
+
+function setTime(client: SupabaseClient, personId: string, time: TimeWrite): Promise<unknown> {
+  return rpc(client, 'rebuild_set_time', {
+    p_person_id: personId,
+    p_amount: time.amount,
+    p_period: time.period,
+  });
+}
+
+function createSpace(client: SupabaseClient, personId: string, space: SpaceWrite): Promise<string> {
+  return writeGardenObjectOnce(() =>
+    rpc<string>(client, 'rebuild_create_space', {
+      p_person_id: personId,
+      p_setting: space.setting,
+      p_outdoor_kind: space.outdoor_kind,
+      p_greenhouse_kind: space.greenhouse_kind,
+      p_name: space.name,
+    }),
+  );
+}
+
+function addContainer(
+  client: SupabaseClient,
+  personId: string,
+  container: ContainerWrite,
+): Promise<string> {
+  return writeGardenObjectOnce(() =>
+    rpc<string>(client, 'rebuild_add_container', {
+      p_person_id: personId,
+      p_space_id: container.space_id,
+      p_shape: container.shape,
+      p_material: container.material,
+      p_name: container.name,
+      p_width: container.width,
+      p_height: container.height,
+      p_size_unit: container.size_unit,
+    }),
+  );
+}
+
+function addPlanting(
+  client: SupabaseClient,
+  personId: string,
+  planting: PlantingWrite,
+): Promise<string> {
+  return writeGardenObjectOnce(() =>
+    rpc<string>(client, 'rebuild_add_planting', {
+      p_person_id: personId,
+      p_container_id: planting.container_id,
+      p_plant_id: planting.plant_id,
+      p_catalogue_version: planting.catalogue_version,
+    }),
+  );
+}
+
+export function createSupabaseStore(env: ApiEnv): GardenStore {
+  const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  return {
+    ...gardenReads(client),
+    setPlace: (personId, place) => setPlace(client, personId, place).then(() => undefined),
+    setTime: (personId, time) => setTime(client, personId, time).then(() => undefined),
+    createSpace: (personId, space) => createSpace(client, personId, space),
+    addContainer: (personId, container) => addContainer(client, personId, container),
+    addPlanting: (personId, planting) => addPlanting(client, personId, planting),
+    readJournalDay: async (personId, localDate) =>
+      asJournalDay(
+        await rpc<unknown>(client, 'rebuild_read_journal_day', {
+          p_person_id: personId,
+          p_local_date: localDate,
+        }),
+      ),
+    deletePerson: (personId) => rpc(client, 'rebuild_delete_person', { p_person_id: personId }),
+  };
+}
