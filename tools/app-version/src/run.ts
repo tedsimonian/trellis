@@ -48,7 +48,7 @@ function firstMatch(text: string, pattern: RegExp, label: string): string {
   return value;
 }
 
-/** Reads the Android, iOS and Expo versions a store build would ship. */
+/** Reads the Android and iOS versions a store build would ship. */
 function shippedVersions(): Readonly<Record<string, string>> {
   return {
     'package.json': manifestVersion('package.json'),
@@ -61,11 +61,6 @@ function shippedVersions(): Readonly<Record<string, string>> {
       readText('native/iosApp/Trellis/Info.plist'),
       /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/,
       'the iOS CFBundleShortVersionString',
-    ),
-    'apps/app/app.config.ts': firstMatch(
-      readText('apps/app/app.config.ts'),
-      /const APP_VERSION = '([^']+)'/,
-      'the Expo APP_VERSION',
     ),
   };
 }
@@ -217,7 +212,7 @@ function check(): number {
     'A pull request declares its bump in a .changeset file. Notes in CHANGELOG.md are what a store listing can post.',
   );
   if (status === SUCCESS) {
-    console.log(`App version ${version} matches the Android, iOS and Expo builds.`);
+    console.log(`App version ${version} matches the Android and iOS builds.`);
   }
   return status;
 }
@@ -264,7 +259,7 @@ function raisedIosBuild(plist: string): string {
   });
 }
 
-/** Copies the app version into the Android, iOS and Expo builds, and raises the store build numbers. */
+/** Copies the app version into the Android and iOS builds, and raises the store build numbers. */
 function sync(): number {
   const version = appVersion();
   const gradle = readText('native/androidApp/build.gradle.kts');
@@ -287,20 +282,11 @@ function sync(): number {
   }
   writeText('native/androidApp/build.gradle.kts', nextGradle);
   writeText('native/iosApp/Trellis/Info.plist', nextPlist);
-  writeText(
-    'apps/app/app.config.ts',
-    replaceOnce({
-      text: readText('apps/app/app.config.ts'),
-      pattern: /const APP_VERSION = '[^']+'/,
-      replacement: `const APP_VERSION = '${version}'`,
-      label: 'the Expo APP_VERSION',
-    }),
-  );
   writeRootVersion(version);
   const notes = gardenerChangelog(storeChangelog());
   writeText(CHANGELOG, notes);
   writeText(NATIVE_CHANGELOG, notes);
-  console.log(`Shipped app version ${version} on Android, iOS and Expo.`);
+  console.log(`Shipped app version ${version} on Android and iOS.`);
   return SUCCESS;
 }
 
