@@ -43,6 +43,7 @@ val publicEnvKeys =
         "POSTHOG_HOST",
         "ENGINE_URL",
         "API_URL",
+        "SENTRY_DSN",
     )
 
 val repoRoot = rootProject.projectDir.parentFile
@@ -50,7 +51,19 @@ val developmentEnvFile = repoRoot.resolve(".env")
 val fileEnv =
     if (developmentEnvFile.isFile) parseEnvFile(developmentEnvFile.readText()) else emptyMap()
 
-fun publicBuildValue(key: String): String = System.getenv(key) ?: fileEnv[key] ?: ""
+fun committedCrashDsn(): String {
+    val committed = rootProject.projectDir.resolve("crash-public-dsn")
+    return if (committed.isFile) committed.readText().trim() else ""
+}
+
+fun publicBuildValue(key: String): String {
+    val fromProcess = System.getenv(key)
+    if (!fromProcess.isNullOrEmpty()) return fromProcess
+    val fromFile = fileEnv[key]
+    if (!fromFile.isNullOrEmpty()) return fromFile
+    if (key == "SENTRY_DSN") return committedCrashDsn()
+    return ""
+}
 
 android {
     namespace = "app.trellis.android"
@@ -112,6 +125,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation(libs.sentry.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.junit)

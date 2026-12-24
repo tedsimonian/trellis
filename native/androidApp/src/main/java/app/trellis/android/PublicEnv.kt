@@ -15,6 +15,7 @@ fun androidPublicEnv(): PartialPublicEnv =
             "POSTHOG_HOST" to BuildConfig.POSTHOG_HOST,
             "ENGINE_URL" to BuildConfig.ENGINE_URL,
             "API_URL" to BuildConfig.API_URL,
+            "SENTRY_DSN" to BuildConfig.SENTRY_DSN,
         ),
     )
 

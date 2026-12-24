@@ -15,7 +15,24 @@ fun developmentPublicEnv(repoRoot: File): Map<String, String?> {
         val processValue = System.getenv(key) ?: continue
         merged[key] = processValue
     }
+    fillCommittedCrashDsn(repoRoot, merged)
     return publicEnvSource(merged)
+}
+
+/**
+ * Uses the committed public DSN when neither the process nor `.env` names one, so a local iOS
+ * build still reports crashes to the Trellis project.
+ */
+private fun fillCommittedCrashDsn(
+    repoRoot: File,
+    merged: MutableMap<String, String?>,
+) {
+    val current = merged["SENTRY_DSN"]
+    if (!current.isNullOrBlank()) return
+    val committed = File(repoRoot, "native/crash-public-dsn")
+    if (!committed.isFile) return
+    val value = committed.readText().trim()
+    if (value.isNotEmpty()) merged["SENTRY_DSN"] = value
 }
 
 internal fun readRepositoryEnvFile(

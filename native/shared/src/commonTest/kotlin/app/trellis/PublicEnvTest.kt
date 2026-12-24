@@ -15,6 +15,7 @@ class PublicEnvTest {
         assertNull(env.engineUrl)
         assertNull(env.posthogKey)
         assertNull(env.apiUrl)
+        assertNull(env.sentryDsn)
     }
 
     @Test
@@ -48,6 +49,28 @@ class PublicEnvTest {
                 )
             }
         assertTrue(failure.message!!.contains("phc_"))
+    }
+
+    @Test
+    fun aSentryDsnWithoutAPublicKeyIsRefused() {
+        val failure =
+            assertFailsWith<IllegalArgumentException> {
+                readPartialPublicEnv(
+                    mapOf("SENTRY_DSN" to "https://o0.ingest.sentry.io/0"),
+                    "a test",
+                )
+            }
+        assertTrue(failure.message!!.contains("SENTRY_DSN"))
+    }
+
+    @Test
+    fun aPublicSentryDsnIsKept() {
+        val env =
+            readPartialPublicEnv(
+                mapOf("SENTRY_DSN" to "https://examplePublicKey@o0.ingest.sentry.io/0"),
+                "a test",
+            )
+        assertEquals("https://examplePublicKey@o0.ingest.sentry.io/0", env.sentryDsn)
     }
 
     @Test

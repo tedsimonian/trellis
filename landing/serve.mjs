@@ -3,9 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { captureProductCrash, startProductCrashReports } from './crash-reports.mjs';
 import { answerWaitlist } from './waitlist.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+const crashConfig = startProductCrashReports(ROOT);
 const PORT = Number(process.env.TRELLIS_LANDING_PORT ?? '8787');
 const BODY_MAX = 4096;
 
@@ -112,13 +114,15 @@ async function serveStatic(urlPath, res) {
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://127.0.0.1:${String(PORT)}`);
   if (req.method === 'POST' && (url.pathname === '/waitlist' || url.pathname === '/api/waitlist')) {
-    handleWaitlist(req, res).catch(() => {
+    handleWaitlist(req, res).catch((error) => {
+      void captureProductCrash(crashConfig, error);
       sendJson(res, 500, { ok: false, error: 'Could not save your email right now.' });
     });
     return;
   }
   if (req.method === 'GET' || req.method === 'HEAD') {
-    serveStatic(url.pathname, res).catch(() => {
+    serveStatic(url.pathname, res).catch((error) => {
+      void captureProductCrash(crashConfig, error);
       res.writeHead(500);
       res.end('Server error');
     });
