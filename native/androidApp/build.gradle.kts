@@ -86,5 +86,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
