@@ -1,218 +1,248 @@
 package app.trellis.android.garden
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+import app.trellis.DayWeather
+import app.trellis.DraftContainer
+import app.trellis.DraftPlant
+import app.trellis.GardenPlace
+import app.trellis.JournalSettings
+import app.trellis.JournalTask
+import app.trellis.JournalTheme
+import app.trellis.JournalUnits
+import app.trellis.LengthUnit
+import app.trellis.LOCATION_SOURCE_MANUAL
+import app.trellis.OfflineMark
+import app.trellis.SetupDraft
+import app.trellis.TASK_STATUS_RELEASED
+import app.trellis.TemperatureUnit
 import org.json.JSONArray
 import org.json.JSONObject
 
 private const val BOOK_PREFS = "trellis.book"
 private const val BOOK_KEY = "book"
-private const val SESSION_PREFS = "trellis.session"
-private const val SIGNED_IN_KEY = "signedIn"
-private const val PROVIDER_KEY = "provider"
 
 class GardenDisk(
     context: Context,
 ) {
-    private val bookPrefs = context.getSharedPreferences(BOOK_PREFS, Context.MODE_PRIVATE)
-    private val sessionPrefs = sessionStore(context)
+    private val prefs = context.getSharedPreferences(BOOK_PREFS, Context.MODE_PRIVATE)
 
-    fun read(): GardenBook {
-        val stored = bookPrefs.getString(BOOK_KEY, null)
-        val book = if (stored == null) GardenBook() else bookFromJson(JSONObject(stored))
-        val signedIn = sessionPrefs.getBoolean(SIGNED_IN_KEY, false)
-        val providerName = sessionPrefs.getString(PROVIDER_KEY, null)
-        val provider = providerName?.let { name -> SignInProvider.entries.find { it.name == name } }
-        return book.copy(signedIn = signedIn, provider = provider)
+    fun read(): PhoneBook {
+        val stored = prefs.getString(BOOK_KEY, null) ?: return PhoneBook()
+        return bookFromJson(JSONObject(stored))
     }
 
-    fun write(book: GardenBook) {
-        bookPrefs.edit().putString(BOOK_KEY, bookToJson(book).toString()).apply()
-        sessionPrefs
-            .edit()
-            .putBoolean(SIGNED_IN_KEY, book.signedIn)
-            .putString(PROVIDER_KEY, book.provider?.name)
-            .apply()
+    fun write(book: PhoneBook) {
+        prefs.edit().putString(BOOK_KEY, bookToJson(book).toString()).apply()
     }
 }
 
-private fun sessionStore(context: Context): SharedPreferences =
-    try {
-        val master = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-        EncryptedSharedPreferences.create(
-            context,
-            SESSION_PREFS,
-            master,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    } catch (_: Exception) {
-        context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE)
-    }
-
-internal fun bookToJson(book: GardenBook): JSONObject =
+internal fun bookToJson(book: PhoneBook): JSONObject =
     JSONObject()
-        .put("setupComplete", book.setupComplete)
-        .put("place", book.place?.let(::placeToJson))
-        .put("spaces", JSONArray(book.spaces.map(::spaceToJson)))
-        .put("timeAmount", book.timeAmount)
-        .put("timePeriod", book.timePeriod.name)
-        .put("theme", book.theme.name)
-        .put("temperatureUnit", book.temperatureUnit.name)
-        .put("lengthUnit", book.lengthUnit.name)
-        .put("notificationsOn", book.notificationsOn)
+        .put("setup", setupToJson(book.setup))
+        .put("extraSetups", JSONArray(book.extraSetups.map(::setupToJson)))
+        .put("theme", book.settings.theme.name)
+        .put("temperature", book.settings.units.temperature.name)
+        .put("length", book.settings.units.length.name)
+        .put("notificationsOn", book.settings.notificationsOn)
+        .put("gardenSaved", book.gardenSaved)
         .put("todayIso", book.todayIso)
-        .put("weather", weatherToJson(book.weather))
-        .put("tasks", JSONArray(book.tasks.map(::taskToJson)))
+        .put("weather", book.weather?.let(::weatherToJson))
+        .put("pending", JSONArray(book.pending.map(::taskToJson)))
         .put("diary", JSONArray(book.diary.map(::diaryToJson)))
         .put("photos", JSONArray(book.photos.map(::photoToJson)))
-        .put("setupRoute", book.setupRoute)
+        .put("offlineMarks", JSONArray(book.offlineMarks.map(::markToJson)))
         .put("locationDenied", book.locationDenied)
-        .put("reachedSpaces", book.reachedSpaces)
-        .put("reachedTime", book.reachedTime)
-        .put("pendingSync", book.pendingSync)
+        .put("measurementsOpen", book.measurementsOpen)
+        .put("timeChoice", book.timeChoice.name)
 
-internal fun bookFromJson(json: JSONObject): GardenBook =
-    GardenBook(
-        setupComplete = json.optBoolean("setupComplete"),
-        place = json.optJSONObject("place")?.let(::placeFromJson),
-        spaces = json.optJSONArray("spaces").objects(::spaceFromJson),
-        timeAmount = json.optInt("timeAmount", 15),
-        timePeriod = enumValue(json.optString("timePeriod"), TimePeriod.MinutesADay),
-        theme = enumValue(json.optString("theme"), JournalThemeId.Grove),
-        temperatureUnit = enumValue(json.optString("temperatureUnit"), TemperatureUnit.Celsius),
-        lengthUnit = enumValue(json.optString("lengthUnit"), LengthUnit.Centimetres),
-        notificationsOn = json.optBoolean("notificationsOn", true),
+internal fun bookFromJson(json: JSONObject): PhoneBook =
+    PhoneBook(
+        setup = json.optJSONObject("setup")?.let(::setupFromJson) ?: SetupDraft(),
+        extraSetups = json.optJSONArray("extraSetups").objects(::setupFromJson),
+        settings =
+            JournalSettings(
+                theme = enumValue(json.optString("theme"), JournalTheme.Grove),
+                units =
+                    JournalUnits(
+                        enumValue(json.optString("temperature"), TemperatureUnit.Celsius),
+                        enumValue(json.optString("length"), LengthUnit.Centimetres),
+                    ),
+                notificationsOn = json.optBoolean("notificationsOn", true),
+            ),
+        gardenSaved = json.optBoolean("gardenSaved"),
         todayIso = json.optString("todayIso"),
-        weather = json.optJSONObject("weather")?.let(::weatherFromJson) ?: GardenBook().weather,
-        tasks = json.optJSONArray("tasks").objects(::taskFromJson),
+        weather = json.optJSONObject("weather")?.let(::weatherFromJson),
+        pending = json.optJSONArray("pending").objects(::taskFromJson),
         diary = json.optJSONArray("diary").objects(::diaryFromJson),
         photos = json.optJSONArray("photos").objects(::photoFromJson),
-        setupRoute = json.optString("setupRoute").ifEmpty { null },
+        offlineMarks = json.optJSONArray("offlineMarks").objects(::markFromJson),
         locationDenied = json.optBoolean("locationDenied"),
-        reachedSpaces = json.optBoolean("reachedSpaces"),
-        reachedTime = json.optBoolean("reachedTime"),
-        pendingSync = json.optBoolean("pendingSync"),
+        measurementsOpen = json.optBoolean("measurementsOpen"),
+        timeChoice = enumValue(json.optString("timeChoice"), TimeChoice.MinutesADay),
     )
 
-private fun placeToJson(place: Place): JSONObject =
+private fun setupToJson(setup: SetupDraft): JSONObject =
     JSONObject()
-        .put("name", place.name)
-        .put("region", place.region)
+        .put("location", setup.location?.let(::placeToJson))
+        .put("usedTypedLocation", setup.usedTypedLocation)
+        .put("exposure", setup.exposure)
+        .put("outdoorsPlace", setup.outdoorsPlace)
+        .put("greenhouseKind", setup.greenhouseKind)
+        .put("plants", JSONArray(setup.plants.map(::plantToJson)))
+        .put("container", setup.container?.let(::containerToJson))
+        .put("spacesSeen", setup.spacesSeen)
+        .put("timeAmount", setup.timeAmount)
+        .put("timeUnit", setup.timeUnit)
+        .put("timePeriod", setup.timePeriod)
+        .put("reviewAccepted", setup.reviewAccepted)
+
+private fun setupFromJson(json: JSONObject): SetupDraft =
+    SetupDraft(
+        location = json.optJSONObject("location")?.let(::placeFromJson),
+        usedTypedLocation = json.optBoolean("usedTypedLocation"),
+        exposure = json.optString("exposure").ifEmpty { null },
+        outdoorsPlace = json.optString("outdoorsPlace").ifEmpty { null },
+        greenhouseKind = json.optString("greenhouseKind").ifEmpty { null },
+        plants = json.optJSONArray("plants").objects(::plantFromJson),
+        container = json.optJSONObject("container")?.let(::containerFromJson),
+        spacesSeen = json.optBoolean("spacesSeen"),
+        timeAmount = json.optIntOrNull("timeAmount"),
+        timeUnit = json.optString("timeUnit").ifEmpty { null },
+        timePeriod = json.optString("timePeriod").ifEmpty { null },
+        reviewAccepted = json.optBoolean("reviewAccepted"),
+    )
+
+private fun placeToJson(place: GardenPlace): JSONObject =
+    JSONObject()
+        .put("label", place.label)
         .put("latitude", place.latitude)
         .put("longitude", place.longitude)
         .put("timezone", place.timezone)
         .put("country", place.country)
+        .put("admin1", place.admin1)
+        .put("source", place.source)
 
-private fun placeFromJson(json: JSONObject): Place =
-    Place(
-        name = json.optString("name"),
-        region = json.optString("region"),
-        latitude = json.optDoubleOrNull("latitude"),
-        longitude = json.optDoubleOrNull("longitude"),
-        timezone = json.optString("timezone").ifEmpty { null },
-        country = json.optString("country").ifEmpty { null },
+private fun placeFromJson(json: JSONObject): GardenPlace =
+    GardenPlace(
+        label = json.optString("label"),
+        latitude = json.optDouble("latitude"),
+        longitude = json.optDouble("longitude"),
+        timezone = json.optString("timezone"),
+        country = json.optString("country"),
+        admin1 = json.optString("admin1").ifEmpty { null },
+        source = json.optString("source").ifEmpty { LOCATION_SOURCE_MANUAL },
     )
 
-private fun spaceToJson(space: GardenSpace): JSONObject =
-    JSONObject()
-        .put("kind", space.kind.name)
-        .put("outdoorPlace", space.outdoorPlace?.name)
-        .put("greenhousePlace", space.greenhousePlace?.name)
-        .put("plants", JSONArray(space.plants))
-        .put("container", containerToJson(space.container))
+private fun plantToJson(plant: DraftPlant): JSONObject =
+    JSONObject().put("cropSlug", plant.cropSlug).put("name", plant.name)
 
-private fun spaceFromJson(json: JSONObject): GardenSpace =
-    GardenSpace(
-        kind = enumValue(json.optString("kind"), SpaceKind.Outdoors),
-        outdoorPlace = json.optString("outdoorPlace").ifEmpty { null }?.let { enumValue(it, OutdoorPlace.Backyard) },
-        greenhousePlace =
-            json.optString("greenhousePlace").ifEmpty { null }?.let { enumValue(it, GreenhousePlace.GlassHouse) },
-        plants = json.optJSONArray("plants").strings(),
-        container = json.optJSONObject("container")?.let(::containerFromJson) ?: ContainerDraft(),
-    )
+private fun plantFromJson(json: JSONObject): DraftPlant =
+    DraftPlant(cropSlug = json.optString("cropSlug"), name = json.optString("name"))
 
-private fun containerToJson(container: ContainerDraft): JSONObject =
+private fun containerToJson(container: DraftContainer): JSONObject =
     JSONObject()
         .put("name", container.name)
-        .put("shape", container.shape?.name)
-        .put("material", container.material?.name)
-        .put("place", container.place?.name)
+        .put("shape", container.shape)
+        .put("material", container.material)
+        .put("place", container.place)
         .put("width", container.width)
+        .put("widthUnit", container.widthUnit)
         .put("height", container.height)
-        .put("measurementsOpen", container.measurementsOpen)
+        .put("heightUnit", container.heightUnit)
 
-private fun containerFromJson(json: JSONObject): ContainerDraft =
-    ContainerDraft(
-        name = json.optString("name"),
-        shape = json.optString("shape").ifEmpty { null }?.let { enumValue(it, ContainerShape.Round) },
-        material = json.optString("material").ifEmpty { null }?.let { enumValue(it, ContainerMaterial.Terracotta) },
-        place = json.optString("place").ifEmpty { null }?.let { enumValue(it, ContainerPlace.RaisedBed) },
-        width = json.optIntOrNull("width"),
-        height = json.optIntOrNull("height"),
-        measurementsOpen = json.optBoolean("measurementsOpen"),
+private fun containerFromJson(json: JSONObject): DraftContainer =
+    DraftContainer(
+        name = json.optString("name").ifEmpty { null },
+        shape = json.optString("shape").ifEmpty { null },
+        material = json.optString("material").ifEmpty { null },
+        place = json.optString("place").ifEmpty { null },
+        width = json.optDoubleOrNull("width"),
+        widthUnit = json.optString("widthUnit").ifEmpty { null },
+        height = json.optDoubleOrNull("height"),
+        heightUnit = json.optString("heightUnit").ifEmpty { null },
     )
 
-private fun weatherToJson(weather: WeatherReading): JSONObject =
-    JSONObject()
-        .put("word", weather.word)
-        .put("celsius", weather.celsius)
-        .put("kind", weather.kind.name)
+private fun weatherToJson(weather: DayWeather): JSONObject =
+    JSONObject().put("word", weather.word).put("temperatureC", weather.temperatureC)
 
-private fun weatherFromJson(json: JSONObject): WeatherReading =
-    WeatherReading(
-        word = json.optString("word", "Sunny"),
-        celsius = json.optInt("celsius", 16),
-        kind = enumValue(json.optString("kind"), WeatherKind.Sunny),
-    )
+private fun weatherFromJson(json: JSONObject): DayWeather =
+    DayWeather(json.optString("word"), json.optDouble("temperatureC"))
 
 private fun taskToJson(task: JournalTask): JSONObject =
     JSONObject()
         .put("id", task.id)
-        .put("instruction", task.instruction)
-        .put("detail", task.detail)
-        .put("actionLink", task.actionLink)
-        .put("mark", task.mark.name)
-        .put("notDoneReason", task.notDoneReason)
-        .put("note", task.note)
+        .put("spaceId", task.spaceId)
+        .put("plantingId", task.plantingId)
+        .put("headline", task.headline)
+        .put("body", task.body)
+        .put("instructions", task.instructions)
+        .put("successCriterion", task.successCriterion)
+        .put("templateId", task.templateId)
+        .put("status", task.status)
+        .put("windowStart", task.windowStart)
+        .put("windowEnd", task.windowEnd)
+        .put("weatherDependent", task.weatherDependent)
+        .put("diaryHeadline", task.diaryHeadline)
+        .put("diaryNote", task.diaryNote)
 
 private fun taskFromJson(json: JSONObject): JournalTask =
     JournalTask(
         id = json.optString("id"),
-        instruction = json.optString("instruction"),
-        detail = json.optString("detail"),
-        actionLink = json.optString("actionLink"),
-        mark = enumValue(json.optString("mark"), TaskMark.Open),
-        notDoneReason = json.optString("notDoneReason").ifEmpty { null },
-        note = json.optString("note"),
+        spaceId = json.optString("spaceId"),
+        plantingId = json.optString("plantingId").ifEmpty { null },
+        headline = json.optString("headline"),
+        body = json.optString("body"),
+        instructions = json.optString("instructions"),
+        successCriterion = json.optString("successCriterion"),
+        templateId = json.optString("templateId"),
+        status = json.optString("status").ifEmpty { TASK_STATUS_RELEASED },
+        windowStart = json.optString("windowStart"),
+        windowEnd = json.optString("windowEnd"),
+        weatherDependent = json.optBoolean("weatherDependent"),
+        diaryHeadline = json.optString("diaryHeadline").ifEmpty { null },
+        diaryNote = json.optString("diaryNote").ifEmpty { null },
     )
 
-private fun diaryToJson(page: DiaryPage): JSONObject =
+private fun diaryToJson(page: CachedDiaryDay): JSONObject =
     JSONObject()
-        .put("dateIso", page.dateIso)
-        .put("weather", weatherToJson(page.weather))
-        .put("tasks", JSONArray(page.tasks.map(::taskToJson)))
-        .put("photoUris", JSONArray(page.photoUris))
+        .put("day", page.day)
+        .put("weather", page.weather?.let(::weatherToJson))
+        .put("written", JSONArray(page.written))
+        .put("answers", JSONArray(page.answers))
 
-private fun diaryFromJson(json: JSONObject): DiaryPage =
-    DiaryPage(
-        dateIso = json.optString("dateIso"),
-        weather = json.optJSONObject("weather")?.let(::weatherFromJson) ?: GardenBook().weather,
-        tasks = json.optJSONArray("tasks").objects(::taskFromJson),
-        photoUris = json.optJSONArray("photoUris").strings(),
+private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
+    CachedDiaryDay(
+        day = json.optString("day"),
+        weather = json.optJSONObject("weather")?.let(::weatherFromJson),
+        written = json.optJSONArray("written").strings(),
+        answers = json.optJSONArray("answers").strings(),
     )
 
 private fun photoToJson(photo: TapedPhoto): JSONObject =
-    JSONObject()
-        .put("uri", photo.uri)
-        .put("tiltDegrees", photo.tiltDegrees.toDouble())
+    JSONObject().put("uri", photo.uri).put("tiltDegrees", photo.tiltDegrees.toDouble())
 
 private fun photoFromJson(json: JSONObject): TapedPhoto =
-    TapedPhoto(
-        uri = json.optString("uri"),
-        tiltDegrees = json.optDouble("tiltDegrees").toFloat(),
+    TapedPhoto(json.optString("uri"), json.optDouble("tiltDegrees").toFloat())
+
+private fun markToJson(mark: OfflineMark): JSONObject =
+    JSONObject()
+        .put("taskKey", mark.taskKey)
+        .put("occurredAt", mark.occurredAt)
+        .put("answer", mark.answer)
+        .put("answeredOn", mark.answeredOn)
+        .put("note", mark.note)
+        .put("photoPath", mark.photoPath)
+        .put("synced", mark.synced)
+
+private fun markFromJson(json: JSONObject): OfflineMark =
+    OfflineMark(
+        taskKey = json.optString("taskKey"),
+        occurredAt = json.optString("occurredAt"),
+        answer = json.optString("answer"),
+        answeredOn = json.optString("answeredOn"),
+        note = json.optString("note").ifEmpty { null },
+        photoPath = json.optString("photoPath").ifEmpty { null },
+        synced = json.optBoolean("synced"),
     )
 
 private inline fun <reified T : Enum<T>> enumValue(

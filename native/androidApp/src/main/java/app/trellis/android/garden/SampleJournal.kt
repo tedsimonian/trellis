@@ -1,35 +1,31 @@
 package app.trellis.android.garden
 
-import app.trellis.PartialPublicEnv
-import app.trellis.TodayPlan
+import app.trellis.JournalTask
+import app.trellis.TASK_STATUS_RELEASED
 import app.trellis.sampleTodayPlan
 
-class LocalSignIn(
-    private val env: PartialPublicEnv,
-) : SignIn {
-    override fun signInWithApple(): SignInOutcome = localOutcome()
-
-    override fun signInWithGoogle(): SignInOutcome = localOutcome()
-
-    private fun localOutcome(): SignInOutcome = SignInOutcome.SignedIn
-}
-
-class SampleTodayTasks : TodayTasks {
-    override fun releasedPlan(): TodayPlan = sampleTodayPlan()
-}
-
-fun journalTasksFrom(plan: TodayPlan): List<JournalTask> =
-    plan.tasks.map { task ->
+fun sampleJournalTasks(): List<JournalTask> =
+    sampleTodayPlan().tasks.map { task ->
         JournalTask(
             id = task.id,
-            instruction = task.title,
-            detail = task.detail,
-            actionLink = actionLinkFor(task.title),
+            spaceId = "local",
+            plantingId = null,
+            headline = task.title,
+            body = task.detail,
+            instructions = task.detail,
+            successCriterion = task.title,
+            templateId = task.id,
+            status = TASK_STATUS_RELEASED,
+            windowStart = "",
+            windowEnd = "",
+            weatherDependent = true,
+            diaryHeadline = task.title,
+            diaryNote = task.detail,
         )
     }
 
-fun actionLinkFor(title: String): String {
-    val verb = title.trim().substringBefore(' ').lowercase()
+fun actionLinkFor(headline: String): String {
+    val verb = headline.trim().substringBefore(' ').lowercase()
     return when (verb) {
         "cover" -> "How to cover"
         "water" -> "How to water"
@@ -70,3 +66,6 @@ fun matchingCatalogue(typed: String): List<String> {
     if (query.isEmpty()) return emptyList()
     return CATALOGUE_PLANTS.filter { name -> name.contains(query, ignoreCase = true) }
 }
+
+fun cropSlug(name: String): String =
+    name.trim().lowercase().replace(' ', '-')

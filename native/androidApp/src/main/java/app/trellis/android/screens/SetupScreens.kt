@@ -1,36 +1,23 @@
 package app.trellis.android.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.trellis.GardenPlace
 import app.trellis.android.R
 import app.trellis.android.garden.CATALOGUE_PLANTS
-import app.trellis.android.garden.ContainerMaterial
-import app.trellis.android.garden.ContainerPlace
-import app.trellis.android.garden.ContainerShape
-import app.trellis.android.garden.GardenBook
-import app.trellis.android.garden.GardenSpace
-import app.trellis.android.garden.GreenhousePlace
-import app.trellis.android.garden.LengthUnit
+import app.trellis.android.garden.GreenhouseKind
 import app.trellis.android.garden.OutdoorPlace
-import app.trellis.android.garden.Place
 import app.trellis.android.garden.RECOMMENDED_PLANTS
 import app.trellis.android.garden.SpaceKind
-import app.trellis.android.garden.TimePeriod
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
@@ -60,10 +47,10 @@ fun LocationAskScreen(
 @Composable
 fun LocationTypedScreen(
     typed: String,
-    matches: List<Place>,
-    chosen: Place?,
+    matches: List<GardenPlace>,
+    chosen: GardenPlace?,
     onTyped: (String) -> Unit,
-    onChoose: (Place) -> Unit,
+    onChoose: (GardenPlace) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -92,8 +79,8 @@ fun LocationTypedScreen(
             HandText(stringResource(R.string.matching_places), size = SmallSize, color = colors.mute)
             matches.forEach { place ->
                 CircledButton(
-                    label = place.line(),
-                    selected = chosen?.line() == place.line(),
+                    label = place.label,
+                    selected = chosen?.label == place.label,
                     onClick = { onChoose(place) },
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
@@ -159,8 +146,8 @@ fun OutdoorsScreen(
 
 @Composable
 fun GreenhouseScreen(
-    chosen: GreenhousePlace?,
-    onChoose: (GreenhousePlace) -> Unit,
+    chosen: GreenhouseKind?,
+    onChoose: (GreenhouseKind) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -175,8 +162,8 @@ fun GreenhouseScreen(
         HandText(stringResource(R.string.where_greenhouse), size = TitleSize)
         HandText(stringResource(R.string.greenhouse_hint), color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
-        ChoiceColumn(labels.mapIndexed { index, label -> label to (chosen == GreenhousePlace.entries[index]) }) { index ->
-            onChoose(GreenhousePlace.entries[index])
+        ChoiceColumn(labels.mapIndexed { index, label -> label to (chosen == GreenhouseKind.entries[index]) }) { index ->
+            onChoose(GreenhouseKind.entries[index])
         }
         SetupNav(onBack, onNext)
     }

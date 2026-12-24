@@ -34,13 +34,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import app.trellis.DayWeather
+import app.trellis.TemperatureUnit
+import app.trellis.TodayPage
+import app.trellis.TodayPageKind
 import app.trellis.android.R
-import app.trellis.android.garden.GardenBook
-import app.trellis.android.garden.JournalTask
-import app.trellis.android.garden.LengthUnit
-import app.trellis.android.garden.TaskMark
-import app.trellis.android.garden.TemperatureUnit
+import app.trellis.android.garden.CachedDiaryDay
+import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
+import app.trellis.android.garden.actionLinkFor
+import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
@@ -57,16 +60,15 @@ import java.util.Locale
 
 @Composable
 fun TodayScreen(
-    book: GardenBook,
-    online: Boolean,
+    book: PhoneBook,
+    page: TodayPage,
     onDiary: () -> Unit,
     onSettings: () -> Unit,
     onDidIt: (String) -> Unit,
     onNotDone: (String, String, String) -> Unit,
     onAddPhoto: () -> Unit,
 ) {
-    val pending = book.tasks.filter { it.mark == TaskMark.Open }
-    val task = pending.firstOrNull()
+    val task = page.task
     var seeMore by remember { mutableStateOf(false) }
     var howTo by remember { mutableStateOf(false) }
     var notDone by remember { mutableStateOf(false) }
@@ -77,15 +79,16 @@ fun TodayScreen(
 
     JournalScaffold {
         JournalHead(
-            book = book,
-            dateIso = book.todayIso.ifEmpty { LocalDate.now().toString() },
+            weather = page.weather,
+            units = book.settings.units.temperature,
+            dateIso = page.day,
             onDate = onDiary,
             onSettings = onSettings,
         )
         Spacer(Modifier.height(16.dp))
         if (task == null) {
             HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
-            if (!online) {
+            if (page.kind == TodayPageKind.OfflineMoreTasks) {
                 Spacer(Modifier.height(18.dp))
                 HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
             }
@@ -102,20 +105,22 @@ fun TodayScreen(
                         )
                     },
             ) {
-                HandText(task.instruction, size = TitleSize)
+                HandText(task.headline, size = TitleSize)
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
-                    UnderlinedLink(task.actionLink) { howTo = !howTo }
+                    UnderlinedLink(actionLinkFor(task.headline)) { howTo = !howTo }
                 }
                 if (seeMore) {
                     Spacer(Modifier.height(10.dp))
-                    HandText(task.detail)
-                    book.place?.let { HandText(stringResource(R.string.see_more_place, it.line()), color = journalColors().mute) }
+                    HandText(task.body)
+                    book.setup.location?.let {
+                        HandText(stringResource(R.string.see_more_place, it.label), color = journalColors().mute)
+                    }
                 }
                 if (howTo) {
                     Spacer(Modifier.height(10.dp))
-                    HandText(task.detail)
+                    HandText(task.instructions)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -123,12 +128,12 @@ fun TodayScreen(
                     CircledButton(stringResource(R.string.not_done)) { notDone = true }
                 }
             }
-            if (!online) {
+            if (page.offline) {
                 Spacer(Modifier.height(16.dp))
                 HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
             }
             TapedPhotos(book.photos) { openPhoto = it }
-            if (pending.size > 1) {
+            if (page.anotherTaskWaiting) {
                 Spacer(Modifier.height(36.dp))
                 HandText(stringResource(R.string.another_task_waiting), color = journalColors().leaf)
             }
@@ -158,17 +163,18 @@ fun TodayScreen(
 @Composable
 fun PastScreen(
     pageDate: String,
-    book: GardenBook,
+    book: PhoneBook,
     onDiary: () -> Unit,
     onEarlier: (String) -> Unit,
-    onChange: (String, TaskMark) -> Unit,
+    onChange: (Int, Boolean) -> Unit,
 ) {
-    val page = book.diary.find { it.dateIso == pageDate }
+    val page = book.diary.find { it.day == pageDate }
     var warning by remember { mutableStateOf(false) }
-    var changingId by remember { mutableStateOf<String?>(null) }
+    var changingIndex by remember { mutableStateOf<Int?>(null) }
     JournalScaffold {
         JournalHead(
-            book = book.copy(weather = page?.weather ?: book.weather),
+            weather = page?.weather ?: book.weather,
+            units = book.settings.units.temperature,
             dateIso = pageDate,
             onDate = onDiary,
             onSettings = null,
@@ -177,18 +183,18 @@ fun PastScreen(
         if (page == null) {
             HandText(stringResource(R.string.no_pages_yet), size = TitleSize)
         } else {
-            page.tasks.forEach { task ->
-                HandText(task.instruction, size = TitleSize)
-                HandText(answerLine(task), color = journalColors().mute)
+            page.written.forEachIndexed { index, line ->
+                HandText(line, size = TitleSize)
+                HandText(page.answers.getOrNull(index).orEmpty(), color = journalColors().mute)
                 Spacer(Modifier.height(8.dp))
                 CircledButton(stringResource(R.string.change)) {
-                    changingId = task.id
+                    changingIndex = index
                     warning = true
                 }
                 Spacer(Modifier.height(12.dp))
             }
         }
-        val earlier = book.diary.map { it.dateIso }.filter { it < pageDate }.maxOrNull()
+        val earlier = book.diary.map { it.day }.filter { it < pageDate }.maxOrNull()
         if (earlier != null) {
             UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
         }
@@ -199,11 +205,10 @@ fun PastScreen(
                 HandText(stringResource(R.string.change_warning))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircledButton(stringResource(R.string.continue_label)) {
-                        val id = changingId
-                        val current = page?.tasks?.find { it.id == id }?.mark
-                        if (id != null && current != null) {
-                            val next = if (current == TaskMark.Done) TaskMark.NotDone else TaskMark.Done
-                            onChange(id, next)
+                        val index = changingIndex
+                        val current = page?.answers?.getOrNull(index ?: -1)
+                        if (index != null && current != null) {
+                            onChange(index, current != "Did it.")
                         }
                         warning = false
                     }
@@ -216,15 +221,16 @@ fun PastScreen(
 
 @Composable
 fun JournalHead(
-    book: GardenBook,
+    weather: DayWeather?,
+    units: TemperatureUnit,
     dateIso: String,
     onDate: () -> Unit,
     onSettings: (() -> Unit)?,
 ) {
     val colors = journalColors()
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        WeatherDrawing(book.weather.kind)
-        HandText(weatherLabel(book), color = colors.mute)
+        WeatherDrawing(weatherKindOf(weather?.word))
+        HandText(weatherLabel(weather, units), color = colors.mute)
     }
     HandText(
         text = formatJournalDate(dateIso),
@@ -374,21 +380,19 @@ fun formatJournalDate(iso: String): String {
 }
 
 @Composable
-fun weatherLabel(book: GardenBook): String {
+fun weatherLabel(
+    weather: DayWeather?,
+    units: TemperatureUnit,
+): String {
+    if (weather == null) return ""
+    val celsius = weather.temperatureC
     val amount =
-        if (book.temperatureUnit == TemperatureUnit.Fahrenheit) {
-            ((book.weather.celsius * 9) / 5) + 32
+        if (units == TemperatureUnit.Fahrenheit) {
+            ((celsius * 9) / 5) + 32
         } else {
-            book.weather.celsius
+            celsius
         }
-    val unit = if (book.temperatureUnit == TemperatureUnit.Fahrenheit) "°F" else "°C"
-    return stringResource(R.string.weather_line, book.weather.word, "$amount$unit")
+    val unit = if (units == TemperatureUnit.Fahrenheit) "°F" else "°C"
+    val shown = amount.toInt()
+    return stringResource(R.string.weather_line, weather.word, "$shown$unit")
 }
-
-@Composable
-private fun answerLine(task: JournalTask): String =
-    when (task.mark) {
-        TaskMark.Done -> stringResource(R.string.did_it_on_this_day)
-        TaskMark.NotDone -> task.notDoneReason ?: stringResource(R.string.not_done_on_this_day)
-        TaskMark.Open -> ""
-    }

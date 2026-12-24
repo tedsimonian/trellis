@@ -39,7 +39,7 @@ fun WeatherDrawing(
     val colors = journalColors()
     Canvas(modifier = modifier.size(28.dp)) {
         when (kind) {
-            WeatherKind.Sunny, WeatherKind.Clear -> {
+            WeatherKind.Sunny -> {
                 drawCircle(
                     color = colors.ink,
                     radius = size.minDimension * 0.22f,
@@ -86,7 +86,7 @@ fun WeatherDrawing(
                     )
                 }
             }
-            WeatherKind.Rainy -> {
+            WeatherKind.Rainy, WeatherKind.Snowy -> {
                 drawOval(
                     color = colors.ink,
                     topLeft = Offset(size.width * 0.12f, size.height * 0.22f),

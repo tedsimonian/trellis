@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
+import app.trellis.JournalTheme
 import app.trellis.android.R
-import app.trellis.android.garden.JournalThemeId
 import app.trellis.android.garden.WeatherKind
 
 val Handwritten = FontFamily(Font(R.font.caveat))
@@ -26,15 +26,15 @@ data class JournalColors(
 val LocalJournalColors = staticCompositionLocalOf { groveColors(WeatherKind.Sunny) }
 
 fun colorsFor(
-    theme: JournalThemeId,
+    theme: JournalTheme,
     weather: WeatherKind,
 ): JournalColors =
     when (theme) {
-        JournalThemeId.CleanWhite -> cleanWhiteColors(weather)
-        JournalThemeId.Grove -> groveColors(weather)
-        JournalThemeId.RainSlate -> rainSlateColors(weather)
-        JournalThemeId.Dusk -> duskColors(weather)
-        JournalThemeId.Clay -> clayColors(weather)
+        JournalTheme.CleanWhite -> cleanWhiteColors(weather)
+        JournalTheme.Grove -> groveColors(weather)
+        JournalTheme.RainSlate -> rainSlateColors(weather)
+        JournalTheme.Dusk -> duskColors(weather)
+        JournalTheme.Clay -> clayColors(weather)
     }
 
 private fun groveColors(weather: WeatherKind): JournalColors =
@@ -103,8 +103,8 @@ private fun weatherField(
     other: Color,
 ): Color =
     when (weather) {
-        WeatherKind.Sunny, WeatherKind.Clear -> sunny
-        WeatherKind.Rainy -> other.copy(alpha = 0.95f)
+        WeatherKind.Sunny -> sunny
+        WeatherKind.Rainy, WeatherKind.Snowy -> other.copy(alpha = 0.95f)
         WeatherKind.Foggy -> Color(0xFFC5C2BA)
         WeatherKind.Overcast -> other
     }

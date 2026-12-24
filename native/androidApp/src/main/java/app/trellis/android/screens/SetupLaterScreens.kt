@@ -18,17 +18,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.trellis.DraftContainer
+import app.trellis.LengthUnit
+import app.trellis.SetupDraft
 import app.trellis.android.R
-import app.trellis.android.garden.ContainerMaterial
-import app.trellis.android.garden.ContainerPlace
-import app.trellis.android.garden.ContainerShape
-import app.trellis.android.garden.GardenBook
-import app.trellis.android.garden.GardenSpace
-import app.trellis.android.garden.GreenhousePlace
-import app.trellis.android.garden.LengthUnit
-import app.trellis.android.garden.OutdoorPlace
+import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SpaceKind
-import app.trellis.android.garden.TimePeriod
+import app.trellis.android.garden.TimeChoice
+import app.trellis.android.garden.emptyContainer
+import app.trellis.android.garden.greenhouseKindOf
+import app.trellis.android.garden.outdoorPlaceOf
+import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
@@ -38,30 +38,43 @@ import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 
+private const val SHAPE_ROUND = "Round"
+private const val SHAPE_LONG = "Long"
+private const val SHAPE_SQUARE = "Square"
+private const val MATERIAL_PLASTIC = "Plastic"
+private const val MATERIAL_CLAY = "Clay"
+private const val MATERIAL_TERRACOTTA = "Terracotta"
+private const val MATERIAL_CEMENT = "Cement"
+private const val PLACE_RAISED = "Raised bed"
+private const val PLACE_PALLET = "Pallet bed"
+private const val PLACE_GROUND = "In the ground"
+
 @Composable
 fun ContainerScreen(
-    space: GardenSpace,
+    draft: SetupDraft,
     lengthUnit: LengthUnit,
-    onSpace: (GardenSpace) -> Unit,
+    measurementsOpen: Boolean,
+    onContainer: (DraftContainer) -> Unit,
+    onMeasurements: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val container = space.container
+    val container = draft.container ?: emptyContainer()
     val colors = journalColors()
     val unit = if (lengthUnit == LengthUnit.Centimetres) stringResource(R.string.cm_short) else stringResource(R.string.in_short)
     JournalScaffold {
-        SetupHead(spaceKicker(space))
+        SetupHead(spaceKicker(draft))
         HandText(stringResource(R.string.what_holds_the_plants), size = TitleSize)
         HandText(stringResource(R.string.one_container_optional_name), color = colors.mute)
         Spacer(Modifier.height(12.dp))
         BasicTextField(
-            value = container.name,
-            onValueChange = { onSpace(space.copy(container = container.copy(name = it))) },
+            value = container.name.orEmpty(),
+            onValueChange = { onContainer(container.copy(name = it.ifBlank { null })) },
             textStyle = TextStyle(fontFamily = Handwritten, fontSize = SmallSize, color = colors.ink),
             cursorBrush = SolidColor(colors.ink),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
-                if (container.name.isEmpty()) {
+                if (container.name.isNullOrEmpty()) {
                     HandText(stringResource(R.string.container_name_hint), size = SmallSize, color = colors.mute)
                 }
                 inner()
@@ -70,36 +83,34 @@ fun ContainerScreen(
         Spacer(Modifier.height(16.dp))
         HandText(stringResource(R.string.shape), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.round), selected = container.shape == ContainerShape.Round) { onSpace(space.copy(container = container.copy(shape = ContainerShape.Round))) }
-            CircledButton(stringResource(R.string.long_shape), selected = container.shape == ContainerShape.Long) { onSpace(space.copy(container = container.copy(shape = ContainerShape.Long))) }
-            CircledButton(stringResource(R.string.square), selected = container.shape == ContainerShape.Square) { onSpace(space.copy(container = container.copy(shape = ContainerShape.Square))) }
+            CircledButton(stringResource(R.string.round), selected = container.shape == SHAPE_ROUND) { onContainer(container.copy(shape = SHAPE_ROUND)) }
+            CircledButton(stringResource(R.string.long_shape), selected = container.shape == SHAPE_LONG) { onContainer(container.copy(shape = SHAPE_LONG)) }
+            CircledButton(stringResource(R.string.square), selected = container.shape == SHAPE_SQUARE) { onContainer(container.copy(shape = SHAPE_SQUARE)) }
         }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.material), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.plastic), selected = container.material == ContainerMaterial.Plastic) { onSpace(space.copy(container = container.copy(material = ContainerMaterial.Plastic))) }
-            CircledButton(stringResource(R.string.clay), selected = container.material == ContainerMaterial.Clay) { onSpace(space.copy(container = container.copy(material = ContainerMaterial.Clay))) }
-            CircledButton(stringResource(R.string.terracotta), selected = container.material == ContainerMaterial.Terracotta) { onSpace(space.copy(container = container.copy(material = ContainerMaterial.Terracotta))) }
+            CircledButton(stringResource(R.string.plastic), selected = container.material == MATERIAL_PLASTIC) { onContainer(container.copy(material = MATERIAL_PLASTIC)) }
+            CircledButton(stringResource(R.string.clay), selected = container.material == MATERIAL_CLAY) { onContainer(container.copy(material = MATERIAL_CLAY)) }
+            CircledButton(stringResource(R.string.terracotta), selected = container.material == MATERIAL_TERRACOTTA) { onContainer(container.copy(material = MATERIAL_TERRACOTTA)) }
         }
-        CircledButton(stringResource(R.string.cement), selected = container.material == ContainerMaterial.Cement) { onSpace(space.copy(container = container.copy(material = ContainerMaterial.Cement))) }
+        CircledButton(stringResource(R.string.cement), selected = container.material == MATERIAL_CEMENT) { onContainer(container.copy(material = MATERIAL_CEMENT)) }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.place), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.raised_bed), selected = container.place == ContainerPlace.RaisedBed) { onSpace(space.copy(container = container.copy(place = ContainerPlace.RaisedBed))) }
-            CircledButton(stringResource(R.string.pallet_bed), selected = container.place == ContainerPlace.PalletBed) { onSpace(space.copy(container = container.copy(place = ContainerPlace.PalletBed))) }
+            CircledButton(stringResource(R.string.raised_bed), selected = container.place == PLACE_RAISED) { onContainer(container.copy(place = PLACE_RAISED)) }
+            CircledButton(stringResource(R.string.pallet_bed), selected = container.place == PLACE_PALLET) { onContainer(container.copy(place = PLACE_PALLET)) }
         }
-        CircledButton(stringResource(R.string.in_the_ground), selected = container.place == ContainerPlace.InTheGround) { onSpace(space.copy(container = container.copy(place = ContainerPlace.InTheGround))) }
+        CircledButton(stringResource(R.string.in_the_ground), selected = container.place == PLACE_GROUND) { onContainer(container.copy(place = PLACE_GROUND)) }
         Spacer(Modifier.height(12.dp))
-        if (!container.measurementsOpen) {
-            UnderlinedLink(stringResource(R.string.add_measurements)) {
-                onSpace(space.copy(container = container.copy(measurementsOpen = true)))
-            }
+        if (!measurementsOpen) {
+            UnderlinedLink(stringResource(R.string.add_measurements), onClick = onMeasurements)
         } else {
-            MeasureRow(stringResource(R.string.width), container.width, unit) { value ->
-                onSpace(space.copy(container = container.copy(width = value)))
+            MeasureRow(stringResource(R.string.width), container.width?.toInt(), unit) { value ->
+                onContainer(container.copy(width = value?.toDouble(), widthUnit = unit))
             }
-            MeasureRow(stringResource(R.string.height), container.height, unit) { value ->
-                onSpace(space.copy(container = container.copy(height = value)))
+            MeasureRow(stringResource(R.string.height), container.height?.toInt(), unit) { value ->
+                onContainer(container.copy(height = value?.toDouble(), heightUnit = unit))
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -139,25 +150,25 @@ private fun MeasureRow(
 
 @Composable
 fun SpacesScreen(
-    spaces: List<GardenSpace>,
+    drafts: List<SetupDraft>,
     onAddSpace: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     val title =
-        when (spaces.size) {
+        when (drafts.size) {
             1 -> stringResource(R.string.spaces_title_one)
             2 -> stringResource(R.string.spaces_title_two)
-            else -> stringResource(R.string.spaces_title_many, spaces.size)
+            else -> stringResource(R.string.spaces_title_many, drafts.size)
         }
     JournalScaffold {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(title, size = TitleSize)
         Spacer(Modifier.height(12.dp))
-        spaces.forEach { space ->
-            HandText(spaceLine(space))
-            HandText(containerLine(space), color = journalColors().mute)
-            HandText(space.plants.joinToString(", "), color = journalColors().mute)
+        drafts.forEach { draft ->
+            HandText(spaceLine(draft))
+            HandText(containerLine(draft), color = journalColors().mute)
+            HandText(draft.plants.joinToString(", ") { it.name }, color = journalColors().mute)
             Spacer(Modifier.height(10.dp))
         }
         CircledButton(stringResource(R.string.add_a_space), onClick = onAddSpace)
@@ -168,9 +179,9 @@ fun SpacesScreen(
 @Composable
 fun TimeScreen(
     amount: Int,
-    period: TimePeriod,
+    choice: TimeChoice,
     onAmount: (Int) -> Unit,
-    onPeriod: (TimePeriod) -> Unit,
+    onChoice: (TimeChoice) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -194,13 +205,13 @@ fun TimeScreen(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircledButton("‹", onClick = {
-                    val previous = TimePeriod.entries[(period.ordinal + TimePeriod.entries.size - 1) % TimePeriod.entries.size]
-                    onPeriod(previous)
+                    val previous = TimeChoice.entries[(choice.ordinal + TimeChoice.entries.size - 1) % TimeChoice.entries.size]
+                    onChoice(previous)
                 })
-                HandText(periodLabel(period), size = TitleSize)
+                HandText(periodLabel(choice), size = TitleSize)
                 CircledButton("›", onClick = {
-                    val next = TimePeriod.entries[(period.ordinal + 1) % TimePeriod.entries.size]
-                    onPeriod(next)
+                    val next = TimeChoice.entries[(choice.ordinal + 1) % TimeChoice.entries.size]
+                    onChoice(next)
                 })
             }
         }
@@ -210,7 +221,7 @@ fun TimeScreen(
 
 @Composable
 fun ReviewScreen(
-    book: GardenBook,
+    book: PhoneBook,
     onBack: () -> Unit,
     onYes: () -> Unit,
 ) {
@@ -218,85 +229,72 @@ fun ReviewScreen(
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.is_this_correct), size = TitleSize)
         Spacer(Modifier.height(12.dp))
-        book.place?.let { HandText(it.line()) }
-        book.spaces.forEach { space ->
-            HandText(spaceLine(space))
-            HandText(space.plants.joinToString(", "))
-            HandText(containerLine(space))
+        book.setup.location?.let { HandText(it.label) }
+        (book.extraSetups + book.setup).forEach { draft ->
+            HandText(spaceLine(draft))
+            HandText(draft.plants.joinToString(", ") { it.name })
+            HandText(containerLine(draft))
         }
-        HandText("${book.timeAmount} ${periodLabel(book.timePeriod)}")
+        HandText("${book.setup.timeAmount ?: 15} ${periodLabel(book.timeChoice)}")
         SetupNav(onBack, onYes, nextLabel = stringResource(R.string.yes))
     }
 }
 
 @Composable
-fun spaceKicker(space: GardenSpace): String =
-    when (space.kind) {
+fun spaceKicker(draft: SetupDraft): String =
+    when (spaceKindOf(draft.exposure)) {
         SpaceKind.Outdoors ->
-            when (space.outdoorPlace) {
-                OutdoorPlace.Backyard -> stringResource(R.string.backyard)
-                OutdoorPlace.FrontYard -> stringResource(R.string.front_yard)
-                OutdoorPlace.Porch -> stringResource(R.string.porch)
-                OutdoorPlace.Balcony -> stringResource(R.string.balcony)
-                OutdoorPlace.Rooftop -> stringResource(R.string.rooftop)
-                OutdoorPlace.AnotherOpenPlace -> stringResource(R.string.another_open_place)
+            when (outdoorPlaceOf(draft.outdoorsPlace)) {
+                app.trellis.android.garden.OutdoorPlace.Backyard -> stringResource(R.string.backyard)
+                app.trellis.android.garden.OutdoorPlace.FrontYard -> stringResource(R.string.front_yard)
+                app.trellis.android.garden.OutdoorPlace.Porch -> stringResource(R.string.porch)
+                app.trellis.android.garden.OutdoorPlace.Balcony -> stringResource(R.string.balcony)
+                app.trellis.android.garden.OutdoorPlace.Rooftop -> stringResource(R.string.rooftop)
+                app.trellis.android.garden.OutdoorPlace.AnotherOpenPlace -> stringResource(R.string.another_open_place)
                 null -> stringResource(R.string.outdoors)
             }
         SpaceKind.Indoors -> stringResource(R.string.indoors)
         SpaceKind.Greenhouse ->
-            when (space.greenhousePlace) {
-                GreenhousePlace.GlassHouse -> stringResource(R.string.glass_house)
-                GreenhousePlace.LeanTo -> stringResource(R.string.lean_to)
-                GreenhousePlace.Polytunnel -> stringResource(R.string.polytunnel)
+            when (greenhouseKindOf(draft.greenhouseKind)) {
+                app.trellis.android.garden.GreenhouseKind.GlassHouse -> stringResource(R.string.glass_house)
+                app.trellis.android.garden.GreenhouseKind.LeanTo -> stringResource(R.string.lean_to)
+                app.trellis.android.garden.GreenhouseKind.Polytunnel -> stringResource(R.string.polytunnel)
                 null -> stringResource(R.string.greenhouse)
             }
+        null -> stringResource(R.string.garden_kicker)
     }
 
 @Composable
-fun spaceLine(space: GardenSpace): String {
+fun spaceLine(draft: SetupDraft): String {
     val kind =
-        when (space.kind) {
+        when (spaceKindOf(draft.exposure)) {
             SpaceKind.Outdoors -> stringResource(R.string.outdoors)
             SpaceKind.Indoors -> stringResource(R.string.indoors)
             SpaceKind.Greenhouse -> stringResource(R.string.greenhouse)
+            null -> ""
         }
-    val detail = spaceKicker(space)
+    val detail = spaceKicker(draft)
     return if (detail == kind) kind else "$kind · $detail"
 }
 
 @Composable
-fun containerLine(space: GardenSpace): String {
-    val container = space.container
-    val shape =
-        when (container.shape) {
-            ContainerShape.Round -> stringResource(R.string.round)
-            ContainerShape.Long -> stringResource(R.string.long_shape)
-            ContainerShape.Square -> stringResource(R.string.square)
-            null -> ""
-        }
-    val material =
-        when (container.material) {
-            ContainerMaterial.Plastic -> stringResource(R.string.plastic)
-            ContainerMaterial.Clay -> stringResource(R.string.clay)
-            ContainerMaterial.Terracotta -> stringResource(R.string.terracotta)
-            ContainerMaterial.Cement -> stringResource(R.string.cement)
-            null -> ""
-        }
+fun containerLine(draft: SetupDraft): String {
+    val container = draft.container ?: return ""
     val size =
         if (container.width != null && container.height != null) {
-            "${container.width} × ${container.height}"
+            "${container.width?.toInt()} × ${container.height?.toInt()}"
         } else {
             stringResource(R.string.size_unknown)
         }
-    val name = container.name.ifBlank { "$shape $material".trim() }
+    val name = container.name ?: listOfNotNull(container.shape, container.material).joinToString(" ")
     return "$name, $size"
 }
 
 @Composable
-fun periodLabel(period: TimePeriod): String =
-    when (period) {
-        TimePeriod.MinutesADay -> stringResource(R.string.minutes_a_day)
-        TimePeriod.HoursADay -> stringResource(R.string.hours_a_day)
-        TimePeriod.MinutesAWeek -> stringResource(R.string.minutes_a_week)
-        TimePeriod.OnceAWeek -> stringResource(R.string.once_a_week)
+fun periodLabel(choice: TimeChoice): String =
+    when (choice) {
+        TimeChoice.MinutesADay -> stringResource(R.string.minutes_a_day)
+        TimeChoice.HoursADay -> stringResource(R.string.hours_a_day)
+        TimeChoice.MinutesAWeek -> stringResource(R.string.minutes_a_week)
+        TimeChoice.OnceAWeek -> stringResource(R.string.once_a_week)
     }

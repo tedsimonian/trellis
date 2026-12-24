@@ -1,0 +1,57 @@
+package app.trellis.android.garden
+
+import app.trellis.DayWeather
+import app.trellis.DraftContainer
+import app.trellis.JournalSettings
+import app.trellis.JournalTask
+import app.trellis.JournalTheme
+import app.trellis.JournalUnits
+import app.trellis.LengthUnit
+import app.trellis.OfflineMark
+import app.trellis.SetupDraft
+import app.trellis.TemperatureUnit
+
+data class TapedPhoto(
+    val uri: String,
+    val tiltDegrees: Float,
+)
+
+data class CachedDiaryDay(
+    val day: String,
+    val weather: DayWeather?,
+    val written: List<String>,
+    val answers: List<String>,
+)
+
+data class PhoneBook(
+    val setup: SetupDraft = SetupDraft(),
+    val extraSetups: List<SetupDraft> = emptyList(),
+    val settings: JournalSettings =
+        JournalSettings(
+            theme = JournalTheme.Grove,
+            units = JournalUnits(TemperatureUnit.Celsius, LengthUnit.Centimetres),
+            notificationsOn = true,
+        ),
+    val gardenSaved: Boolean = false,
+    val todayIso: String = "",
+    val weather: DayWeather? = null,
+    val pending: List<JournalTask> = emptyList(),
+    val diary: List<CachedDiaryDay> = emptyList(),
+    val photos: List<TapedPhoto> = emptyList(),
+    val offlineMarks: List<OfflineMark> = emptyList(),
+    val locationDenied: Boolean = false,
+    val measurementsOpen: Boolean = false,
+    val timeChoice: TimeChoice = TimeChoice.MinutesADay,
+)
+
+fun emptyContainer(): DraftContainer =
+    DraftContainer(
+        name = null,
+        shape = null,
+        material = null,
+        place = null,
+        width = null,
+        widthUnit = null,
+        height = null,
+        heightUnit = null,
+    )

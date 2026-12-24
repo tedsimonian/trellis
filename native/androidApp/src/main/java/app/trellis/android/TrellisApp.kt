@@ -22,23 +22,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.trellis.DayForecast
+import app.trellis.Destination
+import app.trellis.EXPOSURE_GREENHOUSE
+import app.trellis.EXPOSURE_OUTDOOR
+import app.trellis.GardenPlace
+import app.trellis.JournalUnits
 import app.trellis.LiveServices
-import app.trellis.android.garden.GardenBook
+import app.trellis.PlaceLookup
+import app.trellis.SignInProvider
+import app.trellis.android.garden.AndroidSessionStore
 import app.trellis.android.garden.GardenDisk
-import app.trellis.android.garden.GardenSpace
 import app.trellis.android.garden.GardenStore
-import app.trellis.android.garden.JournalThemeId
-import app.trellis.android.garden.LengthUnit
 import app.trellis.android.garden.LocalSignIn
-import app.trellis.android.garden.OpenMeteoForecast
-import app.trellis.android.garden.OpenMeteoPlaceLookup
-import app.trellis.android.garden.Place
-import app.trellis.android.garden.Routes
-import app.trellis.android.garden.SampleTodayTasks
+import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
-import app.trellis.android.garden.TemperatureUnit
+import app.trellis.android.garden.greenhouseKindOf
+import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.matchingCatalogue
+import app.trellis.android.garden.nowIso
+import app.trellis.android.garden.outdoorLabel
+import app.trellis.android.garden.outdoorPlaceOf
+import app.trellis.android.garden.spaceKindOf
+import app.trellis.android.garden.todayIso
+import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.CatalogueScreen
@@ -65,6 +73,7 @@ import app.trellis.android.screens.TodayScreen
 import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
 import app.trellis.platformHttpCall
+import app.trellis.todayPageFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -81,24 +90,26 @@ fun TrellisApp(services: LiveServices) {
         remember {
             GardenStore(
                 disk = GardenDisk(context),
-                signIn = LocalSignIn(services.env),
-                places = OpenMeteoPlaceLookup(http),
-                forecast = OpenMeteoForecast(http),
-                todayTasks = SampleTodayTasks(),
+                sessions = AndroidSessionStore(context),
+                signIn = LocalSignIn(),
+                places = PlaceLookup(http),
+                forecast = DayForecast(http),
+                services = services,
             )
         }
     var signInFailed by remember { mutableStateOf(false) }
     var typedPlace by remember { mutableStateOf("") }
-    var placeMatches by remember { mutableStateOf<List<Place>>(emptyList()) }
+    var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val day = todayIso()
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
-        if (store.book.setupComplete) {
-            withContext(Dispatchers.IO) { store.refreshWeather() }
+        if (store.book.gardenSaved) {
+            withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
         }
     }
@@ -115,17 +126,18 @@ fun TrellisApp(services: LiveServices) {
     val locationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (!granted) {
-                store.update { it.copy(locationDenied = true) }
-                store.go(Routes.SETUP_LOCATION_TYPED)
+                store.update { it.copy(locationDenied = true, setup = it.setup.copy(usedTypedLocation = true)) }
+                store.go(Destination.SetupLocationTyped)
             } else {
                 scope.launch {
                     shortWait = true
                     val place = withContext(Dispatchers.IO) { readPhonePlace(context, store) }
                     shortWait = false
                     if (place != null) {
-                        store.update { current -> current.copyPlace(place).copy(locationDenied = false) }
+                        store.choosePlace(place)
                     } else {
-                        store.go(Routes.SETUP_LOCATION_TYPED)
+                        store.update { it.copy(setup = it.setup.copy(usedTypedLocation = true)) }
+                        store.go(Destination.SetupLocationTyped)
                     }
                 }
             }
@@ -136,262 +148,263 @@ fun TrellisApp(services: LiveServices) {
             if (uri != null) store.addPhoto(uri.toString())
         }
 
-    val colors = colorsFor(store.book.theme, store.book.weather.kind)
+    val colors = colorsFor(store.book.settings.theme, weatherKindOf(store.book.weather?.word))
     CompositionLocalProvider(LocalJournalColors provides colors) {
         if (shortWait) {
             ShortWaitScreen()
             return@CompositionLocalProvider
         }
         val book = store.book
-        BackHandler(enabled = store.route != Routes.COVER && store.route != Routes.TODAY) {
-            goBack(store)
-        }
-        when (store.route) {
-            Routes.COVER ->
+        val coverOrToday = store.destination is Destination.Cover || store.destination is Destination.Today
+        BackHandler(enabled = !coverOrToday) { goBack(store) }
+        when (val dest = store.destination) {
+            Destination.Cover ->
                 CoverScreen(
                     failed = signInFailed,
                     onApple = {
-                        val outcome = store.signInWithApple()
+                        val outcome = store.signInWith(SignInProvider.Apple)
                         signInFailed = outcome == SignInOutcome.Failed
                     },
                     onGoogle = {
-                        val outcome = store.signInWithGoogle()
+                        val outcome = store.signInWith(SignInProvider.Google)
                         signInFailed = outcome == SignInOutcome.Failed
                     },
                 )
-            Routes.SETUP_LOCATION ->
+            Destination.SetupLocation ->
                 LocationAskScreen(
                     onPhoneLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                     onBack = { },
                     onNext = {
-                        if (book.place != null) store.go(Routes.SETUP_SPACE) else store.go(Routes.SETUP_LOCATION_TYPED)
+                        if (book.setup.location != null) {
+                            store.go(Destination.SetupSpace)
+                        } else {
+                            store.update { it.copy(setup = it.setup.copy(usedTypedLocation = true)) }
+                            store.go(Destination.SetupLocationTyped)
+                        }
                     },
                 )
-            Routes.SETUP_LOCATION_TYPED ->
+            Destination.SetupLocationTyped ->
                 LocationTypedScreen(
                     typed = typedPlace,
                     matches = placeMatches,
-                    chosen = book.place,
+                    chosen = book.setup.location,
                     onTyped = { typedPlace = it },
-                    onChoose = { place -> store.update { current -> current.copyPlace(place) } },
-                    onBack = { store.go(Routes.SETUP_LOCATION) },
-                    onNext = { if (book.place != null) store.go(Routes.SETUP_SPACE) },
+                    onChoose = { place -> store.choosePlace(place) },
+                    onBack = { store.go(Destination.SetupLocation) },
+                    onNext = { if (book.setup.location != null) store.go(Destination.SetupSpace) },
                 )
-            Routes.SETUP_SPACE ->
+            Destination.SetupSpace ->
                 SpaceKindScreen(
-                    chosen = store.currentSpace()?.kind,
+                    chosen = spaceKindOf(book.setup.exposure),
                     onChoose = { kind -> store.startSpace(kind) },
-                    onBack = { store.go(if (book.locationDenied) Routes.SETUP_LOCATION_TYPED else Routes.SETUP_LOCATION) },
+                    onBack = {
+                        store.go(if (book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
+                    },
                     onNext = {
-                        when (store.currentSpace()?.kind) {
-                            SpaceKind.Outdoors -> store.go(Routes.SETUP_SPACE_OUTDOORS)
-                            SpaceKind.Greenhouse -> store.go(Routes.SETUP_SPACE_GREENHOUSE)
-                            SpaceKind.Indoors -> store.go(Routes.SETUP_PLANTS)
+                        when (spaceKindOf(book.setup.exposure)) {
+                            SpaceKind.Outdoors -> store.go(Destination.SetupSpaceOutdoors)
+                            SpaceKind.Greenhouse -> store.go(Destination.SetupSpaceGreenhouse)
+                            SpaceKind.Indoors -> store.go(Destination.SetupPlants)
                             null -> Unit
                         }
                     },
                 )
-            Routes.SETUP_SPACE_OUTDOORS ->
+            Destination.SetupSpaceOutdoors ->
                 OutdoorsScreen(
-                    chosen = store.currentSpace()?.outdoorPlace,
-                    onChoose = { place -> store.updateCurrentSpace { it.copy(outdoorPlace = place) } },
-                    onBack = { store.go(Routes.SETUP_SPACE) },
-                    onNext = { if (store.currentSpace()?.outdoorPlace != null) store.go(Routes.SETUP_PLANTS) },
+                    chosen = outdoorPlaceOf(book.setup.outdoorsPlace),
+                    onChoose = { place -> store.updateSetup { it.copy(outdoorsPlace = outdoorLabel(place)) } },
+                    onBack = { store.go(Destination.SetupSpace) },
+                    onNext = { if (book.setup.outdoorsPlace != null) store.go(Destination.SetupPlants) },
                 )
-            Routes.SETUP_SPACE_GREENHOUSE ->
+            Destination.SetupSpaceGreenhouse ->
                 GreenhouseScreen(
-                    chosen = store.currentSpace()?.greenhousePlace,
-                    onChoose = { place -> store.updateCurrentSpace { it.copy(greenhousePlace = place) } },
-                    onBack = { store.go(Routes.SETUP_SPACE) },
-                    onNext = { if (store.currentSpace()?.greenhousePlace != null) store.go(Routes.SETUP_PLANTS) },
+                    chosen = greenhouseKindOf(book.setup.greenhouseKind),
+                    onChoose = { kind -> store.updateSetup { it.copy(greenhouseKind = greenhouseLabel(kind)) } },
+                    onBack = { store.go(Destination.SetupSpace) },
+                    onNext = { if (book.setup.greenhouseKind != null) store.go(Destination.SetupPlants) },
                 )
-            Routes.SETUP_PLANTS ->
+            Destination.SetupPlants ->
                 PlantsScreen(
-                    plants = store.currentSpace()?.plants.orEmpty(),
-                    kicker = store.currentSpace()?.let { spaceKicker(it) } ?: "",
-                    onAdd = { store.go(Routes.SETUP_PLANTS_ADD) },
+                    plants = book.setup.plants.map { it.name },
+                    kicker = spaceKicker(book.setup),
+                    onAdd = { store.go(Destination.SetupPlantsAdd) },
                     onBack = {
                         store.go(
-                            when (store.currentSpace()?.kind) {
-                                SpaceKind.Outdoors -> Routes.SETUP_SPACE_OUTDOORS
-                                SpaceKind.Greenhouse -> Routes.SETUP_SPACE_GREENHOUSE
-                                else -> Routes.SETUP_SPACE
+                            when (book.setup.exposure) {
+                                EXPOSURE_OUTDOOR -> Destination.SetupSpaceOutdoors
+                                EXPOSURE_GREENHOUSE -> Destination.SetupSpaceGreenhouse
+                                else -> Destination.SetupSpace
                             },
                         )
                     },
-                    onNext = { if (!store.currentSpace()?.plants.isNullOrEmpty()) store.go(Routes.SETUP_CONTAINER) },
+                    onNext = { if (book.setup.plants.isNotEmpty()) store.go(Destination.SetupContainer) },
                 )
-            Routes.SETUP_PLANTS_ADD ->
+            Destination.SetupPlantsAdd ->
                 PlantsAddScreen(
-                    line = plantsChosenLine(book, androidx.compose.ui.platform.LocalContext.current),
-                    kicker = store.currentSpace()?.let { spaceKicker(it) } ?: "",
-                    chosen = store.currentSpace()?.plants.orEmpty(),
-                    onPick = { plant -> togglePlant(store, plant) },
-                    onCatalogue = { store.go(Routes.SETUP_PLANTS_CATALOGUE) },
-                    onBack = { store.go(Routes.SETUP_PLANTS) },
-                    onNext = { store.go(Routes.SETUP_PLANTS) },
+                    line = plantsChosenLine(book, context),
+                    kicker = spaceKicker(book.setup),
+                    chosen = book.setup.plants.map { it.name },
+                    onPick = { plant -> store.togglePlant(plant) },
+                    onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
+                    onBack = { store.go(Destination.SetupPlants) },
+                    onNext = { store.go(Destination.SetupPlants) },
                 )
-            Routes.SETUP_PLANTS_CATALOGUE ->
+            Destination.SetupPlantsCatalogue ->
                 CatalogueScreen(
                     typed = catalogueTyped,
                     matches = matchingCatalogue(catalogueTyped),
                     onTyped = { catalogueTyped = it },
-                    onPick = { plant -> togglePlant(store, plant) },
-                    onBack = { store.go(Routes.SETUP_PLANTS_ADD) },
-                    onNext = { store.go(Routes.SETUP_PLANTS) },
+                    onPick = { plant -> store.togglePlant(plant) },
+                    onBack = { store.go(Destination.SetupPlantsAdd) },
+                    onNext = { store.go(Destination.SetupPlants) },
                 )
-            Routes.SETUP_CONTAINER -> {
-                val space = store.currentSpace()
-                if (space != null) {
-                    ContainerScreen(
-                        space = space,
-                        lengthUnit = book.lengthUnit,
-                        onSpace = { next -> store.updateCurrentSpace { next } },
-                        onBack = { store.go(Routes.SETUP_PLANTS) },
-                        onNext = {
-                            val container = store.currentSpace()?.container
-                            if (container?.shape != null && container.material != null && container.place != null) {
-                                store.update { it.copy(reachedSpaces = true) }
-                                store.go(Routes.SETUP_SPACES)
-                            }
-                        },
-                    )
-                }
-            }
-            Routes.SETUP_SPACES ->
-                SpacesScreen(
-                    spaces = book.spaces,
-                    onAddSpace = { store.go(Routes.SETUP_SPACE) },
-                    onBack = { store.go(Routes.SETUP_CONTAINER) },
+            Destination.SetupContainer ->
+                ContainerScreen(
+                    draft = book.setup,
+                    lengthUnit = book.settings.units.length,
+                    measurementsOpen = book.measurementsOpen,
+                    onContainer = { next -> store.updateSetup { it.copy(container = next) } },
+                    onMeasurements = { store.update { it.copy(measurementsOpen = true) } },
+                    onBack = { store.go(Destination.SetupPlants) },
                     onNext = {
-                        store.update { it.copy(reachedTime = true) }
-                        store.go(Routes.SETUP_TIME)
+                        val container = store.book.setup.container
+                        if (container?.shape != null && container.material != null && container.place != null) {
+                            store.updateSetup { it.copy(spacesSeen = true) }
+                            store.go(Destination.SetupSpaces)
+                        }
                     },
                 )
-            Routes.SETUP_TIME ->
-                TimeScreen(
-                    amount = book.timeAmount,
-                    period = book.timePeriod,
-                    onAmount = { amount -> store.update { it.copy(timeAmount = amount) } },
-                    onPeriod = { period -> store.update { it.copy(timePeriod = period) } },
-                    onBack = { store.go(Routes.SETUP_SPACES) },
-                    onNext = { store.go(Routes.SETUP_REVIEW) },
+            Destination.SetupSpaces ->
+                SpacesScreen(
+                    drafts = book.extraSetups + book.setup,
+                    onAddSpace = {
+                        store.startAnotherSpace()
+                        store.go(Destination.SetupSpace)
+                    },
+                    onBack = { store.go(Destination.SetupContainer) },
+                    onNext = { store.go(Destination.SetupTime) },
                 )
-            Routes.SETUP_REVIEW ->
+            Destination.SetupTime ->
+                TimeScreen(
+                    amount = book.setup.timeAmount ?: 15,
+                    choice = book.timeChoice,
+                    onAmount = { amount -> store.setTime(amount, book.timeChoice) },
+                    onChoice = { choice -> store.setTime(book.setup.timeAmount ?: 15, choice) },
+                    onBack = { store.go(Destination.SetupSpaces) },
+                    onNext = { store.go(Destination.SetupReview) },
+                )
+            Destination.SetupReview ->
                 ReviewScreen(
                     book = book,
-                    onBack = { store.go(Routes.SETUP_TIME) },
-                    onYes = { store.go(Routes.SETUP_LOADING) },
+                    onBack = { store.go(Destination.SetupTime) },
+                    onYes = {
+                        store.updateSetup { it.copy(reviewAccepted = true) }
+                        store.go(Destination.SetupLoading)
+                    },
                 )
-            Routes.SETUP_LOADING -> {
+            Destination.SetupLoading -> {
                 LaunchedEffect(Unit) {
                     loadingStage = 0
                     withContext(Dispatchers.IO) {
                         services.connect()
-                        store.refreshWeather()
+                        store.refreshWeather(day)
                     }
                     repeat(7) { stage ->
                         loadingStage = stage
                         delay(450)
                     }
-                    store.finishSetup()
+                    withContext(Dispatchers.IO) { store.finishSetup(day) }
                 }
                 LoadingScreen(stage = loadingStage)
             }
-            Routes.TODAY ->
+            Destination.Today ->
                 TodayScreen(
                     book = book,
-                    online = store.online,
-                    onDiary = { store.go(Routes.DIARY) },
-                    onSettings = { store.go(Routes.SETTINGS) },
-                    onDidIt = { id -> store.markDone(id) },
-                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note) },
+                    page = todayPageFrom(day, book.weather, book.pending, !store.online),
+                    onDiary = { store.go(Destination.Diary) },
+                    onSettings = { store.go(Destination.Settings) },
+                    onDidIt = { id -> store.markDone(id, day, nowIso()) },
+                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                 )
-            Routes.DIARY ->
+            Destination.Diary ->
                 DiaryScreen(
                     pages = book.diary,
-                    onOpen = { date -> store.openPast(date) },
-                    onToday = { store.go(Routes.TODAY) },
+                    onOpen = { date -> store.go(Destination.Past(date)) },
+                    onToday = { store.go(Destination.Today) },
                 )
-            Routes.PAST ->
+            is Destination.Past ->
                 PastScreen(
-                    pageDate = store.pastDate ?: book.todayIso,
+                    pageDate = dest.day,
                     book = book,
-                    onDiary = { store.go(Routes.DIARY) },
-                    onEarlier = { date -> store.openPast(date) },
-                    onChange = { id, mark -> store.changePast(store.pastDate ?: book.todayIso, id, mark) },
+                    onDiary = { store.go(Destination.Diary) },
+                    onEarlier = { date -> store.go(Destination.Past(date)) },
+                    onChange = { index, done -> store.changePast(dest.day, index, done) },
                 )
-            Routes.SETTINGS ->
+            Destination.Settings ->
                 SettingsScreen(
-                    onThemes = { store.go(Routes.SETTINGS_THEMES) },
-                    onUnits = { store.go(Routes.SETTINGS_UNITS) },
-                    onNotifications = { store.go(Routes.SETTINGS_NOTIFICATIONS) },
-                    onBack = { store.go(Routes.TODAY) },
+                    onThemes = { store.go(Destination.SettingsThemes) },
+                    onUnits = { store.go(Destination.SettingsUnits) },
+                    onNotifications = { store.go(Destination.SettingsNotifications) },
+                    onBack = { store.go(Destination.Today) },
                 )
-            Routes.SETTINGS_THEMES ->
+            Destination.SettingsThemes ->
                 ThemesScreen(
-                    chosen = book.theme,
-                    onChoose = { theme: JournalThemeId -> store.update { it.copy(theme = theme) } },
-                    onBack = { store.go(Routes.SETTINGS) },
+                    chosen = book.settings.theme,
+                    onChoose = { theme -> store.setTheme(theme) },
+                    onBack = { store.go(Destination.Settings) },
                 )
-            Routes.SETTINGS_UNITS ->
+            Destination.SettingsUnits ->
                 UnitsScreen(
                     book = book,
-                    onTemperature = { unit -> store.update { it.copy(temperatureUnit = unit) } },
-                    onLength = { unit -> store.update { it.copy(lengthUnit = unit) } },
-                    onBack = { store.go(Routes.SETTINGS) },
+                    onTemperature = { unit ->
+                        store.setUnits(JournalUnits(unit, book.settings.units.length))
+                    },
+                    onLength = { unit ->
+                        store.setUnits(JournalUnits(book.settings.units.temperature, unit))
+                    },
+                    onBack = { store.go(Destination.Settings) },
                 )
-            Routes.SETTINGS_NOTIFICATIONS ->
+            Destination.SettingsNotifications ->
                 NotificationsScreen(
-                    on = book.notificationsOn,
-                    onChange = { on -> store.update { it.copy(notificationsOn = on) } },
-                    onBack = { store.go(Routes.SETTINGS) },
+                    on = book.settings.notificationsOn,
+                    onChange = { on -> store.setNotifications(on) },
+                    onBack = { store.go(Destination.Settings) },
                 )
         }
     }
 }
 
 private fun goBack(store: GardenStore) {
-    when (store.route) {
-        Routes.SETUP_LOCATION_TYPED -> store.go(Routes.SETUP_LOCATION)
-        Routes.SETUP_SPACE -> store.go(if (store.book.locationDenied) Routes.SETUP_LOCATION_TYPED else Routes.SETUP_LOCATION)
-        Routes.SETUP_SPACE_OUTDOORS, Routes.SETUP_SPACE_GREENHOUSE -> store.go(Routes.SETUP_SPACE)
-        Routes.SETUP_PLANTS -> store.go(Routes.SETUP_SPACE)
-        Routes.SETUP_PLANTS_ADD -> store.go(Routes.SETUP_PLANTS)
-        Routes.SETUP_PLANTS_CATALOGUE -> store.go(Routes.SETUP_PLANTS_ADD)
-        Routes.SETUP_CONTAINER -> store.go(Routes.SETUP_PLANTS)
-        Routes.SETUP_SPACES -> store.go(Routes.SETUP_CONTAINER)
-        Routes.SETUP_TIME -> store.go(Routes.SETUP_SPACES)
-        Routes.SETUP_REVIEW -> store.go(Routes.SETUP_TIME)
-        Routes.DIARY, Routes.SETTINGS -> store.go(Routes.TODAY)
-        Routes.PAST -> store.go(Routes.DIARY)
-        Routes.SETTINGS_THEMES, Routes.SETTINGS_UNITS, Routes.SETTINGS_NOTIFICATIONS -> store.go(Routes.SETTINGS)
+    when (store.destination) {
+        Destination.SetupLocationTyped -> store.go(Destination.SetupLocation)
+        Destination.SetupSpace ->
+            store.go(if (store.book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
+        Destination.SetupSpaceOutdoors, Destination.SetupSpaceGreenhouse -> store.go(Destination.SetupSpace)
+        Destination.SetupPlants -> store.go(Destination.SetupSpace)
+        Destination.SetupPlantsAdd -> store.go(Destination.SetupPlants)
+        Destination.SetupPlantsCatalogue -> store.go(Destination.SetupPlantsAdd)
+        Destination.SetupContainer -> store.go(Destination.SetupPlants)
+        Destination.SetupSpaces -> store.go(Destination.SetupContainer)
+        Destination.SetupTime -> store.go(Destination.SetupSpaces)
+        Destination.SetupReview -> store.go(Destination.SetupTime)
+        Destination.Diary, Destination.Settings -> store.go(Destination.Today)
+        is Destination.Past -> store.go(Destination.Diary)
+        Destination.SettingsThemes, Destination.SettingsUnits, Destination.SettingsNotifications ->
+            store.go(Destination.Settings)
         else -> Unit
     }
 }
 
-private fun togglePlant(
-    store: GardenStore,
-    plant: String,
-) {
-    store.updateCurrentSpace { space ->
-        val plants = space.plants.toMutableList()
-        if (plants.contains(plant)) plants.remove(plant) else if (plants.size < 10) plants.add(plant)
-        space.copy(plants = plants)
-    }
-}
-
 private fun plantsChosenLine(
-    book: GardenBook,
+    book: PhoneBook,
     context: Context,
 ): String {
-    val place = book.place?.line() ?: ""
-    val space = book.spaces.lastOrNull()
+    val place = book.setup.location?.label ?: ""
     val spaceName =
-        when (space?.kind) {
+        when (spaceKindOf(book.setup.exposure)) {
             SpaceKind.Outdoors -> context.getString(R.string.space_phrase_outdoors)
             SpaceKind.Indoors -> context.getString(R.string.space_phrase_indoors)
             SpaceKind.Greenhouse -> context.getString(R.string.space_phrase_greenhouse)
@@ -400,19 +413,10 @@ private fun plantsChosenLine(
     return context.getString(R.string.plants_chosen_for, place, spaceName)
 }
 
-private fun GardenBook.copyPlace(place: Place): GardenBook {
-    val imperial = place.country == "US" || place.country == "LR" || place.country == "MM"
-    return copy(
-        place = place,
-        temperatureUnit = if (imperial) TemperatureUnit.Fahrenheit else TemperatureUnit.Celsius,
-        lengthUnit = if (imperial) LengthUnit.Inches else LengthUnit.Centimetres,
-    )
-}
-
 private fun readPhonePlace(
     context: Context,
     store: GardenStore,
-): Place? {
+): GardenPlace? {
     val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val location =
         manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
