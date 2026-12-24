@@ -113,3 +113,4 @@ private fun toneInk(tone: TaskTone): Color =
         TaskTone.Due -> Color(0xFF6D3E00)
         TaskTone.Growth -> Color(0xFF2C5519)
     }
+
