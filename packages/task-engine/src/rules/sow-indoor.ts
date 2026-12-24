@@ -7,6 +7,7 @@ import {
   differenceInDays,
   formatIsoDate,
   lastDayHasPassed,
+  seasonYearOfDay,
 } from '@trellis/domain';
 import { type GenerationContext, type ResolvedPlanting, passDay } from '../context.js';
 import { indoorSowWindowFor, sowingRouteFor } from '../sowing/closed-sowing.js';
@@ -195,7 +196,10 @@ type SowingSeason = 'spring' | 'before_the_autumn_frost' | 'after_the_autumn_fro
 function sowingSeasonOf(context: GenerationContext, opens: Date): SowingSeason {
   const { climate } = context;
   if (!isAnAutumnNight(climate, calendarDay(formatIsoDate(opens)))) return 'spring';
-  const firstFrost = endOfTheGrowingSeason({ climate, regime: 'outdoor' }, opens.getUTCFullYear());
+  const firstFrost = endOfTheGrowingSeason(
+    { climate, regime: 'outdoor' },
+    seasonYearOfDay(climate, opens),
+  );
   return opens.getTime() < firstFrost.getTime()
     ? 'before_the_autumn_frost'
     : 'after_the_autumn_frost';

@@ -8,7 +8,7 @@ import {
   type FrostLikelihood,
   type FrostDateSpread,
   type FrostTolerance,
-  fromDayOfYear,
+  dateOfClimateDayInSeason,
   frostWasAnswered,
   type GrowingPlace,
   MAX_DAY_OF_YEAR,
@@ -80,11 +80,19 @@ function autumnFrostSpread({ climate, regime }: FrostCalendar): FrostDateSpread 
 }
 
 export function averageLastFrost(calendar: FrostCalendar, year: number): Date {
-  return fromDayOfYear(year, springFrostSpread(calendar).p50_day_of_year);
+  return dateOfClimateDayInSeason(
+    calendar.climate,
+    year,
+    springFrostSpread(calendar).p50_day_of_year,
+  );
 }
 
 function lateLastFrost(calendar: FrostCalendar, year: number): Date {
-  return fromDayOfYear(year, springFrostSpread(calendar).p90_day_of_year);
+  return dateOfClimateDayInSeason(
+    calendar.climate,
+    year,
+    springFrostSpread(calendar).p90_day_of_year,
+  );
 }
 
 export function growingSeasonDays({ climate, regime }: FrostCalendar): number {
@@ -132,7 +140,7 @@ function dateNightsAreWarm(
 ): Date | null {
   const day = climate.warm_nights_day_of_year;
   const holdsTenderPlants = regime === 'unheated_greenhouse' && killedByALightFrost(tolerance);
-  return holdsTenderPlants && day !== null ? fromDayOfYear(year, day) : null;
+  return holdsTenderPlants && day !== null ? dateOfClimateDayInSeason(climate, year, day) : null;
 }
 
 /**
@@ -161,7 +169,7 @@ export function dateOfFirstAutumnFrost(
 ): Date {
   const band = autumnFrostSpread(calendar);
   const dayOfYear = killedByALightFrost(tolerance) ? band.p10_day_of_year : band.p50_day_of_year;
-  return fromDayOfYear(year, dayOfYear);
+  return dateOfClimateDayInSeason(calendar.climate, year, dayOfYear);
 }
 
 /**
@@ -189,7 +197,11 @@ export function hardFreezeDate(calendar: FrostCalendar, year: number): Date {
 }
 
 export function endOfTheGrowingSeason(calendar: FrostCalendar, year: number): Date {
-  return fromDayOfYear(year, autumnFrostSpread(calendar).p50_day_of_year);
+  return dateOfClimateDayInSeason(
+    calendar.climate,
+    year,
+    autumnFrostSpread(calendar).p50_day_of_year,
+  );
 }
 
 export function latestSeasonEnd(

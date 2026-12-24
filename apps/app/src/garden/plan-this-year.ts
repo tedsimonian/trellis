@@ -6,6 +6,7 @@ import {
   isResting,
   parseIsoDate,
   type Planting,
+  seasonYearOfDay,
 } from '@trellis/domain';
 import {
   endOfTheGrowingSeason,
@@ -28,19 +29,19 @@ function planningClosesOn(climate: ClimateCell, space: GardenSpace, year: number
   return formatIsoDate(endOfTheGrowingSeason(frostCalendarAt(climate, space), year));
 }
 
-function endedInAnEarlierYear(planting: Planting, year: number): boolean {
+function endedInAnEarlierYear(climate: ClimateCell, planting: Planting, year: number): boolean {
   return (
     (planting.status === 'harvested' || planting.status === 'failed') &&
-    seasonYearOf(planting) < year
+    seasonYearOf(climate, planting) < year
   );
 }
 
-function plannedFor(planting: Planting, year: number): boolean {
-  return seasonYearOf(planting) === year;
+function plannedFor(climate: ClimateCell, planting: Planting, year: number): boolean {
+  return seasonYearOf(climate, planting) === year;
 }
 
 function inPlanningSeason(space: GardenSpace, climate: ClimateCell, today: CalendarDay): boolean {
-  const year = parseIsoDate(today).getUTCFullYear();
+  const year = seasonYearOfDay(climate, parseIsoDate(today));
   return (
     today >= planningOpensOn(climate, space, year) &&
     today <= planningClosesOn(climate, space, year)
@@ -48,10 +49,10 @@ function inPlanningSeason(space: GardenSpace, climate: ClimateCell, today: Calen
 }
 
 function needsPlanning(space: GardenSpace, climate: ClimateCell, today: CalendarDay): boolean {
-  const year = parseIsoDate(today).getUTCFullYear();
+  const year = seasonYearOfDay(climate, parseIsoDate(today));
   if (isResting(space) || !inPlanningSeason(space, climate, today)) return false;
-  if (space.plantings.some((planting) => plannedFor(planting, year))) return false;
-  return space.plantings.some((planting) => endedInAnEarlierYear(planting, year));
+  if (space.plantings.some((planting) => plannedFor(climate, planting, year))) return false;
+  return space.plantings.some((planting) => endedInAnEarlierYear(climate, planting, year));
 }
 
 export function planYearCall(garden: Garden, today: CalendarDay): PlanYearCall | null {

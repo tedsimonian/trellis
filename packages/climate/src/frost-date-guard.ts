@@ -1,4 +1,9 @@
-import { MAX_DAY_OF_YEAR, type ClimateCell, type FrostDateSpread } from '@trellis/domain';
+import {
+  growingSeasonLength,
+  MAX_DAY_OF_YEAR,
+  type ClimateCell,
+  type FrostDateSpread,
+} from '@trellis/domain';
 
 import { halfZoneIndex } from './zone.js';
 
@@ -61,9 +66,9 @@ export function guardFrostDates(cell: ClimateCell): GuardedClimate {
       ...cell,
       last_spring_frost: lastSpringFrost,
       first_autumn_frost: firstAutumnFrost,
-      growing_season_days: Math.max(
-        1,
-        firstAutumnFrost.p50_day_of_year - lastSpringFrost.p50_day_of_year,
+      growing_season_days: growingSeasonLength(
+        lastSpringFrost.p50_day_of_year,
+        firstAutumnFrost.p50_day_of_year,
       ),
       source_note:
         `${cell.source_note} Frost dates pulled in by ${String(UNTRUSTED_TERRAIN_MARGIN_DAYS)} ` +
