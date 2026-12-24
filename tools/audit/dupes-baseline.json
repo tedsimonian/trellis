@@ -2,6 +2,7 @@
   "clone_groups": [
     "apps/app/src/backend/stored-garden.ts:170-176|apps/engine/src/read/space.ts:57-62",
     "apps/app/src/garden/copy.ts:676-683|apps/app/src/model/words.ts:7-14",
+    "packages/catalogue/src/run.ts:9-21|packages/crop-schema/src/run.ts:7-17",
     "packages/task-engine/src/rules/sow-direct.ts:167-175|packages/task-engine/src/rules/sow-indoor.ts:100-107"
   ]
 }
