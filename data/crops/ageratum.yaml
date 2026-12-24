@@ -1,0 +1,440 @@
+# Ageratum. Curated from tier 1 extension sources only.
+
+slug: ageratum
+version: 1
+common_name: Ageratum
+scientific_name: Ageratum houstonianum
+crop_family: asteraceae
+crop_category: flowering_annual
+lifecycle: annual
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: flower
+  leaf: leaf3
+  crop_part: '#6A7FD4'
+
+suitability:
+  sun_requirement: partial_sun
+  sun_hours_min: 4
+  frost_tolerance: tender
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  field_confidence:
+    sun_hours_min: medium
+  sources:
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: What are some good annuals for garden areas in part shade?
+      url: https://yardandgarden.extension.iastate.edu/faq/what-are-some-good-annuals-garden-areas-part-shade
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Part shade is 4 to 6 hours of direct sun, and floss flower grows well there
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'Xeriscaping: Perennials and Annual Flowers'
+      url: https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum houstonianum, sun to part shade, tender
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Ageratum, Ageratum houstonianum
+      url: https://hort.extension.wisc.edu/articles/ageratum/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Tender annual, sunny spot, and containers
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Ageratum growing guide'
+      url: https://gardening.cornell.edu/homegardening/scene8ada.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Full sun and part shade, annual
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum listed among annuals for shade or part shade
+    - tier: 1
+      publisher: Purdue University Extension
+      title: 'HO-99: Growing Annual Flowers'
+      url: https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Table 1, Ageratum, late spring and full sun
+  conflicts:
+    - field: sun_requirement
+      resolution: unresolved
+      note: >-
+        Iowa State defines part shade as 4 to 6 hours of direct sun and lists
+        floss flower as growing well there. Colorado State and Cornell allow sun
+        to part shade. Wisconsin asks for a sunny spot and Purdue marks full sun.
+        The record stores partial sun and a 4 hour floor, which is the published
+        part-shade band, and the disagreement is left open.
+    - field: container_suitable
+      resolution: unresolved
+      note: >-
+        Wisconsin and Hawaii both say ageratum grows in containers. Hawaii names
+        a 3 to 4 inch pot and does not say whether that figure is depth or
+        width. No consulted source publishes a container depth, so the record
+        stays plot only.
+    - field: support_required
+      resolution: unresolved
+      note: >-
+        UMass says the tall cut-flower cultivar needs a layer of support wire.
+        Bedding sources do not ask for a support. Wires are a reserved support
+        value, so the record stores none and leaves the cut-flower wire open.
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Clemson first says most annuals need 4 to 6 hours of sun, then later
+        says most annuals need at least 6 hours, while listing ageratum among
+        annuals that bloom with less sun. The stored floor is Iowa State's 4
+        hour definition of the part shade where floss flower grows well.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Ageratum, Ageratum houstonianum
+      url: https://hort.extension.wisc.edu/articles/ageratum/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Moist, well drained soil
+    - tier: 1
+      publisher: Purdue University Extension
+      title: 'HO-99: Growing Annual Flowers'
+      url: https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Well-drained soil, and raised beds where water stands overnight
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Soil preparation, drainage, and raised beds
+    - tier: 1
+      publisher: University of Hawaii at Manoa College of Tropical Agriculture and Human Resources
+      title: Growing Plants for Hawaiian Lei, annuals
+      url: https://www3.ctahr.hawaii.edu/oc/freepubs/pdf/GrowingPlantsHawaiianLei_Annuals_reduced.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum, rich moist well-drained media
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for ageratum. The
+        allow-list follows the bed sources, which agree on garden soil and a
+        raised bed where drainage is poor.
+
+sowing:
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  late_sowing_habit: not_curated
+  sow_indoor_weeks_before_transplant: { min: 6, max: 10 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  soil_temp_germination_optimal_c: { min: 21.1, max: 23.9 }
+  sow_depth_mm: { min: 0, max: 0 }
+  germination_days: { min: 5, max: 21 }
+  hardening_off_days: { min: 7, max: 14 }
+  days_to_maturity: { min: 84, max: 105 }
+  days_to_maturity_basis: sowing
+  spacing_in_row_cm: { min: 15.2, max: 25.4 }
+  block_spacing_cm: { min: 15.2, max: 15.2 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Ageratum, Ageratum houstonianum
+      url: https://hort.extension.wisc.edu/articles/ageratum/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Start 8 to 10 weeks before the last frost, surface sow, 7 to 21 days, 6 to 8 inches, flower 12 to 15 weeks from sowing
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum, 70 to 75 F, light, 7 to 10 days, 8 weeks from sowing to planting
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Table 13-1, Ageratum, 8 weeks, 5 to 10 days, 70 F, light; hardening at least two weeks
+    - tier: 1
+      publisher: Cornell Cooperative Extension
+      title: 'Ageratum growing guide'
+      url: https://gardening.cornell.edu/homegardening/scene8ada.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Start 6 to 8 weeks before last frost, do not cover, 70 to 75 F, 5 to 10 days
+    - tier: 1
+      publisher: University of Hawaii at Manoa College of Tropical Agriculture and Human Resources
+      title: Growing Plants for Hawaiian Lei, annuals
+      url: https://www3.ctahr.hawaii.edu/oc/freepubs/pdf/GrowingPlantsHawaiianLei_Annuals_reduced.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum, do not cover, 7 to 10 days, spacing 6 to 10 inches, dwarf flowering 12 to 13 weeks
+    - tier: 1
+      publisher: University of Massachusetts Amherst Extension
+      title: Field Grown Annuals for Cut Flowers
+      url: https://www.umass.edu/agriculture-food-environment/greenhouse-floriculture/fact-sheets/field-grown-annuals-for-cut-flowers
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum Blue Horizon, 13 to 15 weeks from seeding, or 5 to 7 weeks from 8 week old plants, 6 by 6 inch spacing
+    - tier: 1
+      publisher: Purdue University Extension
+      title: 'HO-99: Growing Annual Flowers'
+      url: https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Transplant after the danger of frost has passed; harden for a week or so
+    - tier: 1
+      publisher: University of Kentucky Cooperative Extension Service
+      title: Cut Flower Production in Tennessee
+      url: https://cpa.tennessee.edu/wp-content/uploads/sites/106/2023/05/TNcutflowers_Final.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum houstonianum, transplant, spring
+  conflicts:
+    - field: sow_depth_mm
+      resolution: unresolved
+      note: >-
+        Cornell, Iowa State, NC State and Hawaii say not to cover the seed,
+        because light aids germination. Wisconsin allows a bare covering of
+        media or vermiculite, or pressing the seed in, and publishes no depth
+        for that covering. The stored depth is zero, and the bare covering is
+        not turned into millimetres.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Wisconsin gives 12 to 15 weeks from sowing for Blue Horizon. UMass gives
+        13 to 15 weeks from seeding for the same cultivar. Hawaii gives 12 to 13
+        weeks for dwarf varieties and says other varieties take several weeks
+        longer, without a closed number. The range covers the closed figures.
+        The open "several weeks" was not converted.
+    - field: hardening_off_days
+      resolution: widened_range
+      note: >-
+        No consulted source publishes a hardening period for ageratum alone.
+        Purdue says annual seedlings are ready after a week or so. NC State says
+        hardening should start at least two weeks before planting out. The range
+        covers both general figures.
+    - field: propagation_methods
+      resolution: unresolved
+      note: >-
+        The consulted growing pages start ageratum indoors and transplant it.
+        The Tennessee cut-flower table also lists transplant only. The record
+        does not add a direct sowing those pages do not schedule.
+    - field: soil_temp_germination_optimal_c
+      resolution: unresolved
+      note: >-
+        Iowa State and Cornell give 70 to 75 F for germination, and NC State
+        gives 70 F. One inch-free conversion: 70 F is 21.1 C and 75 F is 23.9 C.
+        Hawaii lists a production soil temperature of 75 to 82 F, which is not
+        a germination range, so it was not stored as the optimum.
+
+water:
+  water_need: high
+  water_mm_per_week: { min: 25.4, max: 38.1 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: 'Xeriscaping: Perennials and Annual Flowers'
+      url: https://extension.colostate.edu/resource/xeriscaping-perennials-and-annual-flowers/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum houstonianum among annuals that need 1 to 1.5 inches of additional water per week
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: Growing Annuals
+      url: https://hgic.clemson.edu/factsheet/growing-annuals/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Most annuals need at least 1 to 1.5 inches of water per week
+    - tier: 1
+      publisher: Purdue University Extension
+      title: 'HO-99: Growing Annual Flowers'
+      url: https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Generally 1 inch of water each week
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Colorado State names ageratum in the band of 1 to 1.5 inches a week.
+        Clemson's 1 to 1.5 inches and Purdue's 1 inch are figures for annuals
+        generally. One inch is 25.4 mm and 1.5 inches is 38.1 mm. The range
+        covers the published depths.
+
+harvest:
+  harvest_method: cut_and_come_again
+  harvest_window_days: { min: 56, max: 56 }
+  ripeness_cues:
+    - The flower cluster is fully open and the center of the head is filled in
+    - Older heads on the same plant have started to brown, and cutting or pulling them keeps new clusters coming
+  overripe_cost: A faded head left on the plant turns brown and the plant puts its growth into seed instead of new flowers
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Kentucky Cooperative Extension Service
+      title: Cut Flower Production in Tennessee
+      url: https://cpa.tennessee.edu/wp-content/uploads/sites/106/2023/05/TNcutflowers_Final.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum, harvest period 8 weeks, harvest when the center is fully open
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Ageratum, Ageratum houstonianum
+      url: https://hort.extension.wisc.edu/articles/ageratum/
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Deadhead to prolong blooming; old flowerheads turn brown
+    - tier: 1
+      publisher: Purdue University Extension
+      title: 'HO-99: Growing Annual Flowers'
+      url: https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-99-w.html
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Ageratum responds especially well to deadheading
+    - tier: 1
+      publisher: University of Hawaii at Manoa College of Tropical Agriculture and Human Resources
+      title: Growing Plants for Hawaiian Lei, annuals
+      url: https://www3.ctahr.hawaii.edu/oc/freepubs/pdf/GrowingPlantsHawaiianLei_Annuals_reduced.pdf
+      read_on: 2026-12-25
+      curator: catalogue
+      locator: Remove dead and old flowers to promote new ones
+  conflicts:
+    - field: harvest_window_days
+      resolution: unresolved
+      note: >-
+        The Tennessee cut-flower table publishes a harvest period of 8 weeks,
+        which is 56 days. Wisconsin says ageratum flowers from late spring
+        through fall, and Cornell lists bloom from mid-summer into mid-fall.
+        Those are calendar spans, not a closed day count, so they were not
+        converted. The stored window is the published 8 weeks.
+
+training: null
+
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 5, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first seed leaves opened above the mix?
+    typical_duration_days: { min: 14, max: 21 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the seedling have several true leaves and a firm stem?
+    typical_duration_days: { min: 21, max: 35 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 21, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Has the first flower cluster opened on the plant?
+    typical_duration_days: { min: 14, max: 28 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Is a flower cluster fully open, with the center filled in?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Small soft insects packed on the growing tips and under the leaves
+    stages_affected: [seedling, vegetative, flowering, harvest]
+    conditions_that_favour_it: Warm still weather and soft new growth
+    severity: moderate
+  - kind: pest
+    name: Whitefly
+    symptoms:
+      - Tiny white insects that rise in a cloud when the plant is disturbed
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Warm still weather, and plants grown close together
+    severity: moderate
+  - kind: pest
+    name: Spider mite
+    symptoms:
+      - Pale stippling across the upper side of the leaves
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Hot dry weather
+    severity: moderate
+  - kind: disease
+    name: Powdery mildew
+    symptoms:
+      - A white dusty film across the upper side of the older leaves
+    stages_affected: [vegetative, flowering, harvest]
+    conditions_that_favour_it: Humid weather and still air around the leaves
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-25
