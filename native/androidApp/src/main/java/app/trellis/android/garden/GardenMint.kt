@@ -214,9 +214,15 @@ private fun greenhouseRecord(draft: SetupDraft): JsonValue? {
 
 private fun placementOf(draft: SetupDraft): String =
     when (draft.exposure) {
-        app.trellis.EXPOSURE_INDOOR -> "room"
-        app.trellis.EXPOSURE_GREENHOUSE -> "greenhouse_interior"
-        else ->
+        app.trellis.EXPOSURE_INDOOR -> {
+            "room"
+        }
+
+        app.trellis.EXPOSURE_GREENHOUSE -> {
+            "greenhouse_interior"
+        }
+
+        else -> {
             when (draft.outdoorsPlace) {
                 "Front yard" -> "front_yard"
                 "Porch" -> "patio"
@@ -224,6 +230,7 @@ private fun placementOf(draft: SetupDraft): String =
                 "Rooftop" -> "rooftop"
                 else -> "backyard"
             }
+        }
     }
 
 private fun spaceName(draft: SetupDraft): String =

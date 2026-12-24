@@ -74,8 +74,7 @@ fun spaceKindOf(exposure: String?): SpaceKind? =
         else -> null
     }
 
-fun outdoorPlaceOf(label: String?): OutdoorPlace? =
-    OutdoorPlace.entries.find { outdoorLabel(it) == label }
+fun outdoorPlaceOf(label: String?): OutdoorPlace? = OutdoorPlace.entries.find { outdoorLabel(it) == label }
 
 fun outdoorLabel(place: OutdoorPlace): String =
     when (place) {
@@ -87,8 +86,7 @@ fun outdoorLabel(place: OutdoorPlace): String =
         OutdoorPlace.AnotherOpenPlace -> "Another open place"
     }
 
-fun greenhouseKindOf(label: String?): GreenhouseKind? =
-    GreenhouseKind.entries.find { greenhouseLabel(it) == label }
+fun greenhouseKindOf(label: String?): GreenhouseKind? = GreenhouseKind.entries.find { greenhouseLabel(it) == label }
 
 fun greenhouseLabel(kind: GreenhouseKind): String =
     when (kind) {

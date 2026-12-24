@@ -67,5 +67,4 @@ fun matchingCatalogue(typed: String): List<String> {
     return CATALOGUE_PLANTS.filter { name -> name.contains(query, ignoreCase = true) }
 }
 
-fun cropSlug(name: String): String =
-    name.trim().lowercase().replace(' ', '-')
+fun cropSlug(name: String): String = name.trim().lowercase().replace(' ', '-')

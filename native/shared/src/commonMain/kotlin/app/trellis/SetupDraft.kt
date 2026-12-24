@@ -62,6 +62,5 @@ data class SetupDraft(
         return held.shape != null && held.material != null && held.place != null
     }
 
-    private fun timeAnswered(): Boolean =
-        timeAmount != null && timeUnit != null && timePeriod != null
+    private fun timeAnswered(): Boolean = timeAmount != null && timeUnit != null && timePeriod != null
 }

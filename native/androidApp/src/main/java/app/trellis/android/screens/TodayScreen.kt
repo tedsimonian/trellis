@@ -25,8 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -194,7 +194,11 @@ fun PastScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
-        val earlier = book.diary.map { it.day }.filter { it < pageDate }.maxOrNull()
+        val earlier =
+            book.diary
+                .map { it.day }
+                .filter { it < pageDate }
+                .maxOrNull()
         if (earlier != null) {
             UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
         }

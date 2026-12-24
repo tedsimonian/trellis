@@ -11,9 +11,28 @@ class GardenParseTest {
         val spaces = gardenSpacesFrom(SPACE_BODY)!!
         assertEquals(1, spaces.size)
         assertNull(spaces.single().sunHoursEstimate)
-        assertNull(spaces.single().containers.single().growingMedium)
-        assertNull(spaces.single().containers.single().alreadyFilled)
-        assertEquals("basil", spaces.single().plantings.single().cropSlug)
+        assertNull(
+            spaces
+                .single()
+                .containers
+                .single()
+                .growingMedium,
+        )
+        assertNull(
+            spaces
+                .single()
+                .containers
+                .single()
+                .alreadyFilled,
+        )
+        assertEquals(
+            "basil",
+            spaces
+                .single()
+                .plantings
+                .single()
+                .cropSlug,
+        )
     }
 
     @Test

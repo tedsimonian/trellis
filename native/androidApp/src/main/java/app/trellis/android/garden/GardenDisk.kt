@@ -9,8 +9,8 @@ import app.trellis.JournalSettings
 import app.trellis.JournalTask
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
-import app.trellis.LengthUnit
 import app.trellis.LOCATION_SOURCE_MANUAL
+import app.trellis.LengthUnit
 import app.trellis.OfflineMark
 import app.trellis.SetupDraft
 import app.trellis.TASK_STATUS_RELEASED
@@ -133,11 +133,9 @@ private fun placeFromJson(json: JSONObject): GardenPlace =
         source = json.optString("source").ifEmpty { LOCATION_SOURCE_MANUAL },
     )
 
-private fun plantToJson(plant: DraftPlant): JSONObject =
-    JSONObject().put("cropSlug", plant.cropSlug).put("name", plant.name)
+private fun plantToJson(plant: DraftPlant): JSONObject = JSONObject().put("cropSlug", plant.cropSlug).put("name", plant.name)
 
-private fun plantFromJson(json: JSONObject): DraftPlant =
-    DraftPlant(cropSlug = json.optString("cropSlug"), name = json.optString("name"))
+private fun plantFromJson(json: JSONObject): DraftPlant = DraftPlant(cropSlug = json.optString("cropSlug"), name = json.optString("name"))
 
 private fun containerToJson(container: DraftContainer): JSONObject =
     JSONObject()
@@ -165,8 +163,7 @@ private fun containerFromJson(json: JSONObject): DraftContainer =
 private fun weatherToJson(weather: DayWeather): JSONObject =
     JSONObject().put("word", weather.word).put("temperatureC", weather.temperatureC)
 
-private fun weatherFromJson(json: JSONObject): DayWeather =
-    DayWeather(json.optString("word"), json.optDouble("temperatureC"))
+private fun weatherFromJson(json: JSONObject): DayWeather = DayWeather(json.optString("word"), json.optDouble("temperatureC"))
 
 private fun taskToJson(task: JournalTask): JSONObject =
     JSONObject()
@@ -218,11 +215,9 @@ private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
         answers = json.optJSONArray("answers").strings(),
     )
 
-private fun photoToJson(photo: TapedPhoto): JSONObject =
-    JSONObject().put("uri", photo.uri).put("tiltDegrees", photo.tiltDegrees.toDouble())
+private fun photoToJson(photo: TapedPhoto): JSONObject = JSONObject().put("uri", photo.uri).put("tiltDegrees", photo.tiltDegrees.toDouble())
 
-private fun photoFromJson(json: JSONObject): TapedPhoto =
-    TapedPhoto(json.optString("uri"), json.optDouble("tiltDegrees").toFloat())
+private fun photoFromJson(json: JSONObject): TapedPhoto = TapedPhoto(json.optString("uri"), json.optDouble("tiltDegrees").toFloat())
 
 private fun markToJson(mark: OfflineMark): JSONObject =
     JSONObject()
@@ -250,11 +245,9 @@ private inline fun <reified T : Enum<T>> enumValue(
     fallback: T,
 ): T = enumValues<T>().find { it.name == raw } ?: fallback
 
-private fun JSONObject.optDoubleOrNull(key: String): Double? =
-    if (!has(key) || isNull(key)) null else optDouble(key)
+private fun JSONObject.optDoubleOrNull(key: String): Double? = if (!has(key) || isNull(key)) null else optDouble(key)
 
-private fun JSONObject.optIntOrNull(key: String): Int? =
-    if (!has(key) || isNull(key)) null else optInt(key)
+private fun JSONObject.optIntOrNull(key: String): Int? = if (!has(key) || isNull(key)) null else optInt(key)
 
 private fun JSONArray?.strings(): List<String> {
     if (this == null) return emptyList()

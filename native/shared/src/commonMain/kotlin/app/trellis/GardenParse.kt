@@ -77,8 +77,11 @@ fun gardenFrom(
 ): Garden {
     val joined =
         spaces.map { space ->
-            if (space.exposure != EXPOSURE_GREENHOUSE) space
-            else space.copy(greenhouse = greenhouses[space.id] ?: space.greenhouse)
+            if (space.exposure != EXPOSURE_GREENHOUSE) {
+                space
+            } else {
+                space.copy(greenhouse = greenhouses[space.id] ?: space.greenhouse)
+            }
         }
     return Garden(joined, timeAvailable)
 }
@@ -128,8 +131,7 @@ internal fun placeFrom(value: JsonValue): GardenPlace? {
     )
 }
 
-internal fun containersFrom(rows: List<JsonValue>): List<GardenContainer> =
-    rows.mapNotNull { row -> containerFrom(row) }
+internal fun containersFrom(rows: List<JsonValue>): List<GardenContainer> = rows.mapNotNull { row -> containerFrom(row) }
 
 internal fun containerFrom(row: JsonValue): GardenContainer? {
     val fields = row.asObject() ?: return null
@@ -155,8 +157,7 @@ internal fun containerFrom(row: JsonValue): GardenContainer? {
     )
 }
 
-internal fun plantingsFrom(rows: List<JsonValue>): List<GardenPlanting> =
-    rows.mapNotNull { row -> plantingFrom(row) }
+internal fun plantingsFrom(rows: List<JsonValue>): List<GardenPlanting> = rows.mapNotNull { row -> plantingFrom(row) }
 
 internal fun plantingFrom(row: JsonValue): GardenPlanting? {
     val fields = row.asObject() ?: return null

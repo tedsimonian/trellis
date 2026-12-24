@@ -22,8 +22,18 @@ class GardenAccountTest {
         account.createGarden("""{"space":{"key":"s1"}}""")
         assertEquals(1, http.requests.size)
         assertEquals("POST", http.requests.single().method)
-        assertTrue(http.requests.single().url.endsWith("/rest/v1/rpc/create_garden"))
-        assertTrue(http.requests.single().body!!.contains("p_garden"))
+        assertTrue(
+            http.requests
+                .single()
+                .url
+                .endsWith("/rest/v1/rpc/create_garden"),
+        )
+        assertTrue(
+            http.requests
+                .single()
+                .body!!
+                .contains("p_garden"),
+        )
     }
 
     @Test

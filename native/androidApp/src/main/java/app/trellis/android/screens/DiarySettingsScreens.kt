@@ -1,14 +1,14 @@
 package app.trellis.android.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -151,14 +151,22 @@ fun UnitsScreen(
         Spacer(Modifier.height(12.dp))
         HandText(stringResource(R.string.temperature), color = journalColors().mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.celsius), selected = book.settings.units.temperature == TemperatureUnit.Celsius) { onTemperature(TemperatureUnit.Celsius) }
-            CircledButton(stringResource(R.string.fahrenheit), selected = book.settings.units.temperature == TemperatureUnit.Fahrenheit) { onTemperature(TemperatureUnit.Fahrenheit) }
+            CircledButton(stringResource(R.string.celsius), selected = book.settings.units.temperature == TemperatureUnit.Celsius) {
+                onTemperature(TemperatureUnit.Celsius)
+            }
+            CircledButton(stringResource(R.string.fahrenheit), selected = book.settings.units.temperature == TemperatureUnit.Fahrenheit) {
+                onTemperature(TemperatureUnit.Fahrenheit)
+            }
         }
         Spacer(Modifier.height(16.dp))
         HandText(stringResource(R.string.length), color = journalColors().mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.centimetres), selected = book.settings.units.length == LengthUnit.Centimetres) { onLength(LengthUnit.Centimetres) }
-            CircledButton(stringResource(R.string.inches), selected = book.settings.units.length == LengthUnit.Inches) { onLength(LengthUnit.Inches) }
+            CircledButton(stringResource(R.string.centimetres), selected = book.settings.units.length == LengthUnit.Centimetres) {
+                onLength(LengthUnit.Centimetres)
+            }
+            CircledButton(stringResource(R.string.inches), selected = book.settings.units.length == LengthUnit.Inches) {
+                onLength(LengthUnit.Inches)
+            }
         }
         Spacer(Modifier.height(16.dp))
         CircledButton(stringResource(R.string.back), onClick = onBack)

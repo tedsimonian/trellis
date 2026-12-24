@@ -11,7 +11,12 @@ class PlaceLookupTest {
         val matches = PlaceLookup(http).search("Nairobi")
         assertEquals("Nairobi, Nairobi", matches!!.single().label)
         assertEquals(LOCATION_SOURCE_MANUAL, matches.single().source)
-        assertTrue(http.requests.single().url.startsWith("$GEOCODING_HOST/v1/search"))
+        assertTrue(
+            http.requests
+                .single()
+                .url
+                .startsWith("$GEOCODING_HOST/v1/search"),
+        )
     }
 
     @Test

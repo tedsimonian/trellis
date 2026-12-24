@@ -19,9 +19,7 @@ import app.trellis.android.journal.SmallSize
 import app.trellis.android.journal.journalColors
 
 @Composable
-fun SetupHead(
-    kicker: String,
-) {
+fun SetupHead(kicker: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
