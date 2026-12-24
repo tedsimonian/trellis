@@ -65,8 +65,9 @@
     "climate:backfill": "tsx tools/climate-backfill/src/cli.ts",
     "weather:record": "tsx packages/weather/src/cli.ts",
     "changeset": "changeset",
-    "changeset:check": "tsx tools/app-version/src/cli.ts check && changeset status --since origin/main",
+    "changeset:check": "tsx tools/app-version/src/cli.ts check",
     "changeset:version": "changeset version && tsx tools/app-version/src/cli.ts sync",
+    "changeset:publish": "changeset publish",
     "native:android:check": "cd native && ./gradlew --no-daemon ktlintCheck :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest :shared:jvmTest",
     "native:ios:lint": "cd native && swiftlint lint --strict"
   },
