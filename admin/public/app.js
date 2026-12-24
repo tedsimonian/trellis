@@ -109,7 +109,7 @@ function signInView() {
   return `
     <div class="signin">
       <div class="signin-card">
-        <div class="brand"><span class="mark"></span><h1>Admin dashboard</h1></div>
+        <div class="brand">${productMark({ id: 'trellis' })}<h1>Admin dashboard</h1></div>
         <p class="muted">Sign in with Google or Apple. The staff account must already exist. This page does not create accounts.</p>
         <p class="error" id="signin-error">${state.error}</p>
         <div class="oauth-actions">
@@ -126,6 +126,13 @@ function currentProduct() {
   return products.find((row) => row.id === state.productId) ?? products[0];
 }
 
+function productMark(product) {
+  if (product?.id === 'trellis') {
+    return `<img class="mark product-mark" src="/mark.svg" alt="" />`;
+  }
+  return `<span class="mark"></span>`;
+}
+
 function productSwitch() {
   const products = state.session.products ?? [];
   if (products.length === 0) return '';
@@ -136,7 +143,7 @@ function productSwitch() {
       return `<option value="${product.id}" ${selected}>${label}</option>`;
     })
     .join('');
-  return `<div class="product-switch"><label for="product-switch">Product</label><select id="product-switch">${options}</select></div>`;
+  return `<div class="product-switch"><label for="product-switch">Product</label><div class="product-switch-row">${productMark(currentProduct())}<select id="product-switch">${options}</select></div></div>`;
 }
 
 function navView() {
@@ -149,7 +156,7 @@ function navView() {
   const staff = state.session.staff;
   return `
     <aside class="nav">
-      <div class="brand"><span class="mark"></span><h1>${currentProduct()?.name ?? 'Trellis'}</h1></div>
+      <div class="brand">${productMark(currentProduct())}<h1>${currentProduct()?.name ?? 'Trellis'}</h1></div>
       <div class="who">${staff.name}<br />${staff.role}</div>
       ${productSwitch()}
       ${links}
