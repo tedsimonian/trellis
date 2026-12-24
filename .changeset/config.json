@@ -1,5 +1,4 @@
 {
-  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
   "changelog": "../tools/app-version/store-changelog.mjs",
   "commit": false,
   "fixed": [],
