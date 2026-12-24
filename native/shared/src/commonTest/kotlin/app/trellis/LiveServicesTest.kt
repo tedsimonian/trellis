@@ -88,7 +88,13 @@ class LiveServicesTest {
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
         val reading = LiveServices(env, http).api()!!.readFlags("session-token")
         assertEquals("GET", http.requests.single().method)
-        assertEquals("/flags", http.requests.single().url.substringAfter("example.vercel.app"))
+        assertEquals(
+            "/flags",
+            http.requests
+                .single()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
         assertEquals(true, reading!!.isOn("journal-copy"))
         assertEquals("test", reading.variant("journal-copy"))
         assertEquals(false, reading.isOn("missing"))
