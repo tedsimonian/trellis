@@ -5,8 +5,11 @@
 # credential this product holds into the deployment's stored source. Nothing in
 # the build needs it: the deployed function reads its environment from the
 # Vercel project, and `.env` exists so a local run can read one file.
+#
+# `.git` stays. Vercel applies this file after the clone and before the Ignored
+# Build Step, and that step runs `git diff`. The CLI already refuses to upload
+# `.git` on its own.
 
-.git
 node_modules
 .vercel
 
