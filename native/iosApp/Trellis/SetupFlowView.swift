@@ -403,6 +403,7 @@ private struct ContainerView: View {
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
             Button("-") { value.wrappedValue = max(LengthFormat.minCm, value.wrappedValue - LengthFormat.stepCm) }
             TextField("", value: value, format: .number)
+                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                 .keyboardType(.numberPad)
                 .frame(width: 48)
                 .multilineTextAlignment(.center)

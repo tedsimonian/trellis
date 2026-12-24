@@ -95,7 +95,8 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
 
 enum JournalFont {
     static func hand(_ size: CGFloat, bold: Bool = false) -> Font {
-        .custom(bold ? "Noteworthy-Bold" : "Noteworthy-Light", size: size)
+        let face = Font.custom("Caveat-Regular", size: size)
+        return bold ? face.weight(.bold) : face
     }
 }
 

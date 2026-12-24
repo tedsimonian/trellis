@@ -29,5 +29,6 @@ struct JournalRootView: View {
             }
         }
         .environmentObject(session)
+        .environment(\.font, JournalFont.hand(JournalMeasure.handwrittenBody))
     }
 }
