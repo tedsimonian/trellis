@@ -1,40 +1,37 @@
 import { addNote, setRole } from './actions.mjs';
 import { autumnConnection, autumnCustomer, autumnCustomerUrl } from './autumn.mjs';
-import { clerkConnection, clerkStaffFrom } from './clerk.mjs';
+import { clerkConnection, clerkStaffFrom, listClerkStaff } from './clerk.mjs';
+import { liveUserDetail, listLiveUsers, liveUsersConnected } from './garden.mjs';
+import { liveCost, liveFailures, liveLatency, liveMetricsConnected, liveOverview, liveUsage } from './live.mjs';
 import { chosenAnalytics, listFlags, posthogConnection } from './posthog.mjs';
-import { writeAudit } from './audit.mjs';
+import { loadAudit, writeAudit } from './audit.mjs';
 import { cookieValue, readJson, sendJson } from './http.mjs';
 import { gardenerDetail, searchGardeners } from './lookup.mjs';
-import { costFrom, failuresFrom, latencyFrom, overviewFrom, usageFrom } from './metrics.mjs';
 import { permissionsFor, roleMay, ROLE_PERMISSIONS } from './permissions.mjs';
+import { readNotes } from './persist.mjs';
 import { paidPlanPeriods, planLabel } from './plans.mjs';
 import { productsFor } from './products.mjs';
 import {
   COOKIE,
+  actorFromToken,
   clearCookie,
-  clerkIdentityFor,
   closeSession,
   openSession,
   sessionCookie,
-  staffIdFor,
 } from './session.mjs';
-import { publicStaff, saveStore, staffById, staffForOauth } from './store.mjs';
+import { publicStaff, staffById, staffForOauth } from './store.mjs';
 
-function actorFrom(state, request) {
+async function actorFrom(state, request) {
   const token = cookieValue(request, COOKIE);
-  const clerkStaff = clerkIdentityFor(token);
-  if (clerkStaff !== undefined) return clerkStaff;
-  const staffId = staffIdFor(token);
-  if (staffId === undefined) return undefined;
-  return staffById(state, staffId);
+  return actorFromToken(token, (staffId) => staffById(state, staffId));
 }
 
 function deny(response, status, error) {
   sendJson(response, status, { error });
 }
 
-function requireActor(state, request, response) {
-  const actor = actorFrom(state, request);
+async function requireActor(state, request, response) {
+  const actor = await actorFrom(state, request);
   if (actor === undefined) {
     deny(response, 401, 'Sign in required.');
     return undefined;
@@ -103,8 +100,8 @@ async function handleClerkSession(state, request, response) {
 }
 
 async function finishSignIn(state, response, person, reason) {
-  const token = openSession(person.id, person.passwordHash === undefined ? person : undefined);
-  writeAudit(state, {
+  const token = await openSession(person.id, person.passwordHash === undefined ? person : undefined);
+  await writeAudit(state, {
     actorId: person.id,
     actorName: person.name,
     action: 'signin',
@@ -113,7 +110,6 @@ async function finishSignIn(state, response, person, reason) {
     after: person.role,
     reason,
   });
-  saveStore(state);
   response.writeHead(200, {
     'content-type': 'application/json; charset=utf-8',
     'set-cookie': sessionCookie(token),
@@ -121,12 +117,12 @@ async function finishSignIn(state, response, person, reason) {
   response.end(JSON.stringify(sessionBody(person)));
 }
 
-function handleSignOut(state, request, response) {
+async function handleSignOut(state, request, response) {
   const token = cookieValue(request, COOKIE);
-  const actor = actorFrom(state, request);
-  closeSession(token);
+  const actor = await actorFrom(state, request);
+  await closeSession(token);
   if (actor !== undefined) {
-    writeAudit(state, {
+    await writeAudit(state, {
       actorId: actor.id,
       actorName: actor.name,
       action: 'signout',
@@ -135,7 +131,6 @@ function handleSignOut(state, request, response) {
       after: null,
       reason: 'Staff signed out',
     });
-    saveStore(state);
   }
   response.writeHead(200, {
     'content-type': 'application/json; charset=utf-8',
@@ -144,37 +139,41 @@ function handleSignOut(state, request, response) {
   response.end(JSON.stringify({ ok: true }));
 }
 
-function handleSession(state, request, response) {
-  const actor = requireActor(state, request, response);
+async function handleSession(state, request, response) {
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   sendJson(response, 200, sessionBody(actor));
 }
 
-function sendSample(state, request, response, permission, builder) {
-  const actor = requireActor(state, request, response);
+async function sendMetrics(state, request, response, builder) {
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
-  if (!requirePermission(actor, permission, response)) return;
-  sendJson(response, 200, builder(state));
+  if (!requirePermission(actor, 'metrics.read', response)) return;
+  sendJson(response, 200, await builder(state));
 }
 
 async function mutate(state, request, response, permission, run) {
-  const actor = requireActor(state, request, response);
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, permission, response)) return;
   const body = await readJson(request);
-  const result = run(actor, body);
+  const result = await run(actor, body);
   if (result.error) {
     deny(response, result.status, result.error);
     return;
   }
-  saveStore(state);
   sendJson(response, 200, result);
 }
 
-function listUsers(state, request, response, query) {
-  const actor = requireActor(state, request, response);
+async function listUsers(state, request, response, query) {
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'users.read', response)) return;
+  if (liveUsersConnected()) {
+    const live = await listLiveUsers(query);
+    sendJson(response, 200, { ...live, users: live.users.map(withPlanLabel) });
+    return;
+  }
   sendJson(response, 200, {
     sample: true,
     notice: state.sampleNotice,
@@ -183,24 +182,27 @@ function listUsers(state, request, response, query) {
 }
 
 async function userDetail(state, request, response, gardenerId) {
-  const actor = requireActor(state, request, response);
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'users.read', response)) return;
-  const detail = gardenerDetail(state, gardenerId);
+  const live = liveUsersConnected() ? await liveUserDetail(gardenerId) : undefined;
+  const detail = live ?? gardenerDetail(state, gardenerId);
   if (detail === undefined) {
     deny(response, 404, 'No user matches that id.');
     return;
   }
+  const notes = liveUsersConnected() ? await readNotes(gardenerId) : detail.notes;
   const autumn = await autumnCustomer(gardenerId);
   sendJson(response, 200, {
-    sample: true,
-    notice: state.sampleNotice,
+    sample: detail.sample ?? !liveUsersConnected(),
+    notice: detail.notice ?? state.sampleNotice,
     autumn: publicAutumnCustomer(autumn),
     autumnUrl: autumnCustomerUrl(gardenerId),
     user: withPlanLabel(detail.gardener),
     ...detail,
+    notes: notes.length > 0 ? notes : detail.notes,
     gardener: withPlanLabel(detail.gardener),
-    payments: detail.payments.map((row) => ({ ...row, kindLabel: planLabel(row.kind) })),
+    payments: (detail.payments ?? []).map((row) => ({ ...row, kindLabel: planLabel(row.kind) })),
   });
 }
 
@@ -216,43 +218,44 @@ function publicAutumnCustomer(autumn) {
   };
 }
 
-function listStaff(state, request, response) {
-  const actor = requireActor(state, request, response);
+async function listStaff(state, request, response) {
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'roles.write', response)) return;
+  const staff = clerkConnection().live ? await listClerkStaff() : state.staff.map(publicStaff);
   sendJson(response, 200, {
-    staff: state.staff.map(publicStaff),
+    staff,
     roles: ROLE_PERMISSIONS,
     clerk: { rolesUrl: clerkConnection().rolesUrl },
   });
 }
 
-function listAudit(state, request, response) {
-  const actor = requireActor(state, request, response);
+async function listAudit(state, request, response) {
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'audit.read', response)) return;
-  sendJson(response, 200, { audit: state.audit });
+  sendJson(response, 200, { audit: await loadAudit(state), sample: false });
 }
 
-function handleMetrics(state, request, response, path, method) {
+async function handleMetrics(state, request, response, path, method) {
   if (method !== 'GET') return false;
   const views = {
-    '/api/overview': overviewFrom,
-    '/api/usage': usageFrom,
-    '/api/cost': costFrom,
-    '/api/failures': failuresFrom,
-    '/api/latency': latencyFrom,
+    '/api/overview': liveOverview,
+    '/api/usage': liveUsage,
+    '/api/cost': liveCost,
+    '/api/failures': liveFailures,
+    '/api/latency': liveLatency,
   };
   const builder = views[path];
   if (builder === undefined) return false;
-  sendSample(state, request, response, 'metrics.read', builder);
+  await sendMetrics(state, request, response, builder);
   return true;
 }
 
 async function handleUsers(state, request, response, url, method) {
   const path = url.pathname;
   if (path === '/api/users' && method === 'GET') {
-    listUsers(state, request, response, url.searchParams.get('q') ?? '');
+    await listUsers(state, request, response, url.searchParams.get('q') ?? '');
     return true;
   }
   const userMatch = path.match(/^\/api\/users\/([^/]+)$/u);
@@ -263,7 +266,13 @@ async function handleUsers(state, request, response, url, method) {
   const noteMatch = path.match(/^\/api\/users\/([^/]+)\/notes$/u);
   if (noteMatch && method === 'POST') {
     await mutate(state, request, response, 'users.note', (actor, body) =>
-      addNote({ state, actor, gardenerId: noteMatch[1], text: body.text }),
+      addNote({
+        state,
+        actor,
+        gardenerId: noteMatch[1],
+        text: body.text,
+        liveUser: liveUsersConnected(),
+      }),
     );
     return true;
   }
@@ -272,17 +281,24 @@ async function handleUsers(state, request, response, url, method) {
 
 async function handleOps(state, request, response, path, method) {
   if (path === '/api/payments' && method === 'GET') {
-    sendSample(state, request, response, 'users.read', paymentsFrom);
+    await sendPayments(state, request, response);
     return true;
   }
   if (await handlePosthog(state, request, response, path, method)) return true;
-  if (handleAutumn(state, request, response, path, method)) return true;
+  if (await handleAutumn(state, request, response, path, method)) return true;
   return handleStaff(state, request, response, path, method);
 }
 
-function handleAutumn(state, request, response, path, method) {
+async function sendPayments(state, request, response) {
+  const actor = await requireActor(state, request, response);
+  if (actor === undefined) return;
+  if (!requirePermission(actor, 'users.read', response)) return;
+  sendJson(response, 200, await paymentsFrom(state));
+}
+
+async function handleAutumn(state, request, response, path, method) {
   if (path !== '/api/autumn/status' || method !== 'GET') return false;
-  const actor = requireActor(state, request, response);
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return true;
   if (!requirePermission(actor, 'users.read', response)) return true;
   sendJson(response, 200, { connected: autumnConnection().connected });
@@ -291,7 +307,7 @@ function handleAutumn(state, request, response, path, method) {
 
 async function handleStaff(state, request, response, path, method) {
   if (path === '/api/staff' && method === 'GET') {
-    listStaff(state, request, response);
+    await listStaff(state, request, response);
     return true;
   }
   const roleMatch = path.match(/^\/api\/staff\/([^/]+)\/role$/u);
@@ -302,21 +318,27 @@ async function handleStaff(state, request, response, path, method) {
     return true;
   }
   if (path === '/api/audit' && method === 'GET') {
-    listAudit(state, request, response);
+    await listAudit(state, request, response);
     return true;
   }
   return false;
 }
 
-function paymentsFrom(store) {
+async function paymentsFrom(store) {
+  const live = liveUsersConnected();
+  const users = live ? (await listLiveUsers('')).users : store.gardeners;
   return {
-    sample: true,
-    notice: store.sampleNotice,
-    payments: store.payments.map((row) => ({
-      ...row,
-      kindLabel: planLabel(row.kind),
-    })),
-    users: store.gardeners.map((row) => ({
+    sample: !live,
+    notice: live
+      ? 'Payments are read-only. Charges and refunds stay on Autumn.'
+      : store.sampleNotice,
+    payments: live
+      ? []
+      : store.payments.map((row) => ({
+          ...row,
+          kindLabel: planLabel(row.kind),
+        })),
+    users: users.map((row) => ({
       ...withPlanLabel(row),
       autumnUrl: autumnCustomerUrl(row.id),
     })),
@@ -330,7 +352,7 @@ async function handlePosthog(state, request, response, path, method) {
   if (path !== '/api/posthog/status' && path !== '/api/posthog/analytics' && path !== '/api/posthog/flags') {
     return false;
   }
-  const actor = requireActor(state, request, response);
+  const actor = await requireActor(state, request, response);
   if (actor === undefined) return true;
   if (!requirePermission(actor, 'metrics.read', response)) return true;
   if (path === '/api/posthog/status') {
@@ -363,18 +385,18 @@ async function handleAuth(state, request, response, path, method) {
     return true;
   }
   if (path === '/api/signout' && method === 'POST') {
-    handleSignOut(state, request, response);
+    await handleSignOut(state, request, response);
     return true;
   }
   if (path === '/api/session' && method === 'GET') {
-    handleSession(state, request, response);
+    await handleSession(state, request, response);
     return true;
   }
   return false;
 }
 
 /**
- * Dispatches one API request against the sample store.
+ * Dispatches one API request against the dashboard store.
  *
  * @param state - Dashboard state
  * @param request - Node HTTP request
@@ -386,7 +408,7 @@ export async function handleApi(state, request, response, url) {
   const path = url.pathname;
   const method = request.method ?? 'GET';
   if (await handleAuth(state, request, response, path, method)) return true;
-  if (handleMetrics(state, request, response, path, method)) return true;
+  if (await handleMetrics(state, request, response, path, method)) return true;
   if (await handleUsers(state, request, response, url, method)) return true;
   if (await handleOps(state, request, response, path, method)) return true;
   if (path.startsWith('/api/')) {
@@ -395,3 +417,5 @@ export async function handleApi(state, request, response, url) {
   }
   return false;
 }
+
+export { liveMetricsConnected };

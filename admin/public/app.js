@@ -108,7 +108,7 @@ function signInView() {
   return `
     <div class="signin">
       <div class="signin-card">
-        <div class="brand"><span class="mark"></span><h1>Trellis staff</h1></div>
+        <div class="brand"><span class="mark"></span><h1>Admin dashboard</h1></div>
         <p class="muted">Sign in with Google or Apple. The staff account must already exist. This page does not create accounts.</p>
         <p class="error" id="signin-error">${state.error}</p>
         <div class="oauth-actions">
@@ -202,7 +202,8 @@ async function overviewPage() {
         ${analytics}
       </div>
     </div>
-    <p class="muted">Latest day: ${data.latestDay.day}.</p>
+    <p class="muted">Latest day: ${data.latestDay?.day || 'none'}.</p>
+    ${data.users === undefined ? '' : `<p class="muted">Users: ${data.users}.</p>`}
   `;
 }
 
@@ -242,7 +243,7 @@ async function costPage() {
   return `
     ${banner(data.notice)}
     ${pageHead('Cost and tokens')}
-    <p class="muted">Budget ${money(data.budgetUsd)}. Cost is a sample estimate, not an invoice.</p>
+    <p class="muted">Budget ${money(data.budgetUsd)}. Cost is an observed estimate, not an invoice.</p>
     <div class="panel"><h3>Daily cost</h3>${sparkline(data.daily.map((row) => row.costUsd))}</div>
     ${table(['Day', 'Input tokens', 'Output tokens', 'Cached tokens', 'Cost'], daily)}
     ${table(['Action', 'Input tokens', 'Output tokens', 'Cost'], actions)}
@@ -297,7 +298,7 @@ async function flagsPage() {
     row.description ?? '—',
   ]);
   return `
-    ${pageHead('Flags', disconnectedBadge('PostHog', data.connected))}
+    ${pageHead('Flags', `${disconnectedBadge('PostHog', data.connected)}${data.flagsUrl ? `<a class="autumn-link" href="${data.flagsUrl}" target="_blank" rel="noreferrer">Open flags in PostHog</a>` : ''}`)}
     ${rows.length === 0 ? '<p class="muted">No flags to show.</p>' : table(['Key', 'Name', 'State', 'Note'], rows)}
   `;
 }
@@ -310,7 +311,7 @@ async function usersPage() {
     row.email,
     planText(row),
     row.status,
-    row.credits,
+    row.credits ?? '—',
   ]);
   return `
     ${banner(data.notice)}
@@ -341,11 +342,13 @@ async function userPage() {
     <div class="cards">
       ${card('Plan', planText(person))}
       ${card('Status', person.status)}
-      ${card('Credits', person.credits, person.credits)}
+      ${card('Credits', person.credits ?? '—')}
       ${card('Autumn credits', autumnCredits)}
-      ${card('Country', person.country)}
+      ${card('Country', person.country || '—')}
+      ${card('Garden spaces', person.garden?.spaces ?? '—')}
+      ${card('Plantings', person.garden?.plantings ?? '—')}
     </div>
-    <p class="muted">${person.email} · ${person.id} · last seen ${person.lastSeen}</p>
+    <p class="muted">${person.email} · ${person.id} · last seen ${person.lastSeen || '—'}</p>
     ${userForms()}
     <h3>Notes</h3>
     ${table(['When', 'Note'], notes)}
@@ -381,7 +384,7 @@ async function paymentsPage() {
     <h3>Users</h3>
     ${table(['User', 'Plan', 'Status', 'Billing'], people)}
     <h3>Payment rows</h3>
-    ${table(['Id', 'User', 'Kind', 'Amount', 'Status', 'Autumn'], rows)}
+    ${rows.length === 0 ? '<p class="muted">No payment rows on this dashboard. Open Autumn to look up a charge or refund.</p>' : table(['Id', 'User', 'Kind', 'Amount', 'Status', 'Autumn'], rows)}
   `;
 }
 
@@ -420,7 +423,6 @@ async function auditPage() {
     row.reason,
   ]);
   return `
-    ${banner('Sample audit trail. Rows record staff actions on this local dashboard.')}
     ${pageHead('Audit trail')}
     <p class="muted">Who changed what. Rows are append-only on this dashboard.</p>
     ${table(['When', 'Who', 'Action', 'Target', 'Before', 'After', 'Reason'], rows)}

@@ -46,12 +46,17 @@ export async function autumnCustomer(customerId) {
     const payload = await fetchAutumnCustomer(customerId);
     return liveCustomer(connection, dashboardUrl, payload);
   } catch (error) {
+    const missing = error instanceof Error && /status 404/u.test(error.message);
     return {
       ...connection,
-      connected: false,
+      connected: true,
       sample: false,
       dashboardUrl,
-      notice: error instanceof Error ? error.message : 'Autumn customer read failed.',
+      notice: missing
+        ? 'Autumn is connected. This user has no Autumn customer yet.'
+        : error instanceof Error
+          ? error.message
+          : 'Autumn customer read failed.',
     };
   }
 }

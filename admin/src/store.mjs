@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,7 +6,6 @@ import { hashPassword } from './passwords.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEED_PATH = join(ROOT, 'data', 'seed.json');
-const RUNTIME_PATH = join(ROOT, 'data', 'runtime-state.json');
 
 /**
  * Loads the sample seed and hashes each sample staff password.
@@ -25,37 +24,12 @@ function staffFromSeed(person) {
 }
 
 /**
- * Reads persisted sample-store changes, or seeds a new store when none exist.
+ * Reads sample seed data. Durable staff actions live outside this file.
  *
  * @returns Dashboard state ready for the server
  */
 export function loadStore() {
-  if (!existsSync(RUNTIME_PATH)) return loadSeed();
-  return JSON.parse(readFileSync(RUNTIME_PATH, 'utf8'));
-}
-
-/**
- * Writes the current sample store so a restart keeps staff actions. A read-only
- * filesystem keeps the change in memory and skips the write.
- *
- * @param state - Dashboard state to persist
- */
-export function saveStore(state) {
-  try {
-    mkdirSync(dirname(RUNTIME_PATH), { recursive: true });
-    writeFileSync(RUNTIME_PATH, `${JSON.stringify(state, null, 2)}\n`);
-  } catch (error) {
-    if (readOnlyFilesystem(error)) return;
-    throw error;
-  }
-}
-
-function readOnlyFilesystem(error) {
-  return (
-    error instanceof Error &&
-    'code' in error &&
-    (error.code === 'EROFS' || error.code === 'EACCES' || error.code === 'EPERM')
-  );
+  return loadSeed();
 }
 
 /**

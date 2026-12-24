@@ -1,4 +1,5 @@
-import { randomBytes } from 'node:crypto';
+import { clerkConnection, clerkStaffFromSession } from './clerk.mjs';
+import { dropSession, hashToken, newSessionToken, persistSession, readSession } from './persist.mjs';
 
 const COOKIE = 'trellis_admin_session';
 const sessions = new Map();
@@ -10,9 +11,16 @@ const sessions = new Map();
  * @param identity - Clerk staff identity, omitted for a sample staff account
  * @returns Session token
  */
-export function openSession(staffId, identity) {
-  const token = randomBytes(24).toString('hex');
-  sessions.set(token, { staffId, identity, openedAt: Date.now() });
+export async function openSession(staffId, identity) {
+  const token = identity?.sessionId ? `clerk:${identity.sessionId}` : newSessionToken();
+  const record = { staffId, identity, openedAt: Date.now() };
+  sessions.set(token, record);
+  await persistSession({
+    token_hash: hashToken(token),
+    staff_id: staffId,
+    identity: identity ?? { staffId },
+    opened_at: new Date().toISOString(),
+  });
   return token;
 }
 
@@ -21,30 +29,56 @@ export function openSession(staffId, identity) {
  *
  * @param token - Session token from the cookie
  */
-export function closeSession(token) {
-  if (token !== undefined) sessions.delete(token);
+export async function closeSession(token) {
+  if (token === undefined) return;
+  sessions.delete(token);
+  await dropSession(hashToken(token));
+  if (token.startsWith('clerk:') && clerkConnection().live) {
+    await revokeClerkSession(token.slice('clerk:'.length));
+  }
+}
+
+async function revokeClerkSession(sessionId) {
+  try {
+    const { createClerkClient } = await import('@clerk/backend');
+    const clerk = createClerkClient({
+      secretKey: process.env.CLERK_SECRET_KEY,
+      publishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+    });
+    await clerk.sessions.revokeSession(sessionId);
+  } catch {
+    return;
+  }
 }
 
 /**
- * Reads the staff id for a session token.
+ * Reads the signed-in staff actor for a session token.
  *
  * @param token - Session token from the cookie
- * @returns Staff id, or undefined
+ * @param sampleStaff - Lookup for a sample staff id
+ * @returns Staff actor, or undefined
  */
-export function staffIdFor(token) {
+export async function actorFromToken(token, sampleStaff) {
   if (token === undefined) return undefined;
-  return sessions.get(token)?.staffId;
-}
-
-/**
- * Reads a Clerk staff identity stored on a session.
- *
- * @param token - Session token from the cookie
- * @returns Clerk staff identity, or undefined
- */
-export function clerkIdentityFor(token) {
-  if (token === undefined) return undefined;
-  return sessions.get(token)?.identity;
+  const cached = sessions.get(token);
+  if (cached?.identity !== undefined) return cached.identity;
+  if (cached?.staffId !== undefined) return sampleStaff(cached.staffId);
+  if (token.startsWith('clerk:')) {
+    const identity = await clerkStaffFromSession(token.slice('clerk:'.length));
+    if (identity === undefined || identity.error) return undefined;
+    sessions.set(token, { staffId: identity.id, identity, openedAt: Date.now() });
+    return identity;
+  }
+  const stored = await readSession(hashToken(token));
+  if (stored === undefined) return undefined;
+  const identity = stored.identity;
+  sessions.set(token, {
+    staffId: stored.staff_id ?? stored.staffId,
+    identity: identity?.role ? identity : undefined,
+    openedAt: Date.now(),
+  });
+  if (identity?.role) return identity;
+  return sampleStaff(stored.staff_id ?? stored.staffId);
 }
 
 /**
