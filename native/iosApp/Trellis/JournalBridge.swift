@@ -1,0 +1,221 @@
+import Foundation
+import Shared
+
+enum JournalBridge {
+    static let localUserId = "local-phone"
+    static let localToken = "local"
+    static let yearMs: Int64 = 365 * 24 * 60 * 60 * 1000
+    static let minuteUnit = "minute"
+    static let hourUnit = "hour"
+    static let dayPeriod = "day"
+    static let weekPeriod = "week"
+    static let cropSlugSeparator = "-"
+
+    static func nowEpochMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000)
+    }
+
+    static func sessionState(from store: SessionStore) -> SessionState {
+        SessionKt.sessionStateFrom(store: store)
+    }
+
+    static func sharedPlace(_ place: JournalPlace) -> GardenPlace? {
+        guard let latitude = place.latitude, let longitude = place.longitude else { return nil }
+        return GardenPlace(
+            label: place.label,
+            latitude: latitude,
+            longitude: longitude,
+            timezone: place.timezone,
+            country: place.country,
+            admin1: place.admin1,
+            source: place.source
+        )
+    }
+
+    static func phonePlace(_ place: GardenPlace) -> JournalPlace {
+        JournalPlace(
+            label: place.label,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            timezone: place.timezone,
+            country: place.country,
+            admin1: place.admin1,
+            source: place.source
+        )
+    }
+
+    static func setupDraft(from garden: GardenDraft) -> SetupDraft {
+        let space = garden.spaces[garden.currentSpaceIndex]
+        let time = timeParts(garden.time, chosen: garden.timeChosen)
+        return SetupDraft(
+            location: garden.place.flatMap(sharedPlace),
+            usedTypedLocation: garden.usedTypedLocation,
+            exposure: exposure(space.kind),
+            outdoorsPlace: space.outdoorPlace?.rawValue,
+            greenhouseKind: space.greenhousePlace?.rawValue,
+            plants: space.plants.map { DraftPlant(cropSlug: cropSlug($0), name: $0) },
+            container: draftContainer(space.container),
+            spacesSeen: garden.spacesSeen,
+            timeAmount: time.amount,
+            timeUnit: time.unit,
+            timePeriod: time.period,
+            reviewAccepted: garden.reviewAccepted
+        )
+    }
+
+    static func openingRoute(store: SessionStore, garden: GardenDraft) -> JournalRoute {
+        let destination = SessionKt.openingDestination(
+            session: sessionState(from: store),
+            setup: setupDraft(from: garden),
+            gardenSaved: garden.setupComplete
+        )
+        return JournalRoute.from(destination)
+    }
+
+    static func allowed(_ route: JournalRoute, store: SessionStore) -> Bool {
+        guard let destination = route.destination else { return false }
+        return SessionKt.destinationAllowed(session: sessionState(from: store), destination: destination)
+    }
+
+    static func weatherReading(_ weather: DayWeather) -> WeatherReading {
+        WeatherReading(kind: weatherKind(weather.word), celsius: weather.temperatureC)
+    }
+
+    static func dayWeather(_ reading: WeatherReading) -> DayWeather {
+        DayWeather(word: reading.kind.rawValue, temperatureC: reading.celsius)
+    }
+
+    static func weatherKind(_ word: String) -> WeatherKind {
+        switch word {
+        case WEATHER_SUNNY: .sunny
+        case WEATHER_RAINY: .rainy
+        case WEATHER_FOGGY: .foggy
+        case WEATHER_SNOWY: .snowy
+        default: .overcast
+        }
+    }
+
+    static func card(from task: JournalTask) -> JournalCard {
+        JournalCard(
+            id: task.id,
+            title: task.headline,
+            detail: task.body,
+            actionName: actionName(task),
+            footnotes: footnotes(for: task)
+        )
+    }
+
+    static func releasedTask(
+        id: String,
+        headline: String,
+        body: String,
+        day: String
+    ) -> JournalTask {
+        JournalTask(
+            id: id,
+            spaceId: "local",
+            plantingId: nil,
+            headline: headline,
+            body: body,
+            instructions: body,
+            successCriterion: body,
+            templateId: id,
+            status: TASK_STATUS_RELEASED,
+            windowStart: day,
+            windowEnd: day,
+            weatherDependent: true,
+            diaryHeadline: headline,
+            diaryNote: nil
+        )
+    }
+
+    static func todayPage(
+        day: String,
+        weather: WeatherReading?,
+        pending: [JournalTask],
+        offline: Bool
+    ) -> TodayPage {
+        JournalTaskKt.todayPageFrom(
+            day: day,
+            weather: weather.map(dayWeather),
+            pending: pending,
+            offline: offline
+        )
+    }
+
+    static func localSession(provider: SignInProvider, nowEpochMs: Int64) -> GardenerSession {
+        GardenerSession(
+            userId: localUserId,
+            accessToken: localToken,
+            refreshToken: localToken,
+            expiresAtEpochMs: nowEpochMs + yearMs,
+            provider: provider
+        )
+    }
+
+    static func isLocal(_ session: GardenerSession) -> Bool {
+        session.userId == localUserId
+    }
+
+    static func cropSlug(_ name: String) -> String {
+        name.lowercased().replacingOccurrences(of: " ", with: cropSlugSeparator)
+    }
+
+    static func isoNow() -> String {
+        ISO8601DateFormatter().string(from: Date())
+    }
+
+    private static func exposure(_ kind: SpaceKind?) -> String? {
+        switch kind {
+        case .outdoors: EXPOSURE_OUTDOOR
+        case .greenhouse: EXPOSURE_GREENHOUSE
+        case .indoors: EXPOSURE_INDOOR
+        case nil: nil
+        }
+    }
+
+    private static func draftContainer(_ pot: JournalPot) -> DraftContainer? {
+        guard pot.isReady else { return nil }
+        return DraftContainer(
+            name: pot.optionalName,
+            shape: pot.shape?.rawValue,
+            material: pot.material?.rawValue,
+            place: pot.place?.rawValue,
+            width: pot.widthCm.map(Double.init),
+            widthUnit: pot.widthCm == nil ? nil : "cm",
+            height: pot.heightCm.map(Double.init),
+            heightUnit: pot.heightCm == nil ? nil : "cm"
+        )
+    }
+
+    private static func timeParts(_ time: JournalTime, chosen: Bool) -> (amount: KotlinInt?, unit: String?, period: String?) {
+        guard chosen else { return (nil, nil, nil) }
+        switch time.period {
+        case .minutesADay:
+            return (KotlinInt(int: Int32(time.amount)), minuteUnit, dayPeriod)
+        case .minutesAWeek:
+            return (KotlinInt(int: Int32(time.amount)), minuteUnit, weekPeriod)
+        case .onceAWeek:
+            return (KotlinInt(int: 1), hourUnit, weekPeriod)
+        }
+    }
+
+    private static func actionName(_ task: JournalTask) -> String {
+        if task.templateId == "frost-cover" || task.id == "frost-cover" { return JournalCopy.howToCover }
+        if task.templateId == "water-beans" || task.id == "water-beans" { return JournalCopy.howToWater }
+        return JournalCopy.howToDoThis
+    }
+
+    private static func footnotes(for task: JournalTask) -> [Footnote] {
+        if task.templateId == "frost-cover" || task.id == "frost-cover" {
+            return [
+                Footnote(number: 1, word: "frost", meaning: JournalCopy.frostNote),
+                Footnote(number: 2, word: "cover", meaning: JournalCopy.coverNote),
+            ]
+        }
+        if task.templateId == "water-beans" || task.id == "water-beans" {
+            return [Footnote(number: 1, word: "soak", meaning: JournalCopy.soakNote)]
+        }
+        return []
+    }
+}
