@@ -1,0 +1,14 @@
+{
+  "changelog": "../tools/app-version/store-changelog.mjs",
+  "commit": false,
+  "fixed": [],
+  "linked": [],
+  "access": "restricted",
+  "baseBranch": "main",
+  "changedFilePatterns": ["**"],
+  "format": "prettier",
+  "privatePackages": { "version": true, "tag": false },
+  "updateInternalDependencies": "patch",
+  "ignore": ["@trellis/*"],
+  "bumpVersionsWithWorkspaceProtocolOnly": false
+}

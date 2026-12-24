@@ -99,6 +99,9 @@ jobs:
       - name: Check for import cycles
         run: pnpm run cycles:check
 
+      - name: Check the app changeset and store notes
+        run: pnpm run changeset:check
+
       - name: Typecheck
         run: pnpm run typecheck
 
