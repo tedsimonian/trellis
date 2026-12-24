@@ -6,13 +6,13 @@
     <title>Trellis — what to do in the garden today</title>
     <meta
       name="description"
-      content="Trellis tells you what to do in the garden today. For iPhone and Android. Closed beta. Join the waitlist. Pricing will be shared later."
+      content="Trellis tells you what to do in the garden today. For iPhone and Android. Join the waitlist. Pricing will be shared later."
     />
     <link rel="icon" href="mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Patrick+Hand&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Source+Sans+3:wght@400;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -22,237 +22,121 @@
 
     <header class="top">
       <a class="wordmark" href="#top">Trellis</a>
-      <p class="top-note">Closed beta · iPhone and Android</p>
-      <button type="button" class="ink-btn" data-waitlist="nav">Join the waitlist</button>
+      <nav class="top-nav" aria-label="Page">
+        <a href="#coach">How it works</a>
+        <a href="#look">The app</a>
+        <a href="#waitlist">Waitlist</a>
+      </nav>
+      <button type="button" class="btn" data-waitlist="nav">Join the waitlist</button>
     </header>
 
     <main id="main">
       <section class="hero" id="top">
-        <article class="sheet hero-sheet">
-          <p class="kicker">Closed beta · iPhone and Android</p>
+        <div class="hero-copy">
+          <p class="kicker">iPhone and Android</p>
           <h1>Trellis tells you what to do in the garden today.</h1>
           <p class="lede">
-            Open a handwritten page. Read the weather. Do the one task. For anyone who wants a
-            garden and does not want a horticulture course first.
+            For anyone who wants a garden and does not want a horticulture course first. One task,
+            written for this place and this weather.
           </p>
           <div class="hero-actions">
-            <button type="button" class="ink-btn large" data-waitlist="hero">
-              Join the waitlist
-            </button>
-            <a class="see" href="#day">See today’s page</a>
+            <button type="button" class="btn large" data-waitlist="hero">Join the waitlist</button>
+            <a class="see" href="#coach">See how it works</a>
           </div>
           <p class="price-note">Pricing will be shared later.</p>
-        </article>
+        </div>
+        <figure class="phone">
+          <img
+            src="screens/today.png"
+            alt="Today’s Trellis journal page, with the weather, one task, and taped photos"
+            width="404"
+            height="854"
+          />
+        </figure>
+      </section>
 
-        <div class="phone" aria-hidden="true">
-          <div class="phone-bezel">
-            <div class="journal sunny" id="heroJournal">
-              <div class="weather-row">
-                <span class="weather-mark" data-mark="sun">
-                  <svg viewBox="0 0 28 28" aria-hidden="true">
-                    <circle
-                      cx="14"
-                      cy="14"
-                      r="4.2"
-                      fill="none"
-                      stroke="#c47a22"
-                      stroke-width="1.4"
-                    />
-                    <path
-                      d="M14 3.4v3.2M14 21.4v3.2M3.4 14h3.2M21.4 14h3.2M6.4 6.4l2.2 2.2M19.4 19.4l2.2 2.2M21.6 6.4l-2.2 2.2M8.6 19.4l-2.2 2.2"
-                      fill="none"
-                      stroke="#c47a22"
-                      stroke-width="1.4"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                </span>
-                <p class="weather-word">Sunny 16°C</p>
-              </div>
-              <p class="journal-date">Tuesday, 22 December 2026</p>
-              <p class="journal-task">
-                Cut a <span class="unknown">ripe</span><sup>1</sup> mandarin. Leave a short
-                <span class="unknown">stem</span><sup>2</sup>. Do not pull.
+      <section class="coach" id="coach">
+        <div class="coach-pin">
+          <div class="coach-stage">
+            <div class="coach-copy">
+              <p class="kicker">How it works</p>
+              <h2 id="coachTitle">The coach starts with the place.</h2>
+              <p id="coachBody">
+                Trellis asks where the garden is, so the advice can use the local climate and
+                weather.
               </p>
-              <p class="journal-links"><span>See more</span> <span>How to cut</span></p>
-              <p class="journal-actions"><span>Did it</span> <span>Not done</span></p>
-              <div class="tapes">
-                <figure class="tape tape-a">
-                  <img src="photos/mandarins.jpg" alt="" width="120" height="120" />
-                </figure>
-                <figure class="tape tape-b">
-                  <img src="photos/lemons.jpg" alt="" width="120" height="120" />
-                </figure>
-                <figure class="tape tape-c">
-                  <img src="photos/pots.jpg" alt="" width="120" height="120" />
-                </figure>
+              <ol class="coach-steps" id="coachSteps">
+                <li>
+                  <button type="button" data-beat="0" data-step="place" class="on">Place</button>
+                </li>
+                <li><button type="button" data-beat="2" data-step="garden">Garden</button></li>
+                <li><button type="button" data-beat="3" data-step="loader">Loader</button></li>
+                <li><button type="button" data-beat="9" data-step="today">Today</button></li>
+              </ol>
+              <div class="coach-track" aria-hidden="true">
+                <span id="coachBar"></span>
               </div>
-              <p class="journal-wait">Another task is waiting.</p>
-              <p class="journal-notes">
-                <span><sup>1</sup> Ripe means the fruit is ready to eat.</span>
-                <span><sup>2</sup> A short stem is the stalk left on the fruit.</span>
-              </p>
-              <p class="journal-foot">AI can make mistakes.</p>
             </div>
+            <figure class="phone coach-phone">
+              <img
+                id="coachScreen"
+                src="screens/location.png"
+                alt="Location screen with the placeholder Vancouver, British Columbia"
+                width="804"
+                height="1704"
+              />
+            </figure>
           </div>
         </div>
       </section>
 
-      <section class="day" id="day">
-        <div class="day-pin">
-          <article class="sheet day-copy">
-            <p class="kicker">Today’s page</p>
-            <h2 id="dayTitle">The weather is written at the top.</h2>
-            <p id="dayBody">
-              The page follows the weather. Sunny, then rainy, then foggy. The task changes with it.
-              One job stays on the page.
-            </p>
-            <ol class="day-steps">
-              <li><button type="button" data-beat="0" class="on">Sunny</button></li>
-              <li><button type="button" data-beat="1">Rainy</button></li>
-              <li><button type="button" data-beat="2">Foggy</button></li>
-            </ol>
-          </article>
-
-          <div class="phone phone-live">
-            <div class="phone-bezel">
-              <div class="journal sunny" id="liveJournal">
-                <div class="weather-row">
-                  <span class="weather-mark" id="liveMark" data-mark="sun">
-                    <svg viewBox="0 0 28 28" aria-hidden="true">
-                      <circle
-                        cx="14"
-                        cy="14"
-                        r="4.2"
-                        fill="none"
-                        stroke="#c47a22"
-                        stroke-width="1.4"
-                      />
-                      <path
-                        d="M14 3.4v3.2M14 21.4v3.2M3.4 14h3.2M21.4 14h3.2M6.4 6.4l2.2 2.2M19.4 19.4l2.2 2.2M21.6 6.4l-2.2 2.2M8.6 19.4l-2.2 2.2"
-                        fill="none"
-                        stroke="#c47a22"
-                        stroke-width="1.4"
-                        stroke-linecap="round"
-                      />
-                    </svg>
-                  </span>
-                  <p class="weather-word" id="liveWeather">Sunny 16°C</p>
-                </div>
-                <p class="journal-date">Tuesday, 22 December 2026</p>
-                <p class="journal-task" id="liveTask">
-                  Cut a <span class="unknown">ripe</span><sup>1</sup> mandarin. Leave a short
-                  <span class="unknown">stem</span><sup>2</sup>. Do not pull.
-                </p>
-                <p class="journal-links">
-                  <span>See more</span> <span id="liveHow">How to cut</span>
-                </p>
-                <p class="journal-actions">
-                  <button type="button" class="circle" id="didIt">Did it</button>
-                  <button type="button" class="circle" id="notDone">Not done</button>
-                </p>
-                <div class="tapes" id="liveTapes">
-                  <figure class="tape tape-a">
-                    <button
-                      type="button"
-                      class="tape-open"
-                      data-photo="photos/mandarins.jpg"
-                      data-alt="Mandarins on the tree"
-                    >
-                      <img
-                        src="photos/mandarins.jpg"
-                        alt="Mandarins on the tree"
-                        width="120"
-                        height="120"
-                      />
-                    </button>
-                  </figure>
-                  <figure class="tape tape-b">
-                    <button
-                      type="button"
-                      class="tape-open"
-                      data-photo="photos/lemons.jpg"
-                      data-alt="Lemons on a branch"
-                    >
-                      <img
-                        src="photos/lemons.jpg"
-                        alt="Lemons on a branch"
-                        width="120"
-                        height="120"
-                      />
-                    </button>
-                  </figure>
-                  <figure class="tape tape-c">
-                    <button
-                      type="button"
-                      class="tape-open"
-                      data-photo="photos/pots.jpg"
-                      data-alt="A watering can beside a pot"
-                    >
-                      <img
-                        src="photos/pots.jpg"
-                        alt="A watering can beside a pot"
-                        width="120"
-                        height="120"
-                      />
-                    </button>
-                  </figure>
-                </div>
-                <p class="journal-wait" id="liveWait">Another task is waiting.</p>
-                <p class="journal-notes" id="liveNotes">
-                  <span><sup>1</sup> Ripe means the fruit is ready to eat.</span>
-                  <span><sup>2</sup> A short stem is the stalk left on the fruit.</span>
-                </p>
-                <p class="journal-foot">AI can make mistakes.</p>
-                <div class="sticky" id="stickyNote" hidden>
-                  <p>Why was this not done?</p>
-                  <button type="button" class="circle" data-reason="cannot">
-                    I cannot do this
-                  </button>
-                  <button type="button" class="circle" data-reason="time">Not enough time</button>
-                  <button type="button" class="text-close" id="stickyClose">Close</button>
-                </div>
-                <div class="photo-full" id="photoFull" hidden>
-                  <img id="photoFullImg" alt="" />
-                  <button type="button" class="text-close" id="photoFullClose">Close</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="cover-band" id="cover">
-        <article class="sheet cover-sheet reveal">
-          <p class="cover-name">Trellis</p>
-          <p class="cover-slogan">What to do in the garden today.</p>
-          <p class="cover-signin">Sign in with Apple</p>
-          <p class="cover-signin">Sign in with Google</p>
-          <p class="cover-note">
-            The first screen of the app is this cover. After that, today’s journal page.
-          </p>
-        </article>
-      </section>
-
-      <section class="notes" id="notes">
-        <article class="sheet reveal">
-          <p class="kicker">On the page</p>
-          <h2>Little, and only what you need.</h2>
+      <section class="look" id="look">
+        <div class="look-copy reveal">
+          <p class="kicker">The app</p>
+          <h2>A journal page, and one job.</h2>
           <p>
-            The weather in a full word. One task. A taped photo of the plant. Footnotes for a word
-            you do not know. When the task is done, the next one replaces it.
+            The cover is Trellis and the sign-in. After that, today’s page writes the weather, the
+            date, and the one task. A word you do not know can open a footnote. Not done asks why.
           </p>
-          <p>Works on iPhone and Android. The closed beta is how the first gardeners get in.</p>
-        </article>
+        </div>
+        <div class="look-row">
+          <figure class="phone reveal">
+            <img
+              src="screens/cover.png"
+              alt="Trellis cover with Sign in with Apple and Sign in with Google"
+              width="404"
+              height="854"
+            />
+            <figcaption>The cover</figcaption>
+          </figure>
+          <figure class="phone reveal">
+            <img
+              src="screens/today.png"
+              alt="Today’s journal page on a sunny day"
+              width="404"
+              height="854"
+            />
+            <figcaption>Today’s page</figcaption>
+          </figure>
+          <figure class="phone reveal">
+            <img
+              src="screens/not-done.png"
+              alt="A sticky note asking why the task was not done"
+              width="404"
+              height="854"
+            />
+            <figcaption>Not done</figcaption>
+          </figure>
+        </div>
       </section>
 
-      <section class="beta" id="beta">
-        <article class="sheet wait-sheet reveal">
-          <p class="kicker">Closed beta</p>
+      <section class="wait" id="waitlist">
+        <div class="wait-card reveal">
+          <p class="kicker">Waitlist</p>
           <h2>Join the waitlist.</h2>
           <p>
-            Trellis is not open yet. Leave an email and we will write when a place is ready. Pricing
-            will be shared later.
+            Trellis is not open yet. Leave an email and we will write when it is ready. Pricing will
+            be shared later.
           </p>
           <form class="wait-form" id="inlineWait" novalidate>
             <label class="sr" for="inlineEmail">Email address</label>
@@ -267,15 +151,15 @@
               required
             />
             <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" />
-            <button type="submit" class="ink-btn large">Join the waitlist</button>
+            <button type="submit" class="btn large">Join the waitlist</button>
             <p class="form-err" id="inlineErr" role="alert" hidden></p>
             <p class="form-ok" id="inlineOk" hidden></p>
           </form>
-        </article>
+        </div>
       </section>
 
       <section class="questions" id="questions">
-        <article class="sheet reveal">
+        <div class="questions-card reveal">
           <p class="kicker">Questions</p>
           <h2>Before you join.</h2>
           <details>
@@ -287,21 +171,21 @@
             <p>iPhone and Android.</p>
           </details>
           <details>
-            <summary>Is it open now?</summary>
-            <p>No. This is a closed beta. Join the waitlist to hear when a place is ready.</p>
+            <summary>Is it available now?</summary>
+            <p>Not yet. Join the waitlist and we will write when it is ready.</p>
           </details>
           <details>
             <summary>What does it cost?</summary>
             <p>Pricing will be shared later.</p>
           </details>
-        </article>
+        </div>
       </section>
     </main>
 
     <footer class="foot">
-      <p>Trellis · closed beta · iPhone and Android</p>
+      <p>Trellis · iPhone and Android</p>
       <p>Pricing will be shared later.</p>
-      <button type="button" class="ink-btn" data-waitlist="footer">Join the waitlist</button>
+      <button type="button" class="btn" data-waitlist="footer">Join the waitlist</button>
     </footer>
 
     <dialog class="wait-dialog" id="waitDialog" aria-labelledby="waitTitle">
@@ -309,7 +193,7 @@
         <button type="submit" class="text-close">Close</button>
       </form>
       <div id="waitFormView">
-        <p class="kicker">Closed beta</p>
+        <p class="kicker">Waitlist</p>
         <h2 id="waitTitle">Join the waitlist.</h2>
         <p>We will write when Trellis is ready for you. Pricing will be shared later.</p>
         <form class="wait-form" id="dialogWait" novalidate>
@@ -325,14 +209,14 @@
             required
           />
           <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" />
-          <button type="submit" class="ink-btn large">Join the waitlist</button>
+          <button type="submit" class="btn large">Join the waitlist</button>
           <p class="form-err" id="dialogErr" role="alert" hidden></p>
         </form>
       </div>
       <div id="waitDoneView" hidden>
         <h2 id="waitDoneTitle">You are on the list.</h2>
         <p class="done-mail" id="waitDoneEmail"></p>
-        <button type="button" class="ink-btn" id="waitDoneClose">Done</button>
+        <button type="button" class="btn" id="waitDoneClose">Done</button>
         <button type="button" class="text-close" id="waitAnother">Use a different email</button>
       </div>
     </dialog>

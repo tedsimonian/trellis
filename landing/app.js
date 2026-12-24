@@ -1,51 +1,83 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 const STORE_KEY = 'trellis.waitlist.v1';
+const HEADER_PX = 68;
 
 const BEATS = [
   {
-    weather: 'sunny',
-    mark: 'sun',
-    heading: 'Sunny 16°C',
-    title: 'The weather is written at the top.',
-    body: 'Sunny, and 16°C. Today’s page asks for one job: cut a ripe mandarin, and leave a short stem.',
-    task: 'Cut a <span class="unknown">ripe</span><sup>1</sup> mandarin. Leave a short <span class="unknown">stem</span><sup>2</sup>. Do not pull.',
-    how: 'How to cut',
-    notes: true,
-    photos: [
-      { src: 'photos/mandarins.jpg', alt: 'Mandarins on the tree' },
-      { src: 'photos/lemons.jpg', alt: 'Lemons on a branch' },
-      { src: 'photos/pots.jpg', alt: 'A watering can beside a pot' },
-    ],
+    src: 'screens/location.png',
+    alt: 'Location screen with the placeholder Vancouver, British Columbia',
+    title: 'The coach starts with the place.',
+    body: 'Trellis asks where the garden is, so the advice can use the local climate and weather.',
+    step: 'place',
   },
   {
-    weather: 'rain',
-    mark: 'rain',
-    heading: 'Rainy 12°C',
-    title: 'Rain changes the page.',
-    body: 'The weather word is Rainy. The task is still one job: look at the pots, and water only if the mix is dry.',
-    task: 'Check the pots. Water only if the mix is dry.',
-    how: 'How to check',
-    notes: false,
-    photos: [{ src: 'photos/rain-leaves.jpg', alt: 'Rain on citrus leaves' }],
+    src: 'screens/location-match.png',
+    alt: 'A typed place matching real places, with Nairobi, Kenya chosen',
+    title: 'A typed place has to match a real place.',
+    body: 'Matching places appear as you type. A mistype cannot become the garden’s place.',
+    step: 'place',
   },
   {
-    weather: 'fog',
-    mark: 'fog',
-    heading: 'Foggy 11°C',
-    title: 'Fog is written the same way.',
-    body: 'Foggy, 11°C. If the night will be cold, the page asks you to cover the citrus pot.',
-    task: 'Cover the citrus pot if tonight turns cold.',
-    how: 'How to cover',
-    notes: false,
-    photos: [{ src: 'photos/fog-tree.jpg', alt: 'A citrus tree in fog' }],
+    src: 'screens/review.png',
+    alt: 'Setup review asking whether the garden details are correct',
+    title: 'The garden is checked before the first tasks.',
+    body: 'Place, space, plants, container, and time sit on one review page. Yes starts the work.',
+    step: 'garden',
+  },
+  {
+    src: 'screens/load-seed.png',
+    alt: 'A seed above a progress bar, with the words Building your garden',
+    title: 'A long wait grows a plant.',
+    body: 'After setup, the coach reads the garden and prepares the first jobs. The plant grows as the work moves on.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/load-dig.png',
+    alt: 'A short shoot above the progress bar, with the words Digging out',
+    title: 'A long wait grows a plant.',
+    body: 'The saying under the bar names the stage. Here the coach is digging out.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/load-measure.png',
+    alt: 'One leaf above the progress bar, with the words Measuring out your space',
+    title: 'A long wait grows a plant.',
+    body: 'The plant gains a leaf while the coach measures the space.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/load-organize.png',
+    alt: 'Two leaves above the progress bar, with the words Organizing the area',
+    title: 'A long wait grows a plant.',
+    body: 'The coach organizes the area before the pots are filled.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/load-fill.png',
+    alt: 'A taller plant above the progress bar, with the words Filling up the pots with soil',
+    title: 'A long wait grows a plant.',
+    body: 'The plant grows taller as the pots are filled.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/load-generate.png',
+    alt: 'A plant in flower above a full progress bar, with the words Generating your tasks',
+    title: 'Then the first tasks are ready.',
+    body: 'When the plant flowers, the coach has finished preparing today’s jobs.',
+    step: 'loader',
+  },
+  {
+    src: 'screens/today.png',
+    alt: 'Today’s Trellis journal page with one task',
+    title: 'Today’s page asks for one job.',
+    body: 'The weather is written at the top. One task stays on the page. When it is done, the next one replaces it.',
+    step: 'today',
   },
 ];
 
-const MARKS = {
-  sun: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4.2" fill="none" stroke="#c47a22" stroke-width="1.4"/><path d="M14 3.4v3.2M14 21.4v3.2M3.4 14h3.2M21.4 14h3.2M6.4 6.4l2.2 2.2M19.4 19.4l2.2 2.2M21.6 6.4l-2.2 2.2M8.6 19.4l-2.2 2.2" fill="none" stroke="#c47a22" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  rain: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 16h11a4 4 0 0 0 .2-8 5.4 5.4 0 0 0-10.3 1.6A3.4 3.4 0 0 0 8 16Z" fill="none" stroke="#3d5270" stroke-width="1.4"/><path d="M10 19.2v3.2M14 20v3.2M18 19.2v3.2" fill="none" stroke="#3d5270" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  fog: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 10h16M8 14h14M7 18h15" fill="none" stroke="#8a7b68" stroke-width="1.6" stroke-linecap="round"/></svg>',
-};
+const TODAY_HOLD = 0.84;
+let paintedBeat = -1;
+let swapToken = 0;
 
 /**
  * Finds one element, or throws when the page is missing it.
@@ -203,120 +235,99 @@ async function submitForm(form, source, errorNode) {
 }
 
 /**
- * Paints the taped photos for one beat.
+ * Swaps the pinned phone screen, keeping a later beat from being overwritten.
  *
- * @param photos - the photos to tape on the page
+ * @param beat - the beat whose screen should show
  */
-function paintTapes(photos) {
-  const host = el('liveTapes');
-  host.replaceChildren();
-  const angles = ['tape-a', 'tape-b', 'tape-c'];
-  photos.forEach((photo, index) => {
-    const figure = globalThis.document.createElement('figure');
-    figure.className = `tape ${angles[index] ?? 'tape-a'}`;
-    const open = globalThis.document.createElement('button');
-    open.type = 'button';
-    open.className = 'tape-open';
-    open.dataset.photo = photo.src;
-    open.dataset.alt = photo.alt;
-    const image = globalThis.document.createElement('img');
-    image.src = photo.src;
-    image.alt = photo.alt;
-    image.width = 120;
-    image.height = 120;
-    open.append(image);
-    figure.append(open);
-    host.append(figure);
-  });
-  wireTapeOpens();
-}
-
-/**
- * Draws the small weather sketch at the top left of the live page.
- *
- * @param mark - sun, rain, or fog
- */
-function paintMark(mark) {
-  const node = el('liveMark');
-  node.dataset.mark = mark;
-  node.innerHTML = MARKS[mark];
-}
-
-/** Opens a taped photo full size, and closes it again. */
-function wireTapeOpens() {
-  for (const button of globalThis.document.querySelectorAll('#liveTapes .tape-open')) {
-    button.addEventListener('click', () => {
-      el('photoFullImg').src = button.dataset.photo ?? '';
-      el('photoFullImg').alt = button.dataset.alt ?? '';
-      el('photoFull').hidden = false;
-    });
+function swapScreen(beat) {
+  const screen = el('coachScreen');
+  const token = ++swapToken;
+  const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || screen.getAttribute('src') === beat.src) {
+    screen.src = beat.src;
+    screen.alt = beat.alt;
+    screen.classList.remove('is-changing');
+    return;
   }
+  screen.classList.add('is-changing');
+  const next = new globalThis.Image();
+  next.onload = () => {
+    if (token !== swapToken) {
+      return;
+    }
+    screen.src = beat.src;
+    screen.alt = beat.alt;
+    screen.classList.remove('is-changing');
+  };
+  next.src = beat.src;
 }
 
 /**
- * Paints one weather beat onto the live journal page.
+ * Paints one coach beat onto the pinned phone and the copy beside it.
  *
  * @param index - the beat number
  */
 function paintBeat(index) {
+  if (index === paintedBeat) {
+    return;
+  }
+  paintedBeat = index;
   const beat = BEATS[index];
-  const journal = el('liveJournal');
-  journal.className = `journal ${beat.weather}`;
-  paintMark(beat.mark);
-  el('liveWeather').textContent = beat.heading;
-  el('liveTask').innerHTML = beat.task;
-  el('liveHow').textContent = beat.how;
-  el('dayTitle').textContent = beat.title;
-  el('dayBody').textContent = beat.body;
-  el('liveNotes').hidden = !beat.notes;
-  el('stickyNote').hidden = true;
-  el('photoFull').hidden = true;
-  paintTapes(beat.photos);
-  globalThis.document.body.classList.remove('rain', 'fog');
-  if (beat.weather === 'rain' || beat.weather === 'fog') {
-    globalThis.document.body.classList.add(beat.weather);
-  }
-  for (const item of globalThis.document.querySelectorAll('.day-steps button')) {
-    item.classList.toggle('on', Number(item.dataset.beat) === index);
+  swapScreen(beat);
+  el('coachTitle').textContent = beat.title;
+  el('coachBody').textContent = beat.body;
+  el('coachBar').style.width = `${((index + 1) / BEATS.length) * 100}%`;
+  for (const item of globalThis.document.querySelectorAll('.coach-steps button')) {
+    item.classList.toggle('on', item.dataset.step === beat.step);
   }
 }
 
-/** Puts the field back to the sunny journal gold. */
-function paintSunnyField() {
-  globalThis.document.body.classList.remove('rain', 'fog');
+/**
+ * Maps scroll progress through the coach stage onto a beat.
+ *
+ * @param local - progress from 0 to 1
+ * @returns the beat number
+ */
+function coachBeat(local) {
+  const last = BEATS.length - 1;
+  if (local >= TODAY_HOLD) {
+    return last;
+  }
+  return Math.min(last - 1, Math.floor((local / TODAY_HOLD) * last));
 }
 
-/** Updates the live journal from scroll through the day story. */
+/** Updates the pinned coach story from scroll through the tall stage. */
 function onScroll() {
-  const day = el('day');
-  const rect = day.getBoundingClientRect();
-  const span = day.offsetHeight - globalThis.innerHeight;
-  if (globalThis.innerWidth <= 860) {
-    if (rect.bottom < 80 || rect.top > globalThis.innerHeight) {
-      paintSunnyField();
-    }
+  const coach = el('coach');
+  const rect = coach.getBoundingClientRect();
+  if (rect.bottom <= HEADER_PX || rect.top >= globalThis.innerHeight) {
     return;
   }
-  if (span <= 0) {
-    return;
-  }
-  const pinActive = rect.top <= 68 && rect.bottom >= globalThis.innerHeight;
-  if (!pinActive) {
-    paintSunnyField();
-    return;
-  }
-  const local = Math.min(1, Math.max(0, -rect.top / span));
-  const index = Math.min(BEATS.length - 1, Math.floor(local * BEATS.length));
-  paintBeat(index);
+  const span = Math.max(1, coach.offsetHeight - (globalThis.innerHeight - HEADER_PX));
+  const local = Math.min(1, Math.max(0, (HEADER_PX - rect.top) / span));
+  paintBeat(coachBeat(local));
 }
 
-/** Moves the live page to the next waiting task. */
-function showNextTask() {
-  el('liveTask').textContent = 'Move the lemon pot out of the hard afternoon sun.';
-  el('liveHow').textContent = 'How to move';
-  el('liveWait').textContent = 'That was the last task for today.';
-  el('liveNotes').hidden = true;
-  el('stickyNote').hidden = true;
+/**
+ * Scrolls the coach stage to one beat, holding Today near the end of the pin.
+ *
+ * @param index - the beat number
+ */
+function scrollToBeat(index) {
+  const coach = el('coach');
+  const span = Math.max(1, coach.offsetHeight - (globalThis.innerHeight - HEADER_PX));
+  const last = BEATS.length - 1;
+  const local = index >= last ? 0.92 : (index / last) * TODAY_HOLD;
+  const top = coach.offsetTop - HEADER_PX + span * local + 1;
+  globalThis.scrollTo({ top, behavior: 'smooth' });
+}
+
+/** Loads every coach screen before the first scroll. */
+function preloadBeats() {
+  for (const beat of BEATS) {
+    const image = new globalThis.Image();
+    image.src = beat.src;
+  }
 }
 
 /** Wires the waitlist dialog and the two signup forms. */
@@ -361,7 +372,7 @@ function wireWaitlist() {
   });
 }
 
-/** Reveals marked sheets as they enter the viewport. */
+/** Reveals marked blocks as they enter the viewport. */
 function wireReveal() {
   const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reveals = [...globalThis.document.querySelectorAll('.reveal')];
@@ -388,35 +399,18 @@ function wireReveal() {
   }
 }
 
-/** Wires the journal demo, waitlist, and reveal motion. */
+/** Wires the coach story, waitlist, and reveal motion. */
 function start() {
   wireWaitlist();
   wireReveal();
-  for (const button of globalThis.document.querySelectorAll('.day-steps button')) {
+  preloadBeats();
+  for (const button of globalThis.document.querySelectorAll('.coach-steps button')) {
     button.addEventListener('click', () => {
-      paintBeat(Number(button.dataset.beat));
+      scrollToBeat(Number(button.dataset.beat));
     });
-  }
-  el('didIt').addEventListener('click', showNextTask);
-  el('notDone').addEventListener('click', () => {
-    el('stickyNote').hidden = false;
-  });
-  el('stickyClose').addEventListener('click', () => {
-    el('stickyNote').hidden = true;
-  });
-  el('photoFullClose').addEventListener('click', () => {
-    el('photoFull').hidden = true;
-  });
-  wireTapeOpens();
-  for (const button of globalThis.document.querySelectorAll('[data-reason]')) {
-    button.addEventListener('click', () => {
-      el('stickyNote').hidden = true;
-    });
-  }
-  if (globalThis.location.hash === '#waitlist') {
-    openWaitlist('hash');
   }
   globalThis.addEventListener('scroll', onScroll, { passive: true });
+  globalThis.addEventListener('resize', onScroll);
   onScroll();
 }
 
