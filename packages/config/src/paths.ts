@@ -13,4 +13,6 @@ export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather')
 
 export const DATA_DIR = path.join(REPO_ROOT, 'data');
 
+export const COACH_EVAL_FILE = path.join(REPO_ROOT, 'data/coach-advice/evals.json');
+
 export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');
