@@ -153,8 +153,22 @@ enum JournalBridge {
         )
     }
 
+    static func clerkSession(
+        userId: String,
+        provider: SignInProvider,
+        nowEpochMs: Int64
+    ) -> GardenerSession {
+        GardenerSession(
+            userId: userId,
+            accessToken: localToken,
+            refreshToken: localToken,
+            expiresAtEpochMs: nowEpochMs + yearMs,
+            provider: provider
+        )
+    }
+
     static func isLocal(_ session: GardenerSession) -> Bool {
-        session.userId == localUserId
+        session.userId == localUserId || session.accessToken == localToken
     }
 
     static func cropSlug(_ name: String) -> String {

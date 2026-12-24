@@ -32,6 +32,7 @@ final class JournalSession: ObservableObject {
     @Published var email = ""
     @Published var password = ""
     @Published var signInFailed = false
+    @Published var needsCode = false
     @Published var settingsPane = "main"
 
     let places: PlaceLookupServing
@@ -101,6 +102,8 @@ final class JournalSession: ObservableObject {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)
     }
 
+    var usesClerk: Bool { ClerkGardenAuth.isConfigured }
+
     func signInWithEmail() async {
         await finishEmailAccount(.signIn)
     }
@@ -109,11 +112,20 @@ final class JournalSession: ObservableObject {
         await finishEmailAccount(.createAccount)
     }
 
+    func verifyClerkCode(_ code: String) async {
+        applyClerk(await ClerkGardenAuth.verifyCode(code))
+    }
+
     func signOut() {
         sessionStore.clear()
         password = ""
+        needsCode = false
+        signInFailed = false
         settingsPane = "main"
         route = .cover
+        if usesClerk {
+            Task { await ClerkGardenAuth.signOut() }
+        }
     }
 
     func open(_ next: JournalRoute) {

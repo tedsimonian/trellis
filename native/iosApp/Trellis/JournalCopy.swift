@@ -8,6 +8,8 @@ enum JournalCopy {
     static let signIn = String(localized: "Sign in")
     static let signInGoogle = String(localized: "Sign in with Google")
     static let createAccount = String(localized: "Create an account")
+    static let signInCode = String(localized: "Verification code")
+    static let signInVerify = String(localized: "Verify")
     static let signInFailed = String(localized: "Sign-in did not finish. Try again.")
     static let aiMistakes = String(localized: "AI can make mistakes.")
     static let back = String(localized: "Back")

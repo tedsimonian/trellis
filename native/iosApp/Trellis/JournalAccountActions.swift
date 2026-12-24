@@ -2,6 +2,10 @@ import Foundation
 
 extension JournalSession {
     func signInWithGoogle() {
+        if usesClerk {
+            Task { await finishClerkGoogle() }
+            return
+        }
         signInFailed = true
         route = .cover
     }

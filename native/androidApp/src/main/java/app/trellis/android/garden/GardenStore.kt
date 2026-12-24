@@ -8,6 +8,7 @@ import app.trellis.ANSWER_DONE
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.DraftPlant
+import app.trellis.GardenerSession
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
 import app.trellis.JournalTheme
@@ -83,6 +84,12 @@ class GardenStore(
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         return outcome
+    }
+
+    fun acceptSession(session: GardenerSession) {
+        sessions.write(session)
+        sessionState = SessionState.SignedIn(session)
+        destination = openingDestination(sessionState, book.setup, book.gardenSaved)
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()

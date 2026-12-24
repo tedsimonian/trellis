@@ -9,6 +9,10 @@ extension JournalSession {
             route = .cover
             return
         }
+        if usesClerk {
+            await finishClerkEmail(action, email: trimmedEmail, password: password)
+            return
+        }
         guard let session = await exchangeEmail(action, email: trimmedEmail, password: password) else {
             signInFailed = true
             route = .cover
@@ -56,6 +60,40 @@ extension JournalSession {
             return nil
         }
         return AuthSessionKt.gardenerSessionFrom(body: body, nowEpochMs: now, provider: .email)
+    }
+
+    func finishClerkGoogle() async {
+        applyClerk(await ClerkGardenAuth.signInWithGoogle())
+    }
+
+    func finishClerkEmail(
+        _ action: EmailAccountAction,
+        email: String,
+        password: String
+    ) async {
+        let result =
+            action == .createAccount
+            ? await ClerkGardenAuth.signUp(email: email, password: password)
+            : await ClerkGardenAuth.signIn(email: email, password: password)
+        applyClerk(result)
+    }
+
+    func applyClerk(_ result: ClerkCoverResult) {
+        switch result {
+        case let .signedIn(session):
+            signInFailed = false
+            needsCode = false
+            sessionStore.write(session: session)
+            password = ""
+            route = openingRoute
+            persist()
+        case .needsCode:
+            signInFailed = false
+            needsCode = true
+        case .failed:
+            signInFailed = true
+            route = .cover
+        }
     }
 
     func loadAccount() async {

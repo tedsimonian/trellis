@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CoverView: View {
     @EnvironmentObject private var session: JournalSession
+    @State private var code = ""
 
     var body: some View {
         JournalScaffold(
@@ -30,28 +31,10 @@ struct CoverView: View {
                 CircledButton(title: JournalCopy.signInGoogle, theme: session.theme) {
                     session.signInWithGoogle()
                 }
-                TextField(JournalCopy.email, text: $session.email)
-                    .textContentType(.username)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.ink)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
-                    }
-                SecureField(JournalCopy.password, text: $session.password)
-                    .textContentType(.password)
-                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.ink)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
-                    }
-                CircledButton(title: JournalCopy.signIn, theme: session.theme) {
-                    Task { await session.signInWithEmail() }
-                }
-                CircledButton(title: JournalCopy.createAccount, theme: session.theme) {
-                    Task { await session.createEmailAccount() }
+                if session.needsCode {
+                    coverCodeFields
+                } else {
+                    coverEmailFields
                 }
                 if session.signInFailed {
                     Text(JournalCopy.signInFailed)
@@ -60,6 +43,44 @@ struct CoverView: View {
                 }
             }
             Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private var coverEmailFields: some View {
+        TextField(JournalCopy.email, text: $session.email)
+            .textContentType(.username)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .foregroundStyle(session.theme.ink)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
+            }
+        SecureField(JournalCopy.password, text: $session.password)
+            .textContentType(.password)
+            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .foregroundStyle(session.theme.ink)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
+            }
+        CircledButton(title: JournalCopy.signIn, theme: session.theme) {
+            Task { await session.signInWithEmail() }
+        }
+        CircledButton(title: JournalCopy.createAccount, theme: session.theme) {
+            Task { await session.createEmailAccount() }
+        }
+    }
+
+    @ViewBuilder
+    private var coverCodeFields: some View {
+        TextField(JournalCopy.signInCode, text: $code)
+            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .textInputAutocapitalization(.never)
+            .keyboardType(.numberPad)
+        CircledButton(title: JournalCopy.signInVerify, theme: session.theme) {
+            Task { await session.verifyClerkCode(code) }
         }
     }
 }

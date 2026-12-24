@@ -5,6 +5,9 @@ options:
     iOS: '17.0'
   createIntermediateGroups: true
 packages:
+  Clerk:
+    url: https://github.com/clerk/clerk-ios
+    from: 1.8.2
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: 8.58.0
@@ -19,6 +22,8 @@ targets:
     sources:
       - Trellis
     dependencies:
+      - package: Clerk
+        product: ClerkKit
       - package: Sentry
         product: Sentry
     settings:

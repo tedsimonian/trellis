@@ -8,6 +8,8 @@
     <string name="sign_in">Sign in</string>
     <string name="sign_in_google">Sign in with Google</string>
     <string name="create_account">Create an account</string>
+    <string name="sign_in_code">Verification code</string>
+    <string name="sign_in_verify">Verify</string>
     <string name="ai_can_make_mistakes">AI can make mistakes.</string>
     <string name="back">Back</string>
     <string name="next">Next</string>
