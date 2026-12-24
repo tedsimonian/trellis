@@ -35,7 +35,6 @@ async function sendCrash(config, error) {
   if (target === null) return;
   const event = {
     event_id: crypto.randomUUID().replaceAll('-', ''),
-    timestamp: Date.now() / 1000,
     platform: 'javascript',
     level: 'error',
     release: config.release,

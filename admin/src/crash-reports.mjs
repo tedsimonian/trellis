@@ -75,7 +75,6 @@ function crashEvent(config, error) {
   const parts = crashParts(error);
   return {
     event_id: randomUUID().replaceAll('-', ''),
-    timestamp: Date.now() / 1000,
     platform: 'node',
     level: 'error',
     release: config.release,
