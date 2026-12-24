@@ -6,11 +6,11 @@ import { REPO_ROOT } from '@trellis/config';
 import { OPERATOR } from '@trellis/domain';
 
 import { sitePages } from './pages.js';
-import { readAppLicences } from './read-licences.js';
+import { readNativeLicences } from './read-licences.js';
 
 const SITE_DIR = path.join(REPO_ROOT, 'apps', 'engine', 'public');
 
-const pages = sitePages(OPERATOR, await readAppLicences());
+const pages = sitePages(OPERATOR, await readNativeLicences());
 const stale: string[] = [];
 
 for (const page of pages) {

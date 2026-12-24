@@ -5,7 +5,7 @@ import { REPO_ROOT } from '@trellis/config';
 import { OPERATOR, OPERATOR_NOT_SET } from '@trellis/domain';
 
 import { sitePages } from './pages.js';
-import { readAppLicences } from './read-licences.js';
+import { readNativeLicences } from './read-licences.js';
 
 const SITE_DIR = path.join(REPO_ROOT, 'apps', 'engine', 'public');
 
@@ -18,7 +18,7 @@ export async function writeSite(): Promise<readonly string[]> {
     );
   }
   await mkdir(SITE_DIR, { recursive: true });
-  const pages = sitePages(OPERATOR, await readAppLicences());
+  const pages = sitePages(OPERATOR, await readNativeLicences());
   await Promise.all(pages.map((page) => writeFile(path.join(SITE_DIR, page.file), page.html)));
   return pages.map((page) => page.file);
 }
