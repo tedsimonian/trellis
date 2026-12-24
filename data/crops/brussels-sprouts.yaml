@@ -1,0 +1,571 @@
+# Brussels sprouts. Curated from tier 1 extension sources only.
+#
+# Started under cover and set out. Several sources also allow seed in the
+# garden, and NC State says not to, so the outdoor route is not curated here.
+
+slug: brussels-sprouts
+version: 1
+common_name: Brussels sprouts
+scientific_name: Brassica oleracea var. gemmifera
+crop_family: brassica
+crop_category: vegetable_leaf
+lifecycle: biennial
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: brassica
+  leaf: leaf1
+  crop_part: '#4F7A3E'
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: hardy
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Brussels Sprouts in a Home Garden
+      url: https://www.extension.umd.edu/resource/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Hardiness hardy, heavy frosts, biennial treated as an annual, full sun at least 6 hours
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Light frosts without injury, and at least 6 hours of direct sun
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Full sun, and not seriously damaged by temperatures below freezing
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Brussels sprouts, sun exposure full sun
+    - tier: 1
+      publisher: Texas A&M AgriLife Extension
+      title: Texas Home Vegetable Gardening Guide
+      url: https://agrilifeextension.tamu.edu/wp-content/uploads/2023/08/EHT-077-texas-home-vegetable-gardening-guide.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 2, Brussels sprouts listed among vegetables that tolerate partial shade
+  conflicts:
+    - field: frost_tolerance
+      resolution: unresolved
+      note: >-
+        Maryland calls the crop hardy and says it withstands heavy frosts. Iowa
+        State says cole crops withstand light frosts without injury. Utah State
+        says the plants are not seriously damaged below freezing. The record
+        uses hardy, Maryland's class.
+    - field: sun_requirement
+      resolution: unresolved
+      note: >-
+        Maryland, Iowa State, Utah State and Colorado State ask for full sun,
+        and Maryland and Iowa State set the floor at 6 hours. Texas A&M lists
+        Brussels sprouts among vegetables that tolerate partial shade. The
+        record keeps full sun and 6 hours.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  ph: { min: 6.0, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: In-ground gardens and raised beds, and preparing garden soil
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Preparation of beds with sides, topsoil and compost
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Fertile, moist, well-drained soil, pH 6 to 7
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Soils, fertile well-drained soil rich in organic matter
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for Brussels
+        sprouts. The allow-list is a reading of the bed sources, which agree
+        that a plot is filled with garden soil or a raised-bed mix. The reading
+        is why the group is medium rather than high.
+
+sowing:
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  late_sowing_habit: none
+  sow_indoor_weeks_before_transplant: { min: 4, max: 8 }
+  transplant_weeks_relative_to_last_frost: { min: -6, max: -2 }
+  sow_depth_mm: { min: 6.4, max: 12.7 }
+  germination_days: { min: 3, max: 20 }
+  hardening_off_days: { min: 4, max: 14 }
+  days_to_maturity: { min: 40, max: 110 }
+  days_to_maturity_basis: transplant
+  spacing_in_row_cm: { min: 30.5, max: 61.0 }
+  row_spacing_cm: { min: 61.0, max: 91.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Hardy vegetables plant 6 weeks before the average last spring frost, Brussels sprouts transplants, germination 5 to 8 days, harvest 80 to 100
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Brussels Sprouts in a Home Garden
+      url: https://www.extension.umd.edu/resource/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: 4 to 6 week old transplants, 80 to 100 days from transplant, 18 to 24 by 30 to 36 inches, and plant 90 to 100 days before the first frost
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: When to Plant Vegetables
+      url: https://extension.umd.edu/resource/when-plant-vegetables
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Brussels sprouts days usually count from transplanting, and the central Maryland transplant months
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Vegetable Gardening in the Mountains
+      url: https://extension.colostate.edu/resource/vegetable-gardening-in-the-mountains/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Brussels sprouts sown indoors 6 to 8 weeks before the last frost and planted out two weeks before the last frost
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Six to eight week old transplants, hardening one to two weeks, Brussels sprouts set out a few weeks before the last frost
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Best started indoors, 4 to 5 weeks before planting out, 85 to 110 days after transplanting, early to mid-May in central Iowa
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Germination Requirements for Annuals and Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Brussels sprouts, 5 to 8 days, 4 to 6 weeks from sowing to planting
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Seed or transplants, 1/4 to 1/2 inch deep, 6 to 7 weeks for transplants, early June to late July, 12 to 18 inches, rows 2 to 3 feet
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-3 Brussels sprouts 5 to 7 weeks, Table 16-1 14 to 18 inches, Table 16-4 T equals 40 to 50, and do not plant seeds directly
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Hardening started at least two weeks before planting out
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Home Vegetable Gardening in Washington
+      url: https://pubs.extension.wsu.edu/product/home-vegetable-gardening-in-washington-home-garden-series/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 4 Brussels sprout, 1/4 to 1/2 inch, 3 to 10 days, 5 to 6 weeks, 18 to 24 by 24 to 36 inches, and harden 4 to 7 days
+    - tier: 1
+      publisher: Washington State University Extension
+      title: Propagating Plants from Seed
+      url: https://pubs.extension.wsu.edu/product/propagating-plants-from-seed
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 2 Brussels sprouts, 1/2 inch, 3 to 10 days, 4 to 6 weeks, 80 to 90 days from transplant
+    - tier: 1
+      publisher: Michigan State University Extension
+      title: How to Grow Brussels Sprout
+      url: https://www.canr.msu.edu/resources/how_to_grow_brussels_sprout
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Germination 4 to 20 days, transplants 4 to 6 weeks, 90 to 110 days from transplants
+    - tier: 1
+      publisher: Texas A&M AgriLife Extension
+      title: Texas Home Vegetable Gardening Guide
+      url: https://agrilifeextension.tamu.edu/wp-content/uploads/2023/08/EHT-077-texas-home-vegetable-gardening-guide.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 8 Brussels sprouts, seed 1/2 inch, plants 14 to 24 inches, rows 24 to 36, spring planting 4 to 6 weeks before the frost-free date
+    - tier: 1
+      publisher: University of Wisconsin-Madison Division of Extension
+      title: Vegetable Cultivars and Planting Guide for Wisconsin Gardens
+      url: https://florence.extension.wisc.edu/files/2020/04/A1653.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Brussels sprouts seeds outdoors at Madison on May 15, 1/2 inch deep, 12 to 18 by 24 to 30 inches
+  conflicts:
+    - field: propagation_methods
+      resolution: unresolved
+      note: >-
+        NC State says to start seeds indoors and not to plant them directly in
+        the garden. Iowa State, Colorado State, Michigan State and Maryland's
+        spring chart treat the crop as transplants. Utah State, Wisconsin and
+        Texas A&M also publish seed depth and outdoor seed dates. The record
+        offers the transplant route only.
+    - field: transplant_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Maryland's spring chart plants hardy vegetables 6 weeks before the
+        average last spring frost, and Colorado State plants Brussels sprouts
+        out two weeks before the last frost in the mountains. The stored band
+        covers those two offsets. Maryland's home page plants transplants 90 to
+        100 days before the first frost. Iowa State plants in early to mid-May,
+        Utah State from early June to late July, Michigan State from mid-May to
+        mid-June, and Maryland's calendar from mid-June to mid-July. Those dates
+        are calendar months or a count back from the first frost, so they are
+        not turned into weeks from the last spring frost.
+    - field: sow_indoor_weeks_before_transplant
+      resolution: widened_range
+      note: >-
+        Iowa State gives 4 to 5 weeks on the garden page and 4 to 6 weeks on the
+        germination table. Maryland, Michigan State and Washington State give 4
+        to 6. NC State gives 5 to 7. Utah State gives 6 to 7. Colorado State
+        sets out transplants that are six to eight weeks old. The range covers
+        all of these.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Utah State and Washington State's home guide give one-quarter to
+        one-half inch. Washington State's seed guide, Texas A&M and Wisconsin
+        give one-half inch. The range covers both.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Maryland and Iowa State give 5 to 8 days. Washington State gives 3 to
+        10. Michigan State gives 4 to 20. The range covers all three.
+    - field: hardening_off_days
+      resolution: widened_range
+      note: >-
+        Washington State hardens transplants for 4 to 7 days. Colorado State
+        hardens for one to two weeks. NC State starts hardening at least two
+        weeks before planting out. Iowa State says several days and gives no
+        count. The range covers the published counts.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        NC State gives 40 to 50 days from transplant. Washington State's seed
+        guide gives 80 to 90 days from transplant. Maryland gives 80 to 100
+        days from transplant. Iowa State gives 85 to 110 days after
+        transplanting. Michigan State gives 90 to 110 days from transplants.
+        The range covers all five. Wisconsin's 90 to 100 days is on a seed row
+        and is not mixed in. Texas A&M's 90 to 100 days states no basis.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Utah State and Wisconsin space plants 12 to 18 inches apart. NC State
+        gives 14 to 18. Texas A&M gives 14 to 24. Maryland, Iowa State and
+        Washington State's home guide give 18 to 24. The range covers all of
+        these.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Iowa State and Wisconsin space rows 24 to 30 inches apart. Texas A&M
+        and Washington State give 24 to 36. Maryland gives 30 to 36. Utah State
+        gives 2 to 3 feet in the introduction and 2 feet in the planting
+        section. The range covers all of these.
+
+water:
+  water_need: high
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: About 1 to 2 inches of water a week
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: One inch of water a week if rainfall does not provide it
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Vegetable gardens need 1 inch of water per week on average
+    - tier: 1
+      publisher: Texas A&M AgriLife Extension
+      title: Texas Home Vegetable Gardening Guide
+      url: https://agrilifeextension.tamu.edu/wp-content/uploads/2023/08/EHT-077-texas-home-vegetable-gardening-guide.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Most gardens require about 1 inch of rain or irrigation per week
+    - tier: 1
+      publisher: Michigan State University
+      title: Meet the Brassica Brothers
+      url: https://www.canr.msu.edu/hrt/uploads/535/78622/BrassicaBrothers-4-pgs.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: General recommendation of an inch of water per week for brassicas
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State gives 1 to 2 inches a week. Iowa State, NC State, Texas A&M
+        and Michigan State give about 1 inch. The range covers both.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 28, max: 56 }
+  ripeness_cues:
+    - The lowest sprouts are firm, tight and still deep green
+    - A sprout is about {{2.5 cm}} to {{3.8 cm}} across and has not split
+    - Pick from the bottom of the stalk upward as each sprout firms
+  overripe_cost: Left past that the sprouts split open and the lower leaves yellow
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 8, Brussels sprouts, period of ripeness 6 to 8 weeks
+    - tier: 1
+      publisher: Michigan State University
+      title: Meet the Brassica Brothers
+      url: https://www.canr.msu.edu/hrt/uploads/535/78622/BrassicaBrothers-4-pgs.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Cabbage and Brussels sprouts can be harvested over 4 to 6 weeks in the fall
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Brussels Sprouts in a Home Garden
+      url: https://www.extension.umd.edu/resource/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest when sprouts are hard, compact, deep green, about 1 to 1.5 inches, lowest first
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest when sprouts are one inch and firm, before they split, bottom first
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest from the base when buds are solid, 1 to 1.5 inches
+  conflicts:
+    - field: harvest_window_days
+      resolution: widened_range
+      note: >-
+        Michigan State says cabbage and Brussels sprouts can be harvested over
+        4 to 6 weeks in the fall, which is 28 to 42 days. Colorado State's
+        planting table gives a period of ripeness of 6 to 8 weeks, which is 42
+        to 56 days. The range covers both. Maryland's September to December
+        harvest is a calendar span. Texas A&M lists a length of harvest of 21
+        with no unit on the page. Maryland's 3 to 5 weeks is refrigerator
+        storage. None of those three is stored as the window.
+
+training:
+  pinch_style: growing_tip
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Brussels Sprouts in the Home Garden
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Remove the top growing point when lower sprouts are about half an inch across
+    - tier: 1
+      publisher: Utah State University Extension
+      title: How to Grow Brussel Sprouts in Your Garden
+      url: https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Remove the growing point at the top when the lower sprouts begin to form
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Pinch out the center or growing point at the top of the plant
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Brussels Sprouts in a Home Garden
+      url: https://www.extension.umd.edu/resource/growing-brussels-sprouts-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Top the plants when bottom sprouts are half an inch in diameter
+  conflicts:
+    - field: pinch_style
+      resolution: unresolved
+      note: >-
+        The sources agree that the growing point is removed so the upper
+        sprouts fill out. They name different moments, from the lower sprouts
+        beginning to form to a stated diameter, and calendar months. The style
+        is the growing tip. The record does not store a diameter or a month.
+
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 3, max: 20 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first tiny seed leaves opened above the mix?
+    typical_duration_days: { min: 10, max: 18 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several true leaves and a firm root?
+    typical_duration_days: { min: 14, max: 28 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 3
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 40, max: 110 }
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 5
+    actions: [water, pinch]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the lowest sprouts firm and full, and still tight?
+    water_mm_per_week: 25.4
+    frost_tolerance_at_stage: hardy
+    task_cadence_days: 4
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Soft green or black insects on the underside of the leaves
+      - Leaves becoming crinkled where the insects have been feeding
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm still weather and soft new growth
+    severity: moderate
+  - kind: pest
+    name: Imported cabbageworm
+    symptoms:
+      - Green caterpillars chewing holes in the leaves
+      - Caterpillars hiding down among the sprouts
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm weather while the plants are uncovered
+    severity: moderate
+  - kind: pest
+    name: Flea beetle
+    symptoms:
+      - Tiny black beetles that jump when the leaf is touched
+      - Small round holes in the young leaves
+    stages_affected: [germinated, seedling]
+    conditions_that_favour_it: Warm dry spells while the plants are still small
+    severity: moderate
+  - kind: disease
+    name: Alternaria leaf spot
+    symptoms:
+      - Seedlings collapsing at the base
+      - Dark spots with rings on the leaves
+    stages_affected: [germinated, seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm wet weather and leaves that stay wet overnight
+    severity: moderate
+  - kind: disorder
+    name: Tipburn
+    symptoms:
+      - Dry brown tissue inside a sprout that looks sound from the outside
+    stages_affected: [harvest]
+    conditions_that_favour_it: Uneven watering while the sprouts are filling
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-24
