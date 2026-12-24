@@ -18,6 +18,7 @@ val PUBLIC_ENV_KEYS: List<String> =
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "ENGINE_URL",
+        "API_URL",
     )
 
 data class PartialPublicEnv(
@@ -29,6 +30,7 @@ data class PartialPublicEnv(
     val posthogKey: String? = null,
     val posthogHost: String? = null,
     val engineUrl: String? = null,
+    val apiUrl: String? = null,
 ) {
     /**
      * Builds an env with every public value absent, without relying on default arguments.
@@ -42,6 +44,7 @@ data class PartialPublicEnv(
         posthogKey = null,
         posthogHost = null,
         engineUrl = null,
+        apiUrl = null,
     )
 }
 
@@ -116,6 +119,7 @@ private fun partialPublicEnvFrom(
             ),
         posthogHost = urlValue(values["POSTHOG_HOST"], "POSTHOG_HOST", problems),
         engineUrl = urlValue(values["ENGINE_URL"], "ENGINE_URL", problems),
+        apiUrl = urlValue(values["API_URL"], "API_URL", problems),
     )
 }
 

@@ -24,4 +24,9 @@ fun main(args: Array<String>) {
     } else {
         println("Engine account deletion was left uncalled: nobody is signed in.")
     }
+    if (env.apiUrl == null) {
+        println("Flag reads were left uncalled: this build has no product API URL.")
+    } else {
+        println("Flag reads were left uncalled: nobody is signed in.")
+    }
 }

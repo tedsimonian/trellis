@@ -37,6 +37,7 @@ val publicEnvKeys =
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "ENGINE_URL",
+        "API_URL",
     )
 
 val repoRoot = rootProject.projectDir.parentFile

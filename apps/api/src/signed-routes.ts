@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { requireCaller } from './caller.js';
 import { deleteClerkUser } from './clerk.js';
+import type { ApiDependencies } from './dependencies.js';
+import { readFlags, readOneFlag } from './flag-routes.js';
 import {
   handleGardenWrite,
   readToday,
@@ -9,7 +11,6 @@ import {
   saveTime,
   type SignedCall,
 } from './garden-routes.js';
-import type { ApiDependencies } from './dependencies.js';
 import { answerJson } from './http.js';
 import { routeKey } from './routes.js';
 
@@ -24,6 +25,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('GET', '/garden')]: async (call) => {
     answerJson(call.response, 200, await call.deps.store.readGarden(call.caller.personId));
   },
+  [routeKey('GET', '/flags')]: readFlags,
   [routeKey('POST', '/garden/place')]: savePlace,
   [routeKey('POST', '/garden/time')]: saveTime,
   [routeKey('POST', '/garden/spaces')]: handleGardenWrite,
@@ -45,10 +47,32 @@ export async function handleSignedIn(
   const caller = await requireCaller(deps, request, response);
   if (caller === null) return;
   const url = pathOf(request.url);
-  const route = SIGNED_ROUTES[routeKey(request.method ?? 'GET', url.pathname)];
-  if (route === undefined) {
-    answerJson(response, 404, { error: 'No such route.' });
+  await dispatchSigned({ deps, request, response, caller }, url.pathname);
+}
+
+async function dispatchSigned(call: SignedCall, pathname: string): Promise<void> {
+  const flagKey = flagKeyIn(call.request.method ?? 'GET', pathname);
+  if (flagKey !== null) {
+    await readOneFlag(call, flagKey);
     return;
   }
-  await route({ deps, request, response, caller });
+  await runSignedRoute(call, pathname);
+}
+
+async function runSignedRoute(call: SignedCall, pathname: string): Promise<void> {
+  const route = SIGNED_ROUTES[routeKey(call.request.method ?? 'GET', pathname)];
+  if (route === undefined) {
+    answerJson(call.response, 404, { error: 'No such route.' });
+    return;
+  }
+  await route(call);
+}
+
+function flagKeyIn(method: string, pathname: string): string | null {
+  if (method !== 'GET' || !pathname.startsWith('/flags/')) return null;
+  return emptyToNull(decodeURIComponent(pathname.slice('/flags/'.length)));
+}
+
+function emptyToNull(value: string): string | null {
+  return value === '' ? null : value;
 }

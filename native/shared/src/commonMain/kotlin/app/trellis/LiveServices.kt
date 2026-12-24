@@ -4,6 +4,8 @@ const val PROBE_TIMEOUT_MS = 4000
 
 const val SERVICE_TIMEOUT_MS = 10_000
 
+private const val HTTP_OK = 200
+
 enum class ServiceState {
     Unconfigured,
     Reachable,
@@ -21,8 +23,9 @@ data class ConnectionReport(
     val supabase: ServiceStatus,
     val engine: ServiceStatus,
     val posthog: ServiceStatus,
+    val api: ServiceStatus,
 ) {
-    fun lines(): List<String> = listOf(supabase.detail, engine.detail, posthog.detail)
+    fun lines(): List<String> = listOf(supabase.detail, engine.detail, posthog.detail, api.detail)
 }
 
 class SupabaseClient(
@@ -207,6 +210,31 @@ class PostHogClient(
     fun captureBody(eventJson: String): String = """{"api_key":${jsonString(key)},"batch":[$eventJson]}"""
 }
 
+class ApiClient(
+    private val url: String,
+    private val http: HttpCall,
+) {
+    /**
+     * Reads the flags the product API evaluated for this person. Answers null without a session.
+     *
+     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     */
+    fun readFlags(accessToken: String?): FlagReading? {
+        val token = accessToken ?: return null
+        val answer =
+            http.send(
+                HttpRequest(
+                    method = "GET",
+                    url = joinUrl(url, "/flags"),
+                    headers = mapOf("Authorization" to "Bearer $token"),
+                    timeoutMs = SERVICE_TIMEOUT_MS,
+                ),
+            ) ?: return null
+        if (answer.status != HTTP_OK) return null
+        return flagReadingFrom(answer.body)
+    }
+}
+
 class LiveServices(
     val env: PartialPublicEnv,
     private val http: HttpCall,
@@ -235,6 +263,11 @@ class LiveServices(
         return PostHogClient(key, host.trimEnd('/'), http)
     }
 
+    fun api(): ApiClient? {
+        val url = env.apiUrl ?: return null
+        return ApiClient(url, http)
+    }
+
     /**
      * Opens only the live paths this build can reach. A path that needs a missing key or session is
      * left uncalled.
@@ -244,6 +277,7 @@ class LiveServices(
             supabase = connectSupabase(),
             engine = connectEngine(),
             posthog = connectPostHog(),
+            api = connectApi(),
         )
 
     private fun connectSupabase(): ServiceStatus {
@@ -283,6 +317,22 @@ class LiveServices(
                 "The engine did not answer."
             }
         return ServiceStatus(name = "Engine", state = state, detail = detail)
+    }
+
+    private fun connectApi(): ServiceStatus {
+        val client = api()
+        if (client == null) {
+            return ServiceStatus(
+                name = "API",
+                state = ServiceState.Unconfigured,
+                detail = "The product API is not configured on this build.",
+            )
+        }
+        return ServiceStatus(
+            name = "API",
+            state = ServiceState.Uncalled,
+            detail = "The product API is configured. Flags wait for a signed-in session.",
+        )
     }
 
     private fun connectPostHog(): ServiceStatus {

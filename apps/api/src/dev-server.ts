@@ -5,6 +5,7 @@ import { loadCatalogue } from '@trellis/catalogue';
 
 import { readWallClock } from './clock.js';
 import { loadApiEnv } from './env.js';
+import { createFlagService } from './flags.js';
 import { handleApi } from './handler.js';
 import { createSupabaseStore } from './supabase-store.js';
 
@@ -21,6 +22,7 @@ const deps = {
   store: createSupabaseStore(env),
   catalogue: catalogue.records,
   clock: readWallClock,
+  flags: createFlagService(env.posthog),
 };
 
 const port = Number.parseInt(process.env['PORT'] ?? String(DEFAULT_PORT), 10);
