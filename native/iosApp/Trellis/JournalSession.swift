@@ -110,6 +110,7 @@ final class JournalSession: ObservableObject {
     }
 
     func signOut() {
+        signIn.signOutGoogle()
         sessionStore.clear()
         route = .cover
     }

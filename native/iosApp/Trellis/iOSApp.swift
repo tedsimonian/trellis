@@ -12,6 +12,9 @@ struct TrellisApp: App {
         WindowGroup {
             JournalRootView()
                 .environmentObject(session)
+                .onOpenURL { url in
+                    _ = GoogleSignInClients.handle(url)
+                }
         }
     }
 }

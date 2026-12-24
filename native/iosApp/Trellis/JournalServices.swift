@@ -1,6 +1,7 @@
 import AuthenticationServices
 import CoreLocation
 import Foundation
+import GoogleSignIn
 import Shared
 import UIKit
 import UserNotifications
@@ -8,6 +9,7 @@ import UserNotifications
 protocol SignInServing: AnyObject {
     func appleIdToken() async throws -> String
     func googleIdToken() async throws -> String
+    func signOutGoogle()
 }
 
 protocol PlaceLookupServing: AnyObject {
@@ -103,7 +105,25 @@ final class AppleGoogleSignIn: NSObject, SignInServing, ASAuthorizationControlle
     }
 
     func googleIdToken() async throws -> String {
-        throw SignInFailure.failed
+        try GoogleSignInClients.configure()
+        guard let presenter = GoogleSignInClients.presentingViewController() else {
+            throw SignInFailure.failed
+        }
+        do {
+            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
+            guard let token = result.user.idToken?.tokenString, !token.isEmpty else {
+                throw SignInFailure.failed
+            }
+            return token
+        } catch let error as GIDSignInError where error.code == .canceled {
+            throw SignInFailure.cancelled
+        } catch {
+            throw SignInFailure.failed
+        }
+    }
+
+    func signOutGoogle() {
+        GoogleSignInClients.signOut()
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
