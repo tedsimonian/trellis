@@ -1,4 +1,3 @@
-import { PlaceNotCoveredError } from '@trellis/climate/pure';
 import type { Location as GardenLocation } from '@trellis/domain';
 import * as Device from 'expo-location';
 
@@ -8,8 +7,6 @@ import {
   COULD_NOT_LOOK,
   LOCATION_FAILED,
   LOCATION_REFUSED,
-  NO_FROST_HERE,
-  PLACE_NOT_COVERED,
   TAP_USE_MY_LOCATION_AGAIN,
   TAP_YOUR_TOWN_AGAIN,
   tryAnotherSearch,
@@ -62,10 +59,8 @@ export function placeFinder(steps: PlaceFinderSteps, now: Date): PlaceFinder {
       const climate = await climateFor(location, now);
       await rememberMeasuredCell(climate);
       steps.found({ location, climate });
-    } catch (error) {
-      if (!(error instanceof PlaceNotCoveredError)) steps.failed(retry, 'frost-dates');
-      else if (location.latitude < 0) steps.failed(PLACE_NOT_COVERED, 'southern');
-      else steps.failed(NO_FROST_HERE, 'frost-free');
+    } catch {
+      steps.failed(retry, 'frost-dates');
     }
   };
 

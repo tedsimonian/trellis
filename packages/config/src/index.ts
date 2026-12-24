@@ -1,5 +1,6 @@
 export {
   CLIMATE_DIR,
+  COACH_EVAL_FILE,
   CROP_DIR,
   DATA_DIR,
   ENUM_SOURCE_DIR,

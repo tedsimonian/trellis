@@ -1,8 +1,17 @@
 import { z } from 'zod';
 
+import { dayOfYear, fromDayOfYear, MILLISECONDS_PER_DAY } from './clock.js';
 import { zoneSourceSchema } from './generated/enums.js';
 
 export const MAX_DAY_OF_YEAR = 366;
+
+export const MIDSUMMER_DAY_OF_YEAR = 182;
+
+export const FIRST_DAY_OF_THE_YEAR = 1;
+
+export const LAST_DAY_OF_A_COMMON_YEAR = 365;
+
+const SHORTEST_GROWING_SEASON_DAYS = 1;
 
 export const frostDateSpreadSchema = z.strictObject({
   p10_day_of_year: z.number().int().min(1).max(MAX_DAY_OF_YEAR),
@@ -34,4 +43,65 @@ export type ClimateCell = z.infer<typeof climateCellSchema>;
 export function hardinessZoneNumber(label: string): number | null {
   const number = Number.parseInt(label, 10);
   return Number.isNaN(number) ? null : number;
+}
+
+/**
+ * Reports whether the frost-free months run across New Year, which is the southern growing season.
+ */
+export function frostSeasonWrapsTheYear(climate: ClimateCell): boolean {
+  return climate.first_autumn_frost.p50_day_of_year < climate.last_spring_frost.p50_day_of_year;
+}
+
+/**
+ * Counts the frost-free days from the median last frost to the median first frost, wrapping the
+ * year where the first frost falls on an earlier calendar day than the last frost.
+ */
+export function growingSeasonLength(lastSpringDay: number, firstAutumnDay: number): number {
+  if (firstAutumnDay >= lastSpringDay) {
+    return Math.max(SHORTEST_GROWING_SEASON_DAYS, firstAutumnDay - lastSpringDay);
+  }
+  return Math.max(
+    SHORTEST_GROWING_SEASON_DAYS,
+    LAST_DAY_OF_A_COMMON_YEAR - lastSpringDay + firstAutumnDay,
+  );
+}
+
+/**
+ * Dates a climate day in the season that begins in `seasonYear`. A wrapped season keeps days
+ * before midsummer in the following calendar year, so an April frost still ends a season that
+ * started the previous October.
+ */
+export function dateOfClimateDayInSeason(
+  climate: ClimateCell,
+  seasonYear: number,
+  day: number,
+): Date {
+  const year =
+    frostSeasonWrapsTheYear(climate) && day < MIDSUMMER_DAY_OF_YEAR ? seasonYear + 1 : seasonYear;
+  return fromDayOfYear(year, day);
+}
+
+/**
+ * Names the season a calendar day belongs to. A wrapped season that ends in April still owns
+ * January to April of the next calendar year.
+ */
+export function seasonYearOfDay(climate: ClimateCell, at: Date): number {
+  const year = at.getUTCFullYear();
+  if (!frostSeasonWrapsTheYear(climate)) return year;
+  return dayOfYear(at) < MIDSUMMER_DAY_OF_YEAR ? year - 1 : year;
+}
+
+/**
+ * Counts the days from `at` until the median first autumn frost, or zero once that frost has
+ * passed and the next season has not begun.
+ */
+export function daysLeftInGrowingSeason(climate: ClimateCell, at: Date): number {
+  const firstFrost = dateOfClimateDayInSeason(
+    climate,
+    seasonYearOfDay(climate, at),
+    climate.first_autumn_frost.p50_day_of_year,
+  );
+  if (at.getTime() > firstFrost.getTime()) return 0;
+  const remaining = Math.round((firstFrost.getTime() - at.getTime()) / MILLISECONDS_PER_DAY);
+  return Math.min(Math.max(remaining, 0), climate.growing_season_days);
 }
