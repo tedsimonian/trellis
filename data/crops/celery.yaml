@@ -1,0 +1,414 @@
+# Celery. Curated from tier 1 extension sources only.
+#
+# Started under cover and set out. The outdoor route is not curated here.
+
+slug: celery
+version: 1
+common_name: Celery
+scientific_name: Apium graveolens
+crop_family: apiaceae
+crop_category: vegetable_leaf
+lifecycle: biennial
+difficulty: 3
+flower_sexes: [perfect]
+
+appearance:
+  archetype: rosette
+  leaf: leaf1
+  crop_part: '#C5D6A2'
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: half_hardy
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery, sun exposure full sun
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Semi-hardy vegetables, celery row
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Celery
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2026-02/Celery.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery will withstand light freezes but is damaged by moderate freezes
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/celery-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Very susceptible to early and late season frosts
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Most vegetables do best in full sun, at least 6 to 8 hours
+  conflicts:
+    - field: frost_tolerance
+      resolution: widened_range
+      note: >-
+        Maryland classes celery as semi-hardy and says it withstands light
+        freezes. Utah State says it is very susceptible to early and late
+        frosts and advises covers. The record uses half hardy, Maryland's
+        class, and the planting date stays after the frost risk those pages
+        name.
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Colorado State says full sun without an hour count. NC State's
+        container chapter gives 6 to 8 hours for most vegetables. The record
+        takes 6, the floor of the full-sun band.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/celery-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Soils, fertile well drained soil rich in organic matter
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for celery. The
+        allow-list is a reading of the bed sources, which agree that a plot is
+        filled with garden soil or a raised-bed mix. The reading is why the
+        group is medium rather than high.
+
+sowing:
+  propagation_methods: [sow_indoor_transplant]
+  succession_habit: single_sowing
+  late_sowing_habit: none
+  sow_indoor_weeks_before_transplant: { min: 10, max: 12 }
+  transplant_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  soil_temp_germination_min_c: 4.4
+  soil_temp_germination_optimal_c: { min: 10.0, max: 18.3 }
+  sow_depth_mm: { min: 3.2, max: 6.4 }
+  germination_days: { min: 7, max: 41 }
+  hardening_off_days: { min: 7, max: 14 }
+  days_to_maturity: { min: 60, max: 125 }
+  days_to_maturity_basis: transplant
+  spacing_in_row_cm: { min: 10.2, max: 61.0 }
+  row_spacing_cm: { min: 40.6, max: 91.4 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Grow Your Own Transplants at Home
+      url: https://extension.usu.edu/yardandgarden/research/grow-your-own-transplants-at-home
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery, 9 to 21 days, 50 to 65 F, 10 to 12 weeks
+    - tier: 1
+      publisher: Utah State University Extension
+      title: USU Pocket Gardener
+      url: https://extension.usu.edu/yardandgarden/files/usu-pocket-gardener.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery, seeding depth 1/4 inch, in-row spacing 12 inches
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Home Vegetable Garden-Variety Recommendations for Utah
+      url: https://extension.usu.edu/yardandgarden/research/home-vegetable-garden-variety-recommendations-for-utah
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery row, 100 to 125 days, 10 to 12 weeks, 1/4 inch deep, 4 to 6 inches, rows 18 to 24
+    - tier: 1
+      publisher: Virginia Cooperative Extension
+      title: Seed for the Garden
+      url: https://www.pubs.ext.vt.edu/426/426-316/426-316.html
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery planted only 1/8 inch deep, and the production chart 9 to 21 days, 10 to 12 weeks
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery row, minimum 40 F, and days to emergence
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery, 10 to 21 days at 65 F, set out after nights are uniformly 50 F, 12 inches apart
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Celery
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2026-02/Celery.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Sow seed 10 to 12 weeks before field planting, set out when there is no more risk of frost, 85 to 100 days from transplanting
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery, days to harvest 85 to 120
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-4, Celery, T equals 60 to 70, S equals 120 to 150, 6 to 8 inches
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 13: Propagation'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Hardening, started at least two weeks before planting out
+    - tier: 1
+      publisher: University of Illinois Extension
+      title: Vegetable Gardening Resource Packet
+      url: https://extension.illinois.edu/sites/default/files/veggie_garden_handout.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 3, Celery, 6 to 8 inches, rows 24 to 36 inches
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Suggested Vegetable Planting Dates for Utah
+      url: https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Group C, tender, plant celery on the average date of the last spring frost
+  conflicts:
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Virginia Tech says celery should be planted only one-eighth inch deep.
+        Utah State's pocket chart and planting chart give one-quarter inch. The
+        range covers both.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Utah State and Virginia Tech give 9 to 21 days. Colorado State gives 10
+        to 21 days at 65 F. UC's emergence table gives 7 days at 68 F and 41
+        days at 41 F. The range covers all of these.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        NC State gives 60 to 70 days from transplant. Maryland's commercial
+        page gives 85 to 100 days from transplant, and its planting chart gives
+        85 to 120. Utah State's planting chart gives 100 to 125. The range
+        covers all four. NC State's 120 to 150 days is counted from seed and is
+        not mixed into this transplant figure.
+    - field: transplant_weeks_relative_to_last_frost
+      resolution: unresolved
+      note: >-
+        Maryland's commercial page sets plants out when there is no more risk
+        of frost, and Utah State plants celery on the average last frost date,
+        which is week zero. Maryland's spring chart classes celery as
+        semi-hardy and plants that class 2 to 4 weeks before the last frost.
+        Celery bolts after cool spells, so the stored date follows the pages
+        that wait for the frost risk to pass. No consulted source states how
+        many weeks the planting window stays open, so the band closes on the
+        week it opens.
+    - field: hardening_off_days
+      resolution: widened_range
+      note: >-
+        Maryland's commercial celery page hardens plants by withholding water
+        for 7 to 10 days and says never to harden celery by lowering
+        temperatures. NC State starts hardening at least two weeks before
+        planting out. The range covers both, and the Maryland caution is about
+        method rather than a shorter floor.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Utah State's planting chart stands plants 4 to 6 inches apart. NC State
+        and Illinois stand them 6 to 8 inches apart. Maryland's commercial page
+        stands them 8 inches apart. Colorado State and Utah State's pocket
+        chart stand them about 12 inches apart. Utah State's garden page also
+        gives 18 to 24 inches. The range covers all of these.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Maryland's commercial page spaces rows 16 to 32 inches apart. Utah
+        State's charts space rows 18 to 24 inches apart. Illinois spaces rows
+        24 to 36 inches apart. The range covers all three.
+
+water:
+  water_need: high
+  water_mm_per_week: { min: 25.4, max: 50.8 }
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/celery-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Water, at least 1 to 2 inches each week
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Water Recommendations for Vegetables
+      url: https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 3, celery row, 1 to 2 inches
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, vegetable gardens need 1 inch of water per week on average
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 42, max: 56 }
+  ripeness_cues:
+    - The outer stalks are long enough to cut, and the plant is still crisp
+    - The stalks have not turned pithy or stringy
+  overripe_cost: Left standing the stalks turn pithy, stringy and bitter, especially in hot dry weather
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Colorado State University Extension
+      title: Colorado Vegetable Guide
+      url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 8, Celery, period of ripeness 6 to 8 weeks
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/celery-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest and storage, outer petioles a foot or more
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Celery
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2026-02/Celery.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest when stalks are of sufficient size but before pithiness
+    - tier: 1
+      publisher: Utah State University Extension
+      title: USU Pocket Gardener
+      url: https://extension.usu.edu/yardandgarden/files/usu-pocket-gardener.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Celery garden tip, harvest outer petioles
+
+training: null
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.indoor }
+    typical_duration_days: { min: 9, max: 41 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first tiny seed leaves opened above the mix?
+    typical_duration_days: { min: 14, max: 28 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have several true leaves and a firm root?
+    typical_duration_days: { min: 28, max: 42 }
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 2
+    actions: [water, pot_on, harden_off]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: task_completed, family: transplant }
+    typical_duration_days: { min: 60, max: 125 }
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the outer stalks long enough to cut, and still crisp?
+    water_mm_per_week: 38.1
+    frost_tolerance_at_stage: half_hardy
+    task_cadence_days: 3
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects on the growing tips and under the leaves
+      - Leaves becoming crinkled and curled
+    stages_affected: [seedling, vegetative, harvest]
+    conditions_that_favour_it: Warm still weather and soft new growth
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-24

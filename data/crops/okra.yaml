@@ -1,0 +1,435 @@
+# Okra. Curated from tier 1 extension sources only.
+
+slug: okra
+version: 1
+common_name: Okra
+scientific_name: Abelmoschus esculentus
+crop_family: other
+crop_category: vegetable_fruit
+lifecycle: annual
+difficulty: 2
+flower_sexes: [perfect]
+
+appearance:
+  archetype: fruiting
+  leaf: leaf2
+  crop_part: '#6B8F3C'
+
+suitability:
+  sun_requirement: full_sun
+  sun_hours_min: 6
+  frost_tolerance: tender
+  container_suitable: false
+  container_kinds: []
+  indoor_viable: 'no'
+  daylength_sensitivity: day_neutral
+  support_required: none
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1313: Okra'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-okra-in-south-carolina-including-planting-dates-watering-fertilizing-ratooning-pest-management-and-harvesting-tips-for-healthy-pod-production/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Quick guide, full sun, and warm-season annual
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Okra in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/okra-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Full sun, and warm season vegetable
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Okra in a Home Garden
+      url: https://extension.umd.edu/resource/growing-okra-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Hardiness, very tender, frost will injure top growth
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Most flowers, vegetables, and fruits do best in full sun, at least 6 to 8 hours
+  conflicts:
+    - field: frost_tolerance
+      resolution: higher_tier_won
+      note: >-
+        Maryland calls okra very tender, and the same sentence says frost will
+        injure the top growth. Trellis uses tender for frost injury and keeps
+        very tender for damage well above freezing, so the record follows the
+        injury sentence.
+    - field: sun_hours_min
+      resolution: unresolved
+      note: >-
+        Clemson and Utah State say full sun without an hour count. NC State's
+        container chapter gives 6 to 8 hours for most vegetables. The record
+        takes 6, the floor of the full-sun band.
+
+medium:
+  media: [garden_soil, raised_bed_mix]
+  ph: { min: 5.8, max: 7.0 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Potting mixes, substrates, or growing media
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Prepare soil, and container gardening
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1257: Raised Beds'
+      url: https://hgic.clemson.edu/factsheet/raised-beds/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Preparation of beds with sides
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1313: Okra'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-okra-in-south-carolina-including-planting-dates-watering-fertilizing-ratooning-pest-management-and-harvesting-tips-for-healthy-pod-production/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Soil pH between 5.8 and 6.5
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Okra in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/okra-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: pH of 6.0 to 7.0
+  conflicts:
+    - field: media
+      resolution: unresolved
+      note: >-
+        No consulted source publishes a closed list of media for okra. The
+        allow-list is a reading of the bed sources, which agree that a plot is
+        filled with garden soil or a raised-bed mix. The reading is why the
+        group is medium rather than high.
+    - field: ph
+      resolution: widened_range
+      note: >-
+        Clemson keeps the soil between 5.8 and 6.5. Utah State gives 6.0 to 7.0.
+        The range covers both.
+
+sowing:
+  propagation_methods: [direct_sow]
+  succession_habit: single_sowing
+  sow_outdoor_weeks_relative_to_last_frost: { min: 2, max: 3 }
+  late_sowing_habit: not_curated
+  soil_temp_germination_min_c: 15.6
+  soil_temp_germination_optimal_c: { min: 21.1, max: 35.0 }
+  soil_temp_germination_max_c: 40.6
+  sow_depth_mm: { min: 12.7, max: 25.4 }
+  germination_days: { min: 5, max: 27.2 }
+  days_to_maturity: { min: 50, max: 90 }
+  days_to_maturity_basis: sowing
+  sow_spacing_cm: { min: 5.1, max: 5.1 }
+  spacing_in_row_cm: { min: 22.9, max: 61.0 }
+  row_spacing_cm: { min: 61.0, max: 182.9 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Okra in a Home Garden
+      url: https://extension.umd.edu/resource/growing-okra-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Sow 2 to 3 weeks after the last frost, soil warmed to 65 F, spacing, 50 to 60 days from transplanting
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Vegetables for Spring and Fall Planting
+      url: https://extension.umd.edu/sites/extension.umd.edu/files/2022-04/2%20VEGETABLES%20FOR%20SPRING%20AND%20FALL%20PLANTING%20and%20Summer.pdf
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Okra, days to germination 5 to 14, days to harvest 50 to 60
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Okra in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/okra-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Plant 2 to 3 weeks after the last frost, 1 inch deep, thin to 1 to 2 feet, 90 days
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Home Vegetable Garden-Variety Recommendations for Utah
+      url: https://extension.usu.edu/yardandgarden/research/home-vegetable-garden-variety-recommendations-for-utah
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Okra row, 50 to 60 days, half an inch to 1 inch deep, 12 to 15 inches, rows 24 to 30
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1313: Okra'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-okra-in-south-carolina-including-planting-dates-watering-fertilizing-ratooning-pest-management-and-harvesting-tips-for-healthy-pod-production/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Depth 3/4 inch, plants 9 to 12 inches, rows 3 to 6 feet, harvest 60 to 70 days after planting
+    - tier: 1
+      publisher: University of California Agriculture and Natural Resources
+      title: Seed Germination Temperature and Timing
+      url: https://ucanr.edu/program/uc-master-gardener-program/seed-germination-temperature-and-timing
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Okra row, minimum 60 F, optimum 85 to 95 F, maximum 105 F, and days to emergence
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 16-4, Okra, S equals 60 to 70 and 12 inches
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1256: Planning a Garden'
+      url: https://hgic.clemson.edu/factsheet/planning-a-garden/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Okra row, 36 by 9 inches, 3/4 inch deep, 60 to 70 days
+  conflicts:
+    - field: soil_temp_germination_min_c
+      resolution: unresolved
+      note: >-
+        UC gives 60 F as the germination minimum. Maryland and Clemson ask for
+        soil warmed to 65 F before sowing. The stored minimum is UC's 60 F,
+        which is 15.6 C, and the outdoor window already waits two to three
+        weeks after the last frost.
+    - field: soil_temp_germination_optimal_c
+      resolution: widened_range
+      note: >-
+        Clemson gives an optimum of 70 to 95 F. UC gives 85 to 95 F. The range
+        covers both.
+    - field: sow_depth_mm
+      resolution: widened_range
+      note: >-
+        Utah State's planting chart gives half an inch to 1 inch. Clemson plants
+        three-quarters of an inch deep. Utah State's garden page plants 1 inch
+        deep. The range covers all three.
+    - field: germination_days
+      resolution: widened_range
+      note: >-
+        Maryland's planting chart gives 5 to 14 days. UC's emergence table gives
+        6.4 days at 95 F and 27.2 days at 59 F. The range covers both.
+    - field: days_to_maturity
+      resolution: widened_range
+      note: >-
+        Maryland's planting chart and Utah State's planting chart give 50 to 60
+        days. NC State and Clemson give 60 to 70 days from seed. Utah State's
+        garden page gives 90 days. Maryland's home garden page counts 50 to 60
+        days from transplanting and is not mixed into this sowing figure. The
+        range covers the seed counts.
+    - field: spacing_in_row_cm
+      resolution: widened_range
+      note: >-
+        Clemson stands plants 9 to 12 inches apart. Maryland stands them 12 to
+        18 inches apart. Utah State's planting chart stands them 12 to 15
+        inches apart. Utah State's garden page thins to 1 to 2 feet. The range
+        covers all four.
+    - field: row_spacing_cm
+      resolution: widened_range
+      note: >-
+        Utah State's planting chart spaces rows 24 to 30 inches apart. Maryland
+        spaces rows 36 to 48 inches apart. Clemson spaces rows 3 to 6 feet
+        apart. The range covers all three.
+
+water:
+  water_need: moderate
+  water_mm_per_week: { min: 26.7, max: 50.8 }
+  confidence: medium
+  sources:
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Okra in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/okra-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: 1.5 to 2 inches of water every 7 to 10 days
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1313: Okra'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-okra-in-south-carolina-including-planting-dates-watering-fertilizing-ratooning-pest-management-and-harvesting-tips-for-healthy-pod-production/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: How to water okra, moisten the soil to 6 inches
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Okra in a Home Garden
+      url: https://extension.umd.edu/resource/growing-okra-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, somewhat drought-hardy
+    - tier: 1
+      publisher: NC State Extension
+      title: 'Extension Gardener Handbook, chapter 16: Vegetable Gardening'
+      url: https://content.ces.ncsu.edu/extension-gardener-handbook/16-vegetable-gardening
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Watering, vegetable gardens need 1 inch of water per week on average
+  conflicts:
+    - field: water_mm_per_week
+      resolution: widened_range
+      note: >-
+        Utah State asks for 1.5 to 2 inches every 7 to 10 days. Two inches in
+        seven days is 50.8 mm a week. One and a half inches over ten days is
+        26.7 mm a week. The range is that conversion, not a second published
+        weekly figure. NC State's garden average of one inch sits inside it.
+
+harvest:
+  harvest_method: successive_pick
+  harvest_window_days: { min: 70, max: 84 }
+  ripeness_cues:
+    - The pods are young and tender, and they snap or cut cleanly from the stem
+    - The pods are still short, before they turn woody
+  overripe_cost: Left on the plant the pods turn woody and fibrous, and the plant stops setting new ones
+  confidence: high
+  sources:
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1267: How Much to Grow'
+      url: https://hgic.clemson.edu/factsheet/how-much-to-grow-planning-for-year-round-garden-productivity/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Table 1, Okra, approximate length of harvest 10 weeks if picked regularly
+    - tier: 1
+      publisher: Clemson Cooperative Extension
+      title: 'HGIC 1313: Okra'
+      url: https://hgic.clemson.edu/factsheet/how-to-grow-okra-in-south-carolina-including-planting-dates-watering-fertilizing-ratooning-pest-management-and-harvesting-tips-for-healthy-pod-production/
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest for up to twelve weeks
+    - tier: 1
+      publisher: Utah State University Extension
+      title: Okra in the Garden
+      url: https://extension.usu.edu/yardandgarden/research/okra-in-the-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvest pods when they are immature and tender
+    - tier: 1
+      publisher: University of Maryland Extension
+      title: Growing Okra in a Home Garden
+      url: https://extension.umd.edu/resource/growing-okra-home-garden
+      read_on: 2026-12-24
+      curator: catalogue
+      locator: Harvesting okra, young tender pods
+  conflicts:
+    - field: harvest_window_days
+      resolution: widened_range
+      note: >-
+        Clemson's planning table gives 10 weeks if the pods are picked
+        regularly. Clemson's okra factsheet says harvest for up to twelve
+        weeks. Ten weeks is 70 days and twelve weeks is 84 days.
+
+training: null
+heat: null
+
+stages:
+  - stage_key: sown
+    entry_condition: { kind: task_completed, family: sow.direct }
+    typical_duration_days: { min: 5, max: 27 }
+    water_mm_per_week: 26.7
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: germinated
+    entry_condition:
+      kind: user_observation
+      prompt: Have the first seed leaves opened above the soil?
+    typical_duration_days: { min: 8, max: 14 }
+    water_mm_per_week: 26.7
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water, thin]
+    recurring: false
+    year_index: 1
+  - stage_key: seedling
+    entry_condition:
+      kind: user_observation
+      prompt: Does the plant have its first true leaves above the seed leaves?
+    typical_duration_days: { min: 12, max: 18 }
+    water_mm_per_week: 26.7
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: vegetative
+    entry_condition: { kind: elapsed_days, days: 12 }
+    typical_duration_days: { min: 12, max: 20 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 4
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: flowering
+    entry_condition:
+      kind: user_observation
+      prompt: Are there yellow flowers opening on the plant?
+    typical_duration_days: { min: 6, max: 12 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: fruiting
+    entry_condition:
+      kind: user_observation
+      prompt: Are there small pods where the flowers were?
+    typical_duration_days: { min: 8, max: 14 }
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 3
+    actions: [water]
+    recurring: false
+    year_index: 1
+  - stage_key: harvest
+    entry_condition:
+      kind: user_observation
+      prompt: Are the pods still young and tender enough to snap?
+    water_mm_per_week: 50.8
+    frost_tolerance_at_stage: tender
+    task_cadence_days: 2
+    actions: [water, harvest]
+    recurring: false
+    year_index: 1
+
+greenhouse:
+  targets: []
+  sources: []
+  conflicts: []
+
+perennial: null
+
+problems:
+  - kind: pest
+    name: Aphid
+    symptoms:
+      - Clusters of small soft insects on the growing tips and under the leaves
+      - Sticky shine on the leaves below the cluster
+    stages_affected: [seedling, vegetative, flowering]
+    conditions_that_favour_it: Warm still weather and soft new growth
+    severity: moderate
+  - kind: disease
+    name: Root rot
+    symptoms:
+      - Seedlings darkening at the base, wilting and dying
+      - Gaps in the row where seed went in but nothing came up
+    stages_affected: [sown, germinated, seedling]
+    conditions_that_favour_it: Cool wet soil, which is what sowing before the ground has warmed gives it
+    severity: moderate
+
+regional_overrides: []
+last_reviewed: 2026-12-24
