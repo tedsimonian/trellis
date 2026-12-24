@@ -1,0 +1,58 @@
+id: tomato
+names:
+  en: Tomato
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatoes'
+      locator: A quick guide to tomatoes
+      written_for_region: Minnesota
+    - publisher: Royal Horticultural Society
+      title: How to grow tomatoes
+      url: 'https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+place_needs:
+  sun: full sun
+  frost: transplant outdoors after all danger of frost has passed
+  heat: heat-loving
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatoes'
+      locator: Sun-loving tomatoes
+      written_for_region: Minnesota
+    - publisher: Royal Horticultural Society
+      title: How to grow tomatoes
+      url: 'https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own'
+      locator: Planting
+      written_for_region: United Kingdom
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - stake
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatoes'
+      locator: A quick guide to tomatoes
+      written_for_region: Minnesota
+risks: null

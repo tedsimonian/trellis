@@ -1,0 +1,53 @@
+id: onion
+names:
+  en: Onion
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+    - transplant
+    - set
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing onions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
+      locator: A quick guide to onions
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: transplants can tolerate light frosts
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing onions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
+      locator: Long-day and short-day onions
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing onions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
+      locator: Transplanting
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing onions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
+      locator: A quick guide to onions
+      written_for_region: Minnesota
+risks: null

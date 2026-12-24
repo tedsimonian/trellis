@@ -1,0 +1,51 @@
+id: garlic
+names:
+  en: Garlic
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - clove
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing garlic in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
+      locator: Planting and growing garlic
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: 'plant cloves in the fall, usually one or two weeks after the first killing frost'
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing garlic in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
+      locator: Quick facts
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing garlic in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
+      locator: Planting and growing garlic
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - plant
+    - mulch
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing garlic in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
+      locator: Planting and growing garlic
+      written_for_region: Minnesota
+risks: null

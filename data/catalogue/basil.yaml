@@ -1,0 +1,61 @@
+id: basil
+names:
+  en: Basil
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: 'Planting, growing, harvesting and preserving herbs'
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun; most herbs need at least six hours of direct sunlight daily
+  frost: transplant after the danger of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: A quick guide to herbs
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: 'Planting, growing, harvesting and preserving herbs'
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: 'Light, water and mulch'
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: A quick guide to herbs
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: 'Planting, growing, harvesting and preserving herbs'
+      written_for_region: Minnesota
+risks: null

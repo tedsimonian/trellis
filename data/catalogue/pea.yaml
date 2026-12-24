@@ -1,0 +1,51 @@
+id: pea
+names:
+  en: Pea
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peas in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
+      locator: Quick facts
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: young pea plants can survive light frost
+  heat: stop growing and producing once temperatures get above 85°F
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peas in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
+      locator: Starting seeds
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - support
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peas in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
+      locator: Starting seeds
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing peas in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
+      locator: Harvest and storage
+      written_for_region: Minnesota
+risks: null

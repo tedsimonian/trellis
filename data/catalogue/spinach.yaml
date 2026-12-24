@@ -1,0 +1,50 @@
+id: spinach
+names:
+  en: Spinach
+identity:
+  kind: generic
+  species: null
+  cultivar: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing spinach and Swiss chard in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
+      locator: A quick guide to spinach and Swiss chard
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: sow as soon as the soil is workable in the spring
+  heat: bolts in hot weather and long days
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing spinach and Swiss chard in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
+      locator: Day length
+      written_for_region: Minnesota
+    - publisher: University of Minnesota Extension
+      title: Growing spinach and Swiss chard in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
+      locator: Direct seeding
+      written_for_region: Minnesota
+spacing: null
+container: null
+companions: null
+jobs:
+  names:
+    - sow
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing spinach and Swiss chard in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
+      locator: How to keep your spinach and Swiss chard plants healthy and productive
+      written_for_region: Minnesota
+risks: null
