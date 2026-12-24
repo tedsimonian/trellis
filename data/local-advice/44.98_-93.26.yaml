@@ -1,0 +1,250 @@
+# Minneapolis climate cell. Minnesota facts from University of Minnesota Extension.
+# Match is statewide because those pages speak for Minnesota gardens, not only this cell.
+
+id: 44.98_-93.26
+label: Minneapolis, Minnesota
+cell_key: 44.98,-93.26
+latitude: 44.98
+longitude: -93.26
+country: US
+admin1: Minnesota
+match:
+  climate_cell: true
+  admin1: Minnesota
+facts:
+  - kind: insect
+    name: Flea beetle
+    scientific_name: Phyllotreta cruciferae
+    standing: present
+    fact: Flea beetles are among the insects Minnesota growers should anticipate in brassica crops every year. Adults chew holes in leaves and are most damaging in May and early June.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Brassica insects, flea beetles
+  - kind: insect
+    name: Cabbage maggot
+    scientific_name: Delia radicum
+    standing: present
+    fact: Cabbage maggots cause problems in Minnesota from May through early June, especially in wet years. The larvae feed on roots.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Brassica insects, cabbage maggot
+  - kind: insect
+    name: Diamondback moth
+    scientific_name: Plutella xylostella
+    standing: present
+    fact: Diamondback moths overwinter in Minnesota and show up in early summer. Larvae eat holes in brassica leaves and are present through the summer.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Cabbage caterpillars, diamondback moth
+  - kind: insect
+    name: Imported cabbage worm
+    scientific_name: Pieris rapae
+    standing: present
+    fact: Imported cabbage worms overwinter in Minnesota and emerge in midsummer. Larvae eat holes in brassica leaves.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Cabbage caterpillars, imported cabbage worm
+  - kind: insect
+    name: Cabbage looper
+    scientific_name: Trichoplusia ni
+    standing: present
+    fact: Cabbage loopers do not overwinter in Minnesota. They migrate north around midsummer and larvae eat holes in brassica leaves.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Cabbage caterpillars, cabbage looper
+  - kind: insect
+    name: Striped cucumber beetle
+    standing: present
+    fact: Striped cucumber beetles have one generation a year in Minnesota and emerge immediately after planting in the spring. Adults chew holes in leaves and can transmit bacterial wilt.
+    crops: [cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pumpkin and squash insects, striped cucumber beetle
+  - kind: insect
+    name: Squash bug
+    scientific_name: Anasa tristis
+    standing: present
+    fact: Squash bugs have one generation a year in Minnesota and emerge in early to mid-summer. Nymphs and adults suck sap from leaves, which causes wilting and yellowish-brown spots.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pumpkin and squash insects, squash bug
+  - kind: insect
+    name: Squash vine borer
+    scientific_name: Melittia cucurbitae
+    standing: present
+    fact: Squash vine borers emerge in Minnesota in early to mid-summer. Larvae tunnel through the plant stem, and summer squash is very susceptible.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Pumpkin and squash insects, squash vine borer
+  - kind: insect
+    name: Tomato hornworm
+    standing: present
+    fact: University of Minnesota Extension lists tomato hornworms among the insects that affect tomatoes, peppers, eggplants and potatoes in Minnesota vegetable crops.
+    crops: [cherry-tomato, sweet-pepper, aubergine]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Solanaceous plants, tomato hornworms
+  - kind: insect
+    name: Colorado potato beetle
+    standing: present
+    fact: University of Minnesota Extension lists Colorado potato beetles among the insects that affect tomatoes, peppers, eggplants and potatoes in Minnesota.
+    crops: [cherry-tomato, sweet-pepper, aubergine]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Solanaceous plants, Colorado potato beetles
+  - kind: disease
+    name: Early blight of tomato
+    standing: present
+    fact: University of Minnesota Extension lists early blight among the tomato diseases covered for Minnesota vegetable crops.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Tomatoes, early blight of tomato
+  - kind: disease
+    name: Late blight of tomato
+    standing: present
+    fact: University of Minnesota Extension lists late blight among the tomato diseases covered for Minnesota vegetable crops.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Tomatoes, late blight of tomato
+  - kind: disease
+    name: Clubroot
+    standing: present
+    fact: University of Minnesota Extension lists clubroot among the diseases of broccoli, cabbage, cauliflower and kale in Minnesota vegetable crops.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Brassicas, clubroot
+  - kind: disease
+    name: Powdery mildew of cucurbits
+    standing: present
+    fact: University of Minnesota Extension lists powdery mildew among the diseases of cucumber, pumpkin, squash and melon in Minnesota vegetable crops.
+    crops: [cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Cucurbits, powdery mildew of cucurbits
+  - kind: disease
+    name: Bacterial wilt of cucurbits
+    standing: present
+    fact: University of Minnesota Extension lists bacterial wilt among the diseases of cucumber, pumpkin, squash and melon. Striped cucumber beetles can transmit the pathogen that causes plants to wilt and die.
+    crops: [cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Disease and insect management for vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Cucurbits, bacterial wilt of cucurbits
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: Common insects in vegetable crops
+        url: https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Striped cucumber beetle, bacterial wilt
+  - kind: wildlife
+    name: White-tailed deer
+    scientific_name: Odocoileus virginianus
+    standing: present
+    fact: White-tailed deer feed on gardens, landscape plants, trees and agricultural crops in Minnesota. Browsed leaves and stems look torn, not cleanly clipped.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: How to manage deer damage on trees and other plants
+        url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/white-tailed-deer-damage
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Quick facts, and identifying deer damage
+  - kind: wildlife
+    name: Rabbit
+    standing: present
+    fact: Rabbits are frequent visitors to Minnesota gardens and landscapes. Their browsing is a neat cut at an angle and sits lower to the ground than deer damage.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Minnesota Extension
+        title: How to manage deer damage on trees and other plants
+        url: https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/white-tailed-deer-damage
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Identifying deer damage, rabbits and rodents

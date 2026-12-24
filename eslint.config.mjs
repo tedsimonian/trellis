@@ -94,6 +94,12 @@ const NO_UNBUNDLABLE_CROP_SCHEMA = {
     'Import @trellis/crop-schema/pure. The package root also exports the loader that reads data/crops, and Metro cannot bundle node:fs into the phone app, which is where this engine now runs.',
 };
 
+const NO_UNBUNDLABLE_LOCAL_ADVICE = {
+  name: '@trellis/local-advice',
+  message:
+    'Import @trellis/local-advice/pure. The package root also exports the loader that reads data/local-advice, and Metro cannot bundle node:fs into the phone app.',
+};
+
 const WORKSPACE_PACKAGES = new Map(
   readdirSync(join(import.meta.dirname, 'packages'), { withFileTypes: true })
     .map((entry) => entry.name)
@@ -626,7 +632,7 @@ const TASK_ENGINE_GROUP = fileGroup({
 
 const PURE_REACHABLE_GROUP = fileGroup({
   files: PURE_REACHABLE_FILES,
-  paths: [NO_UNBUNDLABLE_CROP_SCHEMA],
+  paths: [NO_UNBUNDLABLE_CROP_SCHEMA, NO_UNBUNDLABLE_LOCAL_ADVICE],
   patterns: [NO_PHONE_BUNDLE_IO],
 });
 

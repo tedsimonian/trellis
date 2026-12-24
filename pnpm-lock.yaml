@@ -110,6 +110,9 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@trellis/local-advice':
+        specifier: workspace:*
+        version: link:../../packages/local-advice
       '@trellis/task-engine':
         specifier: workspace:*
         version: link:../../packages/task-engine
@@ -225,6 +228,9 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@trellis/local-advice':
+        specifier: workspace:*
+        version: link:../../packages/local-advice
       '@trellis/task-engine':
         specifier: workspace:*
         version: link:../../packages/task-engine
@@ -339,6 +345,30 @@ importers:
 
   packages/garden:
     dependencies:
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+
+  packages/local-advice:
+    dependencies:
+      '@trellis/climate':
+        specifier: workspace:*
+        version: link:../climate
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../domain
+      prettier:
+        specifier: ^3.6.2
+        version: 3.9.6
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.0
       zod:
         specifier: ^4.1.12
         version: 4.4.3

@@ -11,6 +11,8 @@ export const CATALOGUE_DIR = path.join(REPO_ROOT, 'data/catalogue');
 
 export const CLIMATE_DIR = path.join(REPO_ROOT, 'data/climate');
 
+export const LOCAL_ADVICE_DIR = path.join(REPO_ROOT, 'data/local-advice');
+
 export const WEATHER_FIXTURE_DIR = path.join(REPO_ROOT, 'data/fixtures/weather');
 
 export const DATA_DIR = path.join(REPO_ROOT, 'data');

@@ -1,0 +1,75 @@
+# Seville climate cell. Andalucía plant-health and wildlife sources.
+# Match is the climate cell so these facts are not applied to the rest of Spain.
+
+id: 37.39_-5.98
+label: Seville, Spain
+cell_key: 37.39,-5.98
+latitude: 37.39
+longitude: -5.98
+country: ES
+admin1: Andalusia
+match:
+  climate_cell: true
+facts:
+  - kind: insect
+    name: Whitefly
+    scientific_name: Bemisia tabaci
+    standing: present
+    fact: Bemisia tabaci and Trialeurodes vaporariorum are the whitefly species of greatest importance on protected horticultural crops in Andalucía. They extract sap, and Bemisia tabaci transmits tomato yellow leaf curl virus.
+    crops: [cherry-tomato, cucumber, courgette]
+    sources:
+      - tier: 1
+        publisher: Junta de Andalucía, RAIF
+        title: Gestión integrada de mosca blanca en cultivos protegidos
+        url: https://www.juntadeandalucia.es/agriculturapescaaguaydesarrollorural/raif/gestion-integrada-de-mosca-blanca-en-cultivos-protegidos/
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Species of importance, damage, and virus transmission on tomato
+  - kind: disease
+    name: Tomato bacterial speck
+    scientific_name: Pseudomonas syringae
+    standing: present
+    fact: Bacterial speck is one of the most frequent bacterial diseases of greenhouse tomato in Andalucía. It makes small black spots on leaves, stems and green fruit, and it is favoured by temperatures of 20 to 25 degrees Celsius and at least a day of high humidity.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Junta de Andalucía, RAIF
+        title: Medidas preventivas y culturales para el control de la mancha negra del tomate
+        url: https://www.juntadeandalucia.es/agriculturapescaaguaydesarrollorural/raif/medidas-preventivas-y-culturales-para-el-control-de-la-mancha-negra-del-tomate/
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Opening description, symptoms, and favoured conditions
+  - kind: disease
+    name: Tomato yellow leaf curl virus
+    standing: present
+    fact: In tomato, Bemisia tabaci transmits tomato yellow leaf curl virus and tomato leaf curl virus. Preventing the whitefly from entering a protected crop matters from the start of planting.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Junta de Andalucía, RAIF
+        title: Gestión integrada de mosca blanca en cultivos protegidos
+        url: https://www.juntadeandalucia.es/agriculturapescaaguaydesarrollorural/raif/gestion-integrada-de-mosca-blanca-en-cultivos-protegidos/
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Virus transmission by Bemisia tabaci on tomato
+  - kind: wildlife
+    name: Wild rabbit
+    scientific_name: Oryctolagus cuniculus
+    standing: present
+    fact: Locally high wild-rabbit populations in Andalucía have damaged crops. For the 2026/2027 season the municipality of Sevilla is listed among the Sevilla municipalities covered by exceptional rabbit-damage measures.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Junta de Andalucía
+        title: Medidas cinegéticas excepcionales para limitar los daños causados por el conejo silvestre en la agricultura
+        url: https://www.juntadeandalucia.es/organismos/sostenibilidadymedioambiente/servicios/actualidad/noticias/detalle/665401.html
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Crop damage from locally high rabbit populations, Sevilla municipalities
+      - tier: 1
+        publisher: Boletín Oficial de la Junta de Andalucía
+        title: Resolución de 28 de mayo de 2026 sobre daños de conejos silvestres
+        url: https://www.juntadeandalucia.es/boja/2026/104/40
+        read_on: 2026-12-24
+        curator: local-advice
+        locator: Sevilla list, including Sevilla
