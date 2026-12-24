@@ -10,14 +10,14 @@ import {
   type Task,
 } from '@trellis/domain';
 
-import { builtSpace } from '../garden/setup/built-space';
-import type { CompletedAnswers } from '../garden/setup/space-from-answers';
+import { dayScreenModel } from '../day/day-screen-model';
 import { SEEDED_SEASON } from '../generated/seeded-season';
 import { stamp, withAnswerLogged, type AnswerLog } from '../model/answer-log';
 import type { DeviceInstant } from '../model/calendar';
 import { NO_ANSWERS, type ContainerPlan } from '../model/onboarding-answers';
 import { seasonFromWire } from '../model/season';
-import { dayScreenModel } from './day-screen-model';
+import { builtSpace } from './setup/built-space';
+import type { CompletedAnswers } from './setup/space-from-answers';
 
 const TODAY = calendarDay('2026-08-18');
 const TOMORROW = calendarDay('2026-08-19');
