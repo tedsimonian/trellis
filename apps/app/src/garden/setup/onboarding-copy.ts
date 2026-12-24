@@ -69,14 +69,6 @@ export const TAP_USE_MY_LOCATION_AGAIN = `Check your connection and tap ${USE_MY
 
 export const COULD_NOT_GET_FROST_DATES = "Couldn't get your frost dates";
 
-export const PLACE_NOT_COVERED = 'Try a town north of the equator.';
-
-export const NORTHERN_HALF_ONLY = 'Trellis only covers the northern half of the world for now.';
-
-export const FROST_SEASON_ONLY = 'No frost here';
-
-export const NO_FROST_HERE = "I plan around frost, so I can't plan a garden here yet.";
-
 export const COULD_NOT_PLACE_YOU = "Couldn't find your location";
 
 export const COULD_NOT_PLANT_YOUR_GARDEN = "Couldn't save your garden";

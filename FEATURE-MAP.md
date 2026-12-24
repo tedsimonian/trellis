@@ -15,7 +15,7 @@ flowchart LR
   open([You open Trellis])
 
   subgraph start [Getting started]
-    setup_place["Where is your garden?<br/>✓ verify-trellis › first-setup › Place<br/>✓ verify-trellis › first-setup › Choose the place<br/>✓ derive.test.ts"]
+    setup_place["Where is your garden?<br/>✓ verify-trellis › first-setup › Place<br/>✓ verify-trellis › first-setup › Choose the place<br/>✓ derive.test.ts<br/>✓ frost-date-guard.test.ts<br/>✓ southern-season.test.ts"]
     setup_space["What kind of space<br/>✓ verify-trellis › first-setup › Space"]
     setup_sun["How much sun it gets<br/>✓ verify-trellis › first-setup › Sun<br/>✓ light.test.ts"]
     setup_plants["Choose plants<br/>✓ verify-trellis › first-setup › Plants<br/>✓ shortlist.test.ts<br/>✓ cant-plan-yet.test.ts"]
