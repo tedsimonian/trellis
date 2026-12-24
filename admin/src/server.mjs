@@ -2,14 +2,16 @@ import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { loadEnvFile, readEnv } from './env.mjs';
 import { sendJson, sendPublic } from './http.mjs';
 import { handleApi } from './routes.mjs';
 import { loadStore } from './store.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = join(ROOT, 'public');
+loadEnvFile(join(ROOT, '..', '.env'));
 const PORT = Number(process.env.ADMIN_PORT ?? 4177);
-const HOST = '127.0.0.1';
+const HOST = readEnv('VERCEL') !== '' ? '0.0.0.0' : '127.0.0.1';
 
 const state = loadStore();
 
@@ -31,5 +33,5 @@ const server = createServer((request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  process.stdout.write(`Trellis staff dashboard listening on http://${HOST}:${PORT}\n`);
+  process.stdout.write(`Trellis admin dashboard listening on http://${HOST}:${PORT}\n`);
 });

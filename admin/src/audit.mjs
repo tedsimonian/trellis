@@ -1,3 +1,4 @@
+import { persistAudit, readAuditTrail } from './persist.mjs';
 import { nextId } from './store.mjs';
 
 /**
@@ -7,7 +8,7 @@ import { nextId } from './store.mjs';
  * @param entry - Actor, action, target, before, after, and reason
  * @returns The audit row that was written
  */
-export function writeAudit(state, entry) {
+export async function writeAudit(state, entry) {
   const row = {
     id: nextId(state.audit, 'aud'),
     actorId: entry.actorId,
@@ -20,5 +21,18 @@ export function writeAudit(state, entry) {
     at: new Date().toISOString(),
   };
   state.audit.unshift(row);
+  await persistAudit(row);
   return row;
+}
+
+/**
+ * Loads the durable audit trail, falling back to the in-process rows.
+ *
+ * @param state - Dashboard state
+ * @returns Audit rows newest first
+ */
+export async function loadAudit(state) {
+  const persisted = await readAuditTrail();
+  if (persisted.length > 0) return persisted;
+  return state.audit;
 }

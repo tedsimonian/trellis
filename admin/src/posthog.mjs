@@ -132,6 +132,7 @@ export async function listFlags(sampleFlags = []) {
     ...connection,
     sample: false,
     notice: 'Live PostHog feature flags. This dashboard reads them and does not change them.',
+    flagsUrl: posthogFlagUrl(),
     flags: flags.map((row) => flagRow(row.key, row.name, row.active, row.name, row.id)),
   };
 }
@@ -141,6 +142,7 @@ function disconnectedFlags(connection, sampleFlags) {
     ...connection,
     sample: true,
     notice: 'PostHog not connected',
+    flagsUrl: posthogFlagUrl(),
     flags: sampleFlags.map((row) => flagRow(row.id, row.name, row.enabled, row.description, row.id)),
   };
 }
