@@ -36,3 +36,30 @@ targets:
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
+  TrellisTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TrellisTests
+    dependencies:
+      - target: Trellis
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tedsimonian.trellis.tests
+        GENERATE_INFOPLIST_FILE: YES
+        FRAMEWORK_SEARCH_PATHS:
+          - $(inherited)
+          - $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - -framework
+          - Shared
+schemes:
+  Trellis:
+    build:
+      targets:
+        Trellis: all
+        TrellisTests: [test]
+    test:
+      targets:
+        - TrellisTests

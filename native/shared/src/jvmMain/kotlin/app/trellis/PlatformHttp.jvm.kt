@@ -5,8 +5,8 @@ import java.net.URI
 
 actual fun platformHttpCall(): HttpCall = HttpCall { request -> sendWithUrlConnection(request) }
 
-internal fun sendWithUrlConnection(request: HttpRequest): HttpResponse? {
-    return try {
+internal fun sendWithUrlConnection(request: HttpRequest): HttpResponse? =
+    try {
         val connection = URI(request.url).toURL().openConnection() as HttpURLConnection
         connection.requestMethod = request.method
         connection.connectTimeout = request.timeoutMs
@@ -28,4 +28,3 @@ internal fun sendWithUrlConnection(request: HttpRequest): HttpResponse? {
     } catch (_: Exception) {
         null
     }
-}

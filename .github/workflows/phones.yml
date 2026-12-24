@@ -1,0 +1,84 @@
+name: Phones
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: phones-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7
+
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install the Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37.2" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Check Kotlin style
+        run: ./gradlew --no-daemon ktlintCheck
+
+      - name: Run Android Lint
+        run: ./gradlew --no-daemon :androidApp:lintDebug
+
+      - name: Run Android unit tests
+        run: ./gradlew --no-daemon :androidApp:testDebugUnitTest :shared:testAndroidHostTest :shared:jvmTest
+
+  ios:
+    name: iOS lint and tests
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7
+
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install SwiftLint and XcodeGen
+        run: brew install swiftlint xcodegen
+
+      - name: Check Swift style
+        working-directory: native
+        run: swiftlint lint --strict --reporter github-actions-logging
+
+      - name: Generate the Xcode project
+        working-directory: native/iosApp
+        run: xcodegen generate
+
+      - name: Run shared iOS tests
+        working-directory: native
+        run: ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+
+      - name: Run iOS unit tests
+        working-directory: native/iosApp
+        run: ./run-unit-tests.sh

@@ -45,7 +45,13 @@ class LiveServicesTest {
         assertEquals(1, http.requests.size)
         services.engine()!!.deleteSignInIdentity("session-token")
         assertEquals("DELETE", http.requests.last().method)
-        assertEquals("/api/identity", http.requests.last().url.substringAfter("example.vercel.app"))
+        assertEquals(
+            "/api/identity",
+            http.requests
+                .last()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
     }
 
     @Test

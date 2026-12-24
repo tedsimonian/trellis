@@ -1,0 +1,27 @@
+included:
+  - iosApp/Trellis
+  - iosApp/TrellisTests
+
+excluded:
+  - iosApp/Trellis.xcodeproj
+  - iosApp/build
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - overridden_super_call
+
+analyzer_rules:
+  - unused_import
+
+line_length:
+  warning: 120
+  error: 160
+
+identifier_name:
+  min_length: 2
+
+type_name:
+  min_length: 3

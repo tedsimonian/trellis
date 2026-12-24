@@ -42,7 +42,10 @@ struct TodayView: View {
     private func connectServices() {
         let env: PartialPublicEnv
         do {
-            env = try PublicEnvKt.readPartialPublicEnv(source: publicEnvFromBundle(), origin: "the iOS build")
+            env = try PublicEnvKt.readPartialPublicEnv(
+                source: publicEnvValues(plistURL: publicEnvPlistURL()),
+                origin: "the iOS build"
+            )
         } catch {
             env = PublicEnvKt.emptyPartialPublicEnv()
         }
@@ -56,14 +59,8 @@ struct TodayView: View {
     }
 }
 
-private func publicEnvFromBundle() -> [String: String] {
-    guard
-        let url = Bundle.main.url(forResource: "GeneratedPublicEnv", withExtension: "plist"),
-        let values = NSDictionary(contentsOf: url) as? [String: String]
-    else {
-        return [:]
-    }
-    return values
+private func publicEnvPlistURL() -> URL? {
+    Bundle.main.url(forResource: "GeneratedPublicEnv", withExtension: "plist")
 }
 
 private struct TaskCard: View {
