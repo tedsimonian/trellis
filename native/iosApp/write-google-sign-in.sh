@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 python3 - <<'PY'
 import os
 from pathlib import Path
+from typing import Dict, Optional
 
 IOS_SUFFIX = ".apps.googleusercontent.com"
 PLACEHOLDER_SCHEME = "com.googleusercontent.apps.unconfigured"
@@ -19,8 +20,8 @@ def unquote(value: str) -> str:
     return value
 
 
-def parse_env(path: Path) -> dict[str, str]:
-    parsed: dict[str, str] = {}
+def parse_env(path: Path) -> Dict[str, str]:
+    parsed: Dict[str, str] = {}
     if not path.is_file():
         return parsed
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -32,7 +33,7 @@ def parse_env(path: Path) -> dict[str, str]:
     return parsed
 
 
-def first_client(*values: str | None) -> str:
+def first_client(*values: Optional[str]) -> str:
     for value in values:
         if value and value.endswith(IOS_SUFFIX):
             return value
@@ -60,26 +61,26 @@ scheme = reversed_client(ios_client)
 
 xcconfig = "\n".join(
     [
-        f"GOOGLE_IOS_CLIENT_ID = {ios_client}",
-        f"GOOGLE_WEB_CLIENT_ID = {web_client}",
-        f"GOOGLE_REVERSED_CLIENT_ID = {scheme}",
+        "GOOGLE_IOS_CLIENT_ID = {0}".format(ios_client),
+        "GOOGLE_WEB_CLIENT_ID = {0}".format(web_client),
+        "GOOGLE_REVERSED_CLIENT_ID = {0}".format(scheme),
         "",
     ]
 )
 (IOS_APP / "GeneratedGoogleSignIn.xcconfig").write_text(xcconfig, encoding="utf-8")
 
-plist = f"""<?xml version="1.0" encoding="UTF-8"?>
+plist = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>GIDClientID</key>
-    <string>{ios_client}</string>
+    <string>{ios}</string>
     <key>GIDServerClientID</key>
-    <string>{web_client}</string>
+    <string>{web}</string>
     <key>GOOGLE_REVERSED_CLIENT_ID</key>
     <string>{scheme}</string>
 </dict>
 </plist>
-"""
+""".format(ios=ios_client, web=web_client, scheme=scheme)
 (IOS_APP / "Trellis" / "GeneratedGoogleSignIn.plist").write_text(plist, encoding="utf-8")
 PY
