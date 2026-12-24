@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Trellis — Grow anything, no gardening course required.</title>
+    <meta
+      name="description"
+      content="Grow anything, no gardening course required. Join the waitlist."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="wordmark" href="#top">Trellis</a>
+      <a class="btn" href="#waitlist">Join the waitlist</a>
+    </header>
+    <main id="main">
+      <section class="hero" id="top">
+        <p class="hand-small">iPhone and Android</p>
+        <h1>Grow anything, no gardening course required.</h1>
+        <a class="btn large" href="#waitlist">Join the waitlist</a>
+        <figure class="phone">
+          <img
+            src="screens/today.png"
+            alt="Today’s journal page, with the weather, one task, and taped photos"
+            width="404"
+            height="854"
+          />
+        </figure>
+      </section>
+
+      <section class="story" id="worries">
+        <div class="story-pin">
+          <h2 id="worriesTitle">Too many questions.</h2>
+          <p class="story-line" id="worriesLine">Water, frost, ripe. All at once.</p>
+          <div class="stage">
+            <div class="worry">When do I water?</div>
+            <div class="worry">Will it frost tonight?</div>
+            <div class="worry">Is this fruit ripe?</div>
+            <div class="worry">Do I prune this?</div>
+            <div class="worry">What can I even plant?</div>
+            <div class="worry">Did I already wait too long?</div>
+            <figure class="phone story-phone" id="worriesPhone">
+              <img src="screens/today.png" alt="" width="404" height="854" />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="plan">
+        <div class="story-pin">
+          <h2 id="planTitle">One list for every garden?</h2>
+          <p class="story-line" id="planLine">That list never fits.</p>
+          <div class="stage plan-stage">
+            <div class="same-card" data-same="0">
+              <small>for every garden</small>
+              <strong>Water everything.</strong>
+              <span>Same job. Every day.</span>
+            </div>
+            <div class="same-card" data-same="1">
+              <small>for every garden</small>
+              <strong>Wait for spring.</strong>
+              <span>Same week. Every place.</span>
+            </div>
+            <div class="same-card" data-same="2">
+              <small>for every garden</small>
+              <strong>One hour today.</strong>
+              <span>Same time. Every person.</span>
+            </div>
+            <div class="fact"><small>your garden</small><strong>Vancouver patio</strong></div>
+            <div class="fact"><small>your plant</small><strong>Mandarin, ripe</strong></div>
+            <div class="fact"><small>your weather</small><strong>Sunny 16°C</strong></div>
+            <div class="fact"><small>time you have</small><strong>30 minutes</strong></div>
+            <div class="fact"><small>what you marked</small><strong>Did it yesterday</strong></div>
+            <figure class="phone story-phone" id="planPhone">
+              <img src="screens/today.png" alt="" width="404" height="854" />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="week">
+        <div class="story-pin">
+          <h2 id="weekTitle">The week is ready.</h2>
+          <p class="story-line" id="weekLine">Each day already has its job.</p>
+          <div class="stage week-stage">
+            <div class="day"><b>Mon</b><span>Water the pots</span></div>
+            <div class="day today"><b>Tue</b><span>Cut a ripe mandarin</span></div>
+            <div class="day"><b>Wed</b><span>Check the leaves</span></div>
+            <div class="day"><b>Thu</b><span>Move a pot to sun</span></div>
+            <div class="day"><b>Fri</b><span>Water before the heat</span></div>
+            <div class="day"><b>Sat</b><span>Harvest what is ready</span></div>
+            <div class="day"><b>Sun</b><span>Rest, unless rain</span></div>
+            <figure class="phone story-phone" id="weekPhone">
+              <img src="screens/today.png" alt="" width="404" height="854" />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="watch">
+        <div class="story-pin">
+          <h2 id="watchTitle">The garden looks quiet.</h2>
+          <p class="story-line" id="watchLine">Nothing seems urgent.</p>
+          <div class="stage watch-stage">
+            <div class="watch-page" id="watchPage">
+              <p class="watch-kicker" id="watchKicker">Tuesday morning</p>
+              <p class="watch-task" id="watchTask">Check the leaves.</p>
+              <p class="watch-note" id="watchNote">The fruit can wait.</p>
+            </div>
+            <div class="watch-card" id="watchCard">
+              <small>today</small>
+              <strong>This cannot wait.</strong>
+              <span>The mandarin is ripe. Cut it now.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="story" id="done">
+        <div class="story-pin">
+          <h2 id="doneTitle">The job is still open.</h2>
+          <p class="story-line" id="doneLine">Cut a ripe mandarin.</p>
+          <div class="stage done-stage">
+            <div class="done-page" id="donePage">
+              <p class="done-kicker">Tuesday</p>
+              <p class="done-task">Cut a ripe mandarin.</p>
+              <div class="done-actions">
+                <span class="pill" id="didIt">Did it</span>
+                <span class="pill">Not done</span>
+              </div>
+              <p class="done-check" id="doneCheck">Saved in your diary.</p>
+            </div>
+            <div class="diary" id="diary">
+              <p class="diary-label">Your diary</p>
+              <p class="diary-old"><b>Apr</b> Planted the mandarin.</p>
+              <p class="diary-old"><b>May</b> First ripe fruit.</p>
+              <p class="fresh" id="diaryFresh"><b>Tue</b> Cut a ripe mandarin.</p>
+              <p class="later" id="diaryLater"><b>Jun</b> Finished with the tree.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="look" id="look">
+        <h2>Open today’s page.</h2>
+        <p>Do the job. That is enough.</p>
+        <div class="look-row">
+          <figure class="phone">
+            <img src="screens/cover.png" alt="Trellis cover" width="404" height="854" />
+          </figure>
+          <figure class="phone">
+            <img
+              src="screens/not-done.png"
+              alt="A sticky note when a job was not done"
+              width="404"
+              height="854"
+            />
+          </figure>
+        </div>
+      </section>
+
+      <section class="wait" id="waitlist">
+        <h2>Save a place for your garden.</h2>
+        <p>Join the waitlist. We will write when Trellis is ready.</p>
+        <form class="wait-form" id="waitForm" novalidate>
+          <label class="sr" for="email">Email address</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            maxlength="254"
+            placeholder="Email address"
+            required
+          />
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" />
+          <button type="submit" class="btn large">Join the waitlist</button>
+          <p class="form-msg" id="formMsg" hidden></p>
+        </form>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>Trellis · iPhone and Android</p>
+      <a class="btn" href="#waitlist">Join the waitlist</a>
+    </footer>
+    <script src="app.js"></script>
+  </body>
+</html>
