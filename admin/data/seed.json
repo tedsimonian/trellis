@@ -1,0 +1,446 @@
+{
+  "sample": true,
+  "sampleNotice": "Sample data. Live usage data not connected.",
+  "oauthStaff": {
+    "google": "staff-admin",
+    "apple": "staff-viewer"
+  },
+  "budgetUsd": 120,
+  "supportCreditCap": 40,
+  "staff": [
+    {
+      "id": "staff-viewer",
+      "name": "Sample Viewer",
+      "email": "viewer@sample.trellis.local",
+      "role": "viewer",
+      "samplePassword": "sample-viewer"
+    },
+    {
+      "id": "staff-support",
+      "name": "Sample Support",
+      "email": "support@sample.trellis.local",
+      "role": "support",
+      "samplePassword": "sample-support"
+    },
+    {
+      "id": "staff-billing",
+      "name": "Sample Billing",
+      "email": "billing@sample.trellis.local",
+      "role": "billing",
+      "samplePassword": "sample-billing"
+    },
+    {
+      "id": "staff-operator",
+      "name": "Sample Operator",
+      "email": "operator@sample.trellis.local",
+      "role": "operator",
+      "samplePassword": "sample-operator"
+    },
+    {
+      "id": "staff-admin",
+      "name": "Sample Admin",
+      "email": "admin@sample.trellis.local",
+      "role": "admin",
+      "samplePassword": "sample-admin"
+    }
+  ],
+  "gardeners": [
+    {
+      "id": "g-1001",
+      "name": "Amina Rahman",
+      "email": "amina.sample@example.test",
+      "plan": "monthly",
+      "status": "active",
+      "credits": 86,
+      "country": "BD",
+      "lastSeen": "2026-12-21T08:14:00Z"
+    },
+    {
+      "id": "g-1002",
+      "name": "Luis Ortega",
+      "email": "luis.sample@example.test",
+      "plan": "credits",
+      "status": "active",
+      "credits": 12,
+      "country": "MX",
+      "lastSeen": "2026-12-21T19:02:00Z"
+    },
+    {
+      "id": "g-1003",
+      "name": "Mei Chen",
+      "email": "mei.sample@example.test",
+      "plan": "seasonal",
+      "status": "active",
+      "credits": 140,
+      "country": "SG",
+      "lastSeen": "2026-12-20T11:40:00Z"
+    },
+    {
+      "id": "g-1004",
+      "name": "Noah Berg",
+      "email": "noah.sample@example.test",
+      "plan": "yearly",
+      "status": "payment_failed",
+      "credits": 4,
+      "country": "SE",
+      "lastSeen": "2026-12-19T07:11:00Z"
+    },
+    {
+      "id": "g-1005",
+      "name": "Priya Nair",
+      "email": "priya.sample@example.test",
+      "plan": "starter",
+      "status": "active",
+      "credits": 18,
+      "country": "IN",
+      "lastSeen": "2026-12-21T15:55:00Z"
+    },
+    {
+      "id": "g-1006",
+      "name": "Jonah Hale",
+      "email": "jonah.sample@example.test",
+      "plan": "monthly",
+      "status": "suspended",
+      "credits": 0,
+      "country": "US",
+      "lastSeen": "2026-12-12T22:03:00Z"
+    }
+  ],
+  "notes": [
+    {
+      "id": "note-1",
+      "gardenerId": "g-1004",
+      "authorId": "staff-support",
+      "text": "Sample note: yearly renewal failed. Billing work is in Autumn.",
+      "at": "2026-12-19T09:00:00Z"
+    }
+  ],
+  "ledger": [
+    {
+      "id": "led-1",
+      "gardenerId": "g-1002",
+      "delta": -8,
+      "balance": 12,
+      "reason": "Sample coach work: generate tasks",
+      "actorId": "system",
+      "at": "2026-12-21T18:40:00Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "pay-501",
+      "gardenerId": "g-1004",
+      "kind": "yearly",
+      "amountUsd": 48,
+      "status": "failed",
+      "providerRef": "sample_pi_failed_501",
+      "at": "2026-12-19T07:02:00Z"
+    },
+    {
+      "id": "pay-502",
+      "gardenerId": "g-1002",
+      "kind": "credits",
+      "amountUsd": 9,
+      "status": "captured_ungranted",
+      "providerRef": "sample_pi_ungranted_502",
+      "creditsDue": 60,
+      "at": "2026-12-21T18:10:00Z"
+    },
+    {
+      "id": "pay-503",
+      "gardenerId": "g-1001",
+      "kind": "monthly",
+      "amountUsd": 8,
+      "status": "paid",
+      "providerRef": "sample_pi_paid_503",
+      "at": "2026-12-01T08:00:00Z"
+    },
+    {
+      "id": "pay-504",
+      "gardenerId": "g-1005",
+      "kind": "credits",
+      "amountUsd": 5,
+      "status": "failed",
+      "providerRef": "sample_pi_failed_504",
+      "at": "2026-12-20T14:22:00Z"
+    }
+  ],
+  "flags": [
+    {
+      "id": "voice-setup",
+      "name": "Voice garden setup",
+      "enabled": false,
+      "description": "Lets a gardener describe an existing garden by voice during setup."
+    },
+    {
+      "id": "photo-identify",
+      "name": "Photo plant identify",
+      "enabled": true,
+      "description": "Lets setup use a plant photo when the gardener is unsure of the name."
+    },
+    {
+      "id": "offline-today",
+      "name": "Offline today page",
+      "enabled": true,
+      "description": "Keeps today's generated tasks usable with no signal."
+    },
+    {
+      "id": "backup-provider",
+      "name": "Backup coach provider",
+      "enabled": true,
+      "description": "Sends a failed coach call to the backup provider after bounded retries."
+    }
+  ],
+  "daily": [
+    {
+      "day": "2026-12-15",
+      "sessions": 42,
+      "actions": 118,
+      "gardeners": 31,
+      "inputTokens": 186400,
+      "outputTokens": 41200,
+      "cachedTokens": 62400,
+      "costUsd": 4.18,
+      "failures": 5,
+      "timeouts": 1,
+      "throttles": 2,
+      "p50Ms": 1420,
+      "p95Ms": 4180
+    },
+    {
+      "day": "2026-12-16",
+      "sessions": 47,
+      "actions": 131,
+      "gardeners": 34,
+      "inputTokens": 201100,
+      "outputTokens": 44800,
+      "cachedTokens": 70100,
+      "costUsd": 4.61,
+      "failures": 4,
+      "timeouts": 2,
+      "throttles": 1,
+      "p50Ms": 1380,
+      "p95Ms": 4020
+    },
+    {
+      "day": "2026-12-17",
+      "sessions": 51,
+      "actions": 144,
+      "gardeners": 36,
+      "inputTokens": 214800,
+      "outputTokens": 47300,
+      "cachedTokens": 74200,
+      "costUsd": 4.92,
+      "failures": 7,
+      "timeouts": 3,
+      "throttles": 2,
+      "p50Ms": 1510,
+      "p95Ms": 4660
+    },
+    {
+      "day": "2026-12-18",
+      "sessions": 49,
+      "actions": 139,
+      "gardeners": 35,
+      "inputTokens": 208600,
+      "outputTokens": 46100,
+      "cachedTokens": 71800,
+      "costUsd": 4.77,
+      "failures": 6,
+      "timeouts": 1,
+      "throttles": 3,
+      "p50Ms": 1470,
+      "p95Ms": 4390
+    },
+    {
+      "day": "2026-12-19",
+      "sessions": 55,
+      "actions": 152,
+      "gardeners": 38,
+      "inputTokens": 226900,
+      "outputTokens": 49800,
+      "cachedTokens": 78400,
+      "costUsd": 5.21,
+      "failures": 9,
+      "timeouts": 4,
+      "throttles": 2,
+      "p50Ms": 1620,
+      "p95Ms": 5120
+    },
+    {
+      "day": "2026-12-20",
+      "sessions": 58,
+      "actions": 161,
+      "gardeners": 40,
+      "inputTokens": 239400,
+      "outputTokens": 52100,
+      "cachedTokens": 83100,
+      "costUsd": 5.48,
+      "failures": 8,
+      "timeouts": 2,
+      "throttles": 4,
+      "p50Ms": 1580,
+      "p95Ms": 4880
+    },
+    {
+      "day": "2026-12-21",
+      "sessions": 61,
+      "actions": 170,
+      "gardeners": 41,
+      "inputTokens": 248200,
+      "outputTokens": 54600,
+      "cachedTokens": 86900,
+      "costUsd": 5.73,
+      "failures": 6,
+      "timeouts": 2,
+      "throttles": 1,
+      "p50Ms": 1490,
+      "p95Ms": 4510
+    }
+  ],
+  "byAction": [
+    {
+      "action": "generate_tasks",
+      "calls": 412,
+      "inputTokens": 612000,
+      "outputTokens": 148000,
+      "costUsd": 14.82,
+      "failures": 18,
+      "p50Ms": 2100,
+      "p95Ms": 5400
+    },
+    {
+      "action": "decide_next",
+      "calls": 288,
+      "inputTokens": 274000,
+      "outputTokens": 42000,
+      "costUsd": 6.41,
+      "failures": 9,
+      "p50Ms": 980,
+      "p95Ms": 2400
+    },
+    {
+      "action": "guide",
+      "calls": 196,
+      "inputTokens": 188000,
+      "outputTokens": 91000,
+      "costUsd": 8.14,
+      "failures": 11,
+      "p50Ms": 1760,
+      "p95Ms": 4700
+    },
+    {
+      "action": "setup_chat",
+      "calls": 119,
+      "inputTokens": 151000,
+      "outputTokens": 55000,
+      "costUsd": 5.53,
+      "failures": 7,
+      "p50Ms": 1640,
+      "p95Ms": 4300
+    }
+  ],
+  "byModel": [
+    {
+      "model": "sample-coach-fast",
+      "calls": 704,
+      "costUsd": 12.06,
+      "failures": 21
+    },
+    {
+      "model": "sample-coach-strong",
+      "calls": 311,
+      "costUsd": 22.84,
+      "failures": 24
+    }
+  ],
+  "sessions": [
+    {
+      "id": "sess-901",
+      "gardenerId": "g-1001",
+      "actions": 6,
+      "tokens": 18400,
+      "costUsd": 0.42,
+      "p95Ms": 3900
+    },
+    {
+      "id": "sess-902",
+      "gardenerId": "g-1002",
+      "actions": 11,
+      "tokens": 41200,
+      "costUsd": 0.97,
+      "p95Ms": 6100
+    },
+    {
+      "id": "sess-903",
+      "gardenerId": "g-1003",
+      "actions": 4,
+      "tokens": 9800,
+      "costUsd": 0.21,
+      "p95Ms": 2800
+    },
+    {
+      "id": "sess-904",
+      "gardenerId": "g-1005",
+      "actions": 8,
+      "tokens": 27600,
+      "costUsd": 0.64,
+      "p95Ms": 5200
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-1",
+      "kind": "provider_error",
+      "action": "generate_tasks",
+      "gardenerId": "g-1002",
+      "requestId": "sample_req_11",
+      "at": "2026-12-21T18:41:00Z"
+    },
+    {
+      "id": "fail-2",
+      "kind": "timeout",
+      "action": "guide",
+      "gardenerId": "g-1005",
+      "requestId": "sample_req_12",
+      "at": "2026-12-21T15:56:00Z"
+    },
+    {
+      "id": "fail-3",
+      "kind": "throttle",
+      "action": "decide_next",
+      "gardenerId": "g-1001",
+      "requestId": "sample_req_13",
+      "at": "2026-12-20T09:12:00Z"
+    },
+    {
+      "id": "fail-4",
+      "kind": "guardrail",
+      "action": "setup_chat",
+      "gardenerId": "g-1003",
+      "requestId": "sample_req_14",
+      "at": "2026-12-20T11:44:00Z"
+    },
+    {
+      "id": "fail-5",
+      "kind": "quality",
+      "action": "generate_tasks",
+      "gardenerId": "g-1004",
+      "requestId": "sample_req_15",
+      "at": "2026-12-19T07:18:00Z"
+    }
+  ],
+  "audit": [
+    {
+      "id": "aud-seed",
+      "actorId": "staff-admin",
+      "actorName": "Sample Admin",
+      "action": "seed",
+      "target": "dashboard",
+      "before": null,
+      "after": "sample store loaded",
+      "reason": "First local dashboard start with sample data",
+      "at": "2026-12-22T00:00:00Z"
+    }
+  ]
+}
