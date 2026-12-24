@@ -5,11 +5,11 @@ import process from 'node:process';
 
 const FAILURE = 1;
 const FALLOW = process.env['FALLOW_AUDIT_BIN'] ?? 'fallow';
-const V8_DIR = 'coverage/v8';
 const REPORT_DIR = 'coverage';
-const SUMMARY_FILE = 'coverage/coverage-summary.json';
-const ISTANBUL_FILE = 'coverage/coverage-final.json';
-const FALLOW_COVERAGE_FILE = 'coverage/fallow-coverage.json';
+const V8_DIR = path.join(REPORT_DIR, 'v8');
+const SUMMARY_FILE = path.join(REPORT_DIR, 'coverage-summary.json');
+const ISTANBUL_FILE = path.join(REPORT_DIR, 'coverage-final.json');
+const FALLOW_COVERAGE_FILE = path.join(REPORT_DIR, 'fallow-coverage.json');
 const C8_ARGS = [
   'report',
   '--all',
@@ -142,7 +142,7 @@ function linePercent(summary: CoverageSummary, holds: (file: string) => boolean)
  */
 function writeReport(): number {
   if (!existsSync(V8_DIR)) {
-    process.stderr.write('coverage: run pnpm test first so coverage/v8 holds the V8 dumps\n');
+    process.stderr.write(`coverage: run pnpm test first so ${V8_DIR} holds the V8 dumps\n`);
     return FAILURE;
   }
   const run = spawnSync('c8', C8_ARGS, { stdio: 'inherit' });
