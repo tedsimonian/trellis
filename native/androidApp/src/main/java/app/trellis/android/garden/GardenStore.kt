@@ -20,7 +20,6 @@ import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
-import app.trellis.SignInProvider
 import app.trellis.TASK_STATUS_CANCELLED
 import app.trellis.TASK_STATUS_COMPLETED
 import app.trellis.TaskStatusChange
@@ -64,9 +63,12 @@ class GardenStore(
         if (next is Destination.Past) pastDay = next.day
     }
 
-    fun signInWith(provider: SignInProvider): SignInOutcome {
+    fun signInWith(
+        email: String,
+        password: String,
+    ): SignInOutcome {
         val now = Instant.now().toEpochMilli()
-        val (outcome, session) = signIn.signIn(provider, now)
+        val (outcome, session) = signIn.signIn(email, password, now)
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)

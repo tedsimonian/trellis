@@ -32,7 +32,6 @@ import app.trellis.GardenPlace
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.PlaceLookup
-import app.trellis.SignInProvider
 import app.trellis.android.garden.AndroidSessionStore
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
@@ -100,6 +99,8 @@ fun TrellisApp(services: LiveServices) {
             )
         }
     var signInFailed by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
@@ -163,12 +164,12 @@ fun TrellisApp(services: LiveServices) {
             Destination.Cover -> {
                 CoverScreen(
                     failed = signInFailed,
-                    onApple = {
-                        val outcome = store.signInWith(SignInProvider.Apple)
-                        signInFailed = outcome == SignInOutcome.Failed
-                    },
-                    onGoogle = {
-                        val outcome = store.signInWith(SignInProvider.Google)
+                    email = email,
+                    password = password,
+                    onEmail = { email = it },
+                    onPassword = { password = it },
+                    onSignIn = {
+                        val outcome = store.signInWith(email, password)
                         signInFailed = outcome == SignInOutcome.Failed
                     },
                 )
