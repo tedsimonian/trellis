@@ -87,10 +87,10 @@ enum JournalBridge {
 
     static func weatherKind(_ word: String) -> WeatherKind {
         switch word {
-        case WEATHER_SUNNY: .sunny
-        case WEATHER_RAINY: .rainy
-        case WEATHER_FOGGY: .foggy
-        case WEATHER_SNOWY: .snowy
+        case DayForecastKt.WEATHER_SUNNY: .sunny
+        case DayForecastKt.WEATHER_RAINY: .rainy
+        case DayForecastKt.WEATHER_FOGGY: .foggy
+        case DayForecastKt.WEATHER_SNOWY: .snowy
         default: .overcast
         }
     }
@@ -120,7 +120,7 @@ enum JournalBridge {
             instructions: body,
             successCriterion: body,
             templateId: id,
-            status: TASK_STATUS_RELEASED,
+            status: JournalTaskKt.TASK_STATUS_RELEASED,
             windowStart: day,
             windowEnd: day,
             weatherDependent: true,
@@ -167,9 +167,9 @@ enum JournalBridge {
 
     private static func exposure(_ kind: SpaceKind?) -> String? {
         switch kind {
-        case .outdoors: EXPOSURE_OUTDOOR
-        case .greenhouse: EXPOSURE_GREENHOUSE
-        case .indoors: EXPOSURE_INDOOR
+        case .outdoors: GardenKt.EXPOSURE_OUTDOOR
+        case .greenhouse: GardenKt.EXPOSURE_GREENHOUSE
+        case .indoors: GardenKt.EXPOSURE_INDOOR
         case nil: nil
         }
     }
@@ -181,9 +181,9 @@ enum JournalBridge {
             shape: pot.shape?.rawValue,
             material: pot.material?.rawValue,
             place: pot.place?.rawValue,
-            width: pot.widthCm.map(Double.init),
+            width: pot.widthCm.map { KotlinDouble(double: Double($0)) },
             widthUnit: pot.widthCm == nil ? nil : "cm",
-            height: pot.heightCm.map(Double.init),
+            height: pot.heightCm.map { KotlinDouble(double: Double($0)) },
             heightUnit: pot.heightCm == nil ? nil : "cm"
         )
     }

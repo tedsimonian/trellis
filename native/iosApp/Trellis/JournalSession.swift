@@ -178,7 +178,7 @@ final class JournalSession: ObservableObject {
             route = .setupSpace
         case .setupSpace:
             guard let kind = currentSpace.kind else { return }
-            let exposure = kind == .outdoors ? EXPOSURE_OUTDOOR : kind == .greenhouse ? EXPOSURE_GREENHOUSE : EXPOSURE_INDOOR
+            let exposure = kind == .outdoors ? GardenKt.EXPOSURE_OUTDOOR : kind == .greenhouse ? GardenKt.EXPOSURE_GREENHOUSE : GardenKt.EXPOSURE_INDOOR
             route = JournalRoute.from(RouteKt.destinationAfterSpace(exposure: exposure))
         case .setupSpaceOutdoors:
             guard currentSpace.outdoorPlace != nil else { return }
@@ -392,7 +392,7 @@ final class JournalSession: ObservableObject {
         if read is GardenRead.Held {
             garden.setupComplete = true
         }
-        if let tasks = await Task.detached({ account.readReleasedTasks() }).value, !tasks.isEmpty {
+        if let tasks = await Task.detached { account.readReleasedTasks() }.value, !tasks.isEmpty {
             releasedTasks = tasks
             showPending(tasks)
         } else {
@@ -454,7 +454,7 @@ final class JournalSession: ObservableObject {
         let mark = OfflineMark(
             taskKey: task.id,
             occurredAt: JournalBridge.isoNow(),
-            answer: outcome == .done ? ANSWER_DONE : ANSWER_DECLINED,
+            answer: outcome == .done ? OfflineQueueKt.ANSWER_DONE : OfflineQueueKt.ANSWER_DECLINED,
             answeredOn: day,
             note: note,
             photoPath: nil,

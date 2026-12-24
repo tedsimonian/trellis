@@ -156,7 +156,7 @@ final class SharedPlaceLookup: PlaceLookupServing {
         if var match = matches.first(where: { $0.label.localizedCaseInsensitiveContains(query) }) ?? matches.first {
             match.latitude = latitude
             match.longitude = longitude
-            match.source = LOCATION_SOURCE_GPS
+            match.source = GardenKt.LOCATION_SOURCE_GPS
             if match.timezone.isEmpty || match.timezone == "UTC" {
                 if let timezone = await timezoneAt(latitude: latitude, longitude: longitude) {
                     match.timezone = timezone
@@ -171,7 +171,7 @@ final class SharedPlaceLookup: PlaceLookupServing {
             timezone: await timezoneAt(latitude: latitude, longitude: longitude) ?? "UTC",
             country: "ZZ",
             admin1: nil,
-            source: LOCATION_SOURCE_GPS
+            source: GardenKt.LOCATION_SOURCE_GPS
         )
     }
 
