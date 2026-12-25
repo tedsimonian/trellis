@@ -42,8 +42,8 @@ import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
-import app.trellis.android.garden.clerkConfigured
 import app.trellis.android.garden.SpaceKind
+import app.trellis.android.garden.clerkConfigured
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.matchingCatalogue

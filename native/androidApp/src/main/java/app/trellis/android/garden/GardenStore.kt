@@ -8,9 +8,9 @@ import app.trellis.ANSWER_DONE
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.DraftPlant
-import app.trellis.GardenerSession
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
+import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LOCATION_SOURCE_GPS

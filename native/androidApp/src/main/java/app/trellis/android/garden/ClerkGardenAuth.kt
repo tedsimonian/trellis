@@ -145,7 +145,8 @@ class ClerkGardenAuth {
 }
 
 fun clerkConfigured(): Boolean =
-    app.trellis.android.BuildConfig.CLERK_GARDEN_PUBLISHABLE_KEY.startsWith("pk_")
+    app.trellis.android.BuildConfig.CLERK_GARDEN_PUBLISHABLE_KEY
+        .startsWith("pk_")
 
 private fun oauthProvider(provider: SignInProvider): OAuthProvider? =
     when (provider) {
