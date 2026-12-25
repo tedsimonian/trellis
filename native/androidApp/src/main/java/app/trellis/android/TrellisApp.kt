@@ -2,8 +2,10 @@ package app.trellis.android
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
+import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -158,7 +160,7 @@ fun TrellisApp(services: LiveServices) {
         val coverOrToday = store.destination is Destination.Cover || store.destination is Destination.Today
         BackHandler(enabled = !coverOrToday) { goBack(store) }
         when (val dest = store.destination) {
-            Destination.Cover ->
+            Destination.Cover -> {
                 CoverScreen(
                     failed = signInFailed,
                     onApple = {
@@ -170,7 +172,9 @@ fun TrellisApp(services: LiveServices) {
                         signInFailed = outcome == SignInOutcome.Failed
                     },
                 )
-            Destination.SetupLocation ->
+            }
+
+            Destination.SetupLocation -> {
                 LocationAskScreen(
                     onPhoneLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                     onBack = { },
@@ -183,7 +187,9 @@ fun TrellisApp(services: LiveServices) {
                         }
                     },
                 )
-            Destination.SetupLocationTyped ->
+            }
+
+            Destination.SetupLocationTyped -> {
                 LocationTypedScreen(
                     typed = typedPlace,
                     matches = placeMatches,
@@ -193,7 +199,9 @@ fun TrellisApp(services: LiveServices) {
                     onBack = { store.go(Destination.SetupLocation) },
                     onNext = { if (book.setup.location != null) store.go(Destination.SetupSpace) },
                 )
-            Destination.SetupSpace ->
+            }
+
+            Destination.SetupSpace -> {
                 SpaceKindScreen(
                     chosen = spaceKindOf(book.setup.exposure),
                     onChoose = { kind -> store.startSpace(kind) },
@@ -209,21 +217,27 @@ fun TrellisApp(services: LiveServices) {
                         }
                     },
                 )
-            Destination.SetupSpaceOutdoors ->
+            }
+
+            Destination.SetupSpaceOutdoors -> {
                 OutdoorsScreen(
                     chosen = outdoorPlaceOf(book.setup.outdoorsPlace),
                     onChoose = { place -> store.updateSetup { it.copy(outdoorsPlace = outdoorLabel(place)) } },
                     onBack = { store.go(Destination.SetupSpace) },
                     onNext = { if (book.setup.outdoorsPlace != null) store.go(Destination.SetupPlants) },
                 )
-            Destination.SetupSpaceGreenhouse ->
+            }
+
+            Destination.SetupSpaceGreenhouse -> {
                 GreenhouseScreen(
                     chosen = greenhouseKindOf(book.setup.greenhouseKind),
                     onChoose = { kind -> store.updateSetup { it.copy(greenhouseKind = greenhouseLabel(kind)) } },
                     onBack = { store.go(Destination.SetupSpace) },
                     onNext = { if (book.setup.greenhouseKind != null) store.go(Destination.SetupPlants) },
                 )
-            Destination.SetupPlants ->
+            }
+
+            Destination.SetupPlants -> {
                 PlantsScreen(
                     plants = book.setup.plants.map { it.name },
                     kicker = spaceKicker(book.setup),
@@ -239,7 +253,9 @@ fun TrellisApp(services: LiveServices) {
                     },
                     onNext = { if (book.setup.plants.isNotEmpty()) store.go(Destination.SetupContainer) },
                 )
-            Destination.SetupPlantsAdd ->
+            }
+
+            Destination.SetupPlantsAdd -> {
                 PlantsAddScreen(
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
@@ -249,7 +265,9 @@ fun TrellisApp(services: LiveServices) {
                     onBack = { store.go(Destination.SetupPlants) },
                     onNext = { store.go(Destination.SetupPlants) },
                 )
-            Destination.SetupPlantsCatalogue ->
+            }
+
+            Destination.SetupPlantsCatalogue -> {
                 CatalogueScreen(
                     typed = catalogueTyped,
                     matches = matchingCatalogue(catalogueTyped),
@@ -258,7 +276,9 @@ fun TrellisApp(services: LiveServices) {
                     onBack = { store.go(Destination.SetupPlantsAdd) },
                     onNext = { store.go(Destination.SetupPlants) },
                 )
-            Destination.SetupContainer ->
+            }
+
+            Destination.SetupContainer -> {
                 ContainerScreen(
                     draft = book.setup,
                     lengthUnit = book.settings.units.length,
@@ -274,7 +294,9 @@ fun TrellisApp(services: LiveServices) {
                         }
                     },
                 )
-            Destination.SetupSpaces ->
+            }
+
+            Destination.SetupSpaces -> {
                 SpacesScreen(
                     drafts = book.extraSetups + book.setup,
                     onAddSpace = {
@@ -284,7 +306,9 @@ fun TrellisApp(services: LiveServices) {
                     onBack = { store.go(Destination.SetupContainer) },
                     onNext = { store.go(Destination.SetupTime) },
                 )
-            Destination.SetupTime ->
+            }
+
+            Destination.SetupTime -> {
                 TimeScreen(
                     amount = book.setup.timeAmount ?: 15,
                     choice = book.timeChoice,
@@ -293,7 +317,9 @@ fun TrellisApp(services: LiveServices) {
                     onBack = { store.go(Destination.SetupSpaces) },
                     onNext = { store.go(Destination.SetupReview) },
                 )
-            Destination.SetupReview ->
+            }
+
+            Destination.SetupReview -> {
                 ReviewScreen(
                     book = book,
                     onBack = { store.go(Destination.SetupTime) },
@@ -302,6 +328,8 @@ fun TrellisApp(services: LiveServices) {
                         store.go(Destination.SetupLoading)
                     },
                 )
+            }
+
             Destination.SetupLoading -> {
                 LaunchedEffect(Unit) {
                     loadingStage = 0
@@ -317,7 +345,8 @@ fun TrellisApp(services: LiveServices) {
                 }
                 LoadingScreen(stage = loadingStage)
             }
-            Destination.Today ->
+
+            Destination.Today -> {
                 TodayScreen(
                     book = book,
                     page = todayPageFrom(day, book.weather, book.pending, !store.online),
@@ -329,13 +358,17 @@ fun TrellisApp(services: LiveServices) {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                 )
-            Destination.Diary ->
+            }
+
+            Destination.Diary -> {
                 DiaryScreen(
                     pages = book.diary,
                     onOpen = { date -> store.go(Destination.Past(date)) },
                     onToday = { store.go(Destination.Today) },
                 )
-            is Destination.Past ->
+            }
+
+            is Destination.Past -> {
                 PastScreen(
                     pageDate = dest.day,
                     book = book,
@@ -343,20 +376,26 @@ fun TrellisApp(services: LiveServices) {
                     onEarlier = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },
                 )
-            Destination.Settings ->
+            }
+
+            Destination.Settings -> {
                 SettingsScreen(
                     onThemes = { store.go(Destination.SettingsThemes) },
                     onUnits = { store.go(Destination.SettingsUnits) },
                     onNotifications = { store.go(Destination.SettingsNotifications) },
                     onBack = { store.go(Destination.Today) },
                 )
-            Destination.SettingsThemes ->
+            }
+
+            Destination.SettingsThemes -> {
                 ThemesScreen(
                     chosen = book.settings.theme,
                     onChoose = { theme -> store.setTheme(theme) },
                     onBack = { store.go(Destination.Settings) },
                 )
-            Destination.SettingsUnits ->
+            }
+
+            Destination.SettingsUnits -> {
                 UnitsScreen(
                     book = book,
                     onTemperature = { unit ->
@@ -367,34 +406,76 @@ fun TrellisApp(services: LiveServices) {
                     },
                     onBack = { store.go(Destination.Settings) },
                 )
-            Destination.SettingsNotifications ->
+            }
+
+            Destination.SettingsNotifications -> {
                 NotificationsScreen(
                     on = book.settings.notificationsOn,
                     onChange = { on -> store.setNotifications(on) },
                     onBack = { store.go(Destination.Settings) },
                 )
+            }
         }
     }
 }
 
 private fun goBack(store: GardenStore) {
     when (store.destination) {
-        Destination.SetupLocationTyped -> store.go(Destination.SetupLocation)
-        Destination.SetupSpace ->
+        Destination.SetupLocationTyped -> {
+            store.go(Destination.SetupLocation)
+        }
+
+        Destination.SetupSpace -> {
             store.go(if (store.book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
-        Destination.SetupSpaceOutdoors, Destination.SetupSpaceGreenhouse -> store.go(Destination.SetupSpace)
-        Destination.SetupPlants -> store.go(Destination.SetupSpace)
-        Destination.SetupPlantsAdd -> store.go(Destination.SetupPlants)
-        Destination.SetupPlantsCatalogue -> store.go(Destination.SetupPlantsAdd)
-        Destination.SetupContainer -> store.go(Destination.SetupPlants)
-        Destination.SetupSpaces -> store.go(Destination.SetupContainer)
-        Destination.SetupTime -> store.go(Destination.SetupSpaces)
-        Destination.SetupReview -> store.go(Destination.SetupTime)
-        Destination.Diary, Destination.Settings -> store.go(Destination.Today)
-        is Destination.Past -> store.go(Destination.Diary)
-        Destination.SettingsThemes, Destination.SettingsUnits, Destination.SettingsNotifications ->
+        }
+
+        Destination.SetupSpaceOutdoors, Destination.SetupSpaceGreenhouse -> {
+            store.go(Destination.SetupSpace)
+        }
+
+        Destination.SetupPlants -> {
+            store.go(Destination.SetupSpace)
+        }
+
+        Destination.SetupPlantsAdd -> {
+            store.go(Destination.SetupPlants)
+        }
+
+        Destination.SetupPlantsCatalogue -> {
+            store.go(Destination.SetupPlantsAdd)
+        }
+
+        Destination.SetupContainer -> {
+            store.go(Destination.SetupPlants)
+        }
+
+        Destination.SetupSpaces -> {
+            store.go(Destination.SetupContainer)
+        }
+
+        Destination.SetupTime -> {
+            store.go(Destination.SetupSpaces)
+        }
+
+        Destination.SetupReview -> {
+            store.go(Destination.SetupTime)
+        }
+
+        Destination.Diary, Destination.Settings -> {
+            store.go(Destination.Today)
+        }
+
+        is Destination.Past -> {
+            store.go(Destination.Diary)
+        }
+
+        Destination.SettingsThemes, Destination.SettingsUnits, Destination.SettingsNotifications -> {
             store.go(Destination.Settings)
-        else -> Unit
+        }
+
+        else -> {
+            Unit
+        }
     }
 }
 
@@ -417,11 +498,7 @@ private fun readPhonePlace(
     context: Context,
     store: GardenStore,
 ): GardenPlace? {
-    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    val location =
-        manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            ?: manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            ?: return null
+    val location = lastKnownPhoneLocation(context) ?: return null
     val address = reverseGeocode(context, location.latitude, location.longitude)
     return store.placeFromFix(
         latitude = location.latitude,
@@ -430,6 +507,36 @@ private fun readPhonePlace(
         region = address?.adminArea,
         country = address?.countryCode,
     )
+}
+
+/** Reads the last known fix, or null when location permission is missing or the call is refused. */
+private fun lastKnownPhoneLocation(context: Context): Location? {
+    val coarseGranted =
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+    val fineGranted =
+        context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+    if (!coarseGranted && !fineGranted) {
+        return null
+    }
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    return try {
+        val networkFix =
+            if (coarseGranted || fineGranted) {
+                manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            } else {
+                null
+            }
+        networkFix
+            ?: if (fineGranted) {
+                manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            } else {
+                null
+            }
+    } catch (_: SecurityException) {
+        null
+    }
 }
 
 private fun reverseGeocode(

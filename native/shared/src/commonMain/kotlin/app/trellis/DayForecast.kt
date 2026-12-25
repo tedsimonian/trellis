@@ -39,7 +39,12 @@ internal fun dayWeatherFrom(
     val daily = parseJson(body)?.asObject()?.objectField("daily") ?: return null
     val dates = daily.arrayField("time") ?: return null
     val index = dates.indexOfFirst { it.asString() == day }.takeIf { it >= 0 } ?: 0
-    val code = daily.arrayField("weather_code")?.getOrNull(index)?.asNumber()?.toInt()
+    val code =
+        daily
+            .arrayField("weather_code")
+            ?.getOrNull(index)
+            ?.asNumber()
+            ?.toInt()
     val high = daily.arrayField("temperature_2m_max")?.getOrNull(index)?.asNumber()
     val low = daily.arrayField("temperature_2m_min")?.getOrNull(index)?.asNumber()
     val temperature = high ?: low ?: return null

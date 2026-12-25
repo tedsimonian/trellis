@@ -96,14 +96,12 @@ class GardenAccount(
      *
      * @param gardenJson the `p_garden` object as JSON
      */
-    fun createGarden(gardenJson: String): HttpResponse? =
-        mint(RPC_CREATE_GARDEN, wrapArg("p_garden", gardenJson))
+    fun createGarden(gardenJson: String): HttpResponse? = mint(RPC_CREATE_GARDEN, wrapArg("p_garden", gardenJson))
 
     /**
      * Adds a space once. Never retry this call.
      */
-    fun addSpace(spaceJson: String): HttpResponse? =
-        mint(RPC_ADD_SPACE, wrapArg("p_space", spaceJson))
+    fun addSpace(spaceJson: String): HttpResponse? = mint(RPC_ADD_SPACE, wrapArg("p_space", spaceJson))
 
     /**
      * Adds a container once. Never retry this call.
@@ -127,8 +125,7 @@ class GardenAccount(
     /**
      * Adds a planting once. Never retry this call.
      */
-    fun addPlanting(plantingJson: String): HttpResponse? =
-        mint(RPC_ADD_PLANTING, wrapArg("p_planting", plantingJson))
+    fun addPlanting(plantingJson: String): HttpResponse? = mint(RPC_ADD_PLANTING, wrapArg("p_planting", plantingJson))
 
     /**
      * Records one answer. This write may be sent again: a second insert of the same card and moment

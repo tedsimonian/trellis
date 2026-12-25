@@ -70,6 +70,7 @@ fun WeatherDrawing(
                     )
                 }
             }
+
             WeatherKind.Overcast, WeatherKind.Foggy -> {
                 drawOval(
                     color = colors.ink,
@@ -86,6 +87,7 @@ fun WeatherDrawing(
                     )
                 }
             }
+
             WeatherKind.Rainy, WeatherKind.Snowy -> {
                 drawOval(
                     color = colors.ink,
@@ -93,9 +95,24 @@ fun WeatherDrawing(
                     size = Size(size.width * 0.76f, size.height * 0.34f),
                     style = Stroke(width = 2.dp.toPx()),
                 )
-                drawLine(colors.ink, Offset(size.width * 0.32f, size.height * 0.64f), Offset(size.width * 0.26f, size.height * 0.84f), 2.dp.toPx())
-                drawLine(colors.ink, Offset(size.width * 0.52f, size.height * 0.64f), Offset(size.width * 0.46f, size.height * 0.84f), 2.dp.toPx())
-                drawLine(colors.ink, Offset(size.width * 0.72f, size.height * 0.64f), Offset(size.width * 0.66f, size.height * 0.84f), 2.dp.toPx())
+                drawLine(
+                    colors.ink,
+                    Offset(size.width * 0.32f, size.height * 0.64f),
+                    Offset(size.width * 0.26f, size.height * 0.84f),
+                    2.dp.toPx(),
+                )
+                drawLine(
+                    colors.ink,
+                    Offset(size.width * 0.52f, size.height * 0.64f),
+                    Offset(size.width * 0.46f, size.height * 0.84f),
+                    2.dp.toPx(),
+                )
+                drawLine(
+                    colors.ink,
+                    Offset(size.width * 0.72f, size.height * 0.64f),
+                    Offset(size.width * 0.66f, size.height * 0.84f),
+                    2.dp.toPx(),
+                )
             }
         }
     }

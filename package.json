@@ -66,7 +66,9 @@
     "weather:record": "tsx packages/weather/src/cli.ts",
     "changeset": "changeset",
     "changeset:check": "tsx tools/app-version/src/cli.ts check && changeset status --since origin/main",
-    "changeset:version": "changeset version && tsx tools/app-version/src/cli.ts sync"
+    "changeset:version": "changeset version && tsx tools/app-version/src/cli.ts sync",
+    "native:android:check": "cd native && ./gradlew --no-daemon ktlintCheck :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:testAndroidHostTest :shared:jvmTest",
+    "native:ios:lint": "cd native && swiftlint lint --strict"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

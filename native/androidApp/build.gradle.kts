@@ -1,6 +1,12 @@
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinCompose)
+    alias(libs.plugins.ktlint)
+}
+
+ktlint {
+    version.set(libs.versions.ktlint.get())
+    android.set(true)
 }
 
 fun parseEnvFile(text: String): Map<String, String> {
@@ -24,8 +30,7 @@ fun parseEnvFile(text: String): Map<String, String> {
     return parsed
 }
 
-fun quoted(value: String): String =
-    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+fun quoted(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 val publicEnvKeys =
     listOf(
@@ -51,15 +56,28 @@ android {
     namespace = "app.trellis.android"
     compileSdk {
         version =
-            release(libs.versions.androidCompileSdk.get().toInt()) {
-                minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+            release(
+                libs.versions.androidCompileSdk
+                    .get()
+                    .toInt(),
+            ) {
+                minorApiLevel =
+                    libs.versions.androidCompileSdkMinor
+                        .get()
+                        .toInt()
             }
     }
 
     defaultConfig {
         applicationId = "com.tedsimonian.trellis"
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        targetSdk = libs.versions.androidTargetSdk.get().toInt()
+        minSdk =
+            libs.versions.androidMinSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.androidTargetSdk
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "0.1.0"
         for (key in publicEnvKeys) {
@@ -76,6 +94,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        checkDependencies = true
+    }
 }
 
 dependencies {
@@ -89,4 +113,6 @@ dependencies {
     implementation(libs.androidx.compose.animation)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     debugImplementation(libs.androidx.compose.ui.tooling)
+    testImplementation(kotlin("test-junit"))
+    testImplementation(libs.junit)
 }

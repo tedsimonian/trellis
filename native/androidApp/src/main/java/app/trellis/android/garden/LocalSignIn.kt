@@ -20,5 +20,4 @@ class LocalSignIn : SignIn {
             )
 }
 
-fun isLocalSession(session: GardenerSession?): Boolean =
-    session?.accessToken == "local"
+fun isLocalSession(session: GardenerSession?): Boolean = session?.accessToken == "local"

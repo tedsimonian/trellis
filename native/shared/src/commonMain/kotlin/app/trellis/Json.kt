@@ -59,15 +59,31 @@ fun Map<String, JsonValue>.arrayField(name: String): List<JsonValue>? = this[nam
  */
 fun encodeJson(value: JsonValue): String =
     when (value) {
-        is JsonValue.Null -> "null"
-        is JsonValue.Bool -> if (value.value) "true" else "false"
-        is JsonValue.Num -> encodeJsonNumber(value.value)
-        is JsonValue.Str -> jsonString(value.value)
-        is JsonValue.Arr -> value.items.joinToString(prefix = "[", postfix = "]") { encodeJson(it) }
-        is JsonValue.Obj ->
+        is JsonValue.Null -> {
+            "null"
+        }
+
+        is JsonValue.Bool -> {
+            if (value.value) "true" else "false"
+        }
+
+        is JsonValue.Num -> {
+            encodeJsonNumber(value.value)
+        }
+
+        is JsonValue.Str -> {
+            jsonString(value.value)
+        }
+
+        is JsonValue.Arr -> {
+            value.items.joinToString(prefix = "[", postfix = "]") { encodeJson(it) }
+        }
+
+        is JsonValue.Obj -> {
             value.fields.entries.joinToString(prefix = "{", postfix = "}") { (key, field) ->
                 "${jsonString(key)}:${encodeJson(field)}"
             }
+        }
     }
 
 internal fun encodeJsonNumber(value: Double): String {

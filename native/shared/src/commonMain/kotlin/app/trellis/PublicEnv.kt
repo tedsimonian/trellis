@@ -127,8 +127,7 @@ private fun partialPublicEnvFrom(
  * Keeps only the public keys from a parsed env file or process map, so a secret key never reaches
  * the native shell.
  */
-fun publicEnvSource(source: Map<String, String?>): Map<String, String?> =
-    PUBLIC_ENV_KEYS.associateWith { key -> source[key] }
+fun publicEnvSource(source: Map<String, String?>): Map<String, String?> = PUBLIC_ENV_KEYS.associateWith { key -> source[key] }
 
 /**
  * Parses a repository env file. Comments and blank lines are skipped. The file is never treated as

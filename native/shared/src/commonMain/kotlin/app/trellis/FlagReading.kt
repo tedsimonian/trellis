@@ -116,7 +116,10 @@ private fun sliceBalanced(
     var depth = 0
     for (index in start until json.length) {
         when (json[index]) {
-            open -> depth += 1
+            open -> {
+                depth += 1
+            }
+
             close -> {
                 depth -= 1
                 if (depth == 0) return json.substring(start, index + 1)

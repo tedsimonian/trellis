@@ -83,25 +83,45 @@ fun ContainerScreen(
         Spacer(Modifier.height(16.dp))
         HandText(stringResource(R.string.shape), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.round), selected = container.shape == SHAPE_ROUND) { onContainer(container.copy(shape = SHAPE_ROUND)) }
-            CircledButton(stringResource(R.string.long_shape), selected = container.shape == SHAPE_LONG) { onContainer(container.copy(shape = SHAPE_LONG)) }
-            CircledButton(stringResource(R.string.square), selected = container.shape == SHAPE_SQUARE) { onContainer(container.copy(shape = SHAPE_SQUARE)) }
+            CircledButton(stringResource(R.string.round), selected = container.shape == SHAPE_ROUND) {
+                onContainer(container.copy(shape = SHAPE_ROUND))
+            }
+            CircledButton(stringResource(R.string.long_shape), selected = container.shape == SHAPE_LONG) {
+                onContainer(container.copy(shape = SHAPE_LONG))
+            }
+            CircledButton(stringResource(R.string.square), selected = container.shape == SHAPE_SQUARE) {
+                onContainer(container.copy(shape = SHAPE_SQUARE))
+            }
         }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.material), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.plastic), selected = container.material == MATERIAL_PLASTIC) { onContainer(container.copy(material = MATERIAL_PLASTIC)) }
-            CircledButton(stringResource(R.string.clay), selected = container.material == MATERIAL_CLAY) { onContainer(container.copy(material = MATERIAL_CLAY)) }
-            CircledButton(stringResource(R.string.terracotta), selected = container.material == MATERIAL_TERRACOTTA) { onContainer(container.copy(material = MATERIAL_TERRACOTTA)) }
+            CircledButton(stringResource(R.string.plastic), selected = container.material == MATERIAL_PLASTIC) {
+                onContainer(container.copy(material = MATERIAL_PLASTIC))
+            }
+            CircledButton(stringResource(R.string.clay), selected = container.material == MATERIAL_CLAY) {
+                onContainer(container.copy(material = MATERIAL_CLAY))
+            }
+            CircledButton(stringResource(R.string.terracotta), selected = container.material == MATERIAL_TERRACOTTA) {
+                onContainer(container.copy(material = MATERIAL_TERRACOTTA))
+            }
         }
-        CircledButton(stringResource(R.string.cement), selected = container.material == MATERIAL_CEMENT) { onContainer(container.copy(material = MATERIAL_CEMENT)) }
+        CircledButton(stringResource(R.string.cement), selected = container.material == MATERIAL_CEMENT) {
+            onContainer(container.copy(material = MATERIAL_CEMENT))
+        }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.place), size = SmallSize, color = colors.mute)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.raised_bed), selected = container.place == PLACE_RAISED) { onContainer(container.copy(place = PLACE_RAISED)) }
-            CircledButton(stringResource(R.string.pallet_bed), selected = container.place == PLACE_PALLET) { onContainer(container.copy(place = PLACE_PALLET)) }
+            CircledButton(stringResource(R.string.raised_bed), selected = container.place == PLACE_RAISED) {
+                onContainer(container.copy(place = PLACE_RAISED))
+            }
+            CircledButton(stringResource(R.string.pallet_bed), selected = container.place == PLACE_PALLET) {
+                onContainer(container.copy(place = PLACE_PALLET))
+            }
         }
-        CircledButton(stringResource(R.string.in_the_ground), selected = container.place == PLACE_GROUND) { onContainer(container.copy(place = PLACE_GROUND)) }
+        CircledButton(stringResource(R.string.in_the_ground), selected = container.place == PLACE_GROUND) {
+            onContainer(container.copy(place = PLACE_GROUND))
+        }
         Spacer(Modifier.height(12.dp))
         if (!measurementsOpen) {
             UnderlinedLink(stringResource(R.string.add_measurements), onClick = onMeasurements)
@@ -243,7 +263,7 @@ fun ReviewScreen(
 @Composable
 fun spaceKicker(draft: SetupDraft): String =
     when (spaceKindOf(draft.exposure)) {
-        SpaceKind.Outdoors ->
+        SpaceKind.Outdoors -> {
             when (outdoorPlaceOf(draft.outdoorsPlace)) {
                 app.trellis.android.garden.OutdoorPlace.Backyard -> stringResource(R.string.backyard)
                 app.trellis.android.garden.OutdoorPlace.FrontYard -> stringResource(R.string.front_yard)
@@ -253,15 +273,24 @@ fun spaceKicker(draft: SetupDraft): String =
                 app.trellis.android.garden.OutdoorPlace.AnotherOpenPlace -> stringResource(R.string.another_open_place)
                 null -> stringResource(R.string.outdoors)
             }
-        SpaceKind.Indoors -> stringResource(R.string.indoors)
-        SpaceKind.Greenhouse ->
+        }
+
+        SpaceKind.Indoors -> {
+            stringResource(R.string.indoors)
+        }
+
+        SpaceKind.Greenhouse -> {
             when (greenhouseKindOf(draft.greenhouseKind)) {
                 app.trellis.android.garden.GreenhouseKind.GlassHouse -> stringResource(R.string.glass_house)
                 app.trellis.android.garden.GreenhouseKind.LeanTo -> stringResource(R.string.lean_to)
                 app.trellis.android.garden.GreenhouseKind.Polytunnel -> stringResource(R.string.polytunnel)
                 null -> stringResource(R.string.greenhouse)
             }
-        null -> stringResource(R.string.garden_kicker)
+        }
+
+        null -> {
+            stringResource(R.string.garden_kicker)
+        }
     }
 
 @Composable

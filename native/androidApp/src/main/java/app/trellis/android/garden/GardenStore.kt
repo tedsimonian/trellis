@@ -287,8 +287,20 @@ class GardenStore(
             CachedDiaryDay(
                 day = day,
                 weather = book.weather,
-                written = listOf(written) + (book.diary.find { it.day == day }?.written.orEmpty()),
-                answers = listOf(answerLine) + (book.diary.find { it.day == day }?.answers.orEmpty()),
+                written =
+                    listOf(written) + (
+                        book.diary
+                            .find { it.day == day }
+                            ?.written
+                            .orEmpty()
+                    ),
+                answers =
+                    listOf(answerLine) + (
+                        book.diary
+                            .find { it.day == day }
+                            ?.answers
+                            .orEmpty()
+                    ),
             )
         val diary = listOf(todayPage) + book.diary.filter { it.day != day }
         val mark =

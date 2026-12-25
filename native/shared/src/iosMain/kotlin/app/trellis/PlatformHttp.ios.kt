@@ -14,10 +14,10 @@ import platform.Foundation.dataUsingEncoding
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
+import platform.darwin.DISPATCH_TIME_FOREVER
 import platform.darwin.dispatch_semaphore_create
 import platform.darwin.dispatch_semaphore_signal
 import platform.darwin.dispatch_semaphore_wait
-import platform.darwin.DISPATCH_TIME_FOREVER
 
 @OptIn(ExperimentalForeignApi::class)
 actual fun platformHttpCall(): HttpCall = HttpCall { request -> sendWithUrlSession(request) }
