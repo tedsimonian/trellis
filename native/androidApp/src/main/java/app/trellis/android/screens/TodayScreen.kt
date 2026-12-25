@@ -165,11 +165,7 @@ fun TodayScreen(
             }
             if (task != null) {
                 footnotesFor(task.headline).forEachIndexed { index, note ->
-                    HandText(
-                        text = "${index + 1}  ${note.second}",
-                        size = FootSize,
-                        color = journalColors().mute,
-                    )
+                    FootnoteLine(number = index + 1, text = note.second)
                 }
             }
         }
@@ -413,6 +409,28 @@ fun weatherLabel(
     val shown = amount.toInt()
     val word = weather.word.replaceFirstChar { letter -> letter.titlecase() }
     return stringResource(R.string.weather_line, word, "$shown$unit")
+}
+
+@Composable
+fun FootnoteLine(
+    number: Int,
+    text: String,
+) {
+    val colors = journalColors()
+    val annotated =
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontSize = FootSize, baselineShift = BaselineShift.Superscript)) {
+                append(number.toString())
+            }
+            append(" ")
+            append(text)
+        }
+    Text(
+        text = annotated,
+        color = colors.mute,
+        fontFamily = Handwritten,
+        fontSize = FootSize,
+    )
 }
 
 @Composable

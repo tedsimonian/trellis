@@ -75,8 +75,10 @@ fun footnotesFor(headline: String): List<Pair<String, String>> {
     if ("cover" in lower) {
         notes += "cover" to "A cover is a cloth or sheet that keeps frost off the plants."
     }
-    if ("frost" in lower || "tonight" in lower) {
+    if ("frost" in lower) {
         notes += "frost" to "Frost is ice that forms on plants when the night is cold enough."
+    } else if ("tonight" in lower) {
+        notes += "tonight" to "Frost is ice that forms on plants when the night is cold enough."
     }
     if ("ripe" in lower) {
         notes += "ripe" to "Ripe means the fruit is ready to eat."

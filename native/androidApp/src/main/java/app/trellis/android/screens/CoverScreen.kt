@@ -1,17 +1,20 @@
 package app.trellis.android.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.trellis.android.R
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
+import app.trellis.android.journal.CoverMarkSize
 import app.trellis.android.journal.CoverTitleSize
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
@@ -44,6 +48,12 @@ fun CoverScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start,
         ) {
+            Image(
+                painter = painterResource(R.drawable.trellis_mark),
+                contentDescription = stringResource(R.string.trellis_logo),
+                modifier = Modifier.size(CoverMarkSize),
+            )
+            Spacer(Modifier.height(12.dp))
             HandText(text = stringResource(R.string.app_name), size = CoverTitleSize, color = journalColors().ink)
             Spacer(Modifier.height(8.dp))
             HandText(text = stringResource(R.string.cover_slogan), size = BodySize, color = journalColors().ink)
