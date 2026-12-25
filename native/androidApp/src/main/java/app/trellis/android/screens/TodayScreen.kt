@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,7 +39,6 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
 import androidx.compose.ui.window.Dialog
 import app.trellis.DayWeather
 import app.trellis.TemperatureUnit
@@ -49,8 +49,8 @@ import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
 import app.trellis.android.garden.actionLinkFor
-import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.garden.footnotesFor
+import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.FootSize
@@ -448,10 +448,11 @@ fun FootnotedHeadline(
             var cursor = 0
             val lower = headline.lowercase()
             val hits =
-                notes.mapIndexedNotNull { index, (word, _) ->
-                    val at = lower.indexOf(word.lowercase())
-                    if (at < 0) null else Triple(at, word.length, index + 1)
-                }.sortedBy { it.first }
+                notes
+                    .mapIndexedNotNull { index, (word, _) ->
+                        val at = lower.indexOf(word.lowercase())
+                        if (at < 0) null else Triple(at, word.length, index + 1)
+                    }.sortedBy { it.first }
             for ((at, length, number) in hits) {
                 if (at < cursor) continue
                 append(headline.substring(cursor, at))

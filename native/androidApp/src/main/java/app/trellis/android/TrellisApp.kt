@@ -407,9 +407,9 @@ fun TrellisApp(services: LiveServices) {
                 )
             }
 
-            Destination.Settings ->
+            Destination.Settings -> {
                 when (settingsPane) {
-                    "garden" ->
+                    "garden" -> {
                         GardenBookScreen(
                             book = book,
                             onRemovePlant = { name -> store.removeSavedPlant(name) },
@@ -419,7 +419,9 @@ fun TrellisApp(services: LiveServices) {
                             },
                             onBack = { settingsPane = "main" },
                         )
-                    "delete" ->
+                    }
+
+                    "delete" -> {
                         DeleteAccountScreen(
                             onDelete = {
                                 settingsPane = "main"
@@ -427,7 +429,9 @@ fun TrellisApp(services: LiveServices) {
                             },
                             onBack = { settingsPane = "main" },
                         )
-                    else ->
+                    }
+
+                    else -> {
                         SettingsScreen(
                             onThemes = { store.go(Destination.SettingsThemes) },
                             onUnits = { store.go(Destination.SettingsUnits) },
@@ -437,7 +441,9 @@ fun TrellisApp(services: LiveServices) {
                             onSignOut = { store.signOut() },
                             onBack = { store.go(Destination.Today) },
                         )
+                    }
                 }
+            }
 
             Destination.SettingsThemes -> {
                 ThemesScreen(
