@@ -233,6 +233,46 @@ class ApiClient(
         if (answer.status != HTTP_OK) return null
         return flagReadingFrom(answer.body)
     }
+
+    /**
+     * Reads the rebuild garden the product API holds for this person. Answers null without a Clerk
+     * session. The phone does not parse this body into the old public garden_spaces rows.
+     *
+     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     */
+    fun readGarden(accessToken: String?): HttpResponse? = signedGet("/garden", accessToken)
+
+    /**
+     * Deletes the signed-in person and their Clerk user. Answers null without a Clerk session.
+     *
+     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     */
+    fun deleteAccount(accessToken: String?): HttpResponse? {
+        val token = accessToken ?: return null
+        return http.send(
+            HttpRequest(
+                method = "DELETE",
+                url = joinUrl(url, "/account"),
+                headers = mapOf("Authorization" to "Bearer $token"),
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    private fun signedGet(
+        path: String,
+        accessToken: String?,
+    ): HttpResponse? {
+        val token = accessToken ?: return null
+        return http.send(
+            HttpRequest(
+                method = "GET",
+                url = joinUrl(url, path),
+                headers = mapOf("Authorization" to "Bearer $token"),
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
 }
 
 class LiveServices(

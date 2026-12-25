@@ -6,6 +6,8 @@ enum class SignInOutcome {
     SignedIn,
     Cancelled,
     Failed,
+    NeedsVerification,
+    NeedsDeviceTrust,
 }
 
 interface SignIn {

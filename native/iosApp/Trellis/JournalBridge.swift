@@ -154,7 +154,11 @@ enum JournalBridge {
     }
 
     static func isLocal(_ session: GardenerSession) -> Bool {
-        session.userId == localUserId
+        ClerkSessionKt.isLocalSession(session: session)
+    }
+
+    static func isClerk(_ session: GardenerSession) -> Bool {
+        ClerkSessionKt.isClerkSession(session: session)
     }
 
     static func cropSlug(_ name: String) -> String {

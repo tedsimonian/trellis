@@ -125,16 +125,7 @@ extension JournalSession {
     }
 
     func syncOfflineMarks() async {
-        guard let session = sessionStore.read(), !JournalBridge.isLocal(session),
-              let account = live.gardenAccount(session: session)
-        else { return }
-        for mark in offlineQueue.pending() {
-            let body = OfflineQueueKt.answerRecordJson(mark: mark)
-            let response = await Task.detached { account.recordAnswer(answerJson: body) }.value
-            if let status = response?.status, (200..<300).contains(Int(status)) {
-                offlineQueue.markSynced(taskKey: mark.taskKey, occurredAt: mark.occurredAt)
-            }
-        }
-        persistMarks()
+        guard let session = sessionStore.read(), JournalBridge.isClerk(session) else { return }
+        askProductGarden(session)
     }
 }

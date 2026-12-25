@@ -5,7 +5,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trellis.JournalTheme
 import app.trellis.android.R
@@ -116,13 +115,11 @@ private fun weatherField(
         WeatherKind.Overcast -> other
     }
 
-val CoverTitleSize = 42.sp
 val TitleSize = 30.sp
 val BodySize = 22.sp
 val SmallSize = 18.sp
 val FootSize = 15.sp
 val ButtonSize = 20.sp
-val CoverMarkSize = 56.dp
 
 @Composable
 fun journalColors(): JournalColors = LocalJournalColors.current

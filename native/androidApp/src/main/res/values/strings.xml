@@ -3,11 +3,16 @@
     <string name="app_name">Trellis</string>
     <string name="trellis_logo">Trellis</string>
     <string name="cover_slogan">What to do in the garden today.</string>
+    <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_in_email">Email</string>
     <string name="sign_in_password">Password</string>
     <string name="sign_in">Sign in</string>
-    <string name="sign_in_google">Sign in with Google</string>
     <string name="create_account">Create an account</string>
+    <string name="sign_in_or">or</string>
+    <string name="sign_in_need_account">Don\'t have an account?</string>
+    <string name="sign_in_have_account">Already have an account?</string>
+    <string name="sign_in_code">Code from the email</string>
+    <string name="sign_in_verify">Verify</string>
     <string name="ai_can_make_mistakes">AI can make mistakes.</string>
     <string name="back">Back</string>
     <string name="next">Next</string>

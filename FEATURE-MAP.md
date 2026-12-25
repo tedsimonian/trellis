@@ -25,7 +25,8 @@ flowchart LR
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: sign in or start a new garden<br/>✗ unproven"]:::unproven
+    sign_in["Welcome back: Google or email and password on the journal cover<br/>✗ unproven"]:::unproven
+    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
     restore["Your garden comes back on a new phone<br/>✗ unproven"]:::unproven
@@ -47,7 +48,8 @@ flowchart LR
   setup_save -->|sign in| RootStack_Tabs
   setup_save -->|sign in to an account with a garden| kept_note
   kept_note --> RootStack_Tabs
-  sign_in -->|sign in| RootStack_Tabs
+  sign_in -->|sign in| garden_token
+  garden_token --> RootStack_Tabs
   sign_in -->|the account has no garden| account_setup
   sign_in -->|the garden cannot be read| out_of_reach
   out_of_reach -->|Try again| RootStack_Tabs

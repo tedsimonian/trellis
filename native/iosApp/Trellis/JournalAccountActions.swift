@@ -2,24 +2,11 @@ import Foundation
 
 extension JournalSession {
     func signInWithGoogle() {
-        signInFailed = true
-        route = .cover
+        Task { await finishClerkGoogle() }
     }
 
     func deleteAccount() {
-        if let session = sessionStore.read(), !JournalBridge.isLocal(session) {
-            _ = live.engine()?.deleteSignInIdentity(accessToken: session.accessToken)
-        }
-        sessionStore.clear()
-        password = ""
-        garden = .empty()
-        pendingTasks = []
-        diaryDays = []
-        photos = []
-        weather = nil
-        settingsPane = "main"
-        persist()
-        route = .cover
+        Task { await finishDeleteAccount() }
     }
 
     func deleteGarden() {
@@ -37,5 +24,26 @@ extension JournalSession {
         updateSpace { space in
             space.plants.removeAll { $0 == name }
         }
+    }
+
+    private func finishDeleteAccount() async {
+        if let session = sessionStore.read(),
+           let token = ClerkSessionKt.clerkAccessToken(session: session)
+        {
+            _ = live.api()?.deleteAccount(accessToken: token)
+        }
+        await ClerkGardenAuth.signOut()
+        sessionStore.clear()
+        password = ""
+        needsCode = false
+        creatingAccount = false
+        garden = .empty()
+        pendingTasks = []
+        diaryDays = []
+        photos = []
+        weather = nil
+        settingsPane = "main"
+        persist()
+        route = .cover
     }
 }

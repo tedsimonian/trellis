@@ -16,6 +16,7 @@ fun androidPublicEnv(): PartialPublicEnv =
             "ENGINE_URL" to BuildConfig.ENGINE_URL,
             "API_URL" to BuildConfig.API_URL,
             "SENTRY_DSN" to BuildConfig.SENTRY_DSN,
+            "CLERK_GARDEN_PUBLISHABLE_KEY" to BuildConfig.CLERK_GARDEN_PUBLISHABLE_KEY,
         ),
     )
 

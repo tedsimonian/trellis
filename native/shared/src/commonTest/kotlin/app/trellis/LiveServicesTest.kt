@@ -99,6 +99,40 @@ class LiveServicesTest {
         assertEquals("test", reading.variant("journal-copy"))
         assertEquals(false, reading.isOn("missing"))
     }
+
+    @Test
+    fun aClerkSessionReadsTheGardenFromTheProductApi() {
+        val http = RecordingHttp(body = """{"spaces":[]}""")
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val answer = LiveServices(env, http).api()!!.readGarden("clerk-session-jwt")
+        assertEquals("GET", http.requests.single().method)
+        assertEquals(
+            "/garden",
+            http.requests
+                .single()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
+        assertEquals("Bearer clerk-session-jwt", http.requests.single().headers["Authorization"])
+        assertEquals(200, answer!!.status)
+        assertNull(LiveServices(env, http).api()!!.readGarden(null))
+    }
+
+    @Test
+    fun aClerkSessionDeletesTheAccountThroughTheProductApi() {
+        val http = RecordingHttp()
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        LiveServices(env, http).api()!!.deleteAccount("clerk-session-jwt")
+        assertEquals("DELETE", http.requests.single().method)
+        assertEquals(
+            "/account",
+            http.requests
+                .single()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
+        assertEquals("Bearer clerk-session-jwt", http.requests.single().headers["Authorization"])
+    }
 }
 
 private class RecordingHttp(

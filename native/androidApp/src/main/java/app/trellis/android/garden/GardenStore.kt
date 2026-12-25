@@ -10,6 +10,7 @@ import app.trellis.Destination
 import app.trellis.DraftPlant
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
+import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LOCATION_SOURCE_GPS
@@ -24,6 +25,7 @@ import app.trellis.TASK_STATUS_CANCELLED
 import app.trellis.TASK_STATUS_COMPLETED
 import app.trellis.TaskStatusChange
 import app.trellis.answerRecordJson
+import app.trellis.clerkAccessToken
 import app.trellis.destinationAllowed
 import app.trellis.openingDestination
 import app.trellis.sessionStateFrom
@@ -78,6 +80,13 @@ class GardenStore(
                     action = action,
                 ),
             )
+        return keepIfSignedIn(outcome, session)
+    }
+
+    fun keepIfSignedIn(
+        outcome: SignInOutcome,
+        session: GardenerSession?,
+    ): SignInOutcome {
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)
@@ -208,9 +217,9 @@ class GardenStore(
     }
 
     fun deleteAccount() {
-        val session = (sessionState as? SessionState.SignedIn)?.session
-        if (session != null && !isLocalSession(session)) {
-            services.engine()?.deleteSignInIdentity(session.accessToken)
+        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session)
+        if (token != null) {
+            services.api()?.deleteAccount(token)
         }
         sessions.clear()
         sessionState = SessionState.SignedOut
@@ -242,13 +251,18 @@ class GardenStore(
 
     fun refreshGarden(day: String) {
         syncMarks()
-        val account = liveAccount()
-        if (account != null) {
-            account.readReleasedTasks()?.let { tasks ->
-                if (tasks.isNotEmpty()) update { it.copy(pending = tasks) }
-            }
-        }
+        askProductGarden()
         refreshWeather(day)
+    }
+
+    /**
+     * Asks the product API for this person's rebuild garden. The phone still reads the old public
+     * garden rows for tasks and writes, so this call proves the Clerk token reaches the API without
+     * sending it to Supabase.
+     */
+    fun askProductGarden() {
+        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session) ?: return
+        services.api()?.readGarden(token)
     }
 
     fun refreshWeather(day: String) {
@@ -259,6 +273,7 @@ class GardenStore(
 
     fun finishSetup(day: String) {
         val drafts = book.extraSetups + book.setup
+        askProductGarden()
         val account = liveAccount()
         if (account != null) {
             saveGardenOnce(account, drafts, day)
@@ -405,11 +420,7 @@ class GardenStore(
         }
     }
 
-    private fun liveAccount(): GardenAccount? {
-        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        if (isLocalSession(session)) return null
-        return services.gardenAccount(session)
-    }
+    private fun liveAccount(): GardenAccount? = null
 }
 
 fun todayIso(): String = LocalDate.now(ZoneOffset.UTC).toString()

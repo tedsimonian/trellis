@@ -53,7 +53,7 @@ const STEP_LABELS: Readonly<Record<string, string>> = {
   YouTapBack: 'you tap Back',
   YouAskToSignIn: 'you tap Already have an account? Sign in',
   YouStartANewGarden: 'you tap Back or Start a new garden',
-  YouSignIn: 'you sign in with Google or Apple',
+  YouSignIn: 'you sign in with Google or email and password',
   YourGardenComesBack: 'your garden comes back from your account',
   YourAccountHasNoGarden: 'your account has no garden',
   TheReadFails: 'the garden cannot be read',

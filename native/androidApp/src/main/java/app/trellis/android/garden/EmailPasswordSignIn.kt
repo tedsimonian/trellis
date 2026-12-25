@@ -11,6 +11,7 @@ import app.trellis.encodeJson
 import app.trellis.gardenerSessionFrom
 import app.trellis.jsonObject
 import app.trellis.jsonStringValue
+import app.trellis.isLocalSession as sharedLocalSession
 
 private const val LOCAL_SESSION_MS = 86_400_000L
 private const val HTTP_SUCCESS_MIN = 200
@@ -101,7 +102,7 @@ private data class EmailExchange(
     val publishableKey: String,
 )
 
-fun isLocalSession(session: GardenerSession?): Boolean = session?.accessToken == "local"
+fun isLocalSession(session: GardenerSession?): Boolean = sharedLocalSession(session)
 
 private fun localSession(nowEpochMs: Long): GardenerSession =
     GardenerSession(
