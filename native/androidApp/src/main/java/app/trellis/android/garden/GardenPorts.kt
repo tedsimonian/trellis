@@ -1,7 +1,6 @@
 package app.trellis.android.garden
 
 import app.trellis.GardenerSession
-import app.trellis.SignInProvider
 
 enum class SignInOutcome {
     SignedIn,
@@ -10,8 +9,5 @@ enum class SignInOutcome {
 }
 
 interface SignIn {
-    fun signIn(
-        provider: SignInProvider,
-        nowEpochMs: Long,
-    ): Pair<SignInOutcome, GardenerSession?>
+    fun finish(attempt: EmailAccountAttempt): Pair<SignInOutcome, GardenerSession?>
 }

@@ -5,17 +5,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.trellis.android.R
+import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
+import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.journalColors
@@ -23,10 +33,14 @@ import app.trellis.android.journal.journalColors
 @Composable
 fun CoverScreen(
     failed: Boolean,
-    onApple: () -> Unit,
-    onGoogle: () -> Unit,
+    email: String,
+    password: String,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit,
 ) {
-    JournalScaffold(scroll = false, foot = false) {
+    JournalScaffold(scroll = true, foot = false) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -42,13 +56,53 @@ fun CoverScreen(
             Spacer(Modifier.height(10.dp))
             HandText(text = stringResource(R.string.cover_slogan), color = journalColors().leaf)
             Spacer(Modifier.height(28.dp))
-            CircledButton(label = stringResource(R.string.sign_in_apple), onClick = onApple)
-            Spacer(Modifier.height(10.dp))
-            CircledButton(label = stringResource(R.string.sign_in_google), onClick = onGoogle)
+            CoverField(
+                value = email,
+                placeholder = stringResource(R.string.sign_in_email),
+                keyboard = KeyboardType.Email,
+                onValue = onEmail,
+            )
+            Spacer(Modifier.height(12.dp))
+            CoverField(
+                value = password,
+                placeholder = stringResource(R.string.sign_in_password),
+                keyboard = KeyboardType.Password,
+                onValue = onPassword,
+            )
+            Spacer(Modifier.height(16.dp))
+            CircledButton(label = stringResource(R.string.sign_in), onClick = onSignIn)
+            Spacer(Modifier.height(12.dp))
+            CircledButton(label = stringResource(R.string.create_account), onClick = onCreateAccount)
             if (failed) {
                 Spacer(Modifier.height(16.dp))
                 HandText(text = stringResource(R.string.sign_in_failed), color = journalColors().mute)
             }
         }
     }
+}
+
+@Composable
+private fun CoverField(
+    value: String,
+    placeholder: String,
+    keyboard: KeyboardType,
+    onValue: (String) -> Unit,
+) {
+    val colors = journalColors()
+    val hidden = keyboard == KeyboardType.Password
+    BasicTextField(
+        value = value,
+        onValueChange = onValue,
+        textStyle = TextStyle(fontFamily = Handwritten, fontSize = BodySize, color = colors.ink),
+        cursorBrush = SolidColor(colors.ink),
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            if (value.isEmpty()) {
+                HandText(placeholder, color = colors.mute)
+            }
+            inner()
+        },
+    )
 }
