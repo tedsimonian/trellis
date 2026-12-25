@@ -51,15 +51,8 @@ struct TodayPageView: View {
                 FootnoteBlock(
                     notes: task.footnotes,
                     theme: session.theme,
-                    opened: session.openedFootnote,
                     onOpen: { session.openedFootnote = $0 }
                 )
-            }
-            HStack {
-                WrittenLink(title: JournalCopy.settings, theme: session.theme) {
-                    session.open(.settings)
-                }
-                Spacer()
             }
         }
         .gesture(swipe)
@@ -92,7 +85,7 @@ struct TodayPageView: View {
 
     private func taskBlock(_ task: JournalCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            dottedTitle(task)
+            handwrittenTitle(task)
             if session.showsMore {
                 Text(task.detail)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -121,12 +114,6 @@ struct TodayPageView: View {
                 Text(JournalCopy.offlineTask)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                     .foregroundStyle(session.theme.muted)
-            }
-            PhotosPicker(selection: $pickerItem, matching: .images) {
-                Text(JournalCopy.addAPhoto)
-                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
-                    .underline()
-                    .foregroundStyle(session.theme.ink)
             }
         }
     }
@@ -171,6 +158,12 @@ struct TodayPageView: View {
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
             TextField(JournalCopy.shortNote, text: $session.shortNote)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            PhotosPicker(selection: $pickerItem, matching: .images) {
+                Text(JournalCopy.addAPhoto)
+                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                    .underline()
+                    .foregroundStyle(session.theme.ink)
+            }
             CircledButton(title: JournalCopy.keepThisReason, theme: session.theme) {
                 let reason = session.writtenReason.isEmpty ? JournalCopy.writtenReason : session.writtenReason
                 session.keepNotDone(reason: reason)
@@ -190,22 +183,44 @@ struct TodayPageView: View {
         .background(session.theme.paper.opacity(0.96))
     }
 
-    private func dottedTitle(_ task: JournalCard) -> some View {
-        Text(task.title)
-            .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
+    private func handwrittenTitle(_ task: JournalCard) -> some View {
+        footnoteTitle(task)
+            .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
             .foregroundStyle(session.theme.ink)
-            .overlay(alignment: .bottomLeading) {
-                if !task.footnotes.isEmpty {
-                    Rectangle()
-                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                        .foregroundStyle(session.theme.ink.opacity(0.5))
-                        .frame(height: 1)
-                        .offset(y: 4)
-                }
-            }
             .onTapGesture {
                 session.openedFootnote = task.footnotes.first?.number
             }
+    }
+
+    private func footnoteTitle(_ task: JournalCard) -> Text {
+        if task.footnotes.isEmpty {
+            return Text(task.title)
+        }
+        let hits = footnoteHits(in: task)
+        var cursor = task.title.startIndex
+        var written = Text("")
+        for (range, number) in hits {
+            if range.lowerBound < cursor { continue }
+            written += Text(String(task.title[cursor..<range.lowerBound]))
+            written += Text(String(task.title[range]))
+            written += Text("\(number)")
+                .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                .baselineOffset(8)
+            cursor = range.upperBound
+        }
+        return written + Text(String(task.title[cursor...]))
+    }
+
+    private func footnoteHits(in task: JournalCard) -> [(Range<String.Index>, Int)] {
+        let lower = task.title.lowercased()
+        return task.footnotes.compactMap { note -> (Range<String.Index>, Int)? in
+            guard let found = lower.range(of: note.word.lowercased()) else { return nil }
+            let startOffset = lower.distance(from: lower.startIndex, to: found.lowerBound)
+            let start = task.title.index(task.title.startIndex, offsetBy: startOffset)
+            let end = task.title.index(start, offsetBy: note.word.count)
+            return (start..<end, note.number)
+        }
+        .sorted { $0.0.lowerBound < $1.0.lowerBound }
     }
 
     private var swipe: some Gesture {

@@ -19,7 +19,14 @@ struct JournalRootView: View {
             case let .past(dayId):
                 PastDayView(dayId: dayId)
             case .settings:
-                SettingsView()
+                switch session.settingsPane {
+                case "garden":
+                    GardenBookView()
+                case "delete":
+                    DeleteAccountView()
+                default:
+                    SettingsView()
+                }
             case .settingsThemes:
                 ThemesView()
             case .settingsUnits:

@@ -12,15 +12,24 @@ struct CoverView: View {
             showsFoot: false
         ) {
             Spacer()
+            Image("TrellisMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: JournalMeasure.coverMark, height: JournalMeasure.coverMark)
+                .accessibilityLabel(JournalCopy.productName)
             Text(JournalCopy.productName)
-                .font(JournalFont.hand(JournalMeasure.handwrittenCover, bold: true))
+                .padding(.top, 12)
+                .font(JournalFont.hand(JournalMeasure.handwrittenCover))
                 .foregroundStyle(session.theme.ink)
             Text(JournalCopy.slogan)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                .foregroundStyle(session.theme.muted)
+                .foregroundStyle(session.theme.ink)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             VStack(alignment: .leading, spacing: 14) {
+                CircledButton(title: JournalCopy.signInGoogle, theme: session.theme) {
+                    session.signInWithGoogle()
+                }
                 TextField(JournalCopy.email, text: $session.email)
                     .textContentType(.username)
                     .keyboardType(.emailAddress)
@@ -43,6 +52,11 @@ struct CoverView: View {
                 }
                 CircledButton(title: JournalCopy.createAccount, theme: session.theme) {
                     Task { await session.createEmailAccount() }
+                }
+                if session.signInFailed {
+                    Text(JournalCopy.signInFailed)
+                        .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                        .foregroundStyle(session.theme.muted)
                 }
             }
             Spacer()

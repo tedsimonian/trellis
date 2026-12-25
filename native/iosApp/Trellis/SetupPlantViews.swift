@@ -2,17 +2,33 @@ import SwiftUI
 
 struct PlantsView: View {
     @EnvironmentObject private var session: JournalSession
+    @State private var pendingPlant: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             journalTitle(JournalCopy.whatWillGrow)
-            ForEach(session.currentSpace.plants, id: \.self) { plant in
-                Button(action: { session.togglePlant(plant) }, label: {
-                    Text("✓  \(plant)")
+            ForEach(Array(session.currentSpace.plants.enumerated()), id: \.element) { index, plant in
+                Button {
+                    pendingPlant = plant
+                } label: {
+                    Text("\(index == session.currentSpace.plants.count - 1 ? "–" : "✓")  \(plant)")
                         .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                         .foregroundStyle(session.theme.ink)
-                })
+                }
                 .buttonStyle(.plain)
+            }
+            if let name = pendingPlant {
+                ConfirmAsk(
+                    theme: session.theme,
+                    ask: JournalCopy.removePlantAsk(name),
+                    keep: JournalCopy.keepPlant,
+                    act: JournalCopy.removePlant,
+                    onKeep: { pendingPlant = nil },
+                    onAct: {
+                        session.removePlant(name)
+                        pendingPlant = nil
+                    }
+                )
             }
             WrittenLink(title: JournalCopy.addAPlant, theme: session.theme) {
                 session.open(.setupPlantsAdd)

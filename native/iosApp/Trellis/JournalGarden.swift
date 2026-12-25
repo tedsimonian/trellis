@@ -136,7 +136,7 @@ struct JournalPrefs: Codable, Equatable {
     static func starting() -> JournalPrefs {
         let usesImperial = Locale.current.measurementSystem == .us
         return JournalPrefs(
-            theme: .grove,
+            theme: .cleanWhite,
             temperature: usesImperial ? .fahrenheit : .celsius,
             length: usesImperial ? .inches : .centimetres,
             notificationsOn: true
