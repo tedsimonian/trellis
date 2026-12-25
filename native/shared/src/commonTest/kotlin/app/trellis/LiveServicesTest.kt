@@ -68,6 +68,25 @@ class LiveServicesTest {
     }
 
     @Test
+    fun aCapturedEventCarriesTheInstalledAppVersion() {
+        val http = RecordingHttp()
+        val env =
+            PartialPublicEnv(
+                posthogKey = "phc_0000000000000000000000",
+                posthogHost = "https://eu.i.posthog.com",
+            )
+        val body =
+            LiveServices(env, http, "0.1.0-beta")
+                .posthog()!!
+                .captureBody("""{"event":"app.opened","properties":{"distinct_id":"phone-1"}}""")
+        val batch = parseJson(body)!!.asObject()!!
+        val event = batch.arrayField("batch")!!.single().asObject()!!
+        assertEquals("0.1.0-beta", event.objectField("properties")!!.stringField("\$app_version"))
+        assertEquals("phone-1", event.objectField("properties")!!.stringField("distinct_id"))
+        assertTrue(http.requests.isEmpty())
+    }
+
+    @Test
     fun flagsStayUncalledUntilASignedInSession() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")

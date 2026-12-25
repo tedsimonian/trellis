@@ -7,11 +7,14 @@ import { REPO_ROOT } from '@trellis/config';
 const APP_PACKAGE = 'trellis-app';
 const APP_MANIFEST = 'native/package.json';
 const CHANGESET_DIR = '.changeset';
+const PRE_MODE = '.changeset/pre.json';
 const CHANGELOG = 'CHANGELOG.md';
 const NATIVE_CHANGELOG = 'native/CHANGELOG.md';
 const SUCCESS = 0;
 const FAILURE = 1;
 const BUMP = /^(major|minor|patch)$/;
+const BETA_LABEL = /-beta(?:\.\d+)?$/;
+const BETA_TAG = 'beta';
 const ENGINEERING =
   /\b(refactor|eslint|changeset|changelog|typescript|pull request|github|commit hash|package\.json)\b|@trellis\/|`[^`]+`|\.(?:tsx?|mjs|kts)\b/i;
 
@@ -186,6 +189,40 @@ function versionFaults(version: string): readonly string[] {
   );
 }
 
+interface PreMode {
+  readonly mode: string;
+  readonly tag: string;
+}
+
+function readPreMode(): PreMode | undefined {
+  try {
+    return JSON.parse(readText(PRE_MODE)) as PreMode;
+  } catch {
+    return undefined;
+  }
+}
+
+function preIsBeta(pre: PreMode | undefined): boolean {
+  return pre?.mode === 'pre' && pre.tag === BETA_TAG;
+}
+
+function missingBetaLabel(version: string): readonly string[] {
+  return BETA_LABEL.test(version) ? [] : [`The app is in beta, and ${version} has no beta label.`];
+}
+
+function unexpectedBetaLabel(version: string): readonly string[] {
+  return version.includes('-beta')
+    ? [
+        'The app version is a beta, and Changesets is not in beta pre mode. Run pnpm changeset pre enter beta.',
+      ]
+    : [];
+}
+
+/** Keeps the beta label on the shipped version while Changesets is in beta pre mode. */
+function betaFaults(version: string): readonly string[] {
+  return preIsBeta(readPreMode()) ? missingBetaLabel(version) : unexpectedBetaLabel(version);
+}
+
 function report(faults: readonly string[], advice: string): number {
   if (faults.length === 0) return SUCCESS;
   console.error('The app release notes are not ready:\n');
@@ -206,6 +243,7 @@ function check(): number {
   const version = appVersion();
   const faults = [
     ...versionFaults(version),
+    ...betaFaults(version),
     ...changesetFiles().flatMap((changeset) => noteFaults(changeset)),
     ...missingChangesetFaults(),
   ];

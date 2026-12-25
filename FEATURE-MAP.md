@@ -198,6 +198,10 @@ flowchart LR
   Journal_Settings -->|Delete account| RootStack_Remove
   YouStack_You -->|Share usage data| usage_sharing
 
+  subgraph native_android [Android journal]
+    native_android_settings["Settings shows the app version<br/>✗ unproven"]:::unproven
+  end
+
   subgraph removing [Removing]
     RootStack_Remove["Remove a plant, container, space or your account<br/>✗ unproven"]:::unproven
     delete_account["Your account is deleted<br/>✓ remove.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Identity"]
