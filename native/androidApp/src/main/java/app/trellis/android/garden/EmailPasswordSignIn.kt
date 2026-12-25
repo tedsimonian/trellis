@@ -112,9 +112,7 @@ private fun localSession(nowEpochMs: Long): GardenerSession =
         provider = SignInProvider.Email,
     )
 
-private fun httpSucceeded(response: HttpResponse): Boolean {
-    return response.status >= HTTP_SUCCESS_MIN && response.status < HTTP_SUCCESS_LIMIT
-}
+private fun httpSucceeded(response: HttpResponse): Boolean = response.status >= HTTP_SUCCESS_MIN && response.status < HTTP_SUCCESS_LIMIT
 
 private fun passwordBody(
     email: String,
