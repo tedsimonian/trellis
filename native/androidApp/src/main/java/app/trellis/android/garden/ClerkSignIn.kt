@@ -19,6 +19,13 @@ import com.clerk.api.sso.OAuthResult
 
 private const val EMAIL_CODE_STRATEGY = "email_code"
 
+enum class SignInOutcome {
+    SignedIn,
+    Failed,
+    NeedsVerification,
+    NeedsDeviceTrust,
+}
+
 data class CoverAttempt(
     val email: String,
     val password: String,

@@ -2,9 +2,7 @@ import Foundation
 import Shared
 
 enum JournalBridge {
-    static let localUserId = "local-phone"
     static let localToken = "local"
-    static let yearMs: Int64 = 365 * 24 * 60 * 60 * 1000
     static let minuteUnit = "minute"
     static let hourUnit = "hour"
     static let dayPeriod = "day"
@@ -140,16 +138,6 @@ enum JournalBridge {
             weather: weather.map(dayWeather),
             pending: pending,
             offline: offline
-        )
-    }
-
-    static func localSession(provider: SignInProvider, nowEpochMs: Int64) -> GardenerSession {
-        GardenerSession(
-            userId: localUserId,
-            accessToken: localToken,
-            refreshToken: localToken,
-            expiresAtEpochMs: nowEpochMs + yearMs,
-            provider: provider
         )
     }
 

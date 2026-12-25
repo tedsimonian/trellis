@@ -38,7 +38,6 @@ private const val PLANT_LIMIT = 10
 class GardenStore(
     private val disk: GardenDisk,
     private val sessions: SessionStore,
-    private val signIn: SignIn,
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
@@ -63,24 +62,6 @@ class GardenStore(
         if (!destinationAllowed(sessionState, next)) return
         destination = next
         if (next is Destination.Past) pastDay = next.day
-    }
-
-    fun finishEmailAccount(
-        email: String,
-        password: String,
-        action: EmailAccountAction,
-    ): SignInOutcome {
-        val now = Instant.now().toEpochMilli()
-        val (outcome, session) =
-            signIn.finish(
-                EmailAccountAttempt(
-                    email = email,
-                    password = password,
-                    nowEpochMs = now,
-                    action = action,
-                ),
-            )
-        return keepIfSignedIn(outcome, session)
     }
 
     fun keepIfSignedIn(

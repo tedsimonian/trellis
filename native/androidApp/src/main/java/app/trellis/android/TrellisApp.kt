@@ -40,7 +40,6 @@ import app.trellis.SignInProvider
 import app.trellis.android.garden.AndroidSessionStore
 import app.trellis.android.garden.ClerkSignIn
 import app.trellis.android.garden.CoverAttempt
-import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
 import app.trellis.android.garden.PhoneBook
@@ -97,7 +96,6 @@ import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import app.trellis.isLocalSession as sharedLocalSession
 
 @Composable
 fun TrellisApp(services: LiveServices) {
@@ -108,7 +106,6 @@ fun TrellisApp(services: LiveServices) {
             GardenStore(
                 disk = GardenDisk(context),
                 sessions = AndroidSessionStore(context),
-                signIn = EmailPasswordSignIn(services.env, http),
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
@@ -140,10 +137,13 @@ fun TrellisApp(services: LiveServices) {
     }
 
     LaunchedEffect(clerkReady) {
-        if (!clerkConfigured() || !clerkReady || Clerk.initializationError.value != null) {
-            if (sharedLocalSession((store.sessionState as? SessionState.SignedIn)?.session)) {
+        if (!clerkConfigured() || Clerk.initializationError.value != null) {
+            if (store.sessionState is SessionState.SignedIn) {
                 store.signOut()
             }
+            return@LaunchedEffect
+        }
+        if (!clerkReady) {
             return@LaunchedEffect
         }
         val held = (store.sessionState as? SessionState.SignedIn)?.session
