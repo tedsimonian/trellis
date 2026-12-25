@@ -27,6 +27,7 @@ private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in co
         size: coverPaper(CoverLayoutKt.COVER_TITLE_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_TITLE, paperWidth: paperWidth),
+        nudge: CGPoint(x: 0.5, y: 0.25),
         in: context
     )
     drawCoverHandLabel(
@@ -34,6 +35,7 @@ private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in co
         size: coverPaper(CoverLayoutKt.COVER_SLOGAN_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_SLOGAN, paperWidth: paperWidth),
+        nudge: CGPoint(x: 0.1, y: -0.1),
         in: context
     )
     drawCoverButton(
@@ -78,26 +80,6 @@ private func coverScaledMark(_ mark: UIImage, side: CGFloat) -> UIImage {
     }
 }
 
-private func drawCoverHandLabel(
-    text: String,
-    size: CGFloat,
-    color: UIColor,
-    box: CGRect,
-    in context: CGContext
-) {
-    let bounds = coverHandInk(text: text, size: size)
-    let origin = coverHandDrawOrigin(bounds: bounds)
-    drawCoverHand(
-        CoverHandDraw(
-            text: text,
-            size: size,
-            color: color,
-            origin: CGPoint(x: box.minX + origin.x, y: box.minY + origin.y)
-        ),
-        in: context
-    )
-}
-
 private struct CoverButtonDraw {
     let title: String
     let box: CGRect
@@ -128,12 +110,13 @@ private func drawCoverButton(_ button: CoverButtonDraw, in context: CGContext) {
     let size = coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: button.paperWidth)
     let bounds = coverHandInk(text: button.title, size: size)
     let origin = coverHandCenteredOrigin(bounds: bounds, in: CGRect(origin: .zero, size: button.box.size))
+    let nudge = coverButtonNudge(button.title)
     drawCoverHand(
         CoverHandDraw(
             text: button.title,
             size: size,
             color: button.color,
-            origin: CGPoint(x: button.box.minX + origin.x, y: button.box.minY + origin.y)
+            origin: CGPoint(x: button.box.minX + origin.x + nudge.x, y: button.box.minY + origin.y + nudge.y)
         ),
         in: context
     )
@@ -170,6 +153,7 @@ private func drawCoverDivider(session: JournalSession, paperWidth: CGFloat, in c
             width: wordWidth,
             height: wordHeight
         ),
+        nudge: CGPoint(x: 0, y: -0.5),
         in: context
     )
     strokeCoverRule(
@@ -272,6 +256,9 @@ private func drawCoverField(
         size: font,
         color: UIColor(color),
         box: CGRect(x: field.box.minX + inset, y: top, width: ink.width, height: ink.height),
+        nudge: field.placeholder == JournalCopy.email && field.entered.isEmpty
+            ? CGPoint(x: 0, y: 0.25)
+            : .zero,
         in: context
     )
 }
@@ -320,6 +307,7 @@ private func drawCoverLink(session: JournalSession, paperWidth: CGFloat, in cont
         size: coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.muted),
         box: link,
+        nudge: CGPoint(x: 0.3, y: 0),
         in: context
     )
     let underline = session.creatingAccount
