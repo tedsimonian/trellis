@@ -44,6 +44,7 @@ val publicEnvKeys =
         "ENGINE_URL",
         "API_URL",
         "SENTRY_DSN",
+        "CLERK_GARDEN_PUBLISHABLE_KEY",
     )
 
 val repoRoot = rootProject.projectDir.parentFile
@@ -126,6 +127,7 @@ dependencies {
     implementation(libs.androidx.compose.animation)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(libs.sentry.android)
+    implementation(libs.clerk.android.api)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.junit)
