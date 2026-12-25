@@ -3,36 +3,53 @@ package app.trellis.android.journal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.trellis.android.R
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+const val ACCOUNT_HOLD_MS = 2000L
+
+private const val RULE_GAP_DP = 28
+private const val RULE_START_DP = 36
 
 @Composable
 fun JournalScaffold(
     modifier: Modifier = Modifier,
     scroll: Boolean = true,
     foot: Boolean = true,
+    bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = journalColors()
@@ -50,29 +67,36 @@ fun JournalScaffold(
                     .fillMaxSize()
                     .background(colors.paper),
         ) {
-            RuledPaper()
-            val columnModifier =
-                if (scroll) {
+            if (colors.ruled) {
+                RuledPaper()
+            }
+            Column(
+                modifier =
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp, vertical = 20.dp)
-                } else {
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 22.dp, vertical = 20.dp)
-                }
-            Column(modifier = columnModifier) {
-                content()
+                        .padding(horizontal = 22.dp, vertical = 20.dp),
+            ) {
+                val bodyModifier =
+                    if (scroll) {
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    }
+                Column(modifier = bodyModifier, content = content)
+                bottom?.invoke(this)
                 if (foot) {
-                    Spacer(Modifier.height(28.dp))
                     Text(
                         text = stringResource(R.string.ai_can_make_mistakes),
                         color = colors.mute,
                         fontFamily = Handwritten,
                         fontSize = FootSize,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     )
                 }
             }
@@ -84,8 +108,8 @@ fun JournalScaffold(
 private fun RuledPaper() {
     val colors = journalColors()
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val gap = 28.dp.toPx()
-        var y = 36.dp.toPx()
+        val gap = RULE_GAP_DP.dp.toPx()
+        var y = RULE_START_DP.dp.toPx()
         while (y < size.height) {
             drawLine(
                 color = colors.rule,
@@ -113,7 +137,7 @@ fun HandText(
         fontFamily = Handwritten,
         fontSize = size,
         textAlign = align,
-        style = TextStyle(lineHeight = size * 1.25f),
+        style = TextStyle(lineHeight = size * 1.28f),
     )
 }
 
@@ -124,14 +148,14 @@ fun UnderlinedLink(
     onClick: () -> Unit,
 ) {
     val colors = journalColors()
-    Column(modifier = modifier.clickable(onClick = onClick)) {
-        HandText(text = text, size = SmallSize, color = colors.leaf)
+    Column(modifier = modifier.width(IntrinsicSize.Max).clickable(onClick = onClick)) {
+        HandText(text = text, size = SmallSize, color = colors.ink)
         Canvas(modifier = Modifier.fillMaxWidth().height(3.dp)) {
             drawLine(
-                color = colors.leaf,
+                color = colors.ink,
                 start = Offset(0f, 0f),
-                end = Offset(text.length * 9.dp.toPx(), 0f),
-                strokeWidth = 2.dp.toPx(),
+                end = Offset(size.width, 0f),
+                strokeWidth = 1.6.dp.toPx(),
                 cap = StrokeCap.Round,
             )
         }
@@ -150,7 +174,7 @@ fun CircledButton(
         modifier =
             modifier
                 .clickable(onClick = onClick)
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = 2.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
@@ -166,13 +190,72 @@ fun CircledButton(
             drawPath(
                 path = path,
                 color = colors.ink,
-                style = Stroke(width = if (selected) 3.dp.toPx() else 2.dp.toPx()),
+                style = Stroke(width = if (selected) 2.6.dp.toPx() else 1.8.dp.toPx()),
             )
         }
         HandText(
             text = label,
-            size = SmallSize,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            size = ButtonSize,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/**
+ * Holds the confirm control until [ACCOUNT_HOLD_MS] has passed. A tap shorter than that does nothing.
+ */
+@Composable
+fun HoldCircledButton(
+    label: String,
+    enabled: Boolean,
+    onHeld: () -> Unit,
+) {
+    val colors = journalColors()
+    val scope = rememberCoroutineScope()
+    var holding by remember { mutableStateOf(false) }
+    Box(
+        modifier =
+            Modifier
+                .padding(horizontal = 2.dp, vertical = 4.dp)
+                .pointerInput(enabled) {
+                    detectTapGestures(
+                        onPress = {
+                            if (!enabled) return@detectTapGestures
+                            holding = true
+                            val job: Job =
+                                scope.launch {
+                                    delay(ACCOUNT_HOLD_MS)
+                                    onHeld()
+                                }
+                            tryAwaitRelease()
+                            job.cancel()
+                            holding = false
+                        },
+                    )
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val path = Path()
+            path.addOval(
+                androidx.compose.ui.geometry.Rect(
+                    left = 2.dp.toPx(),
+                    top = 2.dp.toPx(),
+                    right = size.width - 2.dp.toPx(),
+                    bottom = size.height - 2.dp.toPx(),
+                ),
+            )
+            drawPath(
+                path = path,
+                color = if (enabled) colors.ink else colors.mute,
+                style = Stroke(width = if (holding) 2.8.dp.toPx() else 1.8.dp.toPx()),
+            )
+        }
+        HandText(
+            text = label,
+            size = ButtonSize,
+            color = if (enabled) colors.ink else colors.mute,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
         )
     }
 }

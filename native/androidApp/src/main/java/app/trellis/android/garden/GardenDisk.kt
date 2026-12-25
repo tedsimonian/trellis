@@ -61,7 +61,7 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         extraSetups = json.optJSONArray("extraSetups").objects(::setupFromJson),
         settings =
             JournalSettings(
-                theme = enumValue(json.optString("theme"), JournalTheme.Grove),
+                theme = enumValue(json.optString("theme"), JournalTheme.CleanWhite),
                 units =
                     JournalUnits(
                         enumValue(json.optString("temperature"), TemperatureUnit.Celsius),

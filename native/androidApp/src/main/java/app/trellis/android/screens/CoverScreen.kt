@@ -24,10 +24,11 @@ import androidx.compose.ui.unit.dp
 import app.trellis.android.R
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
+import app.trellis.android.journal.CoverMarkSize
+import app.trellis.android.journal.CoverTitleSize
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
-import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.journalColors
 
 @Composable
@@ -39,8 +40,9 @@ fun CoverScreen(
     onPassword: (String) -> Unit,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
+    onGoogle: () -> Unit,
 ) {
-    JournalScaffold(scroll = true, foot = false) {
+    JournalScaffold(scroll = false, foot = false) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -49,27 +51,29 @@ fun CoverScreen(
             Image(
                 painter = painterResource(R.drawable.trellis_mark),
                 contentDescription = stringResource(R.string.trellis_logo),
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(CoverMarkSize),
             )
             Spacer(Modifier.height(12.dp))
-            HandText(text = stringResource(R.string.app_name), size = TitleSize, color = journalColors().leaf)
-            Spacer(Modifier.height(10.dp))
-            HandText(text = stringResource(R.string.cover_slogan), color = journalColors().leaf)
+            HandText(text = stringResource(R.string.app_name), size = CoverTitleSize, color = journalColors().ink)
+            Spacer(Modifier.height(8.dp))
+            HandText(text = stringResource(R.string.cover_slogan), size = BodySize, color = journalColors().ink)
             Spacer(Modifier.height(28.dp))
+            CircledButton(label = stringResource(R.string.sign_in_google), onClick = onGoogle)
+            Spacer(Modifier.height(22.dp))
             CoverField(
                 value = email,
                 placeholder = stringResource(R.string.sign_in_email),
                 keyboard = KeyboardType.Email,
                 onValue = onEmail,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             CoverField(
                 value = password,
                 placeholder = stringResource(R.string.sign_in_password),
                 keyboard = KeyboardType.Password,
                 onValue = onPassword,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(22.dp))
             CircledButton(label = stringResource(R.string.sign_in), onClick = onSignIn)
             Spacer(Modifier.height(12.dp))
             CircledButton(label = stringResource(R.string.create_account), onClick = onCreateAccount)

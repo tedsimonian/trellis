@@ -28,7 +28,7 @@ data class PhoneBook(
     val extraSetups: List<SetupDraft> = emptyList(),
     val settings: JournalSettings =
         JournalSettings(
-            theme = JournalTheme.Grove,
+            theme = JournalTheme.CleanWhite,
             units = JournalUnits(TemperatureUnit.Celsius, LengthUnit.Centimetres),
             notificationsOn = true,
         ),

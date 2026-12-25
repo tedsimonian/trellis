@@ -62,7 +62,11 @@ fun ContainerScreen(
     val container = draft.container ?: emptyContainer()
     val colors = journalColors()
     val unit = if (lengthUnit == LengthUnit.Centimetres) stringResource(R.string.cm_short) else stringResource(R.string.in_short)
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(spaceKicker(draft))
         HandText(stringResource(R.string.what_holds_the_plants), size = TitleSize)
         HandText(stringResource(R.string.one_container_optional_name), color = colors.mute)
@@ -135,7 +139,6 @@ fun ContainerScreen(
         }
         Spacer(Modifier.height(16.dp))
         HandText("¹ ${stringResource(R.string.pallet_footnote)}", size = SmallSize, color = colors.mute)
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -181,7 +184,11 @@ fun SpacesScreen(
             2 -> stringResource(R.string.spaces_title_two)
             else -> stringResource(R.string.spaces_title_many, drafts.size)
         }
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(title, size = TitleSize)
         Spacer(Modifier.height(12.dp))
@@ -192,7 +199,6 @@ fun SpacesScreen(
             Spacer(Modifier.height(10.dp))
         }
         CircledButton(stringResource(R.string.add_a_space), onClick = onAddSpace)
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -205,7 +211,11 @@ fun TimeScreen(
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.time_kicker))
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -235,7 +245,6 @@ fun TimeScreen(
                 })
             }
         }
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -245,7 +254,11 @@ fun ReviewScreen(
     onBack: () -> Unit,
     onYes: () -> Unit,
 ) {
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onYes, nextLabel = stringResource(R.string.yes))
+        },
+    ) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.is_this_correct), size = TitleSize)
         Spacer(Modifier.height(12.dp))
@@ -256,7 +269,6 @@ fun ReviewScreen(
             HandText(containerLine(draft))
         }
         HandText("${book.setup.timeAmount ?: 15} ${periodLabel(book.timeChoice)}")
-        SetupNav(onBack, onYes, nextLabel = stringResource(R.string.yes))
     }
 }
 

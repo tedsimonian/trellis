@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.trellis.JournalTheme
 import app.trellis.android.R
@@ -21,9 +22,10 @@ data class JournalColors(
     val leaf: Color,
     val sticky: Color,
     val tape: Color,
+    val ruled: Boolean,
 )
 
-val LocalJournalColors = staticCompositionLocalOf { groveColors(WeatherKind.Sunny) }
+val LocalJournalColors = staticCompositionLocalOf { cleanWhiteColors(WeatherKind.Overcast) }
 
 fun colorsFor(
     theme: JournalTheme,
@@ -47,6 +49,7 @@ private fun groveColors(weather: WeatherKind): JournalColors =
         leaf = Color(0xFF3F6B32),
         sticky = Color(0xFFF3E27A),
         tape = Color(0x66E8D7A2),
+        ruled = true,
     )
 
 private fun cleanWhiteColors(weather: WeatherKind): JournalColors =
@@ -59,6 +62,7 @@ private fun cleanWhiteColors(weather: WeatherKind): JournalColors =
         leaf = Color(0xFF2F5D32),
         sticky = Color(0xFFF6E58D),
         tape = Color(0x66E6D3A3),
+        ruled = false,
     )
 
 private fun rainSlateColors(weather: WeatherKind): JournalColors =
@@ -71,6 +75,7 @@ private fun rainSlateColors(weather: WeatherKind): JournalColors =
         leaf = Color(0xFF355E4A),
         sticky = Color(0xFFF0DE7A),
         tape = Color(0x66D9C89A),
+        ruled = true,
     )
 
 private fun duskColors(weather: WeatherKind): JournalColors =
@@ -83,6 +88,7 @@ private fun duskColors(weather: WeatherKind): JournalColors =
         leaf = Color(0xFF3A5A40),
         sticky = Color(0xFFF2E08A),
         tape = Color(0x66E0CFA0),
+        ruled = false,
     )
 
 private fun clayColors(weather: WeatherKind): JournalColors =
@@ -95,6 +101,7 @@ private fun clayColors(weather: WeatherKind): JournalColors =
         leaf = Color(0xFF4A6740),
         sticky = Color(0xFFF3E08A),
         tape = Color(0x66E4D0A4),
+        ruled = true,
     )
 
 private fun weatherField(
@@ -109,10 +116,13 @@ private fun weatherField(
         WeatherKind.Overcast -> other
     }
 
-val TitleSize = 32.sp
+val CoverTitleSize = 42.sp
+val TitleSize = 30.sp
 val BodySize = 22.sp
 val SmallSize = 18.sp
-val FootSize = 14.sp
+val FootSize = 15.sp
+val ButtonSize = 20.sp
+val CoverMarkSize = 56.dp
 
 @Composable
 fun journalColors(): JournalColors = LocalJournalColors.current
