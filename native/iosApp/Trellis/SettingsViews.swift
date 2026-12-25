@@ -13,7 +13,7 @@ struct SettingsView: View {
             content: {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(JournalCopy.settings)
-                        .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
+                        .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
                     WrittenLink(title: JournalCopy.journalThemes, theme: session.theme) {
                         session.open(.settingsThemes)
                     }
@@ -23,14 +23,21 @@ struct SettingsView: View {
                     WrittenLink(title: JournalCopy.notifications, theme: session.theme) {
                         session.open(.settingsNotifications)
                     }
-                    Spacer()
+                    WrittenLink(title: JournalCopy.thisGarden, theme: session.theme) {
+                        session.settingsPane = "garden"
+                    }
+                    WrittenLink(title: JournalCopy.deleteAccount, theme: session.theme) {
+                        session.settingsPane = "delete"
+                    }
                     WrittenLink(title: JournalCopy.signOut, theme: session.theme, action: session.signOut)
-                    SetupFooter(
-                        theme: session.theme,
-                        nextTitle: JournalCopy.todayWord,
-                        onBack: { session.open(.today) },
-                        onNext: { session.open(.today) }
-                    )
+                    Text(JournalCopy.versionLine)
+                        .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                        .foregroundStyle(session.theme.muted)
+                        .padding(.top, 12)
+                    CircledButton(title: JournalCopy.back, theme: session.theme) {
+                        session.open(.today)
+                    }
+                    Spacer()
                 }
                 .foregroundStyle(session.theme.ink)
             }

@@ -215,16 +215,20 @@ enum JournalBridge {
     }
 
     private static func footnotes(for task: JournalTask) -> [Footnote] {
-        if task.templateId == "frost-cover" || task.id == "frost-cover" {
-            return [
-                Footnote(number: 1, word: "frost", meaning: JournalCopy.frostNote),
-                Footnote(number: 2, word: "cover", meaning: JournalCopy.coverNote)
-            ]
+        let lower = task.headline.lowercased()
+        var notes: [Footnote] = []
+        if lower.contains("cover") {
+            notes.append(Footnote(number: notes.count + 1, word: "cover", meaning: JournalCopy.coverNote))
         }
-        if task.templateId == "water-beans" || task.id == "water-beans" {
-            return [Footnote(number: 1, word: "soak", meaning: JournalCopy.soakNote)]
+        if lower.contains("frost") {
+            notes.append(Footnote(number: notes.count + 1, word: "frost", meaning: JournalCopy.frostNote))
+        } else if lower.contains("tonight") {
+            notes.append(Footnote(number: notes.count + 1, word: "tonight", meaning: JournalCopy.frostNote))
         }
-        return []
+        if lower.contains("soak") {
+            notes.append(Footnote(number: notes.count + 1, word: "soak", meaning: JournalCopy.soakNote))
+        }
+        return notes
     }
 }
 

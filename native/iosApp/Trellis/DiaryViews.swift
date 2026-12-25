@@ -35,6 +35,9 @@ struct DiaryView: View {
                         .foregroundStyle(session.theme.ink)
                     }
                     Spacer()
+                    WrittenLink(title: JournalCopy.settings, theme: session.theme) {
+                        session.open(.settings)
+                    }
                     SetupFooter(
                         theme: session.theme,
                         nextTitle: JournalCopy.todayWord,

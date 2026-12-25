@@ -9,6 +9,7 @@ enum JournalMeasure {
     static let handwrittenBody: CGFloat = 22
     static let handwrittenSmall: CGFloat = 16
     static let handwrittenCover: CGFloat = 42
+    static let coverMark: CGFloat = 56
     static let photoSide: CGFloat = 72
     static let stickyWidth: CGFloat = 260
     static let plantLoader: CGFloat = 36
@@ -38,7 +39,7 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
 
     var field: Color {
         switch self {
-        case .cleanWhite: Color(red: 0.78, green: 0.80, blue: 0.82)
+        case .cleanWhite: Color(red: 0.718, green: 0.741, blue: 0.769)
         case .grove: Color(red: 0.86, green: 0.72, blue: 0.38)
         case .rainSlate: Color(red: 0.55, green: 0.62, blue: 0.68)
         case .dusk: Color(red: 0.22, green: 0.28, blue: 0.42)
@@ -48,7 +49,7 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
 
     var paper: Color {
         switch self {
-        case .cleanWhite: Color.white
+        case .cleanWhite: Color(red: 1.0, green: 0.992, blue: 0.976)
         case .grove: Color(red: 0.98, green: 0.95, blue: 0.88)
         case .rainSlate: Color(red: 0.95, green: 0.95, blue: 0.94)
         case .dusk: Color(red: 0.96, green: 0.94, blue: 0.90)
@@ -58,7 +59,7 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
 
     var ink: Color {
         switch self {
-        case .cleanWhite: Color(red: 0.18, green: 0.28, blue: 0.20)
+        case .cleanWhite: Color(red: 0.110, green: 0.110, blue: 0.110)
         case .grove: Color(red: 0.22, green: 0.28, blue: 0.16)
         case .rainSlate: Color(red: 0.22, green: 0.28, blue: 0.32)
         case .dusk: Color(red: 0.20, green: 0.24, blue: 0.34)
@@ -67,7 +68,10 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
     }
 
     var muted: Color {
-        ink.opacity(0.72)
+        switch self {
+        case .cleanWhite: Color(red: 0.353, green: 0.353, blue: 0.353)
+        default: ink.opacity(0.72)
+        }
     }
 
     var rule: Color {
@@ -79,7 +83,17 @@ enum JournalLook: String, Codable, CaseIterable, Identifiable {
     }
 
     var leaf: Color {
-        Color(red: 0.32, green: 0.48, blue: 0.28)
+        switch self {
+        case .cleanWhite: Color(red: 0.184, green: 0.365, blue: 0.196)
+        default: Color(red: 0.32, green: 0.48, blue: 0.28)
+        }
+    }
+
+    var ruled: Bool {
+        switch self {
+        case .cleanWhite, .dusk: false
+        case .grove, .rainSlate, .clay: true
+        }
     }
 
     var swatch: Color {

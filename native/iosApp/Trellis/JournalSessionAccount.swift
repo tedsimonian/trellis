@@ -5,13 +5,16 @@ extension JournalSession {
     func finishEmailAccount(_ action: EmailAccountAction) async {
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty, !password.isEmpty else {
+            signInFailed = true
             route = .cover
             return
         }
         guard let session = await exchangeEmail(action, email: trimmedEmail, password: password) else {
+            signInFailed = true
             route = .cover
             return
         }
+        signInFailed = false
         sessionStore.write(session: session)
         password = ""
         await loadAccount()

@@ -6,7 +6,9 @@ enum JournalCopy {
     static let email = String(localized: "Email")
     static let password = String(localized: "Password")
     static let signIn = String(localized: "Sign in")
+    static let signInGoogle = String(localized: "Sign in with Google")
     static let createAccount = String(localized: "Create an account")
+    static let signInFailed = String(localized: "Sign-in did not finish. Try again.")
     static let aiMistakes = String(localized: "AI can make mistakes.")
     static let back = String(localized: "Back")
     static let next = String(localized: "Next")
@@ -129,11 +131,29 @@ enum JournalCopy {
     static let writtenTasksDone = String(localized: "Today's written tasks are done.")
     static let noEarlierPage = String(localized: "This book has no earlier page yet.")
     static let signOut = String(localized: "Sign out")
+    static let thisGarden = String(localized: "This garden")
+    static let deleteAccount = String(localized: "Delete account")
+    static let deleteGarden = String(localized: "Delete garden")
+    static let removePlant = String(localized: "Remove this plant")
+    static let areYouSure = String(localized: "Are you sure?")
+    static let typeIAgree = String(localized: "Type I agree")
+    static let holdToDelete = String(localized: "Hold to delete")
+    static let keepAccount = String(localized: "Keep my account")
+    static let keepGarden = String(localized: "Keep my garden")
+    static let keepPlant = String(localized: "Keep this plant")
+    static let deleteGardenAsk = String(localized: "Delete this garden?")
+    static let versionLine = String(localized: "Version 0.1.0-beta")
+
+    static func removePlantAsk(_ name: String) -> String {
+        "Remove \(name)?"
+    }
     static let continueSetup = String(localized: "Continue")
     static let howToCover = String(localized: "How to cover")
     static let howToWater = String(localized: "How to water")
     static let howToDoThis = String(localized: "How to do this")
-    static let frostNote = String(localized: "Frost is a night cold enough to hurt tender plants.")
+    static let frostNote = String(
+        localized: "Frost is ice that forms on plants when the night is cold enough."
+    )
     static let coverNote = String(localized: "A cover is a cloth or sheet that keeps frost off the plants.")
     static let soakNote = String(localized: "A soak is water poured slowly at the base until the soil is wet.")
     static let sunny = String(localized: "Sunny")

@@ -31,6 +31,8 @@ final class JournalSession: ObservableObject {
     @Published var openedPhoto: TapedPhoto?
     @Published var email = ""
     @Published var password = ""
+    @Published var signInFailed = false
+    @Published var settingsPane = "main"
 
     let places: PlaceLookupServing
     let weatherService: WeatherServing
@@ -110,6 +112,7 @@ final class JournalSession: ObservableObject {
     func signOut() {
         sessionStore.clear()
         password = ""
+        settingsPane = "main"
         route = .cover
     }
 
@@ -121,6 +124,9 @@ final class JournalSession: ObservableObject {
         }
         if next == .setupLocationTyped {
             garden.usedTypedLocation = true
+        }
+        if next == .settings {
+            settingsPane = "main"
         }
         route = next
         persist()
@@ -151,6 +157,10 @@ final class JournalSession: ObservableObject {
     private func routeBeforeBack() -> JournalRoute {
         if route.isSetup {
             return setupRouteBeforeBack()
+        }
+        if route == .settings && settingsPane != "main" {
+            settingsPane = "main"
+            return .settings
         }
         switch route {
         case .past:

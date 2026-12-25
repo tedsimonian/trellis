@@ -40,7 +40,11 @@ struct JournalScaffold<Content: View>: View {
         .padding(.top, JournalMeasure.pagePadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(theme.paper)
-        .overlay(alignment: .top) { ruledLines }
+        .overlay(alignment: .top) {
+            if theme.ruled {
+                ruledLines
+            }
+        }
     }
 
     private var header: some View {
@@ -361,7 +365,6 @@ struct TapedPhotoView: View {
 struct FootnoteBlock: View {
     let notes: [Footnote]
     let theme: JournalLook
-    let opened: Int?
     let onOpen: (Int) -> Void
 
     var body: some View {
@@ -370,10 +373,15 @@ struct FootnoteBlock: View {
                 Button {
                     onOpen(note.number)
                 } label: {
-                    Text("\(note.number)  \(opened == note.number ? note.meaning : note.word)")
-                        .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
-                        .foregroundStyle(theme.muted)
-                        .multilineTextAlignment(.leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(note.number)")
+                            .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                            .baselineOffset(6)
+                        Text(note.meaning)
+                            .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                    }
+                    .foregroundStyle(theme.muted)
+                    .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
             }
