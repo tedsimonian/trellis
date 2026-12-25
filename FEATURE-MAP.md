@@ -25,7 +25,8 @@ flowchart LR
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: Google or email and password on the journal cover<br/>✗ unproven"]:::unproven
+    sign_in["Welcome back: email and password on the journal cover<br/>✓ ClerkSessionTest.kt"]
+    google_sign_in["Sign in with Google on the journal cover<br/>✗ unproven"]:::unproven
     garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
@@ -35,6 +36,7 @@ flowchart LR
 
   open -->|first time on this phone| setup_place
   open -->|you signed out on this phone| sign_in
+  open -->|you signed out on this phone| google_sign_in
   open -->|signed in with a garden| RootStack_Tabs
   setup_place -->|choose the place| setup_space
   setup_space -->|Next| setup_sun
@@ -44,17 +46,23 @@ flowchart LR
   setup_planters -->|Next| setup_time
   setup_time -->|Next| setup_save
   setup_place -->|Already have an account? Sign in| sign_in
+  setup_place -->|Already have an account? Sign in| google_sign_in
   sign_in -->|Start a new garden| setup_place
+  google_sign_in -->|Start a new garden| setup_place
   setup_save -->|sign in| RootStack_Tabs
   setup_save -->|sign in to an account with a garden| kept_note
   kept_note --> RootStack_Tabs
-  sign_in -->|sign in| garden_token
+  sign_in -->|sign in with email and password| garden_token
+  google_sign_in -->|sign in with Google| garden_token
   garden_token --> RootStack_Tabs
   sign_in -->|the account has no garden| account_setup
+  google_sign_in -->|the account has no garden| account_setup
   sign_in -->|the garden cannot be read| out_of_reach
+  google_sign_in -->|the garden cannot be read| out_of_reach
   out_of_reach -->|Try again| RootStack_Tabs
   account_setup -->|answer the setup questions| RootStack_Tabs
   sign_in -->|sign in on a new phone| restore
+  google_sign_in -->|sign in on a new phone| restore
   restore --> RootStack_Tabs
 
   RootStack_Tabs["The four tabs<br/>✗ unproven"]:::unproven

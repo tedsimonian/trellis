@@ -46,14 +46,14 @@ stateDiagram-v2
   s1 --> s3: you tap Already have an account? Sign in
   s2 --> s6: your account has no garden
   s2 --> s7: the garden cannot be read
-  s3 --> s2: you sign in with Google or email and password
+  s3 --> s2: you sign in with email and password or you sign in with Google
   s3 --> s1: you tap Back or Start a new garden
   s2 --> s4: your garden comes back from your account
   s4 --> s1: you delete your account
   s4 --> s3: you sign out
   s4 --> s6: you remove your last space
   s5 --> s1: you tap Back
-  s5 --> s2: you sign in with Google or email and password
+  s5 --> s2: you sign in with email and password or you sign in with Google
   s6 --> s3: you tap Use another account
   s6 --> s4: you finish setting up
   s7 --> s2: you tap Try again
@@ -67,7 +67,7 @@ stateDiagram-v2
   class s7 yellow
 ```
 
-TLC reached 46 states and 101 steps. The chart draws 8 states and 20 arrows.
+TLC reached 46 states and 125 steps. The chart draws 8 states and 20 arrows.
 
 ### Rules
 
