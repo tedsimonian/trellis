@@ -92,7 +92,7 @@ android {
                 .get()
                 .toInt()
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1.0-beta"
         for (key in publicEnvKeys) {
             buildConfigField("String", key, quoted(publicBuildValue(key)))
         }
