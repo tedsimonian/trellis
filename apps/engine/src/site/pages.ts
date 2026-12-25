@@ -25,7 +25,7 @@ function privacy(operator: Operator): string {
     ),
     heading('What I keep'),
     bullets([
-      'The email from Sign in with Apple or Sign in with Google, so you can sign back in.',
+      'The email from email and password or Sign in with Google, so you can sign back in.',
       'Your location: the place you type, or the spot your phone gives me when you tap “Use phone location”.',
       'Your garden: spaces, containers, plants, your answers to tasks, your diary, how much time you have, and your unit, theme, and notification choices.',
       'Your notification choice in Settings → Notifications.',
@@ -41,7 +41,7 @@ function privacy(operator: Operator): string {
     ),
     heading('Who else sees it'),
     bullets([
-      'Sign in with Apple and Sign in with Google sign you in.',
+      'Email and password, and Sign in with Google, sign you in.',
       'Supabase stores your account and garden.',
       'Vercel runs the Trellis services that keep the garden and plan the tasks.',
       'Open-Meteo gets the places you search for and your garden’s coordinates, to find a time zone and the weather. It gets nothing else.',
