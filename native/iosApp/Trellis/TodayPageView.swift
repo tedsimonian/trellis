@@ -198,17 +198,20 @@ struct TodayPageView: View {
         }
         let hits = footnoteHits(in: task)
         var cursor = task.title.startIndex
-        var written = Text("")
+        var pieces: [Text] = []
         for (range, number) in hits {
             if range.lowerBound < cursor { continue }
-            written += Text(String(task.title[cursor..<range.lowerBound]))
-            written += Text(String(task.title[range]))
-            written += Text("\(number)")
-                .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
-                .baselineOffset(8)
+            pieces.append(Text(String(task.title[cursor..<range.lowerBound])))
+            pieces.append(Text(String(task.title[range])))
+            pieces.append(
+                Text("\(number)")
+                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                    .baselineOffset(8)
+            )
             cursor = range.upperBound
         }
-        return written + Text(String(task.title[cursor...]))
+        pieces.append(Text(String(task.title[cursor...])))
+        return pieces.reduce(Text(""), +)
     }
 
     private func footnoteHits(in task: JournalCard) -> [(Range<String.Index>, Int)] {
