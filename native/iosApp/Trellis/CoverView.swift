@@ -63,7 +63,7 @@ struct CoverMasthead: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer()
                 .frame(height: JournalMeasure.coverTop)
-            CoverOutlineLeaf(color: theme.leaf)
+            CoverTrellisLeaf()
             Text(JournalCopy.productName)
                 .padding(.top, JournalMeasure.coverTitleGap)
                 .font(JournalFont.hand(JournalMeasure.handwrittenCover))

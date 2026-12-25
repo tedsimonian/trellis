@@ -1,46 +1,12 @@
 import SwiftUI
 
-struct CoverOutlineLeaf: View {
-    let color: Color
-
+struct CoverTrellisLeaf: View {
     var body: some View {
-        ZStack {
-            CoverLeafShape()
-                .stroke(color, style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round))
-            CoverLeafVein()
-                .stroke(color, style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round))
-        }
-        .frame(width: JournalMeasure.coverLeafWidth, height: JournalMeasure.coverLeafHeight)
-        .rotationEffect(.degrees(-18))
-        .accessibilityHidden(true)
-    }
-}
-
-struct CoverLeafShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.midX, y: rect.minY),
-            control: CGPoint(x: rect.minX, y: rect.midY)
-        )
-        path.addQuadCurve(
-            to: CGPoint(x: rect.midX, y: rect.maxY),
-            control: CGPoint(x: rect.maxX, y: rect.midY)
-        )
-        return path
-    }
-}
-
-struct CoverLeafVein: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.midX, y: rect.maxY * 0.92))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.18),
-            control: CGPoint(x: rect.midX + rect.width * 0.08, y: rect.midY)
-        )
-        return path
+        Image("TrellisMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: JournalMeasure.coverLeafSide, height: JournalMeasure.coverLeafSide)
+            .accessibilityHidden(true)
     }
 }
 

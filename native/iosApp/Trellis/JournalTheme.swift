@@ -11,8 +11,7 @@ enum JournalMeasure {
     static let handwrittenCover: CGFloat = 42
     static let handwrittenSlogan: CGFloat = 20
     static let handwrittenLink: CGFloat = 18
-    static let coverLeafWidth: CGFloat = 22
-    static let coverLeafHeight: CGFloat = 30
+    static let coverLeafSide: CGFloat = 36
     static let coverTop: CGFloat = 28
     static let coverTitleGap: CGFloat = 10
     static let coverSloganGap: CGFloat = 4
