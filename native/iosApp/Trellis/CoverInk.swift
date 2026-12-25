@@ -302,13 +302,13 @@ func coverStrokeStyle(paperWidth: CGFloat) -> StrokeStyle {
  Measures Caveat ink the way the Android cover places a handwritten word.
  */
 func coverHandInk(text: String, size: CGFloat) -> CGRect {
-    guard let line = coverHandLine(text: text, size: size) else {
+    guard let path = coverHandPath(text: text, size: size) else {
         return CGRect(x: 0, y: 0, width: 1, height: 1)
     }
-    let image = CTLineGetImageBounds(line, nil)
-    let width = max(image.width, 1)
-    let height = max(image.height, 1)
-    return CGRect(x: image.minX, y: -image.maxY, width: width, height: height)
+    let bounds = path.boundingBoxOfPath
+    let width = max(bounds.width, 1)
+    let height = max(bounds.height, 1)
+    return CGRect(x: bounds.minX, y: -bounds.maxY, width: width, height: height)
 }
 
 func coverHandDrawOrigin(bounds: CGRect) -> CGPoint {
@@ -336,42 +336,13 @@ func coverHandCenteredOrigin(bounds: CGRect, in rect: CGRect) -> CGPoint {
     )
 }
 
-private func coverHandLine(text: String, size: CGFloat) -> CTLine? {
+func coverHandLine(text: String, size: CGFloat) -> CTLine? {
     guard let font = UIFont(name: "Caveat-Regular", size: size) else {
         return nil
     }
     return CTLineCreateWithAttributedString(
         NSAttributedString(string: text, attributes: [.font: font])
     )
-}
-
-private struct CoverHandDraw {
-    let text: String
-    let size: CGFloat
-    let color: UIColor
-    let origin: CGPoint
-}
-
-private func drawCoverHand(_ draw: CoverHandDraw, in context: CGContext) {
-    guard let font = UIFont(name: "Caveat-Regular", size: draw.size) else {
-        return
-    }
-    let line = CTLineCreateWithAttributedString(
-        NSAttributedString(
-            string: draw.text,
-            attributes: [
-                .font: font,
-                .foregroundColor: draw.color
-            ]
-        )
-    )
-    context.saveGState()
-    context.textMatrix = .identity
-    context.translateBy(x: 0, y: draw.origin.y)
-    context.scaleBy(x: 1, y: -1)
-    context.textPosition = CGPoint(x: draw.origin.x, y: 0)
-    CTLineDraw(line, context)
-    context.restoreGState()
 }
 
 /**

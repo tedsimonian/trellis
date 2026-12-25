@@ -1,5 +1,6 @@
 import Shared
 import SwiftUI
+import UIKit
 
 struct CoverView: View {
     @EnvironmentObject private var session: JournalSession
@@ -29,7 +30,17 @@ struct CoverPage: View {
                 Rectangle()
                     .fill(session.theme.paper)
                     .frame(width: paper.width, height: paper.height)
+                Image(uiImage: coverRasterImage(session: session))
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: paper.width, height: paper.height)
+                    .allowsHitTesting(false)
                 coverContents(paperWidth: paper.width)
+                    .frame(width: paper.width, height: paper.height, alignment: .topLeading)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                CoverHitLayer(paperWidth: paper.width)
                     .frame(width: paper.width, height: paper.height, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
