@@ -1,0 +1,5 @@
+---
+'trellis-app': patch
+---
+
+The Android journal pages match the approved clean-white look, keep the outline leaf, show Version 0.1.0-beta on Settings, and ask before deleting an account, a garden, or a plant.

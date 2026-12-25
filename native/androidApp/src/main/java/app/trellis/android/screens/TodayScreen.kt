@@ -31,8 +31,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import androidx.compose.ui.window.Dialog
 import app.trellis.DayWeather
 import app.trellis.TemperatureUnit
@@ -44,7 +51,10 @@ import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
 import app.trellis.android.garden.actionLinkFor
 import app.trellis.android.garden.weatherKindOf
+import app.trellis.android.garden.footnotesFor
+import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
+import app.trellis.android.journal.FootSize
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
@@ -77,82 +87,96 @@ fun TodayScreen(
     var openPhoto by remember { mutableStateOf<String?>(null) }
     var swipe by remember { mutableFloatStateOf(0f) }
 
-    JournalScaffold {
-        JournalHead(
-            weather = page.weather,
-            units = book.settings.units.temperature,
-            dateIso = page.day,
-            onDate = onDiary,
-            onSettings = onSettings,
-        )
-        Spacer(Modifier.height(16.dp))
-        if (task == null) {
-            HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
-            if (page.kind == TodayPageKind.OfflineMoreTasks) {
-                Spacer(Modifier.height(18.dp))
-                HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
-            }
-        } else {
-            Column(
-                modifier =
-                    Modifier.pointerInput(task.id) {
-                        detectHorizontalDragGestures(
-                            onDragEnd = {
-                                if (swipe > 80f) onDidIt(task.id)
-                                swipe = 0f
-                            },
-                            onHorizontalDrag = { _, amount -> swipe += amount },
-                        )
-                    },
-            ) {
-                HandText(task.headline, size = TitleSize)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
-                    UnderlinedLink(actionLinkFor(task.headline)) { howTo = !howTo }
+    JournalScaffold(scroll = false) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            JournalHead(
+                weather = page.weather,
+                units = book.settings.units.temperature,
+                dateIso = page.day,
+                onDate = onDiary,
+                onSettings = null,
+            )
+            Spacer(Modifier.height(18.dp))
+            if (task == null) {
+                HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
+                if (page.kind == TodayPageKind.OfflineMoreTasks) {
+                    Spacer(Modifier.height(18.dp))
+                    HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
                 }
-                if (seeMore) {
-                    Spacer(Modifier.height(10.dp))
-                    HandText(task.body)
-                    book.setup.location?.let {
-                        HandText(stringResource(R.string.see_more_place, it.label), color = journalColors().mute)
+            } else {
+                Column(
+                    modifier =
+                        Modifier.pointerInput(task.id) {
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (swipe > 80f) onDidIt(task.id)
+                                    swipe = 0f
+                                },
+                                onHorizontalDrag = { _, amount -> swipe += amount },
+                            )
+                        },
+                ) {
+                    FootnotedHeadline(task.headline, footnotesFor(task.headline))
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
+                        UnderlinedLink(actionLinkFor(task.headline)) { howTo = !howTo }
+                    }
+                    if (seeMore) {
+                        Spacer(Modifier.height(10.dp))
+                        HandText(task.body)
+                        book.setup.location?.let {
+                            HandText(stringResource(R.string.see_more_place, it.label), color = journalColors().mute)
+                        }
+                    }
+                    if (howTo) {
+                        Spacer(Modifier.height(10.dp))
+                        HandText(task.instructions)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircledButton(stringResource(R.string.did_it)) { onDidIt(task.id) }
+                        CircledButton(stringResource(R.string.not_done)) { notDone = true }
                     }
                 }
-                if (howTo) {
-                    Spacer(Modifier.height(10.dp))
-                    HandText(task.instructions)
+                if (page.offline) {
+                    Spacer(Modifier.height(16.dp))
+                    HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CircledButton(stringResource(R.string.did_it)) { onDidIt(task.id) }
-                    CircledButton(stringResource(R.string.not_done)) { notDone = true }
-                }
+                TapedPhotos(book.photos) { openPhoto = it }
             }
-            if (page.offline) {
+            if (notDone && task != null) {
                 Spacer(Modifier.height(16.dp))
-                HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
+                NotDoneNote(
+                    reason = reason,
+                    note = note,
+                    onReason = { reason = it },
+                    onNote = { note = it },
+                    onPhoto = onAddPhoto,
+                    onKeep = {
+                        onNotDone(task.id, reason.ifBlank { note }, note)
+                        notDone = false
+                        reason = ""
+                        note = ""
+                    },
+                )
             }
-            TapedPhotos(book.photos) { openPhoto = it }
-            if (page.anotherTaskWaiting) {
-                Spacer(Modifier.height(36.dp))
-                HandText(stringResource(R.string.another_task_waiting), color = journalColors().leaf)
+            Spacer(Modifier.weight(1f))
+            if (task != null && page.anotherTaskWaiting) {
+                HandText(stringResource(R.string.another_task_waiting), color = journalColors().mute)
+                Spacer(Modifier.height(18.dp))
             }
-        }
-        if (notDone && task != null) {
-            Spacer(Modifier.height(16.dp))
-            NotDoneNote(
-                reason = reason,
-                note = note,
-                onReason = { reason = it },
-                onNote = { note = it },
-                onPhoto = onAddPhoto,
-                onKeep = {
-                    onNotDone(task.id, reason.ifBlank { note }, note)
-                    notDone = false
-                    reason = ""
-                    note = ""
-                },
-            )
+            if (task != null) {
+                footnotesFor(task.headline).forEachIndexed { index, note ->
+                    HandText(
+                        text = "${index + 1}  ${note.second}",
+                        size = FootSize,
+                        color = journalColors().mute,
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            UnderlinedLink(stringResource(R.string.settings), onClick = onSettings)
         }
     }
     openPhoto?.let { uri ->
@@ -234,13 +258,14 @@ fun JournalHead(
     val colors = journalColors()
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         WeatherDrawing(weatherKindOf(weather?.word))
-        HandText(weatherLabel(weather, units), color = colors.mute)
+        HandText(weatherLabel(weather, units), size = BodySize, color = colors.ink)
     }
     HandText(
         text = formatJournalDate(dateIso),
+        size = SmallSize,
         color = colors.mute,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onDate),
-        align = androidx.compose.ui.text.style.TextAlign.End,
+        align = androidx.compose.ui.text.style.TextAlign.Center,
     )
     if (onSettings != null) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -398,5 +423,47 @@ fun weatherLabel(
         }
     val unit = if (units == TemperatureUnit.Fahrenheit) "°F" else "°C"
     val shown = amount.toInt()
-    return stringResource(R.string.weather_line, weather.word, "$shown$unit")
+    val word = weather.word.replaceFirstChar { letter -> letter.titlecase() }
+    return stringResource(R.string.weather_line, word, "$shown$unit")
+}
+
+@Composable
+fun FootnotedHeadline(
+    headline: String,
+    notes: List<Pair<String, String>>,
+) {
+    if (notes.isEmpty()) {
+        HandText(headline, size = TitleSize)
+        return
+    }
+    val colors = journalColors()
+    val annotated =
+        buildAnnotatedString {
+            var cursor = 0
+            val lower = headline.lowercase()
+            val hits =
+                notes.mapIndexedNotNull { index, (word, _) ->
+                    val at = lower.indexOf(word.lowercase())
+                    if (at < 0) null else Triple(at, word.length, index + 1)
+                }.sortedBy { it.first }
+            for ((at, length, number) in hits) {
+                if (at < cursor) continue
+                append(headline.substring(cursor, at))
+                withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                    append(headline.substring(at, at + length))
+                }
+                withStyle(SpanStyle(fontSize = 14.sp, baselineShift = BaselineShift.Superscript)) {
+                    append(number.toString())
+                }
+                cursor = at + length
+            }
+            append(headline.substring(cursor))
+        }
+    Text(
+        text = annotated,
+        color = colors.ink,
+        fontFamily = Handwritten,
+        fontSize = TitleSize,
+        style = TextStyle(lineHeight = TitleSize * 1.28f),
+    )
 }

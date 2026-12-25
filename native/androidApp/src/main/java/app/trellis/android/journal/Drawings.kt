@@ -8,26 +8,26 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import app.trellis.android.garden.WeatherKind
 
 @Composable
 fun LeafDrawing(modifier: Modifier = Modifier) {
     val colors = journalColors()
-    Canvas(modifier = modifier.size(22.dp)) {
-        drawLine(
-            color = colors.leaf,
-            start = Offset(size.width * 0.5f, size.height * 0.9f),
-            end = Offset(size.width * 0.5f, size.height * 0.25f),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawOval(
-            color = colors.leaf,
-            topLeft = Offset(size.width * 0.18f, size.height * 0.12f),
-            size = Size(size.width * 0.42f, size.height * 0.38f),
-            style = Stroke(width = 2.dp.toPx()),
-        )
+    Canvas(modifier = modifier.size(width = 16.dp, height = 22.dp)) {
+        rotate(degrees = -18f) {
+            val leaf = Path()
+            leaf.moveTo(size.width * 0.5f, size.height)
+            leaf.quadraticTo(0f, size.height * 0.5f, size.width * 0.5f, 0f)
+            leaf.quadraticTo(size.width, size.height * 0.5f, size.width * 0.5f, size.height)
+            drawPath(
+                path = leaf,
+                color = colors.leaf,
+                style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
     }
 }
 

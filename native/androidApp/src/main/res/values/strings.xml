@@ -154,4 +154,21 @@
     <string name="leaf">Leaf</string>
     <string name="weather_drawing">Weather drawing</string>
     <string name="growing_plant">Growing plant</string>
+    <string name="this_garden">This garden</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_garden">Delete garden</string>
+    <string name="remove_plant">Remove this plant</string>
+    <string name="are_you_sure">Are you sure?</string>
+    <string name="type_i_agree">Type I agree</string>
+    <string name="i_agree">I agree</string>
+    <string name="hold_to_delete">Hold to delete</string>
+    <string name="keep_account">Keep my account</string>
+    <string name="keep_garden">Keep my garden</string>
+    <string name="keep_plant">Keep this plant</string>
+    <string name="delete_garden_ask">Delete this garden?</string>
+    <string name="remove_plant_ask">Remove %1$s?</string>
+    <string name="sign_out">Sign out</string>
+    <string name="footnote_cover">A cover is a cloth or sheet that keeps frost off the plants.</string>
+    <string name="footnote_frost">Frost is ice that forms on plants when the night is cold enough.</string>
+    <string name="version_line">Version %1$s</string>
 </resources>

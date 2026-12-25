@@ -201,6 +201,45 @@ class GardenStore(
         update { it.copy(settings = it.settings.copy(notificationsOn = on)) }
     }
 
+    fun signOut() {
+        sessions.clear()
+        sessionState = SessionState.SignedOut
+        destination = Destination.Cover
+    }
+
+    fun deleteAccount() {
+        val session = (sessionState as? SessionState.SignedIn)?.session
+        if (session != null && !isLocalSession(session)) {
+            services.engine()?.deleteSignInIdentity(session.accessToken)
+        }
+        sessions.clear()
+        sessionState = SessionState.SignedOut
+        write(PhoneBook(settings = book.settings))
+        destination = Destination.Cover
+    }
+
+    fun deleteGarden() {
+        write(
+            book.copy(
+                setup = SetupDraft(),
+                extraSetups = emptyList(),
+                gardenSaved = false,
+                pending = emptyList(),
+                diary = emptyList(),
+                photos = emptyList(),
+                weather = null,
+                todayIso = "",
+            ),
+        )
+        destination = Destination.SetupLocation
+    }
+
+    fun removeSavedPlant(name: String) {
+        updateSetup { draft ->
+            draft.copy(plants = draft.plants.filter { it.name != name })
+        }
+    }
+
     fun refreshGarden(day: String) {
         syncMarks()
         val account = liveAccount()

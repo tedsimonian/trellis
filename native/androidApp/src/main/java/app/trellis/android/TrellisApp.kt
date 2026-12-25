@@ -54,7 +54,9 @@ import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.CatalogueScreen
 import app.trellis.android.screens.ContainerScreen
 import app.trellis.android.screens.CoverScreen
+import app.trellis.android.screens.DeleteAccountScreen
 import app.trellis.android.screens.DiaryScreen
+import app.trellis.android.screens.GardenBookScreen
 import app.trellis.android.screens.GreenhouseScreen
 import app.trellis.android.screens.LoadingScreen
 import app.trellis.android.screens.LocationAskScreen
@@ -102,6 +104,7 @@ fun TrellisApp(services: LiveServices) {
     var signInFailed by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var settingsPane by remember { mutableStateOf("main") }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
@@ -160,7 +163,13 @@ fun TrellisApp(services: LiveServices) {
         }
         val book = store.book
         val coverOrToday = store.destination is Destination.Cover || store.destination is Destination.Today
-        BackHandler(enabled = !coverOrToday) { goBack(store) }
+        BackHandler(enabled = !coverOrToday) {
+            if (store.destination is Destination.Settings && settingsPane != "main") {
+                settingsPane = "main"
+            } else {
+                goBack(store)
+            }
+        }
         when (val dest = store.destination) {
             Destination.Cover -> {
                 CoverScreen(
@@ -260,6 +269,7 @@ fun TrellisApp(services: LiveServices) {
                     plants = book.setup.plants.map { it.name },
                     kicker = spaceKicker(book.setup),
                     onAdd = { store.go(Destination.SetupPlantsAdd) },
+                    onRemove = { name -> store.removeSavedPlant(name) },
                     onBack = {
                         store.go(
                             when (book.setup.exposure) {
@@ -396,14 +406,37 @@ fun TrellisApp(services: LiveServices) {
                 )
             }
 
-            Destination.Settings -> {
-                SettingsScreen(
-                    onThemes = { store.go(Destination.SettingsThemes) },
-                    onUnits = { store.go(Destination.SettingsUnits) },
-                    onNotifications = { store.go(Destination.SettingsNotifications) },
-                    onBack = { store.go(Destination.Today) },
-                )
-            }
+            Destination.Settings ->
+                when (settingsPane) {
+                    "garden" ->
+                        GardenBookScreen(
+                            book = book,
+                            onRemovePlant = { name -> store.removeSavedPlant(name) },
+                            onDeleteGarden = {
+                                settingsPane = "main"
+                                store.deleteGarden()
+                            },
+                            onBack = { settingsPane = "main" },
+                        )
+                    "delete" ->
+                        DeleteAccountScreen(
+                            onDelete = {
+                                settingsPane = "main"
+                                store.deleteAccount()
+                            },
+                            onBack = { settingsPane = "main" },
+                        )
+                    else ->
+                        SettingsScreen(
+                            onThemes = { store.go(Destination.SettingsThemes) },
+                            onUnits = { store.go(Destination.SettingsUnits) },
+                            onNotifications = { store.go(Destination.SettingsNotifications) },
+                            onGarden = { settingsPane = "garden" },
+                            onDeleteAccount = { settingsPane = "delete" },
+                            onSignOut = { store.signOut() },
+                            onBack = { store.go(Destination.Today) },
+                        )
+                }
 
             Destination.SettingsThemes -> {
                 ThemesScreen(

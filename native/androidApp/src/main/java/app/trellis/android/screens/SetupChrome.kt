@@ -37,7 +37,7 @@ fun SetupNav(
     onNext: () -> Unit,
     nextLabel: String = stringResource(R.string.next),
 ) {
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(18.dp))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
