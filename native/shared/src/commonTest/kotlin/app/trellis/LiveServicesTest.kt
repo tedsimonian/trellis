@@ -68,6 +68,55 @@ class LiveServicesTest {
     }
 
     @Test
+    fun aProductEventCarriesTheAppVersion() {
+        val http = RecordingHttp()
+        val env =
+            PartialPublicEnv(
+                posthogKey = "phc_0000000000000000000000",
+                posthogHost = "https://eu.i.posthog.com",
+            )
+        LiveServices(env, http).recordProductEvent(
+            event = "app_opened",
+            distinctId = "android-unsigned",
+            appVersion = "0.1.0",
+            extra = mapOf("surface" to "android"),
+        )
+        val body = http.requests.single().body ?: ""
+        assertTrue(body.contains("\"event\":\"app_opened\""))
+        assertTrue(body.contains("\"\$app_version\":\"0.1.0\""))
+        assertTrue(
+            http.requests
+                .single()
+                .url
+                .endsWith("/batch/"),
+        )
+    }
+
+    @Test
+    fun aClerkSessionCanWriteAJournalAnswer() {
+        val http = RecordingHttp(body = """{"id":"answer-1"}""")
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val answer =
+            LiveServices(env, http).api()!!.send(
+                method = "POST",
+                path = "/journal/answers",
+                accessToken = "clerk-session",
+                body = """{"task_id":"task-1","outcome":"done"}""",
+                appVersion = "0.1.0",
+            )
+        assertEquals(200, answer!!.status)
+        assertEquals("POST", http.requests.single().method)
+        assertEquals("0.1.0", http.requests.single().headers["X-App-Version"])
+        assertEquals(
+            "/journal/answers",
+            http.requests
+                .single()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
+    }
+
+    @Test
     fun flagsStayUncalledUntilASignedInSession() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")

@@ -192,9 +192,7 @@ async function listUsers(state, request, response, query) {
   );
   sendJson(response, 200, {
     sample: !listed.live,
-    notice: listed.live
-      ? 'Live rebuild accounts are listed with sample users.'
-      : state.sampleNotice,
+    notice: listed.live ? 'Live rebuild accounts.' : state.sampleNotice,
     users,
   });
 }

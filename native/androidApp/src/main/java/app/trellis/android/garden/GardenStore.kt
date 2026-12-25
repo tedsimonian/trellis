@@ -10,6 +10,7 @@ import app.trellis.Destination
 import app.trellis.DraftPlant
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
+import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LOCATION_SOURCE_GPS
@@ -27,6 +28,8 @@ import app.trellis.TaskStatusChange
 import app.trellis.answerRecordJson
 import app.trellis.destinationAllowed
 import app.trellis.openingDestination
+import app.trellis.recordRebuildAnswer
+import app.trellis.saveRebuildGarden
 import app.trellis.sessionStateFrom
 import java.time.Instant
 import java.time.LocalDate
@@ -41,6 +44,7 @@ class GardenStore(
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
+    private val appVersion: String,
 ) {
     var book by mutableStateOf(disk.read())
         private set
@@ -71,7 +75,13 @@ class GardenStore(
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
+        record("gardener_signed_in", session.userId)
         return outcome
+    }
+
+    fun recordOpened() {
+        val session = (sessionState as? SessionState.SignedIn)?.session
+        record("app_opened", session?.userId ?: "android-unsigned")
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -209,10 +219,8 @@ class GardenStore(
 
     fun finishSetup(day: String) {
         val drafts = book.extraSetups + book.setup
+        saveLiveGarden(drafts, day)
         val account = liveAccount()
-        if (account != null) {
-            saveGardenOnce(account, drafts, day)
-        }
         val released = account?.readReleasedTasks().orEmpty()
         val pending = released.ifEmpty { sampleJournalTasks() }
         write(
@@ -322,6 +330,7 @@ class GardenStore(
                 offlineMarks = queue.snapshot(),
             ),
         )
+        record("journal_answer_marked", signedInId(), mapOf("outcome" to answer))
         if (online) sendMark(mark, status, reason, note, nowIso)
     }
 
@@ -332,6 +341,7 @@ class GardenStore(
         note: String?,
         nowIso: String,
     ) {
+        if (sendRebuildMark(mark, reason)) return
         val account = liveAccount() ?: return
         account.recordAnswer(answerRecordJson(mark)) ?: return
         account.setTaskStatus(
@@ -345,6 +355,55 @@ class GardenStore(
         )
         queue.markSynced(mark.taskKey, mark.occurredAt)
         update { it.copy(offlineMarks = queue.snapshot()) }
+    }
+
+    private fun saveLiveGarden(
+        drafts: List<SetupDraft>,
+        day: String,
+    ) {
+        val session = clerkSession()
+        val api = services.api()
+        if (session != null && api != null) {
+            saveRebuildGarden(api, session.accessToken, appVersion, drafts)
+            record("garden_saved", session.userId)
+            return
+        }
+        val account = liveAccount() ?: return
+        saveGardenOnce(account, drafts, day)
+    }
+
+    private fun sendRebuildMark(
+        mark: OfflineMark,
+        reason: String,
+    ): Boolean {
+        val session = clerkSession() ?: return false
+        val api = services.api() ?: return false
+        if (!recordRebuildAnswer(api, session.accessToken, appVersion, mark, reason)) return false
+        queue.markSynced(mark.taskKey, mark.occurredAt)
+        update { it.copy(offlineMarks = queue.snapshot()) }
+        return true
+    }
+
+    private fun clerkSession(): GardenerSession? {
+        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
+        if (isLocalSession(session)) return null
+        if (services.api() == null) return null
+        return session
+    }
+
+    private fun signedInId(): String = (sessionState as? SessionState.SignedIn)?.session?.userId ?: "android-unsigned"
+
+    private fun record(
+        event: String,
+        distinctId: String,
+        extra: Map<String, String> = emptyMap(),
+    ) {
+        services.recordProductEvent(
+            event,
+            distinctId,
+            appVersion,
+            extra + mapOf("surface" to "android"),
+        )
     }
 
     private fun syncMarks() {
