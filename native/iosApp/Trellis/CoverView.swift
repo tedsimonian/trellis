@@ -11,7 +11,8 @@ struct CoverView: View {
             cornerLabel: "",
             showsLeaf: false,
             showsFoot: false,
-            padsContent: false
+            padsContent: false,
+            drawsOwnPaper: true
         ) {
             CoverPage()
         }
@@ -23,29 +24,28 @@ struct CoverPage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let paperWidth = proxy.size.width
-            ZStack(alignment: .topLeading) {
-                coverMasthead(paperWidth: paperWidth)
-                coverGoogle(paperWidth: paperWidth)
-                coverDivider(paperWidth: paperWidth)
-                coverGroup(paperWidth: paperWidth)
-                coverLink(paperWidth: paperWidth)
-                if session.signInFailed {
-                    Text(JournalCopy.signInFailed)
-                        .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
-                        .foregroundStyle(session.theme.muted)
-                        .offset(
-                            x: coverPaper(CoverLayoutKt.COVER_SIGN_IN_LINK_LEFT, paperWidth: paperWidth),
-                            y: coverPaper(
-                                CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_TOP
-                                    + CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_HEIGHT
-                                    + CoverLayoutKt.COVER_FAILED_GAP,
-                                paperWidth: paperWidth
-                            )
-                        )
-                }
+            let paper = coverPaperSize(in: proxy.size)
+            ZStack(alignment: .top) {
+                Rectangle()
+                    .fill(session.theme.paper)
+                    .frame(width: paper.width, height: paper.height)
+                coverContents(paperWidth: paper.width)
+                    .frame(width: paper.width, height: paper.height, alignment: .topLeading)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    private func coverContents(paperWidth: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            coverMasthead(paperWidth: paperWidth)
+            coverGoogle(paperWidth: paperWidth)
+            coverDivider(paperWidth: paperWidth)
+            coverGroup(paperWidth: paperWidth)
+            coverLink(paperWidth: paperWidth)
+            if session.signInFailed {
+                coverFail(paperWidth: paperWidth)
+            }
         }
     }
 
@@ -98,7 +98,14 @@ struct CoverPage: View {
         let password = coverBox(CoverLayoutKt.COVER_PASSWORD, paperWidth: paperWidth)
         let action = coverBox(actionBox, paperWidth: paperWidth)
         return ZStack(alignment: .topLeading) {
-            coverGroupOutline(group: group, paperWidth: paperWidth)
+            CoverStrokeRoundRect(
+                cornerRadius: coverPaper(CoverLayoutKt.COVER_GROUP_CORNER, paperWidth: paperWidth),
+                seed: CGFloat(CoverLayoutKt.COVER_GROUP_SEED),
+                paperWidth: paperWidth
+            )
+            .stroke(session.theme.leaf, style: coverStrokeStyle(paperWidth: paperWidth))
+            .frame(width: group.width, height: group.height)
+            .offset(x: group.minX, y: group.minY)
             coverField(
                 placeholder: JournalCopy.email,
                 text: $session.email,
@@ -116,23 +123,6 @@ struct CoverPage: View {
             )
             coverAction(box: action, paperWidth: paperWidth)
         }
-    }
-
-    private func coverGroupOutline(group: CGRect, paperWidth: CGFloat) -> some View {
-        CoverStrokeRoundRect(
-            cornerRadius: coverPaper(CoverLayoutKt.COVER_GROUP_CORNER, paperWidth: paperWidth),
-            seed: CGFloat(CoverLayoutKt.COVER_GROUP_SEED),
-            paperWidth: paperWidth
-        )
-        .stroke(
-            session.theme.leaf,
-            style: StrokeStyle(
-                lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
-                lineCap: .round
-            )
-        )
-        .frame(width: group.width, height: group.height)
-        .offset(x: group.minX, y: group.minY)
     }
 
     private func coverField(
@@ -165,11 +155,6 @@ struct CoverPage: View {
             Task { await submit() }
         }
         .frame(width: box.width, height: box.height)
-        .frame(
-            minWidth: JournalMeasure.minTap,
-            minHeight: JournalMeasure.minTap,
-            alignment: .topLeading
-        )
         .offset(x: box.minX, y: box.minY)
     }
 
@@ -195,12 +180,28 @@ struct CoverPage: View {
                 session.theme.muted,
                 style: StrokeStyle(
                     lineWidth: coverPaper(CoverLayoutKt.COVER_UNDERLINE_STROKE, paperWidth: paperWidth),
-                    lineCap: .round
+                    lineCap: .round,
+                    lineJoin: .round
                 )
             )
             .frame(width: underlineBox.width, height: underlineBox.height)
             .offset(x: underlineBox.minX, y: underlineBox.minY)
         }
+    }
+
+    private func coverFail(paperWidth: CGFloat) -> some View {
+        let top = CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_TOP
+            + CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_HEIGHT
+            + CoverLayoutKt.COVER_FAILED_GAP
+        return CoverHandLabel(
+            text: JournalCopy.signInFailed,
+            size: coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth),
+            color: session.theme.muted
+        )
+        .offset(
+            x: coverPaper(CoverLayoutKt.COVER_SIGN_IN_LINK_LEFT, paperWidth: paperWidth),
+            y: coverPaper(top, paperWidth: paperWidth)
+        )
     }
 
     private var actionBox: CoverBox {
@@ -234,4 +235,14 @@ struct CoverPage: View {
             await session.signInWithEmail()
         }
     }
+}
+
+/**
+ Sizes the journal paper to the approved 986 by 2124 page inside the offered space.
+ */
+func coverPaperSize(in available: CGSize) -> CGSize {
+    let drawingWidth = CGFloat(CoverLayoutKt.COVER_DRAWING_PAPER_WIDTH)
+    let drawingHeight = CGFloat(CoverLayoutKt.COVER_DRAWING_PAPER_HEIGHT)
+    let width = min(available.width, available.height * drawingWidth / drawingHeight)
+    return CGSize(width: width, height: width * drawingHeight / drawingWidth)
 }

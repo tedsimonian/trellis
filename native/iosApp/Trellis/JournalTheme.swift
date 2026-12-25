@@ -110,6 +110,10 @@ enum JournalFont {
         let face = Font.custom("Caveat-Regular", size: size)
         return bold ? face.weight(.bold) : face
     }
+
+    static func coverHand(_ size: CGFloat) -> Font {
+        Font.custom("Caveat-Regular", fixedSize: size)
+    }
 }
 
 enum JournalTemperature: String, Codable {

@@ -11,7 +11,6 @@ struct CoverTrellisLeaf: View {
         let side = leaf.height * CGFloat(CoverLayoutKt.COVER_MARK_SIDE / CoverLayoutKt.COVER_MARK_LEAF_HEIGHT)
         Image("TrellisMark")
             .resizable()
-            .scaledToFit()
             .frame(width: side, height: side)
             .offset(
                 x: -side * CGFloat(CoverLayoutKt.COVER_MARK_LEAF_LEFT / CoverLayoutKt.COVER_MARK_SIDE),
@@ -82,25 +81,20 @@ struct CoverInkButton: View {
     let title: String
     let theme: JournalLook
     let paperWidth: CGFloat
-    var seed: CGFloat = CGFloat(CoverLayoutKt.COVER_GOOGLE_SEED)
+    var seed: CGFloat
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
-                .foregroundStyle(theme.ink)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(
-                    CoverStrokeOval(seed: seed, paperWidth: paperWidth)
-                        .stroke(
-                            theme.ink,
-                            style: StrokeStyle(
-                                lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
-                                lineCap: .round
-                            )
-                        )
-                )
+            CoverHandCentered(
+                text: title,
+                size: coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth),
+                color: theme.ink
+            )
+            .overlay(
+                CoverStrokeOval(seed: seed, paperWidth: paperWidth)
+                    .stroke(theme.ink, style: coverStrokeStyle(paperWidth: paperWidth))
+            )
         }
         .buttonStyle(.plain)
     }
@@ -112,49 +106,53 @@ struct CoverInkField: View {
     let theme: JournalLook
     let paperWidth: CGFloat
     var secret: Bool = false
-    var seed: CGFloat = CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
+    var seed: CGFloat
 
     var body: some View {
-        field
-            .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, coverPaper(CoverLayoutKt.COVER_FIELD_INSET, paperWidth: paperWidth))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .overlay(
-                CoverStrokeRoundRect(
-                    cornerRadius: coverPaper(CoverLayoutKt.COVER_FIELD_CORNER, paperWidth: paperWidth),
-                    seed: seed,
-                    paperWidth: paperWidth
-                )
-                .stroke(
-                    theme.ink,
-                    style: StrokeStyle(
-                        lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
-                        lineCap: .round
-                    )
-                )
+        let fontSize = coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)
+        let inset = coverPaper(CoverLayoutKt.COVER_FIELD_INSET, paperWidth: paperWidth)
+        GeometryReader { proxy in
+            field
+                .font(JournalFont.coverHand(fontSize))
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, inset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        CoverHandLabel(
+                            text: placeholder,
+                            size: fontSize,
+                            color: theme.muted
+                        )
+                        .padding(.leading, inset)
+                        .offset(y: coverHandLineTop(fieldHeight: proxy.size.height, fontSize: fontSize))
+                        .allowsHitTesting(false)
+                    }
+                }
+        }
+        .overlay(
+            CoverStrokeRoundRect(
+                cornerRadius: coverPaper(CoverLayoutKt.COVER_FIELD_CORNER, paperWidth: paperWidth),
+                seed: seed,
+                paperWidth: paperWidth
             )
-            .accessibilityLabel(placeholder)
+            .stroke(theme.ink, style: coverStrokeStyle(paperWidth: paperWidth))
+        )
+        .accessibilityLabel(placeholder)
     }
 
     @ViewBuilder
     private var field: some View {
         if secret {
-            SecureField("", text: $text, prompt: prompt)
+            SecureField("", text: $text, prompt: Text(""))
                 .textContentType(.password)
         } else {
-            TextField("", text: $text, prompt: prompt)
+            TextField("", text: $text, prompt: Text(""))
                 .textContentType(.username)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
         }
-    }
-
-    private var prompt: Text {
-        Text(placeholder)
-            .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
-            .foregroundStyle(theme.muted)
     }
 }
 
@@ -165,31 +163,21 @@ struct CoverOrDivider: View {
     var body: some View {
         HStack(spacing: coverPaper(CoverLayoutKt.COVER_OR_GAP, paperWidth: paperWidth)) {
             orRule(seed: CGFloat(CoverLayoutKt.COVER_OR_LEFT_SEED))
-                .frame(maxWidth: .infinity)
-            Text(JournalCopy.orWord)
-                .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth)))
-                .foregroundStyle(theme.ink)
-                .offset(
-                    y: coverHandInkCenterShift(
-                        text: JournalCopy.orWord,
-                        size: coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth)
-                    )
-                )
+            CoverHandLabel(
+                text: JournalCopy.orWord,
+                size: coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth),
+                color: theme.ink
+            )
             orRule(seed: CGFloat(CoverLayoutKt.COVER_OR_RIGHT_SEED))
-                .frame(maxWidth: .infinity)
         }
         .accessibilityElement(children: .combine)
     }
 
     private func orRule(seed: CGFloat) -> some View {
         CoverStrokeRule(seed: seed, paperWidth: paperWidth)
-            .stroke(
-                theme.ink,
-                style: StrokeStyle(
-                    lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
-                    lineCap: .round
-                )
-            )
+            .stroke(theme.ink, style: coverStrokeStyle(paperWidth: paperWidth))
+            .frame(maxWidth: .infinity)
+            .frame(height: coverPaper(CoverLayoutKt.COVER_DIVIDER_HEIGHT, paperWidth: paperWidth))
     }
 }
 
@@ -200,16 +188,13 @@ struct CoverAccountLink: View {
     let action: () -> Void
 
     var body: some View {
-        let size = coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth)
-        let ink = coverHandInkShift(text: title, size: size)
-        Button(action: action) {
-            Text(title)
-                .font(JournalFont.hand(size))
-                .foregroundStyle(theme.muted)
-                .offset(x: ink.width, y: ink.height)
-        }
-        .buttonStyle(.plain)
-        .frame(minHeight: JournalMeasure.minTap, alignment: .topLeading)
+        CoverHandLabel(
+            text: title,
+            size: coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth),
+            color: theme.muted
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
     }
 }
 
@@ -219,11 +204,66 @@ struct CoverHandLabel: View {
     let color: Color
 
     var body: some View {
-        let ink = coverHandInkShift(text: text, size: size)
-        Text(text)
-            .font(JournalFont.hand(size))
-            .foregroundStyle(color)
-            .offset(x: ink.width, y: ink.height)
+        let ink = coverHandInk(text: text, size: size)
+        CoverHandCanvas(text: text, size: size, color: UIColor(color), centered: false)
+            .frame(width: ink.width, height: ink.height)
+            .accessibilityLabel(text)
+    }
+}
+
+struct CoverHandCentered: View {
+    let text: String
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
+        CoverHandCanvas(text: text, size: size, color: UIColor(color), centered: true)
+            .accessibilityLabel(text)
+    }
+}
+
+private struct CoverHandCanvas: UIViewRepresentable {
+    let text: String
+    let size: CGFloat
+    let color: UIColor
+    let centered: Bool
+
+    func makeUIView(context: Context) -> CoverHandCanvasView {
+        let view = CoverHandCanvasView()
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.clipsToBounds = false
+        return view
+    }
+
+    func updateUIView(_ view: CoverHandCanvasView, context: Context) {
+        view.text = text
+        view.fontSize = size
+        view.ink = color
+        view.centered = centered
+        view.setNeedsDisplay()
+    }
+}
+
+private final class CoverHandCanvasView: UIView {
+    var text = ""
+    var fontSize: CGFloat = 1
+    var ink = UIColor.black
+    var centered = false
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else {
+            return
+        }
+        let bounds = coverHandInk(text: text, size: fontSize)
+        let origin = centered
+            ? coverHandCenteredOrigin(bounds: bounds, in: rect)
+            : coverHandDrawOrigin(bounds: bounds)
+        drawCoverHand(
+            CoverHandDraw(text: text, size: fontSize, color: ink, origin: origin),
+            in: context
+        )
     }
 }
 
@@ -248,55 +288,96 @@ func coverBox(_ box: CoverBox, paperWidth: CGFloat) -> CGRect {
 }
 
 /**
- Shifts Caveat text so its ink starts at the shared cover box.
+ Gives the shared stroke width and round joins for this paper.
  */
-func coverHandInkShift(text: String, size: CGFloat) -> CGSize {
-    guard let metrics = coverHandInkMetrics(text: text, size: size) else {
-        return .zero
-    }
-    return CGSize(width: -metrics.ink.minX, height: -(metrics.ascent - metrics.ink.maxY))
+func coverStrokeStyle(paperWidth: CGFloat) -> StrokeStyle {
+    StrokeStyle(
+        lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
+        lineCap: .round,
+        lineJoin: .round
+    )
 }
 
 /**
- Shifts Caveat text so its ink is centered in the line box.
+ Measures Caveat ink the way the Android cover places a handwritten word.
  */
-func coverHandInkCenterShift(text: String, size: CGFloat) -> CGFloat {
-    guard let metrics = coverHandInkMetrics(text: text, size: size) else {
-        return 0
+func coverHandInk(text: String, size: CGFloat) -> CGRect {
+    guard let line = coverHandLine(text: text, size: size) else {
+        return CGRect(x: 0, y: 0, width: 1, height: 1)
     }
-    let lineHeight = metrics.ascent + metrics.descent
-    let inkCenter = metrics.ascent - (metrics.ink.minY + metrics.ink.maxY) / 2
-    return lineHeight / 2 - inkCenter
+    let image = CTLineGetImageBounds(line, nil)
+    let width = max(image.width, 1)
+    let height = max(image.height, 1)
+    return CGRect(x: image.minX, y: -image.maxY, width: width, height: height)
 }
 
-private struct CoverHandInkMetrics {
-    let ascent: CGFloat
-    let descent: CGFloat
-    let ink: CGRect
+func coverHandDrawOrigin(bounds: CGRect) -> CGPoint {
+    CGPoint(x: -bounds.minX, y: -bounds.minY)
 }
 
-private func coverHandInkMetrics(text: String, size: CGFloat) -> CoverHandInkMetrics? {
+func coverHandLineHeight(_ size: CGFloat) -> CGFloat {
+    guard let font = UIFont(name: "Caveat-Regular", size: size) else {
+        return size
+    }
+    return font.lineHeight
+}
+
+func coverHandLineTop(fieldHeight: CGFloat, fontSize: CGFloat) -> CGFloat {
+    (fieldHeight - coverHandLineHeight(fontSize)) / 2
+}
+
+/**
+ Centers Caveat ink inside a button, matching the Android cover.
+ */
+func coverHandCenteredOrigin(bounds: CGRect, in rect: CGRect) -> CGPoint {
+    CGPoint(
+        x: (rect.width - bounds.width) / 2 - bounds.minX,
+        y: (rect.height - bounds.height) / 2 - bounds.minY
+    )
+}
+
+private func coverHandLine(text: String, size: CGFloat) -> CTLine? {
     guard let font = UIFont(name: "Caveat-Regular", size: size) else {
         return nil
     }
-    let line = CTLineCreateWithAttributedString(
+    return CTLineCreateWithAttributedString(
         NSAttributedString(string: text, attributes: [.font: font])
     )
-    var ascent: CGFloat = 0
-    var descent: CGFloat = 0
-    var leading: CGFloat = 0
-    CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
-    return CoverHandInkMetrics(
-        ascent: ascent,
-        descent: descent,
-        ink: CTLineGetImageBounds(line, nil)
+}
+
+private struct CoverHandDraw {
+    let text: String
+    let size: CGFloat
+    let color: UIColor
+    let origin: CGPoint
+}
+
+private func drawCoverHand(_ draw: CoverHandDraw, in context: CGContext) {
+    guard let font = UIFont(name: "Caveat-Regular", size: draw.size) else {
+        return
+    }
+    let line = CTLineCreateWithAttributedString(
+        NSAttributedString(
+            string: draw.text,
+            attributes: [
+                .font: font,
+                .foregroundColor: draw.color
+            ]
+        )
     )
+    context.saveGState()
+    context.textMatrix = .identity
+    context.translateBy(x: 0, y: draw.origin.y)
+    context.scaleBy(x: 1, y: -1)
+    context.textPosition = CGPoint(x: draw.origin.x, y: 0)
+    CTLineDraw(line, context)
+    context.restoreGState()
 }
 
 /**
  Turns a packed shared stroke into a SwiftUI path.
  */
-private func sharedStrokePath(_ packed: KotlinFloatArray) -> Path {
+func sharedStrokePath(_ packed: KotlinFloatArray) -> Path {
     var path = Path()
     let count = Int(packed.size)
     var index = 0
