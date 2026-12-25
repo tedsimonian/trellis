@@ -35,7 +35,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +72,6 @@ fun TodayScreen(
     book: PhoneBook,
     page: TodayPage,
     onDiary: () -> Unit,
-    onSettings: () -> Unit,
     onDidIt: (String) -> Unit,
     onNotDone: (String, String, String) -> Unit,
     onAddPhoto: () -> Unit,
@@ -94,7 +92,6 @@ fun TodayScreen(
                 units = book.settings.units.temperature,
                 dateIso = page.day,
                 onDate = onDiary,
-                onSettings = null,
             )
             Spacer(Modifier.height(18.dp))
             if (task == null) {
@@ -175,8 +172,6 @@ fun TodayScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            UnderlinedLink(stringResource(R.string.settings), onClick = onSettings)
         }
     }
     openPhoto?.let { uri ->
@@ -201,7 +196,6 @@ fun PastScreen(
             units = book.settings.units.temperature,
             dateIso = pageDate,
             onDate = onDiary,
-            onSettings = null,
         )
         Spacer(Modifier.height(16.dp))
         if (page == null) {
@@ -253,7 +247,6 @@ fun JournalHead(
     units: TemperatureUnit,
     dateIso: String,
     onDate: () -> Unit,
-    onSettings: (() -> Unit)?,
 ) {
     val colors = journalColors()
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -267,11 +260,6 @@ fun JournalHead(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onDate),
         align = androidx.compose.ui.text.style.TextAlign.Center,
     )
-    if (onSettings != null) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            UnderlinedLink(stringResource(R.string.today_settings), onClick = onSettings)
-        }
-    }
 }
 
 @Composable
@@ -449,9 +437,7 @@ fun FootnotedHeadline(
             for ((at, length, number) in hits) {
                 if (at < cursor) continue
                 append(headline.substring(cursor, at))
-                withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
-                    append(headline.substring(at, at + length))
-                }
+                append(headline.substring(at, at + length))
                 withStyle(SpanStyle(fontSize = 14.sp, baselineShift = BaselineShift.Superscript)) {
                     append(number.toString())
                 }

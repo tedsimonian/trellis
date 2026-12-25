@@ -379,7 +379,6 @@ fun TrellisApp(services: LiveServices) {
                     book = book,
                     page = todayPageFrom(day, book.weather, book.pending, !store.online),
                     onDiary = { store.go(Destination.Diary) },
-                    onSettings = { store.go(Destination.Settings) },
                     onDidIt = { id -> store.markDone(id, day, nowIso()) },
                     onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
@@ -392,6 +391,7 @@ fun TrellisApp(services: LiveServices) {
                 DiaryScreen(
                     pages = book.diary,
                     onOpen = { date -> store.go(Destination.Past(date)) },
+                    onSettings = { store.go(Destination.Settings) },
                     onToday = { store.go(Destination.Today) },
                 )
             }
