@@ -68,7 +68,7 @@ function shippedVersions(): Readonly<Record<string, string>> {
 }
 
 function unquoted(value: string): string {
-  return value.replaceAll('"', '').trim();
+  return value.replaceAll('"', '').replaceAll("'", '').trim();
 }
 
 function parseReleaseLine(file: string, line: string): readonly [string, string] | undefined {
