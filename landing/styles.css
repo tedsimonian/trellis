@@ -73,7 +73,6 @@ a {
 .wordmark img {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
 }
 .foot-brand {
   display: inline-flex;
@@ -83,7 +82,6 @@ a {
 .foot-brand img {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
 }
 .btn {
   display: inline-flex;
