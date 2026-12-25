@@ -180,7 +180,7 @@ flowchart LR
     usage_sharing["Share usage data<br/>✗ unproven"]:::unproven
   end
 
-  Journal_Settings["Settings: Journal themes, Units, Notifications<br/>✗ unproven"]:::unproven
+  Journal_Settings["Settings: Journal themes, Units, Notifications, Delete account<br/>✗ unproven"]:::unproven
   about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✗ unproven"]:::unproven
 
   Tab_You --> YouStack_You
@@ -195,6 +195,7 @@ flowchart LR
   YouStack_You -->|Theme| theme
   TasksStack_Tasks -->|Settings| Journal_Settings
   Journal_Settings -->|Privacy policy, Help and feedback, Open-source licences| about_pages
+  Journal_Settings -->|Delete account| RootStack_Remove
   YouStack_You -->|Share usage data| usage_sharing
 
   subgraph removing [Removing]

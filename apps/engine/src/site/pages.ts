@@ -1,6 +1,6 @@
 import { SITE_PAGES, type Operator } from '@trellis/domain';
 
-import { bullets, escapeHtml, heading, link, pageShell, paragraph } from './html.js';
+import { bullets, escapeHtml, heading, link, pageShell, paragraph, steps } from './html.js';
 
 export interface Licence {
   readonly name: string;
@@ -55,8 +55,10 @@ function privacy(operator: Operator): string {
 function deletingYourData(operator: Operator): readonly string[] {
   return [
     heading('Deleting your data'),
+    paragraph('Delete your account in Settings in the Trellis app.'),
+    ...accountDeletionConfirmation(),
     paragraph(
-      `Email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
+      `If you cannot open the app, email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
         'I’ll confirm by reply, then delete your account. ' +
         `See the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}.`,
     ),
@@ -64,6 +66,13 @@ function deletingYourData(operator: Operator): readonly string[] {
       'Usage counts are tied to the phone, not to your account, so deleting your account doesn’t remove them. ' +
         `Email ${mailTo(operator)} and I’ll look for them.`,
     ),
+  ];
+}
+
+function accountDeletionConfirmation(): readonly string[] {
+  return [
+    paragraph('Trellis asks you to confirm:'),
+    steps(['Are you sure?', 'Type I agree.', 'Hold the confirm button for a couple of seconds.']),
   ];
 }
 
@@ -84,13 +93,15 @@ function help(operator: Operator): string {
 
 function deleteAccount(operator: Operator): string {
   return pageShell('Delete your account', [
-    paragraph(
-      `Email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
-        'I’ll confirm by reply, then delete your account.',
-    ),
+    paragraph('Delete your account in Settings in the Trellis app.'),
+    ...accountDeletionConfirmation(),
     paragraph(
       'This deletes your spaces, containers, plants, tasks and diary, and your Trellis sign-in. ' +
         'Your Apple or Google account isn’t affected. You can’t undo it.',
+    ),
+    paragraph(
+      `If you cannot open the app, email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
+        'I’ll confirm by reply, then delete your account.',
     ),
     paragraph(
       `Usage counts aren’t tied to your account. See the ${link(SITE_PAGES.privacy, 'privacy policy')}.`,
