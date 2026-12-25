@@ -7,44 +7,35 @@ import UIKit
 func coverRasterImage(session: JournalSession) -> UIImage {
     let width = CGFloat(CoverLayoutKt.COVER_DRAWING_PAPER_WIDTH)
     let height = CGFloat(CoverLayoutKt.COVER_DRAWING_PAPER_HEIGHT)
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    format.opaque = true
-    let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format)
-    let image = renderer.image { rendererContext in
-        let context = rendererContext.cgContext
+    return coverOwnedPaperImage(width: width, height: height) { context in
         UIColor(session.theme.paper).setFill()
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         drawCoverRaster(session: session, paperWidth: width, in: context)
     }
-    return coverMatchRasterText(image, matches: coverTextMatches(session: session))
 }
 @MainActor
 private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in context: CGContext) {
     drawCoverLeaf(paperWidth: paperWidth)
-    drawCoverHandLabel(
+    drawCoverAndroidLabel(
         text: JournalCopy.productName,
         size: coverPaper(CoverLayoutKt.COVER_TITLE_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_TITLE, paperWidth: paperWidth),
-        nudge: CGPoint(x: 0.35, y: 0.5),
         in: context
     )
-    drawCoverHandLabel(
+    drawCoverAndroidLabel(
         text: JournalCopy.slogan,
         size: coverPaper(CoverLayoutKt.COVER_SLOGAN_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_SLOGAN, paperWidth: paperWidth),
-        nudge: CGPoint(x: 0, y: -0.15),
-        shape: .plain,
         in: context
     )
     drawCoverButton(
         CoverButtonDraw(
             title: JournalCopy.signInGoogle,
             box: coverBox(CoverLayoutKt.COVER_GOOGLE, paperWidth: paperWidth),
-            seed: CGFloat(CoverLayoutKt.COVER_GOOGLE_SEED),
-            paperWidth: paperWidth,
+            stroke: "google-stroke",
+            strokeOrigin: CGPoint(x: coverGoogleStrokeLeft, y: coverGoogleStrokeTop),
             color: UIColor(session.theme.ink)
         ),
         in: context
@@ -84,89 +75,56 @@ private func coverScaledMark(_ mark: UIImage, side: CGFloat) -> UIImage {
 private struct CoverButtonDraw {
     let title: String
     let box: CGRect
-    let seed: CGFloat
-    let paperWidth: CGFloat
+    let stroke: String
+    let strokeOrigin: CGPoint
     let color: UIColor
 }
 
 private func drawCoverButton(_ button: CoverButtonDraw, in context: CGContext) {
-    let packed = CoverStrokeKt.coverOvalPoints(
-        box: CoverStrokeBox(
-            width: Float(button.box.width),
-            height: Float(button.box.height),
-            paperWidth: Float(button.paperWidth)
-        ),
-        seed: Float(button.seed)
-    )
-    strokeCoverPacked(
-        CoverPackedStroke(
-            packed: packed,
-            origin: button.box.origin,
-            color: button.color,
-            width: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: button.paperWidth),
-            hard: true
-        ),
+    drawCoverAndroidButton(
+        title: button.title,
+        box: button.box,
+        color: button.color,
         in: context
     )
-    let size = coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: button.paperWidth)
-    let bounds = coverHandInk(text: button.title, size: size)
-    let origin = coverHandCenteredOrigin(bounds: bounds, in: CGRect(origin: .zero, size: button.box.size))
-    let nudge = coverButtonNudge(button.title)
-    drawCoverHand(
-        CoverHandDraw(
-            text: button.title,
-            size: size,
-            color: button.color,
-            origin: CGPoint(x: button.box.minX + origin.x + nudge.x, y: button.box.minY + origin.y + nudge.y),
-            shape: .contextual
-        ),
+    drawCoverAndroidStroke(
+        name: button.stroke,
+        origin: button.strokeOrigin,
+        color: button.color,
         in: context
     )
 }
 
 @MainActor
 private func drawCoverDivider(session: JournalSession, paperWidth: CGFloat, in context: CGContext) {
-    let box = coverBox(CoverLayoutKt.COVER_DIVIDER, paperWidth: paperWidth)
     let font = coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth)
     let word = coverHandInk(text: JournalCopy.orWord, size: font)
-    let wordWidth = ceil(word.width)
-    let wordHeight = ceil(word.height)
-    let gap = coverPaper(CoverLayoutKt.COVER_OR_GAP, paperWidth: paperWidth)
-    let ruleWidth = (box.width - wordWidth - 2 * gap) / 2
+    let maskSize = coverAndroidGlyphSize("or")
+    let wordWidth = maskSize?.width ?? ceil(word.width)
+    let wordHeight = maskSize?.height ?? ceil(word.height)
     let ink = UIColor(session.theme.ink)
-    strokeCoverRule(
-        CoverRuleDraw(
-            origin: CGPoint(x: box.minX, y: box.minY),
-            size: CGSize(width: ruleWidth, height: box.height),
-            seed: CGFloat(CoverLayoutKt.COVER_OR_LEFT_SEED),
-            paperWidth: paperWidth,
-            color: ink,
-            stroke: CoverLayoutKt.COVER_STROKE
-        ),
+    drawCoverAndroidStroke(
+        name: "or-left-stroke",
+        origin: CGPoint(x: coverOrLeftStrokeLeft, y: coverOrStrokeTop),
+        color: ink,
         in: context
     )
-    drawCoverHandLabel(
+    drawCoverAndroidLabel(
         text: JournalCopy.orWord,
         size: font,
         color: ink,
         box: CGRect(
-            x: box.minX + ruleWidth + gap,
-            y: box.minY + (box.height - wordHeight) / 2,
+            x: coverOrWordLeft,
+            y: coverOrWordTop,
             width: wordWidth,
             height: wordHeight
         ),
-        nudge: CGPoint(x: -0.5, y: -0.4),
         in: context
     )
-    strokeCoverRule(
-        CoverRuleDraw(
-            origin: CGPoint(x: box.maxX - ruleWidth, y: box.minY),
-            size: CGSize(width: ruleWidth, height: box.height),
-            seed: CGFloat(CoverLayoutKt.COVER_OR_RIGHT_SEED),
-            paperWidth: paperWidth,
-            color: ink,
-            stroke: CoverLayoutKt.COVER_STROKE
-        ),
+    drawCoverAndroidStroke(
+        name: "or-right-stroke",
+        origin: CGPoint(x: coverOrRightStrokeLeft, y: coverOrStrokeTop),
+        color: ink,
         in: context
     )
 }
@@ -208,14 +166,25 @@ private func drawCoverGroup(session: JournalSession, paperWidth: CGFloat, in con
         session: session,
         in: context
     )
+    drawCoverAction(session: session, paperWidth: paperWidth, in: context)
+}
+
+@MainActor
+private func drawCoverAction(session: JournalSession, paperWidth: CGFloat, in context: CGContext) {
     let action = session.creatingAccount ? CoverLayoutKt.COVER_CREATE : CoverLayoutKt.COVER_SIGN_IN
     let title = session.creatingAccount ? JournalCopy.createAccount : JournalCopy.signIn
+    let strokeLeft = session.creatingAccount
+        ? CoverLayoutKt.COVER_CREATE_LEFT
+        : CoverLayoutKt.COVER_SIGN_IN_LEFT
     drawCoverButton(
         CoverButtonDraw(
             title: title,
             box: coverBox(action, paperWidth: paperWidth),
-            seed: CGFloat(CoverLayoutKt.COVER_ACTION_SEED),
-            paperWidth: paperWidth,
+            stroke: session.creatingAccount ? "create-stroke" : "signin-stroke",
+            strokeOrigin: CGPoint(
+                x: coverPaper(strokeLeft, paperWidth: paperWidth),
+                y: coverActionStrokeTop
+            ),
             color: UIColor(session.theme.ink)
         ),
         in: context
@@ -253,16 +222,48 @@ private func drawCoverField(
     let ink = coverHandInk(text: text, size: font)
     let top = field.box.minY + coverHandLineTop(fieldHeight: field.box.height, fontSize: font)
     let color = field.entered.isEmpty ? session.theme.muted : session.theme.ink
+    if field.entered.isEmpty {
+        drawCoverAndroidLabel(
+            text: text,
+            size: font,
+            color: UIColor(color),
+            box: CGRect(
+                x: field.box.minX + inset,
+                y: coverAndroidFieldTop(field),
+                width: ink.width,
+                height: ink.height
+            ),
+            in: context
+        )
+        return
+    }
     drawCoverHandLabel(
         text: text,
         size: font,
         color: UIColor(color),
         box: CGRect(x: field.box.minX + inset, y: top, width: ink.width, height: ink.height),
-        nudge: field.placeholder == JournalCopy.email && field.entered.isEmpty
-            ? CGPoint(x: 0, y: 0.25)
-            : .zero,
         in: context
     )
+}
+
+private let coverEmailPlaceholderTop = 1057.0
+private let coverPasswordPlaceholderTop = 1207.0
+private let coverOrWordLeft = 473.0
+private let coverOrWordTop = 910.0
+private let coverOrLeftStrokeLeft = 108.0
+private let coverOrRightStrokeLeft = 555.0
+private let coverOrStrokeTop = 910.0
+private let coverUnderlineStrokeLeft = 108.0
+private let coverUnderlineStrokeTop = 1518.0
+private let coverGoogleStrokeLeft = 142.0
+private let coverGoogleStrokeTop = 769.0
+private let coverActionStrokeTop = 1333.0
+
+private func coverAndroidFieldTop(_ field: CoverFieldDraw) -> CGFloat {
+    if field.placeholder == JournalCopy.password {
+        return coverPasswordPlaceholderTop
+    }
+    return coverEmailPlaceholderTop
 }
 
 private func coverFieldText(_ field: CoverFieldDraw) -> String {
@@ -304,39 +305,19 @@ private func drawCoverLink(session: JournalSession, paperWidth: CGFloat, in cont
     let linkBox = session.creatingAccount ? CoverLayoutKt.COVER_CREATE_LINK : CoverLayoutKt.COVER_SIGN_IN_LINK
     let title = session.creatingAccount ? JournalCopy.alreadyHaveAccount : JournalCopy.noAccountYet
     let link = coverBox(linkBox, paperWidth: paperWidth)
-    drawCoverHandLabel(
+    drawCoverAndroidLabel(
         text: title,
         size: coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.muted),
         box: link,
-        nudge: session.creatingAccount ? CGPoint(x: -0.25, y: 0) : CGPoint(x: 0.3, y: 0),
-        shape: session.creatingAccount ? .plain : .contextual,
         in: context
     )
-    let underline = session.creatingAccount
-        ? CoverLayoutKt.COVER_CREATE_UNDERLINE
-        : CoverLayoutKt.COVER_SIGN_IN_UNDERLINE
-    let underlineBox = coverBox(underline, paperWidth: paperWidth)
-    strokeCoverRule(
-        CoverRuleDraw(
-            origin: underlineBox.origin,
-            size: underlineBox.size,
-            seed: CGFloat(CoverLayoutKt.COVER_UNDERLINE_SEED),
-            paperWidth: paperWidth,
-            color: UIColor(session.theme.muted),
-            stroke: CoverLayoutKt.COVER_UNDERLINE_STROKE
-        ),
+    drawCoverAndroidStroke(
+        name: session.creatingAccount ? "create-underline-stroke" : "signin-underline-stroke",
+        origin: CGPoint(x: coverUnderlineStrokeLeft, y: coverUnderlineStrokeTop),
+        color: UIColor(session.theme.muted),
         in: context
     )
-}
-
-private struct CoverRuleDraw {
-    let origin: CGPoint
-    let size: CGSize
-    let seed: CGFloat
-    let paperWidth: CGFloat
-    let color: UIColor
-    let stroke: Float
 }
 
 private struct CoverRoundRectDraw {
@@ -345,27 +326,6 @@ private struct CoverRoundRectDraw {
     let seed: CGFloat
     let paperWidth: CGFloat
     let color: UIColor
-}
-
-private func strokeCoverRule(_ rule: CoverRuleDraw, in context: CGContext) {
-    let packed = CoverStrokeKt.coverRulePoints(
-        box: CoverStrokeBox(
-            width: Float(rule.size.width),
-            height: Float(rule.size.height),
-            paperWidth: Float(rule.paperWidth)
-        ),
-        seed: Float(rule.seed)
-    )
-    strokeCoverPacked(
-        CoverPackedStroke(
-            packed: packed,
-            origin: rule.origin,
-            color: rule.color,
-            width: coverPaper(rule.stroke, paperWidth: rule.paperWidth),
-            hard: true
-        ),
-        in: context
-    )
 }
 
 private func strokeCoverRoundRect(_ rect: CoverRoundRectDraw, in context: CGContext) {
@@ -383,8 +343,7 @@ private func strokeCoverRoundRect(_ rect: CoverRoundRectDraw, in context: CGCont
             packed: packed,
             origin: rect.box.origin,
             color: rect.color,
-            width: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: rect.paperWidth),
-            hard: false
+            width: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: rect.paperWidth)
         ),
         in: context
     )
