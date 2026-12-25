@@ -17,7 +17,7 @@ func coverRasterImage(session: JournalSession) -> UIImage {
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         drawCoverRaster(session: session, paperWidth: width, in: context)
     }
-    return image
+    return coverMatchRasterText(image, matches: coverTextMatches(session: session))
 }
 @MainActor
 private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in context: CGContext) {
@@ -27,7 +27,7 @@ private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in co
         size: coverPaper(CoverLayoutKt.COVER_TITLE_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_TITLE, paperWidth: paperWidth),
-        nudge: CGPoint(x: 0.5, y: 0.25),
+        nudge: CGPoint(x: 0.35, y: 0.5),
         in: context
     )
     drawCoverHandLabel(
@@ -155,7 +155,7 @@ private func drawCoverDivider(session: JournalSession, paperWidth: CGFloat, in c
             width: wordWidth,
             height: wordHeight
         ),
-        nudge: CGPoint(x: -0.5, y: -0.5),
+        nudge: CGPoint(x: -0.5, y: -0.4),
         in: context
     )
     strokeCoverRule(

@@ -28,7 +28,7 @@ func coverButtonNudge(_ title: String) -> CGPoint {
         return CGPoint(x: 0.5, y: 0)
     }
     if title == JournalCopy.createAccount {
-        return CGPoint(x: -0.75, y: 0)
+        return CGPoint(x: -0.75, y: 0.3)
     }
     return .zero
 }
