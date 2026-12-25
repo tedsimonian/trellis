@@ -11,55 +11,119 @@ struct CoverView: View {
             showsLeaf: false,
             showsFoot: false
         ) {
-            Spacer()
-            Image("TrellisMark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: JournalMeasure.coverMark, height: JournalMeasure.coverMark)
-                .accessibilityLabel(JournalCopy.productName)
-            Text(JournalCopy.productName)
-                .padding(.top, 12)
-                .font(JournalFont.hand(JournalMeasure.handwrittenCover))
-                .foregroundStyle(session.theme.ink)
-            Text(JournalCopy.slogan)
-                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                .foregroundStyle(session.theme.ink)
-                .padding(.top, 8)
-                .padding(.bottom, 28)
-            VStack(alignment: .leading, spacing: 14) {
-                CircledButton(title: JournalCopy.signInGoogle, theme: session.theme) {
-                    session.signInWithGoogle()
-                }
-                TextField(JournalCopy.email, text: $session.email)
-                    .textContentType(.username)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+            CoverPage()
+        }
+    }
+}
+
+struct CoverPage: View {
+    @EnvironmentObject private var session: JournalSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CoverMasthead(theme: session.theme)
+            CoverInkButton(title: JournalCopy.signInGoogle, theme: session.theme, seed: 1.4) {
+                session.signInWithGoogle()
+            }
+            CoverOrDivider(theme: session.theme)
+                .padding(.top, JournalMeasure.coverAfterGoogle)
+                .padding(.bottom, JournalMeasure.coverAfterOr)
+            CoverEmailGroup()
+            CoverAccountLink(title: accountLinkTitle, theme: session.theme) {
+                toggleAccountMode()
+            }
+            .padding(.top, JournalMeasure.coverLinkGap)
+            if session.signInFailed {
+                Text(JournalCopy.signInFailed)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.ink)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
-                    }
-                SecureField(JournalCopy.password, text: $session.password)
-                    .textContentType(.password)
-                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.ink)
-                    .overlay(alignment: .bottom) {
-                        Rectangle().fill(session.theme.ink.opacity(0.4)).frame(height: 1)
-                    }
-                CircledButton(title: JournalCopy.signIn, theme: session.theme) {
-                    Task { await session.signInWithEmail() }
-                }
-                CircledButton(title: JournalCopy.createAccount, theme: session.theme) {
-                    Task { await session.createEmailAccount() }
-                }
-                if session.signInFailed {
-                    Text(JournalCopy.signInFailed)
-                        .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                        .foregroundStyle(session.theme.muted)
-                }
+                    .foregroundStyle(session.theme.muted)
+                    .padding(.top, JournalMeasure.coverSloganGap)
             }
             Spacer()
+        }
+    }
+
+    private var accountLinkTitle: String {
+        session.creatingAccount ? JournalCopy.alreadyHaveAccount : JournalCopy.noAccountYet
+    }
+
+    private func toggleAccountMode() {
+        if session.creatingAccount {
+            session.showSignIn()
+        } else {
+            session.showCreateAccount()
+        }
+    }
+}
+
+struct CoverMasthead: View {
+    let theme: JournalLook
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer()
+                .frame(height: JournalMeasure.coverTop)
+            CoverOutlineLeaf(color: theme.leaf)
+            Text(JournalCopy.productName)
+                .padding(.top, JournalMeasure.coverTitleGap)
+                .font(JournalFont.hand(JournalMeasure.handwrittenCover))
+                .foregroundStyle(theme.leaf)
+            Text(JournalCopy.slogan)
+                .font(JournalFont.hand(JournalMeasure.handwrittenSlogan))
+                .foregroundStyle(theme.leaf)
+                .padding(.top, JournalMeasure.coverSloganGap)
+                .padding(.bottom, JournalMeasure.coverAfterSlogan)
+        }
+    }
+}
+
+struct CoverEmailGroup: View {
+    @EnvironmentObject private var session: JournalSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: JournalMeasure.coverFieldGap) {
+            CoverInkField(
+                placeholder: JournalCopy.email,
+                text: $session.email,
+                theme: session.theme,
+                seed: 2.2
+            )
+            CoverInkField(
+                placeholder: JournalCopy.password,
+                text: $session.password,
+                theme: session.theme,
+                secret: true,
+                seed: 4.6
+            )
+            CoverInkButton(title: actionTitle, theme: session.theme, seed: 3.8) {
+                Task { await submit() }
+            }
+        }
+        .padding(JournalMeasure.coverGroupPadding)
+        .overlay(groupStroke)
+    }
+
+    private var groupStroke: some View {
+        HandDrawnRoundRect(
+            cornerRadius: JournalMeasure.coverGroupCorner,
+            seed: 5.3,
+            amplitude: JournalMeasure.coverWobble
+        )
+        .stroke(
+            session.theme.leaf,
+            style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round)
+        )
+    }
+
+    private var actionTitle: String {
+        session.creatingAccount ? JournalCopy.createAccount : JournalCopy.signIn
+    }
+
+    private func submit() async {
+        if session.creatingAccount {
+            await session.createEmailAccount()
+        } else {
+            await session.signInWithEmail()
         }
     }
 }

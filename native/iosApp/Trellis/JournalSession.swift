@@ -32,6 +32,7 @@ final class JournalSession: ObservableObject {
     @Published var email = ""
     @Published var password = ""
     @Published var signInFailed = false
+    @Published var creatingAccount = false
     @Published var settingsPane = "main"
 
     let places: PlaceLookupServing
@@ -112,6 +113,7 @@ final class JournalSession: ObservableObject {
     func signOut() {
         sessionStore.clear()
         password = ""
+        creatingAccount = false
         settingsPane = "main"
         route = .cover
     }

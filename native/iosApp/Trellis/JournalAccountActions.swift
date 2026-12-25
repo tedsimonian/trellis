@@ -6,12 +6,23 @@ extension JournalSession {
         route = .cover
     }
 
+    func showCreateAccount() {
+        creatingAccount = true
+        signInFailed = false
+    }
+
+    func showSignIn() {
+        creatingAccount = false
+        signInFailed = false
+    }
+
     func deleteAccount() {
         if let session = sessionStore.read(), !JournalBridge.isLocal(session) {
             _ = live.engine()?.deleteSignInIdentity(accessToken: session.accessToken)
         }
         sessionStore.clear()
         password = ""
+        creatingAccount = false
         garden = .empty()
         pendingTasks = []
         diaryDays = []
