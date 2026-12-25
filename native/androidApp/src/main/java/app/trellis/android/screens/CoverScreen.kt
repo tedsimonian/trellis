@@ -36,6 +36,7 @@ fun CoverScreen(
     onPassword: (String) -> Unit,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
+    onGoogle: () -> Unit,
 ) {
     JournalScaffold(scroll = false, foot = false) {
         Column(
@@ -47,6 +48,8 @@ fun CoverScreen(
             Spacer(Modifier.height(8.dp))
             HandText(text = stringResource(R.string.cover_slogan), size = BodySize, color = journalColors().ink)
             Spacer(Modifier.height(28.dp))
+            CircledButton(label = stringResource(R.string.sign_in_google), onClick = onGoogle)
+            Spacer(Modifier.height(22.dp))
             CoverField(
                 value = email,
                 placeholder = stringResource(R.string.sign_in_email),

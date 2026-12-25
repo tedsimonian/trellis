@@ -6,6 +6,7 @@
     <string name="sign_in_email">Email</string>
     <string name="sign_in_password">Password</string>
     <string name="sign_in">Sign in</string>
+    <string name="sign_in_google">Sign in with Google</string>
     <string name="create_account">Create an account</string>
     <string name="ai_can_make_mistakes">AI can make mistakes.</string>
     <string name="back">Back</string>

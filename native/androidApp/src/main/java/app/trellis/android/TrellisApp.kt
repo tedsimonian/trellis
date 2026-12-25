@@ -198,6 +198,7 @@ fun TrellisApp(services: LiveServices) {
                             if (outcome == SignInOutcome.SignedIn) password = ""
                         }
                     },
+                    onGoogle = { signInFailed = true },
                 )
             }
 
