@@ -28,8 +28,7 @@ extension JournalSession {
 
     private func finishDeleteAccount() async {
         if let session = sessionStore.read(),
-           let token = ClerkSessionKt.clerkAccessToken(session: session)
-        {
+           let token = ClerkSessionKt.clerkAccessToken(session: session) {
             _ = live.api()?.deleteAccount(accessToken: token)
         }
         await ClerkGardenAuth.signOut()

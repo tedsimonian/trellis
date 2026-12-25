@@ -119,21 +119,19 @@ struct CoverPage: View {
         let password = coverBox(CoverLayoutKt.COVER_PASSWORD, paperWidth: paperWidth)
         let action = coverBox(actionBox, paperWidth: paperWidth)
         return ZStack(alignment: .topLeading) {
-            coverField(
+            coverInkField(
                 placeholder: JournalCopy.email,
                 text: $session.email,
                 box: email,
                 paperWidth: paperWidth,
-                kind: .email,
-                seed: CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
+                kind: .email
             )
-            coverField(
+            coverInkField(
                 placeholder: JournalCopy.password,
                 text: $session.password,
                 box: password,
                 paperWidth: paperWidth,
-                kind: .password,
-                seed: CGFloat(CoverLayoutKt.COVER_PASSWORD_SEED)
+                kind: .password
             )
             coverAction(box: action, paperWidth: paperWidth)
         }
@@ -143,13 +141,12 @@ struct CoverPage: View {
         let email = coverBox(CoverLayoutKt.COVER_EMAIL, paperWidth: paperWidth)
         let action = coverBox(CoverLayoutKt.COVER_SIGN_IN, paperWidth: paperWidth)
         return ZStack(alignment: .topLeading) {
-            coverField(
+            coverInkField(
                 placeholder: JournalCopy.signInCode,
                 text: $code,
                 box: email,
                 paperWidth: paperWidth,
-                kind: .code,
-                seed: CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
+                kind: .code
             )
             CoverInkButton(
                 title: JournalCopy.signInVerify,
@@ -164,13 +161,12 @@ struct CoverPage: View {
         }
     }
 
-    private func coverField(
+    private func coverInkField(
         placeholder: String,
         text: Binding<String>,
         box: CGRect,
         paperWidth: CGFloat,
-        kind: CoverFieldKind,
-        seed: CGFloat
+        kind: CoverFieldKind
     ) -> some View {
         CoverInkField(
             placeholder: placeholder,
@@ -178,10 +174,16 @@ struct CoverPage: View {
             theme: .cleanWhite,
             paperWidth: paperWidth,
             kind: kind,
-            seed: seed
+            seed: coverFieldSeed(kind)
         )
         .frame(width: box.width, height: box.height)
         .offset(x: box.minX, y: box.minY)
+    }
+
+    private func coverFieldSeed(_ kind: CoverFieldKind) -> CGFloat {
+        kind == .password
+            ? CGFloat(CoverLayoutKt.COVER_PASSWORD_SEED)
+            : CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
     }
 
     private func coverAction(box: CGRect, paperWidth: CGFloat) -> some View {
