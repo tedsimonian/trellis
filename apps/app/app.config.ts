@@ -6,7 +6,7 @@ import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
 import { BUILD_COMMIT_EXTRA_KEY } from './src/device/build-identity.ts';
 import { PUBLIC_ENV_EXTRA_KEY } from './src/device/env-contract.ts';
 
-const KEYSTORE_BOUND_APP_ID = 'com.tedsimonian.trellis';
+const KEYSTORE_BOUND_APP_ID = 'com.yudaelabs.trellis';
 
 const SLUG = 'trellis';
 
