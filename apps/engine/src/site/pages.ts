@@ -13,9 +13,8 @@ export interface SitePageFile {
   readonly html: string;
 }
 
-function mailTo(operator: Operator, subject?: string): string {
-  const query = subject === undefined ? '' : `?subject=${encodeURIComponent(subject)}`;
-  return link(`mailto:${operator.supportEmail}${query}`, operator.supportEmail);
+function mailTo(operator: Operator): string {
+  return link(`mailto:${operator.supportEmail}`, operator.supportEmail);
 }
 
 function privacy(operator: Operator): string {
@@ -58,11 +57,6 @@ function deletingYourData(operator: Operator): readonly string[] {
     paragraph('Delete your account in Settings in the Trellis app.'),
     ...accountDeletionConfirmation(),
     paragraph(
-      `If you cannot open the app, email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
-        'I’ll confirm by reply, then delete your account. ' +
-        `See the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}.`,
-    ),
-    paragraph(
       'Usage counts are tied to the phone, not to your account, so deleting your account doesn’t remove them. ' +
         `Email ${mailTo(operator)} and I’ll look for them.`,
     ),
@@ -85,27 +79,9 @@ function help(operator: Operator): string {
     heading('Common questions'),
     bullets([
       'No tasks today? That’s normal. I only ask for what the season and your time allow.',
-      `Want your data gone? See ${link(SITE_PAGES.deleteAccount, 'deleting your account')}.`,
+      'Want your data gone? Delete your account in Settings in the Trellis app.',
       `What do I keep, and who sees it? See the ${link(SITE_PAGES.privacy, 'privacy policy')}.`,
     ]),
-  ]);
-}
-
-function deleteAccount(operator: Operator): string {
-  return pageShell('Delete your account', [
-    paragraph('Delete your account in Settings in the Trellis app.'),
-    ...accountDeletionConfirmation(),
-    paragraph(
-      'This deletes your spaces, containers, plants, tasks and diary, and your Trellis sign-in. ' +
-        'Your Apple or Google account isn’t affected. You can’t undo it.',
-    ),
-    paragraph(
-      `If you cannot open the app, email ${mailTo(operator, 'Delete my Trellis account')} from the address you signed in with. ` +
-        'I’ll confirm by reply, then delete your account.',
-    ),
-    paragraph(
-      `Usage counts aren’t tied to your account. See the ${link(SITE_PAGES.privacy, 'privacy policy')}.`,
-    ),
   ]);
 }
 
@@ -127,7 +103,6 @@ export function sitePages(
   return [
     { file: 'privacy.html', html: privacy(operator) },
     { file: 'help.html', html: help(operator) },
-    { file: 'delete-account.html', html: deleteAccount(operator) },
     { file: 'licences.html', html: licencesPage(licences) },
   ];
 }

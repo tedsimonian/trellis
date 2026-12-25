@@ -13,7 +13,6 @@ export const OPERATOR: Operator = {
 export const SITE_PAGES = {
   privacy: '/privacy',
   help: '/help',
-  deleteAccount: '/delete-account',
   licences: '/licences',
 } as const;
 

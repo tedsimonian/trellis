@@ -22,7 +22,6 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 # the bytes, so Prettier must not reformat them.
 apps/engine/public/privacy.html
 apps/engine/public/help.html
-apps/engine/public/delete-account.html
 apps/engine/public/licences.html
 
 # The generated native projects. `expo prebuild` writes them and continuous
