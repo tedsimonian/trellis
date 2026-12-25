@@ -1,35 +1,29 @@
 package app.trellis.android.journal
 
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import app.trellis.COVER_BODY_FONT
 import app.trellis.COVER_DIVIDER_HEIGHT
 import app.trellis.COVER_LEAF
@@ -53,6 +47,8 @@ import app.trellis.coverPaperBox
 import app.trellis.coverPaperLength
 import app.trellis.coverRoundRectPoints
 import app.trellis.coverRulePoints
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 @Composable
 fun CoverTrellisLeaf(
@@ -60,19 +56,18 @@ fun CoverTrellisLeaf(
     modifier: Modifier = Modifier,
 ) {
     val leaf = coverPaperBox(COVER_LEAF, paperWidth)
-    val density = LocalDensity.current.density
     val side = leaf.height * COVER_MARK_SIDE / COVER_MARK_LEAF_HEIGHT
     Image(
         painter = painterResource(R.drawable.trellis_mark),
         contentDescription = stringResource(R.string.trellis_logo),
         contentScale = ContentScale.FillBounds,
         modifier =
-            modifier
-                .offset(
-                    x = Dp((leaf.left - side * COVER_MARK_LEAF_LEFT / COVER_MARK_SIDE) / density),
-                    y = Dp((leaf.top - side * COVER_MARK_LEAF_TOP / COVER_MARK_SIDE) / density),
-                ).width(Dp(side / density))
-                .height(Dp(side / density)),
+            modifier.coverPixels(
+                left = leaf.left - side * COVER_MARK_LEAF_LEFT / COVER_MARK_SIDE,
+                top = leaf.top - side * COVER_MARK_LEAF_TOP / COVER_MARK_SIDE,
+                width = side,
+                height = side,
+            ),
     )
 }
 
@@ -85,12 +80,11 @@ fun CoverHandLabel(
 ) {
     val typeface = coverTypeface()
     val ink = remember(text, sizePx, typeface) { coverInkBounds(text, sizePx, typeface) }
-    val density = LocalDensity.current.density
     Canvas(
         modifier =
             modifier
-                .width(Dp(ink.width / density))
-                .height(Dp(ink.height / density)),
+                .widthPx(ink.width)
+                .heightPx(ink.height),
     ) {
         drawContext.canvas.nativeCanvas.drawText(
             text,
@@ -111,10 +105,9 @@ fun CoverHandCentered(
     val typeface = coverTypeface()
     Canvas(modifier = modifier.fillMaxSize()) {
         val paint = coverPaint(typeface, sizePx, color)
-        val bounds = Rect()
-        paint.getTextBounds(text, 0, text.length, bounds)
-        val x = (size.width - (bounds.right - bounds.left)) / 2f - bounds.left
-        val y = (size.height - (bounds.bottom - bounds.top)) / 2f - bounds.top
+        val bounds = coverGlyphBounds(text, paint)
+        val x = (size.width - bounds.width()) / 2f - bounds.left
+        val y = (size.height - bounds.height()) / 2f - bounds.top
         drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
     }
 }
@@ -207,32 +200,32 @@ fun CoverOrDivider(
     modifier: Modifier = Modifier,
 ) {
     val colors = journalColors()
-    val density = LocalDensity.current.density
-    val ruleHeight = Dp(coverPaperLength(COVER_DIVIDER_HEIGHT, paperWidth) / density)
-    val gap = Dp(coverPaperLength(COVER_OR_GAP, paperWidth) / density)
+    val ruleHeight = coverPaperLength(COVER_DIVIDER_HEIGHT, paperWidth)
+    val gap = coverPaperLength(COVER_OR_GAP, paperWidth)
     Row(
-        modifier = modifier,
+        modifier = modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         CoverStrokeRule(
             paperWidth = paperWidth,
             seed = COVER_OR_LEFT_SEED,
             color = colors.ink,
             stroke = COVER_STROKE,
-            modifier = Modifier.weight(1f).height(ruleHeight),
+            modifier = Modifier.weight(1f).heightPx(ruleHeight),
         )
+        Spacer(modifier = Modifier.widthPx(gap))
         CoverHandLabel(
             text = stringResource(R.string.sign_in_or),
             sizePx = coverPaperLength(COVER_OR_FONT, paperWidth),
             color = colors.ink,
         )
+        Spacer(modifier = Modifier.widthPx(gap))
         CoverStrokeRule(
             paperWidth = paperWidth,
             seed = COVER_OR_RIGHT_SEED,
             color = colors.ink,
             stroke = COVER_STROKE,
-            modifier = Modifier.weight(1f).height(ruleHeight),
+            modifier = Modifier.weight(1f).heightPx(ruleHeight),
         )
     }
 }
@@ -268,18 +261,61 @@ fun CoverUnderline(
 
 data class CoverPlace(
     val paperWidth: Float,
-    val density: Float,
 )
 
-fun CoverPlace.dp(pixels: Float): Dp = Dp(pixels / density)
+fun CoverPlace.placed(cover: CoverBox): CoverBox = coverPaperBox(cover, paperWidth)
 
-fun CoverPlace.box(cover: CoverBox): Modifier {
-    val placed = coverPaperBox(cover, paperWidth)
-    return Modifier
-        .offset(x = dp(placed.left), y = dp(placed.top))
-        .width(dp(placed.width))
-        .height(dp(placed.height))
-}
+fun Modifier.coverBox(placed: CoverBox): Modifier =
+    coverPixels(
+        left = placed.left,
+        top = placed.top,
+        width = placed.width,
+        height = placed.height,
+    )
+
+fun Modifier.coverAt(
+    left: Float,
+    top: Float,
+): Modifier =
+    layout { measurable, constraints ->
+        val child = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            child.place(left.roundToInt(), top.roundToInt())
+        }
+    }
+
+fun Modifier.coverPixels(
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+): Modifier =
+    layout { measurable, constraints ->
+        val childWidth = width.roundToInt().coerceAtLeast(1)
+        val childHeight = height.roundToInt().coerceAtLeast(1)
+        val child = measurable.measure(Constraints.fixed(childWidth, childHeight))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            child.place(left.roundToInt(), top.roundToInt())
+        }
+    }
+
+internal fun Modifier.widthPx(pixels: Float): Modifier =
+    layout { measurable, constraints ->
+        val width = pixels.roundToInt().coerceAtLeast(1)
+        val child = measurable.measure(Constraints.fixedWidth(width).copy(maxHeight = constraints.maxHeight))
+        layout(width, child.height) {
+            child.place(0, 0)
+        }
+    }
+
+private fun Modifier.heightPx(pixels: Float): Modifier =
+    layout { measurable, constraints ->
+        val height = pixels.roundToInt().coerceAtLeast(1)
+        val child = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+        layout(child.width, height) {
+            child.place(0, 0)
+        }
+    }
 
 @Composable
 private fun CoverPackedStroke(
@@ -290,20 +326,22 @@ private fun CoverPackedStroke(
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawPath(
-            path = packedPath(packed(size.width, size.height)),
-            color = color,
-            style =
-                Stroke(
-                    width = coverPaperLength(stroke, paperWidth),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
+        val paint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = coverPaperLength(stroke, paperWidth)
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                this.color = color.toArgb()
+            }
+        drawContext.canvas.nativeCanvas.drawPath(
+            packedAndroidPath(packed(size.width, size.height)),
+            paint,
         )
     }
 }
 
-private fun packedPath(packed: FloatArray): Path {
+private fun packedAndroidPath(packed: FloatArray): Path {
     val path = Path()
     var index = 0
     while (index + 1 < packed.size) {
@@ -330,10 +368,13 @@ private fun coverPaint(
     sizePx: Float,
     color: Color,
 ): Paint =
-    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
         this.typeface = typeface
         textSize = sizePx
         this.color = color.toArgb()
+        hinting = Paint.HINTING_OFF
+        isLinearText = true
+        isSubpixelText = true
     }
 
 private data class CoverInkBounds(
@@ -348,17 +389,23 @@ private fun coverInkBounds(
     sizePx: Float,
     typeface: Typeface,
 ): CoverInkBounds {
-    val paint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.typeface = typeface
-            textSize = sizePx
-        }
-    val bounds = Rect()
-    paint.getTextBounds(text, 0, text.length, bounds)
+    val paint = coverPaint(typeface, sizePx, Color.Black)
+    val bounds = coverGlyphBounds(text, paint)
     return CoverInkBounds(
-        left = bounds.left.toFloat(),
-        top = bounds.top.toFloat(),
-        width = (bounds.right - bounds.left).toFloat().coerceAtLeast(1f),
-        height = (bounds.bottom - bounds.top).toFloat().coerceAtLeast(1f),
+        left = bounds.left,
+        top = bounds.top,
+        width = ceil(bounds.width()).coerceAtLeast(1f),
+        height = ceil(bounds.height()).coerceAtLeast(1f),
     )
+}
+
+private fun coverGlyphBounds(
+    text: String,
+    paint: Paint,
+): RectF {
+    val path = Path()
+    paint.getTextPath(text, 0, text.length, 0f, 0f, path)
+    val bounds = RectF()
+    path.computeBounds(bounds, true)
+    return bounds
 }

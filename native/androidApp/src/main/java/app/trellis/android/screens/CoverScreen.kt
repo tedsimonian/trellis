@@ -3,11 +3,7 @@ package app.trellis.android.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -21,7 +17,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
 import app.trellis.COVER_ACTION_SEED
 import app.trellis.COVER_BODY_FONT
 import app.trellis.COVER_CREATE
@@ -64,9 +59,10 @@ import app.trellis.android.journal.CoverTrellisLeaf
 import app.trellis.android.journal.CoverUnderline
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
-import app.trellis.android.journal.box
-import app.trellis.android.journal.dp
+import app.trellis.android.journal.coverAt
+import app.trellis.android.journal.coverBox
 import app.trellis.android.journal.journalColors
+import app.trellis.android.journal.placed
 import app.trellis.coverPaperBox
 import app.trellis.coverPaperLength
 
@@ -112,11 +108,7 @@ private fun CoverPaperPage(
     actions: CoverActions,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val place =
-            CoverPlace(
-                paperWidth = constraints.maxWidth.toFloat(),
-                density = LocalDensity.current.density,
-            )
+        val place = CoverPlace(paperWidth = constraints.maxWidth.toFloat())
         CoverTrellisLeaf(paperWidth = place.paperWidth)
         CoverMasthead(place)
         CoverGoogle(place = place, onGoogle = actions.onGoogle)
@@ -140,13 +132,13 @@ private fun CoverMasthead(place: CoverPlace) {
         text = stringResource(R.string.app_name),
         sizePx = coverPaperLength(COVER_TITLE_FONT, place.paperWidth),
         color = colors.leaf,
-        modifier = Modifier.offset(x = place.dp(title.left), y = place.dp(title.top)),
+        modifier = Modifier.coverAt(title.left, title.top),
     )
     CoverHandLabel(
         text = stringResource(R.string.cover_slogan),
         sizePx = coverPaperLength(COVER_SLOGAN_FONT, place.paperWidth),
         color = colors.leaf,
-        modifier = Modifier.offset(x = place.dp(slogan.left), y = place.dp(slogan.top)),
+        modifier = Modifier.coverAt(slogan.left, slogan.top),
     )
 }
 
@@ -160,21 +152,16 @@ private fun CoverGoogle(
         paperWidth = place.paperWidth,
         seed = COVER_GOOGLE_SEED,
         onClick = onGoogle,
-        modifier = place.box(COVER_GOOGLE),
+        modifier = Modifier.coverBox(place.placed(COVER_GOOGLE)),
     )
 }
 
 @Composable
 private fun CoverDivider(place: CoverPlace) {
-    val divider = coverPaperBox(COVER_DIVIDER, place.paperWidth)
+    val divider = place.placed(COVER_DIVIDER)
     CoverOrDivider(
         paperWidth = place.paperWidth,
-        modifier =
-            Modifier
-                .offset(x = place.dp(divider.left), y = place.dp(divider.top))
-                .width(place.dp(divider.width))
-                .height(place.dp(divider.height))
-                .wrapContentHeight(align = Alignment.CenterVertically, unbounded = true),
+        modifier = Modifier.coverBox(divider),
     )
 }
 
@@ -189,7 +176,7 @@ private fun CoverEmailGroup(
         corner = COVER_GROUP_CORNER,
         seed = COVER_GROUP_SEED,
         color = journalColors().leaf,
-        modifier = place.box(COVER_GROUP),
+        modifier = Modifier.coverBox(place.placed(COVER_GROUP)),
     )
     if (form.needsCode) {
         CoverCode(form = form, actions = actions, place = place)
@@ -245,7 +232,7 @@ private fun CoverCode(
         paperWidth = place.paperWidth,
         seed = COVER_ACTION_SEED,
         onClick = actions.onVerify,
-        modifier = place.box(COVER_SIGN_IN),
+        modifier = Modifier.coverBox(place.placed(COVER_SIGN_IN)),
     )
 }
 
@@ -261,7 +248,7 @@ private fun CoverAction(
         paperWidth = place.paperWidth,
         seed = COVER_ACTION_SEED,
         onClick = if (creating) actions.onCreateAccount else actions.onSignIn,
-        modifier = place.box(if (creating) COVER_CREATE else COVER_SIGN_IN),
+        modifier = Modifier.coverBox(place.placed(if (creating) COVER_CREATE else COVER_SIGN_IN)),
     )
 }
 
@@ -282,8 +269,8 @@ private fun CoverField(
     val colors = journalColors()
     val hidden = field.keyboard == KeyboardType.Password
     val fontPx = coverPaperLength(COVER_BODY_FONT, place.paperWidth)
-    val font = with(LocalDensity.current) { (fontPx / place.density).dp.toSp() }
-    Box(modifier = place.box(box)) {
+    val font = with(LocalDensity.current) { fontPx.toSp() }
+    Box(modifier = Modifier.coverBox(place.placed(box))) {
         CoverStrokeRoundRect(
             paperWidth = place.paperWidth,
             corner = COVER_FIELD_CORNER,
@@ -308,7 +295,12 @@ private fun CoverField(
             modifier =
                 Modifier
                     .align(Alignment.CenterStart)
-                    .padding(horizontal = place.dp(coverPaperLength(COVER_FIELD_INSET, place.paperWidth))),
+                    .padding(
+                        horizontal =
+                            with(LocalDensity.current) {
+                                coverPaperLength(COVER_FIELD_INSET, place.paperWidth).toDp()
+                            },
+                    ),
             decorationBox = { inner ->
                 if (field.value.isEmpty()) {
                     CoverHandLabel(field.placeholder, sizePx = fontPx, color = colors.mute)
@@ -336,9 +328,12 @@ private fun CoverModeLink(
             ),
         paperWidth = place.paperWidth,
         onClick = onSwitch,
-        modifier = Modifier.offset(x = place.dp(placed.left), y = place.dp(placed.top)),
+        modifier = Modifier.coverAt(placed.left, placed.top),
     )
-    CoverUnderline(paperWidth = place.paperWidth, modifier = place.box(underline))
+    CoverUnderline(
+        paperWidth = place.paperWidth,
+        modifier = Modifier.coverBox(place.placed(underline)),
+    )
 }
 
 @Composable
@@ -350,9 +345,9 @@ private fun CoverFail(place: CoverPlace) {
         sizePx = coverPaperLength(COVER_BODY_FONT, place.paperWidth),
         color = journalColors().mute,
         modifier =
-            Modifier.offset(
-                x = place.dp(coverPaperLength(COVER_SIGN_IN_LINK_LEFT, place.paperWidth)),
-                y = place.dp(coverPaperLength(top, place.paperWidth)),
+            Modifier.coverAt(
+                left = coverPaperLength(COVER_SIGN_IN_LINK_LEFT, place.paperWidth),
+                top = coverPaperLength(top, place.paperWidth),
             ),
     )
 }
