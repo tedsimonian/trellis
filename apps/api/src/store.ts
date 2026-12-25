@@ -1,5 +1,6 @@
 import type {
   ContainerWrite,
+  JournalAnswerWrite,
   PlaceWrite,
   PlantingWrite,
   SpaceWrite,
@@ -53,5 +54,6 @@ export interface GardenStore {
   addContainer(personId: string, container: ContainerWrite): Promise<string>;
   addPlanting(personId: string, planting: PlantingWrite): Promise<string>;
   readJournalDay(personId: string, localDate: string): Promise<JournalDay | null>;
+  recordJournalAnswer(personId: string, answer: JournalAnswerWrite): Promise<string>;
   deletePerson(personId: string): Promise<void>;
 }

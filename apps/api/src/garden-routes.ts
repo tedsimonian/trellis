@@ -13,6 +13,7 @@ import {
 } from '@trellis/garden';
 
 import { limitsFromGarden } from './add-ons.js';
+import { appVersionIn } from './analytics.js';
 import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { Caller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
@@ -34,7 +35,17 @@ export async function savePlace(call: SignedCall): Promise<void> {
     return;
   }
   await call.deps.store.setPlace(call.caller.personId, chosen);
+  await captureGardenWrite(call, 'garden_place_saved');
   answerJson(call.response, 200, { saved: true });
+}
+
+async function captureGardenWrite(call: SignedCall, event: string): Promise<void> {
+  await call.deps.analytics.capture({
+    distinctId: call.caller.clerkUserId,
+    event,
+    appVersion: appVersionIn(call.request.headers['x-app-version']),
+    properties: {},
+  });
 }
 
 export async function saveTime(call: SignedCall): Promise<void> {
@@ -42,6 +53,7 @@ export async function saveTime(call: SignedCall): Promise<void> {
     call.caller.personId,
     timeWriteSchema.parse(await readJson(call.request)),
   );
+  await captureGardenWrite(call, 'garden_time_saved');
   answerJson(call.response, 200, { saved: true });
 }
 
@@ -56,6 +68,7 @@ async function createSpace(call: SignedCall, body: unknown): Promise<void> {
     return;
   }
   const id = await call.deps.store.createSpace(call.caller.personId, spaceWriteSchema.parse(body));
+  await captureGardenWrite(call, 'garden_space_created');
   answerJson(call.response, 201, { id });
 }
 
@@ -104,6 +117,7 @@ async function addPlanting(call: SignedCall, body: unknown): Promise<void> {
     return;
   }
   const id = await call.deps.store.addPlanting(call.caller.personId, planting);
+  await captureGardenWrite(call, 'garden_planting_added');
   answerJson(call.response, 201, { id });
 }
 
@@ -112,6 +126,7 @@ async function addContainer(call: SignedCall, body: unknown): Promise<void> {
     call.caller.personId,
     containerWriteSchema.parse(body),
   );
+  await captureGardenWrite(call, 'garden_container_added');
   answerJson(call.response, 201, { id });
 }
 

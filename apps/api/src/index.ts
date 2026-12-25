@@ -1,3 +1,4 @@
+export { createProductAnalytics, type ProductAnalytics } from './analytics.js';
 export { readWallClock, type Clock } from './clock.js';
 export { loadApiEnv, type ApiEnv } from './env.js';
 export type { ApiDependencies } from './dependencies.js';

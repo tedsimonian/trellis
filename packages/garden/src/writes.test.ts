@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { containerWriteSchema, spaceWriteSchema, timeWriteSchema } from './writes.js';
+import {
+  containerWriteSchema,
+  journalAnswerWriteSchema,
+  spaceWriteSchema,
+  timeWriteSchema,
+} from './writes.js';
 
 await test('an omitted container size stays null', () => {
   const written = containerWriteSchema.parse({
@@ -26,4 +31,13 @@ await test('an omitted time stays null', () => {
   const written = timeWriteSchema.parse({});
   assert.equal(written.amount, null);
   assert.equal(written.period, null);
+});
+
+await test('an omitted journal note stays null', () => {
+  const written = journalAnswerWriteSchema.parse({
+    task_id: '11111111-1111-4111-8111-111111111111',
+    outcome: 'done',
+  });
+  assert.equal(written.reason, null);
+  assert.equal(written.note, null);
 });

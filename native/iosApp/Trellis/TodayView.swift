@@ -50,7 +50,16 @@ struct TodayView: View {
             env = PublicEnvKt.emptyPartialPublicEnv()
         }
         let services = LiveServices(env: env, http: HttpCallKt.sharedHttpCall())
+        let version =
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? "0.1.0"
         DispatchQueue.global(qos: .userInitiated).async {
+            _ = services.recordProductEvent(
+                event: "app_opened",
+                distinctId: "ios-unsigned",
+                appVersion: version,
+                extra: ["surface": "ios"]
+            )
             let report = services.connect()
             DispatchQueue.main.async {
                 connectionLines = report.lines()

@@ -97,6 +97,7 @@ fun TrellisApp(services: LiveServices) {
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
+                appVersion = BuildConfig.VERSION_NAME,
             )
         }
     var signInFailed by remember { mutableStateOf(false) }
@@ -110,6 +111,7 @@ fun TrellisApp(services: LiveServices) {
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
+        withContext(Dispatchers.IO) { store.recordOpened() }
         if (store.book.gardenSaved) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
