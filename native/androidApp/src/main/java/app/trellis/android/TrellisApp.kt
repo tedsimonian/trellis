@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +30,15 @@ import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
 import app.trellis.EXPOSURE_OUTDOOR
 import app.trellis.GardenPlace
+import app.trellis.GardenerSession
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.PlaceLookup
+import app.trellis.SessionState
+import app.trellis.SignInProvider
 import app.trellis.android.garden.AndroidSessionStore
+import app.trellis.android.garden.ClerkSignIn
+import app.trellis.android.garden.CoverAttempt
 import app.trellis.android.garden.EmailAccountAction
 import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
@@ -53,6 +59,7 @@ import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.CatalogueScreen
 import app.trellis.android.screens.ContainerScreen
+import app.trellis.android.screens.CoverForm
 import app.trellis.android.screens.CoverScreen
 import app.trellis.android.screens.DeleteAccountScreen
 import app.trellis.android.screens.DiaryScreen
@@ -78,10 +85,12 @@ import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
 import app.trellis.platformHttpCall
 import app.trellis.todayPageFrom
+import com.clerk.api.Clerk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -101,9 +110,13 @@ fun TrellisApp(services: LiveServices) {
                 services = services,
             )
         }
+    val clerkSignIn = remember { ClerkSignIn() }
+    val clerkReady by Clerk.isInitialized.collectAsState()
     var signInFailed by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var coverCode by remember { mutableStateOf("") }
+    var coverNeedsCode by remember { mutableStateOf(false) }
     var settingsPane by remember { mutableStateOf("main") }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
@@ -119,6 +132,17 @@ fun TrellisApp(services: LiveServices) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
         }
+    }
+
+    LaunchedEffect(clerkReady) {
+        if (!clerkReady) return@LaunchedEffect
+        val held = (store.sessionState as? SessionState.SignedIn)?.session
+        val restored =
+            clerkSignIn.restoreSession(
+                Instant.now().toEpochMilli(),
+                held?.provider ?: SignInProvider.Email,
+            )
+        if (restored != null) store.keepIfSignedIn(SignInOutcome.SignedIn, restored)
     }
 
     LaunchedEffect(typedPlace) {
@@ -161,6 +185,10 @@ fun TrellisApp(services: LiveServices) {
             ShortWaitScreen()
             return@CompositionLocalProvider
         }
+        if (clerkConfigured() && !clerkReady) {
+            ShortWaitScreen()
+            return@CompositionLocalProvider
+        }
         val book = store.book
         val coverOrToday = store.destination is Destination.Cover || store.destination is Destination.Today
         BackHandler(enabled = !coverOrToday) {
@@ -173,32 +201,87 @@ fun TrellisApp(services: LiveServices) {
         when (val dest = store.destination) {
             Destination.Cover -> {
                 CoverScreen(
-                    failed = signInFailed,
-                    email = email,
-                    password = password,
+                    form =
+                        CoverForm(
+                            email = email,
+                            password = password,
+                            code = coverCode,
+                            needsCode = coverNeedsCode,
+                            failed = signInFailed,
+                        ),
                     onEmail = { email = it },
                     onPassword = { password = it },
+                    onCode = { coverCode = it },
+                    onGoogle = {
+                        scope.launch {
+                            if (clerkConfigured()) {
+                                val (outcome, session) =
+                                    clerkSignIn.signInWithGoogle(Instant.now().toEpochMilli())
+                                applyCoverOutcome(
+                                    CoverApply(store, outcome, session) { failed, needsCode ->
+                                        signInFailed = failed
+                                        coverNeedsCode = needsCode
+                                    },
+                                )
+                            } else {
+                                signInFailed = true
+                            }
+                        }
+                    },
                     onSignIn = {
                         scope.launch {
-                            val outcome =
-                                withContext(Dispatchers.IO) {
-                                    store.finishEmailAccount(email, password, EmailAccountAction.SignIn)
-                                }
-                            signInFailed = outcome == SignInOutcome.Failed
-                            if (outcome == SignInOutcome.SignedIn) password = ""
+                            if (clerkConfigured()) {
+                                val attempt = coverAttempt(email, password, coverCode)
+                                val (outcome, session) = clerkSignIn.signInWithPassword(attempt)
+                                applyCoverOutcome(
+                                    CoverApply(store, outcome, session) { failed, needsCode ->
+                                        signInFailed = failed
+                                        coverNeedsCode = needsCode
+                                    },
+                                )
+                            } else {
+                                val outcome =
+                                    withContext(Dispatchers.IO) {
+                                        store.finishEmailAccount(email, password, EmailAccountAction.SignIn)
+                                    }
+                                signInFailed = outcome == SignInOutcome.Failed
+                                if (outcome == SignInOutcome.SignedIn) password = ""
+                            }
                         }
                     },
                     onCreateAccount = {
                         scope.launch {
-                            val outcome =
-                                withContext(Dispatchers.IO) {
-                                    store.finishEmailAccount(email, password, EmailAccountAction.CreateAccount)
-                                }
-                            signInFailed = outcome == SignInOutcome.Failed
-                            if (outcome == SignInOutcome.SignedIn) password = ""
+                            if (clerkConfigured()) {
+                                val attempt = coverAttempt(email, password, coverCode)
+                                val (outcome, session) = clerkSignIn.createAccount(attempt)
+                                applyCoverOutcome(
+                                    CoverApply(store, outcome, session) { failed, needsCode ->
+                                        signInFailed = failed
+                                        coverNeedsCode = needsCode
+                                    },
+                                )
+                            } else {
+                                val outcome =
+                                    withContext(Dispatchers.IO) {
+                                        store.finishEmailAccount(email, password, EmailAccountAction.CreateAccount)
+                                    }
+                                signInFailed = outcome == SignInOutcome.Failed
+                                if (outcome == SignInOutcome.SignedIn) password = ""
+                            }
                         }
                     },
-                    onGoogle = { signInFailed = true },
+                    onVerify = {
+                        scope.launch {
+                            val attempt = coverAttempt(email, password, coverCode)
+                            val (outcome, session) = clerkSignIn.verifyCode(attempt)
+                            applyCoverOutcome(
+                                CoverApply(store, outcome, session) { failed, needsCode ->
+                                    signInFailed = failed
+                                    coverNeedsCode = needsCode
+                                },
+                            )
+                        }
+                    },
                 )
             }
 
@@ -425,7 +508,10 @@ fun TrellisApp(services: LiveServices) {
                         DeleteAccountScreen(
                             onDelete = {
                                 settingsPane = "main"
-                                store.deleteAccount()
+                                scope.launch {
+                                    clerkSignIn.signOut()
+                                    store.deleteAccount()
+                                }
                             },
                             onBack = { settingsPane = "main" },
                         )
@@ -438,7 +524,12 @@ fun TrellisApp(services: LiveServices) {
                             onNotifications = { store.go(Destination.SettingsNotifications) },
                             onGarden = { settingsPane = "garden" },
                             onDeleteAccount = { settingsPane = "delete" },
-                            onSignOut = { store.signOut() },
+                            onSignOut = {
+                                scope.launch {
+                                    clerkSignIn.signOut()
+                                    store.signOut()
+                                }
+                            },
                             onBack = { store.go(Destination.Today) },
                         )
                     }
@@ -616,6 +707,36 @@ private fun reverseGeocode(
     latch.await(3, TimeUnit.SECONDS)
     return found
 }
+
+private fun coverAttempt(
+    email: String,
+    password: String,
+    code: String,
+): CoverAttempt =
+    CoverAttempt(
+        email = email,
+        password = password,
+        code = code,
+        nowEpochMs = Instant.now().toEpochMilli(),
+    )
+
+private data class CoverApply(
+    val store: GardenStore,
+    val outcome: SignInOutcome,
+    val session: GardenerSession?,
+    val show: (failed: Boolean, needsCode: Boolean) -> Unit,
+)
+
+private fun applyCoverOutcome(apply: CoverApply) {
+    apply.store.keepIfSignedIn(apply.outcome, apply.session)
+    apply.show(
+        apply.outcome == SignInOutcome.Failed,
+        apply.outcome == SignInOutcome.NeedsVerification ||
+            apply.outcome == SignInOutcome.NeedsDeviceTrust,
+    )
+}
+
+private fun clerkConfigured(): Boolean = BuildConfig.CLERK_GARDEN_PUBLISHABLE_KEY.isNotBlank()
 
 private fun phoneOnline(context: Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

@@ -31,18 +31,26 @@ import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
 import app.trellis.android.journal.journalColors
 
+data class CoverForm(
+    val email: String,
+    val password: String,
+    val code: String,
+    val needsCode: Boolean,
+    val failed: Boolean,
+)
+
 @Composable
 fun CoverScreen(
-    failed: Boolean,
-    email: String,
-    password: String,
+    form: CoverForm,
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
+    onCode: (String) -> Unit,
+    onGoogle: () -> Unit,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
-    onGoogle: () -> Unit,
+    onVerify: () -> Unit,
 ) {
-    JournalScaffold(scroll = false, foot = false) {
+    JournalScaffold(scroll = true, foot = false) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -60,24 +68,35 @@ fun CoverScreen(
             Spacer(Modifier.height(28.dp))
             CircledButton(label = stringResource(R.string.sign_in_google), onClick = onGoogle)
             Spacer(Modifier.height(22.dp))
-            CoverField(
-                value = email,
-                placeholder = stringResource(R.string.sign_in_email),
-                keyboard = KeyboardType.Email,
-                onValue = onEmail,
-            )
-            Spacer(Modifier.height(16.dp))
-            CoverField(
-                value = password,
-                placeholder = stringResource(R.string.sign_in_password),
-                keyboard = KeyboardType.Password,
-                onValue = onPassword,
-            )
-            Spacer(Modifier.height(22.dp))
-            CircledButton(label = stringResource(R.string.sign_in), onClick = onSignIn)
-            Spacer(Modifier.height(12.dp))
-            CircledButton(label = stringResource(R.string.create_account), onClick = onCreateAccount)
-            if (failed) {
+            if (form.needsCode) {
+                CoverField(
+                    value = form.code,
+                    placeholder = stringResource(R.string.sign_in_code),
+                    keyboard = KeyboardType.Number,
+                    onValue = onCode,
+                )
+                Spacer(Modifier.height(16.dp))
+                CircledButton(label = stringResource(R.string.sign_in_verify), onClick = onVerify)
+            } else {
+                CoverField(
+                    value = form.email,
+                    placeholder = stringResource(R.string.sign_in_email),
+                    keyboard = KeyboardType.Email,
+                    onValue = onEmail,
+                )
+                Spacer(Modifier.height(16.dp))
+                CoverField(
+                    value = form.password,
+                    placeholder = stringResource(R.string.sign_in_password),
+                    keyboard = KeyboardType.Password,
+                    onValue = onPassword,
+                )
+                Spacer(Modifier.height(22.dp))
+                CircledButton(label = stringResource(R.string.sign_in), onClick = onSignIn)
+                Spacer(Modifier.height(12.dp))
+                CircledButton(label = stringResource(R.string.create_account), onClick = onCreateAccount)
+            }
+            if (form.failed) {
                 Spacer(Modifier.height(16.dp))
                 HandText(text = stringResource(R.string.sign_in_failed), color = journalColors().mute)
             }

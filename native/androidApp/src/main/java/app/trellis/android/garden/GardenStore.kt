@@ -10,6 +10,7 @@ import app.trellis.Destination
 import app.trellis.DraftPlant
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
+import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LOCATION_SOURCE_GPS
@@ -78,6 +79,13 @@ class GardenStore(
                     action = action,
                 ),
             )
+        return keepIfSignedIn(outcome, session)
+    }
+
+    fun keepIfSignedIn(
+        outcome: SignInOutcome,
+        session: GardenerSession?,
+    ): SignInOutcome {
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)
