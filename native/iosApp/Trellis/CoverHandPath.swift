@@ -4,8 +4,12 @@ import UIKit
 /**
  Builds the Caveat outline Android measures with getTextPath.
  */
-func coverHandPath(text: String, size: CGFloat) -> CGPath? {
-    guard let line = coverHandLine(text: text, size: size) else {
+func coverHandPath(
+    text: String,
+    size: CGFloat,
+    shape: CoverHandShape = .contextual
+) -> CGPath? {
+    guard let line = coverHandLine(text: text, size: size, shape: shape) else {
         return nil
     }
     let path = CGMutablePath()
@@ -44,18 +48,24 @@ private func appendCoverGlyphs(_ run: CTRun, to path: CGMutablePath) {
     }
 }
 
+enum CoverHandShape {
+    case contextual
+    case plain
+}
+
 struct CoverHandDraw {
     let text: String
     let size: CGFloat
     let color: UIColor
     let origin: CGPoint
+    let shape: CoverHandShape
 }
 
 /**
  Fills the Caveat outline in the cover context.
  */
 func drawCoverHand(_ draw: CoverHandDraw, in context: CGContext) {
-    guard let path = coverHandPath(text: draw.text, size: draw.size) else {
+    guard let path = coverHandPath(text: draw.text, size: draw.size, shape: draw.shape) else {
         return
     }
     context.saveGState()

@@ -261,7 +261,13 @@ private final class CoverHandCanvasView: UIView {
             ? coverHandCenteredOrigin(bounds: bounds, in: rect)
             : coverHandDrawOrigin(bounds: bounds)
         drawCoverHand(
-            CoverHandDraw(text: text, size: fontSize, color: ink, origin: origin),
+            CoverHandDraw(
+                text: text,
+                size: fontSize,
+                color: ink,
+                origin: origin,
+                shape: .contextual
+            ),
             in: context
         )
     }
@@ -301,8 +307,12 @@ func coverStrokeStyle(paperWidth: CGFloat) -> StrokeStyle {
 /**
  Measures Caveat ink the way the Android cover places a handwritten word.
  */
-func coverHandInk(text: String, size: CGFloat) -> CGRect {
-    guard let path = coverHandPath(text: text, size: size) else {
+func coverHandInk(
+    text: String,
+    size: CGFloat,
+    shape: CoverHandShape = .contextual
+) -> CGRect {
+    guard let path = coverHandPath(text: text, size: size, shape: shape) else {
         return CGRect(x: 0, y: 0, width: 1, height: 1)
     }
     let bounds = path.boundingBoxOfPath
@@ -336,13 +346,35 @@ func coverHandCenteredOrigin(bounds: CGRect, in rect: CGRect) -> CGPoint {
     )
 }
 
-func coverHandLine(text: String, size: CGFloat) -> CTLine? {
-    guard let font = UIFont(name: "Caveat-Regular", size: size) else {
+func coverHandLine(
+    text: String,
+    size: CGFloat,
+    shape: CoverHandShape = .contextual
+) -> CTLine? {
+    guard let font = coverHandFont(size: size, shape: shape) else {
         return nil
     }
     return CTLineCreateWithAttributedString(
         NSAttributedString(string: text, attributes: [.font: font])
     )
+}
+
+func coverHandFont(size: CGFloat, shape: CoverHandShape) -> UIFont? {
+    guard let base = UIFont(name: "Caveat-Regular", size: size) else {
+        return nil
+    }
+    if shape == .contextual {
+        return base
+    }
+    let descriptor = base.fontDescriptor.addingAttributes([
+        .featureSettings: [
+            [
+                UIFontDescriptor.FeatureKey.type: kContextualAlternatesType,
+                UIFontDescriptor.FeatureKey.selector: kContextualAlternatesOffSelector
+            ]
+        ]
+    ])
+    return UIFont(descriptor: descriptor, size: size)
 }
 
 /**

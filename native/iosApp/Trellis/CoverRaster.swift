@@ -35,7 +35,8 @@ private func drawCoverRaster(session: JournalSession, paperWidth: CGFloat, in co
         size: coverPaper(CoverLayoutKt.COVER_SLOGAN_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.leaf),
         box: coverBox(CoverLayoutKt.COVER_SLOGAN, paperWidth: paperWidth),
-        nudge: CGPoint(x: 0.1, y: -0.1),
+        nudge: CGPoint(x: 0, y: -0.15),
+        shape: .plain,
         in: context
     )
     drawCoverButton(
@@ -116,7 +117,8 @@ private func drawCoverButton(_ button: CoverButtonDraw, in context: CGContext) {
             text: button.title,
             size: size,
             color: button.color,
-            origin: CGPoint(x: button.box.minX + origin.x + nudge.x, y: button.box.minY + origin.y + nudge.y)
+            origin: CGPoint(x: button.box.minX + origin.x + nudge.x, y: button.box.minY + origin.y + nudge.y),
+            shape: .contextual
         ),
         in: context
     )
@@ -153,7 +155,7 @@ private func drawCoverDivider(session: JournalSession, paperWidth: CGFloat, in c
             width: wordWidth,
             height: wordHeight
         ),
-        nudge: CGPoint(x: 0, y: -0.5),
+        nudge: CGPoint(x: -0.5, y: -0.5),
         in: context
     )
     strokeCoverRule(
@@ -307,7 +309,8 @@ private func drawCoverLink(session: JournalSession, paperWidth: CGFloat, in cont
         size: coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth),
         color: UIColor(session.theme.muted),
         box: link,
-        nudge: CGPoint(x: 0.3, y: 0),
+        nudge: session.creatingAccount ? CGPoint(x: -0.25, y: 0) : CGPoint(x: 0.3, y: 0),
+        shape: session.creatingAccount ? .plain : .contextual,
         in: context
     )
     let underline = session.creatingAccount
