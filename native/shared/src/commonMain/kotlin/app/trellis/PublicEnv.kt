@@ -19,6 +19,7 @@ val PUBLIC_ENV_KEYS: List<String> =
         "POSTHOG_HOST",
         "ENGINE_URL",
         "API_URL",
+        "SENTRY_DSN",
     )
 
 data class PartialPublicEnv(
@@ -31,6 +32,7 @@ data class PartialPublicEnv(
     val posthogHost: String? = null,
     val engineUrl: String? = null,
     val apiUrl: String? = null,
+    val sentryDsn: String? = null,
 ) {
     /**
      * Builds an env with every public value absent, without relying on default arguments.
@@ -45,6 +47,7 @@ data class PartialPublicEnv(
         posthogHost = null,
         engineUrl = null,
         apiUrl = null,
+        sentryDsn = null,
     )
 }
 
@@ -120,6 +123,7 @@ private fun partialPublicEnvFrom(
         posthogHost = urlValue(values["POSTHOG_HOST"], "POSTHOG_HOST", problems),
         engineUrl = urlValue(values["ENGINE_URL"], "ENGINE_URL", problems),
         apiUrl = urlValue(values["API_URL"], "API_URL", problems),
+        sentryDsn = sentryDsnValue(values["SENTRY_DSN"], problems),
     )
 }
 
@@ -197,6 +201,18 @@ private fun literalValue(
     if (value == null) return null
     if (value != expected) {
         problems += "$key must be $expected"
+        return null
+    }
+    return value
+}
+
+private fun sentryDsnValue(
+    value: String?,
+    problems: MutableList<String>,
+): String? {
+    if (value == null) return null
+    if (!looksLikeUrl(value) || !value.contains('@')) {
+        problems += "SENTRY_DSN must be a URL that names a public key"
         return null
     }
     return value

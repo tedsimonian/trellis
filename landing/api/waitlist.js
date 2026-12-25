@@ -1,4 +1,11 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { captureProductCrash, productCrashConfig } from '../crash-reports.mjs';
 import { answerWaitlist } from '../waitlist.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const crashConfig = productCrashConfig(ROOT);
 
 /**
  * Reads a Vercel request body that may already be parsed.
@@ -42,9 +49,17 @@ export default async function handler(req, res) {
     return;
   }
 
-  const answer = await answerWaitlist(parsed);
-  res.statusCode = answer.status;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(JSON.stringify(answer.body));
+  try {
+    const answer = await answerWaitlist(parsed);
+    res.statusCode = answer.status;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify(answer.body));
+  } catch (error) {
+    await captureProductCrash(crashConfig, error);
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify({ ok: false, error: 'Could not save your email right now.' }));
+  }
 }
