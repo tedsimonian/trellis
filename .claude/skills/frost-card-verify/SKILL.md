@@ -21,7 +21,7 @@ gardener who covered is told to cover again. AGENTS.md invariants 7 and 3 are th
 sequence of these steps, run on the real code with no model in between:
 
 - a forecast refresh, through `withForecast` then `withGrowth`, the two folds the phone's
-  `useForecastRefresh` calls;
+  `useForecastRefresh` calls. The check passes `awaySince: null` and `sensorDays: []`;
 - an answer of done or declined to a frost card on the list, through `workDoneFrom` with
   `withWorked`, then `pickingAnswersFrom` with `withPicked`, the folds `useAnswersIntoSeason` calls;
 - the day ending, through `withGrowth`, as `useGrowingPlants` does.
@@ -45,15 +45,16 @@ It reports four breaches, each with the shortest path that reaches it:
   replays a short season. Rows after the third day say no frost.
 - Two forecast modes. `--forecasts=any` (the default) allows at most two refreshes a day and any
   row answer, so no path with a third refresh in one day is checked. It prints its state count on
-  its first line and takes about eight minutes. A cap of three did not finish in ten minutes.
+  its first line and takes about three minutes. A cap of three did not finish in ten minutes.
   `--forecasts=daily` allows one refresh a day whose row for today is always there. It walks 2,853
-  states and takes about 15 to 20 s. The daily mode exists because the full walk is slow.
+  states and takes about 7 s. The daily mode exists because the full walk is slow.
 - To share rebuilds, a refresh is computed on the plan cut after today. `rebuilds.ts` reruns the first
   four rebuilds of each day on the whole plan and stops with an error if the two differ.
 - Not covered: the engine's pass in `apps/engine/src/pipeline/pass.ts`, the day list in
   `apps/app/src/day/listing.ts`, the React ordering in `apps/app/src/store/season.tsx`, heat cards,
   bring-in and last-picking cards, the `elevated` and `watch` bands, more than one plant, time zones,
-  away mode, sensor rain, and the not-yet answer.
+  away mode, sensor rain (`withSensorDaysPlanned` rebuilds through `withForecast`), and the not-yet
+  answer.
 
 ## Run it
 
@@ -84,37 +85,37 @@ At the sync commit, each of these scratch breaks made the daily mode fail with a
 
 - Dropping `theCardsDayWasAnswered` from `unjustifiedWeatherTasks` in
   `packages/task-engine/src/pipeline/withdrawal.ts` gave `frost-card-taken-back-unjustly`.
-- Dropping `!input.answered.has(task.id)` from `unsettledIn` in `packages/task-engine/src/pipeline/replay.ts`
-  gave `answered-card-asked-again`.
+- Dropping answered ids from `settled` in `unsettledIn` in
+  `packages/task-engine/src/pipeline/replay.ts` gave `answered-card-taken-back`.
 
 ## Coverage record
 
-Last confirmed to describe the code at `f4bd51790d8936ffe2b808e07fa42555209fdd7e`.
+Last confirmed to describe the code at `c344f8231411292a4ac58bb1d3e1c66eb868db63`.
 
-| File                                            | What the check runs or reads                                               |
-| ----------------------------------------------- | -------------------------------------------------------------------------- |
-| `apps/app/src/store/season-folds.ts`            | `withForecast`, `withWorked`, `withPicked`                                 |
-| `apps/app/src/store/replan.ts`                  | `rebuiltSeason`, `withoutTheCardsTakenBack`, `withoutWorkForWhatIsGone`    |
-| `apps/app/src/store/trim.ts`                    | `trimmedSeason`                                                            |
-| `apps/app/src/store/grown.ts`                   | `withGrowth`                                                               |
-| `apps/app/src/store/worked.ts`                  | `workDoneFrom`, `withWorkDone`                                             |
-| `apps/app/src/store/picking.ts`                 | `pickingAnswersFrom`                                                       |
-| `apps/app/src/season/use-forecast-refresh.ts`   | the order of the refresh folds the check copies                            |
-| `apps/app/src/season/use-answers-into-season.ts`| the order of the answer folds the check copies                             |
-| `packages/task-engine/src/pipeline/replay.ts`            | `replaySeason`, `runDay`, `unsettledIn`                                    |
-| `packages/task-engine/src/pipeline/forecast-on-a-day.ts` | `forecastOnADay`                                                           |
-| `packages/task-engine/src/pipeline/ledger.ts`            | `contextFromLedger`                                                        |
-| `packages/task-engine/src/pipeline/withdrawal.ts`        | `unjustifiedWeatherTasks`, `theDayCanBeJudged`                             |
-| `packages/task-engine/src/pipeline/weather-supersession.ts` | `supersededWeatherTasks`, `frostNightHasGone`                           |
-| `packages/task-engine/src/pipeline/answered-day.ts`      | `theCardsDayWasAnswered`                                                   |
-| `packages/task-engine/src/rules/frost-protect.ts` | the frost rule that raises the cards                                     |
-| `packages/task-engine/src/frost/frost-protection.ts`  | `plantingAfterFrostProtection`                                             |
-| `apps/app/src/generated/seeded-season.ts`       | the garden, crops, climate and forecast rows the walk starts from          |
+| File                                            | What the check runs or reads                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `apps/app/src/store/season-folds.ts`            | `withForecast`, `withWorked`, `withPicked`                                                |
+| `apps/app/src/store/replan.ts`                  | `quietlyRebuilt`, `rebuiltSeason`, `withoutTheCardsTakenBack`, `withoutWorkForWhatIsGone` |
+| `apps/app/src/store/trim.ts`                    | `trimmedSeason`                                                                           |
+| `apps/app/src/store/grown.ts`                   | `withGrowth`                                                                              |
+| `apps/app/src/store/worked.ts`                  | `workDoneFrom`, `withWorkDone`                                                            |
+| `apps/app/src/store/picking.ts`                 | `pickingAnswersFrom`                                                                      |
+| `apps/app/src/season/use-forecast-refresh.ts`   | the order of the refresh folds the check copies                                           |
+| `apps/app/src/season/use-answers-into-season.ts`| the order of the answer folds the check copies                                            |
+| `packages/task-engine/src/pipeline/replay.ts`            | `replaySeason`, `runDay`, `judgeDay`, `unsettledIn`                                       |
+| `packages/task-engine/src/pipeline/forecast-on-a-day.ts` | `forecastOnADay`                                                                          |
+| `packages/task-engine/src/pipeline/ledger.ts`            | `contextFromLedger`                                                                       |
+| `packages/task-engine/src/pipeline/withdrawal.ts`        | `unjustifiedWeatherTasks`, `theDayCanBeJudged`                                            |
+| `packages/task-engine/src/pipeline/weather-supersession.ts` | `supersededWeatherTasks`, `frostNightHasGone`                                          |
+| `packages/task-engine/src/pipeline/answered-day.ts`      | `theCardsDayWasAnswered`                                                                  |
+| `packages/task-engine/src/rules/frost-protect.ts` | the frost rule that raises the cards                                                    |
+| `packages/task-engine/src/frost/frost-protection.ts`  | `plantingAfterFrostProtection`                                                          |
+| `apps/app/src/generated/seeded-season.ts`       | the garden, crops, climate and forecast rows the walk starts from                         |
 
 To see whether the check needs another look, diff these files from the sync commit:
 
 ```
-git diff f4bd51790d8936ffe2b808e07fa42555209fdd7e -- apps/app/src/store apps/app/src/season \
+git diff c344f8231411292a4ac58bb1d3e1c66eb868db63 -- apps/app/src/store apps/app/src/season \
   apps/app/src/generated/seeded-season.ts packages/task-engine/src/pipeline/replay.ts \
   packages/task-engine/src/pipeline/forecast-on-a-day.ts packages/task-engine/src/pipeline/ledger.ts \
   packages/task-engine/src/pipeline/withdrawal.ts packages/task-engine/src/pipeline/weather-supersession.ts \
