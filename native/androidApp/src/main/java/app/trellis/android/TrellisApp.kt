@@ -31,6 +31,7 @@ import app.trellis.EXPOSURE_GREENHOUSE
 import app.trellis.EXPOSURE_OUTDOOR
 import app.trellis.GardenPlace
 import app.trellis.GardenerSession
+import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.PlaceLookup
@@ -45,6 +46,7 @@ import app.trellis.android.garden.GardenStore
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
+import app.trellis.android.garden.WeatherKind
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.matchingCatalogue
@@ -58,6 +60,7 @@ import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.CatalogueScreen
 import app.trellis.android.screens.ContainerScreen
+import app.trellis.android.screens.CoverActions
 import app.trellis.android.screens.CoverForm
 import app.trellis.android.screens.CoverScreen
 import app.trellis.android.screens.DeleteAccountScreen
@@ -116,6 +119,7 @@ fun TrellisApp(services: LiveServices) {
     var coverPassword by remember { mutableStateOf("") }
     var coverCode by remember { mutableStateOf("") }
     var coverNeedsCode by remember { mutableStateOf(false) }
+    var coverCreatingAccount by remember { mutableStateOf(false) }
     var settingsPane by remember { mutableStateOf("main") }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
@@ -178,7 +182,13 @@ fun TrellisApp(services: LiveServices) {
             if (uri != null) store.addPhoto(uri.toString())
         }
 
-    val colors = colorsFor(store.book.settings.theme, weatherKindOf(store.book.weather?.word))
+    val weather = weatherKindOf(store.book.weather?.word)
+    val colors =
+        if (store.destination is Destination.Cover) {
+            colorsFor(JournalTheme.CleanWhite, WeatherKind.Sunny)
+        } else {
+            colorsFor(store.book.settings.theme, weather)
+        }
     CompositionLocalProvider(LocalJournalColors provides colors) {
         if (shortWait) {
             ShortWaitScreen()
@@ -207,58 +217,66 @@ fun TrellisApp(services: LiveServices) {
                             code = coverCode,
                             needsCode = coverNeedsCode,
                             failed = signInFailed,
+                            creatingAccount = coverCreatingAccount,
                         ),
-                    onEmail = { coverEmail = it },
-                    onPassword = { coverPassword = it },
-                    onCode = { coverCode = it },
-                    onGoogle = {
-                        scope.launch {
-                            val (outcome, session) =
-                                clerkSignIn.signInWithGoogle(Instant.now().toEpochMilli())
-                            applyCoverOutcome(
-                                CoverApply(store, outcome, session) { failed, needsCode ->
-                                    signInFailed = failed
-                                    coverNeedsCode = needsCode
-                                },
-                            )
-                        }
-                    },
-                    onSignIn = {
-                        scope.launch {
-                            val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
-                            val (outcome, session) = clerkSignIn.signInWithPassword(attempt)
-                            applyCoverOutcome(
-                                CoverApply(store, outcome, session) { failed, needsCode ->
-                                    signInFailed = failed
-                                    coverNeedsCode = needsCode
-                                },
-                            )
-                        }
-                    },
-                    onCreateAccount = {
-                        scope.launch {
-                            val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
-                            val (outcome, session) = clerkSignIn.createAccount(attempt)
-                            applyCoverOutcome(
-                                CoverApply(store, outcome, session) { failed, needsCode ->
-                                    signInFailed = failed
-                                    coverNeedsCode = needsCode
-                                },
-                            )
-                        }
-                    },
-                    onVerify = {
-                        scope.launch {
-                            val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
-                            val (outcome, session) = clerkSignIn.verifyCode(attempt)
-                            applyCoverOutcome(
-                                CoverApply(store, outcome, session) { failed, needsCode ->
-                                    signInFailed = failed
-                                    coverNeedsCode = needsCode
-                                },
-                            )
-                        }
-                    },
+                    actions =
+                        CoverActions(
+                            onEmail = { coverEmail = it },
+                            onPassword = { coverPassword = it },
+                            onCode = { coverCode = it },
+                            onGoogle = {
+                                scope.launch {
+                                    val (outcome, session) =
+                                        clerkSignIn.signInWithGoogle(Instant.now().toEpochMilli())
+                                    applyCoverOutcome(
+                                        CoverApply(store, outcome, session) { failed, needsCode ->
+                                            signInFailed = failed
+                                            coverNeedsCode = needsCode
+                                        },
+                                    )
+                                }
+                            },
+                            onSignIn = {
+                                scope.launch {
+                                    val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
+                                    val (outcome, session) = clerkSignIn.signInWithPassword(attempt)
+                                    applyCoverOutcome(
+                                        CoverApply(store, outcome, session) { failed, needsCode ->
+                                            signInFailed = failed
+                                            coverNeedsCode = needsCode
+                                        },
+                                    )
+                                }
+                            },
+                            onCreateAccount = {
+                                scope.launch {
+                                    val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
+                                    val (outcome, session) = clerkSignIn.createAccount(attempt)
+                                    applyCoverOutcome(
+                                        CoverApply(store, outcome, session) { failed, needsCode ->
+                                            signInFailed = failed
+                                            coverNeedsCode = needsCode
+                                        },
+                                    )
+                                }
+                            },
+                            onVerify = {
+                                scope.launch {
+                                    val attempt = coverAttempt(coverEmail, coverPassword, coverCode)
+                                    val (outcome, session) = clerkSignIn.verifyCode(attempt)
+                                    applyCoverOutcome(
+                                        CoverApply(store, outcome, session) { failed, needsCode ->
+                                            signInFailed = failed
+                                            coverNeedsCode = needsCode
+                                        },
+                                    )
+                                }
+                            },
+                            onSwitchMode = {
+                                coverCreatingAccount = !coverCreatingAccount
+                                signInFailed = false
+                            },
+                        ),
                 )
             }
 

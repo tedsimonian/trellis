@@ -49,6 +49,7 @@ fun JournalScaffold(
     modifier: Modifier = Modifier,
     scroll: Boolean = true,
     foot: Boolean = true,
+    ruled: Boolean? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -67,7 +68,7 @@ fun JournalScaffold(
                     .fillMaxSize()
                     .background(colors.paper),
         ) {
-            if (colors.ruled) {
+            if (ruled ?: colors.ruled) {
                 RuledPaper()
             }
             Column(
