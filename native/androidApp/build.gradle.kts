@@ -82,7 +82,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tedsimonian.trellis"
+        applicationId = "com.yudaelabs.trellis"
         minSdk =
             libs.versions.androidMinSdk
                 .get()
