@@ -366,6 +366,7 @@ internal fun providerName(provider: SignInProvider): String =
     when (provider) {
         SignInProvider.Apple -> "apple"
         SignInProvider.Google -> "google"
+        SignInProvider.Email -> "email"
     }
 
 internal fun joinUrl(
