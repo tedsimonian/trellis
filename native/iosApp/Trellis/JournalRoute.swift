@@ -65,30 +65,32 @@ enum JournalRoute: Equatable, Hashable {
     }
 
     static func from(_ destination: Destination) -> JournalRoute {
-        switch destination.routeId {
-        case RouteKt.ROUTE_COVER: .cover
-        case RouteKt.ROUTE_SETUP_LOCATION: .setupLocation
-        case RouteKt.ROUTE_SETUP_LOCATION_TYPED: .setupLocationTyped
-        case RouteKt.ROUTE_SETUP_SPACE: .setupSpace
-        case RouteKt.ROUTE_SETUP_SPACE_OUTDOORS: .setupSpaceOutdoors
-        case RouteKt.ROUTE_SETUP_SPACE_GREENHOUSE: .setupSpaceGreenhouse
-        case RouteKt.ROUTE_SETUP_PLANTS: .setupPlants
-        case RouteKt.ROUTE_SETUP_PLANTS_ADD: .setupPlantsAdd
-        case RouteKt.ROUTE_SETUP_PLANTS_CATALOGUE: .setupPlantsCatalogue
-        case RouteKt.ROUTE_SETUP_CONTAINER: .setupContainer
-        case RouteKt.ROUTE_SETUP_SPACES: .setupSpaces
-        case RouteKt.ROUTE_SETUP_TIME: .setupTime
-        case RouteKt.ROUTE_SETUP_REVIEW: .setupReview
-        case RouteKt.ROUTE_SETUP_LOADING: .setupLoading
-        case RouteKt.ROUTE_TODAY: .today
-        case RouteKt.ROUTE_PAST:
-            .past((destination as? Destination.Past)?.day ?? "")
-        case RouteKt.ROUTE_DIARY: .diary
-        case RouteKt.ROUTE_SETTINGS: .settings
-        case RouteKt.ROUTE_SETTINGS_THEMES: .settingsThemes
-        case RouteKt.ROUTE_SETTINGS_UNITS: .settingsUnits
-        case RouteKt.ROUTE_SETTINGS_NOTIFICATIONS: .settingsNotifications
-        default: .cover
+        if destination.routeId == RouteKt.ROUTE_PAST {
+            return .past((destination as? Destination.Past)?.day ?? "")
         }
+        return routesById[destination.routeId] ?? .cover
     }
+
+    private static let routesById: [String: JournalRoute] = [
+        RouteKt.ROUTE_COVER: .cover,
+        RouteKt.ROUTE_SETUP_LOCATION: .setupLocation,
+        RouteKt.ROUTE_SETUP_LOCATION_TYPED: .setupLocationTyped,
+        RouteKt.ROUTE_SETUP_SPACE: .setupSpace,
+        RouteKt.ROUTE_SETUP_SPACE_OUTDOORS: .setupSpaceOutdoors,
+        RouteKt.ROUTE_SETUP_SPACE_GREENHOUSE: .setupSpaceGreenhouse,
+        RouteKt.ROUTE_SETUP_PLANTS: .setupPlants,
+        RouteKt.ROUTE_SETUP_PLANTS_ADD: .setupPlantsAdd,
+        RouteKt.ROUTE_SETUP_PLANTS_CATALOGUE: .setupPlantsCatalogue,
+        RouteKt.ROUTE_SETUP_CONTAINER: .setupContainer,
+        RouteKt.ROUTE_SETUP_SPACES: .setupSpaces,
+        RouteKt.ROUTE_SETUP_TIME: .setupTime,
+        RouteKt.ROUTE_SETUP_REVIEW: .setupReview,
+        RouteKt.ROUTE_SETUP_LOADING: .setupLoading,
+        RouteKt.ROUTE_TODAY: .today,
+        RouteKt.ROUTE_DIARY: .diary,
+        RouteKt.ROUTE_SETTINGS: .settings,
+        RouteKt.ROUTE_SETTINGS_THEMES: .settingsThemes,
+        RouteKt.ROUTE_SETTINGS_UNITS: .settingsUnits,
+        RouteKt.ROUTE_SETTINGS_NOTIFICATIONS: .settingsNotifications
+    ]
 }

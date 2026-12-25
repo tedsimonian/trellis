@@ -188,15 +188,23 @@ enum JournalBridge {
         )
     }
 
-    private static func timeParts(_ time: JournalTime, chosen: Bool) -> (amount: KotlinInt?, unit: String?, period: String?) {
-        guard chosen else { return (nil, nil, nil) }
+    private static func timeParts(_ time: JournalTime, chosen: Bool) -> JournalTimeParts {
+        guard chosen else { return JournalTimeParts(amount: nil, unit: nil, period: nil) }
         switch time.period {
         case .minutesADay:
-            return (KotlinInt(int: Int32(time.amount)), minuteUnit, dayPeriod)
+            return JournalTimeParts(
+                amount: KotlinInt(int: Int32(time.amount)),
+                unit: minuteUnit,
+                period: dayPeriod
+            )
         case .minutesAWeek:
-            return (KotlinInt(int: Int32(time.amount)), minuteUnit, weekPeriod)
+            return JournalTimeParts(
+                amount: KotlinInt(int: Int32(time.amount)),
+                unit: minuteUnit,
+                period: weekPeriod
+            )
         case .onceAWeek:
-            return (KotlinInt(int: 1), hourUnit, weekPeriod)
+            return JournalTimeParts(amount: KotlinInt(int: 1), unit: hourUnit, period: weekPeriod)
         }
     }
 
@@ -210,7 +218,7 @@ enum JournalBridge {
         if task.templateId == "frost-cover" || task.id == "frost-cover" {
             return [
                 Footnote(number: 1, word: "frost", meaning: JournalCopy.frostNote),
-                Footnote(number: 2, word: "cover", meaning: JournalCopy.coverNote),
+                Footnote(number: 2, word: "cover", meaning: JournalCopy.coverNote)
             ]
         }
         if task.templateId == "water-beans" || task.id == "water-beans" {
@@ -218,4 +226,10 @@ enum JournalBridge {
         }
         return []
     }
+}
+
+private struct JournalTimeParts {
+    let amount: KotlinInt?
+    let unit: String?
+    let period: String?
 }

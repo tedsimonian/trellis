@@ -102,7 +102,9 @@ enum JournalCopy {
     static let centimetres = String(localized: "Centimetres")
     static let inches = String(localized: "Inches")
     static let aTapWhenNeeded = String(localized: "A tap when needed")
-    static let notificationHint = String(localized: "Only when something must be done by hand, such as covering or watering.")
+    static let notificationHint = String(
+        localized: "Only when something must be done by hand, such as covering or watering."
+    )
     static let on = String(localized: "On")
     static let off = String(localized: "Off")
     static let cleanWhite = String(localized: "Clean white")

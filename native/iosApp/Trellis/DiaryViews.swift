@@ -9,42 +9,41 @@ struct DiaryView: View {
             weather: session.weather,
             cornerLabel: JournalCopy.thisBook,
             showsLeaf: true,
-            onLeaf: { session.open(.today) }
-        ) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(JournalCopy.thisBook)
-                    .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
-                    .foregroundStyle(session.theme.ink)
-                let days = session.diaryDays.sorted { $0.date > $1.date }
-                if days.isEmpty {
-                    Text(JournalCopy.noEarlierPage)
-                        .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                        .foregroundStyle(session.theme.muted)
-                }
-                ForEach(days) { day in
-                    Button {
-                        session.open(.past(day.id))
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(JournalDayFormat.written(day.date))
-                                .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
-                            Text(day.lines.first?.title ?? JournalCopy.writtenTasksDone)
-                                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                                .foregroundStyle(session.theme.muted)
-                        }
+            onLeaf: { session.open(.today) },
+            content: {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(JournalCopy.thisBook)
+                        .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
+                        .foregroundStyle(session.theme.ink)
+                    let days = session.diaryDays.sorted { $0.date > $1.date }
+                    if days.isEmpty {
+                        Text(JournalCopy.noEarlierPage)
+                            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                            .foregroundStyle(session.theme.muted)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(session.theme.ink)
+                    ForEach(days) { day in
+                        Button(action: { session.open(.past(day.id)) }, label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(JournalDayFormat.written(day.date))
+                                    .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
+                                Text(day.lines.first?.title ?? JournalCopy.writtenTasksDone)
+                                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                                    .foregroundStyle(session.theme.muted)
+                            }
+                        })
+                        .buttonStyle(.plain)
+                        .foregroundStyle(session.theme.ink)
+                    }
+                    Spacer()
+                    SetupFooter(
+                        theme: session.theme,
+                        nextTitle: JournalCopy.todayWord,
+                        onBack: { session.open(.today) },
+                        onNext: { session.open(.today) }
+                    )
                 }
-                Spacer()
-                SetupFooter(
-                    theme: session.theme,
-                    nextTitle: JournalCopy.todayWord,
-                    onBack: { session.open(.today) },
-                    onNext: { session.open(.today) }
-                )
             }
-        }
+        )
     }
 }
 
@@ -137,7 +136,11 @@ struct PastDayView: View {
             Text(JournalCopy.changeWarning)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
             HStack {
-                CircledButton(title: JournalCopy.continueChange, theme: session.theme, action: session.confirmPastChange)
+                CircledButton(
+                    title: JournalCopy.continueChange,
+                    theme: session.theme,
+                    action: session.confirmPastChange
+                )
                 CircledButton(title: JournalCopy.leaveIt, theme: session.theme, action: session.leavePastChange)
             }
         }

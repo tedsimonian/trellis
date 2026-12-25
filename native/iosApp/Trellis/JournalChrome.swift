@@ -46,9 +46,9 @@ struct JournalScaffold<Content: View>: View {
     private var header: some View {
         HStack {
             if showsLeaf {
-                Button(action: { onLeaf?() }) {
+                Button(action: { onLeaf?() }, label: {
                     LeafMark(color: theme.leaf)
-                }
+                })
                 .buttonStyle(.plain)
                 .frame(minWidth: JournalMeasure.minTap, minHeight: JournalMeasure.minTap, alignment: .leading)
             }
@@ -63,11 +63,11 @@ struct JournalScaffold<Content: View>: View {
     private var ruledLines: some View {
         GeometryReader { proxy in
             Path { path in
-                var y = JournalMeasure.ruleGap
-                while y < proxy.size.height {
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: proxy.size.width, y: y))
-                    y += JournalMeasure.ruleGap
+                var lineY = JournalMeasure.ruleGap
+                while lineY < proxy.size.height {
+                    path.move(to: CGPoint(x: 0, y: lineY))
+                    path.addLine(to: CGPoint(x: proxy.size.width, y: lineY))
+                    lineY += JournalMeasure.ruleGap
                 }
             }
             .stroke(theme.rule, lineWidth: 1)
@@ -229,11 +229,11 @@ struct WeatherFieldMarks: View {
         GeometryReader { proxy in
             if kind == .rainy {
                 Path { path in
-                    var x: CGFloat = 0
-                    while x < proxy.size.width + proxy.size.height {
-                        path.move(to: CGPoint(x: x, y: 0))
-                        path.addLine(to: CGPoint(x: x - proxy.size.height, y: proxy.size.height))
-                        x += 14
+                    var rainX: CGFloat = 0
+                    while rainX < proxy.size.width + proxy.size.height {
+                        path.move(to: CGPoint(x: rainX, y: 0))
+                        path.addLine(to: CGPoint(x: rainX - proxy.size.height, y: proxy.size.height))
+                        rainX += 14
                     }
                 }
                 .stroke(ink, lineWidth: 1)

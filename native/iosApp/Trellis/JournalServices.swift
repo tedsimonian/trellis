@@ -92,24 +92,26 @@ private func restoredProvider(_ name: String) -> SignInProvider {
     return SignInProvider.apple
 }
 
+struct EmailPasswordGrantRequest {
+    let http: HttpCall
+    let supabaseUrl: String
+    let publishableKey: String
+    let path: String
+    let email: String
+    let password: String
+}
+
 enum EmailPasswordGrant {
-    static func send(
-        http: HttpCall,
-        supabaseUrl: String,
-        publishableKey: String,
-        path: String,
-        email: String,
-        password: String
-    ) -> HttpResponse? {
-        guard let body = passwordBody(email: email, password: password) else { return nil }
-        return http.send(
+    static func send(_ grant: EmailPasswordGrantRequest) -> HttpResponse? {
+        guard let body = passwordBody(email: grant.email, password: grant.password) else { return nil }
+        return grant.http.send(
             request: HttpRequest(
                 method: "POST",
-                url: joined(supabaseUrl, path),
+                url: joined(grant.supabaseUrl, grant.path),
                 headers: [
-                    "apikey": publishableKey,
-                    "Authorization": "Bearer \(publishableKey)",
-                    "Content-Type": "application/json",
+                    "apikey": grant.publishableKey,
+                    "Authorization": "Bearer \(grant.publishableKey)",
+                    "Content-Type": "application/json"
                 ],
                 body: body,
                 timeoutMs: LiveServicesKt.SERVICE_TIMEOUT_MS
@@ -201,7 +203,7 @@ final class CropFileCatalogue: PlantCatalogueServing {
         "Cosmos", "Cucumber", "Dill", "Eggplant", "French marigold", "Green onion", "Kale", "Kohlrabi",
         "Lettuce", "Mustard", "Nasturtium", "Parsley", "Parsnip", "Pea", "Radish", "Spinach",
         "Sunflower", "Sweet corn", "Sweet pea", "Swiss chard", "Turnip", "Watermelon",
-        "Winter squash", "Zinnia", "Zucchini",
+        "Winter squash", "Zinnia", "Zucchini"
     ]
 
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String] {
@@ -274,8 +276,7 @@ enum NotificationSwitch {
 func publicEnvFromBundle() -> PartialPublicEnv {
     let values: [String: String]
     if let url = Bundle.main.url(forResource: "GeneratedPublicEnv", withExtension: "plist"),
-       let loaded = NSDictionary(contentsOf: url) as? [String: String]
-    {
+       let loaded = NSDictionary(contentsOf: url) as? [String: String] {
         values = loaded
     } else {
         values = [:]
