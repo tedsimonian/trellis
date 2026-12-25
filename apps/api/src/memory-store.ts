@@ -1,10 +1,4 @@
-import type {
-  ContainerWrite,
-  JournalAnswerWrite,
-  PlantingWrite,
-  SpaceWrite,
-  TimeWrite,
-} from '@trellis/garden';
+import type { JournalAnswerWrite } from '@trellis/garden';
 
 import type { GardenSnapshot, GardenStore, JournalDay } from './store.js';
 
@@ -23,16 +17,12 @@ export function createMemoryStore(): GardenStore & {
     setTrellisRole: () => Promise.resolve(),
     readGarden: () => Promise.resolve(emptyGarden()),
     setPlace: () => Promise.resolve(),
-    setTime: (_personId: string, _time: TimeWrite) => Promise.resolve(),
-    createSpace: (_personId: string, _space: SpaceWrite) =>
-      Promise.resolve('33333333-3333-4333-8333-333333333333'),
-    addContainer: (_personId: string, _container: ContainerWrite) =>
-      Promise.resolve('44444444-4444-4444-8444-444444444444'),
-    addPlanting: (_personId: string, _planting: PlantingWrite) =>
-      Promise.resolve('55555555-5555-4555-8555-555555555555'),
-    readJournalDay: (_personId: string, _localDate: string): Promise<JournalDay | null> =>
-      Promise.resolve(null),
-    recordJournalAnswer: (_personId, answer) => {
+    setTime: () => Promise.resolve(),
+    createSpace: () => Promise.resolve('33333333-3333-4333-8333-333333333333'),
+    addContainer: () => Promise.resolve('44444444-4444-4444-8444-444444444444'),
+    addPlanting: () => Promise.resolve('55555555-5555-4555-8555-555555555555'),
+    readJournalDay: (): Promise<JournalDay | null> => Promise.resolve(null),
+    recordJournalAnswer: (_personId: string, answer) => {
       answers.push(answer);
       return Promise.resolve('66666666-6666-4666-8666-666666666666');
     },
