@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 struct CoverView: View {
@@ -9,7 +10,8 @@ struct CoverView: View {
             weather: nil,
             cornerLabel: "",
             showsLeaf: false,
-            showsFoot: false
+            showsFoot: false,
+            padsContent: false
         ) {
             CoverPage()
         }
@@ -20,27 +22,197 @@ struct CoverPage: View {
     @EnvironmentObject private var session: JournalSession
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CoverMasthead(theme: session.theme)
-            CoverInkButton(title: JournalCopy.signInGoogle, theme: session.theme, seed: 1.4) {
-                session.signInWithGoogle()
+        GeometryReader { proxy in
+            let paperWidth = proxy.size.width
+            ZStack(alignment: .topLeading) {
+                coverMasthead(paperWidth: paperWidth)
+                coverGoogle(paperWidth: paperWidth)
+                coverDivider(paperWidth: paperWidth)
+                coverGroup(paperWidth: paperWidth)
+                coverLink(paperWidth: paperWidth)
+                if session.signInFailed {
+                    Text(JournalCopy.signInFailed)
+                        .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
+                        .foregroundStyle(session.theme.muted)
+                        .offset(
+                            x: coverPaper(CoverLayoutKt.COVER_SIGN_IN_LINK_LEFT, paperWidth: paperWidth),
+                            y: coverPaper(
+                                CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_TOP
+                                    + CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_HEIGHT
+                                    + CoverLayoutKt.COVER_FAILED_GAP,
+                                paperWidth: paperWidth
+                            )
+                        )
+                }
             }
-            CoverOrDivider(theme: session.theme)
-                .padding(.top, JournalMeasure.coverAfterGoogle)
-                .padding(.bottom, JournalMeasure.coverAfterOr)
-            CoverEmailGroup()
-            CoverAccountLink(title: accountLinkTitle, theme: session.theme) {
-                toggleAccountMode()
-            }
-            .padding(.top, JournalMeasure.coverLinkGap)
-            if session.signInFailed {
-                Text(JournalCopy.signInFailed)
-                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.muted)
-                    .padding(.top, JournalMeasure.coverSloganGap)
-            }
-            Spacer()
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
         }
+    }
+
+    private func coverMasthead(paperWidth: CGFloat) -> some View {
+        let leaf = coverBox(CoverLayoutKt.COVER_LEAF, paperWidth: paperWidth)
+        let title = coverBox(CoverLayoutKt.COVER_TITLE, paperWidth: paperWidth)
+        let slogan = coverBox(CoverLayoutKt.COVER_SLOGAN, paperWidth: paperWidth)
+        return ZStack(alignment: .topLeading) {
+            CoverTrellisLeaf(paperWidth: paperWidth)
+                .offset(x: leaf.minX, y: leaf.minY)
+            CoverHandLabel(
+                text: JournalCopy.productName,
+                size: coverPaper(CoverLayoutKt.COVER_TITLE_FONT, paperWidth: paperWidth),
+                color: session.theme.leaf
+            )
+            .offset(x: title.minX, y: title.minY)
+            CoverHandLabel(
+                text: JournalCopy.slogan,
+                size: coverPaper(CoverLayoutKt.COVER_SLOGAN_FONT, paperWidth: paperWidth),
+                color: session.theme.leaf
+            )
+            .offset(x: slogan.minX, y: slogan.minY)
+        }
+    }
+
+    private func coverGoogle(paperWidth: CGFloat) -> some View {
+        let box = coverBox(CoverLayoutKt.COVER_GOOGLE, paperWidth: paperWidth)
+        return CoverInkButton(
+            title: JournalCopy.signInGoogle,
+            theme: session.theme,
+            paperWidth: paperWidth,
+            seed: CGFloat(CoverLayoutKt.COVER_GOOGLE_SEED)
+        ) {
+            session.signInWithGoogle()
+        }
+        .frame(width: box.width, height: box.height)
+        .offset(x: box.minX, y: box.minY)
+    }
+
+    private func coverDivider(paperWidth: CGFloat) -> some View {
+        let box = coverBox(CoverLayoutKt.COVER_DIVIDER, paperWidth: paperWidth)
+        return CoverOrDivider(theme: session.theme, paperWidth: paperWidth)
+            .frame(width: box.width, height: box.height)
+            .offset(x: box.minX, y: box.minY)
+    }
+
+    private func coverGroup(paperWidth: CGFloat) -> some View {
+        let group = coverBox(CoverLayoutKt.COVER_GROUP, paperWidth: paperWidth)
+        let email = coverBox(CoverLayoutKt.COVER_EMAIL, paperWidth: paperWidth)
+        let password = coverBox(CoverLayoutKt.COVER_PASSWORD, paperWidth: paperWidth)
+        let action = coverBox(actionBox, paperWidth: paperWidth)
+        return ZStack(alignment: .topLeading) {
+            coverGroupOutline(group: group, paperWidth: paperWidth)
+            coverField(
+                placeholder: JournalCopy.email,
+                text: $session.email,
+                box: email,
+                paperWidth: paperWidth,
+                seed: CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
+            )
+            coverField(
+                placeholder: JournalCopy.password,
+                text: $session.password,
+                box: password,
+                paperWidth: paperWidth,
+                secret: true,
+                seed: CGFloat(CoverLayoutKt.COVER_PASSWORD_SEED)
+            )
+            coverAction(box: action, paperWidth: paperWidth)
+        }
+    }
+
+    private func coverGroupOutline(group: CGRect, paperWidth: CGFloat) -> some View {
+        CoverStrokeRoundRect(
+            cornerRadius: coverPaper(CoverLayoutKt.COVER_GROUP_CORNER, paperWidth: paperWidth),
+            seed: CGFloat(CoverLayoutKt.COVER_GROUP_SEED),
+            paperWidth: paperWidth
+        )
+        .stroke(
+            session.theme.leaf,
+            style: StrokeStyle(
+                lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
+                lineCap: .round
+            )
+        )
+        .frame(width: group.width, height: group.height)
+        .offset(x: group.minX, y: group.minY)
+    }
+
+    private func coverField(
+        placeholder: String,
+        text: Binding<String>,
+        box: CGRect,
+        paperWidth: CGFloat,
+        secret: Bool = false,
+        seed: CGFloat
+    ) -> some View {
+        CoverInkField(
+            placeholder: placeholder,
+            text: text,
+            theme: session.theme,
+            paperWidth: paperWidth,
+            secret: secret,
+            seed: seed
+        )
+        .frame(width: box.width, height: box.height)
+        .offset(x: box.minX, y: box.minY)
+    }
+
+    private func coverAction(box: CGRect, paperWidth: CGFloat) -> some View {
+        CoverInkButton(
+            title: actionTitle,
+            theme: session.theme,
+            paperWidth: paperWidth,
+            seed: CGFloat(CoverLayoutKt.COVER_ACTION_SEED)
+        ) {
+            Task { await submit() }
+        }
+        .frame(width: box.width, height: box.height)
+        .frame(
+            minWidth: JournalMeasure.minTap,
+            minHeight: JournalMeasure.minTap,
+            alignment: .topLeading
+        )
+        .offset(x: box.minX, y: box.minY)
+    }
+
+    private func coverLink(paperWidth: CGFloat) -> some View {
+        let link = coverBox(linkBox, paperWidth: paperWidth)
+        let underline = session.creatingAccount
+            ? CoverLayoutKt.COVER_CREATE_UNDERLINE
+            : CoverLayoutKt.COVER_SIGN_IN_UNDERLINE
+        let underlineBox = coverBox(underline, paperWidth: paperWidth)
+        return ZStack(alignment: .topLeading) {
+            CoverAccountLink(
+                title: accountLinkTitle,
+                theme: session.theme,
+                paperWidth: paperWidth,
+                action: toggleAccountMode
+            )
+            .offset(x: link.minX, y: link.minY)
+            CoverStrokeRule(
+                seed: CGFloat(CoverLayoutKt.COVER_UNDERLINE_SEED),
+                paperWidth: paperWidth
+            )
+            .stroke(
+                session.theme.muted,
+                style: StrokeStyle(
+                    lineWidth: coverPaper(CoverLayoutKt.COVER_UNDERLINE_STROKE, paperWidth: paperWidth),
+                    lineCap: .round
+                )
+            )
+            .frame(width: underlineBox.width, height: underlineBox.height)
+            .offset(x: underlineBox.minX, y: underlineBox.minY)
+        }
+    }
+
+    private var actionBox: CoverBox {
+        session.creatingAccount ? CoverLayoutKt.COVER_CREATE : CoverLayoutKt.COVER_SIGN_IN
+    }
+
+    private var linkBox: CoverBox {
+        session.creatingAccount ? CoverLayoutKt.COVER_CREATE_LINK : CoverLayoutKt.COVER_SIGN_IN_LINK
+    }
+
+    private var actionTitle: String {
+        session.creatingAccount ? JournalCopy.createAccount : JournalCopy.signIn
     }
 
     private var accountLinkTitle: String {
@@ -53,70 +225,6 @@ struct CoverPage: View {
         } else {
             session.showCreateAccount()
         }
-    }
-}
-
-struct CoverMasthead: View {
-    let theme: JournalLook
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer()
-                .frame(height: JournalMeasure.coverTop)
-            CoverTrellisLeaf()
-            Text(JournalCopy.productName)
-                .padding(.top, JournalMeasure.coverTitleGap)
-                .font(JournalFont.hand(JournalMeasure.handwrittenCover))
-                .foregroundStyle(theme.leaf)
-            Text(JournalCopy.slogan)
-                .font(JournalFont.hand(JournalMeasure.handwrittenSlogan))
-                .foregroundStyle(theme.leaf)
-                .padding(.top, JournalMeasure.coverSloganGap)
-                .padding(.bottom, JournalMeasure.coverAfterSlogan)
-        }
-    }
-}
-
-struct CoverEmailGroup: View {
-    @EnvironmentObject private var session: JournalSession
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: JournalMeasure.coverFieldGap) {
-            CoverInkField(
-                placeholder: JournalCopy.email,
-                text: $session.email,
-                theme: session.theme,
-                seed: 2.2
-            )
-            CoverInkField(
-                placeholder: JournalCopy.password,
-                text: $session.password,
-                theme: session.theme,
-                secret: true,
-                seed: 4.6
-            )
-            CoverInkButton(title: actionTitle, theme: session.theme, seed: 3.8) {
-                Task { await submit() }
-            }
-        }
-        .padding(JournalMeasure.coverGroupPadding)
-        .overlay(groupStroke)
-    }
-
-    private var groupStroke: some View {
-        HandDrawnRoundRect(
-            cornerRadius: JournalMeasure.coverGroupCorner,
-            seed: 5.3,
-            amplitude: JournalMeasure.coverWobble
-        )
-        .stroke(
-            session.theme.leaf,
-            style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round)
-        )
-    }
-
-    private var actionTitle: String {
-        session.creatingAccount ? JournalCopy.createAccount : JournalCopy.signIn
     }
 
     private func submit() async {

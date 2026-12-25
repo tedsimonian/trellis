@@ -1,86 +1,108 @@
+import CoreText
+import Shared
 import SwiftUI
+import UIKit
 
 struct CoverTrellisLeaf: View {
+    let paperWidth: CGFloat
+
     var body: some View {
+        let leaf = coverBox(CoverLayoutKt.COVER_LEAF, paperWidth: paperWidth)
+        let side = leaf.height * CGFloat(CoverLayoutKt.COVER_MARK_SIDE / CoverLayoutKt.COVER_MARK_LEAF_HEIGHT)
         Image("TrellisMark")
             .resizable()
             .scaledToFit()
-            .frame(width: JournalMeasure.coverLeafSide, height: JournalMeasure.coverLeafSide)
+            .frame(width: side, height: side)
+            .offset(
+                x: -side * CGFloat(CoverLayoutKt.COVER_MARK_LEAF_LEFT / CoverLayoutKt.COVER_MARK_SIDE),
+                y: -side * CGFloat(CoverLayoutKt.COVER_MARK_LEAF_TOP / CoverLayoutKt.COVER_MARK_SIDE)
+            )
+            .frame(width: leaf.width, height: leaf.height, alignment: .topLeading)
             .accessibilityHidden(true)
     }
 }
 
-struct HandDrawnRoundRect: Shape {
+struct CoverStrokeOval: Shape {
+    var seed: CGFloat
+    var paperWidth: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        sharedStrokePath(
+            CoverStrokeKt.coverOvalPoints(
+                box: CoverStrokeBox(
+                    width: Float(rect.width),
+                    height: Float(rect.height),
+                    paperWidth: Float(paperWidth)
+                ),
+                seed: Float(seed)
+            )
+        )
+    }
+}
+
+struct CoverStrokeRoundRect: Shape {
     var cornerRadius: CGFloat
     var seed: CGFloat
-    var amplitude: CGFloat = JournalMeasure.coverWobble
+    var paperWidth: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let inset = rect.insetBy(dx: JournalMeasure.coverStroke, dy: JournalMeasure.coverStroke)
-        return sampledHandPath(steps: 96, closed: true) { along in
-            let point = pointOnRoundRect(inset, cornerRadius: cornerRadius, along: along)
-            let nextAlong = min(1, along + 0.012)
-            let next = pointOnRoundRect(inset, cornerRadius: cornerRadius, along: nextAlong)
-            let bump = wobble(along, seed: seed, amplitude: amplitude)
-            return offsetPerpendicular(from: point, toward: next, by: bump)
-        }
+        sharedStrokePath(
+            CoverStrokeKt.coverRoundRectPoints(
+                box: CoverStrokeBox(
+                    width: Float(rect.width),
+                    height: Float(rect.height),
+                    paperWidth: Float(paperWidth)
+                ),
+                cornerRadius: Float(cornerRadius),
+                seed: Float(seed)
+            )
+        )
     }
 }
 
-struct HandDrawnOval: Shape {
+struct CoverStrokeRule: Shape {
     var seed: CGFloat
-    var amplitude: CGFloat = JournalMeasure.coverWobble
+    var paperWidth: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let inset = rect.insetBy(dx: JournalMeasure.coverStroke, dy: JournalMeasure.coverStroke)
-        return sampledHandPath(steps: 72, closed: true) { along in
-            let angle = along * .pi * 2
-            let bump = wobble(along, seed: seed, amplitude: amplitude)
-            return CGPoint(
-                x: inset.midX + cos(angle) * (inset.width / 2 + bump),
-                y: inset.midY + sin(angle) * (inset.height / 2 + bump * 0.55)
+        sharedStrokePath(
+            CoverStrokeKt.coverRulePoints(
+                box: CoverStrokeBox(
+                    width: Float(rect.width),
+                    height: Float(rect.height),
+                    paperWidth: Float(paperWidth)
+                ),
+                seed: Float(seed)
             )
-        }
-    }
-}
-
-struct HandDrawnRule: Shape {
-    var seed: CGFloat
-    var amplitude: CGFloat = JournalMeasure.coverWobble
-
-    func path(in rect: CGRect) -> Path {
-        sampledHandPath(steps: 28, closed: false) { along in
-            CGPoint(
-                x: rect.minX + rect.width * along,
-                y: rect.midY + wobble(along, seed: seed, amplitude: amplitude)
-            )
-        }
+        )
     }
 }
 
 struct CoverInkButton: View {
     let title: String
     let theme: JournalLook
-    var seed: CGFloat = 1.7
+    let paperWidth: CGFloat
+    var seed: CGFloat = CGFloat(CoverLayoutKt.COVER_GOOGLE_SEED)
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
                 .foregroundStyle(theme.ink)
-                .padding(.horizontal, JournalMeasure.coverButtonPadX)
-                .padding(.vertical, JournalMeasure.coverButtonPadY)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(
-                    HandDrawnOval(seed: seed)
+                    CoverStrokeOval(seed: seed, paperWidth: paperWidth)
                         .stroke(
                             theme.ink,
-                            style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round)
+                            style: StrokeStyle(
+                                lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
+                                lineCap: .round
+                            )
                         )
                 )
         }
         .buttonStyle(.plain)
-        .frame(minHeight: JournalMeasure.minTap)
     }
 }
 
@@ -88,21 +110,29 @@ struct CoverInkField: View {
     let placeholder: String
     @Binding var text: String
     let theme: JournalLook
+    let paperWidth: CGFloat
     var secret: Bool = false
-    var seed: CGFloat = 2.4
+    var seed: CGFloat = CGFloat(CoverLayoutKt.COVER_EMAIL_SEED)
 
     var body: some View {
         field
-            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
             .foregroundStyle(theme.ink)
-            .padding(.horizontal, JournalMeasure.coverFieldInset)
-            .frame(maxWidth: .infinity, minHeight: JournalMeasure.coverFieldHeight, alignment: .leading)
+            .padding(.horizontal, coverPaper(CoverLayoutKt.COVER_FIELD_INSET, paperWidth: paperWidth))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .overlay(
-                HandDrawnRoundRect(cornerRadius: JournalMeasure.coverCorner, seed: seed)
-                    .stroke(
-                        theme.ink,
-                        style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round)
+                CoverStrokeRoundRect(
+                    cornerRadius: coverPaper(CoverLayoutKt.COVER_FIELD_CORNER, paperWidth: paperWidth),
+                    seed: seed,
+                    paperWidth: paperWidth
+                )
+                .stroke(
+                    theme.ink,
+                    style: StrokeStyle(
+                        lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
+                        lineCap: .round
                     )
+                )
             )
             .accessibilityLabel(placeholder)
     }
@@ -123,220 +153,164 @@ struct CoverInkField: View {
 
     private var prompt: Text {
         Text(placeholder)
-            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
             .foregroundStyle(theme.muted)
     }
 }
 
 struct CoverOrDivider: View {
     let theme: JournalLook
+    let paperWidth: CGFloat
 
     var body: some View {
-        HStack(spacing: JournalMeasure.coverOrGap) {
-            orRule(seed: 0.8)
+        HStack(spacing: coverPaper(CoverLayoutKt.COVER_OR_GAP, paperWidth: paperWidth)) {
+            orRule(seed: CGFloat(CoverLayoutKt.COVER_OR_LEFT_SEED))
+                .frame(maxWidth: .infinity)
             Text(JournalCopy.orWord)
-                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                .font(JournalFont.hand(coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth)))
                 .foregroundStyle(theme.ink)
-            orRule(seed: 2.6)
+                .offset(
+                    y: coverHandInkCenterShift(
+                        text: JournalCopy.orWord,
+                        size: coverPaper(CoverLayoutKt.COVER_OR_FONT, paperWidth: paperWidth)
+                    )
+                )
+            orRule(seed: CGFloat(CoverLayoutKt.COVER_OR_RIGHT_SEED))
+                .frame(maxWidth: .infinity)
         }
         .accessibilityElement(children: .combine)
     }
 
     private func orRule(seed: CGFloat) -> some View {
-        HandDrawnRule(seed: seed)
-            .stroke(theme.ink, style: StrokeStyle(lineWidth: JournalMeasure.coverStroke, lineCap: .round))
-            .frame(height: JournalMeasure.coverRuleHeight)
+        CoverStrokeRule(seed: seed, paperWidth: paperWidth)
+            .stroke(
+                theme.ink,
+                style: StrokeStyle(
+                    lineWidth: coverPaper(CoverLayoutKt.COVER_STROKE, paperWidth: paperWidth),
+                    lineCap: .round
+                )
+            )
     }
 }
 
 struct CoverAccountLink: View {
     let title: String
     let theme: JournalLook
+    let paperWidth: CGFloat
     let action: () -> Void
 
     var body: some View {
+        let size = coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth)
+        let ink = coverHandInkShift(text: title, size: size)
         Button(action: action) {
             Text(title)
-                .font(JournalFont.hand(JournalMeasure.handwrittenLink))
-                .foregroundStyle(theme.ink)
-                .overlay(alignment: .bottom) {
-                    HandDrawnRule(seed: 3.1, amplitude: 0.9)
-                        .stroke(
-                            theme.ink,
-                            style: StrokeStyle(lineWidth: JournalMeasure.coverUnderlineStroke, lineCap: .round)
-                        )
-                        .frame(height: JournalMeasure.coverUnderlineHeight)
-                        .offset(y: JournalMeasure.coverUnderlineGap + JournalMeasure.coverUnderlineDrop)
-                }
+                .font(JournalFont.hand(size))
+                .foregroundStyle(theme.muted)
+                .offset(x: ink.width, y: ink.height)
         }
         .buttonStyle(.plain)
-        .frame(minHeight: JournalMeasure.minTap, alignment: .leading)
+        .frame(minHeight: JournalMeasure.minTap, alignment: .topLeading)
+    }
+}
+
+struct CoverHandLabel: View {
+    let text: String
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
+        let ink = coverHandInkShift(text: text, size: size)
+        Text(text)
+            .font(JournalFont.hand(size))
+            .foregroundStyle(color)
+            .offset(x: ink.width, y: ink.height)
     }
 }
 
 /**
- Draws a sampled stroke, optionally closed.
+ Scales a drawing-paper length onto this phone's paper.
  */
-private func sampledHandPath(
-    steps: Int,
-    closed: Bool,
-    point: (CGFloat) -> CGPoint
-) -> Path {
-    var path = Path()
-    for index in 0...steps {
-        let along = CGFloat(index) / CGFloat(steps)
-        let drawn = point(along)
-        if index == 0 {
-            path.move(to: drawn)
-        } else {
-            path.addLine(to: drawn)
-        }
-    }
-    if closed {
-        path.closeSubpath()
-    }
-    return path
+func coverPaper(_ drawingPx: Float, paperWidth: CGFloat) -> CGFloat {
+    CGFloat(CoverLayoutKt.coverPaperLength(drawingPx: drawingPx, paperWidth: Float(paperWidth)))
 }
 
 /**
- Walks a rounded rectangle clockwise from the top-left straight.
+ Places a drawing-paper box onto this phone's paper.
  */
-private func pointOnRoundRect(_ rect: CGRect, cornerRadius: CGFloat, along: CGFloat) -> CGPoint {
-    let radius = min(cornerRadius, rect.width / 2, rect.height / 2)
-    let spans = roundRectSpans(rect, radius: radius)
-    var distance = along.truncatingRemainder(dividingBy: 1) * spans.perimeter
-    if distance < 0 {
-        distance += spans.perimeter
-    }
-    return walkRoundRect(RoundRectWalk(rect: rect, radius: radius, distance: distance, spans: spans))
-}
-
-private struct RoundRectWalk {
-    var rect: CGRect
-    var radius: CGFloat
-    var distance: CGFloat
-    var spans: RoundRectSpans
-}
-
-private struct RoundRectSpans {
-    var width: CGFloat
-    var height: CGFloat
-    var corner: CGFloat
-    var perimeter: CGFloat
-}
-
-/**
- Measures the straight sides, one corner, and the full walk.
- */
-private func roundRectSpans(_ rect: CGRect, radius: CGFloat) -> RoundRectSpans {
-    let width = max(rect.width - 2 * radius, 0)
-    let height = max(rect.height - 2 * radius, 0)
-    let corner = .pi * radius / 2
-    return RoundRectSpans(
-        width: width,
-        height: height,
-        corner: corner,
-        perimeter: 2 * (width + height) + 4 * corner
+func coverBox(_ box: CoverBox, paperWidth: CGFloat) -> CGRect {
+    let placed = CoverLayoutKt.coverPaperBox(box: box, paperWidth: Float(paperWidth))
+    return CGRect(
+        x: CGFloat(placed.left),
+        y: CGFloat(placed.top),
+        width: CGFloat(placed.width),
+        height: CGFloat(placed.height)
     )
 }
 
 /**
- Places one point along the rounded-rectangle walk.
+ Shifts Caveat text so its ink starts at the shared cover box.
  */
-private func walkRoundRect(_ walk: RoundRectWalk) -> CGPoint {
-    var left = walk.distance
-    for hop in roundRectHops(walk) {
-        if left <= hop.length {
-            return hop.point(left)
-        }
-        left -= hop.length
+func coverHandInkShift(text: String, size: CGFloat) -> CGSize {
+    guard let metrics = coverHandInkMetrics(text: text, size: size) else {
+        return .zero
     }
-    return CGPoint(x: walk.rect.minX + walk.radius, y: walk.rect.minY)
-}
-
-private struct RoundRectHop {
-    var length: CGFloat
-    var point: (CGFloat) -> CGPoint
+    return CGSize(width: -metrics.ink.minX, height: -(metrics.ascent - metrics.ink.maxY))
 }
 
 /**
- Lists the eight sides and corners of a rounded rectangle.
+ Shifts Caveat text so its ink is centered in the line box.
  */
-private func roundRectHops(_ walk: RoundRectWalk) -> [RoundRectHop] {
-    let rect = walk.rect
-    let radius = walk.radius
-    let spans = walk.spans
-    return [
-        RoundRectHop(length: spans.width) { along in
-            CGPoint(x: rect.minX + radius + along, y: rect.minY)
-        },
-        RoundRectHop(length: spans.corner) { along in
-            cornerPoint(
-                center: CGPoint(x: rect.maxX - radius, y: rect.minY + radius),
-                radius: radius,
-                start: -.pi / 2,
-                along: along
-            )
-        },
-        RoundRectHop(length: spans.height) { along in
-            CGPoint(x: rect.maxX, y: rect.minY + radius + along)
-        },
-        RoundRectHop(length: spans.corner) { along in
-            cornerPoint(
-                center: CGPoint(x: rect.maxX - radius, y: rect.maxY - radius),
-                radius: radius,
-                start: 0,
-                along: along
-            )
-        },
-        RoundRectHop(length: spans.width) { along in
-            CGPoint(x: rect.maxX - radius - along, y: rect.maxY)
-        },
-        RoundRectHop(length: spans.corner) { along in
-            cornerPoint(
-                center: CGPoint(x: rect.minX + radius, y: rect.maxY - radius),
-                radius: radius,
-                start: .pi / 2,
-                along: along
-            )
-        },
-        RoundRectHop(length: spans.height) { along in
-            CGPoint(x: rect.minX, y: rect.maxY - radius - along)
-        },
-        RoundRectHop(length: spans.corner) { along in
-            cornerPoint(
-                center: CGPoint(x: rect.minX + radius, y: rect.minY + radius),
-                radius: radius,
-                start: .pi,
-                along: along
-            )
+func coverHandInkCenterShift(text: String, size: CGFloat) -> CGFloat {
+    guard let metrics = coverHandInkMetrics(text: text, size: size) else {
+        return 0
+    }
+    let lineHeight = metrics.ascent + metrics.descent
+    let inkCenter = metrics.ascent - (metrics.ink.minY + metrics.ink.maxY) / 2
+    return lineHeight / 2 - inkCenter
+}
+
+private struct CoverHandInkMetrics {
+    let ascent: CGFloat
+    let descent: CGFloat
+    let ink: CGRect
+}
+
+private func coverHandInkMetrics(text: String, size: CGFloat) -> CoverHandInkMetrics? {
+    guard let font = UIFont(name: "Caveat-Regular", size: size) else {
+        return nil
+    }
+    let line = CTLineCreateWithAttributedString(
+        NSAttributedString(string: text, attributes: [.font: font])
+    )
+    var ascent: CGFloat = 0
+    var descent: CGFloat = 0
+    var leading: CGFloat = 0
+    CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+    return CoverHandInkMetrics(
+        ascent: ascent,
+        descent: descent,
+        ink: CTLineGetImageBounds(line, nil)
+    )
+}
+
+/**
+ Turns a packed shared stroke into a SwiftUI path.
+ */
+private func sharedStrokePath(_ packed: KotlinFloatArray) -> Path {
+    var path = Path()
+    let count = Int(packed.size)
+    var index = 0
+    while index + 1 < count {
+        let point = CGPoint(
+            x: CGFloat(packed.get(index: Int32(index))),
+            y: CGFloat(packed.get(index: Int32(index + 1)))
+        )
+        if index == 0 {
+            path.move(to: point)
+        } else {
+            path.addLine(to: point)
         }
-    ]
-}
-
-/**
- Places a point on one rounded corner.
- */
-private func cornerPoint(center: CGPoint, radius: CGFloat, start: CGFloat, along: CGFloat) -> CGPoint {
-    let angle = start + (radius == 0 ? 0 : along / radius)
-    return CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
-}
-
-/**
- Offsets a point across the stroke so the line wobbles.
- */
-private func offsetPerpendicular(from point: CGPoint, toward next: CGPoint, by amount: CGFloat) -> CGPoint {
-    let deltaX = next.x - point.x
-    let deltaY = next.y - point.y
-    let length = max(hypot(deltaX, deltaY), 0.001)
-    return CGPoint(x: point.x - deltaY / length * amount, y: point.y + deltaX / length * amount)
-}
-
-/**
- Gives a small repeating offset so a drawn line is not straight.
- */
-private func wobble(_ along: CGFloat, seed: CGFloat, amplitude: CGFloat) -> CGFloat {
-    let first = sin((along + seed) * 7.3) * amplitude
-    let second = sin((along + seed) * 13.1) * amplitude * 0.45
-    return first + second
+        index += 2
+    }
+    return path
 }

@@ -7,6 +7,7 @@ struct JournalScaffold<Content: View>: View {
     let cornerLabel: String
     let showsLeaf: Bool
     var showsFoot: Bool = true
+    var padsContent: Bool = true
     var onLeaf: (() -> Void)?
     @ViewBuilder var content: Content
 
@@ -36,8 +37,8 @@ struct JournalScaffold<Content: View>: View {
                     .padding(.bottom, JournalMeasure.pagePadding)
             }
         }
-        .padding(.horizontal, JournalMeasure.pagePadding)
-        .padding(.top, JournalMeasure.pagePadding)
+        .padding(.horizontal, padsContent ? JournalMeasure.pagePadding : 0)
+        .padding(.top, padsContent ? JournalMeasure.pagePadding : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(theme.paper)
         .overlay(alignment: .top) {
