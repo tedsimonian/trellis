@@ -126,6 +126,27 @@ textarea {
   animation: pulse 2.8s ease-in-out infinite;
 }
 
+img.mark,
+.product-mark {
+  display: block;
+  width: 36px;
+  height: 36px;
+  background: none;
+  box-shadow: none;
+  animation: none;
+  object-fit: contain;
+}
+
+.product-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.product-switch-row select {
+  flex: 1;
+}
+
 .signin h1,
 .page-head h2 {
   margin: 0;

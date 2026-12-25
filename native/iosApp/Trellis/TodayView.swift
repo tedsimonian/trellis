@@ -9,6 +9,11 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                Image("TrellisMark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 56, height: 56)
+                    .accessibilityLabel("Trellis")
                 Text(plan.greeting)
                     .font(.largeTitle.weight(.semibold))
                 Text(plan.placeLine)

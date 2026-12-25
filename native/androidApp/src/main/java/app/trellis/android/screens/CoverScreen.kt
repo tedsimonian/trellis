@@ -1,13 +1,16 @@
 package app.trellis.android.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.trellis.android.R
@@ -29,6 +32,12 @@ fun CoverScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start,
         ) {
+            Image(
+                painter = painterResource(R.drawable.trellis_mark),
+                contentDescription = stringResource(R.string.trellis_logo),
+                modifier = Modifier.size(56.dp),
+            )
+            Spacer(Modifier.height(12.dp))
             HandText(text = stringResource(R.string.app_name), size = TitleSize, color = journalColors().leaf)
             Spacer(Modifier.height(10.dp))
             HandText(text = stringResource(R.string.cover_slogan), color = journalColors().leaf)

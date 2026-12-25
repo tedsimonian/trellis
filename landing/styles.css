@@ -61,11 +61,27 @@ a {
   background: color-mix(in srgb, var(--clay) 86%, white);
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   font-family: Caveat, cursive;
   font-size: 2rem;
   font-weight: 700;
   text-decoration: none;
   color: var(--leaf);
+}
+.wordmark img {
+  width: 36px;
+  height: 36px;
+}
+.foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.foot-brand img {
+  width: 28px;
+  height: 28px;
 }
 .btn {
   display: inline-flex;
