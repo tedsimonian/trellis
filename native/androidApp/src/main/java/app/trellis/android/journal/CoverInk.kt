@@ -4,11 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,36 +17,52 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.trellis.COVER_BOX_WOBBLE
+import app.trellis.COVER_FIELD_RADIUS
+import app.trellis.COVER_GROUP_RADIUS
+import app.trellis.COVER_GROUP_SEED
+import app.trellis.COVER_OR_FONT
+import app.trellis.COVER_OR_LEFT_SEED
+import app.trellis.COVER_OR_RIGHT_SEED
+import app.trellis.COVER_OR_RISE
+import app.trellis.COVER_RULE_WOBBLE
+import app.trellis.COVER_STROKE
+import app.trellis.COVER_UNDERLINE_SEED
+import app.trellis.COVER_UNDERLINE_WOBBLE
+import app.trellis.CoverPoint
+import app.trellis.CoverStrokeFrame
 import app.trellis.android.R
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import app.trellis.coverOvalPoints
+import app.trellis.coverRoundRectPoints
+import app.trellis.coverRulePoints
 
-private val CoverLeafSize = 30.dp
-private const val INK_STROKE_DP = 1.6f
-private const val WOBBLE_PX = 1.2f
-private const val ROUND_RECT_STEPS = 56
-private const val LINE_STEPS = 28
-private val CoverButtonPadX = 18.dp
-private val CoverButtonPadY = 1.dp
-private val CoverBoxPadX = 12.dp
-private val CoverBoxPadY = 4.dp
-private val CoverLinkStroke = 1.6.dp
-private val CoverButtonOuterPad = 2.dp
+const val COVER_MARK_SIDE = 192f
+const val COVER_MARK_LEFT = 46f
+const val COVER_MARK_TOP = 13f
+const val COVER_MARK_WIDTH = 99f
+const val COVER_MARK_HEIGHT = 160f
 
 data class CoverBoxInk(
     val color: Color,
-    val seed: Int,
+    val seed: Float,
+    val radius: Float,
+    val scale: Float,
 )
 
 @Composable
@@ -53,7 +70,29 @@ fun CoverLeaf(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(R.drawable.trellis_mark),
         contentDescription = stringResource(R.string.trellis_logo),
-        modifier = modifier.size(CoverLeafSize),
+        contentScale = ContentScale.FillBounds,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun CoverHandText(
+    text: String,
+    size: TextUnit,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.material3.Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        fontFamily = Handwritten,
+        fontSize = size,
+        style =
+            TextStyle(
+                lineHeight = size,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            ),
     )
 }
 
@@ -61,249 +100,222 @@ fun CoverLeaf(modifier: Modifier = Modifier) {
 fun CoverCircledButton(
     label: String,
     onClick: () -> Unit,
+    draw: CoverButtonDraw,
     modifier: Modifier = Modifier,
 ) {
     val colors = journalColors()
     Box(
         modifier =
             modifier
-                .clickable(onClick = onClick)
-                .padding(CoverButtonOuterPad),
+                .then(if (draw.hug) Modifier.wrapContentWidth() else Modifier)
+                .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawPath(
-                path = handDrawnOval(size.width, size.height, seed = label.hashCode()),
+            drawCoverStroke(
+                points =
+                    coverOvalPoints(
+                        CoverStrokeFrame(
+                            width = size.width,
+                            height = size.height,
+                            seed = draw.seed,
+                            amplitude = COVER_BOX_WOBBLE * draw.scale,
+                            stroke = COVER_STROKE * draw.scale,
+                        ),
+                    ),
                 color = colors.ink,
-                style = Stroke(width = INK_STROKE_DP.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                stroke = COVER_STROKE * draw.scale,
+                close = true,
             )
         }
-        HandText(
+        CoverHandText(
             text = label,
-            size = SmallSize,
-            modifier = Modifier.padding(horizontal = CoverButtonPadX, vertical = CoverButtonPadY),
+            size = draw.fontSize,
+            color = colors.ink,
+            modifier = Modifier.padding(horizontal = draw.padX),
         )
     }
 }
+
+data class CoverButtonDraw(
+    val seed: Float,
+    val scale: Float,
+    val fontSize: TextUnit,
+    val padX: Dp,
+    val hug: Boolean,
+)
 
 @Composable
 fun CoverHandDrawnBox(
     ink: CoverBoxInk,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier = modifier) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            drawPath(
-                path = handDrawnRoundRect(size.width, size.height, radius = 12.dp.toPx(), seed = ink.seed),
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCoverStroke(
+                points =
+                    coverRoundRectPoints(
+                        frame =
+                            CoverStrokeFrame(
+                                width = size.width,
+                                height = size.height,
+                                seed = ink.seed,
+                                amplitude = COVER_BOX_WOBBLE * ink.scale,
+                                stroke = COVER_STROKE * ink.scale,
+                            ),
+                        radius = ink.radius * ink.scale,
+                    ),
                 color = ink.color,
-                style = Stroke(width = INK_STROKE_DP.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                stroke = COVER_STROKE * ink.scale,
+                close = true,
             )
         }
-        Box(modifier = Modifier.padding(horizontal = CoverBoxPadX, vertical = CoverBoxPadY)) {
-            content()
-        }
+        content()
     }
 }
 
 @Composable
-fun CoverOrDivider(modifier: Modifier = Modifier) {
+fun CoverOrDivider(
+    scale: Float,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+) {
     val colors = journalColors()
-    Box(modifier = modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val midY = size.height / 2f
-            val gap = 28.dp.toPx()
-            val inset = 4.dp.toPx()
-            drawPath(
-                path = handDrawnLine(inset, midY, size.width / 2f - gap, midY, seed = 3),
-                color = colors.ink,
-                style = Stroke(width = INK_STROKE_DP.dp.toPx(), cap = StrokeCap.Round),
-            )
-            drawPath(
-                path = handDrawnLine(size.width / 2f + gap, midY, size.width - inset, midY, seed = 9),
-                color = colors.ink,
-                style = Stroke(width = INK_STROKE_DP.dp.toPx(), cap = StrokeCap.Round),
-            )
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val gap = size.width * COVER_OR_GAP_FRACTION
+            val ruleWidth = (size.width - gap) / 2f
+            drawRule(ruleWidth, size.height, COVER_OR_LEFT_SEED, scale, colors.ink, 0f)
+            drawRule(ruleWidth, size.height, COVER_OR_RIGHT_SEED, scale, colors.ink, ruleWidth + gap)
         }
-        HandText(text = stringResource(R.string.sign_in_or), size = SmallSize, color = colors.mute)
+        CoverHandText(
+            text = stringResource(R.string.sign_in_or),
+            size = fontSize,
+            color = colors.ink,
+            modifier = Modifier.offset(y = (-COVER_OR_RISE * scale / LocalDensity.current.density).dp),
+        )
     }
 }
+
+private const val COVER_OR_GAP_FRACTION = 0.12f
 
 @Composable
 fun CoverAccountLink(
     text: String,
     onClick: () -> Unit,
+    draw: CoverLinkDraw,
     modifier: Modifier = Modifier,
 ) {
     val colors = journalColors()
-    var widthPx by remember { mutableIntStateOf(0) }
-    Column(
-        modifier = modifier.clickable(onClick = onClick),
-    ) {
-        HandText(
+    var textWidthPx by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    Box(modifier = modifier.clickable(onClick = onClick).wrapContentWidth()) {
+        CoverHandText(
             text = text,
-            size = CoverLinkSize,
+            size = draw.fontSize,
             color = colors.mute,
-            modifier = Modifier.onSizeChanged { widthPx = it.width },
+            modifier = Modifier.onSizeChanged { textWidthPx = it.width },
         )
-        Canvas(modifier = Modifier.fillMaxWidth().height(6.dp)) {
-            val lineWidth = widthPx.toFloat().coerceAtMost(size.width)
-            if (lineWidth <= 0f) return@Canvas
-            drawPath(
-                path = handDrawnLine(0f, 2.dp.toPx(), lineWidth, 2.4.dp.toPx(), seed = text.hashCode()),
+        Canvas(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(top = draw.underlineTop)
+                    .width(with(density) { textWidthPx.toDp() })
+                    .fillMaxSize(),
+        ) {
+            drawCoverStroke(
+                points =
+                    coverRulePoints(
+                        CoverStrokeFrame(
+                            width = size.width,
+                            height = size.height,
+                            seed = COVER_UNDERLINE_SEED,
+                            amplitude = COVER_UNDERLINE_WOBBLE * draw.scale,
+                            stroke = COVER_STROKE * draw.scale,
+                        ),
+                    ),
                 color = colors.mute,
-                style = Stroke(width = CoverLinkStroke.toPx(), cap = StrokeCap.Round),
+                stroke = COVER_STROKE * draw.scale * COVER_UNDERLINE_STROKE,
+                close = false,
             )
         }
     }
 }
 
-private fun handDrawnOval(
+data class CoverLinkDraw(
+    val scale: Float,
+    val fontSize: TextUnit,
+    val underlineTop: Dp,
+)
+
+private const val COVER_UNDERLINE_STROKE = 0.7f
+
+private fun DrawScope.drawRule(
     width: Float,
     height: Float,
-    seed: Int,
-): Path {
-    val path = Path()
-    val cx = width / 2f
-    val cy = height / 2f
-    val rx = (width / 2f) - 3f
-    val ry = (height / 2f) - 3f
-    val steps = 40
-    for (index in 0..steps) {
-        val t = (index.toFloat() / steps) * (PI.toFloat() * 2f)
-        val wobble = wobbleAt(index, seed) * WOBBLE_PX
-        val point = Offset(cx + cos(t) * (rx + wobble), cy + sin(t) * (ry + wobble * 0.7f))
-        if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
-    }
-    path.close()
-    return path
-}
-
-private data class DrawnRect(
-    val width: Float,
-    val height: Float,
-    val radius: Float,
-    val seed: Int,
-)
-
-private fun handDrawnRoundRect(
-    width: Float,
-    height: Float,
-    radius: Float,
-    seed: Int,
-): Path = handDrawnRoundRect(DrawnRect(width, height, radius, seed))
-
-private fun handDrawnRoundRect(rect: DrawnRect): Path {
-    val path = Path()
-    val inset = 3f
-    val left = inset
-    val top = inset
-    val right = rect.width - inset
-    val bottom = rect.height - inset
-    val radius = rect.radius.coerceAtMost((right - left) / 4f).coerceAtMost((bottom - top) / 4f)
-    val points = ArrayList<Offset>(ROUND_RECT_STEPS)
-    sampleRoundRect(points, RoundRectSample(left, top, right, bottom, radius))
-    points.forEachIndexed { index, point ->
-        val dx = wobbleAt(index, rect.seed) * WOBBLE_PX
-        val dy = wobbleAt(index + 17, rect.seed) * WOBBLE_PX
-        if (index == 0) path.moveTo(point.x + dx, point.y + dy) else path.lineTo(point.x + dx, point.y + dy)
-    }
-    path.close()
-    return path
-}
-
-private data class RoundRectSample(
-    val left: Float,
-    val top: Float,
-    val right: Float,
-    val bottom: Float,
-    val radius: Float,
-)
-
-private fun sampleRoundRect(
-    points: MutableList<Offset>,
-    box: RoundRectSample,
+    seed: Float,
+    scale: Float,
+    color: Color,
+    originX: Float,
 ) {
-    val side = ROUND_RECT_STEPS / 4
-    sampleLine(points, Offset(box.left + box.radius, box.top), Offset(box.right - box.radius, box.top), side)
-    sampleArc(points, Offset(box.right - box.radius, box.top + box.radius), box.radius, -90f, 0f, side)
-    sampleLine(points, Offset(box.right, box.top + box.radius), Offset(box.right, box.bottom - box.radius), side)
-    sampleArc(points, Offset(box.right - box.radius, box.bottom - box.radius), box.radius, 0f, 90f, side)
-    sampleLine(points, Offset(box.right - box.radius, box.bottom), Offset(box.left + box.radius, box.bottom), side)
-    sampleArc(points, Offset(box.left + box.radius, box.bottom - box.radius), box.radius, 90f, 180f, side)
-    sampleLine(points, Offset(box.left, box.bottom - box.radius), Offset(box.left, box.top + box.radius), side)
-    sampleArc(points, Offset(box.left + box.radius, box.top + box.radius), box.radius, 180f, 270f, side)
-}
-
-private fun sampleLine(
-    points: MutableList<Offset>,
-    start: Offset,
-    end: Offset,
-    steps: Int,
-) {
-    for (index in 0 until steps) {
-        val t = index.toFloat() / steps
-        points.add(Offset(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t))
-    }
-}
-
-private data class ArcSample(
-    val center: Offset,
-    val radius: Float,
-    val startDeg: Float,
-    val endDeg: Float,
-    val steps: Int,
-)
-
-private fun sampleArc(
-    points: MutableList<Offset>,
-    center: Offset,
-    radius: Float,
-    startDeg: Float,
-    endDeg: Float,
-    steps: Int,
-) {
-    sampleArc(points, ArcSample(center, radius, startDeg, endDeg, steps))
-}
-
-private fun sampleArc(
-    points: MutableList<Offset>,
-    arc: ArcSample,
-) {
-    for (index in 0 until arc.steps) {
-        val t = index.toFloat() / arc.steps
-        val deg = arc.startDeg + (arc.endDeg - arc.startDeg) * t
-        val rad = Math.toRadians(deg.toDouble())
-        points.add(
-            Offset(
-                arc.center.x + (cos(rad) * arc.radius).toFloat(),
-                arc.center.y + (sin(rad) * arc.radius).toFloat(),
+    drawCoverStroke(
+        points =
+            coverRulePoints(
+                CoverStrokeFrame(
+                    width = width,
+                    height = height,
+                    seed = seed,
+                    amplitude = COVER_RULE_WOBBLE * scale,
+                    stroke = COVER_STROKE * scale,
+                ),
             ),
-        )
-    }
+        color = color,
+        stroke = COVER_STROKE * scale,
+        close = false,
+        originX = originX,
+    )
 }
 
-private fun handDrawnLine(
-    startX: Float,
-    startY: Float,
-    endX: Float,
-    endY: Float,
-    seed: Int,
-): Path {
+private fun DrawScope.drawCoverStroke(
+    points: List<CoverPoint>,
+    color: Color,
+    stroke: Float,
+    close: Boolean,
+    originX: Float = 0f,
+) {
     val path = Path()
-    for (index in 0..LINE_STEPS) {
-        val t = index.toFloat() / LINE_STEPS
-        val x = startX + (endX - startX) * t
-        val y = startY + (endY - startY) * t + wobbleAt(index, seed) * WOBBLE_PX
-        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    points.forEachIndexed { index, point ->
+        if (index == 0) {
+            path.moveTo(point.x + originX, point.y)
+        } else {
+            path.lineTo(point.x + originX, point.y)
+        }
     }
-    return path
+    if (close) {
+        path.close()
+    }
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
 }
 
-private fun wobbleAt(
-    index: Int,
-    seed: Int,
-): Float {
-    val n = ((index + 3) * 37 + seed * 17) % 23
-    return (n / 11f) - 1f
-}
+fun coverFieldInk(
+    seed: Float,
+    scale: Float,
+    color: Color,
+): CoverBoxInk = CoverBoxInk(color = color, seed = seed, radius = COVER_FIELD_RADIUS, scale = scale)
+
+fun coverGroupInk(
+    scale: Float,
+    color: Color,
+): CoverBoxInk =
+    CoverBoxInk(
+        color = color,
+        seed = COVER_GROUP_SEED,
+        radius = COVER_GROUP_RADIUS,
+        scale = scale,
+    )

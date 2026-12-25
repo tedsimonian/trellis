@@ -50,6 +50,7 @@ fun JournalScaffold(
     scroll: Boolean = true,
     foot: Boolean = true,
     ruled: Boolean? = null,
+    contentInset: Boolean = true,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -75,7 +76,13 @@ fun JournalScaffold(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                        .then(
+                            if (contentInset) {
+                                Modifier.padding(horizontal = 22.dp, vertical = 20.dp)
+                            } else {
+                                Modifier
+                            },
+                        ),
             ) {
                 val bodyModifier =
                     if (scroll) {

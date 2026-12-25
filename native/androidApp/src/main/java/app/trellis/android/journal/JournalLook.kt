@@ -116,12 +116,9 @@ private fun weatherField(
         WeatherKind.Overcast -> other
     }
 
-val CoverTitleSize = 36.sp
-val CoverSloganSize = 18.sp
 val TitleSize = 30.sp
 val BodySize = 22.sp
 val SmallSize = 18.sp
-val CoverLinkSize = 16.sp
 val FootSize = 15.sp
 val ButtonSize = 20.sp
 val CoverMarkSize = 56.dp
