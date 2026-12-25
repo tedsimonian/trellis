@@ -3,199 +3,206 @@ package app.trellis
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 private const val OVAL_STEPS = 72
-
 private const val ROUND_RECT_STEPS = 96
-
 private const val RULE_STEPS = 28
+private const val WALK_NUDGE = 0.012f
 
-private const val WOBBLE_SLOW = 7.3f
+data class CoverStrokeBox(
+    val width: Float,
+    val height: Float,
+    val paperWidth: Float,
+)
 
-private const val WOBBLE_FAST = 13.1f
+/**
+ * Samples the shared hand-drawn oval used on both covers.
+ */
+fun coverOvalPoints(
+    box: CoverStrokeBox,
+    seed: Float,
+): FloatArray {
+    val inset = coverPaperLength(COVER_STROKE, box.paperWidth) / 2f
+    val amplitude = coverPaperLength(COVER_WOBBLE, box.paperWidth)
+    return sampledHandPath(OVAL_STEPS, closed = true) { along ->
+        val innerWidth = max(box.width - 2f * inset, 1f)
+        val innerHeight = max(box.height - 2f * inset, 1f)
+        val angle = along * PI.toFloat() * 2f
+        val bump = coverWobble(along, seed, amplitude)
+        CoverStrokePoint(
+            x = inset + innerWidth / 2f + cos(angle) * (innerWidth / 2f + bump),
+            y = inset + innerHeight / 2f + sin(angle) * (innerHeight / 2f + bump * 0.55f),
+        )
+    }
+}
 
-private const val WOBBLE_SECOND = 0.45f
+/**
+ * Samples the shared hand-drawn rounded rectangle used on both covers.
+ */
+fun coverRoundRectPoints(
+    box: CoverStrokeBox,
+    cornerRadius: Float,
+    seed: Float,
+): FloatArray {
+    val inset = coverPaperLength(COVER_STROKE, box.paperWidth) / 2f
+    val amplitude = coverPaperLength(COVER_WOBBLE, box.paperWidth)
+    val rect =
+        CoverStrokeRect(
+            left = inset,
+            top = inset,
+            right = max(box.width - inset, inset + 1f),
+            bottom = max(box.height - inset, inset + 1f),
+            cornerRadius = cornerRadius,
+        )
+    return sampledHandPath(ROUND_RECT_STEPS, closed = true) { along ->
+        val point = pointOnRoundRect(rect, along)
+        val next = pointOnRoundRect(rect, min(1f, along + WALK_NUDGE))
+        offsetPerpendicular(point, next, coverWobble(along, seed, amplitude))
+    }
+}
 
-private const val OVAL_VERTICAL = 0.55f
+/**
+ * Samples the shared hand-drawn rule used on both covers.
+ */
+fun coverRulePoints(
+    box: CoverStrokeBox,
+    seed: Float,
+): FloatArray {
+    val amplitude = coverPaperLength(COVER_WOBBLE, box.paperWidth)
+    return sampledHandPath(RULE_STEPS, closed = false) { along ->
+        CoverStrokePoint(
+            x = box.width * along,
+            y = box.height / 2f + coverWobble(along, seed, amplitude),
+        )
+    }
+}
 
-private const val NEXT_ALONG = 0.012f
-
-private const val MIN_LENGTH = 0.001f
-
-data class CoverPoint(
+private data class CoverStrokePoint(
     val x: Float,
     val y: Float,
 )
 
-data class CoverStrokeFrame(
-    val width: Float,
-    val height: Float,
-    val seed: Float,
-    val amplitude: Float,
-    val stroke: Float,
-)
-
-/**
- * Gives a small repeating offset so a drawn line is not straight.
- */
-fun coverWobble(
-    along: Float,
-    seed: Float,
-    amplitude: Float,
-): Float {
-    val first = sin((along + seed) * WOBBLE_SLOW) * amplitude
-    val second = sin((along + seed) * WOBBLE_FAST) * amplitude * WOBBLE_SECOND
-    return first + second
-}
-
-/**
- * Samples a hand-drawn oval inside the frame.
- */
-fun coverOvalPoints(frame: CoverStrokeFrame): List<CoverPoint> {
-    val inset = frame.stroke
-    val left = inset
-    val top = inset
-    val width = (frame.width - inset * 2f).coerceAtLeast(MIN_LENGTH)
-    val height = (frame.height - inset * 2f).coerceAtLeast(MIN_LENGTH)
-    val midX = left + width / 2f
-    val midY = top + height / 2f
-    return List(OVAL_STEPS + 1) { index ->
-        val along = index.toFloat() / OVAL_STEPS
-        val angle = along * PI.toFloat() * 2f
-        val bump = coverWobble(along, frame.seed, frame.amplitude)
-        CoverPoint(
-            x = midX + cos(angle) * (width / 2f + bump),
-            y = midY + sin(angle) * (height / 2f + bump * OVAL_VERTICAL),
-        )
-    }
-}
-
-/**
- * Samples a hand-drawn rounded rectangle inside the frame.
- *
- * @param radius - the corner radius, in the same pixels as the frame
- */
-fun coverRoundRectPoints(
-    frame: CoverStrokeFrame,
-    radius: Float,
-): List<CoverPoint> {
-    val inset = frame.stroke
-    val left = inset
-    val top = inset
-    val right = frame.width - inset
-    val bottom = frame.height - inset
-    val corner = radius.coerceAtMost((right - left) / 2f).coerceAtMost((bottom - top) / 2f)
-    return List(ROUND_RECT_STEPS + 1) { index ->
-        val along = index.toFloat() / ROUND_RECT_STEPS
-        val point = pointOnRoundRect(RoundRectBox(left, top, right, bottom, corner), along)
-        val nextAlong = (along + NEXT_ALONG).coerceAtMost(1f)
-        val next = pointOnRoundRect(RoundRectBox(left, top, right, bottom, corner), nextAlong)
-        val bump = coverWobble(along, frame.seed, frame.amplitude)
-        offsetPerpendicular(point, next, bump)
-    }
-}
-
-/**
- * Samples a hand-drawn horizontal rule across the frame.
- */
-fun coverRulePoints(frame: CoverStrokeFrame): List<CoverPoint> {
-    val midY = frame.height / 2f
-    return List(RULE_STEPS + 1) { index ->
-        val along = index.toFloat() / RULE_STEPS
-        CoverPoint(
-            x = frame.width * along,
-            y = midY + coverWobble(along, frame.seed, frame.amplitude),
-        )
-    }
-}
-
-private data class RoundRectBox(
+private data class CoverStrokeRect(
     val left: Float,
     val top: Float,
     val right: Float,
     val bottom: Float,
-    val radius: Float,
+    val cornerRadius: Float,
 )
+
+private fun sampledHandPath(
+    steps: Int,
+    closed: Boolean,
+    point: (Float) -> CoverStrokePoint,
+): FloatArray {
+    val packed = FloatArray((steps + 1) * 2)
+    for (index in 0..steps) {
+        val drawn = point(index.toFloat() / steps.toFloat())
+        packed[index * 2] = drawn.x
+        packed[index * 2 + 1] = drawn.y
+    }
+    if (closed) {
+        packed[steps * 2] = packed[0]
+        packed[steps * 2 + 1] = packed[1]
+    }
+    return packed
+}
 
 private fun pointOnRoundRect(
-    box: RoundRectBox,
+    rect: CoverStrokeRect,
     along: Float,
-): CoverPoint {
-    val width = (box.right - box.left - 2f * box.radius).coerceAtLeast(0f)
-    val height = (box.bottom - box.top - 2f * box.radius).coerceAtLeast(0f)
-    val corner = PI.toFloat() * box.radius / 2f
-    val perimeter = 2f * (width + height) + 4f * corner
-    var left = along.coerceIn(0f, 1f) * perimeter
-    val hops = roundRectHops(box, width, height, corner)
-    for (hop in hops) {
-        if (left <= hop.length) {
-            return hop.point(left)
-        }
-        left -= hop.length
+): CoverStrokePoint {
+    val width = rect.right - rect.left
+    val height = rect.bottom - rect.top
+    val radius = min(rect.cornerRadius, min(width / 2f, height / 2f))
+    val straightWidth = max(width - 2f * radius, 0f)
+    val straightHeight = max(height - 2f * radius, 0f)
+    val corner = PI.toFloat() * radius / 2f
+    val perimeter = 2f * (straightWidth + straightHeight) + 4f * corner
+    var distance = along.mod(1f) * perimeter
+    if (distance < 0f) {
+        distance += perimeter
     }
-    return CoverPoint(box.left + box.radius, box.top)
-}
-
-private data class RoundRectHop(
-    val length: Float,
-    val point: (Float) -> CoverPoint,
-)
-
-private fun roundRectHops(
-    box: RoundRectBox,
-    width: Float,
-    height: Float,
-    corner: Float,
-): List<RoundRectHop> {
-    val radius = box.radius
-    return listOf(
-        RoundRectHop(width) { along -> CoverPoint(box.left + radius + along, box.top) },
-        RoundRectHop(corner) { along ->
-            cornerPoint(
-                CornerWalk(box.right - radius, box.top + radius, radius, -PI.toFloat() / 2f, along),
-            )
-        },
-        RoundRectHop(height) { along -> CoverPoint(box.right, box.top + radius + along) },
-        RoundRectHop(corner) { along ->
-            cornerPoint(CornerWalk(box.right - radius, box.bottom - radius, radius, 0f, along))
-        },
-        RoundRectHop(width) { along -> CoverPoint(box.right - radius - along, box.bottom) },
-        RoundRectHop(corner) { along ->
-            cornerPoint(
-                CornerWalk(box.left + radius, box.bottom - radius, radius, PI.toFloat() / 2f, along),
-            )
-        },
-        RoundRectHop(height) { along -> CoverPoint(box.left, box.bottom - radius - along) },
-        RoundRectHop(corner) { along ->
-            cornerPoint(CornerWalk(box.left + radius, box.top + radius, radius, PI.toFloat(), along))
-        },
+    return walkRoundRect(
+        CoverRoundRectWalk(rect, radius, straightWidth, straightHeight, corner, distance),
     )
 }
 
-private data class CornerWalk(
-    val centerX: Float,
-    val centerY: Float,
+private data class CoverRoundRectWalk(
+    val rect: CoverStrokeRect,
     val radius: Float,
-    val start: Float,
-    val along: Float,
+    val straightWidth: Float,
+    val straightHeight: Float,
+    val corner: Float,
+    val distance: Float,
 )
 
-private fun cornerPoint(walk: CornerWalk): CoverPoint {
-    val angle = walk.start + if (walk.radius == 0f) 0f else walk.along / walk.radius
-    return CoverPoint(
-        walk.centerX + cos(angle) * walk.radius,
-        walk.centerY + sin(angle) * walk.radius,
+private fun walkRoundRect(walk: CoverRoundRectWalk): CoverStrokePoint {
+    var left = walk.distance
+    val hops = roundRectHops(walk)
+    for ((length, hop) in hops) {
+        if (left <= length) {
+            return hop(left)
+        }
+        left -= length
+    }
+    return CoverStrokePoint(walk.rect.left + walk.radius, walk.rect.top)
+}
+
+private fun roundRectHops(walk: CoverRoundRectWalk): List<Pair<Float, (Float) -> CoverStrokePoint>> {
+    val rect = walk.rect
+    val radius = walk.radius
+    return listOf(
+        walk.straightWidth to { along: Float -> CoverStrokePoint(rect.left + radius + along, rect.top) },
+        walk.corner to { along: Float ->
+            cornerPoint(rect.right - radius, rect.top + radius, radius, -PI.toFloat() / 2f, along)
+        },
+        walk.straightHeight to { along: Float -> CoverStrokePoint(rect.right, rect.top + radius + along) },
+        walk.corner to { along: Float ->
+            cornerPoint(rect.right - radius, rect.bottom - radius, radius, 0f, along)
+        },
+        walk.straightWidth to { along: Float -> CoverStrokePoint(rect.right - radius - along, rect.bottom) },
+        walk.corner to { along: Float ->
+            cornerPoint(rect.left + radius, rect.bottom - radius, radius, PI.toFloat() / 2f, along)
+        },
+        walk.straightHeight to { along: Float -> CoverStrokePoint(rect.left, rect.bottom - radius - along) },
+        walk.corner to { along: Float ->
+            cornerPoint(rect.left + radius, rect.top + radius, radius, PI.toFloat(), along)
+        },
     )
+}
+
+private fun cornerPoint(
+    centerX: Float,
+    centerY: Float,
+    radius: Float,
+    start: Float,
+    along: Float,
+): CoverStrokePoint {
+    val angle = start + if (radius == 0f) 0f else along / radius
+    return CoverStrokePoint(centerX + cos(angle) * radius, centerY + sin(angle) * radius)
 }
 
 private fun offsetPerpendicular(
-    from: CoverPoint,
-    toward: CoverPoint,
+    point: CoverStrokePoint,
+    next: CoverStrokePoint,
     amount: Float,
-): CoverPoint {
-    val deltaX = toward.x - from.x
-    val deltaY = toward.y - from.y
-    val length = hypot(deltaX, deltaY).coerceAtLeast(MIN_LENGTH)
-    return CoverPoint(from.x - deltaY / length * amount, from.y + deltaX / length * amount)
+): CoverStrokePoint {
+    val deltaX = next.x - point.x
+    val deltaY = next.y - point.y
+    val length = max(hypot(deltaX, deltaY), 0.001f)
+    return CoverStrokePoint(point.x - deltaY / length * amount, point.y + deltaX / length * amount)
+}
+
+private fun coverWobble(
+    along: Float,
+    seed: Float,
+    amplitude: Float,
+): Float {
+    val first = sin((along + seed) * 7.3f) * amplitude
+    val second = sin((along + seed) * 13.1f) * amplitude * 0.45f
+    return first + second
 }

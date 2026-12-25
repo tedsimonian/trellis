@@ -1,321 +1,364 @@
 package app.trellis.android.journal
 
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import app.trellis.COVER_BOX_WOBBLE
-import app.trellis.COVER_FIELD_RADIUS
-import app.trellis.COVER_GROUP_RADIUS
-import app.trellis.COVER_GROUP_SEED
+import app.trellis.COVER_BODY_FONT
+import app.trellis.COVER_DIVIDER_HEIGHT
+import app.trellis.COVER_LEAF
+import app.trellis.COVER_LINK_FONT
+import app.trellis.COVER_MARK_LEAF_HEIGHT
+import app.trellis.COVER_MARK_LEAF_LEFT
+import app.trellis.COVER_MARK_LEAF_TOP
+import app.trellis.COVER_MARK_SIDE
 import app.trellis.COVER_OR_FONT
+import app.trellis.COVER_OR_GAP
 import app.trellis.COVER_OR_LEFT_SEED
 import app.trellis.COVER_OR_RIGHT_SEED
-import app.trellis.COVER_OR_RISE
-import app.trellis.COVER_RULE_WOBBLE
 import app.trellis.COVER_STROKE
 import app.trellis.COVER_UNDERLINE_SEED
-import app.trellis.COVER_UNDERLINE_WOBBLE
-import app.trellis.CoverPoint
-import app.trellis.CoverStrokeFrame
+import app.trellis.COVER_UNDERLINE_STROKE
+import app.trellis.CoverBox
+import app.trellis.CoverStrokeBox
 import app.trellis.android.R
 import app.trellis.coverOvalPoints
+import app.trellis.coverPaperBox
+import app.trellis.coverPaperLength
 import app.trellis.coverRoundRectPoints
 import app.trellis.coverRulePoints
 
-const val COVER_MARK_SIDE = 192f
-const val COVER_MARK_LEFT = 46f
-const val COVER_MARK_TOP = 13f
-const val COVER_MARK_WIDTH = 99f
-const val COVER_MARK_HEIGHT = 160f
-
-data class CoverBoxInk(
-    val color: Color,
-    val seed: Float,
-    val radius: Float,
-    val scale: Float,
-)
-
 @Composable
-fun CoverLeaf(modifier: Modifier = Modifier) {
+fun CoverTrellisLeaf(
+    paperWidth: Float,
+    modifier: Modifier = Modifier,
+) {
+    val leaf = coverPaperBox(COVER_LEAF, paperWidth)
+    val density = LocalDensity.current.density
+    val side = leaf.height * COVER_MARK_SIDE / COVER_MARK_LEAF_HEIGHT
     Image(
         painter = painterResource(R.drawable.trellis_mark),
         contentDescription = stringResource(R.string.trellis_logo),
         contentScale = ContentScale.FillBounds,
-        modifier = modifier,
+        modifier =
+            modifier
+                .offset(
+                    x = Dp((leaf.left - side * COVER_MARK_LEAF_LEFT / COVER_MARK_SIDE) / density),
+                    y = Dp((leaf.top - side * COVER_MARK_LEAF_TOP / COVER_MARK_SIDE) / density),
+                ).width(Dp(side / density))
+                .height(Dp(side / density)),
     )
 }
 
 @Composable
-fun CoverHandText(
+fun CoverHandLabel(
     text: String,
-    size: TextUnit,
+    sizePx: Float,
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    androidx.compose.material3.Text(
-        text = text,
-        modifier = modifier,
-        color = color,
-        fontFamily = Handwritten,
-        fontSize = size,
-        style =
-            TextStyle(
-                lineHeight = size,
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-            ),
-    )
+    val typeface = coverTypeface()
+    val ink = remember(text, sizePx, typeface) { coverInkBounds(text, sizePx, typeface) }
+    val density = LocalDensity.current.density
+    Canvas(
+        modifier =
+            modifier
+                .width(Dp(ink.width / density))
+                .height(Dp(ink.height / density)),
+    ) {
+        drawContext.canvas.nativeCanvas.drawText(
+            text,
+            -ink.left,
+            -ink.top,
+            coverPaint(typeface, sizePx, color),
+        )
+    }
 }
 
 @Composable
-fun CoverCircledButton(
+fun CoverHandCentered(
+    text: String,
+    sizePx: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val typeface = coverTypeface()
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val paint = coverPaint(typeface, sizePx, color)
+        val bounds = Rect()
+        paint.getTextBounds(text, 0, text.length, bounds)
+        val x = (size.width - (bounds.right - bounds.left)) / 2f - bounds.left
+        val y = (size.height - (bounds.bottom - bounds.top)) / 2f - bounds.top
+        drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
+    }
+}
+
+@Composable
+fun CoverInkButton(
     label: String,
+    paperWidth: Float,
+    seed: Float,
     onClick: () -> Unit,
-    draw: CoverButtonDraw,
     modifier: Modifier = Modifier,
 ) {
     val colors = journalColors()
     Box(
-        modifier =
-            modifier
-                .then(if (draw.hug) Modifier.wrapContentWidth() else Modifier)
-                .clickable(onClick = onClick),
+        modifier = modifier.clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            drawCoverStroke(
-                points =
-                    coverOvalPoints(
-                        CoverStrokeFrame(
-                            width = size.width,
-                            height = size.height,
-                            seed = draw.seed,
-                            amplitude = COVER_BOX_WOBBLE * draw.scale,
-                            stroke = COVER_STROKE * draw.scale,
-                        ),
-                    ),
-                color = colors.ink,
-                stroke = COVER_STROKE * draw.scale,
-                close = true,
-            )
-        }
-        CoverHandText(
+        CoverStrokeOval(paperWidth = paperWidth, seed = seed, color = colors.ink)
+        CoverHandCentered(
             text = label,
-            size = draw.fontSize,
+            sizePx = coverPaperLength(COVER_BODY_FONT, paperWidth),
             color = colors.ink,
-            modifier = Modifier.padding(horizontal = draw.padX),
         )
     }
 }
 
-data class CoverButtonDraw(
-    val seed: Float,
-    val scale: Float,
-    val fontSize: TextUnit,
-    val padX: Dp,
-    val hug: Boolean,
-)
+@Composable
+fun CoverStrokeOval(
+    paperWidth: Float,
+    seed: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    CoverPackedStroke(
+        packed = { width, height ->
+            coverOvalPoints(CoverStrokeBox(width, height, paperWidth), seed)
+        },
+        paperWidth = paperWidth,
+        color = color,
+        stroke = COVER_STROKE,
+        modifier = modifier,
+    )
+}
 
 @Composable
-fun CoverHandDrawnBox(
-    ink: CoverBoxInk,
+fun CoverStrokeRoundRect(
+    paperWidth: Float,
+    corner: Float,
+    seed: Float,
+    color: Color,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier = modifier) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCoverStroke(
-                points =
-                    coverRoundRectPoints(
-                        frame =
-                            CoverStrokeFrame(
-                                width = size.width,
-                                height = size.height,
-                                seed = ink.seed,
-                                amplitude = COVER_BOX_WOBBLE * ink.scale,
-                                stroke = COVER_STROKE * ink.scale,
-                            ),
-                        radius = ink.radius * ink.scale,
-                    ),
-                color = ink.color,
-                stroke = COVER_STROKE * ink.scale,
-                close = true,
+    CoverPackedStroke(
+        packed = { width, height ->
+            coverRoundRectPoints(
+                CoverStrokeBox(width, height, paperWidth),
+                coverPaperLength(corner, paperWidth),
+                seed,
             )
-        }
-        content()
-    }
+        },
+        paperWidth = paperWidth,
+        color = color,
+        stroke = COVER_STROKE,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun CoverStrokeRule(
+    paperWidth: Float,
+    seed: Float,
+    color: Color,
+    stroke: Float,
+    modifier: Modifier = Modifier,
+) {
+    CoverPackedStroke(
+        packed = { width, height ->
+            coverRulePoints(CoverStrokeBox(width, height, paperWidth), seed)
+        },
+        paperWidth = paperWidth,
+        color = color,
+        stroke = stroke,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun CoverOrDivider(
-    scale: Float,
-    fontSize: TextUnit,
+    paperWidth: Float,
     modifier: Modifier = Modifier,
 ) {
     val colors = journalColors()
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val gap = size.width * COVER_OR_GAP_FRACTION
-            val ruleWidth = (size.width - gap) / 2f
-            drawRule(ruleWidth, size.height, COVER_OR_LEFT_SEED, scale, colors.ink, 0f)
-            drawRule(ruleWidth, size.height, COVER_OR_RIGHT_SEED, scale, colors.ink, ruleWidth + gap)
-        }
-        CoverHandText(
-            text = stringResource(R.string.sign_in_or),
-            size = fontSize,
+    val density = LocalDensity.current.density
+    val ruleHeight = Dp(coverPaperLength(COVER_DIVIDER_HEIGHT, paperWidth) / density)
+    val gap = Dp(coverPaperLength(COVER_OR_GAP, paperWidth) / density)
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        CoverStrokeRule(
+            paperWidth = paperWidth,
+            seed = COVER_OR_LEFT_SEED,
             color = colors.ink,
-            modifier = Modifier.offset(y = (-COVER_OR_RISE * scale / LocalDensity.current.density).dp),
+            stroke = COVER_STROKE,
+            modifier = Modifier.weight(1f).height(ruleHeight),
+        )
+        CoverHandLabel(
+            text = stringResource(R.string.sign_in_or),
+            sizePx = coverPaperLength(COVER_OR_FONT, paperWidth),
+            color = colors.ink,
+        )
+        CoverStrokeRule(
+            paperWidth = paperWidth,
+            seed = COVER_OR_RIGHT_SEED,
+            color = colors.ink,
+            stroke = COVER_STROKE,
+            modifier = Modifier.weight(1f).height(ruleHeight),
         )
     }
 }
-
-private const val COVER_OR_GAP_FRACTION = 0.12f
 
 @Composable
 fun CoverAccountLink(
     text: String,
+    paperWidth: Float,
     onClick: () -> Unit,
-    draw: CoverLinkDraw,
     modifier: Modifier = Modifier,
 ) {
-    val colors = journalColors()
-    var textWidthPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    Box(modifier = modifier.clickable(onClick = onClick).wrapContentWidth()) {
-        CoverHandText(
-            text = text,
-            size = draw.fontSize,
-            color = colors.mute,
-            modifier = Modifier.onSizeChanged { textWidthPx = it.width },
-        )
-        Canvas(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(top = draw.underlineTop)
-                    .width(with(density) { textWidthPx.toDp() })
-                    .fillMaxSize(),
-        ) {
-            drawCoverStroke(
-                points =
-                    coverRulePoints(
-                        CoverStrokeFrame(
-                            width = size.width,
-                            height = size.height,
-                            seed = COVER_UNDERLINE_SEED,
-                            amplitude = COVER_UNDERLINE_WOBBLE * draw.scale,
-                            stroke = COVER_STROKE * draw.scale,
-                        ),
-                    ),
-                color = colors.mute,
-                stroke = COVER_STROKE * draw.scale * COVER_UNDERLINE_STROKE,
-                close = false,
-            )
-        }
-    }
+    CoverHandLabel(
+        text = text,
+        sizePx = coverPaperLength(COVER_LINK_FONT, paperWidth),
+        color = journalColors().mute,
+        modifier = modifier.clickable(onClick = onClick),
+    )
 }
 
-data class CoverLinkDraw(
-    val scale: Float,
-    val fontSize: TextUnit,
-    val underlineTop: Dp,
+@Composable
+fun CoverUnderline(
+    paperWidth: Float,
+    modifier: Modifier = Modifier,
+) {
+    CoverStrokeRule(
+        paperWidth = paperWidth,
+        seed = COVER_UNDERLINE_SEED,
+        color = journalColors().mute,
+        stroke = COVER_UNDERLINE_STROKE,
+        modifier = modifier,
+    )
+}
+
+data class CoverPlace(
+    val paperWidth: Float,
+    val density: Float,
 )
 
-private const val COVER_UNDERLINE_STROKE = 0.7f
+fun CoverPlace.dp(pixels: Float): Dp = Dp(pixels / density)
 
-private fun DrawScope.drawRule(
-    width: Float,
-    height: Float,
-    seed: Float,
-    scale: Float,
-    color: Color,
-    originX: Float,
-) {
-    drawCoverStroke(
-        points =
-            coverRulePoints(
-                CoverStrokeFrame(
-                    width = width,
-                    height = height,
-                    seed = seed,
-                    amplitude = COVER_RULE_WOBBLE * scale,
-                    stroke = COVER_STROKE * scale,
-                ),
-            ),
-        color = color,
-        stroke = COVER_STROKE * scale,
-        close = false,
-        originX = originX,
-    )
+fun CoverPlace.box(cover: CoverBox): Modifier {
+    val placed = coverPaperBox(cover, paperWidth)
+    return Modifier
+        .offset(x = dp(placed.left), y = dp(placed.top))
+        .width(dp(placed.width))
+        .height(dp(placed.height))
 }
 
-private fun DrawScope.drawCoverStroke(
-    points: List<CoverPoint>,
+@Composable
+private fun CoverPackedStroke(
+    packed: (Float, Float) -> FloatArray,
+    paperWidth: Float,
     color: Color,
     stroke: Float,
-    close: Boolean,
-    originX: Float = 0f,
+    modifier: Modifier = Modifier,
 ) {
-    val path = Path()
-    points.forEachIndexed { index, point ->
-        if (index == 0) {
-            path.moveTo(point.x + originX, point.y)
-        } else {
-            path.lineTo(point.x + originX, point.y)
-        }
+    Canvas(modifier = modifier.fillMaxSize()) {
+        drawPath(
+            path = packedPath(packed(size.width, size.height)),
+            color = color,
+            style =
+                Stroke(
+                    width = coverPaperLength(stroke, paperWidth),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+        )
     }
-    if (close) {
-        path.close()
-    }
-    drawPath(
-        path = path,
-        color = color,
-        style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
 }
 
-fun coverFieldInk(
-    seed: Float,
-    scale: Float,
-    color: Color,
-): CoverBoxInk = CoverBoxInk(color = color, seed = seed, radius = COVER_FIELD_RADIUS, scale = scale)
+private fun packedPath(packed: FloatArray): Path {
+    val path = Path()
+    var index = 0
+    while (index + 1 < packed.size) {
+        if (index == 0) {
+            path.moveTo(packed[index], packed[index + 1])
+        } else {
+            path.lineTo(packed[index], packed[index + 1])
+        }
+        index += 2
+    }
+    return path
+}
 
-fun coverGroupInk(
-    scale: Float,
+@Composable
+private fun coverTypeface(): Typeface {
+    val context = LocalContext.current
+    return remember(context) {
+        context.resources.getFont(R.font.caveat)
+    }
+}
+
+private fun coverPaint(
+    typeface: Typeface,
+    sizePx: Float,
     color: Color,
-): CoverBoxInk =
-    CoverBoxInk(
-        color = color,
-        seed = COVER_GROUP_SEED,
-        radius = COVER_GROUP_RADIUS,
-        scale = scale,
+): Paint =
+    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.typeface = typeface
+        textSize = sizePx
+        this.color = color.toArgb()
+    }
+
+private data class CoverInkBounds(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+)
+
+private fun coverInkBounds(
+    text: String,
+    sizePx: Float,
+    typeface: Typeface,
+): CoverInkBounds {
+    val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.typeface = typeface
+            textSize = sizePx
+        }
+    val bounds = Rect()
+    paint.getTextBounds(text, 0, text.length, bounds)
+    return CoverInkBounds(
+        left = bounds.left.toFloat(),
+        top = bounds.top.toFloat(),
+        width = (bounds.right - bounds.left).toFloat().coerceAtLeast(1f),
+        height = (bounds.bottom - bounds.top).toFloat().coerceAtLeast(1f),
     )
+}

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -20,88 +21,54 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
-import app.trellis.COVER_ACTION_BOTTOM
-import app.trellis.COVER_ACTION_FONT
-import app.trellis.COVER_ACTION_LEFT
-import app.trellis.COVER_ACTION_PAD_X
+import androidx.compose.ui.unit.dp
 import app.trellis.COVER_ACTION_SEED
-import app.trellis.COVER_ACTION_TOP
-import app.trellis.COVER_CODE_TOP
-import app.trellis.COVER_CREATE_RIGHT
-import app.trellis.COVER_EMAIL_BOTTOM
-import app.trellis.COVER_EMAIL_LEFT
-import app.trellis.COVER_EMAIL_RIGHT
+import app.trellis.COVER_BODY_FONT
+import app.trellis.COVER_CREATE
+import app.trellis.COVER_CREATE_LINK
+import app.trellis.COVER_CREATE_UNDERLINE
+import app.trellis.COVER_DIVIDER
+import app.trellis.COVER_DRAWING_PAPER_HEIGHT
+import app.trellis.COVER_DRAWING_PAPER_WIDTH
+import app.trellis.COVER_EMAIL
 import app.trellis.COVER_EMAIL_SEED
-import app.trellis.COVER_EMAIL_TOP
-import app.trellis.COVER_FAIL_TOP
-import app.trellis.COVER_FIELD_FONT
+import app.trellis.COVER_FAILED_GAP
+import app.trellis.COVER_FIELD_CORNER
 import app.trellis.COVER_FIELD_INSET
-import app.trellis.COVER_GOOGLE_BOTTOM
-import app.trellis.COVER_GOOGLE_FONT
-import app.trellis.COVER_GOOGLE_LEFT
-import app.trellis.COVER_GOOGLE_RIGHT
+import app.trellis.COVER_GOOGLE
 import app.trellis.COVER_GOOGLE_SEED
-import app.trellis.COVER_GOOGLE_TOP
-import app.trellis.COVER_GROUP_BOTTOM
-import app.trellis.COVER_GROUP_LEFT
-import app.trellis.COVER_GROUP_RIGHT
-import app.trellis.COVER_GROUP_TOP
-import app.trellis.COVER_LEAF_BOTTOM
-import app.trellis.COVER_LEAF_LEFT
-import app.trellis.COVER_LEAF_RIGHT
-import app.trellis.COVER_LEAF_TOP
-import app.trellis.COVER_LINK_DROP
-import app.trellis.COVER_LINK_FONT
-import app.trellis.COVER_LINK_LEFT
-import app.trellis.COVER_LINK_RISE
-import app.trellis.COVER_LINK_TOP
-import app.trellis.COVER_OR_BOTTOM
-import app.trellis.COVER_OR_FONT
-import app.trellis.COVER_OR_LEFT
-import app.trellis.COVER_OR_LIFT
-import app.trellis.COVER_OR_RIGHT
-import app.trellis.COVER_OR_TOP
-import app.trellis.COVER_OR_WORD_HEIGHT
-import app.trellis.COVER_PASSWORD_BOTTOM
+import app.trellis.COVER_GROUP
+import app.trellis.COVER_GROUP_CORNER
+import app.trellis.COVER_GROUP_SEED
+import app.trellis.COVER_PASSWORD
 import app.trellis.COVER_PASSWORD_SEED
-import app.trellis.COVER_PASSWORD_TOP
-import app.trellis.COVER_SIGN_RIGHT
+import app.trellis.COVER_SIGN_IN
+import app.trellis.COVER_SIGN_IN_LINK
+import app.trellis.COVER_SIGN_IN_LINK_LEFT
+import app.trellis.COVER_SIGN_IN_UNDERLINE
+import app.trellis.COVER_SIGN_IN_UNDERLINE_HEIGHT
+import app.trellis.COVER_SIGN_IN_UNDERLINE_TOP
+import app.trellis.COVER_SLOGAN
 import app.trellis.COVER_SLOGAN_FONT
-import app.trellis.COVER_SLOGAN_LEFT
-import app.trellis.COVER_SLOGAN_RISE
-import app.trellis.COVER_SLOGAN_SHIFT
-import app.trellis.COVER_SLOGAN_TOP
+import app.trellis.COVER_TITLE
 import app.trellis.COVER_TITLE_FONT
-import app.trellis.COVER_TITLE_LEFT
-import app.trellis.COVER_TITLE_RISE
-import app.trellis.COVER_TITLE_SHIFT
-import app.trellis.COVER_TITLE_TOP
-import app.trellis.COVER_UNDERLINE_BOTTOM
+import app.trellis.CoverBox
 import app.trellis.android.R
-import app.trellis.android.journal.COVER_MARK_HEIGHT
-import app.trellis.android.journal.COVER_MARK_LEFT
-import app.trellis.android.journal.COVER_MARK_SIDE
-import app.trellis.android.journal.COVER_MARK_TOP
-import app.trellis.android.journal.COVER_MARK_WIDTH
 import app.trellis.android.journal.CoverAccountLink
-import app.trellis.android.journal.CoverButtonDraw
-import app.trellis.android.journal.CoverCircledButton
-import app.trellis.android.journal.CoverHandDrawnBox
-import app.trellis.android.journal.CoverHandText
-import app.trellis.android.journal.CoverLeaf
-import app.trellis.android.journal.CoverLinkDraw
+import app.trellis.android.journal.CoverHandLabel
+import app.trellis.android.journal.CoverInkButton
 import app.trellis.android.journal.CoverOrDivider
+import app.trellis.android.journal.CoverPlace
+import app.trellis.android.journal.CoverStrokeRoundRect
+import app.trellis.android.journal.CoverTrellisLeaf
+import app.trellis.android.journal.CoverUnderline
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
-import app.trellis.android.journal.coverFieldInk
-import app.trellis.android.journal.coverGroupInk
+import app.trellis.android.journal.box
+import app.trellis.android.journal.dp
 import app.trellis.android.journal.journalColors
-import app.trellis.coverPaperX
-import app.trellis.coverPaperY
-import app.trellis.coverScale
+import app.trellis.coverPaperBox
+import app.trellis.coverPaperLength
 
 data class CoverForm(
     val email: String,
@@ -123,17 +90,18 @@ data class CoverActions(
     val onSwitchMode: () -> Unit,
 )
 
-private data class CoverPaper(
-    val scale: Float,
-    val density: Float,
-)
-
 @Composable
 fun CoverScreen(
     form: CoverForm,
     actions: CoverActions,
 ) {
-    JournalScaffold(scroll = false, foot = false, ruled = false, contentInset = false) {
+    JournalScaffold(
+        scroll = false,
+        foot = false,
+        ruled = false,
+        contentInset = false,
+        paperAspect = COVER_DRAWING_PAPER_HEIGHT / COVER_DRAWING_PAPER_WIDTH,
+    ) {
         CoverPaperPage(form = form, actions = actions)
     }
 }
@@ -144,95 +112,69 @@ private fun CoverPaperPage(
     actions: CoverActions,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val density = LocalDensity.current.density
-        val paper = CoverPaper(scale = coverScale(constraints.maxWidth.toFloat()), density = density)
-        CoverMasthead(paper)
-        CoverGoogle(paper = paper, onGoogle = actions.onGoogle)
-        CoverOr(paper)
-        CoverEmailGroup(form = form, actions = actions, paper = paper)
+        val place =
+            CoverPlace(
+                paperWidth = constraints.maxWidth.toFloat(),
+                density = LocalDensity.current.density,
+            )
+        CoverTrellisLeaf(paperWidth = place.paperWidth)
+        CoverMasthead(place)
+        CoverGoogle(place = place, onGoogle = actions.onGoogle)
+        CoverDivider(place)
+        CoverEmailGroup(form = form, actions = actions, place = place)
         if (!form.needsCode) {
-            CoverModeLink(form = form, paper = paper, onSwitch = actions.onSwitchMode)
+            CoverModeLink(form = form, place = place, onSwitch = actions.onSwitchMode)
         }
         if (form.failed) {
-            CoverFail(paper)
+            CoverFail(place)
         }
     }
 }
 
 @Composable
-private fun CoverMasthead(paper: CoverPaper) {
+private fun CoverMasthead(place: CoverPlace) {
     val colors = journalColors()
-    val leafHeight = paper.px(COVER_LEAF_BOTTOM - COVER_LEAF_TOP + 1f)
-    val leafWidth = paper.px(COVER_LEAF_RIGHT - COVER_LEAF_LEFT + 1f)
-    val markWide = COVER_MARK_SIDE * leafWidth / COVER_MARK_WIDTH
-    val markTall = COVER_MARK_SIDE * leafHeight / COVER_MARK_HEIGHT
-    CoverLeaf(
-        modifier =
-            Modifier
-                .offset(
-                    x =
-                        paper.dp(
-                            coverPaperX(COVER_LEAF_LEFT, paper.scale) -
-                                COVER_MARK_LEFT * markWide / COVER_MARK_SIDE,
-                        ),
-                    y =
-                        paper.dp(
-                            coverPaperY(COVER_LEAF_TOP, paper.scale) -
-                                COVER_MARK_TOP * markTall / COVER_MARK_SIDE,
-                        ),
-                ).width(paper.dp(markWide))
-                .height(paper.dp(markTall)),
-    )
-    CoverHandText(
+    val title = coverPaperBox(COVER_TITLE, place.paperWidth)
+    val slogan = coverPaperBox(COVER_SLOGAN, place.paperWidth)
+    CoverHandLabel(
         text = stringResource(R.string.app_name),
-        size = paper.font(COVER_TITLE_FONT),
+        sizePx = coverPaperLength(COVER_TITLE_FONT, place.paperWidth),
         color = colors.leaf,
-        modifier =
-            Modifier.offset(
-                x = paper.dp(coverPaperX(COVER_TITLE_LEFT - COVER_TITLE_SHIFT, paper.scale)),
-                y = paper.dp(coverPaperY(COVER_TITLE_TOP - COVER_TITLE_RISE, paper.scale)),
-            ),
+        modifier = Modifier.offset(x = place.dp(title.left), y = place.dp(title.top)),
     )
-    CoverHandText(
+    CoverHandLabel(
         text = stringResource(R.string.cover_slogan),
-        size = paper.font(COVER_SLOGAN_FONT),
+        sizePx = coverPaperLength(COVER_SLOGAN_FONT, place.paperWidth),
         color = colors.leaf,
-        modifier =
-            Modifier.offset(
-                x = paper.dp(coverPaperX(COVER_SLOGAN_LEFT - COVER_SLOGAN_SHIFT, paper.scale)),
-                y = paper.dp(coverPaperY(COVER_SLOGAN_TOP - COVER_SLOGAN_RISE, paper.scale)),
-            ),
+        modifier = Modifier.offset(x = place.dp(slogan.left), y = place.dp(slogan.top)),
     )
 }
 
 @Composable
 private fun CoverGoogle(
-    paper: CoverPaper,
+    place: CoverPlace,
     onGoogle: () -> Unit,
 ) {
-    CoverCircledButton(
+    CoverInkButton(
         label = stringResource(R.string.sign_in_google),
+        paperWidth = place.paperWidth,
+        seed = COVER_GOOGLE_SEED,
         onClick = onGoogle,
-        draw =
-            CoverButtonDraw(
-                seed = COVER_GOOGLE_SEED,
-                scale = paper.scale,
-                fontSize = paper.font(COVER_GOOGLE_FONT),
-                padX = paper.dp(0f),
-                hug = false,
-            ),
-        modifier = paper.box(COVER_GOOGLE_LEFT, COVER_GOOGLE_TOP, COVER_GOOGLE_RIGHT, COVER_GOOGLE_BOTTOM),
+        modifier = place.box(COVER_GOOGLE),
     )
 }
 
 @Composable
-private fun CoverOr(paper: CoverPaper) {
-    val orHeight = COVER_OR_WORD_HEIGHT
-    val orTop = COVER_OR_TOP - (orHeight - (COVER_OR_BOTTOM - COVER_OR_TOP + 1f)) / 2f - COVER_OR_LIFT
+private fun CoverDivider(place: CoverPlace) {
+    val divider = coverPaperBox(COVER_DIVIDER, place.paperWidth)
     CoverOrDivider(
-        scale = paper.scale,
-        fontSize = paper.font(COVER_OR_FONT),
-        modifier = paper.box(COVER_OR_LEFT, orTop, COVER_OR_RIGHT, orTop + orHeight - 1f),
+        paperWidth = place.paperWidth,
+        modifier =
+            Modifier
+                .offset(x = place.dp(divider.left), y = place.dp(divider.top))
+                .width(place.dp(divider.width))
+                .height(place.dp(divider.height))
+                .wrapContentHeight(align = Alignment.CenterVertically, unbounded = true),
     )
 }
 
@@ -240,15 +182,17 @@ private fun CoverOr(paper: CoverPaper) {
 private fun CoverEmailGroup(
     form: CoverForm,
     actions: CoverActions,
-    paper: CoverPaper,
+    place: CoverPlace,
 ) {
-    val colors = journalColors()
-    CoverHandDrawnBox(
-        ink = coverGroupInk(scale = paper.scale, color = colors.leaf),
-        modifier = paper.box(COVER_GROUP_LEFT, COVER_GROUP_TOP, COVER_GROUP_RIGHT, COVER_GROUP_BOTTOM),
-    ) {}
+    CoverStrokeRoundRect(
+        paperWidth = place.paperWidth,
+        corner = COVER_GROUP_CORNER,
+        seed = COVER_GROUP_SEED,
+        color = journalColors().leaf,
+        modifier = place.box(COVER_GROUP),
+    )
     if (form.needsCode) {
-        CoverCode(form = form, actions = actions, paper = paper)
+        CoverCode(form = form, actions = actions, place = place)
     } else {
         CoverField(
             field =
@@ -258,7 +202,9 @@ private fun CoverEmailGroup(
                     keyboard = KeyboardType.Email,
                     onValue = actions.onEmail,
                 ),
-            place = CoverFieldPlace(paper = paper, seed = COVER_EMAIL_SEED, top = COVER_EMAIL_TOP, bottom = COVER_EMAIL_BOTTOM),
+            place = place,
+            box = COVER_EMAIL,
+            seed = COVER_EMAIL_SEED,
         )
         CoverField(
             field =
@@ -268,15 +214,11 @@ private fun CoverEmailGroup(
                     keyboard = KeyboardType.Password,
                     onValue = actions.onPassword,
                 ),
-            place =
-                CoverFieldPlace(
-                    paper = paper,
-                    seed = COVER_PASSWORD_SEED,
-                    top = COVER_PASSWORD_TOP,
-                    bottom = COVER_PASSWORD_BOTTOM,
-                ),
+            place = place,
+            box = COVER_PASSWORD,
+            seed = COVER_PASSWORD_SEED,
         )
-        CoverAction(form = form, actions = actions, paper = paper)
+        CoverAction(form = form, actions = actions, place = place)
     }
 }
 
@@ -284,7 +226,7 @@ private fun CoverEmailGroup(
 private fun CoverCode(
     form: CoverForm,
     actions: CoverActions,
-    paper: CoverPaper,
+    place: CoverPlace,
 ) {
     CoverField(
         field =
@@ -294,25 +236,16 @@ private fun CoverCode(
                 keyboard = KeyboardType.Number,
                 onValue = actions.onCode,
             ),
-        place = CoverFieldPlace(paper = paper, seed = COVER_EMAIL_SEED, top = COVER_CODE_TOP, bottom = COVER_EMAIL_BOTTOM),
+        place = place,
+        box = COVER_EMAIL,
+        seed = COVER_EMAIL_SEED,
     )
-    CoverCircledButton(
+    CoverInkButton(
         label = stringResource(R.string.sign_in_verify),
+        paperWidth = place.paperWidth,
+        seed = COVER_ACTION_SEED,
         onClick = actions.onVerify,
-        draw =
-            CoverButtonDraw(
-                seed = COVER_ACTION_SEED,
-                scale = paper.scale,
-                fontSize = paper.font(COVER_ACTION_FONT),
-                padX = paper.dp(COVER_ACTION_PAD_X * paper.scale),
-                hug = true,
-            ),
-        modifier =
-            Modifier
-                .offset(
-                    x = paper.dp(coverPaperX(COVER_ACTION_LEFT, paper.scale)),
-                    y = paper.dp(coverPaperY(COVER_ACTION_TOP, paper.scale)),
-                ).height(paper.dp((COVER_ACTION_BOTTOM - COVER_ACTION_TOP + 1f) * paper.scale)),
+        modifier = place.box(COVER_SIGN_IN),
     )
 }
 
@@ -320,22 +253,15 @@ private fun CoverCode(
 private fun CoverAction(
     form: CoverForm,
     actions: CoverActions,
-    paper: CoverPaper,
+    place: CoverPlace,
 ) {
     val creating = form.creatingAccount
-    val right = if (creating) COVER_CREATE_RIGHT else COVER_SIGN_RIGHT
-    CoverCircledButton(
+    CoverInkButton(
         label = stringResource(if (creating) R.string.create_account else R.string.sign_in),
+        paperWidth = place.paperWidth,
+        seed = COVER_ACTION_SEED,
         onClick = if (creating) actions.onCreateAccount else actions.onSignIn,
-        draw =
-            CoverButtonDraw(
-                seed = COVER_ACTION_SEED,
-                scale = paper.scale,
-                fontSize = paper.font(COVER_ACTION_FONT),
-                padX = paper.dp(COVER_ACTION_PAD_X * paper.scale),
-                hug = false,
-            ),
-        modifier = paper.box(COVER_ACTION_LEFT, COVER_ACTION_TOP, right, COVER_ACTION_BOTTOM),
+        modifier = place.box(if (creating) COVER_CREATE else COVER_SIGN_IN),
     )
 }
 
@@ -346,32 +272,32 @@ private data class CoverFieldInput(
     val onValue: (String) -> Unit,
 )
 
-private data class CoverFieldPlace(
-    val paper: CoverPaper,
-    val seed: Float,
-    val top: Float,
-    val bottom: Float,
-)
-
 @Composable
 private fun CoverField(
     field: CoverFieldInput,
-    place: CoverFieldPlace,
+    place: CoverPlace,
+    box: CoverBox,
+    seed: Float,
 ) {
     val colors = journalColors()
     val hidden = field.keyboard == KeyboardType.Password
-    val paper = place.paper
-    CoverHandDrawnBox(
-        ink = coverFieldInk(seed = place.seed, scale = paper.scale, color = colors.ink),
-        modifier = paper.box(COVER_EMAIL_LEFT, place.top, COVER_EMAIL_RIGHT, place.bottom),
-    ) {
+    val fontPx = coverPaperLength(COVER_BODY_FONT, place.paperWidth)
+    val font = with(LocalDensity.current) { (fontPx / place.density).dp.toSp() }
+    Box(modifier = place.box(box)) {
+        CoverStrokeRoundRect(
+            paperWidth = place.paperWidth,
+            corner = COVER_FIELD_CORNER,
+            seed = seed,
+            color = colors.ink,
+            modifier = Modifier.fillMaxSize(),
+        )
         BasicTextField(
             value = field.value,
             onValueChange = field.onValue,
             textStyle =
                 TextStyle(
                     fontFamily = Handwritten,
-                    fontSize = paper.font(COVER_FIELD_FONT),
+                    fontSize = font,
                     color = colors.ink,
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
                 ),
@@ -382,10 +308,10 @@ private fun CoverField(
             modifier =
                 Modifier
                     .align(Alignment.CenterStart)
-                    .padding(horizontal = paper.dp(COVER_FIELD_INSET * paper.scale)),
+                    .padding(horizontal = place.dp(coverPaperLength(COVER_FIELD_INSET, place.paperWidth))),
             decorationBox = { inner ->
                 if (field.value.isEmpty()) {
-                    CoverHandText(field.placeholder, size = paper.font(COVER_FIELD_FONT), color = colors.mute)
+                    CoverHandLabel(field.placeholder, sizePx = fontPx, color = colors.mute)
                 }
                 inner()
             },
@@ -396,65 +322,37 @@ private fun CoverField(
 @Composable
 private fun CoverModeLink(
     form: CoverForm,
-    paper: CoverPaper,
+    place: CoverPlace,
     onSwitch: () -> Unit,
 ) {
+    val creating = form.creatingAccount
+    val link = if (creating) COVER_CREATE_LINK else COVER_SIGN_IN_LINK
+    val underline = if (creating) COVER_CREATE_UNDERLINE else COVER_SIGN_IN_UNDERLINE
+    val placed = coverPaperBox(link, place.paperWidth)
     CoverAccountLink(
         text =
             stringResource(
-                if (form.creatingAccount) R.string.sign_in_have_account else R.string.sign_in_need_account,
+                if (creating) R.string.sign_in_have_account else R.string.sign_in_need_account,
             ),
+        paperWidth = place.paperWidth,
         onClick = onSwitch,
-        draw =
-            CoverLinkDraw(
-                scale = paper.scale,
-                fontSize = paper.font(COVER_LINK_FONT),
-                underlineTop =
-                    paper.dp(
-                        (app.trellis.COVER_UNDERLINE_TOP - (COVER_LINK_TOP - COVER_LINK_RISE) + COVER_LINK_DROP) *
-                            paper.scale,
-                    ),
-            ),
-        modifier =
-            Modifier
-                .offset(
-                    x = paper.dp(coverPaperX(COVER_LINK_LEFT, paper.scale)),
-                    y = paper.dp(coverPaperY(COVER_LINK_TOP - COVER_LINK_RISE, paper.scale)),
-                ).height(
-                    paper.dp((COVER_UNDERLINE_BOTTOM - COVER_LINK_TOP + COVER_LINK_RISE + 1f) * paper.scale),
-                ),
+        modifier = Modifier.offset(x = place.dp(placed.left), y = place.dp(placed.top)),
     )
+    CoverUnderline(paperWidth = place.paperWidth, modifier = place.box(underline))
 }
 
 @Composable
-private fun CoverFail(paper: CoverPaper) {
-    CoverHandText(
+private fun CoverFail(place: CoverPlace) {
+    val top =
+        COVER_SIGN_IN_UNDERLINE_TOP + COVER_SIGN_IN_UNDERLINE_HEIGHT + COVER_FAILED_GAP
+    CoverHandLabel(
         text = stringResource(R.string.sign_in_failed),
-        size = paper.font(COVER_SLOGAN_FONT),
+        sizePx = coverPaperLength(COVER_BODY_FONT, place.paperWidth),
         color = journalColors().mute,
         modifier =
             Modifier.offset(
-                x = paper.dp(coverPaperX(COVER_LINK_LEFT, paper.scale)),
-                y = paper.dp(coverPaperY(COVER_FAIL_TOP, paper.scale)),
+                x = place.dp(coverPaperLength(COVER_SIGN_IN_LINK_LEFT, place.paperWidth)),
+                y = place.dp(coverPaperLength(top, place.paperWidth)),
             ),
     )
 }
-
-private fun CoverPaper.px(drawing: Float): Float = drawing * scale
-
-private fun CoverPaper.dp(pixels: Float): Dp = Dp(pixels / density)
-
-private fun CoverPaper.font(drawingPx: Float): TextUnit = TextUnit(drawingPx * scale / density, TextUnitType.Sp)
-
-private fun CoverPaper.box(
-    left: Float,
-    top: Float,
-    right: Float,
-    bottom: Float,
-): Modifier =
-    Modifier
-        .offset(
-            x = dp(coverPaperX(left, scale)),
-            y = dp(coverPaperY(top, scale)),
-        ).width(dp((right - left + 1f) * scale))
-        .height(dp((bottom - top + 1f) * scale))
