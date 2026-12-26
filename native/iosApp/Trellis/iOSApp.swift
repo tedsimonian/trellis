@@ -7,6 +7,7 @@ struct TrellisApp: App {
     init() {
         startIosCrashReports()
         ClerkGardenAuth.configureIfNeeded()
+        recordIosAppOpen()
     }
 
     var body: some Scene {

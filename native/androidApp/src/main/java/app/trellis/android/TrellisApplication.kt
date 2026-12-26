@@ -8,6 +8,7 @@ class TrellisApplication : Application() {
         super.onCreate()
         startAndroidCrashReports(this)
         startClerk(this)
+        recordAndroidAppOpen(this)
     }
 }
 
