@@ -5,10 +5,58 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing radishes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-radishes'
+      locator: A quick guide to radishes
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: cold tolerant; grow in cooler conditions
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing radishes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-radishes'
+      locator: A quick guide to radishes
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 5.08
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing radishes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-radishes'
+      locator: Thin radishes to about two inches between plants
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing radishes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-radishes'
+      locator: A quick guide to radishes
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - kr
+  sources:
+    - publisher: 'Rural Development Administration, National Crop Pest Management System'
+      title: 벼룩잎벌레
+      url: 'https://ncpms.rda.go.kr/npms/HlsctIstguInfoDtlR.np?hlsctIstguNo=H00000374&totalSearchYn=Y'
+      locator: 'Ecology and damage, nationwide occurrence on brassica seedlings'
+      written_for_region: South Korea

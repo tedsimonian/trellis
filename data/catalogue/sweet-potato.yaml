@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - slip
+    - vine cutting
+  sources:
+    - publisher: Utah State University Extension
+      title: Sweet Potatoes in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/sweet-potatoes-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: null
+  frost: slips are planted after the danger of frost is over
+  heat: 'grows best in long, hot growing seasons'
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Sweet Potatoes in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/sweet-potatoes-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 30.48
+  between_rows_cm: 91.44
+  sources:
+    - publisher: Utah State University Extension
+      title: Sweet Potatoes in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/sweet-potatoes-in-the-garden'
+      locator: Plant slips 12 inches apart in rows 36-48 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Sweet Potatoes in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/sweet-potatoes-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

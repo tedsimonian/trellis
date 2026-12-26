@@ -5,10 +5,65 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-eggplant'
+      locator: A quick guide to eggplant
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: transplant outdoors after nighttime low temperatures are above 50°F
+  heat: needs warm weather and will not thrive during a cool season
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-eggplant'
+      locator: A quick guide to eggplant
+      written_for_region: Minnesota
+    - publisher: North Carolina State Extension
+      title: Solanum melongena
+      url: 'https://plants.ces.ncsu.edu/plants/solanum-melongena/'
+      locator: Culture and full sun
+      written_for_region: North Carolina
+spacing:
+  between_plants_cm: 45.72
+  between_rows_cm: 76.2
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-eggplant'
+      locator: 'Space eggplants 18 inches apart, in rows 30 to 36 inches apart'
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - support
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing eggplant in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-eggplant'
+      locator: A quick guide to eggplant
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Disease and insect management for vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management'
+      locator: 'Tomato, pepper and eggplant disease and insect management'
+      written_for_region: Minnesota

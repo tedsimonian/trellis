@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/sunflowers'
+      locator: Growing sunflowers
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/sunflowers'
+      locator: Growing sunflowers
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Sunflowers
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/sunflowers'
+      locator: Growing sunflowers
+      written_for_region: Minnesota
 risks: null

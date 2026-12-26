@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - division
+    - stem cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dracaena trifasciata
+      url: 'https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: 'direct sunlight only part of the day, 2 to 6 hours'
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dracaena trifasciata
+      url: 'https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - water
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dracaena trifasciata
+      url: 'https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

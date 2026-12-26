@@ -5,10 +5,53 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - leaf cutting
+    - division
+    - seed
+  sources:
+    - publisher: North Carolina State Extension
+      title: Streptocarpus ionanthus
+      url: 'https://plants.ces.ncsu.edu/plants/streptocarpus-ionanthus/'
+      locator: 'Recommended Propagation Strategy, Leaf Cutting'
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow African violets
+      url: 'https://www.rhs.org.uk/plants/african-violets/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
+place_needs:
+  sun: 'bright, indirect light'
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Streptocarpus ionanthus
+      url: 'https://plants.ces.ncsu.edu/plants/streptocarpus-ionanthus/'
+      locator: 'Recommended Propagation Strategy, Leaf Cutting'
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow African violets
+      url: 'https://www.rhs.org.uk/plants/african-violets/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - water
+    - repot
+    - deadhead
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow African violets
+      url: 'https://www.rhs.org.uk/plants/african-violets/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
 risks: null

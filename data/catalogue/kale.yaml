@@ -34,7 +34,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-collards-and-kale'
       locator: Quick facts
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: 45.72
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing collards and kale in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-collards-and-kale'
+      locator: Thin to 8 to 12 inches; rows 18 to 30 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:
@@ -49,4 +57,12 @@ jobs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-collards-and-kale'
       locator: Planting and growing hardy leafy greens
       written_for_region: Minnesota
-risks: null
+risks:
+  place_record_ids:
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota

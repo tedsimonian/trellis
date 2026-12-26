@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - bulb
+  sources:
+    - publisher: North Carolina State Extension
+      title: Tulipa
+      url: 'https://plants.ces.ncsu.edu/plants/tulipa/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun
+  frost: null
+  heat: intolerant of heat and loses floral vigor when soil temperatures reach 70 degrees F
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Tulipa
+      url: 'https://plants.ces.ncsu.edu/plants/tulipa/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - deadhead
+  sources:
+    - publisher: North Carolina State Extension
+      title: Tulipa
+      url: 'https://plants.ces.ncsu.edu/plants/tulipa/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

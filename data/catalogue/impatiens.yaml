@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Impatiens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/impatiens'
+      locator: Planting and care
+      written_for_region: Minnesota
+place_needs:
+  sun: 'full shade, partial shade or full sun depending on the cultivar'
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Impatiens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/impatiens'
+      locator: Planting and care
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - water
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Impatiens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/impatiens'
+      locator: Planting and care
+      written_for_region: Minnesota
 risks: null

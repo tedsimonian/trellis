@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Papaya Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG054'
+      locator: Propagation and planting
+      written_for_region: Florida
+place_needs:
+  sun: full sun
+  frost: damaged or killed below 31°F
+  heat: high temperatures above 90°F may cause flowers to drop
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Papaya Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG054'
+      locator: Propagation and planting
+      written_for_region: Florida
+spacing:
+  between_plants_cm: 213.36
+  between_rows_cm: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Papaya Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG054'
+      locator: Plant 7 to 12 ft away from each other
+      written_for_region: Florida
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Papaya Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG054'
+      locator: Propagation and planting
+      written_for_region: Florida
 risks: null

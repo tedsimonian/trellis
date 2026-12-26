@@ -5,10 +5,42 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - cutting
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing citrus indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-citrus-indoors'
+      locator: Propagate new plants
+      written_for_region: Minnesota
+place_needs:
+  sun: some direct sun for at least part of the day
+  frost: null
+  heat: grow best indoors with 65 degrees Fahrenheit days
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing citrus indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-citrus-indoors'
+      locator: Propagate new plants
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - repot
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing citrus indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-citrus-indoors'
+      locator: Propagate new plants
+      written_for_region: Minnesota
 risks: null

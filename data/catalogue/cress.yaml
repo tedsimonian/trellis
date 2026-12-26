@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: Utah State University Extension
+      title: Garden Cress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/garden-cress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sun or partial shade
+  frost: does not tolerate frost
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: Utah State University Extension
+      title: Garden Cress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/garden-cress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: 7.62
+  sources:
+    - publisher: Utah State University Extension
+      title: Garden Cress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/garden-cress-in-the-garden'
+      locator: Thin plants to 8-12 inches apart; rows about 3-4 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Garden Cress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/garden-cress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

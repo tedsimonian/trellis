@@ -5,10 +5,51 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow rocket
+      url: 'https://www.rhs.org.uk/vegetables/rocket/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+place_needs:
+  sun: sun or light shade
+  frost: null
+  heat: annual salad rocket tends to bolt quickly in hot weather
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow rocket
+      url: 'https://www.rhs.org.uk/vegetables/rocket/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+spacing:
+  between_plants_cm: 15
+  between_rows_cm: 15
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow rocket
+      url: 'https://www.rhs.org.uk/vegetables/rocket/grow-your-own'
+      locator: Thin seedlings to 15cm apart; allow 15cm between rows
+      written_for_region: United Kingdom
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow rocket
+      url: 'https://www.rhs.org.uk/vegetables/rocket/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
 risks: null

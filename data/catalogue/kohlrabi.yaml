@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing kohlrabi in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-kohlrabi'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing kohlrabi in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-kohlrabi'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 10.16
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing kohlrabi in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-kohlrabi'
+      locator: Thin emerged seedlings to create four inches of space between plants
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing kohlrabi in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-kohlrabi'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

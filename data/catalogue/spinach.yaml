@@ -33,7 +33,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
       locator: Direct seeding
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 5.08
+  between_rows_cm: 45.72
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing spinach and Swiss chard in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-spinach-and-swiss-chard'
+      locator: Thin spinach to 2 to 4 inches; rows 18 to 30 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

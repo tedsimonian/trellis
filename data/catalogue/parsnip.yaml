@@ -28,7 +28,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips'
       locator: A quick guide to carrots and parsnips
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 5.08
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing carrots and parsnips in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips'
+      locator: Thin parsnips to 2 to 4 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

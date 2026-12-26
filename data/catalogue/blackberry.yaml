@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - bare-root plant
+    - plug plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Blackberry Management in Utah
+      url: 'https://extension.usu.edu/yardandgarden/research/blackberry-management-in-utah'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: null
+  frost: frequent late spring frosts often result in significant blackberry cane damage
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Blackberry Management in Utah
+      url: 'https://extension.usu.edu/yardandgarden/research/blackberry-management-in-utah'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 91.44
+  between_rows_cm: 274.32
+  sources:
+    - publisher: Utah State University Extension
+      title: Blackberry Management in Utah
+      url: 'https://extension.usu.edu/yardandgarden/research/blackberry-management-in-utah'
+      locator: Plants spaced 3 to 6 feet apart; rows 9 to 12 feet apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - transplant
+    - support
+    - water
+    - prune
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Blackberry Management in Utah
+      url: 'https://extension.usu.edu/yardandgarden/research/blackberry-management-in-utah'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

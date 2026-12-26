@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Palm Seed Germination
+      url: 'https://ask.ifas.ufl.edu/publication/EP238'
+      locator: 'Remote germination, date palm'
+      written_for_region: Florida
+place_needs:
+  sun: full sun
+  frost: temperatures do not fall below 15°F
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: 'Phoenix dactylifera, Date Palm'
+      url: 'https://ask.ifas.ufl.edu/publication/FR314'
+      locator: Horticultural
+      written_for_region: Florida
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - prune
+  sources:
+    - publisher: UF/IFAS Extension
+      title: 'Phoenix dactylifera, Date Palm'
+      url: 'https://ask.ifas.ufl.edu/publication/FR314'
+      locator: Horticultural
+      written_for_region: Florida
 risks: null

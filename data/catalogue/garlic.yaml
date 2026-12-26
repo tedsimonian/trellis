@@ -33,7 +33,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
       locator: Planting and growing garlic
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 15.24
+  between_rows_cm: 76.2
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing garlic in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic'
+      locator: Space cloves 6 inches apart in beds 30 inches wide
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

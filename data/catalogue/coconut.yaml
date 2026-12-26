@@ -5,10 +5,42 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: UF/IFAS Gardening Solutions
+      title: Coconut Palm
+      url: 'https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/coconut-palm/'
+      locator: Planting and Care
+      written_for_region: Florida
+place_needs:
+  sun: full sunlight
+  frost: not suitable for freezing temperatures
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Gardening Solutions
+      title: Coconut Palm
+      url: 'https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/coconut-palm/'
+      locator: Planting and Care
+      written_for_region: Florida
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - mulch
+    - harvest
+  sources:
+    - publisher: UF/IFAS Gardening Solutions
+      title: Coconut Palm
+      url: 'https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/coconut-palm/'
+      locator: Planting and Care
+      written_for_region: Florida
 risks: null

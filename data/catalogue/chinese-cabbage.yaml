@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing Chinese cabbage and bok choy in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-chinese-cabbage-and-bok-choy'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: late spring frosts or more than a week of nights below 50°F are likely to make plants bolt
+  heat: hot days during the formation of the head lead to narrower leaves and less dense heads
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing Chinese cabbage and bok choy in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-chinese-cabbage-and-bok-choy'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 30.48
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing Chinese cabbage and bok choy in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-chinese-cabbage-and-bok-choy'
+      locator: Thin to one plant every 12 to 18 inches
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing Chinese cabbage and bok choy in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-chinese-cabbage-and-bok-choy'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

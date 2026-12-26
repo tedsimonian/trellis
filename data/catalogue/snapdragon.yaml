@@ -5,10 +5,61 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: Royal Horticultural Society
+      title: Antirrhinum majus
+      url: 'https://www.rhs.org.uk/plants/69565/antirrhinum-majus/details'
+      locator: How to Grow
+      written_for_region: United Kingdom
+    - publisher: University of Minnesota Extension
+      title: Starting seeds indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/starting-seeds-indoors'
+      locator: 'When to plant seeds and how long to keep them indoors, snapdragons'
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: Antirrhinum majus
+      url: 'https://www.rhs.org.uk/plants/69565/antirrhinum-majus/details'
+      locator: How to Grow
+      written_for_region: United Kingdom
+    - publisher: North Carolina State Extension
+      title: Antirrhinum majus
+      url: 'https://plants.ces.ncsu.edu/plants/antirrhinum-majus/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - stake
+    - deadhead
+  sources:
+    - publisher: Royal Horticultural Society
+      title: Antirrhinum majus
+      url: 'https://www.rhs.org.uk/plants/69565/antirrhinum-majus/details'
+      locator: How to Grow
+      written_for_region: United Kingdom
+    - publisher: North Carolina State Extension
+      title: Antirrhinum majus
+      url: 'https://plants.ces.ncsu.edu/plants/antirrhinum-majus/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: University of Minnesota Extension
+      title: Starting seeds indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/starting-seeds-indoors'
+      locator: 'When to plant seeds and how long to keep them indoors, snapdragons'
+      written_for_region: Minnesota
 risks: null

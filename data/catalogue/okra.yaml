@@ -5,10 +5,42 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: North Carolina State Extension
+      title: Abelmoschus esculentus
+      url: 'https://plants.ces.ncsu.edu/plants/abelmoschus-esculentus/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun
+  frost: sow seeds or plant transplants after the chance of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Abelmoschus esculentus
+      url: 'https://plants.ces.ncsu.edu/plants/abelmoschus-esculentus/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - harvest
+  sources:
+    - publisher: North Carolina State Extension
+      title: Abelmoschus esculentus
+      url: 'https://plants.ces.ncsu.edu/plants/abelmoschus-esculentus/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

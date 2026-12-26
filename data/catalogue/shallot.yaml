@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - set
+    - seed
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow shallots
+      url: 'https://www.rhs.org.uk/vegetables/shallots/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+place_needs:
+  sun: sunny site
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow shallots
+      url: 'https://www.rhs.org.uk/vegetables/shallots/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow shallots
+      url: 'https://www.rhs.org.uk/vegetables/shallots/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
 risks: null
