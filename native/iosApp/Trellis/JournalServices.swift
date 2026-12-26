@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Shared
+import UserNotifications
 
 protocol PlaceLookupServing: AnyObject {
     func places(matching query: String) async -> [JournalPlace]
@@ -262,6 +263,13 @@ final class PhoneLocation: NSObject, PhoneLocationServing, CLLocationManagerDele
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         continuation?.resume(throwing: error)
         continuation = nil
+    }
+}
+
+enum NotificationSwitch {
+    static func apply(on: Bool) {
+        guard on else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 }
 
